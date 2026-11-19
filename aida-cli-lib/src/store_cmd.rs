@@ -84,6 +84,13 @@ fn store_scrub_preview() -> Result<()> {
 
 fn store_compact(squash: bool, yes: bool) -> Result<()> {
     let project_root = find_project_root()?;
+    // trace:BUG-2686 | ai:codex
+    if std::env::var_os("AIDA_SCHEDULE_CHILD").is_some_and(|v| v == "1")
+        && !crate::store_local::scheduled_compaction_enabled(&project_root)?
+    {
+        return Ok(());
+    }
+
     let store_path = project_root.join(".aida-store");
     if !store_path.exists() {
         anyhow::bail!(
@@ -91,17 +98,78 @@ fn store_compact(squash: bool, yes: bool) -> Result<()> {
             store_path.display()
         );
     }
+    if squash {
+        return store_compact_squash(&store_path, yes);
+    }
 
-    store_compact_at(&store_path, squash, yes)
+    let Some(_guard) = store_repack_guard(&project_root)? else {
+        return Ok(());
+    };
+    store_compact_at(&store_path)
+}
+
+// Keep latency-sensitive maintenance best-effort when lane state is busy or
+// unavailable. The core repack lock independently serializes Git maintenance.
+// trace:BUG-2686 | ai:codex
+pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
+    let Some(project_root) = store_path.parent() else {
+        return;
+    };
+    if crate::standalone_implementer::host_status(project_root)
+        .is_ok_and(|status| !status.over_capacity())
+    {
+        aida_core::git_ops::opportunistic_store_gc(store_path);
+    }
+}
+
+// trace:BUG-2686 | ai:codex
+fn store_repack_guard(project_root: &std::path::Path) -> Result<Option<std::fs::File>> {
+    use anyhow::Context;
+    let Some(lock) = aida_core::git_ops::try_store_repack_lock()? else {
+        eprintln!("Skipping store repack: another compaction holds the host lock");
+        return Ok(None);
+    };
+
+    let capacity = crate::standalone_implementer::host_status(project_root)?;
+    if capacity.over_capacity() {
+        eprintln!("Skipping store repack: host is over its lane cap");
+        return Ok(None);
+    }
+    let floor_mib = match std::env::var("AIDA_STORE_GC_MIN_AVAILABLE_MIB") {
+        Ok(value) => value
+            .trim()
+            .parse::<u64>()
+            .ok()
+            .filter(|value| (1..=u64::MAX / 1024).contains(value))
+            .context("AIDA_STORE_GC_MIN_AVAILABLE_MIB must be a positive MiB count")?,
+        Err(std::env::VarError::NotPresent) => 4096,
+        Err(err) => return Err(err.into()),
+    };
+    let meminfo = std::fs::read_to_string("/proc/meminfo")?;
+    let available_kib =
+        mem_available_kib(&meminfo).context("cannot read MemAvailable from /proc/meminfo")?;
+    if available_kib < floor_mib * 1024 {
+        eprintln!(
+            "Skipping store repack: {} MiB available, below the {floor_mib} MiB floor",
+            available_kib / 1024
+        );
+        return Ok(None);
+    }
+    Ok(Some(lock))
+}
+
+fn mem_available_kib(meminfo: &str) -> Option<u64> {
+    let field = meminfo
+        .lines()
+        .find_map(|line| line.strip_prefix("MemAvailable:"))?;
+    let mut fields = field.split_whitespace();
+    let value = fields.next()?.parse().ok()?;
+    (fields.next() == Some("kB") && fields.next().is_none()).then_some(value)
 }
 
 // Path-explicit entry keeps the maintenance boundary testable without cwd changes.
 // trace:TASK-1981 | ai:codex
-fn store_compact_at(store_path: &std::path::Path, squash: bool, yes: bool) -> Result<()> {
-    if squash {
-        return store_compact_squash(store_path, yes);
-    }
-
+fn store_compact_at(store_path: &std::path::Path) -> Result<()> {
     // ── Safe path: aggressive repack ──
     // Git serializes repacks itself; no AIDA writer lock during GC.
     // trace:TASK-1981 | ai:codex
@@ -234,7 +302,15 @@ fn store_compact_squash(store_path: &std::path::Path, yes: bool) -> Result<()> {
     // History rewriting is serialized above; Git's own GC locks protect the
     // potentially long repack after AIDA's writer lock has been released.
     // trace:TASK-1981 | ai:codex
-    let _ = aida_core::git_ops::gc_aggressive(store_path);
+    if let Some(project_root) = store_path.parent() {
+        match store_repack_guard(project_root) {
+            Ok(Some(_guard)) => {
+                let _ = aida_core::git_ops::gc_aggressive(store_path);
+            }
+            Ok(None) => {}
+            Err(err) => eprintln!("Skipping post-squash store repack: {err:#}"),
+        }
+    }
 
     println!(
         "{} squashed to snapshot {}",
