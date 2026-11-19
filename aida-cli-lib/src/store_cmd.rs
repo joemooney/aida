@@ -12,6 +12,7 @@
 //! `print_status_store_drift_section` — stay in `main.rs` (STORY-707); this
 //! module reaches them via `crate::`.
 
+use aida_core::exec_context::{EnvLookupError, Environment};
 use anyhow::Result;
 use colored::Colorize;
 
@@ -85,7 +86,7 @@ fn store_scrub_preview() -> Result<()> {
 fn store_compact(squash: bool, yes: bool) -> Result<()> {
     let project_root = find_project_root()?;
     // trace:BUG-2686 | ai:codex
-    if std::env::var_os("AIDA_SCHEDULE_CHILD").is_some_and(|v| v == "1")
+    if Environment::capture().var("AIDA_SCHEDULE_CHILD") == Ok("1")
         && !crate::store_local::scheduled_compaction_enabled(&project_root)?
     {
         return Ok(());
@@ -135,14 +136,14 @@ fn store_repack_guard(project_root: &std::path::Path) -> Result<Option<std::fs::
         eprintln!("Skipping store repack: host is over its lane cap");
         return Ok(None);
     }
-    let floor_mib = match std::env::var("AIDA_STORE_GC_MIN_AVAILABLE_MIB") {
+    let floor_mib = match Environment::capture().var("AIDA_STORE_GC_MIN_AVAILABLE_MIB") {
         Ok(value) => value
             .trim()
             .parse::<u64>()
             .ok()
             .filter(|value| (1..=u64::MAX / 1024).contains(value))
             .context("AIDA_STORE_GC_MIN_AVAILABLE_MIB must be a positive MiB count")?,
-        Err(std::env::VarError::NotPresent) => 4096,
+        Err(EnvLookupError::Missing) => 4096,
         Err(err) => return Err(err.into()),
     };
     let meminfo = std::fs::read_to_string("/proc/meminfo")?;

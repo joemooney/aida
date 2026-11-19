@@ -5573,38 +5573,13 @@ pub fn try_store_repack_lock() -> Result<Option<std::fs::File>> {
 }
 
 fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Result<GitResult> {
-    let window = store_gc_limit("AIDA_STORE_GC_WINDOW_MIB", 512);
-    let threads = store_gc_limit("AIDA_STORE_GC_THREADS", 2);
+    let environment = crate::exec_context::Environment::capture();
+    let window = store_gc_limit(&environment, "AIDA_STORE_GC_WINDOW_MIB", 512);
+    let threads = store_gc_limit(&environment, "AIDA_STORE_GC_THREADS", 2);
     #[allow(unused_mut)]
     let mut command = host_git_command(repo);
     #[cfg(target_os = "linux")]
-    {
-        use std::os::fd::AsRawFd;
-        use std::os::unix::process::CommandExt;
-
-        let lock_fd = _auto_lock.map(AsRawFd::as_raw_fd);
-        // SAFETY: the child setup calls only Linux syscalls before exec.
-        // The caller keeps the lock open until after Command::output returns.
-        unsafe {
-            command.pre_exec(move || {
-                // The auto-GC daemon and its repack inherit the lock even if
-                // the sync process exits while maintenance is still running.
-                if let Some(fd) = lock_fd {
-                    if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                }
-                if libc::setpriority(libc::PRIO_PROCESS, 0, 19) == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                // IOPRIO_WHO_PROCESS = 1, IOPRIO_CLASS_IDLE = 3.
-                if libc::syscall(libc::SYS_ioprio_set, 1, 0, 3 << 13) == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
-    }
+    crate::launch_policy::configure_store_gc_child(&mut command, _auto_lock);
     run_git_result(
         command,
         &[
@@ -5619,8 +5594,9 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
     )
 }
 
-fn store_gc_limit(key: &str, default: u32) -> u32 {
-    std::env::var(key)
+fn store_gc_limit(environment: &crate::exec_context::Environment, key: &str, default: u32) -> u32 {
+    environment
+        .var(key)
         .ok()
         .and_then(|value| value.trim().parse().ok())
         .filter(|&value| (1..=default).contains(&value))
@@ -13255,7 +13231,10 @@ mod tests {
     #[test]
     fn task_1981_gc_runs_without_waiting_for_store_writer() {
         const TEST: &str = "git_ops::tests::task_1981_gc_runs_without_waiting_for_store_writer";
-        if std::env::var_os("AIDA_TEST_GC_WRITER_CHILD").is_none() {
+        if crate::exec_context::Environment::capture()
+            .get("AIDA_TEST_GC_WRITER_CHILD")
+            .is_none()
+        {
             let home = tempfile::tempdir().unwrap();
             let output = Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", TEST, "--nocapture"])
