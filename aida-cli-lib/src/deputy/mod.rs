@@ -26,6 +26,7 @@
 
 pub(crate) mod hooks;
 pub(crate) mod policy;
+pub(crate) mod progress;
 #[cfg(unix)]
 pub(crate) mod worker;
 

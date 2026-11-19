@@ -38,10 +38,10 @@ It refuses to start:
 - without a valid advisor grant;
 - when another script deputy of the same name is running.
 
-The banner shows the grant and its expiry, the queue directory, who may
-submit, the refresh interval, retention and the mandate it is tied to, and
-says plainly that every job runs as you, at that terminal. Starting it there is
-your consent to that.
+The startup line shows the deputy name, who may submit, and how long job
+records are kept. Every job runs as you at that terminal. Starting the runner
+there is your consent to that. Use `--quiet` for refusals and errors only, or
+`--verbose` to watch and interact with jobs live.
 
 <!-- trace:STORY-2775 | ai:codex -->
 Add `--loop` to supervise the runner in the CLI. Clean exits, errors, and
@@ -55,7 +55,8 @@ advisor grant requirements still apply; supervision does not renew an invalid gr
 `aida deputy shell list --name N` reports whether loop mode is live and its
 restart count, including during backoff. Timestamped exit codes, signals, and
 ordinary stop/error reasons append to `~/.aida/deputy-shell/<name>/runner.log`
-(under the configured AIDA home when overridden), with notices on stderr.
+(under the configured AIDA home when overridden). Notices go to stderr,
+with only errors shown under `--quiet`.
 Lock files remain as reusable flock anchors after shutdown; no lock is held
 once the processes exit. The shell function forwards `--loop` unchanged.
 
@@ -93,17 +94,19 @@ Jobs run strictly one at a time, oldest first. For each one the runner:
    replacing anything;
 2. checks who submitted it (below) and refuses it with a named reason if any
    check fails. A refused job never runs, and its script is never written out;
-3. shows you the job id, the submitter, the script's sha256 and the script;
+3. reports the job id, submitter and first script line. With `--verbose`,
+   it also shows the full script and its SHA-256 digest;
 4. runs `bash --noprofile --norc jobs/<id>/script.sh` as a child process in
    its own session on a fresh terminal (pty), with its working directory set
    to your home. An `exit`, `cd`, `set -e` or `trap` in the script affects
    only that child, never the runner or the next job;
-5. relays your terminal to the job and copies every byte it prints to
-   `transcript.log`;
+5. copies job output to `transcript.log`. With `--verbose`, it also relays
+   your terminal input and the job's live output;
 6. records the exit code and mails the result to the submitting session.
 
-Ctrl-C while a job runs goes to the job. Ctrl-C between jobs stops the
-runner. A job that runs past its timeout (`submit --timeout`, default 2h) is
+With `--verbose`, Ctrl-C during a job goes to that job. In progress-only or
+quiet mode, Ctrl-C cancels the current job and stops the runner. Ctrl-C between
+jobs stops the runner in every mode. A job that runs past its timeout (`submit --timeout`, default 2h) is
 stopped and records exit code 124. A cancelled job records 130. A job left
 running when the runner died is recorded as orphaned (130) and never re-run.
 

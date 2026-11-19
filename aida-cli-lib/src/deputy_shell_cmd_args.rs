@@ -38,6 +38,8 @@ pub(crate) enum DeputyShellCommand {
 
 #[derive(Args, Debug, Clone)]
 pub(crate) struct ShellRunArgs {
+    #[command(flatten)]
+    pub progress: crate::deputy::progress::Progress,
     /// Restart the runner after exits, with exponential backoff up to 60 seconds.
     // trace:STORY-2775 | ai:codex
     #[arg(long = "loop")]
