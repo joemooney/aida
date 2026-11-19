@@ -820,10 +820,11 @@ mod worker_fixtures {
         use crate::deputy_cmd::{DeputyArgs, DeputyCommand};
         use clap::Parser;
         const MODE: &str = "AIDA_TEST_2853_COMMAND_MODE";
-        if let Ok(mode) = std::env::var(MODE) {
+        let environment = aida_core::exec_context::Environment::capture();
+        if let Some(mode) = environment.get(MODE).and_then(std::ffi::OsStr::to_str) {
             let mut args = vec!["deputy", "run"];
             if !mode.is_empty() {
-                args.push(&mode);
+                args.push(mode);
             }
             let Some(DeputyCommand::Run(args)) = DeputyArgs::parse_from(args).command else {
                 panic!("expected command runner");

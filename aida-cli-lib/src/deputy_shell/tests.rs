@@ -604,10 +604,11 @@ fn story_2853_script_runner_progress_modes() {
     use clap::Parser;
     use std::os::fd::AsRawFd;
     const MODE: &str = "AIDA_TEST_2853_SCRIPT_MODE";
-    if let Ok(mode) = std::env::var(MODE) {
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(mode) = environment.get(MODE).and_then(std::ffi::OsStr::to_str) {
         let mut args = vec!["deputy", "shell", "run"];
         if !mode.is_empty() {
-            args.push(&mode);
+            args.push(mode);
         }
         let Some(DeputyCommand::Shell(shell)) = DeputyArgs::parse_from(args).command else {
             panic!("expected deputy shell");
