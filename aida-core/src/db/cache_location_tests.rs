@@ -399,3 +399,35 @@ fn migrated_project_cache_path_moves_a_legacy_cache_first() {
     );
     assert!(!cache_dir_in(&fresh_aida).exists());
 }
+
+// trace:TASK-3367 | ai:codex
+#[test]
+fn versioned_migration_temp_rejects_foreign_owner_and_detects_reuse() {
+    use crate::proc_identity::{local_node_id, ProcIdentity};
+    let id = ProcIdentity::capture(std::process::id()).unwrap();
+    let node = local_node_id().unwrap();
+    let nonce = uuid::Uuid::new_v4();
+    let owner = |node: &str, ns: u64, ticks: u64| {
+        format!("v2.{node}.{}.{ns}.{}.{ticks}.{nonce}", id.boot_id, id.pid)
+    };
+    assert!(!migration_temp_owner_dead(&owner(
+        &node,
+        id.pidns_inode,
+        id.starttime
+    )));
+    assert!(migration_temp_owner_dead(&owner(
+        &node,
+        id.pidns_inode,
+        id.starttime + 1
+    )));
+    assert!(!migration_temp_owner_dead(&owner(
+        "foreign",
+        id.pidns_inode,
+        id.starttime + 1
+    )));
+    assert!(!migration_temp_owner_dead(&owner(
+        &node,
+        id.pidns_inode ^ 1,
+        id.starttime + 1
+    )));
+}

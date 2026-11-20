@@ -235,7 +235,8 @@ fn move_legacy_database(aida_dir: &Path, legacy: &Path) -> CacheLayoutMigration 
 }
 
 /// Prefix of the private `VACUUM INTO` temp files [`copy_snapshot`] writes
-/// beside the legacy database: `.cache-db-migrate.<pid>.<nanos>`.
+/// beside the legacy database. The v2 marker prevents old PID-only sweepers
+/// from interpreting a namespaced owner as a local PID.
 const MIGRATION_TEMP_PREFIX: &str = ".cache-db-migrate.";
 
 /// A migration temp file younger than this is never swept, even when its owner
@@ -243,7 +244,7 @@ const MIGRATION_TEMP_PREFIX: &str = ".cache-db-migrate.";
 /// pid this process cannot see.
 const MIGRATION_TEMP_MIN_AGE: std::time::Duration = std::time::Duration::from_secs(600);
 
-/// Remove `.cache-db-migrate.<pid>.*` temp files left by a migrator that died
+/// Remove old migration temp files left by a migrator that died
 /// mid-copy: the owner pid is no longer alive and the file is not recent. A
 /// live migrator's temp file is never touched.
 // trace:TASK-2707 | ai:claude
@@ -255,11 +256,7 @@ fn sweep_stale_migration_temps(aida_dir: &Path) {
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
-        let Some(pid) = name
-            .strip_prefix(MIGRATION_TEMP_PREFIX)
-            .and_then(|rest| rest.split('.').next())
-            .and_then(|pid| pid.parse::<u32>().ok())
-        else {
+        let Some(owner) = name.strip_prefix(MIGRATION_TEMP_PREFIX) else {
             continue;
         };
         let Ok(meta) = entry.path().symlink_metadata() else {
@@ -270,24 +267,68 @@ fn sweep_stale_migration_temps(aida_dir: &Path) {
             .ok()
             .and_then(|m| m.elapsed().ok())
             .is_some_and(|age| age >= MIGRATION_TEMP_MIN_AGE);
-        if meta.file_type().is_file() && old_enough && !crate::liveness::pid_is_alive(pid) {
+        // PID-only artifact names cannot attest an owner. Sweep only on a
+        // shared observer's positive death evidence; a restricted/foreign
+        // procfs view retains the artifact. No legacy PID is upgraded.
+        // trace:TASK-3367 | ai:codex
+        if meta.file_type().is_file() && old_enough && migration_temp_owner_dead(owner) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+// trace:TASK-3367 | ai:codex
+fn migration_temp_owner_dead(owner: &str) -> bool {
+    use crate::proc_identity::{self, ProcIdentity, Verdict};
+
+    let fields: Vec<_> = owner.split('.').collect();
+    let verdict = match fields.as_slice() {
+        ["v2", node, boot, namespace, pid, ticks, nonce] => {
+            if proc_identity::local_node_id().as_deref() != Some(*node)
+                || uuid::Uuid::parse_str(nonce).is_err()
+            {
+                return false;
+            }
+            let (Ok(pidns_inode), Ok(pid), Ok(starttime)) =
+                (namespace.parse(), pid.parse(), ticks.parse())
+            else {
+                return false;
+            };
+            proc_identity::observe(
+                &ProcIdentity {
+                    boot_id: (*boot).to_owned(),
+                    pidns_inode,
+                    pid,
+                    starttime,
+                },
+                true,
+            )
+        }
+        [pid, nanos] if nanos.parse::<u128>().is_ok() => {
+            let Ok(pid) = pid.parse() else { return false };
+            proc_identity::observe_legacy_registry(pid, None, None)
+        }
+        _ => return false,
+    };
+    matches!(verdict, Verdict::Dead(_))
 }
 
 /// `VACUUM INTO` a private temp file beside the legacy database, then publish it
 /// at `target` only if nothing is there yet. Any failure leaves `target` absent,
 /// and the next open creates and refreshes a fresh cache.
 fn copy_snapshot(legacy: &Path, aida_dir: &Path, target: &Path) {
-    let tmp = aida_dir.join(format!(
-        "{MIGRATION_TEMP_PREFIX}{}.{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0)
-    ));
+    let nonce = uuid::Uuid::new_v4();
+    let owner = match (
+        crate::proc_identity::local_node_id().filter(|id| uuid::Uuid::parse_str(id).is_ok()),
+        crate::proc_identity::ProcIdentity::capture(std::process::id()),
+    ) {
+        (Some(node), Ok(id)) => format!(
+            "v2.{node}.{}.{}.{}.{}.{nonce}",
+            id.boot_id, id.pidns_inode, id.pid, id.starttime
+        ),
+        _ => format!("unknown.{nonce}"),
+    };
+    let tmp = aida_dir.join(format!("{MIGRATION_TEMP_PREFIX}{owner}"));
     let copied = (|| -> rusqlite::Result<()> {
         let conn = rusqlite::Connection::open(legacy)?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
