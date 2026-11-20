@@ -34,6 +34,9 @@ spec.loader.exec_module(check_ci)
 class TestSccacheTmpdirDetection(unittest.TestCase):
     def setUp(self):
         self.env_backup = dict(os.environ)
+        # These fixtures supply their own proc tree and exercise server startup.
+        os.environ.pop("AIDA_SCCACHE_PIDS", None)
+        os.environ.pop("AIDA_SCCACHE_DISABLE", None)
 
     def tearDown(self):
         os.environ.clear()
