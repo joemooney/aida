@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: every contained/headless launch site in headless.rs sets AIDA_USER via issue_contained_child (or a single helper it owns); no other inline AIDA_USER export remains (a grep-style test or ratchet pins it).
   - AC2: no behaviour change; existing launch tests pass, the subject check is not relaxed.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T22:40:47.750566381Z
-modified_at: 2026-11-28T19:05:20.381664043Z
+modified_at: 2026-11-28T19:13:49.020482764Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -66,6 +66,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22393-f694-7f82-ac23-8a56d401760a
+  author: dirtlab
+  timestamp: 2026-11-28T19:13:49.204892479Z
+  session_id: 01a223828462
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c1684c5b7d088b615e5e583d0aa2105743c99ffc
   branch: main
@@ -73,3 +82,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: b90f128a082
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-28T19:13:49.020482764Z
+  implemented_by: dirtlab
