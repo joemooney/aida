@@ -127,8 +127,8 @@ pub fn write_atomic_mode_owner(
 ) -> std::io::Result<()> {
     #[cfg(unix)]
     {
-        use std::os::unix::fs::MetadataExt as _;
         use std::io::Write as _;
+        use std::os::unix::fs::MetadataExt as _;
         use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
         let seq = STAGING_SEQ.fetch_add(1, Ordering::Relaxed);
         let tmp = path.with_extension(format!("tmp.{}.{}", std::process::id(), seq));
@@ -352,7 +352,10 @@ mod tests {
             result.unwrap();
             assert_eq!(std::fs::metadata(&path).unwrap().uid(), 0);
         } else {
-            assert!(result.is_err(), "a non-root run cannot hand the file to root");
+            assert!(
+                result.is_err(),
+                "a non-root run cannot hand the file to root"
+            );
             assert_eq!(std::fs::read_to_string(&path).unwrap(), "kept");
             assert_eq!(std::fs::metadata(&path).unwrap().uid(), mine.0);
         }
