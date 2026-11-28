@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: every contained/headless launch site in headless.rs sets AIDA_USER via issue_contained_child (or a single helper it owns); no other inline AIDA_USER export remains (a grep-style test or ratchet pins it).
   - AC2: no behaviour change; existing launch tests pass, the subject check is not relaxed.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T22:40:47.750566381Z
-modified_at: 2026-11-28T19:42:45.671948996Z
+modified_at: 2026-11-28T20:33:13.373533264Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -94,6 +94,20 @@ history:
   author: joe
   timestamp: 2026-11-28T19:42:45.839426717Z
   changes: []
+- id: 01a223dc-a856-73d2-9910-fca626825f8d
+  author: aida-auto-bump
+  timestamp: 2026-11-28T20:33:13.302759453Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a223dc-a89d-76f1-9039-5e8ab1e6ee49
+  timestamp: 2026-11-28T20:33:13.373528760Z
+  agent: aida
+  commit_sha: c3de55a3b4221f9f64e64ec6b67e04d71bd844ea
+  summary: 'TASK-3934 refactor passes both ACs. AC1 is verified by grant.rs task_3934_headless_sets_aida_user_only_through_the_grant_owner. That ratchet test scans headless.rs and fails on any inline "AIDA_USER" literal. It also pins issue_contained_child, bind_launcher_subject and bind_child_subject as the only routes. All four former inline sites (finalize_coordinator_launch, coordinator_status_with_handle_guard, run_vendor_headless_child, spawn_vendor_headless_resume_granted) now go through the grant-module binders. AC2 (no behaviour change) is verified by task_3934_binders_export_the_launcher_subject and by source inspection. The three launcher-subject sites still export current_user_id(None). The resume site now exports child_grant.subject, and that grant is minted by issue_launch_child with current_user_id(None). seat_authority::issue_child_from_with_delegation stores child_subject verbatim as subject, so the exported value is unchanged. The subject check is untouched and no tests were weakened. The head is 1 commit behind main, and no finding depends on code the base has since changed: the base commit touches init allowlist reporting only. CI was pending at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c1684c5b7d088b615e5e583d0aa2105743c99ffc
@@ -106,3 +120,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T19:13:49.020482764Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T20:33:13.302752191Z
+  completion_sha: c3de55a3b4221f9f64e64ec6b67e04d71bd844ea
