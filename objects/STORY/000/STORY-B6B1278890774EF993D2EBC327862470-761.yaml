@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T13:45:11.975119984Z
+modified_at: 2026-11-28T13:46:07.336658003Z
 req_type: Story
 tags:
 - containment
@@ -299,6 +299,13 @@ comments:
   modified_at: 2026-11-28T13:45:11.975119984Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22268-37b9-7023-b86c-d3f7026924d1
+  author: joe
+  content: 'INTEGRATION: S2 merged into integration as 76831f8f300 (final APPROVED at 082b3e57187, ledger seq 12) and promoted as p57 #4822 (Refs STORY-2838). The patch-id matches across the squash, the pick and the PR head (fdf9b3040a90). Deferred from the review: chown after the rename; no test for a foreign-uid refusal as non-root; the report-only path reads the files.'
+  created_at: 2026-11-28T13:46:07.336658003Z
+  modified_at: 2026-11-28T13:46:07.336658003Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
