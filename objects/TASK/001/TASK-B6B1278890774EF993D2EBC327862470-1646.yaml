@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:30:55.135407163Z
-modified_at: 2026-11-28T20:21:03.294926975Z
+modified_at: 2026-11-28T20:28:15.526840472Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -74,6 +74,12 @@ comments:
   modified_at: 2026-11-28T20:20:37.070393080Z
   session_id: 01a223b07aa2
   harness_version: 2.1.319 (Claude Code)
+- id: 01a223d8-1d26-7573-ba8c-8752776dfbcc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3964-check-stacked-dry-run` at head `5a08d879fefbec0fb060c09469a96e273ea407e4`.'
+  created_at: 2026-11-28T20:28:15.526837503Z
+  modified_at: 2026-11-28T20:28:15.526837503Z
+  session_id: 01a223b07aa2
 history:
 - id: 01a22147-a625-73a3-b228-f2b8f3e7ff88
   author: joe
