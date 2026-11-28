@@ -7,6 +7,17 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 export GIT_TERMINAL_PROMPT=0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+# No automatic gc or maintenance from any git this script runs, including
+# under `timeout`, which a shell function cannot wrap: a fetch's detached
+# auto-gc runs `reflog expire`, which holds HEAD.lock and made a
+# fast-forward fail half-applied. Appends to inherited config pairs.
+# trace:BUG-2791 | ai:claude
+git_config_n=${GIT_CONFIG_COUNT:-0}
+[[ "$git_config_n" =~ ^[0-9]+$ ]] || git_config_n=0
+export "GIT_CONFIG_KEY_$git_config_n=gc.auto" "GIT_CONFIG_VALUE_$git_config_n=0"
+export "GIT_CONFIG_KEY_$((git_config_n + 1))=maintenance.auto" "GIT_CONFIG_VALUE_$((git_config_n + 1))=false"
+export GIT_CONFIG_COUNT=$((git_config_n + 2))
+unset git_config_n
 
 repo=${AIDA_REPO_DIR:-"$HOME/ai/aida"}
 gh_repo=${AIDA_GH_REPO:-joemooney/aida}
@@ -23,8 +34,65 @@ log() {
     printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$log_file"
     if (( dry )); then printf '%s\n' "$*"; fi
 }
-skip() { log "skip: $*"; exit 0; }
-fail() { log "FAILED: $*"; exit 1; }
+# Refusals and failures also go to stderr, so cron mails them.
+skip() { log "skip: $*"; stale_alarm "skip: $*"; exit 0; }
+fail() { log "FAILED: $*"; printf 'aida-autobuild FAILED: %s\n' "$*" >&2; stale_alarm "FAILED: $*"; exit 1; }
+refuse() { log "REFUSED: $*"; printf 'aida-autobuild REFUSED: %s\n' "$*" >&2; stale_alarm "REFUSED: $*"; exit 1; }
+
+live_sha() {
+    local banner stamped resolved
+    banner=$(timeout -k 5 15 aida --version) || return 1
+    [[ "$banner" =~ ,\ sha\ ([[:xdigit:]]{7,64})(\+dirty)?\)$ ]] || return 1
+    stamped=${BASH_REMATCH[1]}
+    resolved=$(git rev-parse --verify "$stamped^{commit}" 2>/dev/null) || return 1
+    [[ "$resolved" == "${stamped,,}"* ]] || return 1
+    printf '%s\n' "$resolved"
+}
+
+short() { printf '%s' "${1:0:12}"; }
+
+# Mail the product seat once per live SHA when live is more than 10 main
+# commits or 2 hours behind origin/main. Reports only; never exits.
+# Before this run's fetch (a refused primary, a failed fetch) the local
+# remote-tracking ref is frozen, so read the real tip with a read-only
+# ls-remote. A tip this checkout has not fetched cannot be counted or dated;
+# on a refusal or failure live is behind it by an unknown amount the
+# autobuild cannot close, which alarms. trace:BUG-2791 | ai:claude
+fetched=0
+stale_alarm() {
+    local now behind age msg marker="$log_file.stale-alarm" tip times=() lag
+    now=$(live_sha) || return 0
+    if (( fetched )); then
+        tip=$(git rev-parse -q --verify refs/remotes/origin/main) || return 0
+    else
+        tip=$(timeout -k 5 30 git ls-remote origin refs/heads/main 2>/dev/null) || return 0
+        tip=${tip%%[[:space:]]*}
+        [[ "$tip" =~ ^[[:xdigit:]]{40,64}$ ]] || return 0
+    fi
+    [[ "$tip" != "$now" ]] || return 0
+    if git cat-file -e "$tip^{commit}" 2>/dev/null; then
+        mapfile -t times < <(git log --first-parent --format=%ct "$now..$tip" 2>/dev/null) || return 0
+        (( behind = ${#times[@]} )) || return 0
+        age=$(( $(date +%s) - ${times[behind-1]} ))
+        (( behind > 10 || age > 7200 )) || return 0
+        lag="$behind main commit(s) / $(( age / 3600 ))h"
+    else
+        # A pre-fetch skip (a build already running) is routine; only a
+        # refusal or failure leaves live stuck behind an unfetched tip.
+        [[ "$1" != skip:* ]] || return 0
+        lag="an unknown number of commits (tip not fetched here)"
+    fi
+    [[ "$(cat -- "$marker" 2>/dev/null)" != "$now" ]] || return 0
+    msg="lane host ${HOSTNAME:-unknown}: live binary ${now:0:12} is $lag behind origin/main ${tip:0:12}. Last autobuild result: $1. Log: $log_file; doctor --lane-host shows the same."
+    log "stale alarm: $msg"
+    (( !dry )) || return 0
+    if timeout -k 5 30 aida mailbox send --to product --queue-for-role \
+        --subject "lane-host autobuild stale" "$msg" >>"$log_file" 2>&1; then
+        printf '%s\n' "$now" > "$marker" || :
+    else
+        log "stale alarm: mail to product failed"
+    fi
+}
 
 cd "$repo" || fail "cannot enter $repo"
 primary=$(git rev-parse --show-toplevel) || fail "cannot resolve checkout"
@@ -58,20 +126,26 @@ clean_main() {
 fetch() {
     timeout -k 5 60 git fetch -q origin refs/heads/main:refs/remotes/origin/main >>"$log_file" 2>&1
 }
-live_sha() {
-    local banner stamped resolved
-    banner=$(timeout -k 5 15 aida --version) || return 1
-    [[ "$banner" =~ ,\ sha\ ([[:xdigit:]]{7,64})(\+dirty)?\)$ ]] || return 1
-    stamped=${BASH_REMATCH[1]}
-    resolved=$(git rev-parse --verify "$stamped^{commit}" 2>/dev/null) || return 1
-    [[ "$resolved" == "${stamped,,}"* ]] || return 1
-    printf '%s\n' "$resolved"
+# A dirty or off-main primary is refused loudly with the changed files and
+# the one command that clears it, not skipped quietly every tick.
+# trace:BUG-2791 | ai:claude
+refuse_unclean() {
+    local branch changed fix
+    branch=$(git symbolic-ref -q --short HEAD) || branch="detached HEAD"
+    changed=$(git status --porcelain --untracked-files=no 2>&1 | head -n 20 | tr '\n' ' ') || :
+    if [[ "$branch" != main ]]; then
+        fix="git -C $primary switch main"
+    elif [[ -n "$changed" ]]; then
+        fix="git -C $primary stash push -m autobuild-salvage"
+    else
+        fix="git -C $primary status (finish or abort the merge/rebase, or clear extra skip-worktree/assume-unchanged entries)"
+    fi
+    refuse "primary checkout must be on main with no visible tracked changes or other hidden entries (branch: $branch; changed: ${changed:-none}); recover with: $fix, then rerun the autobuild"
 }
 
-short() { printf '%s' "${1:0:12}"; }
-
-clean_main || skip "primary checkout must be on main with no visible tracked changes or other hidden entries"
+clean_main || refuse_unclean
 fetch || fail "fetch failed"
+fetched=1
 tip=$(git rev-parse --verify refs/remotes/origin/main)
 head=$(git rev-parse --verify HEAD)
 git merge-base --is-ancestor "$head" "$tip" || skip "main cannot fast-forward to $tip"
@@ -186,9 +260,29 @@ if [[ "$entry" == "S $config" ]]; then
 fi
 (( !dry )) || skip "dry run would check live binary at $target"
 
+# Fast-forward in two steps, so a failure can be undone: update index and
+# worktree (read-tree refuses to overwrite untracked or ignored files), then
+# move main (update-ref also locks HEAD for its reflog). On any failure put
+# the tree back at $head and prove it, or say exactly what is left.
+# trace:BUG-2791 | ai:claude
+at_head() {
+    [[ "$(git rev-parse HEAD)" == "$head" ]] && git diff-index --cached --quiet "$head" -- &&
+        [[ -z "$(git status --porcelain --untracked-files=no)" ]]
+}
+undo_fast_forward() {
+    git update-index -q --refresh >/dev/null 2>&1 || :
+    if [[ "$(git rev-parse HEAD)" == "$head" ]] && git diff-index --cached --quiet "$target" --; then
+        git -c core.hooksPath=/dev/null read-tree -m -u "$target" "$head" >>"$log_file" 2>&1 || return 1
+    fi
+    at_head
+}
 if [[ "$head" != "$target" ]]; then
-    git -c core.hooksPath=/dev/null merge --ff-only --no-overwrite-ignore -q "$target" >>"$log_file" 2>&1 ||
-        fail "main could not fast-forward to $target"
+    git update-index -q --refresh >/dev/null 2>&1 || :
+    if ! { git -c core.hooksPath=/dev/null read-tree -m -u "$head" "$target" >>"$log_file" 2>&1 &&
+           git -c core.hooksPath=/dev/null update-ref -m "autobuild: fast-forward to $target" refs/heads/main "$target" "$head" >>"$log_file" 2>&1; }; then
+        undo_fast_forward || fail "main could not fast-forward to $target and the checkout was NOT restored (changed: $(git status --porcelain --untracked-files=no 2>&1 | head -n 20 | tr '\n' ' ')); recover with: git -C $primary stash push -m autobuild-salvage"
+        fail "main could not fast-forward to $target; checkout restored unchanged at $head"
+    fi
 fi
 if [[ -n "$backup" ]]; then
     # Restore immediately, including on a failed merge via the EXIT trap.
