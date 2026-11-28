@@ -449,6 +449,20 @@ comments:
   modified_at: 2026-11-28T21:17:08.735930715Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22409-4b00-7640-b713-b2f61ce8180b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 25d66835e5 (S3b r2, PR #4839).
+    Review findings 1 and 2 (reviewed commit 0c402489, the S2 branch) are already fixed on this branch: apply_allowlist_writes treats only NotFound as an empty settings file and aborts on any other read error (init_allowlist_report.rs:498); the rewrite goes through write_settings_keeping_mode, which keeps the mode and owner and creates new files 0600 (init_allowlist_report.rs:420). Tests: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched, write_keeps_the_settings_mode_and_creates_a_new_file_0600 (both pass).
+    This round, per the brief: apply_permission_posture_for_selection refuses Bypass at the top, before branching, so it fails closed by itself. The TASK-1531 source audit now checks that function's body too. New test selection_writer_refuses_bypass_with_and_without_codex checks codex=false and codex=true, with assert_untouched (no file and no .bak written).
+    Probes: the only path that grants bypass is still set_permission_posture_gated -> apply_confirmed_bypass_posture, and the audit counts exactly one such caller. No test was weakened.
+    Results: aida-cli-lib targeted tests 28/28 ok; aida-ci-guards --lib 51/51 ok; check-ci-fast is reported on the PR.
+    Residual risk: none new.
+  created_at: 2026-11-28T21:21:58.528812463Z
+  modified_at: 2026-11-28T21:21:58.528812463Z
+  session_id: 01a224000b72
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
