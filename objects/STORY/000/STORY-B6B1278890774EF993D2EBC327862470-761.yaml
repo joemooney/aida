@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T21:33:44.493785193Z
+modified_at: 2026-11-28T21:51:27.471994325Z
 req_type: Story
 tags:
 - containment
@@ -469,6 +469,13 @@ comments:
   created_at: 2026-11-28T21:33:44.493779238Z
   modified_at: 2026-11-28T21:33:44.493779238Z
   session_id: 01a224000b72
+- id: 01a22424-8ff0-7d23-b2f9-a993e7ad0102
+  author: joe
+  content: 'DEFERRED (#4839 S3b review @25d66835, advisor finalized): [p3] write_agents_posture honours with_codex=false only in the Contained arm. Not reachable today: Native only removes codex settings, and Bypass is reachable only through apply_confirmed_bypass_posture with codex=true. Make the Bypass arm honour with_codex too (or assert codex=true there), so the doc and the behaviour can''t drift.'
+  created_at: 2026-11-28T21:51:27.471994325Z
+  modified_at: 2026-11-28T21:51:27.471994325Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
