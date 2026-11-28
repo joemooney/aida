@@ -17,8 +17,14 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T17:31:37.771858053Z
+modified_at: 2026-11-28T17:32:15.594187467Z
 req_type: Bug
+comments:
+- id: 01a22336-fb6a-7700-99d6-10b043bd2acb
+  author: joe
+  content: 'AC5 (advisor aida-d3 2026-11-28 10:45; recorded by product-15): seat watchers must check lane-host liveness READ-ONLY: compare aida dev status live SHA with git ls-remote origin main, or fetch into a separate scratch clone. Never run git (fetch/merge/checkout) in the lane-host primary from a watcher. On 11-28 both the advisor and product dell1 watchers ran git fetch in the primary every 5 min; both have been stopped/replaced.'
+  created_at: 2026-11-28T17:32:15.594187467Z
+  modified_at: 2026-11-28T17:32:15.594187467Z
 filed_at:
   code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
   branch: main
