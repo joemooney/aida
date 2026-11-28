@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T19:30:56.977434976Z
+modified_at: 2026-11-28T19:31:58.006740772Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -131,6 +131,12 @@ comments:
   content: Implementer push 919db78e7f94 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-28T19:30:56.977434239Z
   modified_at: 2026-11-28T19:30:56.977434239Z
+  session_id: 01a2238ec003
+- id: 01a223a4-93b6-7e01-aa27-cc8752a40a94
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2791-autobuild-ff-safe` at head `919db78e7f947eaf6262a08fc46ab1d65e7635f8`.'
+  created_at: 2026-11-28T19:31:58.006737162Z
+  modified_at: 2026-11-28T19:31:58.006737162Z
   session_id: 01a2238ec003
 history:
 - id: 01a2235e-111e-7831-beab-bff5b1dfdfae
