@@ -5173,11 +5173,18 @@ pub(crate) struct InitArgs {
 
     /// Report the sandbox allowlist and permission entries init would set
     /// for each enabled agent (from `--agent` or PATH detection), using the
-    /// forge hosts your git remotes name. Writes nothing. Honors the global
-    /// `--format json`.
+    /// forge hosts your git remotes name. Writes nothing unless you pass
+    /// `--write` or confirm when asked. Honors the global `--format json`.
     // trace:STORY-2838 | ai:claude
     #[clap(long)]
     pub report_allowlists: bool,
+
+    /// With `--report-allowlists`, add the reported entries to each file
+    /// after showing them. Additive: entries already there are kept, and a
+    /// second run changes nothing. Without it, an interactive run asks first.
+    // trace:STORY-2838 | ai:claude
+    #[clap(long, requires = "report_allowlists")]
+    pub write: bool,
 }
 
 /// Record `[ids] seq_width` and/or `node_seq_width` in
@@ -5251,6 +5258,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         gitlab_runner_tags,
         id_width,
         report_allowlists,
+        write,
     } = &args;
     // Read-only report; short-circuits before any init path writes.
     // trace:STORY-2838 | ai:claude
@@ -5261,7 +5269,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             Some(d) => std::path::PathBuf::from(d),
             None => std::env::current_dir()?,
         };
-        return init_allowlist_report::run_report_allowlists(&root, agent.as_deref(), json);
+        return init_allowlist_report::run_report_allowlists(&root, agent.as_deref(), json, *write);
     }
     // STORY-757: the markdown-only first run — scaffold just a `specs/`
     // folder + a runnable `aida why` demo, none of the orphan-branch / cache
