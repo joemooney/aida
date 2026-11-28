@@ -1494,7 +1494,13 @@ pub(crate) fn apply_permission_posture_for_selection(
     scope: PermissionPostureScope,
     codex: bool,
 ) -> Result<PermissionPostureWriteResult> {
-    if !codex && tier != ConfigPermissionTier::Bypass {
+    // Fails closed on its own, before any branching. trace:STORY-2838 | ai:claude
+    if tier == ConfigPermissionTier::Bypass {
+        anyhow::bail!(
+            "refusing to write the bypass posture outside the terminal confirmation gate"
+        );
+    }
+    if !codex {
         return write_permission_posture(project_root, tier, scope, false);
     }
     apply_permission_posture(project_root, tier, scope)
@@ -6526,6 +6532,17 @@ mod bug_1667_bypass_gate_tests {
             .0;
         assert!(writer.contains("tier == ConfigPermissionTier::Bypass"));
         assert!(writer.contains("anyhow::bail!"));
+        // The selection-aware writer refuses bypass by itself too.
+        // trace:STORY-2838 | ai:claude
+        let selection = src
+            .split_once("pub(crate) fn apply_permission_posture_for_selection(")
+            .unwrap()
+            .1
+            .split_once("fn apply_confirmed_bypass_posture(")
+            .unwrap()
+            .0;
+        assert!(selection.contains("tier == ConfigPermissionTier::Bypass"));
+        assert!(selection.contains("anyhow::bail!"));
 
         // The gated function is the only production path with authority to
         // invoke the bypass writer. Audit other Rust modules with writer call
@@ -6714,6 +6731,25 @@ mod bug_1667_bypass_gate_tests {
             toml::from_str(&std::fs::read_to_string(root.join(".aida/agents.toml")).unwrap())
                 .unwrap();
         assert!(agents["agents"]["codex"]["default_flags"].is_array());
+    }
+
+    /// Bypass is refused whatever the Codex selection, and nothing is
+    /// written. trace:STORY-2838 | ai:claude
+    #[test]
+    fn selection_writer_refuses_bypass_with_and_without_codex() {
+        for codex in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            seed(dir.path());
+            let error = apply_permission_posture_for_selection(
+                dir.path(),
+                ConfigPermissionTier::Bypass,
+                PermissionPostureScope::Local,
+                codex,
+            )
+            .unwrap_err();
+            assert!(error.to_string().contains("terminal confirmation gate"));
+            assert_untouched(dir.path());
+        }
     }
 }
 
