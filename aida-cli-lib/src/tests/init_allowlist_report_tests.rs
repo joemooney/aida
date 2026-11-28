@@ -396,4 +396,17 @@ fn write_keeps_the_settings_mode_and_creates_a_new_file_0600() {
     run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
     let mode = std::fs::metadata(&path).unwrap().mode();
     assert_eq!(mode & 0o7777, 0o600, "new settings file is owner-only");
+
+    // A set-id original keeps its permission bits only. trace:STORY-2838 | ai:claude
+    for (before, after) in [(0o4755, 0o755), (0o2644, 0o644)] {
+        std::fs::write(&path, USER_SETTINGS).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(before)).unwrap();
+        run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().mode();
+        assert_eq!(
+            mode & 0o7777,
+            after,
+            "no set-id bit after rewriting {before:o}"
+        );
+    }
 }
