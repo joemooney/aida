@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: pr train --check runs the same offline stacked build dry run the train uses (stack the candidate on main plus earlier members, regenerate registered files) and reports a would-eject instead of yes when the stacked diff changes hand-written content.
   - AC2: bounded time; a test with two PRs that conflict only when stacked.
-status: Approved
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:30:55.135407163Z
-modified_at: 2026-11-28T20:02:55.404003268Z
+modified_at: 2026-11-28T20:21:03.294926975Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -65,6 +65,15 @@ comments:
   modified_at: 2026-11-28T20:02:55.404003268Z
   session_id: 01a223b07aa2
   harness_version: 2.1.319 (Claude Code)
+- id: 01a223d1-1e4e-7472-8bc3-d687a1a6904c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review (addendum)
+    Reviewed HEAD: 5a08d879fe. The first fast gate failed on the store-writer inventory ratchet: the temp-file car message counted as a new unclassified write site. `commit_tree` now passes messages of 64 KiB or less (with no NUL) as `-m` through the bounded `git` helper. That produces byte-identical commits (checked against `-F -`). Larger messages keep the original stdin path, so the live train is unchanged for them; `--check` cars always carry tiny messages, so they are always bounded. Re-ran: `cargo test -p aida-cli-lib --lib -- pr_train` 329 passed; `python3 scripts/check-store-writers.py` ok; `make check-ci-fast` exit 0.
+  created_at: 2026-11-28T20:20:37.070393080Z
+  modified_at: 2026-11-28T20:20:37.070393080Z
+  session_id: 01a223b07aa2
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22147-a625-73a3-b228-f2b8f3e7ff88
   author: joe
@@ -81,6 +90,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a223d1-84f6-7841-8266-56406d121672
+  author: dirtlab
+  timestamp: 2026-11-28T20:21:03.350744840Z
+  session_id: 01a223b07aa2
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 6d3ca942ec2e4a042f45c48bc90773576e06ffdc
@@ -89,3 +107,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 0039f0fc146
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-28T20:21:03.294926975Z
+  implemented_by: dirtlab
