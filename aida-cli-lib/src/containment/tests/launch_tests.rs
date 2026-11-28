@@ -4021,6 +4021,31 @@ fn story_2326_wrapper_refuses_projected_commands_before_io() {
     }
 }
 
+// Telemetry hosts in the descriptor stay denied even when trusted policy
+// approves them, and a descriptor naming one as an auth host is invalid.
+// trace:TASK-3967 | ai:claude
+#[test]
+fn task_3967_descriptor_denied_hosts_never_reach_the_relay() {
+    let policy = crate::containment::runtime_policy("agy").unwrap();
+    assert!(!policy.denied_hosts.is_empty());
+    let mut approved = policy.auth_hosts.clone();
+    approved.extend(policy.denied_hosts.iter().cloned());
+    let relay = runtime_relay_hosts(&policy, &approved, true).unwrap();
+    for host in &policy.auth_hosts {
+        assert!(relay.contains(host), "{host} missing from relay");
+    }
+    for host in &policy.denied_hosts {
+        assert!(!relay.contains(host), "{host} must stay denied");
+    }
+    let mut tampered = policy.clone();
+    tampered.auth_hosts.push(policy.denied_hosts[0].clone());
+    assert!(tampered
+        .validate()
+        .unwrap_err()
+        .to_string()
+        .contains("cannot also be an auth host"));
+}
+
 // trace:TASK-3048 | ai:codex
 #[test]
 fn task_3048_diagnostic_hosts_do_not_open_production_admission() {

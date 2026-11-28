@@ -569,6 +569,9 @@ fn runtime_relay_hosts(
     }
     let mut hosts = policy.auth_hosts.clone();
     hosts.extend_from_slice(approved);
+    // Descriptor denies (telemetry) win over trusted approval.
+    // trace:TASK-3967 | ai:claude
+    hosts.retain(|host| !policy.denied_hosts.contains(host));
     hosts.sort();
     hosts.dedup();
     Ok(hosts)
