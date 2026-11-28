@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:26:37.477984708Z
-modified_at: 2026-11-28T21:50:25.216759171Z
+modified_at: 2026-11-28T21:51:24.158771011Z
 req_type: Bug
 tags:
 - ci
@@ -153,6 +153,12 @@ comments:
   content: Implementer push 31d86b5a6437 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-28T21:50:25.216758517Z
   modified_at: 2026-11-28T21:50:25.216758517Z
+  session_id: 01a223ff5114
+- id: 01a22424-3bfe-7511-89ce-f1ae272ccadf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2788-bwrap-step-timeout` at head `31d86b5a64371a2ee8891ca98d0f1c82980a722a`.'
+  created_at: 2026-11-28T21:51:24.158767153Z
+  modified_at: 2026-11-28T21:51:24.158767153Z
   session_id: 01a223ff5114
 history:
 - id: 01a221b3-6753-7fb2-add9-43dfca3c1423
