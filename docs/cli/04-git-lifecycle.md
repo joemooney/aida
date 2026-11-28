@@ -511,6 +511,15 @@ Git and forge subprocess groups. Known PRs without a finished check appear as
 `not-checked`. When the open PR list cannot be discovered before the deadline,
 the command exits nonzero with a discovery error. JSON uses `null` for an
 undiscovered base branch.
+
+The PRs that pass those gates are then stacked the way the train builds:
+on the default branch's current tip, in the train's order, each one's
+approved diff merged onto the ones before it. A PR the train would eject
+there (a conflict with an earlier PR, or a diff that changes when stacked)
+reports `no` with gate `stacked-build` and the train's reason. The stack is
+built offline from git objects; no branch or ref is moved, and the same
+`--timeout` deadline applies.
+<!-- trace:TASK-3964 | ai:claude -->
 <!-- trace:STORY-2824 | ai:claude -->
 <!-- trace:STORY-2824 | ai:codex -->
 
