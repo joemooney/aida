@@ -1,5 +1,6 @@
 id: 01a22386-b962-78e2-88d9-b887fd71244b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1676
+agreed_id: TASK-3637
 title: 'Review follow-up: Stale alarm can stay silent on a refused dirty primary (scripts/aida-autobuild.sh stale_al'
 description: |-
   From BUG-2791
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a22336-67ab-7fc2-941a-4ccf7941f959
   created_at: 2026-11-28T19:00:03.254042721Z
+history:
+- id: 01a2238b-10e6-7001-af43-46f936d7392a
+  author: joe
+  timestamp: 2026-11-28T19:04:06.118768926Z
+  changes: []
 filed_at:
   code_sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
   branch: pr-4829
