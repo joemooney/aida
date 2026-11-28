@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T20:30:16.764506130Z
+modified_at: 2026-11-28T20:59:58.460660774Z
 req_type: Story
 tags:
 - containment
@@ -402,6 +402,20 @@ comments:
   content: Reference merge `d8500f9394c738f4db7ff63d5c50e0c294466555` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-28T20:30:16.764495386Z
   modified_at: 2026-11-28T20:30:16.764495386Z
+- id: 01a223f5-6c5f-76d3-8482-002956d49b17
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4839 @ fe93601c33f (S3b). Verdict: PASS. It touches the permission-posture writer in config_cmd.rs, so it's STRICT-adjacent and goes to independent review, not self-approval.
+    - Bypass gate intact: apply_permission_posture_for_selection writes directly only when `tier != Bypass`; Bypass still routes through apply_permission_posture, which bails. The new test asserts the refusal with codex=false, and the TASK-1531/BUG-1667 source audits are updated and pass.
+    - Codex gating: with codex unselected there's no .codex/config.toml and no [agents].codex table; Codex findings are filtered and the prompt wording changes. With no saved selection it behaves as before (is_none_or → true), and the scaffold refresh path follows the saved selection.
+    - Plan-time shape checks: a non-table parent or a non-list list setting now errors while planning, before ANY file is written. That fixes the half-applied write that S2's review deferred.
+    - The [y/N] prompt is injected and tested (yes writes; no/default writes nothing; JSON never asks; nothing asked with no edits). The real prompt still requires both stdin and stdout to be TTYs.
+    - No fs_atomic change and no init_cmd.rs probe retry. The PR correctly notes codex="native" seeding and the ETXTBSY retry already exist.
+    NIT: for audit clarity, put the explicit `if tier == Bypass { bail!(...) }` at the top of apply_permission_posture_for_selection, rather than relying on the `!=` branch plus the fallthrough. It's equivalent today, but a future edit of the condition could open a direct bypass write that the literal-count audit wouldn't catch.
+  created_at: 2026-11-28T20:59:58.460660774Z
+  modified_at: 2026-11-28T20:59:58.460660774Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
