@@ -1,0 +1,31 @@
+id: 01a222d0-0695-7370-a5a1-e4487935574f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1672
+title: 'Review follow-up: step_up_challenger_effort (aida-cli-lib/src/launch/review_tuning.rs) maps a finder effort '
+description: |-
+  From STORY-3120
+  Reviewed sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
+
+  step_up_challenger_effort (aida-cli-lib/src/launch/review_tuning.rs) maps a finder effort of `max` to a challenger effort of `xhigh`, so a same-vendor claude/agy challenger runs at a lower effort than its finder despite the 'step up' contract. For opencode (effort_flag None) the stepped effort is recorded in the AdversarialSummary/AIDA_REVIEW_RESOLVED_EFFORT but never passed on argv, so the telemetry reports an effort that did not apply. Cost/telemetry accuracy only.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-28T15:39:48.245343474Z
+modified_at: 2026-11-28T15:39:48.245343474Z
+req_type: Task
+tags:
+- carried-from:STORY-3120
+- finding-hash:299d6448
+- from-review:STORY-3120
+relationships:
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-28T15:40:06.426357175Z
+filed_at:
+  code_sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
+  branch: pr-4779
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 993f8094541
+  vendor: claude
+  session: 01a222cc20e7

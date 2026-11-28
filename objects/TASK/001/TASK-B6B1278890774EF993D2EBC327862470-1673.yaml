@@ -1,0 +1,31 @@
+id: 01a222d0-4e71-79e0-bf11-44e6258dc951
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1673
+title: 'Review follow-up: Cross-batch duplicates folded by consolidate_cross_batch_findings are pushed into `refuted'
+description: |-
+  From STORY-3120
+  Reviewed sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
+
+  Cross-batch duplicates folded by consolidate_cross_batch_findings are pushed into `refuted` (aida-cli-lib/src/review_prepare.rs, after review_batches), so SARIF labels them 'refuted by challenger: ...' and an AdversarialSummary with refuted rows is emitted even when no challenger ran. They still count for --fail-on, so the gate is unaffected; the provenance label in the report is wrong.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-28T15:40:06.641914678Z
+modified_at: 2026-11-28T15:40:06.641914678Z
+req_type: Task
+tags:
+- carried-from:STORY-3120
+- finding-hash:fc7112ad
+- from-review:STORY-3120
+relationships:
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-28T15:40:24.761909423Z
+filed_at:
+  code_sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
+  branch: pr-4779
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 993f8094541
+  vendor: claude
+  session: 01a222cc20e7
