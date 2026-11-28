@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T19:02:33.273615436Z
+modified_at: 2026-11-28T19:02:38.519093226Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -96,6 +96,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2791 at dfc4ae3f757b (CI pending at review time). Type protocol: ''PR touches at least one test file'' MET (tests/test_lane_autobuild.py, dev_fresh.rs tests). AC1 verified by test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly (two-step read-tree + update-ref with undo_fast_forward/at_head proof; HEAD.lock fails update-ref via HEAD reflog lock; snapshot compares HEAD, index, status and file bytes; stderr FAILED asserted). AC2 verified by test_dirty_primary_refuses_naming_files_and_recovery and the updated hidden-entry test (REFUSED to log+stderr, exit 1, file list, one recovery command); doctor streak parsing extended for REFUSED: with a unit test in dev_fresh.rs. AC3 verified by test_stale_live_binary_mails_product_once_per_live_sha and test_fresh_behind_binary_sends_no_alarm (mailbox send --to product --queue-for-role, once per live SHA marker); doctor --lane-host already reports behind counts (BUG-2787) and now shows REFUSED reasons. One p2 gap below. AC4 unverified/partially unmet: the holder class is identified (fetch-triggered detached auto gc/maintenance reflog expire) and watchers are documented read-only with a flock convention, but the gc/maintenance disable does not reach the script''s fetch, the very call identified as the trigger, so the race the AC targets remains. Request changes.. No triage reason was given.'
   created_at: 2026-11-28T19:02:33.273612526Z
   modified_at: 2026-11-28T19:02:33.273612526Z
+- id: 01a22389-b9a6-7b42-8bb7-8d054e555be8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2791):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dfc4ae3f757b
+    Recorded: 2026-11-28T18:58:46.345235852+00:00
+    Findings:
+    1. AC4 unmet (scripts/aida-autobuild.sh fetch()): the gc/maintenance disable is a bash function `git() { command git -c gc.auto=0 -c maintenance.auto=false ...; }`, but fetch() runs `timeout -k 5 60 git fetch ...`. timeout execs the git binary from PATH directly, and a bash function cannot reach it, so the fetch runs with gc.auto and maintenance.auto at their defaults. git 2.43 fetch still runs `maintenance run --auto` / detached `gc --auto`, whose `reflog expire` can hold .git/HEAD.lock while the following read-tree/update-ref runs. That is the exact concurrent-holder class the PR identifies, and the new lane-host-checklist text ('The script's own git calls disable both') is false for the one call that matters. Fix: pass `-c gc.auto=0 -c maintenance.auto=false` explicitly to the timeout'd fetch, or export GIT_CONFIG_COUNT/GIT_CONFIG_KEY_n/GIT_CONFIG_VALUE_n at the top so every child git (including under timeout and aida dev build) inherits it. Add a test that proves the fetch gets the setting, for example a PATH git shim or GIT_TRACE capture asserting gc.auto=0 on the fetch invocation.
+    2. Test gap (tests/test_lane_autobuild.py): no test asserts that the autobuild's git invocations disable auto gc/maintenance. That gap is how the fetch bypass above went unnoticed. Add a regression test that inspects the actual git argv/config for fetch and the fast-forward calls.
+    3. Stale alarm can stay silent on a refused dirty primary (scripts/aida-autobuild.sh stale_alarm via refuse): clean_main || refuse_unclean runs before fetch, so stale_alarm measures live against a refs/remotes/origin/main frozen at the last successful fetch. If the primary goes dirty while live equals that last-fetched tip, every tick computes behind=0 and the product seat is never mailed, however far origin/main moves. Only cron's stderr mail fires. Measure behind against a read-only `git ls-remote origin refs/heads/main` (or a scratch fetch) on the refuse path, or document the limitation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T19:02:38.246655998Z
+  modified_at: 2026-11-28T19:02:38.246655998Z
 history:
 - id: 01a2235e-111e-7831-beab-bff5b1dfdfae
   author: aida-session-start
