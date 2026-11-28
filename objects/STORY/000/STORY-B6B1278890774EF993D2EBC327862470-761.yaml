@@ -325,6 +325,11 @@ comments:
     A reference merge (commit 4d1368c8c698, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-28T19:03:22.262719824Z
   modified_at: 2026-11-28T19:03:22.262719824Z
+- id: 01a2238b-3b7a-72e1-8ca6-e7815ef189b7
+  author: joe
+  content: 'S3 NOTE (integration-30 2026-11-28 12:03; relayed by product-15): the ETXTBSY-only-retry item is likely MOOT. In the p57 rebuild, agent_cli_detected uses main''s shared crate::version_probe_available (bounded_process.rs, TASK-3965) with no local retry. Do NOT add a retry or a second --version probe in init_cmd.rs; if ETXTBSY handling is missing, add it inside the shared helper, otherwise skip.'
+  created_at: 2026-11-28T19:04:17.018437599Z
+  modified_at: 2026-11-28T19:04:17.018437599Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
