@@ -1782,8 +1782,9 @@ pub(crate) fn finalize_coordinator_launch(
     if vendor != HeadlessVendor::Codex {
         return Ok(());
     }
-    cmd.env("AIDA_USER", crate::current_user_id(None))
-        .env("AIDA_PROJECT_ROOT", project_root);
+    // trace:TASK-3934 | ai:claude
+    crate::launch::bind_launcher_subject(cmd);
+    cmd.env("AIDA_PROJECT_ROOT", project_root);
     crate::vendors::profile::finalize_codex(cmd)
 }
 
@@ -1825,8 +1826,9 @@ pub(crate) fn coordinator_status_with_handle_guard(
     {
         let grant = explicit(crate::gate::seat_authority::GRANT_ENV)
             .context("contained coordinator requires an explicit child grant decision")?;
-        cmd.env("AIDA_USER", crate::current_user_id(None))
-            .env("AIDA_PROJECT_ROOT", &root);
+        // trace:TASK-3934 | ai:claude
+        crate::launch::bind_launcher_subject(cmd);
+        cmd.env("AIDA_PROJECT_ROOT", &root);
         let host_main = crate::seat_clone::host_main_from(&root);
         let mut run =
             crate::containment::launch::PreparedLaunch::prepare(cmd, &root, host_main.as_deref())?
@@ -2770,9 +2772,9 @@ fn run_vendor_headless_child(
         child_cmd.env(crate::headless_background::LANE_MARKER_ENV, id);
     }
     if vendor == HeadlessVendor::Codex || wrapper {
-        child_cmd
-            .env("AIDA_USER", crate::current_user_id(None))
-            .env("AIDA_PROJECT_ROOT", headless_worktree_root());
+        // trace:TASK-3934 | ai:claude
+        crate::launch::bind_launcher_subject(&mut child_cmd);
+        child_cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
         if let Some(id) = lease_id {
             child_cmd.env(crate::gate::review_authority::WORKER_SESSION_ENV, id);
         }
@@ -3468,8 +3470,10 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     stamp_containment_posture(&mut cmd, posture);
     // Finalize like every fresh headless Codex launch; a refusal leaves no
     // live child grant. trace:BUG-2386 | ai:claude
-    cmd.env("AIDA_USER", crate::current_user_id(None))
-        .env("AIDA_PROJECT_ROOT", headless_worktree_root());
+    // The child presents the subject its grant was minted for.
+    // trace:TASK-3934 | ai:claude
+    crate::launch::bind_child_subject(&mut cmd, &child_grant.subject);
+    cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
     if let Err(error) = crate::vendors::profile::finalize_codex(&mut cmd) {
         tee.stop();
         revoke_headless_child_grant(&child_grant.id);
