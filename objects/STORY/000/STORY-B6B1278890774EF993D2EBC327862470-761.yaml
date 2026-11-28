@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T11:36:36.025527438Z
+modified_at: 2026-11-28T13:45:11.975119984Z
 req_type: Story
 tags:
 - containment
@@ -290,6 +290,13 @@ comments:
     A reference merge (commit 733053d17f77, `(Refs STORY-2838)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-28T11:36:36.025521703Z
   modified_at: 2026-11-28T11:36:36.025521703Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+- id: 01a22267-6293-7ee2-abf0-5d899f7a35cb
+  author: joe
+  content: 'DEFERRED (#4805 S2 re-review @082b3e57, advisor finalized): [p3] chown back to the old uid/gid runs after the rename, so for a non-root user with a foreign gid the write lands and then reports an error; chown or chgrp the temp file before the rename instead. [p3] No test of refusing a foreign-uid settings file as non-root. [p3] The report-only path now always calls plan_allowlist_writes, which reads the files; acceptable, but keep report-only from failing on unreadable files.'
+  created_at: 2026-11-28T13:45:11.975119984Z
+  modified_at: 2026-11-28T13:45:11.975119984Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 history:
