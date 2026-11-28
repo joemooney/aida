@@ -351,6 +351,20 @@ comments:
   modified_at: 2026-11-28T19:29:44.218612867Z
   session_id: 01a2238bacb5
   harness_version: 2.1.319 (Claude Code)
+- id: 01a223a4-434e-72b1-932e-851886f5e58b
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4834 @ 65f6e2b7b2d (S3, partial: chown-before-rename only). Verdict: PASS (STANDARD; aida-core fs_atomic is a shared writer, so it gets an independent review).
+    - The new aida_core::write_atomic_mode_owner fchowns the STAGED fd before the rename, and only when the owner differs. A refused chown (EPERM) errors before the rename, so the original stays intact and the staging file is cleaned up; the test covers both the non-root and root branches.
+    - write_atomic_mode delegates with owner=None, so every existing caller is byte-for-byte unchanged.
+    - The mode is re-applied after fchown because chown clears set-id bits.
+    - No local --version retry was added to init_cmd.rs (the S3 NOTE is respected).
+    NIT, again: `mode & 0o7777` plus the post-chown set_permissions deliberately restores setuid/setgid on a JSON data file. That's harmless but pointless; mask with 0o777.
+    SCOPE: the PR body says the rest of S3 is NOT here: codex gating on the agent selection, seeding [contained.vendors] codex, plan-time shape checks, ETXTBSY (now moot), and the [y/N] prompt test. So this lands as a partial S3, and the remainder needs another round or slice before S4.
+  created_at: 2026-11-28T19:31:03.607362797Z
+  modified_at: 2026-11-28T19:31:03.607362797Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
