@@ -1,5 +1,6 @@
 id: 01a22380-62d7-7671-a5ab-f111e6bb0f32
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-077
+agreed_id: TASK-3636
 title: 'Train driver: end-to-end test that a real SIGTERM checkpoints the journal and frees the run lock'
 description: |
   BUG-2789 (PR #4830) unit-tests the signal checkpoint function (checkpoint_interrupted in aida-cli-lib/src/pr_train_journal.rs) directly, not by sending a real signal. A fixture that starts a driver child, sends SIGTERM after the open checkpoint, and then checks the journal, the exit code 143 and that the run lock is free would cover the signal thread, the LAST_SAVED serialization and the lock release from start to finish. Separately, the handler stays installed after the run lock is released, for example during the post-train pull. A later SIGTERM re-saves the last entry only if its file still exists. Consider removing the handler when the RunLock is dropped.
@@ -17,6 +18,11 @@ tags:
 - from-implementer:BUG-2789
 - kind:followup-suggestion
 - severity:minor
+history:
+- id: 01a2238b-0f06-7a80-ae90-1de580dd08e5
+  author: joe
+  timestamp: 2026-11-28T19:04:05.638219187Z
+  changes: []
 filed_at:
   code_sha: 0ada2ccc1963ed6082bbec2030958198ed746fd4
   branch: bug-2789-train-journal-checkpoint

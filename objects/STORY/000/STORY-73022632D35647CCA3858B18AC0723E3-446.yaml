@@ -1,5 +1,6 @@
 id: 01a22377-5eaf-7583-a26e-f0d649cbcb82
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-446
+agreed_id: STORY-3274
 title: 'Review PR-4829: [AI:claude] fix(autobuild): a failed fast-forward leaves the primary untouched and refuses loudly (BUG-2791)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2235d`) for branch `bug-2791-autobuild-ff-safe`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-11-28T18:42:47.477879270Z
   session_id: 01a2235dd074
   harness_version: 2.1.319 (Claude Code)
+  changes: []
+- id: 01a2238b-1484-7840-9c5e-35474ce8cb20
+  author: joe
+  timestamp: 2026-11-28T19:04:07.044242008Z
   changes: []
 filed_at:
   code_sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
