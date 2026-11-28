@@ -8,12 +8,12 @@ description: |-
   - AC2: a test commits in a fresh aida init repo and asserts exit 0 and no failure wording.
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md (on branch task-3951-fresh-user-walkthrough / PR #4782), section F8. Advisor aida-d3 2026-11-27 20:30 priority order; filed by product-15 for laning now (one spec per lane).
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:31:49.783028382Z
-modified_at: 2026-11-28T07:16:11.353764630Z
+modified_at: 2026-11-28T14:06:55.702807548Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -134,6 +134,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2227a-fe8f-77e3-a1bc-9db4774cedc4
+  author: aida-auto-bump
+  timestamp: 2026-11-28T14:06:55.631990047Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2227a-fed6-7232-9d0b-ecd0c056acb5
+  timestamp: 2026-11-28T14:06:55.702804947Z
+  agent: aida
+  commit_sha: fa56dc8c424d48b6a73cf3d1ddc352965817e864
+  summary: 'Delta review 67c24b41..6b0bb07: the only manual resolution is docs/showcase/search-data.js, where the getting-started.md entry''s conflict markers are replaced by a regenerated entry. Its sha256 (fa2c5fe1...) equals sha256 of the merged docs/getting-started.md, and its text carries both sides: the PR''s commit-hook hint paragraph (''hint:'', ''--no-hooks'') and main''s TASK-3960 first-spec/first-review walkthrough. No conflict markers remain. getting-started.md/.html deltas vs main are only the PR''s hook paragraph. CI''s build.py --check gate re-verifies generation. Prior approval covered the TASK-3957 ACs (fresh-init commit test aida-cli/tests/task_3957_fresh_init_commit_hook.rs, unchanged in this delta). CI pending at review time.'
+  punted:
+  - 'punted: Advisor FIX-FIRST: conflict with base; a serial merge round.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: f0ad200d8c64921b6abe5991f80e30b157fbaa6c
@@ -146,3 +162,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T04:55:50.738857615Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T14:06:55.631983403Z
+  completion_sha: fa56dc8c424d48b6a73cf3d1ddc352965817e864
