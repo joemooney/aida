@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-28T23:14:18.195278060Z
+modified_at: 2026-11-28T23:14:38.513766032Z
 req_type: Task
 tags:
 - review
@@ -428,6 +428,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-28T23:14:18.024466735Z
   modified_at: 2026-11-28T23:14:18.024466735Z
+- id: 01a22470-7089-7582-a7a8-a5d9df7ee399
+  author: joe
+  content: PR-4766 at 1ff82d81e3b8245fd22d371ed9dc2f34551832fc conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-11-28T23:14:38.345566875Z
+  modified_at: 2026-11-28T23:14:38.345566875Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
