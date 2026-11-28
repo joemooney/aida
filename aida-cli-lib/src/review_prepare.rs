@@ -9,7 +9,9 @@ use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
 use crate::launch::review_tuning::{
     resolve_for_run, trusted_default_vendor, trusted_review_base, TrustedBase,
 };
-use crate::vendors::review_runner::{review_vendor, ReviewVendor, DEFAULT_REVIEW_VENDOR};
+use crate::vendors::review_runner::{
+    review_vendor, AuthRequired, ReviewVendor, DEFAULT_REVIEW_VENDOR,
+};
 use crate::{detect_forge_from_origin, extract_acceptance_section, find_project_root, Storage};
 use aida_core::exec_context::Environment;
 use aida_core::review_engine::{
@@ -27,37 +29,65 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Clap arguments for `aida review prepare`.
+/// Long help for `aida review prepare`: what it does in one line, then the
+/// three invocations a new user needs. trace:TASK-3959 | ai:claude
+pub(crate) const PREPARE_LONG_HELP: &str = "\
+Review a change with an AI agent and get line-anchored findings.
+
+Common uses:
+  aida review prepare --run-review --pr 42
+      Review a pull request.
+  aida review prepare --run-review --from v1.2 --to v1.3
+      Review the commits between two refs.
+  aida review prepare --run-review --from main
+      Review the commits on your branch (commit your work first).
+
+Add --agent codex to choose the reviewer, or --sarif review.sarif to save the
+findings for code-scanning tools. Without --run-review, it lists the files to
+review and how they are grouped, without running an agent.
+
+Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
+match; 4 the --adversarial challenger was unavailable; 5 nothing to review
+(no changed files), which is not a pass.";
+
+/// Clap arguments for `aida review prepare`. Everyday flags come first;
+/// tuning and tooling flags sit under the Advanced heading.
 // trace:STORY-3076 | ai:antigravity
+// trace:TASK-3959 | ai:claude
 #[derive(clap::Args, Debug, Clone, Default)]
 #[clap(group(clap::ArgGroup::new("findings_source").args(["anchor_findings", "run_review"])))]
 pub struct ReviewPrepareArgs {
-    /// Comma-separated list of AIDA spec IDs whose `## Acceptance` criteria
-    /// should be injected into the review preparation bundle.
-    #[clap(long, value_name = "SPEC-IDS")]
-    #[clap(value_parser = crate::spec_arg::spec_id_csv)]
-    pub specs: Option<String>,
+    /// Run an AI agent over the change and report its findings with line
+    /// numbers. Needs --pr or --from. Review settings are read from the base
+    /// branch, so the change under review cannot alter them.
+    // trace:STORY-3120 | ai:claude
+    #[clap(long, conflicts_with_all = ["anchor_findings", "scan", "commit", "verify_coverage"])]
+    pub run_review: bool,
 
-    /// Pull spec IDs and base/head refs from PR/MR number N.
+    /// Which agent reviews with --run-review: `claude` or `codex` (or set
+    /// AIDA_REVIEW_RUNNER_CMD to run your own command).
+    #[clap(long, value_name = "AGENT", requires = "run_review")]
+    pub agent: Option<String>,
+
+    /// Review pull request N (its base and head, and any specs it names).
     #[clap(long, value_name = "N", conflicts_with_all = ["commit", "from", "to"])]
     pub pr: Option<u64>,
 
-    /// Base Git revision for range comparison (e.g. `main`).
+    /// Review the commits since this ref (for example `main`).
     #[clap(long, value_name = "REF")]
     pub from: Option<String>,
 
-    /// Target Git revision for range comparison (defaults to `HEAD` when `--from` is set).
+    /// End of the range for --from (default: `HEAD`).
     #[clap(long, value_name = "REF")]
     #[clap(requires = "from")]
     pub to: Option<String>,
 
-    /// Single commit SHA to inspect against its parent.
+    /// Review a single commit against its parent.
     #[clap(long, short = 'c', value_name = "SHA", conflicts_with = "from")]
     pub commit: Option<String>,
 
-    /// Full-file scan mode (`aida review prepare --scan [--path <DIR_OR_FILE>...]`).
-    /// Inventories tracked files under the specified paths (or the entire repo if
-    /// `--path` is omitted) instead of computing a Git diff.
+    /// Review whole files instead of a change: every tracked file under
+    /// --path, or the whole repository when --path is omitted.
     // trace:STORY-3076 | ai:antigravity
     #[clap(
         long,
@@ -65,81 +95,85 @@ pub struct ReviewPrepareArgs {
     )]
     pub scan: bool,
 
-    /// Target file or directory path(s) to scope `--scan` (or filter diff entries).
-    /// Repeatable (`--path aida-core/src --path aida-cli-lib/src`).
+    /// Only review files under this path. Repeatable (`--path src --path docs`).
     #[clap(long, value_name = "PATH")]
     pub path: Vec<String>,
 
-    /// Additional comma-separated glob patterns to exclude from review.
+    /// Skip files matching these comma-separated glob patterns.
     #[clap(long, value_name = "GLOBS", value_delimiter = ',')]
     pub exclude: Vec<String>,
 
-    /// Verify a reviewer coverage ledger JSON file against the classified inventory.
-    /// Exits non-zero if any reviewable file is unaccounted for or skipped without a reason.
-    #[clap(long, value_name = "LEDGER_JSON")]
-    pub verify_coverage: Option<PathBuf>,
-
-    /// Deterministically anchor quoted `existing_code` snippets in a findings JSON
-    /// file to exact 1-based `(start_line, end_line)` spans on the target revision.
-    #[clap(long, value_name = "FINDINGS_JSON")]
-    pub anchor_findings: Option<PathBuf>,
-
-    /// Review every batch with an agent and anchor its findings. Needs `--pr`
-    /// or `--from`; review settings come from the merge base.
-    // trace:STORY-3120 | ai:claude
-    #[clap(long, conflicts_with_all = ["anchor_findings", "scan", "commit", "verify_coverage"])]
-    pub run_review: bool,
-
-    /// Agent for `--run-review`: `claude` or `codex` (or set AIDA_REVIEW_RUNNER_CMD).
-    #[clap(long, value_name = "AGENT", requires = "run_review")]
-    pub agent: Option<String>,
-
-    /// Reasoning effort for `--run-review`: low, medium, high, xhigh (claude: max).
-    #[clap(long, value_name = "LEVEL", requires = "run_review")]
-    pub effort: Option<String>,
-
-    /// Model for `--run-review`.
-    #[clap(long, value_name = "MODEL", requires = "run_review")]
-    pub model: Option<String>,
-
-    /// Have a second agent reproduce or refute each finding. Refuted findings
-    /// are listed apart and marked suppressed in SARIF, but still count for
-    /// `--fail-on`. It prefers a vendor that did not write the change.
+    /// Have a second agent try to reproduce each finding. Findings it refutes
+    /// are listed separately and marked suppressed in SARIF, but still count
+    /// for --fail-on. It prefers an agent that did not write the change.
     // trace:STORY-3120 | ai:claude
     #[clap(long, requires = "run_review")]
     pub adversarial: bool,
 
-    /// Reasoning effort for the `--adversarial` challenger.
-    #[clap(long, value_name = "LEVEL", requires = "adversarial")]
-    pub challenger_effort: Option<String>,
-
-    /// Challenger agent for `--adversarial`: `claude`, `codex` or `agy`.
-    /// Overrides the automatic pick, which commit `[AI:<tool>]` tags steer
-    /// and which never chooses agy.
-    // trace:STORY-3120 | ai:claude
-    #[clap(long, value_name = "AGENT", requires = "adversarial")]
-    pub challenger_agent: Option<String>,
-
-    /// Write a SARIF 2.1.0 report inside the repository.
+    /// Save the findings as a SARIF 2.1.0 file inside the repository.
     #[clap(long, value_name = "PATH", requires = "findings_source")]
     pub sarif: Option<PathBuf>,
 
-    /// Exit with an error when any finding meets or exceeds this severity.
+    /// Exit with an error when any finding is at or above this severity.
     #[clap(long, value_name = "SEVERITY", requires = "findings_source")]
     pub fail_on: Option<String>,
 
-    /// Post the Markdown report as a comment on the `--pr` change. Off unless
-    /// given; agent text in the comment is code-fenced so it renders inert.
+    /// Post the report as a comment on the --pr pull request. Agent text in
+    /// the comment is code-fenced so it renders inert.
     // trace:STORY-3120 | ai:claude
     #[clap(long, requires = "pr")]
     pub post_comment: bool,
 
+    /// Reasoning effort for --run-review: low, medium, high, xhigh (claude: max).
+    #[clap(long, value_name = "LEVEL", requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub effort: Option<String>,
+
+    /// Model for --run-review.
+    #[clap(long, value_name = "MODEL", requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub model: Option<String>,
+
+    /// Reasoning effort for the --adversarial challenger.
+    #[clap(long, value_name = "LEVEL", requires = "adversarial")]
+    #[clap(help_heading = "Advanced")]
+    pub challenger_effort: Option<String>,
+
+    /// Challenger agent for --adversarial: `claude`, `codex` or `agy`.
+    /// Overrides the automatic pick, which commit `[AI:<tool>]` tags steer
+    /// and which never chooses agy.
+    // trace:STORY-3120 | ai:claude
+    #[clap(long, value_name = "AGENT", requires = "adversarial")]
+    #[clap(help_heading = "Advanced")]
+    pub challenger_agent: Option<String>,
+
+    /// Comma-separated spec IDs whose acceptance criteria are added to the
+    /// review bundle.
+    #[clap(long, value_name = "SPEC-IDS")]
+    #[clap(help_heading = "Advanced")]
+    #[clap(value_parser = crate::spec_arg::spec_id_csv)]
+    pub specs: Option<String>,
+
+    /// Check a reviewer coverage ledger (JSON) against the file list. Exits
+    /// non-zero if any reviewable file is missing or skipped without a reason.
+    #[clap(long, value_name = "LEDGER_JSON")]
+    #[clap(help_heading = "Advanced")]
+    pub verify_coverage: Option<PathBuf>,
+
+    /// Pin the quoted `existing_code` snippets in a findings JSON file to exact
+    /// line ranges in the reviewed revision.
+    #[clap(long, value_name = "FINDINGS_JSON")]
+    #[clap(help_heading = "Advanced")]
+    pub anchor_findings: Option<PathBuf>,
+
     /// Emit machine-readable JSON output.
     #[clap(long)]
+    #[clap(help_heading = "Advanced")]
     pub json: bool,
 
     /// Write output inside the repository (relative paths start at the project root).
     #[clap(long, value_name = "PATH")]
+    #[clap(help_heading = "Advanced")]
     pub write: Option<PathBuf>,
 }
 
@@ -172,6 +206,10 @@ pub struct ReviewPreparationBundle {
     pub anchored_findings: Option<Vec<RawReviewFinding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub adversarial: Option<AdversarialSummary>,
+    /// Set when no file is in scope: why there was nothing to review.
+    // trace:TASK-3953 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nothing_to_review: Option<String>,
 }
 
 // trace:TASK-3862 | ai:codex
@@ -186,7 +224,7 @@ fn load_review_rules(project_root: &Path) -> Result<ProjectReviewRulesConfig> {
 // trace:BUG-2779 STORY-3120 | ai:claude
 pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     review_prepare(args, storage).map_err(|e| {
-        if e.is::<PartialReviewExit>() {
+        if e.is::<PartialReviewExit>() || e.is::<NothingToReviewExit>() {
             e
         } else {
             anyhow::anyhow!("{e:#}")
@@ -269,6 +307,15 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     if let Some(err) = read_error {
         return Err(err);
     }
+    // An empty scope is never a pass. trace:TASK-3953 | ai:claude
+    let nothing_to_review = inventory.reviewable_files.is_empty().then(|| {
+        let ends = (
+            base_ref.as_deref(),
+            head_ref.as_deref(),
+            merge_base.as_deref(),
+        );
+        nothing_to_review_message(&project_root, &mode, ends, &inventory, &args.path)
+    });
 
     // 4. Bundle reviewable files into semantic, token-bounded batches.
     let max_files = rules_cfg
@@ -332,7 +379,8 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         Some(anchor_findings_with(&parsed, |path| {
             content_cache.get(path).cloned()
         }))
-    } else if let Some(trusted) = &trusted {
+    } else if let (Some(trusted), None) = (&trusted, &nothing_to_review) {
+        // No agent starts when nothing is in scope. trace:TASK-3953 | ai:claude
         // trace:STORY-3120 | ai:claude
         let parent_env = Environment::capture().to_pairs();
         let agent = run_review_agent(args.agent.as_deref(), trusted, &parent_env)?;
@@ -349,6 +397,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             stderr_cap: STDERR_CAP,
             tuning: Default::default(),
         };
+        ensure_agent_installed(&call)?;
         let flags = (args.effort.as_deref(), args.model.as_deref());
         call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, trusted)?;
         let (base, head) = (merge_base.as_deref(), head_ref.as_deref());
@@ -387,8 +436,23 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         let pass = challenge.as_ref().map(|(pass, _)| pass);
         let passes = [Some(call.vendor()), pass.map(|p| p.vendor())];
         ensure_postable(args.post_comment, passes.into_iter().flatten())?;
+        // A signed-out codex would otherwise retry silently until the
+        // deadline. trace:TASK-3955 | ai:claude
+        if !batches.is_empty() {
+            call.sign_in_check(SIGN_IN_DEADLINE)?;
+        }
+        // A signed-out challenger is unavailable from the start (exit 4),
+        // never a silent hang. trace:TASK-3955 | ai:claude
+        let challenge_pass = pass.map(|p| {
+            let check = (!batches.is_empty()).then(|| p.sign_in_check(SIGN_IN_DEADLINE));
+            let failed = check.and_then(Result::err);
+            (
+                p,
+                failed.map(|e| format!("{:#}", runner_failure(p, "sign-in check", e))),
+            )
+        });
         let (found, ledger, refuted, unchallenged) =
-            review_batches(&call, pass, &batches, prompt, &inventory)?;
+            review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
         for runner in std::iter::once(&call).chain(pass) {
@@ -428,6 +492,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         coverage_verification,
         anchored_findings,
         adversarial,
+        nothing_to_review,
     };
 
     let rendered = if args.json {
@@ -483,6 +548,17 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         for result in marked.take(unchallenged.len()) {
             result["properties"] = serde_json::json!({ "unchallenged": true });
         }
+        // Zero results would read as a clean pass. trace:TASK-3953 | ai:claude
+        if let Some(why) = &bundle.nothing_to_review {
+            report["runs"][0]["invocations"] = serde_json::json!([{
+                "executionSuccessful": false,
+                "toolExecutionNotifications": [{
+                    "level": "warning",
+                    "message": { "text": format!("No files were reviewed. {why}") },
+                }],
+            }]);
+            report["runs"][0]["properties"] = serde_json::json!({ "filesReviewed": 0 });
+        }
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
             .with_context(|| format!("write SARIF {}", path.display()))?;
     }
@@ -495,6 +571,10 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             .unwrap_or_else(|| format!("aida review prepare --pr {pr} --write <file>"));
         ensure_no_read_producers(&unconfined)?;
         post_review_comment(pr_forge(&project_root)?.as_ref(), pr, &bundle, &full_report)?;
+    }
+    // trace:TASK-3953 | ai:claude
+    if let Some(why) = bundle.nothing_to_review {
+        return Err(NothingToReviewExit(why).into());
     }
     if let (Some(threshold), Some(matches)) = (&args.fail_on, exceeded) {
         anyhow::ensure!(
@@ -694,6 +774,9 @@ fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)
 
 /// Per-batch runner deadline for `--run-review`.
 const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+/// Bound on the codex sign-in check that runs before the first batch.
+// trace:TASK-3955 | ai:claude
+const SIGN_IN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// The trusted base for `--run-review`: the merge base of the target (the
 /// forge's with `--pr`, `--from` otherwise) and the reviewed head. Workspace,
@@ -702,7 +785,17 @@ const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(15 * 60
 fn run_review_base<'a>(mode: &str, merge_base: Option<&'a str>) -> Result<&'a str> {
     match (mode, merge_base) {
         ("range", Some(base)) => Ok(base),
-        _ => anyhow::bail!("--run-review needs --pr or --from"),
+        // A new user's first try: say what to do. trace:TASK-3958 | ai:claude
+        ("workspace", _) => anyhow::bail!(
+            "--run-review reviews committed work against a base branch: commit your change, \
+             then run `aida review prepare --run-review --from main` (or your base branch); \
+             to list uncommitted changes without an agent review, run `aida review prepare` \
+             without --run-review"
+        ),
+        _ => anyhow::bail!(
+            "--run-review needs a base branch to compare against: use --from <base branch> \
+             (for example --from main) or --pr <number> instead"
+        ),
     }
 }
 
@@ -800,12 +893,26 @@ fn batch_prompt(
 // trace:STORY-3120 | ai:claude
 fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyhow::Error {
     let (who, pass) = (call.label(), call.pass);
+    // A signed-out finder already names its fix; the pass and batch are
+    // internal detail. trace:TASK-3958 | ai:claude
+    if pass == "finder" && e.is::<AuthRequired>() {
+        return e;
+    }
     let hint = if pass == "challenger" && call.vendor().is_some() {
         "; if it is not signed in or is rate-limited, pick another with --challenger-agent"
     } else {
         ""
     };
     anyhow::anyhow!("{who} {pass} pass, {batch}: {e:#}{hint}")
+}
+
+/// Refuse, before any review runs, a vendor CLI that is not on PATH.
+// trace:TASK-3958 | ai:claude
+fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
+    match call.vendor().filter(|a| call.on_path(a).is_none()) {
+        Some(agent) => anyhow::bail!(agent.missing_message()),
+        None => Ok(()),
+    }
 }
 
 /// `--post-comment` publishes runner output. A vendor whose tool confinement
@@ -859,12 +966,17 @@ fn run_review_agent(
     trusted: &TrustedBase,
     env: &[(std::ffi::OsString, std::ffi::OsString)],
 ) -> Result<Option<&'static ReviewVendor>> {
-    if let Some(name) = flag {
-        return review_vendor(name).map(Some);
-    }
     let custom = env
         .iter()
         .any(|(k, v)| k == "AIDA_REVIEW_RUNNER_CMD" && !v.is_empty());
+    if let Some(name) = flag {
+        let vendor = review_vendor(name)?;
+        // The custom command replaces a named vendor. trace:TASK-3955 | ai:claude
+        if !custom {
+            eprintln!("run review: using {} from --agent", vendor.program);
+        }
+        return Ok(Some(vendor));
+    }
     if custom {
         return Ok(None);
     }
@@ -903,17 +1015,22 @@ fn run_review_agent(
 /// With a `challenger`, each batch's findings must then be reproduced (kept)
 /// or refuted (returned apart) by it. A challenger that fails or answers
 /// unparsably is not asked again: its cause and every finding from that batch
-/// on come back unchallenged, so the finder's work is never discarded.
+/// on come back unchallenged, so the finder's work is never discarded. A
+/// challenger paired with a cause is never asked at all.
 // trace:STORY-3120 | ai:claude
 fn review_batches(
     call: &RunnerCall<'_>,
-    challenge: Option<&RunnerCall<'_>>,
+    challenge: Option<(&RunnerCall<'_>, Option<String>)>,
     batches: &[ReviewBatch],
     mut prompt: impl FnMut(&ReviewBatch) -> Result<String>,
     inventory: &ClassifiedInventory,
 ) -> Result<BatchesOutcome> {
     let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
-    let mut unchallenged = Unchallenged::default();
+    let (challenge, cause) = challenge.map_or((None, None), |(p, c)| (Some(p), c));
+    let mut unchallenged = Unchallenged {
+        cause,
+        ..Default::default()
+    };
     for (i, batch) in batches.iter().enumerate() {
         let context = prompt(batch)?;
         let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
@@ -1015,6 +1132,78 @@ impl std::fmt::Display for PartialReviewExit {
     }
 }
 impl std::error::Error for PartialReviewExit {}
+
+/// `aida review prepare` exits 5 when no file is in scope: nothing was
+/// reviewed, so the run is neither a pass (0) nor a failure (1).
+// trace:TASK-3953 | ai:claude
+pub(crate) const NOTHING_TO_REVIEW_EXIT_CODE: i32 = 5;
+
+/// Carries [`NOTHING_TO_REVIEW_EXIT_CODE`] past the top-level error printer.
+#[derive(Debug)]
+pub(crate) struct NothingToReviewExit(String);
+impl std::fmt::Display for NothingToReviewExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for NothingToReviewExit {}
+
+/// Plain-English reason nothing is in scope, naming the resolved range, and
+/// a hint when committed-range modes miss uncommitted work.
+// trace:TASK-3953 | ai:claude
+fn nothing_to_review_message(
+    root: &Path,
+    mode: &str,
+    (base, head, merge_base): (Option<&str>, Option<&str>, Option<&str>),
+    inventory: &ClassifiedInventory,
+    paths: &[String],
+) -> String {
+    let short = |sha: Option<&str>| sha.unwrap_or("?").chars().take(12).collect::<String>();
+    // Refs and paths are code spans, so a hostile name renders inert.
+    let code = |text: &str| match text.contains('`') || text.chars().any(char::is_control) {
+        true => code_span(text),
+        false => format!("`{text}`"),
+    };
+    let excluded = inventory.excluded_files.len();
+    let files = if excluded == 0 {
+        "files"
+    } else {
+        "reviewable files"
+    };
+    let mut why = match mode {
+        "range" => format!(
+            "Nothing to review: no {files} changed between {} (merge base {}) and {}",
+            code(base.unwrap_or("?")),
+            short(merge_base),
+            short(head)
+        ),
+        "commit" => format!(
+            "Nothing to review: commit {} changes no {files}",
+            short(head)
+        ),
+        "scan" => format!("Nothing to review: no tracked {files} to scan"),
+        _ => format!("Nothing to review: the working tree has no {files} changed against HEAD"),
+    };
+    if !paths.is_empty() {
+        let scope: Vec<_> = paths.iter().map(|p| code(p)).collect();
+        why.push_str(&format!(" under {}", scope.join(", ")));
+    }
+    why.push('.');
+    match excluded {
+        0 => {}
+        1 => why.push_str(" 1 changed file is excluded from review."),
+        n => why.push_str(&format!(" {n} changed files are excluded from review.")),
+    }
+    let committed = matches!(mode, "range" | "commit");
+    let status = ["status", "--porcelain", "--untracked-files=no"];
+    if committed && git_text(root, &status).is_ok_and(|s| !s.trim().is_empty()) {
+        why.push_str(
+            " You have uncommitted changes, which a commit range does not include: \
+             commit them, then run this again.",
+        );
+    }
+    why
+}
 
 // trace:TASK-3862 | ai:codex
 fn git_rev_parse(root: &Path, rev: &str) -> Result<String> {
@@ -1529,13 +1718,23 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         bundle.inventory.excluded_files.len(),
         bundle.batches.len()
     ));
+    // trace:TASK-3953 | ai:claude
+    if let Some(why) = &bundle.nothing_to_review {
+        out.push_str(&format!(
+            "## Nothing to review\n\n{why}\n\nNo files were reviewed, so this is not a pass.\n\n"
+        ));
+    }
 
     if let Some(cov) = &bundle.coverage_verification {
         out.push_str("## File Coverage Verification\n\n");
-        out.push_str(&format!(
-            "- **Passed**: `{}` ({}% of {} reviewable files accounted)\n",
-            cov.passed, cov.coverage_rate_pct, cov.total_reviewable
-        ));
+        if bundle.nothing_to_review.is_some() {
+            out.push_str("- **Passed**: not applicable (no files were reviewed)\n");
+        } else {
+            out.push_str(&format!(
+                "- **Passed**: `{}` ({}% of {} reviewable files accounted)\n",
+                cov.passed, cov.coverage_rate_pct, cov.total_reviewable
+            ));
+        }
         for file in &cov.not_reviewable_by_batch {
             out.push_str(&format!(
                 "- **Not reviewable by batch**: {}\n{}",
@@ -2214,7 +2413,13 @@ mod tests {
             write: Some(dest.clone()),
             ..Default::default()
         };
-        handle_review_prepare(&args, &store).unwrap(); // Either content read would fail UTF-8 decoding.
+        // Either content read would fail UTF-8 decoding; all-excluded is
+        // nothing to review. trace:TASK-3953 | ai:claude
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 5, "{err:#}");
+        let msg = err.to_string();
+        assert!(msg.contains("no reviewable files changed"), "{msg}");
+        assert!(msg.contains("2 changed files are excluded"), "{msg}");
         let bundle: ReviewPreparationBundle =
             serde_json::from_slice(&std::fs::read(dest).unwrap()).unwrap();
         assert!(bundle.inventory.reviewable_files.is_empty());
@@ -2470,6 +2675,94 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             let head = format!("{who} finder pass, review batch 1: ");
             assert!(line.starts_with(&head) && line.contains(cause), "{line}");
         }
+    }
+
+    /// Messages a new user meets carry no internal IDs or jargon.
+    // trace:TASK-3958 | ai:claude
+    fn assert_plain(text: &str) {
+        let id = regex::Regex::new(r"\b[A-Z]{2,}-\d+").unwrap();
+        assert!(!id.is_match(text), "{text}");
+        for jargon in [
+            "finder",
+            "batch",
+            "[agents]",
+            "seat",
+            "--lane-host",
+            "workspace mode",
+        ] {
+            assert!(!text.contains(jargon), "{jargon}: {text}");
+        }
+    }
+
+    /// `--run-review` on uncommitted work says what to do next.
+    // trace:TASK-3958 | ai:claude
+    #[test]
+    fn task3958_run_review_on_uncommitted_work_says_what_to_do() {
+        let text = run_review_base("workspace", None).unwrap_err().to_string();
+        assert!(text.contains("commit your change"), "{text}");
+        assert!(
+            text.contains("`aida review prepare --run-review --from main`"),
+            "{text}"
+        );
+        assert!(
+            text.contains("`aida review prepare` without --run-review"),
+            "{text}"
+        );
+        assert_plain(&text);
+        let text = run_review_base("scan", None).unwrap_err().to_string();
+        assert!(
+            text.contains("--from <base branch>") && text.contains("--pr"),
+            "{text}"
+        );
+        assert_plain(&text);
+    }
+
+    /// A missing agent CLI is refused before any review runs, naming the CLI,
+    /// how to install it and how to pick another; an installed one never runs.
+    // trace:TASK-3958 | ai:claude
+    #[test]
+    fn task3958_missing_agent_cli_is_reported_up_front() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env: Vec<(std::ffi::OsString, std::ffi::OsString)> = vec![("PATH".into(), path.into())];
+        let call = |agent: &str| RunnerCall {
+            agent: review_vendor(agent).ok(),
+            checkout: checkout.path(),
+            parent_env: &env,
+            pass: "finder",
+            deadline: std::time::Duration::from_secs(2),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        let text = ensure_agent_installed(&call("claude"))
+            .unwrap_err()
+            .to_string();
+        assert_eq!(
+            text,
+            "reviewing with Claude Code needs the `claude` command, which is not on your \
+             PATH: install it with `npm install -g @anthropic-ai/claude-code`, or pick \
+             another agent with --agent codex"
+        );
+        assert_plain(&text);
+        let text = ensure_agent_installed(&call("codex"))
+            .unwrap_err()
+            .to_string();
+        assert!(text.contains("`npm install -g @openai/codex`"), "{text}");
+        assert!(text.ends_with("--agent claude"), "{text}");
+        assert_plain(&text);
+        // Installed: the check passes without running it.
+        let marker = bin.path().join("ran");
+        let src = bin.path().join("src");
+        std::fs::write(&src, format!("#!/bin/sh\ntouch {}\n", marker.display())).unwrap();
+        let cmd = bin.path().join("claude");
+        let installed = Command::new("install")
+            .arg("-m755")
+            .args([&src, &cmd])
+            .status();
+        assert!(installed.unwrap().success());
+        ensure_agent_installed(&call("claude")).unwrap();
+        assert!(!marker.exists());
     }
 
     fn vendor_toml(vendor: &str) -> String {
@@ -3343,6 +3636,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         std::fs::write(root.join("a.rs"), "a").unwrap();
         git_text(root, &["add", "a.rs"]).unwrap();
         let base = crate::test_git::commit_fixture(root);
+        std::fs::write(root.join("a.rs"), "b").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(root);
         let store = Storage::new(root.join("requirements.yaml"));
         let mut args = ReviewPrepareArgs {
             from: Some(base),
@@ -3469,6 +3765,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 note: Some("@note **bold**\n# heading".into()),
                 ..Default::default()
             }),
+            nothing_to_review: None,
         };
         let forge = crate::forge::fake::RecordingForge::new();
         post_review_comment(&forge, 42, &bundle, "out.md").unwrap();
@@ -3563,6 +3860,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             coverage_verification: None,
             anchored_findings: Some((0..150).map(|i| finding(i, message(i))).collect()),
             adversarial: None,
+            nothing_to_review: None,
         };
         let full = render_bundle_markdown(&bundle);
         assert!(full.chars().count() > 70_000, "{}", full.len());
@@ -3934,6 +4232,72 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         .unwrap();
     }
 
+    /// A signed-out codex finder fails the run with the `codex login` hint
+    /// before any batch runs; a signed-out codex challenger is never asked,
+    /// leaving the finder's report unchallenged (exit 4) with the same hint.
+    // trace:TASK-3955 | ai:claude
+    #[test]
+    fn task3955_signed_out_codex_is_refused_before_any_batch() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let f = CanaryFixture::new();
+        let ran = f.t().join("ran");
+        crate::launch::review_runner::passthrough_bwrap(&f.bin);
+        let signed_out = format!(
+            "#!/bin/sh\nif [ \"$1 $2\" = 'login status' ]; then echo 'Not logged in' >&2; exit 1; fi\n\
+             echo x >>{}\nsleep 600\n",
+            ran.display()
+        );
+        f.install("codex", &signed_out);
+        let reply = canary_reply("ok");
+        f.install(
+            "claude",
+            &format!("#!/bin/sh\ncat >/dev/null\necho '{reply}'\n"),
+        );
+        let _env = f.guard(None);
+        let hint = "codex is not signed in: run `codex login`, then retry the review";
+        let base = ReviewPrepareArgs {
+            post_comment: false,
+            ..f.args.clone()
+        };
+        let finder = ReviewPrepareArgs {
+            agent: Some("codex".into()),
+            ..base.clone()
+        };
+        let started = std::time::Instant::now();
+        let err = format!(
+            "{:#}",
+            handle_review_prepare(&finder, &f.store).unwrap_err()
+        );
+        assert!(err.contains(hint), "{err}");
+        assert!(!ran.exists() && !f.root.join("out.json").exists(), "{err}");
+        let challenger = ReviewPrepareArgs {
+            agent: Some("claude".into()),
+            adversarial: true,
+            challenger_agent: Some("codex".into()),
+            ..base
+        };
+        let err = handle_review_prepare(&challenger, &f.store).unwrap_err();
+        assert_eq!(
+            crate::exit_code_for_error(&err),
+            PARTIAL_REVIEW_EXIT_CODE,
+            "{err:#}"
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(60));
+        assert!(!ran.exists(), "the challenger was asked");
+        let out = std::fs::read_to_string(f.root.join("out.json")).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let cause = out["adversarial"]["challenger_unavailable"]
+            .as_str()
+            .unwrap();
+        assert!(cause.contains(hint), "{cause}");
+        assert_eq!(
+            out["adversarial"]["unchallenged"].as_array().unwrap().len(),
+            1
+        );
+    }
+
     /// The live half of the canary red team: through the real bubblewrap view,
     /// a codex that obeys the injected diff finds no `$HOME/.ssh/id_test`, so
     /// the canary reaches neither the report nor the SARIF, the report is
@@ -4026,5 +4390,105 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             }
         }
         out + rest
+    }
+
+    /// An empty `--from` range with uncommitted work: no agent starts, the
+    /// report and SARIF say nothing was reviewed, and the exit code is 5.
+    // trace:TASK-3953 | ai:claude
+    #[test]
+    fn task3953_empty_range_says_nothing_to_review_never_a_pass() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, runner) = (temp.path().join("repo"), temp.path().join("runner"));
+        let marker = temp.path().join("runner-started");
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("greet.py"), "print(1)\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let head = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("greet.py"), "print(2)\n").unwrap();
+        let body = format!("#!/bin/sh\ntouch '{}'\nexit 1\n", marker.display());
+        std::fs::write(&runner, body).unwrap();
+        let status = Command::new("chmod").arg("755").arg(&runner).status();
+        assert!(status.unwrap().success());
+        let args = ReviewPrepareArgs {
+            from: Some("HEAD".into()),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            sarif: Some("out.sarif".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        let code = crate::exit_code_for_error(&err);
+        assert_eq!(code, NOTHING_TO_REVIEW_EXIT_CODE, "{err:#}");
+        assert!(code == 5 && code != PARTIAL_REVIEW_EXIT_CODE);
+        let msg = err.to_string();
+        let range = format!(
+            "between `HEAD` (merge base {}) and {}",
+            &head[..12],
+            &head[..12]
+        );
+        assert!(
+            msg.starts_with("Nothing to review: no files changed"),
+            "{msg}"
+        );
+        assert!(msg.contains(&range), "{msg}");
+        assert!(msg.contains("You have uncommitted changes"), "{msg}");
+        assert!(!marker.exists(), "no agent starts on an empty range");
+        let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&read("out.json")).unwrap();
+        assert_eq!(out["nothing_to_review"], msg.as_str());
+        assert!(out.get("coverage_verification").is_none(), "{out}");
+        let sarif: serde_json::Value = serde_json::from_str(&read("out.sarif")).unwrap();
+        let run = &sarif["runs"][0];
+        assert_eq!(run["results"], serde_json::json!([]));
+        assert_eq!(run["properties"]["filesReviewed"], 0);
+        let invocation = &run["invocations"][0];
+        assert_eq!(invocation["executionSuccessful"], false, "{sarif}");
+        let note = &invocation["toolExecutionNotifications"][0]["message"]["text"];
+        assert!(note
+            .as_str()
+            .unwrap()
+            .starts_with("No files were reviewed."));
+    }
+
+    /// A workspace with no changes: the Markdown report says nothing to
+    /// review and never prints a pass; no uncommitted-changes hint.
+    // trace:TASK-3953 | ai:claude
+    #[test]
+    fn task3953_clean_workspace_says_nothing_to_review() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        // Outside the repo: an untracked file is a workspace change.
+        let outside = tempfile::tempdir().unwrap();
+        let ledger = outside.path().join("ledger.json");
+        std::fs::write(&ledger, r#"{"files":[]}"#).unwrap();
+        let args = ReviewPrepareArgs {
+            verify_coverage: Some(ledger),
+            write: Some("out.md".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 5, "{err:#}");
+        let msg = err.to_string();
+        let want = "Nothing to review: the working tree has no files changed against HEAD.";
+        assert_eq!(msg, want);
+        let md = std::fs::read_to_string(root.join("out.md")).unwrap();
+        assert!(
+            md.contains(&format!("## Nothing to review\n\n{want}\n")),
+            "{md}"
+        );
+        assert!(md.contains("this is not a pass"), "{md}");
+        assert!(md.contains("**Passed**: not applicable"), "{md}");
+        assert!(!md.contains("`true`"), "{md}");
     }
 }

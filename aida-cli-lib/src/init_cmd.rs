@@ -41,6 +41,10 @@ use colored::Colorize;
 pub(crate) mod init_cmd_args;
 pub(crate) use init_cmd_args::*;
 
+// trace:STORY-2838 | ai:claude
+#[path = "init_allowlist_report.rs"]
+mod init_allowlist_report;
+
 use aida_core::{
     determine_requirements_path, merge_agents_md_aida_block, seed_meta_requirements,
     AgentsMdBlockMerge, DatabaseBackend, Requirement, RequirementPriority, RequirementStatus,
@@ -640,12 +644,9 @@ pub(crate) fn parse_agent_selection(agent: &str) -> Result<AgentSelection> {
     Ok(sel)
 }
 
-fn agent_cli_detected(program: &str) -> bool {
-    std::process::Command::new(program)
-        .arg("--version")
-        .output_retrying_etxtbsy()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+// trace:TASK-3965 | ai:claude
+pub(crate) fn agent_cli_detected(program: &str) -> bool {
+    crate::version_probe_available(program)
 }
 
 pub(crate) const ANTIGRAVITY_AIDA_MCP_JSON: &str =
@@ -1577,6 +1578,38 @@ fn commit_init_scaffolding(
     }
 }
 
+/// The ID `aida add` will issue for this project's first task, predicted
+/// without writing anything, so the first-run loop names a real ID instead of
+/// a hard-coded `TASK-1`. `None` when the store cannot be read yet, or when
+/// `aida add` will dispense from an ID block (claimed at add time, so not
+/// predictable here) — the caller then prints a placeholder, never a guess.
+// trace:TASK-3956 | ai:claude
+pub(crate) fn first_task_id_example(root: &std::path::Path) -> Option<String> {
+    let store_path = crate::usage_mcp_helpers::detect_store_path(root)?;
+    let policy = aida_core::allocation_authority::effective_policy_for(
+        &store_path,
+        crate::store_sync::read_id_format_policy(root),
+        Some(aida_core::RequirementType::Task.default_prefix()),
+    )
+    .ok()?;
+    if policy.uses_blocks() {
+        return None;
+    }
+    let backend = aida_core::GitBackend::new(&store_path).ok()?;
+    let mut template = aida_core::Requirement::new(String::new(), String::new());
+    template.req_type = aida_core::RequirementType::Task;
+    let id = backend
+        .peek_spec_id(&template, 0, &std::collections::HashSet::new())
+        .ok()?;
+    (!id.is_empty()).then(|| id.to_ascii_uppercase())
+}
+
+/// Whether `id` carries a node-local machine part (`TASK-<32 hex>-001`).
+// trace:TASK-3956 | ai:claude
+fn is_long_local_id(id: &str) -> bool {
+    aida_core::id_identity::IdKey::parse(id).is_some_and(|k| k.is_node_local())
+}
+
 /// Workflow scaffolding shared by all `aida init` modes — builds skills,
 /// commands, hooks, MCP integration, etc. Called by both centralized and
 /// distributed init paths after their respective storage setup is complete.
@@ -1944,11 +1977,8 @@ fn complete_init_scaffolding(
     // trace:BUG-2611 | ai:codex
     if with_mcp
         && codex_profile_selected
-        && std::process::Command::new("codex")
-            .arg("--version")
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+        // trace:TASK-3965 | ai:claude
+        && crate::version_probe_available("codex")
     {
         // Check if already configured
         let mcp_list = std::process::Command::new("codex")
@@ -2129,33 +2159,55 @@ fn complete_init_scaffolding(
         "capture".bold(),
         "link".bold()
     );
+    // TASK-3956: show the ID `aida add` will really issue here, not a
+    // hard-coded `TASK-1` that a local-only clone never mints.
+    // trace:TASK-3956 | ai:claude
+    let first_id = first_task_id_example(root);
+    let shown_id = first_id.as_deref().unwrap_or("<ID>");
     println!(
-        "    {}{}capture a task{}",
+        "    {}{}capture a task",
         "aida add \"Build login page\"".cyan(),
-        " ".repeat(3),
-        "   → TASK-1".dimmed()
+        " ".repeat(4),
     );
+    match &first_id {
+        Some(id) => println!(
+            "      {} AIDA will give it the ID {}",
+            "→".dimmed(),
+            id.bold()
+        ),
+        None => println!(
+            "      {} {}",
+            "→".dimmed(),
+            "aida add prints the new task's ID; use it below".dimmed()
+        ),
+    }
+    if first_id.as_deref().is_some_and(is_long_local_id) {
+        println!(
+            "        {}",
+            "(the long middle part names this copy of the project, so IDs made in different copies never clash)"
+                .dimmed()
+        );
+    }
     println!(
         "    {}{}see what's on your plate",
         "aida list".cyan(),
-        " ".repeat(21)
+        " ".repeat(22)
     );
     println!(
         "    {}",
-        "… now build it in your editor, and put (TASK-1) in your commit message …".dimmed()
+        format!("… now build it in your editor, and put ({shown_id}) in your commit message …")
+            .dimmed()
     );
     println!(
-        "    {}{}mark it finished",
-        "aida done TASK-1".cyan(),
-        " ".repeat(14)
+        "    {}    mark it finished",
+        format!("aida done {shown_id}").cyan()
     );
     // BUG-585's dead end is closed where it happens: off a TTY, `aida done`'s
     // own refusal names the command that unblocks it, so the first-run guide
     // stays free of role jargon. trace:BUG-585 trace:TASK-3961 | ai:claude
     println!(
-        "    {}{}see your commit linked to the task — {}",
-        "aida show TASK-1".cyan(),
-        " ".repeat(14),
+        "    {}    see your commit linked to the task — {}",
+        format!("aida show {shown_id}").cyan(),
         "that's the point".bold()
     );
 
@@ -5083,6 +5135,21 @@ pub(crate) struct InitArgs {
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
     #[clap(long, value_name = "N", value_parser = clap::value_parser!(u8).range(0..=12))]
     pub id_width: Option<u8>,
+
+    /// Report the sandbox allowlist and permission entries init would set
+    /// for each enabled agent (from `--agent` or PATH detection), using the
+    /// forge hosts your git remotes name. Writes nothing unless you pass
+    /// `--write` or confirm when asked. Honors the global `--format json`.
+    // trace:STORY-2838 | ai:claude
+    #[clap(long)]
+    pub report_allowlists: bool,
+
+    /// With `--report-allowlists`, add the reported entries to each file
+    /// after showing them. Additive: entries already there are kept, and a
+    /// second run changes nothing. Without it, an interactive run asks first.
+    // trace:STORY-2838 | ai:claude
+    #[clap(long, requires = "report_allowlists")]
+    pub write: bool,
 }
 
 /// Record `[ids] seq_width` and/or `node_seq_width` in
@@ -5117,7 +5184,7 @@ pub(crate) fn write_ids_widths(
 }
 
 // Handle init before path resolution (no DB exists yet)
-fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
+fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
     let args = <InitArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     let InitArgs {
         no_skills,
@@ -5155,7 +5222,20 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         gitlab_enable_ci,
         gitlab_runner_tags,
         id_width,
+        report_allowlists,
+        write,
     } = &args;
+    // Read-only report; short-circuits before any init path writes.
+    // trace:STORY-2838 | ai:claude
+    if *report_allowlists {
+        let json = ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
+        // `aida init DIR` reports on DIR (not yet created → no remotes).
+        let root = match dir {
+            Some(d) => std::path::PathBuf::from(d),
+            None => std::env::current_dir()?,
+        };
+        return init_allowlist_report::run_report_allowlists(&root, agent.as_deref(), json, *write);
+    }
     // STORY-757: the markdown-only first run — scaffold just a `specs/`
     // folder + a runnable `aida why` demo, none of the orphan-branch / cache
     // / MCP / skills / roles machine. Proves the 60-second magic needs no
