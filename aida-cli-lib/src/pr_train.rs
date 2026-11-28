@@ -1655,15 +1655,39 @@ fn rev_parse(repo: &Path, rev: &str) -> Result<String> {
     )
 }
 
+/// The largest car message passed on argv; Linux caps one argument at 128 KiB.
+const ARGV_MESSAGE_MAX: usize = 64 * 1024;
+
 fn commit_tree(repo: &Path, tree: &str, parent: &str, message: &str) -> Result<String> {
     use std::io::Write;
-    // The message goes in a file, not on stdin, so the spawn runs under a
-    // scoped `--check` deadline like every other git call. trace:TASK-3964 | ai:claude
-    let mut file = tempfile::NamedTempFile::new().context("could not write the car message")?;
-    file.write_all(message.as_bytes())
-        .context("could not write the car message")?;
-    let path = file.path().to_string_lossy().into_owned();
-    git(repo, &["commit-tree", tree, "-p", parent, "-F", &path])
+    // On argv the spawn runs under a scoped `--check` deadline like every
+    // other git call (the bounded runner has no stdin). `-m` writes the same
+    // bytes: git ends it with one newline, and car_message already does.
+    // trace:TASK-3964 | ai:claude
+    if message.len() <= ARGV_MESSAGE_MAX && !message.contains('\0') {
+        return git(repo, &["commit-tree", tree, "-p", parent, "-m", message]);
+    }
+    let mut child = std::process::Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(["commit-tree", tree, "-p", parent, "-F", "-"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .context("could not run `git commit-tree`")?;
+    child
+        .stdin
+        .take()
+        .context("`git commit-tree` has no stdin")?
+        .write_all(message.as_bytes())?;
+    let out = child.wait_with_output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "`git commit-tree` failed: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 /// Dry-run rails: build in `repo`, test with a local check over a detached
