@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3957",
+  "publishes": [
+    {
+      "at": "2026-11-28T14:07:41.645354167Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T05:22:48.660060859Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4794,
+        "verdict": "APPROVED",
+        "reviewed_sha": "db76bf17561d5f3d0412619f2857904639cfeb10"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:05:45.799008343Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4794,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "db76bf17561d5f3d0412619f2857904639cfeb10"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:06:08.870684648Z",
+      "spec": "TASK-3957",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor FIX-FIRST: conflict with base; a serial merge round.",
+        "recovery_hint": "address the review findings, move TASK-3957 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:16:09.179336871Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T08:17:43.807051647Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4794,
+        "verdict": "APPROVED",
+        "reviewed_sha": "67c24b41c298152d5aa243ba7eef665e553c5787"
+      }
+    },
+    {
+      "ts": "2026-11-28T11:51:37.973787817Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4794,
+        "verdict": "APPROVED",
+        "reviewed_sha": "6b0bb07ce1602dc24e2ec4e6881484a4457d21c0"
+      }
+    },
+    {
+      "ts": "2026-11-28T14:02:31.740533364Z",
+      "spec": "TASK-3957",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4794
+      }
+    },
+    {
+      "ts": "2026-11-28T14:07:41.408532044Z",
+      "spec": "TASK-3957",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "fa56dc8c424d48b6a73cf3d1ddc352965817e864",
+        "pr": 4794,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
