@@ -369,6 +369,33 @@ pub(crate) fn handle_doctor_command(
                 let root = main_worktree_root_from(&find_project_root()?);
                 anyhow::ensure!(!yes && !sub_yes, "attested release refuses --yes");
                 anyhow::ensure!(!json && !heal_json, "attested release refuses --json");
+                let operator_only = || -> Result<()> {
+                    crate::gate::seat_authority::require_direct_human()?;
+                    anyhow::ensure!(
+                        crate::gate::role_authority::has_integrity_floor_authority()
+                            && !crate::pr_service::ship_caller_is_drive_seat()
+                            && !doctor_running_autonomously(&root),
+                        "attested release requires a human operator"
+                    );
+                    Ok(())
+                };
+                // Neither --id nor --attest: release only reservations the
+                // forge and the lease registry prove finished, salvage first.
+                // trace:TASK-3891 | ai:claude
+                if repair && id.is_none() && attest.is_none() {
+                    operator_only()?;
+                    let lines = crate::repair_journal::RepairGuard::release_dead_reservations(
+                        &root,
+                        &mut crate::repair_journal::ForgeProbe,
+                    )?;
+                    if lines.is_empty() {
+                        println!("No held repair reservations");
+                    }
+                    for line in lines {
+                        println!("{line}");
+                    }
+                    return Ok(());
+                }
                 let id = id
                     .as_deref()
                     .context("attested release requires one --id")?;
@@ -377,13 +404,7 @@ pub(crate) fn handle_doctor_command(
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .context("attested release requires a nonempty --attest reason")?;
-                crate::gate::seat_authority::require_direct_human()?;
-                anyhow::ensure!(
-                    crate::gate::role_authority::has_integrity_floor_authority()
-                        && !crate::pr_service::ship_caller_is_drive_seat()
-                        && !doctor_running_autonomously(&root),
-                    "attested release requires a human operator"
-                );
+                operator_only()?;
                 if repair {
                     crate::repair_journal::RepairGuard::attest_reservation(
                         &root,
@@ -932,20 +953,13 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // deleted binary: two receipt reads and a /proc probe. trace:BUG-2774 | ai:claude
     let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
     if doctor_category_selected(opts.category.as_deref(), deputy_binary)? {
-        for finding in [
-            crate::review_watch::service::deputy_binary_finding(&project_root),
-            crate::review_watch::train_service::deputy_binary_finding(&project_root),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            if !findings
-                .iter()
-                .any(|f| f.category == deputy_binary && f.id == finding.id)
-            {
-                findings.push(finding);
-            }
-        }
+        extend_deputy_binary_findings(
+            &mut findings,
+            [
+                crate::review_watch::service::deputy_binary_finding(&project_root),
+                crate::review_watch::train_service::deputy_binary_finding(&project_root),
+            ],
+        );
         findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
     }
 
@@ -2828,6 +2842,28 @@ mod story_2326_doctor_tests;
 #[cfg(test)]
 #[path = "tests/doctor_cmd_bug_2486_tests.rs"]
 mod bug_2486_tests;
+
+/// One deputy may host both fixed services; its `deputy:pid` finding is
+/// reported once. trace:BUG-2774 TASK-3936 | ai:claude
+fn extend_deputy_binary_findings(
+    findings: &mut Vec<DoctorFinding>,
+    candidates: impl IntoIterator<Item = Option<DoctorFinding>>,
+) {
+    let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
+    for finding in candidates.into_iter().flatten() {
+        if !findings
+            .iter()
+            .any(|f| f.category == deputy_binary && f.id == finding.id)
+        {
+            findings.push(finding);
+        }
+    }
+}
+
+// trace:TASK-3936 | ai:claude
+#[cfg(test)]
+#[path = "tests/doctor_cmd_task_3936_deputy_binary_tests.rs"]
+mod task_3936_deputy_binary_tests;
 
 // trace:BUG-2484 | ai:codex
 #[test]

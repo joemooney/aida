@@ -139,6 +139,10 @@ The data records the measured inference endpoint
 `daily-cloudcode-pa.googleapis.com` and candidate refresh endpoint
 `oauth2.googleapis.com`, with `auth_inventory_complete = false`. The refresh
 endpoint comes from the installed binary; no refresh traffic has been measured.
+The 2026-11-28 rerun added `www.googleapis.com` (eligibility check) and
+`aicode.googleapis.com` (model/code API). The telemetry host
+`play.googleapis.com` is listed under `denied_hosts`: the relay drops it even
+when trusted `contained.allowed_hosts` names it.
 Inventory entries are requirements on the pinned trusted
 `contained.allowed_hosts`, never automatic additions to it. Missing or malformed
 hosts refuse before runtime creation or credential access. An incomplete

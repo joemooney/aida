@@ -412,7 +412,7 @@ fn relay_environment(port: u16) -> BTreeMap<String, String> {
         })
         .collect()
 }
-fn selected_environment(child: &Command) -> BTreeMap<String, String> {
+pub(super) fn selected_environment(child: &Command) -> BTreeMap<String, String> {
     ENV.iter()
         .filter_map(|name| explicit(child, name).map(|v| ((*name).into(), v)))
         .collect()
@@ -569,6 +569,9 @@ fn runtime_relay_hosts(
     }
     let mut hosts = policy.auth_hosts.clone();
     hosts.extend_from_slice(approved);
+    // Descriptor denies (telemetry) win over trusted approval.
+    // trace:TASK-3967 | ai:claude
+    hosts.retain(|host| !policy.denied_hosts.contains(host));
     hosts.sort();
     hosts.dedup();
     Ok(hosts)

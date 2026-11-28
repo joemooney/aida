@@ -256,7 +256,7 @@ missing, the human-terminal checks refuse it.
 | `AIDA_DEBUG_GH` | Traces `gh` binary resolution to stderr (every candidate tried + why rejected). | unset = off. Any non-empty value except `0` enables. | dev | process env |
 | `AIDA_DEBUG_GLAB` | Traces `glab` (GitLab CLI) binary resolution to stderr — the GitLab sibling of `AIDA_DEBUG_GH`. | unset = off. Any non-empty value except `0` enables. | dev | process env |
 | `AIDA_DEBUG_AUTOBUMP` | Traces the auto-bump decision logic during pull (commit counts, SHAs, scan range). | unset = off. Any non-empty value except `0` enables. | dev | process env |
-| `AIDA_INIT_COMMIT_SCAFFOLD` | Whether `aida init` auto-commits scaffolding files. | unset = TTY-dependent (auto on non-TTY, prompt on TTY). Values: `1`/`true`/`yes`/`on` to commit, `0`/`false`/`no`/`off` to never. | user / launch-path | process env |
+| `AIDA_INIT_COMMIT_SCAFFOLD` | Whether `aida init` commits the files it writes. `aida init --commit` always commits. | unset = never commit without a TTY; at a TTY, ask (default no). Values: `1`/`true`/`yes`/`on` to commit, `0`/`false`/`no`/`off` to never. | user / launch-path | process env |
 | `AIDA_ADD_NO_REMOTE_SYNC` | Makes `aida add`'s pre/post id-allocation store sync purely local — skips the `ls-remote` probe, `pull --rebase`, and `push`. The local duplicate-id check still runs; the new id publishes on the next online `aida add` / `aida db sync --push`. For fully-offline or solo-clone workflows. | unset = remote sync attempted (with offline fallback). Opt-in (truthy: `1`/`true`/`yes`/`on`). | user | process env |
 
 ---
@@ -484,6 +484,7 @@ with `aida dev shell-init --install`; the rest is automatic.
 | `AIDA_DEV_PROFILE_PIN` | Sticky profile override across re-activations (`debug`/`release`/`auto`; `auto` = freshest-wins opt-in). | unset = release default. | launch-path (`--debug`/`--release`/`--auto`) | shell session |
 | `AIDA_DEV_ACTIVATE_REEXEC` | Internal re-exec guard: when the first `aida dev activate` of a fresh shell runs the installed binary (PATH not yet prepended), it delegates to the repo's own freshest built binary so activation semantics are always the in-repo binary's; this var marks the delegated child so it never delegates again. | unset. | `aida dev activate` (on the delegated child only) | child process env |
 | `AIDA_DEV_LIVE_DIR` | Live directory `aida dev build` promotes into and `aida dev rollback` swaps within (previous pair in `prev/`). | `~/.local/share/aida/live`. | dev / tests | process env |
+| `AIDA_AUTOBUILD_LOG` | Path of the autobuild cron's log (`scripts/aida-autobuild.sh`); `aida doctor --lane-host` and the stale-binary refusal read its trailing `skip:` lines to say why the autobuild is not promoting. Read only. | `~/.aida/autobuild.log`. | dev (cron) | process env |
 | `AIDA_DEV_LINK_DIR` | Where `aida dev build --install-links` puts the `aida` / `aida-server` links to the live directory. | `~/.local/bin`. | dev / tests | process env |
 | `AIDA_DEV_PREV_PATH` | Saved `PATH` for restore on deactivate. | set by activate. | launch-path (shell code) | process env |
 | `AIDA_DEV_PS1_PREFIX` | The PS1 prefix activate splices in (stripped exactly on deactivate). | set by activate. | launch-path (shell code) | process env |

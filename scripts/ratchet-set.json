@@ -48,7 +48,8 @@
         "test_glob_matches_with_braces_and_doublestar",
         "test_verify_coverage_ledger_enforces_100_percent_accountability",
         "test_verify_observation_citations",
-        "t3869_path_text_form_is_lossless_and_injective"
+        "t3869_path_text_form_is_lossless_and_injective",
+        "s7_s8_telemetry_f_beta_codegraph_and_consolidation"
       ]
     },
     {
@@ -80,12 +81,16 @@
         "bug2775_runner_errors_name_runner_pass_batch_and_cause",
         "bug2775_run_review_agent_resolves_and_states_the_default",
         "bug2779_top_level_error_keeps_its_cause",
+        "task3958_run_review_on_uncommitted_work_says_what_to_do",
+        "task3958_missing_agent_cli_is_reported_up_front",
         "t3869_excluded_paths_are_classified_before_any_open",
         "t3869_non_regular_entries_skipped_with_named_reason",
         "t3869_non_utf8_path_round_trips_to_sarif",
         "t3869_pinned_root_survives_concurrent_symlink_swap",
         "t3869_specs_resolve_only_through_store_and_refuse_unknown",
         "bug2783_unconfined_runner_review_is_never_posted",
+        "bug_2783_bwrap_confined_codex_never_reads_the_canary",
+        "task3955_signed_out_codex_is_refused_before_any_batch",
         "forge_head_and_shallow_parent",
         "git_inventory_and_content_errors_propagate",
         "invalid_review_rules_errors",
@@ -93,7 +98,10 @@
         "prepare_excludes_credentials_before_revision_reads",
         "root_credential_dirs_excluded_reported_and_refused_as_findings",
         "root_commit_preserves_unusual_git_paths",
-        "write_confines_new_and_existing_paths"
+        "write_confines_new_and_existing_paths",
+        "task3953_empty_range_says_nothing_to_review_never_a_pass",
+        "task3953_clean_workspace_says_nothing_to_review",
+        "s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry"
       ],
       "scope": "module"
     },
@@ -112,7 +120,8 @@
         "s4_challenger_spawn_contract_and_opposition",
         "s4_detect_ai_authors_from_commit_tags",
         "s5c_challenger_agent_override_ignores_forged_tags_and_refuses_missing",
-        "story3202_auto_pick_never_chooses_agy_explicit_override_is_confined"
+        "story3202_auto_pick_never_chooses_agy_explicit_override_is_confined",
+        "s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up"
       ],
       "scope": "module"
     },
@@ -125,13 +134,17 @@
       "source": "aida-cli-lib/src/launch/review_runner.rs",
       "tests": [
         "bug2775_runner_gets_stdin_eof_and_a_prompting_cli_fails_fast",
+        "task3958_signed_out_claude_names_the_sign_in_step",
+        "bug2783_confined_auth_source_never_lies_inside_the_checkout",
+        "bug2783_confined_runner_fails_closed_without_bwrap",
         "s3a_runner_deadline_and_output_caps_fail_closed",
         "s3a_runner_spawn_contract",
         "s3a_runner_survives_default_sigpipe",
         "s3a2_runner_fails_closed_on_escaped_descendant",
         "s3b_runner_argv_carries_only_validated_tuning",
         "story3202_agy_auth_failure_is_a_typed_cause",
-        "story3202_agy_effort_mapping_and_print_timeout"
+        "story3202_agy_effort_mapping_and_print_timeout",
+        "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint"
       ],
       "scope": "module"
     },
@@ -404,6 +417,18 @@
       "scope": "filter",
       "tests": [
         "every_time_bound_flag_is_classified"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3965_no_unreviewed_version_spawn",
+      "source": "aida-cli-lib/src/tests/task_3965_version_probe_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3965_no_unreviewed_version_spawn_bypasses_the_bounded_probe"
       ]
     }
   ],
