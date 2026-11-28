@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T19:47:38.499321290Z
+modified_at: 2026-11-28T20:00:04.974620416Z
 req_type: Story
 tags:
 - containment
@@ -371,20 +371,19 @@ comments:
   created_at: 2026-11-28T19:37:07.320081847Z
   modified_at: 2026-11-28T19:37:07.320081847Z
   session_id: 01a2238bacb5
-- id: 01a223b3-4296-7002-9de3-fcf1ba8bf5b4
-  author: joe
+- id: 01a223be-516e-7312-80f7-0f3e06ce29c8
+  author: dirtlab
   content: |-
-    INTEGRATION PRE-CHECK #4834 r2 @ 23ce30cbf59: PASS. The advisor's MUST-FIX is closed.
-    - write_atomic_mode_owner masks `mode & 0o777` once, at the top of the unix block, so the create mode, the umask-fixing set_permissions and the post-fchown re-apply all use the masked value. No set-id or sticky bit can be set.
-    - write_settings_keeping_mode masks with 0o777 too.
-    - Tests: fs_atomic covers 0o4755, 0o2644 and 0o7755, with and without an owner/group change. init covers 0o4755→0o755 and 0o2644→0o644.
-    - The other write_atomic_mode callers (config_cmd allocation authority, the dispenser, work_binding) all pass OWNER_WRITABLE_MODE 0o644, so their behaviour is unchanged.
-    - The branch also merges integration d93d4ee1d6c (main-equal), which is fine.
-    Merge into integration only on a final approve-shaped verdict at this head.
-  created_at: 2026-11-28T19:47:38.499321290Z
-  modified_at: 2026-11-28T19:47:38.499321290Z
-  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
-  harness_version: 2.1.330 (Claude Code)
+    ## Implementer self-review
+    Reviewed HEAD: 23ce30cbf5 (S3a r2, PR #4834).
+    Round-2 findings 1 (NotFound-only empty start) and 2 (mode/owner preserved, new file 0600) were already fixed and tested at the branch head: init_allowlist_report.rs:469-477, tests write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched and write_keeps_the_settings_mode_and_creates_a_new_file_0600.
+    This round (advisor binding): write_atomic_mode_owner masks mode & 0o777 before the open, the set_permissions and the post-fchown re-apply; write_settings_keeping_mode keeps m.mode() & 0o777. Tests: fs_atomic write_atomic_mode_owner_never_sets_set_id_or_sticky_bits (0o4755/0o2644/0o7755 with owner None, same owner, and another group); CLI test rewrites 0o4755 and 0o2644 originals and asserts 0o755/0o644.
+    Results: aida-core fs_atomic 17 passed; aida-cli-lib init_allowlist 13 passed; aida-ci-guards --lib 51 passed; make check-ci-fast exit 0.
+    Residual risk: the other-group owner-change case runs only where the process can hand out a supplementary group; in a sandbox where it cannot, that case is skipped (same-owner and no-owner cases always run).
+  created_at: 2026-11-28T20:00:04.974620416Z
+  modified_at: 2026-11-28T20:00:04.974620416Z
+  session_id: 01a223ae9a74
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
