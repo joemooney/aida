@@ -1,0 +1,18 @@
+{
+  "id": "main-red-cf69a783187d1336d8b3d93da69eaec7ebf2c572-advisor",
+  "thread_id": "main-red-cf69a783187d1336d8b3d93da69eaec7ebf2c572",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795887083582,
+  "body": "Main is red at cf69a783187d1336d8b3d93da69eaec7ebf2c572 ([AI:claude] fix(containment): conformance-launch issues the contained child grant via the production path (TASK-3933) (#4764)).\nPR: #4764\nSpecs: TASK-3933\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/46166038034/job/141056138934)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/141056138934/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, c8567d7d2a4e.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at cf69a783187d: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

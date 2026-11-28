@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22336-f5e4-7690-ab02-aa7734ee34bd",
+  "thread_id": "deputy-01a22336-f5e4-7690-ab02-aa7734ee34bd",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795887137032,
+  "body": "Script deputy \"product\" finished script job 01a22336-f5e4-7690-ab02-aa7734ee34bd: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add BUG-2791 \"AC5 (advisor aida-d3 2026-11-28 10:45; recorded by product-15): seat watchers must check lane-host liveness READ-ONLY: compare aida dev status live SHA with git ls-remote origin main, or fetch into a separate scratch clone. Never run git (fetch/merge/checkout) in the lane-host primary from a watcher. On 11-28 both the advisor and product dell1 watchers ran git fetch in the primary every 5 min; both have been stopped/replaced.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22336-f5e4-7690-ab02-aa7734ee34bd/transcript.log\nRead it with `aida deputy shell log 01a22336-f5e4-7690-ab02-aa7734ee34bd --name product`.\n",
+  "subject": "deputy script job 01a22336 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
