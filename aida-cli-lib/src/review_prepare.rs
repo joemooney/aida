@@ -1713,6 +1713,22 @@ fn git_env_kept(key: &std::ffi::OsStr) -> bool {
 /// `git_env_kept` part of the caller's environment.
 // trace:STORY-3120 | ai:claude
 fn git_text(root: &Path, args: &[&str]) -> Result<String> {
+    let out = git_command(root, args)
+        .output()
+        .with_context(|| format!("run git {}", args[0]))?;
+    anyhow::ensure!(
+        out.status.success(),
+        "git {} failed: {}",
+        args[0],
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(String::from_utf8(out.stdout)?)
+}
+
+/// The confined git command behind [`git_text`], for callers that read the
+/// exit status themselves.
+// trace:STORY-3120 trace:TASK-3969 | ai:claude
+fn git_command(root: &Path, args: &[&str]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     // The builder's own pins survive the clear; inherited variables do not.
     let pins: Vec<_> = cmd
@@ -1739,16 +1755,7 @@ fn git_text(root: &Path, args: &[&str]) -> Result<String> {
         }
         _ => cmd.args(args),
     };
-    let out = cmd
-        .output()
-        .with_context(|| format!("run git {}", args[0]))?;
-    anyhow::ensure!(
-        out.status.success(),
-        "git {} failed: {}",
-        args[0],
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    Ok(String::from_utf8(out.stdout)?)
+    cmd
 }
 
 fn path_matches_any_scope(candidate: &str, scopes: &[String]) -> bool {
@@ -2656,16 +2663,67 @@ fn persist_review_telemetry_and_sarif(
         telemetry.review_id
     );
     telemetry.sarif_archive_path = Some(sarif_rel.clone());
+    let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
+    ensure_review_telemetry_ignored(project_root, &[&sarif_rel, jsonl_rel])?;
 
     let sarif_doc = findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
     write_output(project_root, Path::new(&sarif_rel), &sarif_str)?;
 
-    let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let line = serde_json::to_string(telemetry)?;
     append_output_line(project_root, Path::new(jsonl_rel), &line)?;
 
     Ok(sarif_rel)
+}
+
+/// Ignore rule added to the repository's own `info/exclude` when the review
+/// telemetry output is not already git-ignored. Anchored at the work-tree
+/// root so it can never hide a user's file elsewhere.
+const REVIEW_TELEMETRY_EXCLUDE: &str = "/.aida/review-telemetry/";
+
+/// Make sure every telemetry/SARIF output path is git-ignored before the
+/// first write, so a user cannot commit them by accident. A repository that
+/// already ignores them (AIDA's `.aida/*` rule, or the user's own rule) is
+/// left untouched; otherwise one line goes into `<git-common-dir>/info/exclude`,
+/// never into the user's `.gitignore`. Idempotent; never stages anything.
+// trace:TASK-3969 | ai:claude
+fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> {
+    use std::io::Write;
+    let ignored = |path: &str| {
+        git_command(root, &["check-ignore", "-q", "--no-index", "--", path])
+            .output()
+            .is_ok_and(|out| out.status.success())
+    };
+    if outputs.iter().all(|path| ignored(path)) {
+        return Ok(());
+    }
+    let common = git_text(
+        root,
+        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    )?;
+    let exclude = Path::new(common.trim_end_matches('\n')).join("info/exclude");
+    let existing = std::fs::read_to_string(&exclude).unwrap_or_default();
+    if !existing
+        .lines()
+        .any(|l| l.trim() == REVIEW_TELEMETRY_EXCLUDE)
+    {
+        std::fs::create_dir_all(exclude.parent().context("invalid info/exclude path")?)?;
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&exclude)
+            .with_context(|| format!("open {}", exclude.display()))?;
+        // A leading newline keeps the rule off an unterminated last line.
+        let note = "# AIDA review telemetry and SARIF archives (local only)";
+        writeln!(file, "\n{note}\n{REVIEW_TELEMETRY_EXCLUDE}")?;
+    }
+    if !outputs.iter().all(|path| ignored(path)) {
+        eprintln!(
+            "warning: review telemetry under .aida/review-telemetry/ is not git-ignored \
+             (a .gitignore rule re-includes it); do not commit it"
+        );
+    }
+    Ok(())
 }
 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
@@ -5846,5 +5904,89 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let _ = std::fs::remove_file(&global_agents);
         assert_eq!(default_vendor.as_deref(), Some("claude"));
         assert_eq!(named_vendors, vec!["claude".to_string()]);
+    }
+
+    /// Run `review prepare --record-telemetry` twice in a fresh repo whose
+    /// committed `.gitignore` is `gitignore` (none = a zero-init repo) and
+    /// return (porcelain status, `.gitignore`, `info/exclude`).
+    // trace:TASK-3969 | ai:claude
+    fn task3969_telemetry_run(gitignore: Option<&str>) -> (String, Option<String>, String) {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        if let Some(body) = gitignore {
+            std::fs::write(root.join(".gitignore"), body).unwrap();
+        }
+        git_text(root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(root);
+        std::fs::write(root.join("a.rs"), "fn a() { 1; }\n").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let store = Storage::new(root.join(".aida-store"));
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            record_telemetry: true,
+            json: true,
+            write: Some("bundle.json".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        handle_review_prepare(&args, &store).unwrap();
+        let rows = std::fs::read_to_string(root.join(".aida/review-telemetry/reviews.jsonl"));
+        assert_eq!(rows.unwrap().lines().count(), 2);
+        let sarif = std::fs::read_dir(root.join(".aida/review-telemetry/sarif")).unwrap();
+        assert_eq!(sarif.count(), 2);
+        let status = git_text(root, &["status", "--porcelain", "--untracked-files=all"]).unwrap();
+        let staged = git_text(root, &["diff", "--cached", "--name-only"]).unwrap();
+        assert!(staged.is_empty(), "nothing is staged: {staged}");
+        let exclude = std::fs::read_to_string(root.join(".git/info/exclude")).unwrap_or_default();
+        (
+            status,
+            std::fs::read_to_string(root.join(".gitignore")).ok(),
+            exclude,
+        )
+    }
+
+    /// Zero-init repo: the telemetry and SARIF are ignored through one
+    /// `info/exclude` line (never a `.gitignore`), not duplicated on rerun.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_zero_init_repo_never_shows_review_telemetry() {
+        let (status, gitignore, exclude) = task3969_telemetry_run(None);
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(status.trim(), "?? bundle.json", "{status}");
+        assert_eq!(gitignore, None, "no .gitignore is created");
+        let lines = exclude.lines().filter(|l| *l == REVIEW_TELEMETRY_EXCLUDE);
+        assert_eq!(lines.count(), 1, "{exclude}");
+    }
+
+    /// Initialised repo (AIDA's `.aida/*` rule): already ignored, so neither
+    /// the user's `.gitignore` nor `info/exclude` changes.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_initialised_repo_never_shows_review_telemetry() {
+        let body = "target/\n.aida/*\n!.aida/config.toml\n";
+        let (status, gitignore, exclude) = task3969_telemetry_run(Some(body));
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(
+            gitignore.as_deref(),
+            Some(body),
+            "user .gitignore untouched"
+        );
+        assert!(!exclude.contains(REVIEW_TELEMETRY_EXCLUDE), "{exclude}");
+    }
+
+    /// A user `.gitignore` that ignores something else: the user's lines stay
+    /// byte-identical and the exclude rule covers the telemetry.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_user_gitignore_lines_are_never_rewritten() {
+        let body = "node_modules\n# keep\n*.log";
+        let (status, gitignore, exclude) = task3969_telemetry_run(Some(body));
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(gitignore.as_deref(), Some(body));
+        assert_eq!(exclude.matches(REVIEW_TELEMETRY_EXCLUDE).count(), 1);
     }
 }
