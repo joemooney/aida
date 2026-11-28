@@ -1,5 +1,6 @@
 id: 01a222d0-0695-7370-a5a1-e4487935574f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1672
+agreed_id: TASK-3634
 title: 'Review follow-up: step_up_challenger_effort (aida-cli-lib/src/launch/review_tuning.rs) maps a finder effort '
 description: |-
   From STORY-3120
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T15:40:06.426357175Z
+history:
+- id: 01a222e8-bc66-7d83-90a0-2e7abeda0038
+  author: joe
+  timestamp: 2026-11-28T16:06:47.654876203Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
   branch: pr-4779
