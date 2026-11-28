@@ -1,5 +1,6 @@
 id: 01a2239c-547e-7711-8aba-5d5184ef3811
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1677
+agreed_id: TASK-3639
 title: 'Review follow-up: Test gap (AC2/AC6): the real signal wiring is untested. install_signal_checkpoint is cfg(n'
 description: |-
   From BUG-2789
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a221f5-3c10-7bb0-905c-0c31f9b06522
   created_at: 2026-11-28T19:23:17.250753190Z
+history:
+- id: 01a223b8-e0fa-7d61-81c6-2af37237ee78
+  author: joe
+  timestamp: 2026-11-28T19:54:08.506607306Z
+  changes: []
 filed_at:
   code_sha: 0ada2ccc1963ed6082bbec2030958198ed746fd4
   branch: pr-4830

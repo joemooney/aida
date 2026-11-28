@@ -1,5 +1,6 @@
 id: 01a2239e-3086-77f2-8599-59648f9fccef
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-449
+agreed_id: STORY-3276
 title: 'Review PR-4832: [AI:claude] refactor(launch): every contained launch sets AIDA_USER through issue_contained_child (TASK-3934)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22382`) for branch `task-3934-aida-user-consolidation`.
@@ -33,6 +34,10 @@ history:
 - id: 01a2239e-557d-7471-b38c-ef82af91f76d
   author: dirtlab
   timestamp: 2026-11-28T19:25:08.861062856Z
+  changes: []
+- id: 01a223b8-e4c3-7302-b720-8836a64f1715
+  author: joe
+  timestamp: 2026-11-28T19:54:09.475504406Z
   changes: []
 filed_at:
   code_sha: d8500f9394c738f4db7ff63d5c50e0c294466555

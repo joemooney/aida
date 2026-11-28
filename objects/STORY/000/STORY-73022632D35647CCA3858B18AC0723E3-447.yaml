@@ -1,5 +1,6 @@
 id: 01a2238a-c005-7a50-93ae-c7db852dc490
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-447
+agreed_id: STORY-3278
 title: 'Review PR-4830: [AI:claude] fix(train): the journal records the opened train PR and a killed driver is resumable (BUG-2789)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2235c`) for branch `bug-2789-train-journal-checkpoint`.
@@ -33,6 +34,10 @@ history:
 - id: 01a2238b-3f6d-7460-8291-e209a072f24d
   author: dirtlab
   timestamp: 2026-11-28T19:04:18.029579704Z
+  changes: []
+- id: 01a223b8-e4f4-7810-9071-dc5716fa5c66
+  author: joe
+  timestamp: 2026-11-28T19:54:09.524371528Z
   changes: []
 filed_at:
   code_sha: 504f2105e96da340af77bb244504aa043a600d89

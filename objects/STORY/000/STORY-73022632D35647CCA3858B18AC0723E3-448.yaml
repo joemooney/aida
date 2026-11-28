@@ -1,5 +1,6 @@
 id: 01a2238c-73c6-7512-a50a-e718db68b5b7
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-448
+agreed_id: STORY-3277
 title: 'Review PR-4831: [AI:claude] fix(containment): agy may reach www.googleapis.com and aicode.googleapis.com; telemetry stays denied (TASK-3967)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22364`) for branch `task-3967-agy-egress-hosts`.
@@ -33,6 +34,10 @@ history:
 - id: 01a2238d-533f-74c0-9e6c-0d87f0ccd74c
   author: dirtlab
   timestamp: 2026-11-28T19:06:34.175456053Z
+  changes: []
+- id: 01a223b8-e4cc-7292-b117-562d98575182
+  author: joe
+  timestamp: 2026-11-28T19:54:09.484937503Z
   changes: []
 filed_at:
   code_sha: 504f2105e96da340af77bb244504aa043a600d89
