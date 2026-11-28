@@ -158,10 +158,11 @@ class CargoEnvTest(unittest.TestCase):
         (d / "bin").mkdir()
         (d / "pkg").mkdir()
         for name, body in (("bin/cargo", FAKE_CARGO), ("test-bin", NEEDS_CARGO_ENV)):
-            (d / name).write_text(body)
+            (d / name).write_text(body.replace("#!/usr/bin/env python3", f"#!{sys.executable}", 1))
             (d / name).chmod(0o755)
-        env = dict(os.environ, PATH=f"{d / 'bin'}{os.pathsep}{os.environ['PATH']}",
-                   FAKE_PKG_DIR=str(d / "pkg"), FAKE_TEST_BIN=str(d / "test-bin"), CALLER_ENV="kept")
+        # An explicit environment: the fake cargo comes first on PATH.
+        env = {"PATH": os.pathsep.join([str(d / "bin"), "/usr/bin", "/bin"]),
+               "FAKE_PKG_DIR": str(d / "pkg"), "FAKE_TEST_BIN": str(d / "test-bin"), "CALLER_ENV": "kept"}
         proc = subprocess.run([sys.executable, str(SCRIPT), "--cargo-test-args", "-p fake --lib",
                                "--log", str(d / "log"), "--results", str(d / "res"), "needs_cargo_env"],
                               cwd=d, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
