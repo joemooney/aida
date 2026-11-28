@@ -123,6 +123,11 @@ pub(crate) struct RuntimePolicy {
     /// lists them. trace:TASK-3967 | ai:claude
     #[serde(default)]
     pub denied_hosts: Vec<String>,
+    /// HOME-relative dirs each launch gets as fresh, empty, writable scratch
+    /// from its own state; never the host's directory, never persisted.
+    /// trace:TASK-3968 | ai:claude
+    #[serde(default)]
+    pub writable_state: Vec<String>,
     pub auth_inventory_complete: bool,
     pub raw_store_writes: bool,
     pub raw_git_writes: bool,
@@ -234,6 +239,28 @@ impl RuntimePolicy {
             Path::new(&self.credential).components().count() == 1,
             "runtime credential must be a single leaf"
         );
+        // Scratch only opens a name inside the already-masked vendor parent;
+        // it can never reach the runtime (and its credential) or the parent
+        // itself. trace:TASK-3968 | ai:claude
+        let runtime = Path::new(&self.relative);
+        let parent = runtime.components().next();
+        for (index, dir) in self.writable_state.iter().enumerate() {
+            let path = Path::new(dir);
+            anyhow::ensure!(
+                !dir.is_empty()
+                    && path
+                        .components()
+                        .all(|c| matches!(c, std::path::Component::Normal(_)))
+                    && path.components().count() >= 2
+                    && path.components().next() == parent
+                    && !path.starts_with(runtime)
+                    && !runtime.starts_with(path)
+                    && self.writable_state[..index]
+                        .iter()
+                        .all(|other| !path.starts_with(other) && !Path::new(other).starts_with(path)),
+                "runtime writable state {dir} must be a distinct dir under the runtime parent, outside the runtime"
+            );
+        }
         anyhow::ensure!(
             !self.raw_store_writes && !self.raw_git_writes,
             "outer-only runtime requires mediated Git/store writes"

@@ -2341,13 +2341,31 @@ fn task_3048_private_runtime_pins_settings_and_credential_leaves() {
     assert_eq!(profile.mounts[1].path, source.join("settings.json"));
     assert!(!profile.mounts[2].writable);
     assert_eq!(profile.mounts[2].path, runtime.join("settings.json"));
-    assert!(!profile.mounts[3].writable);
-    assert_eq!(profile.mounts[3].path, token);
+    // Writable scratch targets the conventional path from fresh lane state,
+    // never the host directory. trace:TASK-3968 | ai:claude
+    assert_eq!(policy.writable_state, [".gemini/config"]);
+    assert!(profile.mounts[3].writable);
+    assert_eq!(profile.mounts[3].path, home.path().join(".gemini/config"));
+    let scratch = state.path().join("vendor-writable-0");
+    assert_eq!(
+        std::fs::read_dir(&scratch).unwrap().count(),
+        0,
+        "scratch starts empty"
+    );
+    assert_eq!(std::fs::metadata(&scratch).unwrap().mode() & 0o777, 0o700);
+    assert!(!home.path().join(".gemini/config").exists());
+    // A second install never adopts a previous launch's scratch.
+    assert!(
+        install_private_runtime(&mut WriteProfile::new(), state.path(), home.path(), &policy)
+            .is_err()
+    );
+    assert!(!profile.mounts[4].writable);
+    assert_eq!(profile.mounts[4].path, token);
     // Mount pins the original inode, even if the host replaces the pathname.
     std::fs::rename(&token, host.join("old-token")).unwrap();
     std::fs::write(&token, "replacement").unwrap();
     let mut pinned = String::new();
-    profile.mounts[3]
+    profile.mounts[4]
         .file
         .try_clone()
         .unwrap()
@@ -2404,6 +2422,29 @@ fn task_3048_runtime_policy_fails_closed_before_launch() {
         policy.relative = bad.into();
         assert!(policy.validate().is_err(), "{bad}");
     }
+    // Writable scratch may only open a distinct dir under the masked parent:
+    // never HOME-wide, the parent itself, the runtime or its credential.
+    // trace:TASK-3968 | ai:claude
+    for bad in [
+        "",
+        ".gemini",
+        "/abs/.gemini/config",
+        ".gemini/../.aida",
+        ".ssh/config",
+        ".gemini/antigravity-cli",
+        ".gemini/antigravity-cli/antigravity-oauth-token",
+        ".gemini/antigravity-cli/brain",
+    ] {
+        policy = crate::containment::runtime_policy("agy").unwrap();
+        policy.writable_state = vec![bad.into()];
+        assert!(policy.validate().is_err(), "{bad}");
+    }
+    policy = crate::containment::runtime_policy("agy").unwrap();
+    policy.writable_state = vec![".gemini/config".into(), ".gemini/config/projects".into()];
+    assert!(policy.validate().is_err(), "overlapping scratch");
+    policy = crate::containment::runtime_policy("agy").unwrap();
+    policy.writable_state = vec![".gemini/config".into(), ".gemini/tmp".into()];
+    policy.validate().unwrap();
     policy = crate::containment::runtime_policy("agy").unwrap();
     policy.raw_store_writes = true;
     assert!(policy.validate().is_err());
@@ -2493,6 +2534,18 @@ try:
     raise AssertionError('credential writable')
 except OSError as e:
     assert e.errno in (errno.EACCES,errno.EPERM,errno.EROFS),e
+# trace:TASK-3968 | ai:claude — agy's per-project state dir is writable
+# scratch; the rest of the masked vendor parent stays read-only.
+config=runtime.parent/'config'
+assert list(config.iterdir())==[]
+(config/'projects').mkdir()
+(config/'projects'/'conversation.json').write_text('scratch')
+for path in (runtime.parent/'config-sibling', runtime.parent/'antigravity-cli.bak'):
+    try:
+        path.mkdir()
+        raise AssertionError(f'vendor parent writable: {{path}}')
+    except OSError as e:
+        assert e.errno in (errno.EACCES,errno.EPERM,errno.EROFS),e
 # An exec descendant uses the same runtime mount, with no native permission layer.
 subprocess.run([sys.executable,'-c',"import pathlib,sys; pathlib.Path(sys.argv[1]).write_text('private')",str(runtime/'child-state')],check=True)
 assert (runtime/'child-state').read_text()=='private'
@@ -2550,8 +2603,8 @@ for name in ('file-helper','url-helper','stdio-server'):
     );
     let mut plan = fixture(&script, "print('seat_grant_valid=true expected_seat=true')");
     plan.profile.add(home.path(), false).unwrap();
-    let empty = plan._state.path().join("empty-runtime-parent");
-    std::fs::create_dir_all(empty.join("antigravity-cli")).unwrap();
+    // The production mask view, so its scratch mountpoints are exercised too.
+    let empty = runtime_parent_view(plan._state.path(), &policy).unwrap();
     plan.profile.add(&empty, false).unwrap();
     plan.profile.mounts.last_mut().unwrap().path = home.path().join(".gemini");
     install_private_runtime(&mut plan.profile, plan._state.path(), home.path(), &policy).unwrap();
@@ -2585,6 +2638,22 @@ for name in ('file-helper','url-helper','stdio-server'):
     run.release().unwrap();
     assert!(run.child.wait().unwrap().success());
     assert!(!runtime.join("child-state").exists());
+    // Nothing written to the scratch reaches the host's real vendor parent.
+    // trace:TASK-3968 | ai:claude
+    let host_parent: Vec<_> = std::fs::read_dir(home.path().join(".gemini"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(host_parent, ["antigravity-cli"]);
+    // The scratch itself lives only in the lane state, which ends with the run.
+    assert!(root
+        .join("vendor-writable-0/projects/conversation.json")
+        .exists());
+    drop(run);
+    assert!(
+        !root.exists(),
+        "lane state (and its scratch) outlived the launch"
+    );
     for name in ["file-helper", "url-helper", "stdio-server"] {
         assert!(!runtime.join(name).exists());
     }
