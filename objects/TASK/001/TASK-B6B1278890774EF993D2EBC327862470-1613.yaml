@@ -8,12 +8,12 @@ description: |-
   - AC2: never hangs silently; a test with a fake codex that waits on an auth prompt asserts the bounded failure and message.
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md (on branch task-3951-fresh-user-walkthrough / PR #4782), section F14. Advisor aida-d3 2026-11-27 20:30 priority order; filed by product-15 for laning now (one spec per lane).
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:30:54.837993440Z
-modified_at: 2026-11-28T07:42:22.691835127Z
+modified_at: 2026-11-28T17:30:01.007413917Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -271,6 +271,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22334-ed66-70c1-a2e8-c3802ae8aca9
+  author: aida-auto-bump
+  timestamp: 2026-11-28T17:30:00.935000448Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22334-edaf-7c31-9f0d-99a2da6fb52c
+  timestamp: 2026-11-28T17:30:01.007410226Z
+  agent: aida
+  commit_sha: b17582343a0abdfdcc1c3bdc450736986ca90537
+  summary: 'TASK-3955 PASS at 599da2b8. AC1 [behavioral-test]: RunnerCall::sign_in_check (launch/review_runner.rs) runs the confined `codex login status` probe (CODEX_SIGN_IN_PROBE, vendors/review_runner.rs) with a 20s bound (SIGN_IN_DEADLINE), refuses a signed-out codex with ''codex is not signed in: run `codex login`, then retry the review'', skips under OPENAI_API_KEY or a non-codex vendor, and only warns on an inconclusive result. review_prepare wires it for the finder before the first batch (fails the run) and for the challenger (cause seeded into Unchallenged, challenger never asked, exit 4). AC2 [behavioral-test]: task3955_signed_out_codex_fails_fast_with_the_sign_in_hint (fake exec sleeps 600s; refused <10s; hung check ends at its 2s bound naming the check; confined argv asserted) and task3955_signed_out_codex_is_refused_before_any_batch (end-to-end finder and challenger wiring, exec never runs). Lanes path relies on existing contained-lane codex_auth admission hints. Round-3 vendor-literal ratchet finding resolved: comparison now uses CODEX_SIGN_IN_PROBE.program. Both new tests registered in ratchet-set.json (task3953 entries only reordered). CI at head: fast compile, fast gates, Build pass; merge-hold-gate pending clearance (not external evidence). Head is 1 commit behind main; no finding depends on base changes. One style follow-up deferred.'
+  punted:
+  - 'punted: TASK-3955 (completing). AC1 PARTIAL: a codex finder is verified by task3955_signed_out_codex_fails_fast_with_the_sign_in_hint (signed out: exact `codex login` message within 2s; a hung check names its bound; API key, other vendor, inconclusive and signed-in all pass; the probe runs confined). The finder is wired before the first batch (review_prepare.rs:392). The lanes claim relies on the existing contained-lane admission hints (codex_auth_hints.rs), which is plausible. The gap: a codex challenger (--adversarial) is unguarded and still hangs silently for 15 minutes. AC2: verified for the finder by the same test; unmet for the challenger. The rest of the diff is sound: struct-update copies only Copy fields, `not logged in` matching is lowercase on both sides, and the --agent ''using'' line is suppressed under AIDA_REVIEW_RUNNER_CMD. CI at this head is red: the CI (fast compile) ''Ratchet set'' step exited 101 (a cargo test or build failure in a ratchet group; this PR adds a test to the launch::review_runner group), and CI (rest) ''Run tests'' failed. CI (fast gates) failed at the EXEC_CONTEXT_BASE step, which looks like infrastructure. I could not read the job logs from this sandbox (the log blob host was refused), so I have not attributed these failures. The implementer must check the Ratchet set and rest logs and fix any failure this PR causes. Head is 1 commit behind main; no finding depends on base changes.'
+  - 'punted: TASK-3955 round 2. The logic now meets AC1/AC2 for both finder and challenger. RunnerCall::sign_in_check runs the confined `codex login status` probe with a 20s bound, gives the exact `codex login` hint, skips when OPENAI_API_KEY is set, and warns when the result is inconclusive. review_prepare checks the finder before any batch. A signed-out challenger is never asked: its cause is seeded into Unchallenged, so the run exits 4. Tests task3955_signed_out_codex_fails_fast_with_the_sign_in_hint and task3955_signed_out_codex_is_refused_before_any_batch cover both wirings, which resolves both round-1 findings. Blocking: the PR turns required CI red. The vendor-literal ratchet (story_2539) rejects the new "codex" literal in launch/review_runner.rs, so this cannot land until the comparison goes through the vendor constant. Head is 3 commits behind main; the finding does not depend on base changes.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: f0ad200d8c64921b6abe5991f80e30b157fbaa6c
@@ -279,3 +296,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: f0ad200d8c6
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-28T17:30:00.934993225Z
+  completion_sha: b17582343a0abdfdcc1c3bdc450736986ca90537
