@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3959",
+  "publishes": [
+    {
+      "at": "2026-11-28T14:07:42.864321474Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T05:56:47.098856570Z",
+      "spec": "TASK-3959",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4797,
+        "verdict": "APPROVED",
+        "reviewed_sha": "264c5f7dc54e62d52d3b995a86f1e0675c3b63f4"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:03:58.933822675Z",
+      "spec": "TASK-3959",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4797,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "264c5f7dc54e62d52d3b995a86f1e0675c3b63f4"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:04:08.729205964Z",
+      "spec": "TASK-3959",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor FIX-FIRST: conflicts with main after the first-run batch landed; a merge round is needed.",
+        "recovery_hint": "address the review findings, move TASK-3959 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:05:30.973640948Z",
+      "spec": "TASK-3959",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T08:11:06.234455998Z",
+      "spec": "TASK-3959",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4797,
+        "verdict": "APPROVED",
+        "reviewed_sha": "81adedba8658a8287c0fcc808636a34f4840e905"
+      }
+    },
+    {
+      "ts": "2026-11-28T14:02:34.683938713Z",
+      "spec": "TASK-3959",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4797
+      }
+    },
+    {
+      "ts": "2026-11-28T14:07:42.625417273Z",
+      "spec": "TASK-3959",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4f84888e7f984f41438b452a5eaffacdc0e7d61d",
+        "pr": 4797,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
