@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:24:18.120327997Z
+modified_at: 2026-11-28T18:40:43.430447666Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -294,6 +294,25 @@ comments:
   content: Commit 20545bd57a references this requirement
   created_at: 2026-11-28T18:24:18.120327997Z
   modified_at: 2026-11-28T18:24:18.120327997Z
+  session_id: 01a223582787
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22375-a9a6-7953-a247-ae65c8c80a69
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 41c23e5dfa (round 5, CI-runnability only, per the advisor ruling of 11:10)
+
+    Diagnosis: the failure came from the test's probe, not from the regen argv. The probe ran `bwrap --unshare-all --ro-bind /usr /usr -- /usr/bin/true`. On the merged-/usr GitHub runner nothing provides /lib64, so the ELF loader for /usr/bin/true is missing and exec fails. The probe also discarded bwrap's stderr. The regen argv already binds /lib64, /lib and /bin read-only through --ro-bind-try, the same toolchain set BUG-2783's CONFINED_SYSTEM uses, and the same --unshare-all/--die-with-parent/--proc/--dev/--tmpfs flags.
+
+    Fix: sandbox_args is split into sandbox_prefix (all flags and mounts through `--`) plus the driver command. The test probe (pr_train_regen::probe, cfg(test)) runs bwrap with sandbox_prefix, the host toolchain() mounts and PATH, a writable scratch wt and `python3 -c ''`. Only the generator binds are left out. A failure now returns '<status>: <stderr>', and the forced-live panic prints it. No isolation flag changed: the network is still unshared, HOME is still an empty tmpfs, the toolchain is still minimal and read-only, and the temp worktree is still the only rw bind (the_regen_sandbox_binds_only_the_checkout_and_the_toolchain is unchanged and passes).
+
+    New test: the_bwrap_probe_runs_the_regen_sandbox_argv_and_reports_its_stderr uses a recording stub bwrap. It asserts that the probe argv equals sandbox_args' argv up to `--` followed by python3 -c '', and that the stub's stderr shows up in the error.
+
+    Evidence on this host (lane jobs): gate::train_generated::tests + story_1888: 69 passed, both task_3963_bwrap_ tests ran live (no SKIP); aida-ci-guards --lib: 51 passed (first run caught the launch ratchet on the new Command::new spelling; fixed in 20545bd57a); make check-ci-fast: exit 0.
+
+    Residual risk: the runner was not reproduced locally. If the runner refuses part of the regen argv itself, CI will now show bwrap's exact stderr, and per the ruling that is a stop-and-report, not a flag relaxation.
+  created_at: 2026-11-28T18:40:43.430447666Z
+  modified_at: 2026-11-28T18:40:43.430447666Z
   session_id: 01a223582787
   harness_version: 2.1.319 (Claude Code)
 history:
