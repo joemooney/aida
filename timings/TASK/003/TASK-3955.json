@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3955",
+  "publishes": [
+    {
+      "at": "2026-11-28T17:30:22.311850982Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T05:13:14.762764254Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c4a52a471c729ceea007a17fc56a3c26ebf178be"
+      }
+    },
+    {
+      "ts": "2026-11-28T05:13:51.166674423Z",
+      "spec": "TASK-3955",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3955 (completing). AC1 PARTIAL: a codex finder is verified by task3955_signed_out_codex_fails_fast_with_the_sign_in_hint (signed out: exact `codex login` message within 2s; a hung check names its bound; API key, other vendor, inconclusive and signed-in all pass; the probe runs confined). The finder is wired before the first batch (review_prepare.rs:392). The lanes claim relies on the existing contained-lane admission hints (codex_auth_hints.rs), which is plausible. The gap: a codex challenger (--adversarial) is unguarded and still hangs silently for 15 minutes. AC2: verified for the finder by the same test; unmet for the challenger. The rest of the diff is sound: struct-update copies only Copy fields, `not logged in` matching is lowercase on both sides, and the --agent 'using' line is suppressed under AIDA_REVIEW_RUNNER_CMD. CI at this head is red: the CI (fast compile) 'Ratchet set' step exited 101 (a cargo test or build failure in a ratchet group; this PR adds a test to the launch::review_runner group), and CI (rest) 'Run tests' failed. CI (fast gates) failed at the EXEC_CONTEXT_BASE step, which looks like infrastructure. I could not read the job logs from this sandbox (the log blob host was refused), so I have not attributed these failures. The implementer must check the Ratchet set and rest logs and fix any failure this PR causes. Head is 1 commit behind main; no finding depends on base changes.",
+        "recovery_hint": "address the review findings, move TASK-3955 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T05:14:07.220650571Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T06:22:00.795799654Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "WAITING",
+        "reviewed_sha": "aa819cccf5ad1906d00be0f33884e865a3e8dadf"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:09:40.688312693Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "aa819cccf5ad1906d00be0f33884e865a3e8dadf"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:11:54.410774983Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "aa819cccf5ad1906d00be0f33884e865a3e8dadf"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:14:11.850199195Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "aa819cccf5ad1906d00be0f33884e865a3e8dadf"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:14:36.193853155Z",
+      "spec": "TASK-3955",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3955 round 2. The logic now meets AC1/AC2 for both finder and challenger. RunnerCall::sign_in_check runs the confined `codex login status` probe with a 20s bound, gives the exact `codex login` hint, skips when OPENAI_API_KEY is set, and warns when the result is inconclusive. review_prepare checks the finder before any batch. A signed-out challenger is never asked: its cause is seeded into Unchallenged, so the run exits 4. Tests task3955_signed_out_codex_fails_fast_with_the_sign_in_hint and task3955_signed_out_codex_is_refused_before_any_batch cover both wirings, which resolves both round-1 findings. Blocking: the PR turns required CI red. The vendor-literal ratchet (story_2539) rejects the new \"codex\" literal in launch/review_runner.rs, so this cannot land until the comparison goes through the vendor constant. Head is 3 commits behind main; the finding does not depend on base changes.",
+        "recovery_hint": "address the review findings, move TASK-3955 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:16:48.059189242Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T08:46:07.171936128Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4792,
+        "verdict": "APPROVED",
+        "reviewed_sha": "599da2b8eaaac5c918d6637858036272a16c7624"
+      }
+    },
+    {
+      "ts": "2026-11-28T17:26:01.417831663Z",
+      "spec": "TASK-3955",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4792
+      }
+    },
+    {
+      "ts": "2026-11-28T17:30:22.075577797Z",
+      "spec": "TASK-3955",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b17582343a0abdfdcc1c3bdc450736986ca90537",
+        "pr": 4792,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
