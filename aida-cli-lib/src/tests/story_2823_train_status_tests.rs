@@ -641,7 +641,13 @@ fn bug2789_a_killed_driver_leaves_its_open_train_pr_on_record() {
     assert_eq!(saved.call, "interrupted by SIGTERM; driver exited");
     assert_eq!(saved.change_id, Some(900));
 
-    let text = render(&status_with(dir.path(), dead, &no_ci));
+    // The checkpoint's mtime is real time, so age it from the real clock.
+    let probes = Probes {
+        now: chrono::Utc::now(),
+        observe: &|_| dead(),
+        ci: &no_ci,
+    };
+    let text = render(&collect(dir.path(), &probes).unwrap());
     assert!(
         text.contains("orphaned at Open with PR #900 open (driver gone since "),
         "{text}"
