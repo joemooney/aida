@@ -372,7 +372,8 @@ fn sandbox_prefix(
 // trace:TASK-3963 | ai:claude
 pub(crate) fn probe(wt: &Path, launch: &Launch) -> Result<(), String> {
     let (mounts, path) = toolchain();
-    let mut cmd = std::process::Command::new(&launch.program);
+    let bwrap = &launch.program;
+    let mut cmd = std::process::Command::new(bwrap);
     cmd.args(sandbox_prefix(wt, &mounts, &path, &[]))
         .args(["python3", "-c", ""])
         .stdin(std::process::Stdio::null());
