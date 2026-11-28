@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:30:55.135407163Z
-modified_at: 2026-11-28T19:42:41.895059131Z
+modified_at: 2026-11-28T20:02:55.404003268Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -37,6 +37,32 @@ comments:
     - None. (Stacking is applied to the `--check` report only, not the next-actor probe, to keep that 9s path free of extra network calls.)
   created_at: 2026-11-28T19:47:11.119508727Z
   modified_at: 2026-11-28T19:47:11.119508727Z
+  session_id: 01a223b07aa2
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a223c0-eb2c-7f60-b27f-8dcf263c0513
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 07845a70aa (diff origin/main...HEAD: pr_train_check.rs, pr_train.rs, docs/cli/04-git-lifecycle.md).
+
+    **Acceptance evidence**
+    - AC1 [behavioral-test]: `pr_train::check::task3964_stacked_tests::task3964_stacked_dry_run_reports_a_would_eject_for_two_prs_that_conflict_only_when_stacked` — #1/#2 each stack alone on main, conflict together; #3 drifts (STACKED_DRIFT). Listed out of order to prove stacking follows the train order (`sort_for_stacking`, now shared with the train). Asserts `no  stacked-build: would be ejected: …`, `1 of 3 eligible`, and `for-each-ref` unchanged.
+    - AC2 [behavioral-test]: `task3964_stacked_dry_run_stops_at_the_deadline` (deadline read once per car; cut-off PR is not-checked, refused rows untouched). Existing `task_3792_complete_member_gate_spawns_nothing_outside_the_deadline` now also covers the stacked step: it caught `commit-tree` spawning outside the deadline, fixed by writing the car message to a temp file and running it through the bounded `git` helper.
+    - Read-only: `task3964_origin_tip_fetches_the_base_without_writing_a_ref` (ls-remote + fetch with `--refmap=` and `--no-write-fetch-head`; refs and FETCH_HEAD unchanged).
+    - `cargo test -p aida-cli-lib --lib -- pr_train`: 329 passed. `cargo test -p aida-ci-guards --lib`: 51 passed.
+
+    **Probes**
+    - 0/1/N: no eligible rows means no network; one PR is still stacked on main alone (it catches a conflict with main); N follow the train order. Rows are deduped by `check_all`.
+    - Fail-closed: if the origin tip read or the ordering diff fails, every eligible row becomes `no` (unavailable, or not-checked past the deadline).
+    - Format: ls-remote line parsed as `sha\tref` with an exact ref match.
+    - No test was weakened.
+
+    **Residual risks**
+    - The dry run reproduces `build` (merge-tree + patch-id per car). It does not model the live train's evidence-size preflight drop, `--max` splitting (those PRs wait; they are not ejected), or review-lock selection.
+    - Regeneration of registered files (STORY-2894 S1/S3) has not landed in `build`. The dry run uses the same `add_car`, so it will pick up exclusions once those slices extend it.
+    - Diff is about 290 changed lines, over the 250 target; about 140 of them are tests.
+  created_at: 2026-11-28T20:02:55.404003268Z
+  modified_at: 2026-11-28T20:02:55.404003268Z
   session_id: 01a223b07aa2
   harness_version: 2.1.319 (Claude Code)
 history:
