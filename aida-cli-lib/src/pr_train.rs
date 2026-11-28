@@ -1657,27 +1657,13 @@ fn rev_parse(repo: &Path, rev: &str) -> Result<String> {
 
 fn commit_tree(repo: &Path, tree: &str, parent: &str, message: &str) -> Result<String> {
     use std::io::Write;
-    let mut child = std::process::Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args(["commit-tree", tree, "-p", parent, "-F", "-"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .context("could not run `git commit-tree`")?;
-    child
-        .stdin
-        .take()
-        .context("`git commit-tree` has no stdin")?
-        .write_all(message.as_bytes())?;
-    let out = child.wait_with_output()?;
-    anyhow::ensure!(
-        out.status.success(),
-        "`git commit-tree` failed: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    // The message goes in a file, not on stdin, so the spawn runs under a
+    // scoped `--check` deadline like every other git call. trace:TASK-3964 | ai:claude
+    let mut file = tempfile::NamedTempFile::new().context("could not write the car message")?;
+    file.write_all(message.as_bytes())
+        .context("could not write the car message")?;
+    let path = file.path().to_string_lossy().into_owned();
+    git(repo, &["commit-tree", tree, "-p", parent, "-F", &path])
 }
 
 /// Dry-run rails: build in `repo`, test with a local check over a detached
