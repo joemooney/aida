@@ -11,12 +11,12 @@ description: |-
   - AC3: the advisor's 01:16 requirements hold: deterministic regeneration (run twice → identical bytes), only registered paths may change, and the PR's own non-generated diff is re-verified unchanged (patch-id over non-generated paths).
   - AC4: tests: regeneration on a clean tree is a no-op; each section-4 failure mode refuses.
   - Touches gate/: needs a human merge.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:04:11.369651321Z
+modified_at: 2026-11-28T18:05:34.601364651Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -265,6 +265,13 @@ comments:
   modified_at: 2026-11-28T18:04:11.369651321Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22355-7c8a-7e63-9ffb-537edcec625a
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-28T18:05:34.730925645Z
+  modified_at: 2026-11-28T18:05:34.730925645Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
@@ -365,6 +372,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22355-7c8a-7e63-9ffb-5367b08faa6b
+  author: aida-orchestrator
+  timestamp: 2026-11-28T18:05:34.730921339Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 6d3ca942ec2e4a042f45c48bc90773576e06ffdc
   branch: main
@@ -376,3 +392,11 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T09:07:45.179724Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Advisor fix-first on an approved head: CI is red because the new live sandbox tests cannot run on the GitHub runner. The narrow round-5 exception is for CI-runnability only.'
+  recovery_hint: address the review findings, move TASK-3963 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-28T18:05:34.601364651Z
