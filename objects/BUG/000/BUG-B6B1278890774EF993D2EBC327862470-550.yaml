@@ -14,12 +14,12 @@ description: |-
   - AC4: `aida pr train --abandon <id>` (or a --status --sweep) retires journals whose members have all landed or closed, with a dry run; today --status lists ~10 orphaned journals from 34-226h ago.
   - AC5: docs/ops note: wrap seat train loops in a timeout longer than the train CI ceiling, or none (the driver has its own bounds).
   - AC6: tests: SIGTERM after open → journal has PR #N; resume adopts it; abandon sweep retires only all-landed/closed journals.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T11:40:49.552942712Z
-modified_at: 2026-11-28T11:43:57.376316325Z
+modified_at: 2026-11-28T18:13:06.319450604Z
 req_type: Bug
 comments:
 - id: 01a221f8-19c0-7913-8efc-e1ba689ef6f3
@@ -27,6 +27,14 @@ comments:
   content: 'RULE (advisor aida-d3 2026-11-28 04:55): seats must never wrap aida pr train in an outer timeout; a call can sit in the admission queue for over an hour, so timeout 5400 can fire mid-CI. The driver must catch SIGTERM and checkpoint (AC2). Second case: #4806''s train #4814 also died at Open, with no timeout wrapper known, and Joe''s loop logs stopped at 21:18; cause unknown, so AC1/AC2 must hold for any kill.'
   created_at: 2026-11-28T11:43:57.376316325Z
   modified_at: 2026-11-28T11:43:57.376316325Z
+history:
+- id: 01a2235c-608f-7a00-b8cb-cad97d520260
+  author: aida-session-start
+  timestamp: 2026-11-28T18:13:06.319449797Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 6f4bd7e2493be2ecd3d53b1b5baf26803d64abc3
   branch: main
