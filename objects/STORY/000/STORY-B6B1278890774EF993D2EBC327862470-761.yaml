@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T19:06:07.012408505Z
+modified_at: 2026-11-28T19:29:44.218612867Z
 req_type: Story
 tags:
 - containment
@@ -337,6 +337,20 @@ comments:
     A reference merge (commit d8500f9394c7, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-28T19:06:07.012395575Z
   modified_at: 2026-11-28T19:06:07.012395575Z
+- id: 01a223a2-891a-7760-8c87-4af1ddd69f3e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 65f6e2b7b2 (round 2 review of 0c402489d839).
+    Finding 1 (unreadable settings.json overwritten): already fixed on main. Only NotFound starts an empty object, any other read error aborts with 'nothing was written' (init_allowlist_report.rs, JSON branch). Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched.
+    Finding 2 (0600 widened to 0644): already fixed on main via write_atomic_mode. The mode is kept and a new file is 0600. Test: write_keeps_the_settings_mode_and_creates_a_new_file_0600.
+    New this round: the owner was restored by chown AFTER the rename, so a refused chown still left the file replaced. Added aida_core::write_atomic_mode_owner, which fchowns the staged copy before the rename (and only when the owner differs). The settings writer uses it, so a refusal leaves the original intact. Test: fs_atomic write_atomic_mode_owner_sets_the_owner_before_the_rename.
+    Evidence: aida-core fs_atomic 16/16 passed; aida-cli-lib init_allowlist_report 13/13 passed; aida-ci-guards --lib 51/51 passed; make check-ci-fast exit 0.
+    Residual: a file whose group the user no longer belongs to is now refused (fails closed) rather than replaced and then erroring. The root hand-over path runs only under root. The rest of S3 (codex gating, vendor seed, the planning-time shape checks, ETXTBSY-only retry, the [y/N] test) is not in this PR.
+  created_at: 2026-11-28T19:29:44.218612867Z
+  modified_at: 2026-11-28T19:29:44.218612867Z
+  session_id: 01a2238bacb5
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
