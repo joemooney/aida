@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3962",
+  "publishes": [
+    {
+      "at": "2026-11-28T15:23:00.872118923Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T07:32:57.780615671Z",
+      "spec": "TASK-3962",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4802,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4861910ccace96dac40616fa4f54954a32a52492"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:33:12.599418993Z",
+      "spec": "TASK-3962",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3962 (completing). AC1 partial: tests/fixture_teardown.py adds one shared temp_project/wait_for_fixture_processes helper, and seven CLI contract tests use it (cache_refresh_outputs, gitlab_review_handoff, pr_ship_preflight, seat_takeover_lifecycle, skill_discovery, status_cold_cache, plus show_latency and origin_prompt through the moved wait helper). But tests/test_work_ci_relay.py, a contracts-shard CLI contract test, still creates temp AIDA projects (`aida init` plus `awaiting`/`ci process` reads) and removes them with a plain TemporaryDirectory.cleanup() at line 104, which does not wait. AC2 verified: tests/test_fixture_teardown.py has a 25-iteration loop where a worker shaped like the real one is still writing under .aida/cache-db at teardown, plus a check that the wait still runs when the body raised. scripts/discover-python-tests.py picks it up and runs it in the gates shard, which passed at this head. AC3 verified: the diff only touches tests/. CI at the head: contracts, gates, lib-0/1, cli-1 and rest are green. cli-0 failed only its 'Test time budget' step, on Rust test timings that this Python-only diff cannot affect. The 'Build (ubuntu-latest)' failure is the 'Require every CI lane' aggregate reacting to cli-0. The base is 3 commits ahead of the head; the finding holds on the landed tree, where test_work_ci_relay.py is unchanged.",
+        "recovery_hint": "address the review findings, move TASK-3962 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:34:37.665575609Z",
+      "spec": "TASK-3962",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T08:28:50.703905553Z",
+      "spec": "TASK-3962",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4802,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b6802b518391c66cc7ae905c04fd64515dfb2d75"
+      }
+    },
+    {
+      "ts": "2026-11-28T15:18:06.475509975Z",
+      "spec": "TASK-3962",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4802
+      }
+    },
+    {
+      "ts": "2026-11-28T15:23:00.633763440Z",
+      "spec": "TASK-3962",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7fff75ae8c3c7cae5c3abdad882a7794aab47d27",
+        "pr": 4802,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
