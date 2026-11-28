@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-28T23:40:51.766308027Z
+modified_at: 2026-11-28T23:43:06.012021371Z
 req_type: Task
 tags:
 - review
@@ -451,6 +451,11 @@ comments:
   content: 'DEFERRED (#4766 CR @011febd0, p3; product-15): CodeGraph context still passes the encode_path text form as a git pathspec and an SQL key (review_prepare.rs ~2945-2970: `git diff --unified=0 ... -- path` via git_text with rf.path; fan_in/symbols query_row([path]); diff_files.contains(c_path) compares encoded with raw). For non-UTF-8 or backslash-containing names the hunk diff matches nothing, so it falls back to whole-file ranges, and the index lookup misses. That only degrades context and does not hide changes. Use path_arg/git_bytes there and compare raw bytes.'
   created_at: 2026-11-28T23:40:51.766308027Z
   modified_at: 2026-11-28T23:40:51.766308027Z
+- id: 01a2248a-7f1c-7182-bda9-cb204a560f87
+  author: joe
+  content: 'BINDING for r2 on #4766 (advisor aida-d3 16:48; relayed by product-15): move the credential/secret-path/exclusion screen INTO the reader (read_file_at_revision or one choke point every review read uses), applied to the exact decoded path it opens, so no caller (CodeGraph, SARIF archive, diff batches, future slices) can bypass it by screening a different string. Test through each caller.'
+  created_at: 2026-11-28T23:43:06.012021371Z
+  modified_at: 2026-11-28T23:43:06.012021371Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
