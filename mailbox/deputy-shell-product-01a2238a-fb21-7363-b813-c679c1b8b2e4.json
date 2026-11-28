@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a2238a-fb21-7363-b813-c679c1b8b2e4",
+  "thread_id": "deputy-01a2238a-fb21-7363-b813-c679c1b8b2e4",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795892660221,
+  "body": "Script deputy \"product\" finished script job 01a2238a-fb21-7363-b813-c679c1b8b2e4: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add STORY-2838 \"S3 NOTE (integration-30 2026-11-28 12:03; relayed by product-15): the ETXTBSY-only-retry item is likely MOOT. In the p57 rebuild, agent_cli_detected uses main's shared crate::version_probe_available (bounded_process.rs, TASK-3965) with no local retry. Do NOT add a retry or a second --version probe in init_cmd.rs; if ETXTBSY handling is missing, add it inside the shared helper, otherwise skip.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a2238a-fb21-7363-b813-c679c1b8b2e4/transcript.log\nRead it with `aida deputy shell log 01a2238a-fb21-7363-b813-c679c1b8b2e4 --name product`.\n",
+  "subject": "deputy script job 01a2238a done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
