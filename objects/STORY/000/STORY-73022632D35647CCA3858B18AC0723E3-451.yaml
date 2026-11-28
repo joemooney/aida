@@ -1,0 +1,31 @@
+id: 01a223da-afac-74e1-a192-c48370453c70
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-451
+title: 'Review PR-4836: [AI:claude] feat(train): pr train --check reports a would-eject from a stacked dry run (TASK-3964)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a223b0`) for branch `task-3964-check-stacked-dry-run`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4836>
+  - Branch: `task-3964-check-stacked-dry-run` → `main`
+
+  ## Covers
+
+  - TASK-3964
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4836` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T20:31:04.108720690Z
+modified_at: 2026-11-28T20:31:04.108720690Z
+req_type: Story
+filed_at:
+  code_sha: 1add767b496d3d92729106ef98f105bb5e861179
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 1add767b49
