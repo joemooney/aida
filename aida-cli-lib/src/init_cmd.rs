@@ -645,24 +645,9 @@ pub(crate) fn parse_agent_selection(agent: &str) -> Result<AgentSelection> {
     Ok(sel)
 }
 
-/// Whether `program --version` succeeds within a few seconds, so a hung
-/// CLI cannot hang init. A spawn failure (ETXTBSY on a just-written test
-/// shim) is retried briefly. trace:STORY-2838 | ai:claude
-fn agent_cli_detected(program: &str) -> bool {
-    use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
-    for attempt in 0..3 {
-        let mut cmd = std::process::Command::new(program);
-        cmd.arg("--version");
-        match command_output_with_timeout_detail(cmd, std::time::Duration::from_secs(5)) {
-            BoundedCommandOutput::Completed(o) => return o.status.success(),
-            BoundedCommandOutput::TimedOut => return false,
-            BoundedCommandOutput::SpawnFailed if attempt < 2 => {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-            BoundedCommandOutput::SpawnFailed => return false,
-        }
-    }
-    false
+// trace:TASK-3965 | ai:claude
+pub(crate) fn agent_cli_detected(program: &str) -> bool {
+    crate::version_probe_available(program)
 }
 
 pub(crate) const ANTIGRAVITY_AIDA_MCP_JSON: &str =
@@ -1993,11 +1978,8 @@ fn complete_init_scaffolding(
     // trace:BUG-2611 | ai:codex
     if with_mcp
         && codex_profile_selected
-        && std::process::Command::new("codex")
-            .arg("--version")
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+        // trace:TASK-3965 | ai:claude
+        && crate::version_probe_available("codex")
     {
         // Check if already configured
         let mcp_list = std::process::Command::new("codex")

@@ -294,7 +294,8 @@ pub(crate) fn render_planned_edits(edits: &[PlannedEdit]) -> String {
 }
 
 /// A JSON value whose objects keep their keys in file order, so rewriting a
-/// user's settings file does not re-sort it. trace:STORY-2838 | ai:claude
+/// user's settings file does not re-sort it.
+// trace:STORY-2838 | ai:claude
 #[derive(Debug)]
 enum Ordered {
     Obj(Vec<(String, Ordered)>),
@@ -386,7 +387,7 @@ impl Serialize for Ordered {
 /// Atomically replace `path` with `body`, keeping the existing file's
 /// permission bits and owner; a new file is created 0600. A file owned by
 /// someone else is refused unless running as root (who can hand it back).
-/// trace:STORY-2838 | ai:claude
+// trace:STORY-2838 | ai:claude
 fn write_settings_keeping_mode(path: &Path, body: String) -> Result<()> {
     #[cfg(unix)]
     {
