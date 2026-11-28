@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:08:45.513758601Z
+modified_at: 2026-11-28T18:24:18.120327997Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -289,6 +289,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-28T18:06:13.647226384Z
   modified_at: 2026-11-28T18:06:13.647226384Z
+- id: 01a22366-a0c8-7493-b1ff-fbe304943d9a
+  author: dirtlab
+  content: Commit 20545bd57a references this requirement
+  created_at: 2026-11-28T18:24:18.120327997Z
+  modified_at: 2026-11-28T18:24:18.120327997Z
+  session_id: 01a223582787
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
