@@ -1,0 +1,25 @@
+id: 01a2247b-2185-7171-ba60-51841ccaade7
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1687
+agreed_id: TASK-3969
+title: review prepare never lets a user commit its telemetry or SARIF by accident (gitignore in the user's repo)
+description: |-
+  Advisor aida-d3 2026-11-28 16:22 (filed by product-15), from the #4779 S7-S10 review's deferred p2: the .gitignore entry for .aida/review-telemetry/ only covers AIDA's own repo (which already ignores .aida/*). In a community user's repo, `aida review prepare --record-telemetry` writes .aida/review-telemetry/reviews.jsonl and .aida/review-telemetry/sarif/<id>.sarif, and nothing stops them from being committed. Community users are the first audience for review prepare.
+
+  ## Acceptance
+  - AC1: in any repo (AIDA-initialised or zero-init), the telemetry/SARIF output paths are git-ignored before the first write: either write them under a path the repo already ignores, or have review prepare add a minimal ignore rule (prefer .git/info/exclude for zero-init repos so the user's .gitignore is untouched; for initialised repos the managed .aida/.gitignore).
+  - AC2: never stage or commit anything; never rewrite the user's existing .gitignore lines.
+  - AC3: tests: a zero-init repo and an initialised repo, after a telemetry run, `git status --porcelain` shows no telemetry/SARIF files.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T23:26:19.013393581Z
+modified_at: 2026-11-28T23:26:19.013393581Z
+req_type: Task
+filed_at:
+  code_sha: cef3c39c6cfdb66d24732332ee2790d3f09bf2a4
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6c2bf5bde91
+  vendor: claude
