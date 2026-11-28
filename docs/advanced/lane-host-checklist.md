@@ -104,6 +104,35 @@ copy against the checkout's current `HEAD` before marking the config
 skip-worktree again. Avoid editing that override or advancing the primary
 checkout manually while a scheduled tick runs.
 
+The fast-forward runs in two steps: first the index and working tree, then
+`main`. If either step fails, for example because another git process holds
+`.git/HEAD.lock`, the script restores the previous tree. It then checks that
+`HEAD`, the index and the tracked files match the old commit, and logs
+`FAILED: main could not fast-forward ...; checkout restored unchanged`. If it
+cannot restore them, it names the changed files and the recovery command.
+A primary that is off `main`, mid-merge, or has tracked changes is refused
+on every tick: the log and stderr carry `REFUSED:`, the changed files, and the
+one command that clears it (usually
+`git -C ~/ai/aida stash push -m autobuild-salvage`), and cron mails the
+output. `aida doctor --lane-host` shows the refusal reason beside how far the
+live binary is behind.
+
+When the live binary is more than 10 `main` commits or 2 hours behind
+`origin/main`, each tick checks again. The alarm mails the `product` role
+once per live SHA, through `aida mailbox send` with the role queued. The log
+records `stale alarm:` lines, and the alarm marker is kept next to the log.
+
+Only the autobuild may run git in the primary checkout. A `git fetch` there
+can start a detached `gc --auto` or `maintenance --auto`, and their
+`reflog expire` step holds `HEAD.lock`. That is what made a fast-forward fail
+half-applied. The script's own git calls disable both. Seat watchers and other
+monitors check liveness read-only. They compare `aida dev status` (or
+`aida --version`) with `git ls-remote origin refs/heads/main`, or fetch into a
+separate scratch clone. They never run `git fetch`, `merge`, or `checkout` in
+the primary. Any other tool that must write there takes the same lock first:
+`flock ~/ai/aida/.git <command>`.
+<!-- trace:BUG-2791 | ai:claude -->
+
 ## Verify live binaries from the operator machine
 
 Fetch `origin/main` in the reporting checkout, then supply each lane host's
