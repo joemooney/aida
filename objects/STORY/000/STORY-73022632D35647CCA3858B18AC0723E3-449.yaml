@@ -1,0 +1,31 @@
+id: 01a2239e-3086-77f2-8599-59648f9fccef
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-449
+title: 'Review PR-4832: [AI:claude] refactor(launch): every contained launch sets AIDA_USER through issue_contained_child (TASK-3934)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a22382`) for branch `task-3934-aida-user-consolidation`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4832>
+  - Branch: `task-3934-aida-user-consolidation` → `main`
+
+  ## Covers
+
+  - TASK-3934
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4832` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T19:24:59.398533179Z
+modified_at: 2026-11-28T19:24:59.398533179Z
+req_type: Story
+filed_at:
+  code_sha: d8500f9394c738f4db7ff63d5c50e0c294466555
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d8500f9394
