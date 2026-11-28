@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:26:37.477984708Z
-modified_at: 2026-11-28T21:20:54.279952350Z
+modified_at: 2026-11-28T21:29:48.770940125Z
 req_type: Bug
 tags:
 - ci
@@ -119,6 +119,13 @@ comments:
   content: Commit 33f8a74c00 references this requirement
   created_at: 2026-11-28T21:20:54.279952350Z
   modified_at: 2026-11-28T21:20:54.279952350Z
+  session_id: 01a223ff5114
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22410-77e2-74d2-b36c-b6f442c34791
+  author: dirtlab
+  content: Commit 4856248ad1 references this requirement
+  created_at: 2026-11-28T21:29:48.770940125Z
+  modified_at: 2026-11-28T21:29:48.770940125Z
   session_id: 01a223ff5114
   harness_version: 2.1.319 (Claude Code)
 history:
