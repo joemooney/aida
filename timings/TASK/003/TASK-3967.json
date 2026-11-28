@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3967",
+  "publishes": [
+    {
+      "at": "2026-11-28T21:50:16.316055748Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T19:15:34.108388307Z",
+      "spec": "TASK-3967",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4831,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "367ba497dc0e2e8b4a138b55aa6eda6cd1d92440"
+      }
+    },
+    {
+      "ts": "2026-11-28T19:15:45.151830404Z",
+      "spec": "TASK-3967",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3967 logic is correct and all four ACs are met in source, but the PR turns the FAST tier red. AC1 verified: vendors.toml now lists www.googleapis.com and aicode.googleapis.com in agy auth_hosts. AC2 verified: agy.rs:469-478 no longer keeps its own copy; agy_adapter_keeps_unmeasured_policy_closed now reads runtime_policy(\"agy\") and checks its shape. AC3 verified in source: play.googleapis.com is in denied_hosts with a telemetry comment; runtime_relay_hosts (contained.rs:574) drops denied hosts after the trusted-approval merge; RuntimePolicy::validate (containment/mod.rs:248-255) rejects a denied host that is also an auth host; task_3967_descriptor_denied_hosts_never_reach_the_relay covers both paths. AC4 verified by inspection: no new vendor or host literals outside vendors.toml; the tests read the policy fields. Probes: allowed_hosts must be exact lowercase hostnames (validate_allowed_host), so no wildcard such as *.googleapis.com can carry the denied host past the exact-match retain. No fail-open, and no test was weakened. Blocker: the new test sits in launch_tests.rs, a mixed ratchet module, and is neither selected in scripts/ratchet-set.json nor classified in scripts/ci-structural-exclusions.json. tests/test_ci_structural_guards.py::test_selection_is_a_checked_cover therefore fails. Both CI (fast gates) (make check-ci-source) and CI (fast compile) (the Ratchet set step, scripts/check-ratchets.py, which runs the same unittest) run it, and both are red at this head; Build is the aggregate that requires every lane. The job logs could not be fetched from this sandbox, so the cause is inferred from the failing step names and the gate source. Full-tier shards cli-0 and cli-1 pass; the others were pending at review time. Stale base (1 commit behind main, d8500f9 #4822): the finding does not depend on that commit.",
+        "recovery_hint": "address the review findings, move TASK-3967 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T19:21:45.987044747Z",
+      "spec": "TASK-3967",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4831,
+        "verdict": "APPROVED",
+        "reviewed_sha": "dcd46f10e3b948869dea389133bd4de40ffb6981"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:46:07.874538427Z",
+      "spec": "TASK-3967",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4831
+      }
+    },
+    {
+      "ts": "2026-11-28T21:50:12.883479935Z",
+      "spec": "TASK-3967",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6a3d4ebe5980d0f18a0e2255e678e7ae5dd080db",
+        "pr": 4831,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
