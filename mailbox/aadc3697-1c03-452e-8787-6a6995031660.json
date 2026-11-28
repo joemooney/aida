@@ -1,0 +1,19 @@
+{
+  "id": "aadc3697-1c03-452e-8787-6a6995031660",
+  "thread_id": "train-drift-4799-df175ced76",
+  "from": "review-watch-controller",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795879111597,
+  "body": "PR #4799 at df175ced76d54aa4b3c16dc9446dc6af13370140 was ejected by the merge train: its diff changes when stacked on main, so its approval does not cover what would land. The train will not retry this head. Route: the branch does not update cleanly (PR-4799 head mutation refused: recorded approval at df175ced76d54aa4b3c16dc9446dc6af13370140. Land through the train, or have a human revoke approval before moving this head.); conflict repair: merge main into PR #4799 resolving by hand, or cut a fresh slice, then review the new head.",
+  "subject": "PR #4799: stacked-diff drift needs conflict repair",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor"
+}
