@@ -1,5 +1,6 @@
 id: 01a223fd-fa56-72e2-9112-c9c17a069702
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-452
+agreed_id: STORY-3280
 title: 'Review PR-4839: [AI:claude] feat(init): aida init writes codex config only when codex is selected, and seeds its contained vendor [slice 3b] (Refs STORY-2838)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a223dc`) for branch `story-2838-s3b-codex-gating`.
@@ -35,6 +36,10 @@ history:
 - id: 01a223fe-1ccd-75c1-a8b7-d4a5b142bd52
   author: dirtlab
   timestamp: 2026-11-28T21:09:45.805032111Z
+  changes: []
+- id: 01a22402-5061-78c1-ad90-aab2b48c2234
+  author: joe
+  timestamp: 2026-11-28T21:14:21.153846651Z
   changes: []
 filed_at:
   code_sha: e10d30f77a08f3b60cf30b1e378ee5165958314d

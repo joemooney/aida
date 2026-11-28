@@ -1,5 +1,6 @@
 id: 01a223d1-aee7-74a3-ae32-4402e6500a6a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1682
+agreed_id: TASK-3644
 title: 'Review follow-up: SARIF archive name collision: persist_review_telemetry_and_sarif names the archive .aida/r'
 description: |-
   From STORY-3120
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T20:21:32.060596403Z
+history:
+- id: 01a22402-4ddb-78b2-880d-6ebbfa832b14
+  author: joe
+  timestamp: 2026-11-28T21:14:20.507585180Z
+  changes: []
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
   branch: pr-4779
