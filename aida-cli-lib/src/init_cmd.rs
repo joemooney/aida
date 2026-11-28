@@ -5470,7 +5470,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 e
             );
         }
-        if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(&statusline_project_root()) {
+        if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(
+            &statusline_project_root(),
+            init_selection.is_none_or(|selection| selection.codex),
+        ) {
             eprintln!(
                 "  {} agent permission posture check skipped: {}",
                 "Note:".dimmed(),

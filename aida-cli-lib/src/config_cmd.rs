@@ -1481,7 +1481,23 @@ pub(crate) fn apply_permission_posture(
             "refusing to write the bypass posture outside the terminal confirmation gate"
         );
     }
-    write_permission_posture(project_root, tier, scope)
+    write_permission_posture(project_root, tier, scope, true)
+}
+
+/// [`apply_permission_posture`] for a project whose agent selection may
+/// leave out Codex: with `codex` false the Codex config file and the
+/// `[agents]` Codex table are not written.
+// trace:STORY-2838 | ai:claude
+pub(crate) fn apply_permission_posture_for_selection(
+    project_root: &std::path::Path,
+    tier: ConfigPermissionTier,
+    scope: PermissionPostureScope,
+    codex: bool,
+) -> Result<PermissionPostureWriteResult> {
+    if !codex && tier != ConfigPermissionTier::Bypass {
+        return write_permission_posture(project_root, tier, scope, false);
+    }
+    apply_permission_posture(project_root, tier, scope)
 }
 
 // Private so only this module's typed terminal gate can select the bypass
@@ -1491,13 +1507,14 @@ fn apply_confirmed_bypass_posture(
     project_root: &std::path::Path,
     scope: PermissionPostureScope,
 ) -> Result<PermissionPostureWriteResult> {
-    write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope)
+    write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope, true)
 }
 
 fn write_permission_posture(
     project_root: &std::path::Path,
     tier: ConfigPermissionTier,
     scope: PermissionPostureScope,
+    codex: bool,
 ) -> Result<PermissionPostureWriteResult> {
     // trace:BUG-2131 | ai:claude
     if tier == ConfigPermissionTier::Contained {
@@ -1508,12 +1525,15 @@ fn write_permission_posture(
     let mut backup_paths = Vec::new();
 
     backup_paths.push(backup_file(&paths.agents)?);
-    write_agents_posture(&paths.agents, tier)?;
+    write_agents_posture(&paths.agents, tier, codex)?;
     edited_paths.push(paths.agents);
 
-    backup_paths.push(backup_file(&paths.codex)?);
-    write_codex_posture(&paths.codex, tier)?;
-    edited_paths.push(paths.codex);
+    // trace:STORY-2838 | ai:claude
+    if codex {
+        backup_paths.push(backup_file(&paths.codex)?);
+        write_codex_posture(&paths.codex, tier)?;
+        edited_paths.push(paths.codex);
+    }
 
     Ok(PermissionPostureWriteResult {
         edited_paths,
@@ -1597,13 +1617,20 @@ fn save_edit_doc(path: &std::path::Path, doc: &DocumentMut) -> Result<()> {
         .with_context(|| format!("failed to write {}", path.display()))
 }
 
-fn write_agents_posture(path: &std::path::Path, tier: ConfigPermissionTier) -> Result<()> {
+fn write_agents_posture(
+    path: &std::path::Path,
+    tier: ConfigPermissionTier,
+    with_codex: bool,
+) -> Result<()> {
     let mut doc = load_edit_doc(path)?;
     let agents = ensure_root_table(&mut doc, "agents");
     match tier {
         ConfigPermissionTier::Contained => {
             agents["contained"] = value(true);
             agents["bypass"] = value(false);
+            if !with_codex {
+                return save_edit_doc(path, &doc);
+            }
             let codex = ensure_child_table(agents, "codex");
             codex["default_flags"] = value(string_array([
                 "--sandbox",
@@ -1856,8 +1883,19 @@ pub(crate) fn offer_init_codex_native(
 }
 
 // trace:TASK-1233 | ai:codex
-pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path) -> Result<()> {
-    let report = permission_posture_report(project_root);
+/// `codex` is whether the project's agent selection includes Codex; without
+/// it, Codex findings are not offered and no Codex config is written.
+// trace:STORY-2838 | ai:claude
+pub(crate) fn maybe_offer_permission_posture_fix(
+    project_root: &std::path::Path,
+    codex: bool,
+) -> Result<()> {
+    let mut report = permission_posture_report(project_root);
+    if !codex {
+        report
+            .findings
+            .retain(|f| !crate::vendors::init_allowlists::is_codex(&f.agent));
+    }
     if report.findings.is_empty() {
         return Ok(());
     }
@@ -1877,7 +1915,7 @@ pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path)
         );
     }
     let accepted = crate::prompt_yes_no(
-        "  Set contained posture now (project-local agents + Codex sandbox)? [Y/n]: ",
+        crate::vendors::init_allowlists::posture_fix_prompt(codex),
         true,
     )?;
     if !accepted {
@@ -1889,10 +1927,11 @@ pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path)
         return Ok(());
     }
 
-    let result = apply_permission_posture(
+    let result = apply_permission_posture_for_selection(
         project_root,
         ConfigPermissionTier::Contained,
         PermissionPostureScope::Local,
+        codex,
     )?;
     eprintln!("  {} contained permission posture written.", "+".green());
     for path in result.edited_paths {
@@ -6512,7 +6551,7 @@ mod bug_1667_bypass_gate_tests {
         assert_eq!(
             production
                 .matches(
-                    "write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope)"
+                    "write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope, true)"
                 )
                 .count(),
             1,
@@ -6629,6 +6668,51 @@ mod bug_1667_bypass_gate_tests {
         .unwrap_err();
         assert!(error.to_string().contains("terminal confirmation gate"));
         assert_untouched(dir.path());
+    }
+
+    /// A project that did not select Codex gets no Codex config from the
+    /// contained posture; one that did gets both. trace:STORY-2838 | ai:claude
+    #[test]
+    fn contained_posture_writes_codex_config_only_when_codex_is_selected() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let result = apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Contained,
+            PermissionPostureScope::Local,
+            false,
+        )
+        .unwrap();
+        assert!(!root.join(".codex").exists(), "no .codex/ when unselected");
+        assert_eq!(result.edited_paths, vec![root.join(".aida/agents.toml")]);
+        let agents: toml::Value =
+            toml::from_str(&std::fs::read_to_string(root.join(".aida/agents.toml")).unwrap())
+                .unwrap();
+        assert_eq!(agents["agents"]["contained"].as_bool(), Some(true));
+        assert!(agents["agents"].get("codex").is_none(), "{agents:?}");
+
+        // Bypass stays behind the terminal gate whatever the selection.
+        let error = apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Bypass,
+            PermissionPostureScope::Local,
+            false,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("terminal confirmation gate"));
+
+        apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Contained,
+            PermissionPostureScope::Local,
+            true,
+        )
+        .unwrap();
+        assert!(root.join(".codex/config.toml").is_file());
+        let agents: toml::Value =
+            toml::from_str(&std::fs::read_to_string(root.join(".aida/agents.toml")).unwrap())
+                .unwrap();
+        assert!(agents["agents"]["codex"]["default_flags"].is_array());
     }
 }
 

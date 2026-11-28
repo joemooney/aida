@@ -207,8 +207,16 @@ pub(crate) struct PlannedEdit {
 
 /// The existing value at dotted `key` in `file` (JSON when the file ends in
 /// `.json`, else TOML) as strings; `None` when the file or key is absent.
-/// An unparseable file is an error, so nothing is written over it.
-fn existing_entries(root: &Path, file: &str, key: &str) -> Result<Option<Vec<String>>> {
+/// An unparseable file, or a value of the wrong shape on the way to `key`
+/// (a parent that is not a table, a list setting that is not a list), is an
+/// error found while planning, so nothing is written at all.
+// trace:STORY-2838 | ai:claude
+fn existing_entries(
+    root: &Path,
+    file: &str,
+    key: &str,
+    scalar: bool,
+) -> Result<Option<Vec<String>>> {
     let path = root.join(file);
     let body = match std::fs::read_to_string(&path) {
         Ok(body) => body,
@@ -221,15 +229,36 @@ fn existing_entries(root: &Path, file: &str, key: &str) -> Result<Option<Vec<Str
     } else {
         serde_json::to_value(toml::from_str::<toml::Value>(&body).with_context(ctx)?)?
     };
-    let pointer = format!("/{}", key.replace('.', "/"));
-    Ok(value.pointer(&pointer).map(|v| match v {
-        serde_json::Value::Array(items) => items
-            .iter()
-            .filter_map(|i| i.as_str().map(str::to_string))
-            .collect(),
-        serde_json::Value::String(s) => vec![s.clone()],
-        other => vec![other.to_string()],
-    }))
+    let shape = |what: &str, at: &str| {
+        anyhow::anyhow!(
+            "{} `{at}` is not {what}; fix it by hand (nothing was written)",
+            path.display()
+        )
+    };
+    if !value.is_object() {
+        return Err(shape("a table", "(top level)"));
+    }
+    let (tables, leaf) = key.rsplit_once('.').unwrap_or(("", key));
+    let mut node = &value;
+    for t in tables.split('.').filter(|t| !t.is_empty()) {
+        match node.get(t) {
+            None => return Ok(None),
+            Some(child) if child.is_object() => node = child,
+            Some(_) => return Err(shape("a table", t)),
+        }
+    }
+    Ok(match node.get(leaf) {
+        None => None,
+        Some(serde_json::Value::Array(items)) => Some(
+            items
+                .iter()
+                .filter_map(|i| i.as_str().map(str::to_string))
+                .collect(),
+        ),
+        Some(_) if !scalar => return Err(shape("a list", key)),
+        Some(serde_json::Value::String(s)) => Some(vec![s.clone()]),
+        Some(other) => Some(vec![other.to_string()]),
+    })
 }
 
 /// The edits that would bring each reported setting up to date, merged
@@ -264,7 +293,7 @@ pub(crate) fn plan_allowlist_writes(
     }
     let mut edits = Vec::new();
     for mut w in wanted {
-        let existing = existing_entries(root, w.file, w.key)?;
+        let existing = existing_entries(root, w.file, w.key, w.scalar)?;
         if w.scalar && existing.is_some() {
             continue;
         }
@@ -524,12 +553,21 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
 /// Whether to apply the edits: `--write`, else a yes at an interactive
 /// prompt (never in JSON output or without a terminal, so a headless or
 /// piped run only reports).
-fn confirm_write(write: bool, json: bool) -> Result<bool> {
-    use std::io::IsTerminal;
+// trace:STORY-2838 | ai:claude
+fn confirm_write(write: bool, json: bool, ask: &mut dyn FnMut() -> Result<bool>) -> Result<bool> {
     if write {
         return Ok(true);
     }
-    if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+    if json {
+        return Ok(false);
+    }
+    ask()
+}
+
+/// The real prompt: only at a terminal, defaulting to No.
+fn ask_at_terminal() -> Result<bool> {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Ok(false);
     }
     crate::prompt_yes_no("Write these entries? [y/N] ", false)
@@ -541,6 +579,16 @@ pub(crate) fn run_report_allowlists(
     json: bool,
     write: bool,
 ) -> Result<()> {
+    run_report_allowlists_with(project_root, agent, json, write, &mut ask_at_terminal)
+}
+
+fn run_report_allowlists_with(
+    project_root: &Path,
+    agent: Option<&str>,
+    json: bool,
+    write: bool,
+    ask: &mut dyn FnMut() -> Result<bool>,
+) -> Result<()> {
     let selection = report_agent_selection(project_root, agent)?;
     let mut report = build_allowlist_report(
         selection,
@@ -551,7 +599,7 @@ pub(crate) fn run_report_allowlists(
         print!("{}", render_allowlist_report(&report));
         print!("{}", render_planned_edits(&edits));
     }
-    if !edits.is_empty() && confirm_write(write, json)? {
+    if !edits.is_empty() && confirm_write(write, json, ask)? {
         apply_allowlist_writes(project_root, &edits)?;
         report.dry_run = false;
         if !json {
