@@ -3,8 +3,10 @@
 
 The CI live-bwrap gate used to run its selection as one `cargo test | tee`:
 when one test stalled, the step hung to the job timeout and its logs were
-lost. This harness builds the test binary once, lists the tests matching the
-filters, and runs each in its own process group with a per-test timeout. A
+lost. This harness builds the test binary once, captures the binary, cwd and
+environment cargo runs it with (this script is cargo's runner for that one
+invocation), lists the tests matching the filters, and runs each in its own
+process group with the same cwd and environment under a per-test timeout. A
 test over its budget is killed and named, with the running tests and the log
 tail printed before the run fails. An overall deadline bounds the whole run.
 
@@ -25,25 +27,38 @@ import tempfile
 import time
 
 
-def build(cargo_args):
-    cmd = ["cargo", "test", "--no-run", "--message-format=json-render-diagnostics", *cargo_args]
+def build(cargo_args, tmp):
+    """Build via `cargo test` with this script as the runner, so each test
+    later runs with the exact binary, cwd and environment cargo itself would
+    use (CARGO, CARGO_MANIFEST_DIR, CARGO_PKG_*, [env] config, library
+    paths, and everything inherited). trace:BUG-2788 | ai:claude"""
+    capture = os.path.join(tmp, "runner-capture.jsonl")
+    runner = json.dumps([sys.executable, os.path.abspath(__file__), "--capture-runner", capture])
+    cmd = ["cargo", "test", *cargo_args, "--config", f"target.'cfg(all())'.runner={runner}"]
     print("watchdog: building:", shlex.join(cmd), flush=True)
     started = time.monotonic()
-    out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True).stdout
-    exes = []
-    for line in out.splitlines():
-        msg = json.loads(line) if line.startswith("{") else {}
-        if msg.get("reason") == "compiler-artifact" and msg.get("executable") and msg["profile"]["test"]:
-            exes.append((msg["executable"], os.path.dirname(msg["manifest_path"])))
+    subprocess.run(cmd, check=True)
     print(f"watchdog: build took {time.monotonic() - started:.0f}s", flush=True)
-    if len(exes) != 1:
-        sys.exit(f"watchdog: expected one test executable, got {exes}")
-    return exes[0]
+    try:
+        with open(capture) as f:
+            runs = [json.loads(line) for line in f]
+    except OSError:
+        runs = []
+    if len(runs) != 1:
+        sys.exit(f"watchdog: expected one test executable, got {[r['argv'][:1] for r in runs]}")
+    return runs[0]["argv"][0], runs[0]["cwd"], runs[0]["env"]
 
 
-def list_tests(binary, filters, cwd, ignored=False):
+def capture_runner(capture, argv):
+    """Runner mode: record how cargo would run the test binary, then exit."""
+    with open(capture, "a") as f:
+        f.write(json.dumps({"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}) + "\n")
+    return 0
+
+
+def list_tests(binary, filters, cwd, env, ignored=False):
     cmd = [binary, "--list", "--format", "terse", *(["--ignored"] if ignored else []), *filters]
-    out = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True, check=True).stdout
+    out = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True, check=True).stdout
     return [line[: -len(": test")] for line in out.splitlines() if line.endswith(": test")]
 
 
@@ -69,6 +84,9 @@ def kill(proc):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--capture-runner"]:
+        return capture_runner(argv[1], argv[2:])
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cargo-test-args", help="arguments for `cargo test --no-run`, e.g. '-p aida-cli-lib --lib'")
     p.add_argument("--binary", help="run this test binary instead of building one")
@@ -82,13 +100,13 @@ def main(argv=None):
     args = p.parse_args(argv)
     if bool(args.binary) == bool(args.cargo_test_args):
         p.error("give exactly one of --binary or --cargo-test-args")
+    tmp = tempfile.mkdtemp(prefix="live-test-watchdog-")
     if args.binary:
-        binary, cwd = os.path.abspath(args.binary), os.getcwd()
+        binary, cwd, env = os.path.abspath(args.binary), os.getcwd(), dict(os.environ)
     else:
-        binary, cwd = build(shlex.split(args.cargo_test_args))
-    env = dict(os.environ, CARGO_MANIFEST_DIR=cwd)
-    ignored = set(list_tests(binary, args.filters, cwd, ignored=True))
-    pending = [t for t in list_tests(binary, args.filters, cwd) if t not in ignored]
+        binary, cwd, env = build(shlex.split(args.cargo_test_args), tmp)
+    ignored = set(list_tests(binary, args.filters, cwd, env, ignored=True))
+    pending = [t for t in list_tests(binary, args.filters, cwd, env) if t not in ignored]
     total = len(pending)
     print(f"watchdog: {total} tests (+{len(ignored)} ignored), {args.jobs} at a time, "
           f"{args.test_timeout:.0f}s each, {args.overall_timeout:.0f}s overall", flush=True)
@@ -96,7 +114,6 @@ def main(argv=None):
         sys.exit("watchdog: no tests match the filters")
     results = {t: "ignored" for t in ignored}
     running = {}  # name -> (proc, output path, start)
-    tmp = tempfile.mkdtemp(prefix="live-test-watchdog-")
     deadline = time.monotonic() + args.overall_timeout
     log = open(args.log, "a")
     serial = itertools.count()
@@ -112,6 +129,9 @@ def main(argv=None):
         log.write(f"--- {name}: {status} in {time.monotonic() - started:.1f}s\n{tail(proc_out, 10**6)}")
         log.flush()
         print(f"{status} {name} ({time.monotonic() - started:.1f}s)", flush=True)
+        if status == "failed":
+            print(f"watchdog: last {args.tail_lines} lines of {name}:\n{tail(proc_out, args.tail_lines)}",
+                  flush=True)
 
     while pending or running:
         while pending and len(running) < args.jobs:

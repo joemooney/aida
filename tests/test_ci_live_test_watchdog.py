@@ -37,6 +37,7 @@ if kind == "hang":
     print("SKIP? no: stalled inside bwrap", flush=True)
     time.sleep(10**6)
 if kind == "fail":
+    print("assertion failed: the failing test's own output", flush=True)
     print("test result: FAILED. 0 passed; 1 failed;")
     sys.exit(101)
 print("test result: ok. 1 passed; 0 failed;")
@@ -86,6 +87,9 @@ class WatchdogTest(unittest.TestCase):
         self.assertIn(f"lines of {self.log}:", out)
         self.assertIn("lines of mod::hangs_forever:\nrunning mod::hangs_forever", out)
         self.assertLess(out.index("exceeded its 2s timeout"), out.index("watchdog: 1 of 3 ok"))
+        # A failed test's own output reaches the console, not only the log file.
+        self.assertIn("lines of mod::fails:\nrunning mod::fails\n"
+                      "assertion failed: the failing test's own output", out)
         self.assertEqual(self.results.read_text().splitlines(), [
             "failed mod::fails", "timeout mod::hangs_forever",
             "ignored mod::ignored_one", "ok mod::quick_ok"])
@@ -115,6 +119,56 @@ class WatchdogTest(unittest.TestCase):
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("no tests match", proc.stdout)
+
+
+# A fake `cargo`: it runs the `--config target.'cfg(all())'.runner=[...]` runner
+# on the fake test binary from a package directory with the env cargo adds,
+# as real `cargo test` does. The binary's test fails without that env and cwd.
+FAKE_CARGO = r'''#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+cfg = args[args.index("--config") + 1]
+key, _, value = cfg.partition("=")
+assert key == "target.'cfg(all())'.runner", key
+pkg = os.environ["FAKE_PKG_DIR"]
+os.chdir(pkg)
+env = dict(os.environ, CARGO="/fake/cargo", CARGO_MANIFEST_DIR=pkg, FROM_CARGO_CONFIG_ENV="1")
+runner = json.loads(value)
+os.execve(runner[0], runner + [os.environ["FAKE_TEST_BIN"]], env)
+'''
+
+NEEDS_CARGO_ENV = r'''#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+if "--list" in args:
+    if "--ignored" not in args:
+        print("mod::needs_cargo_env: test")
+    sys.exit(0)
+ok = (os.environ.get("CARGO") == "/fake/cargo" and os.environ.get("FROM_CARGO_CONFIG_ENV") == "1"
+      and os.getcwd() == os.environ["FAKE_PKG_DIR"] and os.environ.get("CALLER_ENV") == "kept")
+print("env and cwd as cargo runs it:", ok)
+print("test result: ok. 1 passed;" if ok else "test result: FAILED. 0 passed; 1 failed;")
+sys.exit(0 if ok else 101)
+'''
+
+
+class CargoEnvTest(unittest.TestCase):
+    def test_each_test_runs_with_the_binary_cwd_and_env_cargo_uses(self):
+        d = pathlib.Path(tempfile.mkdtemp()).resolve()
+        (d / "bin").mkdir()
+        (d / "pkg").mkdir()
+        for name, body in (("bin/cargo", FAKE_CARGO), ("test-bin", NEEDS_CARGO_ENV)):
+            (d / name).write_text(body)
+            (d / name).chmod(0o755)
+        env = dict(os.environ, PATH=f"{d / 'bin'}{os.pathsep}{os.environ['PATH']}",
+                   FAKE_PKG_DIR=str(d / "pkg"), FAKE_TEST_BIN=str(d / "test-bin"), CALLER_ENV="kept")
+        proc = subprocess.run([sys.executable, str(SCRIPT), "--cargo-test-args", "-p fake --lib",
+                               "--log", str(d / "log"), "--results", str(d / "res"), "needs_cargo_env"],
+                              cwd=d, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("watchdog: 1 of 1 ok", proc.stdout)
+        self.assertEqual((d / "res").read_text(), "ok mod::needs_cargo_env\n")
 
 
 class WorkflowStepTest(unittest.TestCase):
