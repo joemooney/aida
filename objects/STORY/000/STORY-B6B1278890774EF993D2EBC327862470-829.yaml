@@ -16,12 +16,12 @@ description: |-
     - `parse_runner_findings_json(&str) -> Result<(Vec<RawReviewFinding>, CoverageLedger), String>` parsing structured JSON findings and file coverage emitted by an automated batch review runner.
   - `aida review prepare` in `aida-cli-lib` supports `--sarif <PATH>`, `--post-comment` (requires `--pr <N>`), and `--run-review` (executes per-batch review via `AIDA_REVIEW_RUNNER_CMD` or `claude --print`, anchors findings, and verifies coverage).
   - Unit tests in `aida-core` and `aida-cli-lib` verify SARIF generation, forge markdown rendering, and runner JSON parsing.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-28T23:18:32.127756397Z
+modified_at: 2026-11-28T23:18:35.490669741Z
 req_type: Story
 tags:
 - integration
@@ -2483,6 +2483,13 @@ history:
   timestamp: 2026-11-28T04:53:07.994826938Z
   session_id: 01a2207a561d
   changes: []
+- id: 01a22474-0ee2-7f11-8a5f-56c4e2f63c73
+  author: joe
+  timestamp: 2026-11-28T23:18:35.490667872Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 45206d90a1df483c1caff91dee5abf345df4a8d2
   branch: main
@@ -2490,6 +2497,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 45206d90a1d
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-28T23:18:35.490607097Z
 failure_reason:
   phase: reviewer
   phase_index: 3
