@@ -491,28 +491,58 @@ fn a_generator_timeout_or_launch_failure_refuses() {
     );
 }
 
+/// Probes with the regeneration step's own sandbox argv (not a looser one),
+/// so a skip or a forced-live failure is about the sandbox the step runs,
+/// and the failure carries bwrap's stderr.
+// trace:TASK-3963 | ai:claude
 fn bwrap_live() -> bool {
-    let probe = std::process::Command::new("bwrap")
-        .args([
-            "--unshare-all",
-            "--ro-bind",
-            "/usr",
-            "/usr",
-            "--",
-            "/usr/bin/true",
-        ])
-        .status();
-    if probe.is_ok_and(|s| s.success()) {
+    let scratch = tempfile::tempdir().unwrap();
+    let launch = crate::pr_train::regen::Launch::default();
+    let Err(why) = crate::pr_train::regen::probe(scratch.path(), &launch) else {
         return true;
-    }
+    };
     assert!(
         aida_core::exec_context::Environment::capture()
             .get("AIDA_REQUIRE_BWRAP_LIVE")
             .is_none(),
-        "AIDA_REQUIRE_BWRAP_LIVE=1 but bwrap cannot run here"
+        "AIDA_REQUIRE_BWRAP_LIVE=1 but the regeneration sandbox cannot run here: {why}"
     );
-    eprintln!("SKIP (bwrap unavailable): task_3963 live regeneration");
+    eprintln!("SKIP (bwrap unavailable): task_3963 live regeneration ({why})");
     false
+}
+
+/// The probe runs every regen sandbox flag and mount (the generator binds
+/// aside), and a refusal carries the launcher's stderr.
+#[test]
+#[cfg(target_os = "linux")]
+fn the_bwrap_probe_runs_the_regen_sandbox_argv_and_reports_its_stderr() {
+    let scratch = tempfile::tempdir().unwrap();
+    let (wt, log) = (scratch.path().join("tip"), scratch.path().join("argv"));
+    std::fs::create_dir(&wt).unwrap();
+    let stub = scratch.path().join("bwrap");
+    crate::test_exec::write_executable(
+        &stub,
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\necho 'bwrap: refused flag' >&2\nexit 1\n",
+            log.display()
+        ),
+    );
+    let launch = crate::pr_train::regen::Launch {
+        program: stub.into(),
+        timeout: std::time::Duration::from_secs(10),
+    };
+    let why = crate::pr_train::regen::probe(&wt, &launch).unwrap_err();
+    assert!(why.contains("bwrap: refused flag"), "{why}");
+    let got = std::fs::read_to_string(&log).unwrap();
+    let (mounts, path) = crate::pr_train::regen::toolchain();
+    let want = crate::pr_train::regen::sandbox_args(&wt, &mounts, &path, &[], "t", "[]");
+    let sep = want.iter().position(|a| a == "--").unwrap();
+    let mut want: Vec<String> = want[..=sep]
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    want.extend(["python3", "-c", ""].map(String::from));
+    assert_eq!(got.lines().collect::<Vec<_>>(), want);
 }
 
 /// The live step on a real repository: the one regeneration commit fixes

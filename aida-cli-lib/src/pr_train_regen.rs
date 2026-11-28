@@ -256,7 +256,7 @@ fn pin_generators(
 /// The toolchain mounts and the sandbox `PATH`: the fixed read-only system
 /// paths, plus the install prefix of a `python3` or `git` found on the host
 /// `PATH` outside them, unless it lies in the home directory (never bound).
-fn toolchain() -> (Vec<PathBuf>, OsString) {
+pub(crate) fn toolchain() -> (Vec<PathBuf>, OsString) {
     let env = aida_core::exec_context::Environment::capture();
     let home = env.get("HOME").and_then(|h| std::fs::canonicalize(h).ok());
     let mut mounts: Vec<PathBuf> = TOOLCHAIN.iter().map(PathBuf::from).collect();
@@ -304,6 +304,19 @@ pub(crate) fn sandbox_args(
     tip: &str,
     names: &str,
 ) -> Vec<OsString> {
+    let mut args = sandbox_prefix(wt, toolchain, path, generators);
+    args.extend(["python3", "-c", DRIVER, tip, "train", names, "240"].map(OsString::from));
+    args
+}
+
+/// Every regeneration sandbox flag and mount, through the `--` that precedes
+/// the command; [`sandbox_args`] and [`probe`] share it.
+fn sandbox_prefix(
+    wt: &Path,
+    toolchain: &[PathBuf],
+    path: &OsStr,
+    generators: &[(PathBuf, PathBuf)],
+) -> Vec<OsString> {
     let mut args: Vec<OsString> = [
         "--unshare-all",
         "--unshare-net",
@@ -348,8 +361,31 @@ pub(crate) fn sandbox_args(
     ] {
         args.extend(["--setenv".into(), key.into(), value.to_os_string()]);
     }
-    args.extend(["--", "python3", "-c", DRIVER, tip, "train", names, "240"].map(OsString::from));
+    args.push("--".into());
     args
+}
+
+/// Whether `launch` can start the regeneration sandbox here: the regen argv
+/// (same flags, the host's toolchain mounts and `PATH`, `wt` writable) running
+/// the regen's own `python3` on an empty script. On failure, bwrap's or
+/// python's stderr names the refused flag or missing mount.
+// trace:TASK-3963 | ai:claude
+pub(crate) fn probe(wt: &Path, launch: &Launch) -> Result<(), String> {
+    let (mounts, path) = toolchain();
+    let mut cmd = std::process::Command::new(&launch.program);
+    cmd.args(sandbox_prefix(wt, &mounts, &path, &[]))
+        .args(["python3", "-c", ""])
+        .stdin(std::process::Stdio::null());
+    match crate::command_output_with_timeout_capped(cmd, launch.timeout, OUTPUT_CAP) {
+        crate::BoundedCommandOutput::Completed(out) if out.status.success() => Ok(()),
+        crate::BoundedCommandOutput::Completed(out) => Err(format!(
+            "{}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )),
+        crate::BoundedCommandOutput::TimedOut => Err("timed out".into()),
+        crate::BoundedCommandOutput::SpawnFailed => Err("could not start".into()),
+    }
 }
 
 fn regenerate_tree(
