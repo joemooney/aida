@@ -1,5 +1,6 @@
 id: 01a2245f-3d5d-7782-aa72-a4cdc8e5c13b
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-453
+agreed_id: STORY-3281
 title: 'Review PR-4844: [AI:claude] test(containment): avoid a tmp literal in the scratch validation case (Refs TASK-3968)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22449`) for branch `task-3968-agy-writable-config`.
@@ -35,6 +36,12 @@ history:
   timestamp: 2026-11-28T22:55:57.690155201Z
   session_id: 01a22449c4ea
   harness_version: 2.1.319 (Claude Code)
+  changes: []
+- id: 01a2246f-77fa-7502-9487-22f56a0cbb3e
+  author: joe
+  timestamp: 2026-11-28T23:13:34.714422763Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 15abc119e4ff1a11e5a4bcf5e1f0774f5629696e

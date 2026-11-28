@@ -1,5 +1,6 @@
 id: 01a2245f-cc0a-7a01-ae71-a8878d2e7e2f
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-078
+agreed_id: TASK-3648
 title: Reviewer-side agy bwrap wrapper may need the same writable ~/.gemini/config scratch
 description: |
   TASK-3968 gave the contained implementer agy launch (launch/contained.rs) a per-launch writable ~/.gemini/config, declared via vendors.toml writable_state. The reviewer-side agy wrapper in aida-cli-lib/src/launch/review_runner.rs (BUG-2783, assert_confined_wrapper) builds its own bwrap view with an empty HOME plus the auth files. It does not read writable_state, so a reviewer agy run may hit the same "mkdir <HOME>/.gemini/config: read-only file system" error. Check that with a live reviewer agy run, and if it fails, have the wrapper read the same descriptor field.
@@ -17,6 +18,13 @@ tags:
 - from-implementer:TASK-3968
 - kind:followup-suggestion
 - severity:minor
+history:
+- id: 01a2246f-2b19-76e3-9f68-cd80d6765a54
+  author: joe
+  timestamp: 2026-11-28T23:13:15.033353958Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 15abc119e4ff1a11e5a4bcf5e1f0774f5629696e
   branch: task-3968-agy-writable-config
