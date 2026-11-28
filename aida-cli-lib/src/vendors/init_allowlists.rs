@@ -46,3 +46,18 @@ pub(crate) fn allowlist_settings(agent: &str, hosts: &[String]) -> Vec<Allowlist
 pub(crate) fn project_defaults_to_codex(project_root: &std::path::Path) -> bool {
     aida_core::agents_config::resolve_default_vendor(project_root).as_deref() == Some("codex")
 }
+
+/// Whether `agent` (an init agent-selection name) is Codex.
+pub(crate) fn is_codex(agent: &str) -> bool {
+    agent == "codex"
+}
+
+/// The contained-posture repair prompt; it names the Codex sandbox only when
+/// Codex is selected (that is the only time its config is written).
+pub(crate) fn posture_fix_prompt(codex: bool) -> &'static str {
+    if codex {
+        "  Set contained posture now (project-local agents + Codex sandbox)? [Y/n]: "
+    } else {
+        "  Set contained posture now (project-local agents)? [Y/n]: "
+    }
+}

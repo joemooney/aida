@@ -620,7 +620,12 @@ pub(crate) fn handle_scaffold_command(
             // TASK-1233: refresh is an existing-project setup pass too. Keep
             // it read-only unless an interactive operator accepts the same
             // contained-posture repair offered by `aida init`.
-            crate::config_cmd::maybe_offer_permission_posture_fix(&root)?;
+            // Codex config follows the saved agent selection. trace:STORY-2838 | ai:claude
+            crate::config_cmd::maybe_offer_permission_posture_fix(
+                &root,
+                crate::init_cmd::read_enabled_agent_selection(&root)
+                    .is_none_or(|selection| selection.codex),
+            )?;
         }
 
         ScaffoldCommand::Upgrade {
