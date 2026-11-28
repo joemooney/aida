@@ -48,12 +48,12 @@ description: |-
   - [ ] `aida init --agent codex` does not create `.claude/settings.json` and documents/configures `[contained.vendors] codex = "native"` when contained posture is chosen.
   - [ ] `aida init` on a brand-new repo (no `origin` remote yet) detects custom forge hosts from `GH_HOST` / `GITLAB_HOST`, `git config` `insteadOf`, or `~/.config/gh/hosts.yml` / `~/.config/glab-cli/config.yml` and includes them in `[contained] allowed_hosts` (and `.claude/settings.json` when Claude is enabled).
   - [ ] `aida scaffold upgrade` and `aida scaffold refresh` additively merge missing `[contained] allowed_hosts` into `.claude/settings.json`'s `sandbox.network.allowedDomains` without clobbering existing user domains.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T20:07:59.816737988Z
+modified_at: 2026-11-28T20:30:16.764506130Z
 req_type: Story
 tags:
 - containment
@@ -390,6 +390,11 @@ comments:
   created_at: 2026-11-28T20:07:59.816734169Z
   modified_at: 2026-11-28T20:07:59.816734169Z
   session_id: 01a223ae9a74
+- id: 01a223d9-f6bc-7e73-b3e9-d74ddbbad7ad
+  author: lane-recovery
+  content: Reference merge `d8500f9394c738f4db7ff63d5c50e0c294466555` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-11-28T20:30:16.764495386Z
+  modified_at: 2026-11-28T20:30:16.764495386Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
@@ -473,6 +478,13 @@ history:
 - id: 01a223a5-ca27-7111-96ee-20013edd1036
   author: joe
   timestamp: 2026-11-28T19:33:17.479092087Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a223d9-f6bc-7e73-b3e9-d756fb0e5a7e
+  author: lane-recovery
+  timestamp: 2026-11-28T20:30:16.764506073Z
   changes:
   - field_name: status
     old_value: InProgress
