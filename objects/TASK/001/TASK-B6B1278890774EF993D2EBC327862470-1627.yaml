@@ -10,12 +10,12 @@ description: |-
   - AC4: no internal SPEC IDs or seat jargon in these messages; a test per message.
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md, sections F10, F12, F13 (on main after #4782). Advisor aida-d3 2026-11-27 20:30 priority (g); grouped by area by product-15 for laning now.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:50:46.230140279Z
-modified_at: 2026-11-28T05:31:17.671450404Z
+modified_at: 2026-11-28T17:30:06.917095883Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -68,6 +68,11 @@ comments:
   created_at: 2026-11-28T05:31:17.671446641Z
   modified_at: 2026-11-28T05:31:17.671446641Z
   session_id: 01a22088e0bf
+- id: 01a22335-047e-7731-aee2-e649e01557f5
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3958 was In Progress when merge cac134d29da481d85efc9c372b54be1969aa9e58 completed it; verify that no active round remains.'
+  created_at: 2026-11-28T17:30:06.846854094Z
+  modified_at: 2026-11-28T17:30:06.846854094Z
 history:
 - id: 01a2207d-f52c-7240-a9b8-10f45f0e47b3
   author: joe
@@ -84,6 +89,20 @@ history:
   author: joe
   timestamp: 2026-11-28T05:27:01.300373042Z
   changes: []
+- id: 01a22335-047e-7731-aee2-e65580f81532
+  author: aida-auto-bump
+  timestamp: 2026-11-28T17:30:06.846862014Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a22335-04c5-7893-a97f-c80e2cc0f68d
+  timestamp: 2026-11-28T17:30:06.917093072Z
+  agent: aida
+  commit_sha: cac134d29da481d85efc9c372b54be1969aa9e58
+  summary: 'TASK-3958 (completing): all four ACs met. AC1 verified by task3958_run_review_on_uncommitted_work_says_what_to_do (review_prepare.rs run_review_base: workspace mode says commit then --run-review --from main, or drop --run-review; other modes name --from/--pr). AC2 verified by task3958_missing_agent_cli_is_reported_up_front (ensure_agent_installed runs right after the finder RunnerCall is built, before tuning, challenger and any batch; names the CLI, its install command and the other confinement-verified --agent; installed CLI not executed; AIDA_REVIEW_RUNNER_CMD bypasses via vendor() None). AC3 verified by task3958_signed_out_claude_names_the_sign_in_step (claude ''Not logged in'' on stdout with empty stderr becomes a typed AuthRequired naming the sign-in step and quoting claude; stdout is consulted only when stderr is empty, so review text cannot pass as auth failure; other silent-stderr failures quote stdout instead of ''(empty)''; finder AuthRequired is returned unwrapped by runner_failure). AC4 verified by assert_plain / jargon loops in each test. Deep pass: AuthRequired has one constructor (updated); agy test updated to new wording; forced --challenger-agent is already checked with on_path in review_challenger.rs. One p3 follow-up below. CI pending at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4b06a37b464472f759637aecf25042f98a4e33c2
@@ -92,3 +111,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: f0ad200d8c6
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-28T17:30:06.846859312Z
+  completion_sha: cac134d29da481d85efc9c372b54be1969aa9e58
