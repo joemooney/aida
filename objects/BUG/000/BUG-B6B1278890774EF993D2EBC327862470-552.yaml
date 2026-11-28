@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T18:14:57.054566897Z
+modified_at: 2026-11-28T18:21:12.635862327Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -25,6 +25,31 @@ comments:
   content: 'AC5 (advisor aida-d3 2026-11-28 10:45; recorded by product-15): seat watchers must check lane-host liveness READ-ONLY: compare aida dev status live SHA with git ls-remote origin main, or fetch into a separate scratch clone. Never run git (fetch/merge/checkout) in the lane-host primary from a watcher. On 11-28 both the advisor and product dell1 watchers ran git fetch in the primary every 5 min; both have been stopped/replaced.'
   created_at: 2026-11-28T17:32:15.594187467Z
   modified_at: 2026-11-28T17:32:15.594187467Z
+- id: 01a22363-cc3b-7440-be8c-1ab5b47f9be3
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (fixture, tests/test_lane_autobuild.py):** replace `git merge --ff-only` with an explicit two-step fast-forward: `git read-tree -m -u <head> <target>` then `git update-ref refs/heads/main <target> <head>`. If either step fails, undo with `git read-tree -m -u <target> <head>` when the index is at target, then verify HEAD, index and tree equal the old head. New test `test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly` plants `.git/HEAD.lock` (which update-ref needs for the HEAD reflog). It asserts byte-identical worktree files, ls-files -s/-v output and HEAD, exit 1, and a stderr message.
+    - **AC2 (fixture):** a dirty or wrong-branch primary exits 1 with `REFUSED: primary checkout must be on main ...` naming up to 20 changed files and one recovery command (`git -C <primary> stash push -m autobuild-salvage`, or `git switch main`). It goes to the log and to stderr, so cron mails it. Test `test_dirty_primary_refuses_naming_files_and_recovery`. The doctor parser (dev_fresh::skip_streak) counts `REFUSED:` lines as part of a skip streak, so `aida doctor --lane-host` keeps showing the reason (unit test in dev_fresh).
+    - **AC3 (fixture):** every exit path runs a staleness check. Live is more than 10 first-parent commits behind origin/main, or its oldest unpromoted commit is more than 2h old, so the script mails role `product` (`aida mailbox send --to product --queue-for-role`), once per live SHA. Test `test_stale_live_binary_mails_product_once`. Doctor already shows hours and commits behind (BUG-2787).
+    - **AC4 [evidence: manual-inspection]:** the likely holder class is git auto-maintenance. `git fetch` starts a detached `gc --auto` / `maintenance --auto`, and its `reflog expire` locks HEAD. This could be the autobuild's own fetch or a watcher's fetch in the primary. Fix: every autobuild git call runs with `gc.auto=0` and `maintenance.auto=false`. Documented that other automation must not run git in the primary.
+    - **AC5 [evidence: documentation-inspection]:** docs/advanced/lane-host-checklist.md says watchers check liveness read-only (`aida dev status` / `aida --version` against `git ls-remote origin main`, or a scratch clone).
+
+    ### Expected files
+    - scripts/aida-autobuild.sh
+    - tests/test_lane_autobuild.py
+    - aida-cli-lib/src/dev_fresh.rs (REFUSED parsing + test)
+    - docs/advanced/lane-host-checklist.md
+    - scripts/store-writers.toml (new git sinks)
+
+    ### Ambiguities / conflicts as questions
+    - AC1's "lock that excludes other git writers": git has no lock that can be held across commands. Is restore-on-failure plus disabling the autobuild's own auto-gc enough? I'm assuming yes.
+  created_at: 2026-11-28T18:21:12.635862327Z
+  modified_at: 2026-11-28T18:21:12.635862327Z
+  session_id: 01a2235dd074
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2235e-111e-7831-beab-bff5b1dfdfae
   author: aida-session-start
