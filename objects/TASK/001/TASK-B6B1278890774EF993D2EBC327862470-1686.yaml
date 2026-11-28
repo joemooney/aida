@@ -1,0 +1,28 @@
+id: 01a22445-d1a4-72d0-bdd1-b268efdaeee0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1686
+agreed_id: TASK-3968
+title: Contained agy gets a per-launch writable ~/.gemini/config (not persisted); auth dir stays read-only; lh3.googleusercontent.com explicitly denied
+description: |-
+  Advisor aida-d3 2026-11-28 15:35 (filed by product-15). Joe's agy conformance rerun on dell1 (~/.aida/conformance-aida-agy-1795904819, binary 0da7538): the eligibility check now passes (www.googleapis.com + aicode.googleapis.com allowed by TASK-3967). New stop: 'failed to start conversation: … mkdir <HOME>/.gemini/config: read-only file system'. agy needs a WRITABLE ~/.gemini/config/projects (per-project conversation state). Also refused: lh3.googleusercontent.com (avatar images) and play.googleapis.com (already denied).
+
+  ## Acceptance
+  - AC1: the contained agy launch gets a per-launch WRITABLE scratch dir mounted at $HOME/.gemini/config (a tmpfs, or a dir under the lane's own state), never the host's real ~/.gemini, and NOT persisted to the host after the launch.
+  - AC2: it is declared in vendors.toml [vendor.agy.runtime] as a writable-state entry (whatever the containment schema calls it), not hard-coded in launch code.
+  - AC3: the auth dir .gemini/antigravity-cli stays read-only.
+  - AC4: lh3.googleusercontent.com is added to agy's denied_hosts with a comment (avatar images, not needed).
+  - AC5: test: inside the sandbox, ~/.gemini/config is writable and the auth dir is not; nothing written there survives on the host.
+  Security config: needs an INDEPENDENT review.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T22:28:05.156456617Z
+modified_at: 2026-11-28T22:28:05.156456617Z
+req_type: Task
+filed_at:
+  code_sha: 0da753856c09fa08cf9e89282e638051a6465e23
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 1b93a9347ae
+  vendor: claude
