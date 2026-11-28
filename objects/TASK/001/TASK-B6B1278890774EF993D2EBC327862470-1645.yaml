@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:47:48.235536956Z
+modified_at: 2026-11-28T18:48:49.662374347Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -320,6 +320,12 @@ comments:
   content: Implementer push 41c23e5dfa68 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-28T18:47:48.235536434Z
   modified_at: 2026-11-28T18:47:48.235536434Z
+  session_id: 01a223582787
+- id: 01a2237d-14fe-7201-8dab-c9e24e0c0896
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3963-train-regen-s1` at head `41c23e5dfa687cb5c9a127a19f3739687a11d398`.'
+  created_at: 2026-11-28T18:48:49.662366954Z
+  modified_at: 2026-11-28T18:48:49.662366954Z
   session_id: 01a223582787
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
