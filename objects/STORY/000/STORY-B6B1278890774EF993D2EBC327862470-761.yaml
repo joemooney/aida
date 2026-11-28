@@ -330,6 +330,13 @@ comments:
   content: 'S3 NOTE (integration-30 2026-11-28 12:03; relayed by product-15): the ETXTBSY-only-retry item is likely MOOT. In the p57 rebuild, agent_cli_detected uses main''s shared crate::version_probe_available (bounded_process.rs, TASK-3965) with no local retry. Do NOT add a retry or a second --version probe in init_cmd.rs; if ETXTBSY handling is missing, add it inside the shared helper, otherwise skip.'
   created_at: 2026-11-28T19:04:17.018437599Z
   modified_at: 2026-11-28T19:04:17.018437599Z
+- id: 01a2238c-e924-7753-b513-4137d8bde139
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] d8500f9394c7
+    A reference merge (commit d8500f9394c7, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-28T19:06:07.012395575Z
+  modified_at: 2026-11-28T19:06:07.012395575Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
