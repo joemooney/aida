@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-28T23:14:38.513766032Z
+modified_at: 2026-11-28T23:40:48.678883586Z
 req_type: Task
 tags:
 - review
@@ -433,6 +433,19 @@ comments:
   content: PR-4766 at 1ff82d81e3b8245fd22d371ed9dc2f34551832fc conflicts with the protected base; resolve the conflict before review
   created_at: 2026-11-28T23:14:38.345566875Z
   modified_at: 2026-11-28T23:14:38.345566875Z
+- id: 01a22488-6600-75b0-bb39-17a99b328175
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 011febd0f47c
+    Recorded: 2026-11-28T23:38:49.085030109+00:00
+    Findings:
+    1. Credential/exclusion screen is bypassable by escape-shaped names from CodeGraph (aida-cli-lib/src/review_prepare.rs read_file_at_revision -> read_workspace_file/path_arg now call decode_path on EVERY path). slice_external_symbol_body (~3154) screens rel_path with is_credential_path + classify_path_exclusion on the text, then reads it via read_file_at_revision, which now decodes it. Its rel_path comes raw from the CodeGraph DB (caller.file_path / target.file_path, ~3031/3083), never from encode_path. So the screen and the read see different names: a tracked file literally named `secret\x73/api.rs` (or `\x2Eenv.rs`) passes the screen as text, but decode_path turns it into `secrets/api.rs` (`.env.rs`), and an excluded or credential file's lines go into the reviewer prompt sent to the LLM runner. The same decode also silently reads the wrong file for any legitimate name containing a literal `\x..` or `\\` from a non-encoded source (CodeGraph paths, the telemetry SARIF-archive paths at ~2735/2744). Fix: decode only paths that came from encode_path (inventory/content_cache keys, anchor reads), e.g. take raw bytes in read_file_at_revision/read_workspace_file and decode at the encoded call sites, or encode the CodeGraph paths before screening. Add a test that an escape-shaped CodeGraph path decoding to an excluded/credential path is not read. Hard to exploit (it needs an indexed escape-named file with an edge to a changed symbol), but it is a check/use mismatch in the secret screen this PR introduces.
+    2. CodeGraph context still passes the encode_path text form as a git pathspec and an SQL key (review_prepare.rs ~2945-2970: `git diff --unified=0 ... -- path` via git_text with rf.path; fan_in/symbols query_row([path]); diff_files.contains(c_path) compares encoded with raw). For non-UTF-8 or backslash-containing names the hunk diff matches nothing, so it falls back to whole-file ranges, and the index lookup misses. That only degrades context and does not hide changes. Use path_arg/git_bytes there and compare raw bytes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T23:40:48.512178860Z
+  modified_at: 2026-11-28T23:40:48.512178860Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
