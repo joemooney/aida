@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-829",
+  "publishes": [
+    {
+      "at": "2026-11-28T23:18:39.418008742Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-25T09:37:36.466047458Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-25T11:39:07.399315694Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-25T22:37:34.510198839Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T00:25:53.136739543Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T01:43:27.981927422Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T03:02:31.774171760Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T03:13:57.047636047Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T04:24:00.122808800Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T07:13:05.033648002Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T09:45:31.346161124Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T10:52:01.460107122Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T12:05:31.940903532Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T14:24:26.732283886Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T15:21:38.606174839Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T16:42:28.581151283Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T18:07:28.295151006Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-26T23:24:22.588194837Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T00:42:14.960116686Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T02:03:09.976383155Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T04:15:02.901625634Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T04:34:02.759594762Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T05:42:42.688804757Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-27T06:09:02.514740556Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T23:18:39.191670553Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-11-28T23:18:39.222016118Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-829",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
