@@ -110,8 +110,24 @@ pub const OWNER_WRITABLE_MODE: u32 = 0o644;
 /// [`write_atomic`].
 // trace:BUG-2555 | ai:claude
 pub fn write_atomic_mode(path: &Path, content: impl AsRef<[u8]>, mode: u32) -> std::io::Result<()> {
+    write_atomic_mode_owner(path, content, mode, None)
+}
+
+/// [`write_atomic_mode`] that also gives the staging file `owner` (uid, gid)
+/// before it is renamed over the target, so the target never exists with
+/// another owner and a refused `chown` leaves the original file untouched.
+/// The `chown` runs only when the staged owner differs. Elsewhere than Unix
+/// `owner` is ignored.
+// trace:STORY-2838 | ai:claude
+pub fn write_atomic_mode_owner(
+    path: &Path,
+    content: impl AsRef<[u8]>,
+    mode: u32,
+    owner: Option<(u32, u32)>,
+) -> std::io::Result<()> {
     #[cfg(unix)]
     {
+        use std::os::unix::fs::MetadataExt as _;
         use std::io::Write as _;
         use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
         let seq = STAGING_SEQ.fetch_add(1, Ordering::Relaxed);
@@ -127,6 +143,14 @@ pub fn write_atomic_mode(path: &Path, content: impl AsRef<[u8]>, mode: u32) -> s
             // staging file left by an earlier process keeps its own.
             file.set_permissions(std::fs::Permissions::from_mode(mode))?;
             file.write_all(content.as_ref())?;
+            if let Some((uid, gid)) = owner {
+                let staged = file.metadata()?;
+                if (staged.uid(), staged.gid()) != (uid, gid) {
+                    std::os::unix::fs::fchown(&file, Some(uid), Some(gid))?;
+                    // chown clears set-id bits; put the asked-for mode back.
+                    file.set_permissions(std::fs::Permissions::from_mode(mode))?;
+                }
+            }
             drop(file);
             std::fs::rename(&tmp, path)
         })();
@@ -137,7 +161,7 @@ pub fn write_atomic_mode(path: &Path, content: impl AsRef<[u8]>, mode: u32) -> s
     }
     #[cfg(not(unix))]
     {
-        let _ = mode;
+        let _ = (mode, owner);
         write_atomic(path, content)
     }
 }
@@ -299,6 +323,39 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
         super::write_atomic_mode(&path, "three", 0o600).unwrap();
         assert_eq!(mode(&path), 0o600);
+        let litter: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
+        assert_eq!(litter.len(), 1, "no staging file is left behind");
+    }
+
+    // The owner is set on the staged copy before the rename: keeping the
+    // current owner replaces the file, and an owner the process may not hand
+    // out (root, from a non-root run) is refused with the original intact and
+    // no staging file left. Run as root, the hand-over succeeds instead.
+    // trace:STORY-2838 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn write_atomic_mode_owner_sets_the_owner_before_the_rename() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        write_atomic(&path, "original").unwrap();
+        let meta = std::fs::metadata(&path).unwrap();
+        let mine = (meta.uid(), meta.gid());
+        super::write_atomic_mode_owner(&path, "kept", 0o600, Some(mine)).unwrap();
+        let meta = std::fs::metadata(&path).unwrap();
+        assert_eq!((meta.uid(), meta.gid()), mine);
+        assert_eq!(meta.permissions().mode() & 0o7777, 0o600);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "kept");
+
+        let result = super::write_atomic_mode_owner(&path, "root", 0o600, Some((0, 0)));
+        if mine.0 == 0 {
+            result.unwrap();
+            assert_eq!(std::fs::metadata(&path).unwrap().uid(), 0);
+        } else {
+            assert!(result.is_err(), "a non-root run cannot hand the file to root");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "kept");
+            assert_eq!(std::fs::metadata(&path).unwrap().uid(), mine.0);
+        }
         let litter: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
         assert_eq!(litter.len(), 1, "no staging file is left behind");
     }
