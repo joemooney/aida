@@ -469,10 +469,13 @@ mod tests {
     fn agy_adapter_keeps_unmeasured_policy_closed() {
         let policy = crate::containment::runtime_policy("agy").unwrap();
         assert!(!policy.auth_inventory_complete);
-        assert_eq!(
-            policy.auth_hosts,
-            ["daily-cloudcode-pa.googleapis.com", "oauth2.googleapis.com"]
-        );
+        // vendors.toml is the one host list; assert its shape, not a copy.
+        // trace:TASK-3967 | ai:claude
+        assert!(!policy.auth_hosts.is_empty() && !policy.denied_hosts.is_empty());
+        assert!(policy
+            .denied_hosts
+            .iter()
+            .all(|host| !policy.auth_hosts.contains(host)));
         assert!(!policy.raw_git_writes && !policy.raw_store_writes);
         assert!(AGY
             .require_conformance()

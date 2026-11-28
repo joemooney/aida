@@ -119,6 +119,10 @@ pub(crate) struct RuntimePolicy {
     pub relative: String,
     pub credential: String,
     pub auth_hosts: Vec<String>,
+    /// Hosts the relay must never reach (telemetry), even if trusted policy
+    /// lists them. trace:TASK-3967 | ai:claude
+    #[serde(default)]
+    pub denied_hosts: Vec<String>,
     pub auth_inventory_complete: bool,
     pub raw_store_writes: bool,
     pub raw_git_writes: bool,
@@ -240,6 +244,14 @@ impl RuntimePolicy {
         );
         for host in &self.auth_hosts {
             crate::launch::contained::validate_allowed_host(host)?;
+        }
+        // trace:TASK-3967 | ai:claude
+        for host in &self.denied_hosts {
+            crate::launch::contained::validate_allowed_host(host)?;
+            anyhow::ensure!(
+                !self.auth_hosts.contains(host),
+                "runtime denied host {host} cannot also be an auth host"
+            );
         }
         anyhow::ensure!(
             self.tool_denies == ["mcp(*)", "read_url(*)", "execute_url(*)"],
