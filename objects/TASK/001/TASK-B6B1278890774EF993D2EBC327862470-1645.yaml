@@ -11,12 +11,12 @@ description: |-
   - AC3: the advisor's 01:16 requirements hold: deterministic regeneration (run twice → identical bytes), only registered paths may change, and the PR's own non-generated diff is re-verified unchanged (patch-id over non-generated paths).
   - AC4: tests: regeneration on a clean tree is a no-op; each section-4 failure mode refuses.
   - Touches gate/: needs a human merge.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:40:43.430447666Z
+modified_at: 2026-11-28T18:47:48.235536956Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -315,6 +315,12 @@ comments:
   modified_at: 2026-11-28T18:40:43.430447666Z
   session_id: 01a223582787
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2237c-250b-7251-8beb-9e052c63e490
+  author: aida-publication-done
+  content: Implementer push 41c23e5dfa68 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-28T18:47:48.235536434Z
+  modified_at: 2026-11-28T18:47:48.235536434Z
+  session_id: 01a223582787
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
@@ -438,6 +444,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2237c-250b-7251-8beb-9df13203f66c
+  author: aida-publication-done
+  timestamp: 2026-11-28T18:47:48.235534407Z
+  session_id: 01a223582787
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 6d3ca942ec2e4a042f45c48bc90773576e06ffdc
   branch: main
