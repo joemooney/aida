@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22473-f94d-7d42-8e73-e274260f0981",
+  "thread_id": "deputy-01a22473-f94d-7d42-8e73-e274260f0981",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795907924386,
+  "body": "Script deputy \"default\" finished script job 01a22473-f94d-7d42-8e73-e274260f0981: rc 0 (ok).\nScript: cd ~/ai/aida && aida comment add STORY-3120 \"ADVISOR: completing. S7-S10 landed on main as cef3c39 (#4779, one rebased PR under Joe's 2026-11-27 bypass; the per-slice tasks TASK-3938..3950 were closed as Rejected, superseded by that PR). Auto-completion was blocked only by STORY-3183 (the shadow trial), a post-ship evaluation held until codex returns. It stays open on its own. The 8 deferred review findings are recorded on this story for follow-up.\" && aida edit STORY-3120 --status completed\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22473-f94d-7d42-8e73-e274260f0981/transcript.log\nRead it with `aida deputy shell log 01a22473-f94d-7d42-8e73-e274260f0981 --name default`.\n",
+  "subject": "deputy script job 01a22473 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
