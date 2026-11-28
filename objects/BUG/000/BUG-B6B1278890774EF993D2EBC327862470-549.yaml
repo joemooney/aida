@@ -18,12 +18,12 @@ description: |
   2. Each test in the live list has its own timeout, e.g. nextest `--slow-timeout` with `terminate-after`, or a per-test wrapper. A stalled test is killed and NAMED in the step output.
   3. On a stall, the step prints the currently running test(s) and the tail of the live-bwrap log BEFORE it fails, so the next occurrence identifies its culprit.
   4. A fixture or test proves a deliberately hanging live test is killed and named within the step timeout.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:26:37.477984708Z
-modified_at: 2026-11-28T21:29:48.770940125Z
+modified_at: 2026-11-28T21:51:24.158771011Z
 req_type: Bug
 tags:
 - ci
@@ -128,6 +128,38 @@ comments:
   modified_at: 2026-11-28T21:29:48.770940125Z
   session_id: 01a223ff5114
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22417-350f-7172-ac70-42029a754b4a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 31d86b5a64 (round 2, finding 1: the watchdog failed 2 bug_2383 live tests in 0.1s).
+
+    Root cause: the watchdog ran the test binary directly with os.environ plus CARGO_MANIFEST_DIR. It dropped the env cargo adds for a test run: CARGO, CARGO_PKG_*, the .cargo/config.toml [env] table (RUST_MIN_STACK), and library paths. Both bug_2383 tests read CARGO, so they fell into skip_live, which panics under AIDA_REQUIRE_BWRAP_LIVE.
+
+    Fix (scripts/ci-live-test-watchdog.py build/capture_runner): the one build is now `cargo test <args> --config target.'cfg(all())'.runner=[watchdog --capture-runner F]`. Cargo calls the runner with the exact binary, cwd and env it would use; every --list and per-test run reuses them. A failed test's own output tail now goes to the console. No skips or exclusions, and AIDA_REQUIRE_BWRAP_LIVE semantics are unchanged.
+
+    Evidence:
+    - Scratch crate whose test needs CARGO, an [env] value and cwd: the old harness gives 'watchdog: 1 of 2 ok / failed needs_cargo_env' (the CI failure mode); the new one gives 2 of 2 ok.
+    - New CargoEnvTest (fake cargo calls the runner) fails on the old script and passes on the new one. The failed-test output assertion was added to the hang test. tests/test_ci_live_test_watchdog.py: 6 OK.
+    - Both bug_2383 tests ran live under bwrap on this host through the lane runner (plain cargo test): ok, ok.
+    - Residual: I could not run the watchdog harness itself on the real aida-cli-lib binary here. The lane runner refuses --config, and bwrap is denied in the agent shell. The 96/96 line has to come from CI at this head.
+    - Probes: --cargo-test-args values that start with '-' and contain spaces parse (argparse rule; this was already the CI form). Zero or more than one runner invocations fail closed ('expected one test executable'). The capture file lives in a mkdtemp directory (0700). ExecContext and store-writer ratchets updated by regeneration only (2 capture_runner rows).
+  created_at: 2026-11-28T21:37:10.415382864Z
+  modified_at: 2026-11-28T21:37:10.415382864Z
+  session_id: 01a223ff5114
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22423-55c0-7003-8253-4482c6ba3523
+  author: aida-publication-done
+  content: Implementer push 31d86b5a6437 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-28T21:50:25.216758517Z
+  modified_at: 2026-11-28T21:50:25.216758517Z
+  session_id: 01a223ff5114
+- id: 01a22424-3bfe-7511-89ce-f1ae272ccadf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2788-bwrap-step-timeout` at head `31d86b5a64371a2ee8891ca98d0f1c82980a722a`.'
+  created_at: 2026-11-28T21:51:24.158767153Z
+  modified_at: 2026-11-28T21:51:24.158767153Z
+  session_id: 01a223ff5114
 history:
 - id: 01a221b3-6753-7fb2-add9-43dfca3c1423
   author: joe
@@ -191,6 +223,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22423-55c0-7003-8253-44762524ce2b
+  author: aida-publication-done
+  timestamp: 2026-11-28T21:50:25.216757050Z
+  session_id: 01a223ff5114
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: fb1f8edfbad86ac5eac7132125376d2f410757b7
