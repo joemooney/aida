@@ -1882,9 +1882,10 @@ pub(crate) fn offer_init_codex_native(
     Ok(true)
 }
 
+/// Offer the contained-posture repair at a terminal. `codex` is whether the
+/// project's agent selection includes Codex; without it, Codex findings are
+/// not offered and no Codex config is written.
 // trace:TASK-1233 | ai:codex
-/// `codex` is whether the project's agent selection includes Codex; without
-/// it, Codex findings are not offered and no Codex config is written.
 // trace:STORY-2838 | ai:claude
 pub(crate) fn maybe_offer_permission_posture_fix(
     project_root: &std::path::Path,
