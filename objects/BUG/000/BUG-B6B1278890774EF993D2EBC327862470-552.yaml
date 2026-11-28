@@ -12,12 +12,12 @@ description: |-
   - AC2: the autobuild REFUSES to start on a dirty primary with a plain message naming the files (and the one recovery command), instead of silently skipping every 30 min.
   - AC3: a staleness alarm: the live SHA more than N main commits or more than 2h behind origin/main mails the product seat (and shows in doctor --lane-host, cf. BUG-2787).
   - AC4: identify the concurrent HEAD.lock holder class (a lane, a seat watcher, cron) and make it not touch the primary's HEAD, or serialize it with the autobuild lock.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T19:31:58.006740772Z
+modified_at: 2026-11-28T22:32:22.685275514Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -184,6 +184,22 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a22449-bf54-7122-9864-907b374acb31
+  author: aida-auto-bump
+  timestamp: 2026-11-28T22:32:22.612911048Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22449-bf9d-7b90-b1b4-63c522af8790
+  timestamp: 2026-11-28T22:32:22.685272047Z
+  agent: aida
+  commit_sha: 4f5508ada03b3af01d356c5bd21ba53ed76cf52b
+  summary: 'BUG-2791 PASS at 919db78e7f9. AC1: two-step read-tree -m -u + update-ref with undo_fast_forward/at_head proof under the existing .git flock; test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly asserts byte-identical HEAD/index/status/files, exit 1 and stderr FAILED. AC2: refuse_unclean exits 1 with REFUSED, changed files and one recovery command to log+stderr (test_dirty_primary_refuses_naming_files_and_recovery); dev_fresh skip_streak counts REFUSED with a unit test. AC3: stale_alarm (>10 first-parent commits or >2h) mails product via `aida mailbox send --to product --queue-for-role --subject` (flags verified in mailbox_cmd_args.rs) once per live SHA; pre-fetch paths read ls-remote, routine busy-lock skip does not alarm (tests cover once-per-SHA, fresh-no-alarm, refused ls-remote tip, busy-lock no alarm). AC4 [manual-inspection]: holder class identified as fetch-triggered detached gc/maintenance; gc.auto=0/maintenance.auto=false now exported via GIT_CONFIG_COUNT/KEY_n/VALUE_n appended to inherited pairs, reaching timeout''d fetch; test_every_git_call_disables_auto_gc_including_fetch_and_fast_forward proves it with a PATH git shim. AC5 documented in lane-host-checklist.md. All three prior r0 findings resolved. CI: fast compile + fast gates green; merge-hold-gate pending clearance (not a review blocker). One p3 follow-up.'
+  punted:
+  - 'punted: BUG-2791 at dfc4ae3f757b (CI pending at review time). Type protocol: ''PR touches at least one test file'' MET (tests/test_lane_autobuild.py, dev_fresh.rs tests). AC1 verified by test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly (two-step read-tree + update-ref with undo_fast_forward/at_head proof; HEAD.lock fails update-ref via HEAD reflog lock; snapshot compares HEAD, index, status and file bytes; stderr FAILED asserted). AC2 verified by test_dirty_primary_refuses_naming_files_and_recovery and the updated hidden-entry test (REFUSED to log+stderr, exit 1, file list, one recovery command); doctor streak parsing extended for REFUSED: with a unit test in dev_fresh.rs. AC3 verified by test_stale_live_binary_mails_product_once_per_live_sha and test_fresh_behind_binary_sends_no_alarm (mailbox send --to product --queue-for-role, once per live SHA marker); doctor --lane-host already reports behind counts (BUG-2787) and now shows REFUSED reasons. One p2 gap below. AC4 unverified/partially unmet: the holder class is identified (fetch-triggered detached auto gc/maintenance reflog expire) and watchers are documented read-only with a flock convention, but the gc/maintenance disable does not reach the script''s fetch, the very call identified as the trigger, so the race the AC targets remains. Request changes.'
+  review_verdict: approved
 filed_at:
   code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
   branch: main
@@ -195,3 +211,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T18:43:28.810917027Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T22:32:22.612902267Z
+  completion_sha: 4f5508ada03b3af01d356c5bd21ba53ed76cf52b
