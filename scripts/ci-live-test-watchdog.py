@@ -88,7 +88,7 @@ def main(argv=None):
     if argv[:1] == ["--capture-runner"]:
         return capture_runner(argv[1], argv[2:])
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--cargo-test-args", help="arguments for `cargo test --no-run`, e.g. '-p aida-cli-lib --lib'")
+    p.add_argument("--cargo-test-args", help="arguments for the one `cargo test` build, e.g. '-p aida-cli-lib --lib'")
     p.add_argument("--binary", help="run this test binary instead of building one")
     p.add_argument("--log", required=True, help="append each test's output here")
     p.add_argument("--results", required=True, help="write libtest-format result lines here")
