@@ -311,6 +311,13 @@ comments:
   content: Reference merge `733053d17f77afc7c685408fdc1c67b7d197dbed` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-28T14:16:27.319763893Z
   modified_at: 2026-11-28T14:16:27.319763893Z
+- id: 01a22386-572d-7562-b50a-c3d27a319ae6
+  author: joe
+  content: 'INTEGRATION: S2 landed on main as p57 d8500f9394c (patch-id c15bf45939ac = the re-approved rebuild f82e9236440). Integration re-synced as d93d4ee1d6c, equal to main. Story stays open: fold the write into a full first-run aida init, plus items 1 and 4.'
+  created_at: 2026-11-28T18:58:32.165411715Z
+  modified_at: 2026-11-28T18:58:32.165411715Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
