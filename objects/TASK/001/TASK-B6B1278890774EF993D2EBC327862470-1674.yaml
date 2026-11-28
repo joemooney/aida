@@ -1,0 +1,27 @@
+id: 01a2235f-3375-7b40-b3c4-30d1ad143199
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1674
+agreed_id: TASK-3967
+title: 'agy containment egress: allow www.googleapis.com and aicode.googleapis.com; keep play.googleapis.com denied; one source for agy''s auth hosts'
+description: |-
+  Advisor aida-d3 2026-11-28 11:25 (filed by product-15). Joe's agy conformance rerun on dell1 (~/.aida/conformance-aida-agy-1795889641) after TASK-3933 landed: the SubjectMismatch is gone, the contained launch is accepted, the containment proxy and OAuth via oauth2.googleapis.com work. It now fails on egress: agy reports 'Eligibility check failed: Get https://www.googleapis.com/oauth2/v2/userinfo: Forbidden' because www.googleapis.com is CONTAINED_EGRESS_HOST_UNLISTED. Also unlisted: aicode.googleapis.com (the model/code API) and play.googleapis.com (telemetry).
+
+  ## Acceptance
+  - AC1: add www.googleapis.com and aicode.googleapis.com to agy's auth_hosts in aida-cli-lib/src/containment/vendors.toml (~line 38).
+  - AC2: agy.rs (aida-cli-lib/src/launch/agy.rs ~474) no longer keeps its own copy: it reads the vendors.toml list (preferred), or at minimum a test asserts the two lists match.
+  - AC3: play.googleapis.com stays DENIED (telemetry), with a comment saying so; a test asserts it is not allowed.
+  - AC4: no vendor-name/host literals outside vendors/ (CI-guard rule).
+  Security config: needs an INDEPENDENT review (no self-approval).
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T18:16:11.381533116Z
+modified_at: 2026-11-28T18:16:11.381533116Z
+req_type: Task
+filed_at:
+  code_sha: 504f2105e96da340af77bb244504aa043a600d89
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 504f2105e96
+  vendor: claude
