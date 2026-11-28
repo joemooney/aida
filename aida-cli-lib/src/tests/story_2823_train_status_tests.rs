@@ -613,3 +613,87 @@ fn story_3131_lock_evidence_ages_an_orphaned_lock_and_records_runs() {
     assert!(probes(alive).is_none(), "a free lock has no driver");
     assert_eq!(journal::run_history(dir.path()).len(), 2);
 }
+
+/// The open checkpoint makes the PR number durable at once; a signal re-saves
+/// it naming the signal; status names the orphan and the resume command.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_a_killed_driver_leaves_its_open_train_pr_on_record() {
+    let dir = tempfile::tempdir().unwrap();
+    journal::activate(
+        dir.path(),
+        journal::Entry::new(built(&[11, 12]), "train/abc-1".into()),
+    )
+    .unwrap();
+    journal::opened(900).unwrap();
+    // Any later GitHub call checkpoints without losing the number.
+    journal::before("GitHub command").unwrap();
+    let (path, entry) = journal::peek(dir.path()).unwrap().remove(0);
+    assert_eq!((entry.step.label(), entry.change_id), ("Open", Some(900)));
+    journal::clear();
+
+    let mut last = Some((dir.path().to_path_buf(), entry.clone()));
+    assert_eq!(
+        journal::checkpoint_interrupted(&mut last, "SIGTERM"),
+        Some(900)
+    );
+    let (_, saved) = journal::peek(dir.path()).unwrap().remove(0);
+    assert_eq!(saved.call, "interrupted by SIGTERM; driver exited");
+    assert_eq!(saved.change_id, Some(900));
+
+    let text = render(&status_with(dir.path(), dead, &no_ci));
+    assert!(
+        text.contains("orphaned at Open with PR #900 open (driver gone since "),
+        "{text}"
+    );
+    assert!(text.contains("resume with `aida pr train 11 12`"), "{text}");
+
+    // A journal retired since is never resurrected by a late signal.
+    std::fs::remove_file(&path).unwrap();
+    journal::checkpoint_interrupted(&mut last, "SIGINT");
+    assert!(!path.exists());
+}
+
+/// The sweep retires only journals whose members all landed or closed; an
+/// open or unreadable member keeps the journal, and a dry run removes nothing.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_sweep_retires_only_all_landed_or_closed_journals() {
+    use crate::forge::ChangeState::{Closed, Merged, Open};
+    let dir = tempfile::tempdir().unwrap();
+    for (branch, prs) in [
+        ("train/a-1", [1, 2]),
+        ("train/b-1", [3, 4]),
+        ("train/c-1", [5, 6]),
+    ] {
+        journal::activate(dir.path(), journal::Entry::new(built(&prs), branch.into())).unwrap();
+        journal::clear();
+    }
+    let state = |pr: u64| match pr {
+        1 => Some(Merged),
+        2 => Some(Closed),
+        3 => Some(Merged),
+        4 => Some(Open),
+        5 => Some(Merged),
+        _ => None,
+    };
+    assert_eq!(
+        journal::sweep(dir.path(), true, &state).unwrap(),
+        ["a-1.json"]
+    );
+    assert_eq!(
+        journal::peek(dir.path()).unwrap().len(),
+        3,
+        "dry run removes nothing"
+    );
+    assert_eq!(
+        journal::sweep(dir.path(), false, &state).unwrap(),
+        ["a-1.json"]
+    );
+    let left: Vec<_> = journal::peek(dir.path())
+        .unwrap()
+        .into_iter()
+        .map(|(_, e)| e.branch)
+        .collect();
+    assert_eq!(left, ["train/b-1", "train/c-1"]);
+}

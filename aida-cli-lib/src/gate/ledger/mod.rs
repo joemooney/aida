@@ -594,7 +594,7 @@ pub(crate) fn open_change_bound(
     req: crate::forge::OpenChange,
     specs: &[String],
 ) -> anyhow::Result<crate::forge::ChangeRef> {
-    open_change_bound_with_riders(forge, start, req, specs, &[])
+    open_change_bound_with_riders(forge, start, req, specs, &[], &mut |_| Ok(()))
 }
 
 // trace:BUG-2451 | ai:codex — train riders remain open until the train lands.
@@ -604,6 +604,10 @@ pub(crate) fn open_change_bound_with_riders(
     req: crate::forge::OpenChange,
     specs: &[String],
     riders: &[u64],
+    // Runs once the change exists, before the binding calls below touch the
+    // forge, so a caller can make the opened number durable first.
+    // trace:BUG-2789 | ai:claude
+    on_opened: &mut dyn FnMut(&crate::forge::ChangeRef) -> anyhow::Result<()>,
 ) -> anyhow::Result<crate::forge::ChangeRef> {
     // trace:BUG-2451 | ai:codex — all AIDA publication paths use this boundary.
     let branch = req.branch.clone();
@@ -643,6 +647,7 @@ pub(crate) fn open_change_bound_with_riders(
         Some(change) => change,
         None => forge.open_change(req)?,
     };
+    let recorded = on_opened(&change);
     if change.id != 0 {
         bind_specs(
             start,
@@ -659,6 +664,7 @@ pub(crate) fn open_change_bound_with_riders(
             specs,
         );
     }
+    recorded?;
     Ok(change)
 }
 

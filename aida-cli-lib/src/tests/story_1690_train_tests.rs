@@ -5169,6 +5169,41 @@ fn pr_train_journal_recovery_consents_only_for_the_named_train() {
     assert!(forge.merged.is_empty());
 }
 
+// A driver killed after the open checkpoint left `Open` with the PR number;
+// the rerun adopts that PR instead of opening a second one.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_resume_adopts_the_train_pr_journaled_at_open() {
+    let dir = tempfile::tempdir().unwrap();
+    journal::activate(
+        dir.path(),
+        journal::Entry::new(train_of("main", &fms(&[1])), "train/killed-1".into()),
+    )
+    .unwrap();
+    journal::opened(901).unwrap();
+    journal::clear();
+    let saved = journal::entries(dir.path()).unwrap();
+    assert_eq!(
+        (saved[0].step.label(), saved[0].change_id),
+        ("Open", Some(901))
+    );
+    let mut forge = FakeForge::mains(&["main"]);
+    forge.ci_states = Some(VecDeque::from([
+        TrainCiReadiness::Green,
+        TrainCiReadiness::Green,
+    ]));
+    let mut rails = ForgeRails::new(&mut forge, "resume".into()).with_journal(dir.path());
+    let out = rails.resume_for(Some(&[1])).unwrap();
+    assert_eq!(out.ci_runs, 1);
+    drop(rails);
+    assert_eq!(
+        forge.opened, 0,
+        "the journaled train PR is adopted, not reopened"
+    );
+    assert_eq!(forge.merged.len(), 1);
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
+}
+
 // trace:STORY-2401 | ai:codex
 #[test]
 fn pr_train_journal_recovered_ci_waits_and_retires_confirmed_red() {
