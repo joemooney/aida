@@ -12,12 +12,12 @@ description: |-
   - AC2: the autobuild REFUSES to start on a dirty primary with a plain message naming the files (and the one recovery command), instead of silently skipping every 30 min.
   - AC3: a staleness alarm: the live SHA more than N main commits or more than 2h behind origin/main mails the product seat (and shows in doctor --lane-host, cf. BUG-2787).
   - AC4: identify the concurrent HEAD.lock holder class (a lane, a seat watcher, cron) and make it not touch the primary's HEAD, or serialize it with the autobuild lock.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T17:32:15.594187467Z
+modified_at: 2026-11-28T18:14:57.054566897Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -25,6 +25,14 @@ comments:
   content: 'AC5 (advisor aida-d3 2026-11-28 10:45; recorded by product-15): seat watchers must check lane-host liveness READ-ONLY: compare aida dev status live SHA with git ls-remote origin main, or fetch into a separate scratch clone. Never run git (fetch/merge/checkout) in the lane-host primary from a watcher. On 11-28 both the advisor and product dell1 watchers ran git fetch in the primary every 5 min; both have been stopped/replaced.'
   created_at: 2026-11-28T17:32:15.594187467Z
   modified_at: 2026-11-28T17:32:15.594187467Z
+history:
+- id: 01a2235e-111e-7831-beab-bff5b1dfdfae
+  author: aida-session-start
+  timestamp: 2026-11-28T18:14:57.054565866Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
   branch: main
