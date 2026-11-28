@@ -17,12 +17,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T22:28:05.156456617Z
-modified_at: 2026-11-28T22:34:20.943714282Z
+modified_at: 2026-11-28T22:55:59.709310837Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a1a7b3-0b59-7e62-ae47-3c0283f551ac
   created_at: 2026-11-28T22:28:24.723008642Z
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2245f-3d5d-7782-aa72-a4cdc8e5c13b
+  created_at: 2026-11-28T22:55:59.709279171Z
+  created_by: dirtlab
 comments:
 - id: 01a2244b-8d8f-70a3-b089-6aac371167e7
   author: dirtlab
@@ -47,6 +52,28 @@ comments:
   modified_at: 2026-11-28T22:34:20.943714282Z
   session_id: 01a22449c4ea
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2245e-e4b3-79f3-89bd-e43eecb48898
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 15abc119e4 (git diff origin/main...HEAD, 5 files, ~150 lines).
+
+    **Acceptance evidence**
+    - AC1: `install_private_runtime` (aida-cli-lib/src/launch/contained.rs) binds a fresh 0700 `<lane state>/vendor-writable-<n>` (created with `create`, so a previous launch's dir is never reused) at `$HOME/.gemini/config`, on top of the read-only mask of the host `~/.gemini`. The host dir is never opened. The state tempdir is dropped with the run.
+    - AC2: `writable_state = [".gemini/config"]` in vendors.toml `[vendor.agy.runtime]`; new `RuntimePolicy.writable_state` field. Launch code only iterates the descriptor.
+    - AC3: credential leaf stays RO-bound by handle; settings.json stays pinned; host `.gemini/antigravity-cli` stays masked. Unchanged code paths, and asserted in the live test.
+    - AC4: `lh3.googleusercontent.com` added to denied_hosts with a comment; asserted in `agy_adapter_keeps_unmeasured_policy_closed` and covered by `task_3967_descriptor_denied_hosts_never_reach_the_relay`.
+    - AC5: `task_3048_live_private_runtime_preserves_read_only_credential` (real bwrap; ran with --nocapture and printed no SKIP) checks that inside the sandbox `config/projects/conversation.json` is writable, the token write fails, and mkdir of `~/.gemini/config-sibling` / `antigravity-cli.bak` gets EROFS/EACCES. After exit the host `~/.gemini` holds only `antigravity-cli`, and the lane state, including the scratch, no longer exists.
+
+    **Tests**: `cargo test -p aida-cli-lib --lib -- task_3048_ task_3967_ agy_adapter`: 35 passed. `cargo test -p aida-ci-guards --lib`: 51 passed. `make check-ci-fast`: exit 0 (first run caught a `tmp` literal in the portability ratchet, fixed in 15abc119e4).
+
+    **Probes**: (1) Paths are compared with component-wise `Path::starts_with` on both sides. (2) TOML: plain string array, `serde(default)` keeps other rows valid. (3) Multiplicity: 0 entries is a no-op; N entries get distinct indexed sources; overlapping or duplicate entries are refused. (4) Adversarial: an entry that is empty, absolute, contains `..`, sits outside the parent, is the parent itself, or overlaps the runtime/credential is refused (new cases in `task_3048_runtime_policy_fails_closed_before_launch`). (5) Authority: the only new write grant is a launch-private empty dir. It cannot name a host path because the target must sit under the vendor parent that is already masked, and the mask view now carries the mountpoint. A validation error refuses the launch before any state is created, so it cannot fail open.
+
+    **Residual risks**: the reviewer-side agy wrapper (`launch/review_runner.rs`, BUG-2783) is a separate bwrap view that this change does not touch. If reviewer agy hits the same mkdir error it needs its own follow-up. agy may need more writable paths under `~/.gemini` (unmeasured): each one is now a one-line descriptor entry.
+  created_at: 2026-11-28T22:55:28.435034943Z
+  modified_at: 2026-11-28T22:55:28.435034943Z
+  session_id: 01a22449c4ea
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22446-2563-7f51-803b-19d942011e5c
   author: joe
@@ -59,6 +86,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2245f-6778-7ce0-ac9a-e5b4eaba7eda
+  author: dirtlab
+  timestamp: 2026-11-28T22:56:01.912436698Z
+  session_id: 01a22449c4ea
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0da753856c09fa08cf9e89282e638051a6465e23
   branch: main

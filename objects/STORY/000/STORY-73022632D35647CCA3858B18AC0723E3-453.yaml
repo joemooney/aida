@@ -1,0 +1,47 @@
+id: 01a2245f-3d5d-7782-aa72-a4cdc8e5c13b
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-453
+title: 'Review PR-4844: [AI:claude] test(containment): avoid a tmp literal in the scratch validation case (Refs TASK-3968)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22449`) for branch `task-3968-agy-writable-config`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4844>
+  - Branch: `task-3968-agy-writable-config` → `main`
+
+  ## Covers
+
+  - TASK-3968
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4844` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T22:55:51.133436337Z
+modified_at: 2026-11-28T22:55:55.513852061Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a22445-d1a4-72d0-bdd1-b268efdaeee0
+  created_at: 2026-11-28T22:55:55.513817742Z
+  created_by: dirtlab
+history:
+- id: 01a2245f-56fa-7530-aac0-f8b25a761aaa
+  author: dirtlab
+  timestamp: 2026-11-28T22:55:57.690155201Z
+  session_id: 01a22449c4ea
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: 15abc119e4ff1a11e5a4bcf5e1f0774f5629696e
+  branch: task-3968-agy-writable-config
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6c2bf5bde9
+  vendor: claude
+  session: 01a22449c4ea
+  harness_version: 2.1.319 (Claude Code)
