@@ -2443,7 +2443,7 @@ fn task_3048_runtime_policy_fails_closed_before_launch() {
     policy.writable_state = vec![".gemini/config".into(), ".gemini/config/projects".into()];
     assert!(policy.validate().is_err(), "overlapping scratch");
     policy = crate::containment::runtime_policy("agy").unwrap();
-    policy.writable_state = vec![".gemini/config".into(), ".gemini/tmp".into()];
+    policy.writable_state = vec![".gemini/config".into(), ".gemini/scratch".into()];
     policy.validate().unwrap();
     policy = crate::containment::runtime_policy("agy").unwrap();
     policy.raw_store_writes = true;
