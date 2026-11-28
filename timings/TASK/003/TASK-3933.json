@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3933",
+  "publishes": [
+    {
+      "at": "2026-11-28T20:41:49.705045013Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-27T22:39:14.351891302Z",
+      "spec": "TASK-3933",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4764,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e53f2b9965167e963a7197bdac25b31e38699bf8"
+      }
+    },
+    {
+      "ts": "2026-11-27T22:39:20.776749749Z",
+      "spec": "TASK-3933",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3933 at e53f2b99 (2 commits behind main; none of the findings depend on code main has changed since). The root-cause fix is correct: the contained child env allowlist keeps AIDA_USER and drops USER, and conformance-launch now issues its grant through the shared launch::issue_contained_child, which exports AIDA_USER = grant.subject. The production Codex/wrapper headless path uses the same issuer. Moving the AIDA_USER export ahead of apply_child_agent_identity/assign_seat is safe: nothing in between writes or removes AIDA_USER. prepare_runtime_diagnostic builds the child env from selected_environment, so the AC4 test models the real path. AC1 is verified by task_3933_contained_child_presents_its_grant_subject at the helper level only (the probe emission is untested, see finding 2). AC2 is verified by task_3933_diagnostic_and_production_share_the_contained_issuer plus inspection: agy.rs has no issuance of its own, and headless.rs calls issue_contained_child. AC3 is verified by inspection: grant_check_for and the subject comparison are unchanged, no override was added, and no SubjectMismatch test was weakened. AC4 is verified by task_3933_contained_child_presents_its_grant_subject (Valid with the binding, SubjectMismatch without). Blocking: CI (fast compile) is red at this head in the 'Ratchet set' step (exit 101). The job log could not be fetched (blob host denied in the sandbox), but source analysis points to story_2539_vendor_literal_ratchet: the PR adds a new HeadlessVendor::Codex comparison inside spawn_vendor_headless_forking, and that ledger may only go down.",
+        "recovery_hint": "address the review findings, move TASK-3933 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-27T22:40:04.139631979Z",
+      "spec": "TASK-3933",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:47:45.598482096Z",
+      "spec": "TASK-3933",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4764,
+        "verdict": "APPROVED",
+        "reviewed_sha": "261a8c4dfb0a5624ff49cb9a27affff241c030ba"
+      }
+    },
+    {
+      "ts": "2026-11-28T16:36:19.039921038Z",
+      "spec": "TASK-3933",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4764
+      }
+    },
+    {
+      "ts": "2026-11-28T20:41:49.488836789Z",
+      "spec": "TASK-3933",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "cf69a783187d1336d8b3d93da69eaec7ebf2c572",
+        "pr": 4764,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
