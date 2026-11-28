@@ -16,12 +16,36 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T18:16:11.381533116Z
-modified_at: 2026-11-28T18:22:30.086575898Z
+modified_at: 2026-11-28T18:28:18.591083632Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a1a7b3-0b59-7e62-ae47-3c0283f551ac
   created_at: 2026-11-28T18:16:29.756934570Z
+comments:
+- id: 01a2236a-4c1f-7603-aae1-478a59448056
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - AC1 (configuration-validation + unit): add www.googleapis.com and aicode.googleapis.com to `[vendor.agy.runtime].auth_hosts`; `RuntimePolicy::validate` still accepts it; unit test in launch_tests asserts both reach the relay allowlist.
+    - AC2 (unit): the production code already reads vendors.toml via `runtime_policy()`; the only copy is the literal in agy.rs test `agy_adapter_keeps_unmeasured_policy_closed`. Replace that literal with structural assertions (non-empty, disjoint from denied hosts) so there is one list.
+    - AC3 (unit): add `denied_hosts = ["play.googleapis.com"]` (telemetry comment) to the agy runtime descriptor; `validate()` refuses overlap with auth_hosts; `runtime_relay_hosts` removes denied hosts even when trusted contained.allowed_hosts approves them. Test: approve every auth host plus each denied host and assert the relay list excludes it.
+    - AC4 (CI guard): host literals only in vendors.toml; tests read `policy.denied_hosts`; no new vendor-name literals in production Rust (story_2539 ratchet).
+
+    ### Expected files
+    - aida-cli-lib/src/containment/vendors.toml
+    - aida-cli-lib/src/containment/mod.rs (RuntimePolicy.denied_hosts + validate)
+    - aida-cli-lib/src/launch/contained.rs (runtime_relay_hosts filter)
+    - aida-cli-lib/src/launch/agy.rs, aida-cli-lib/src/containment/tests/launch_tests.rs (tests)
+
+    ### Ambiguities / conflicts as questions
+    - auth_inventory_complete stays false (not in AC); production admission is unchanged and conformance diagnostics use the new hosts. Operators must still list the new hosts in contained.allowed_hosts for production (AGY_AUTH_HOST_UNAPPROVED otherwise).
+  created_at: 2026-11-28T18:28:18.591083632Z
+  modified_at: 2026-11-28T18:28:18.591083632Z
+  session_id: 01a22364bf72
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2235f-824b-7a53-9bab-a0f637463604
   author: joe
@@ -34,6 +58,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22369-627f-70c2-b3c9-5145ac5c7cc4
+  author: dirtlab
+  timestamp: 2026-11-28T18:27:18.783275739Z
+  session_id: 01a22364bf72
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 504f2105e96da340af77bb244504aa043a600d89
   branch: main
