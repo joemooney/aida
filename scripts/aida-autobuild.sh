@@ -7,10 +7,17 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 export GIT_TERMINAL_PROMPT=0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-# No automatic gc or maintenance from this script's git calls: a fetch's
-# detached auto-gc runs `reflog expire`, which holds HEAD.lock and made a
-# fast-forward fail half-applied. trace:BUG-2791 | ai:claude
-git() { command git -c gc.auto=0 -c maintenance.auto=false "$@"; }
+# No automatic gc or maintenance from any git this script runs, including
+# under `timeout`, which a shell function cannot wrap: a fetch's detached
+# auto-gc runs `reflog expire`, which holds HEAD.lock and made a
+# fast-forward fail half-applied. Appends to inherited config pairs.
+# trace:BUG-2791 | ai:claude
+git_config_n=${GIT_CONFIG_COUNT:-0}
+[[ "$git_config_n" =~ ^[0-9]+$ ]] || git_config_n=0
+export "GIT_CONFIG_KEY_$git_config_n=gc.auto" "GIT_CONFIG_VALUE_$git_config_n=0"
+export "GIT_CONFIG_KEY_$((git_config_n + 1))=maintenance.auto" "GIT_CONFIG_VALUE_$((git_config_n + 1))=false"
+export GIT_CONFIG_COUNT=$((git_config_n + 2))
+unset git_config_n
 
 repo=${AIDA_REPO_DIR:-"$HOME/ai/aida"}
 gh_repo=${AIDA_GH_REPO:-joemooney/aida}
@@ -46,18 +53,34 @@ short() { printf '%s' "${1:0:12}"; }
 
 # Mail the product seat once per live SHA when live is more than 10 main
 # commits or 2 hours behind origin/main. Reports only; never exits.
-# trace:BUG-2791 | ai:claude
+# Before this run's fetch (a refused primary, a failed fetch) the local
+# remote-tracking ref is frozen, so read the real tip with a read-only
+# ls-remote. A tip this checkout has not fetched cannot be counted or dated;
+# live is behind it by an unknown amount the autobuild cannot close, which
+# alarms. trace:BUG-2791 | ai:claude
+fetched=0
 stale_alarm() {
-    local now behind age msg marker="$log_file.stale-alarm" tip times=()
+    local now behind age msg marker="$log_file.stale-alarm" tip times=() lag
     now=$(live_sha) || return 0
-    tip=$(git rev-parse -q --verify refs/remotes/origin/main) || return 0
-    mapfile -t times < <(git log --first-parent --format=%ct "$now..$tip" 2>/dev/null) || return 0
-    (( behind = ${#times[@]} )) || return 0
-    age=$(( $(date +%s) - ${times[behind-1]} ))
-    (( behind > 10 || age > 7200 )) || return 0
+    if (( fetched )); then
+        tip=$(git rev-parse -q --verify refs/remotes/origin/main) || return 0
+    else
+        tip=$(timeout -k 5 30 git ls-remote origin refs/heads/main 2>/dev/null) || return 0
+        tip=${tip%%[[:space:]]*}
+        [[ "$tip" =~ ^[[:xdigit:]]{40,64}$ ]] || return 0
+    fi
+    [[ "$tip" != "$now" ]] || return 0
+    if git cat-file -e "$tip^{commit}" 2>/dev/null; then
+        mapfile -t times < <(git log --first-parent --format=%ct "$now..$tip" 2>/dev/null) || return 0
+        (( behind = ${#times[@]} )) || return 0
+        age=$(( $(date +%s) - ${times[behind-1]} ))
+        (( behind > 10 || age > 7200 )) || return 0
+        lag="$behind main commit(s) / $(( age / 3600 ))h"
+    else
+        lag="an unknown number of commits (tip not fetched here)"
+    fi
     [[ "$(cat -- "$marker" 2>/dev/null)" != "$now" ]] || return 0
-    local hours=$(( age / 3600 ))
-    msg="lane host ${HOSTNAME:-unknown}: live binary ${now:0:12} is $behind main commit(s) / ${hours}h behind origin/main ${tip:0:12}. Last autobuild result: $1. Log: $log_file; doctor --lane-host shows the same."
+    msg="lane host ${HOSTNAME:-unknown}: live binary ${now:0:12} is $lag behind origin/main ${tip:0:12}. Last autobuild result: $1. Log: $log_file; doctor --lane-host shows the same."
     log "stale alarm: $msg"
     (( !dry )) || return 0
     if timeout -k 5 30 aida mailbox send --to product --queue-for-role \
@@ -119,6 +142,7 @@ refuse_unclean() {
 
 clean_main || refuse_unclean
 fetch || fail "fetch failed"
+fetched=1
 tip=$(git rev-parse --verify refs/remotes/origin/main)
 head=$(git rev-parse --verify HEAD)
 git merge-base --is-ancestor "$head" "$tip" || skip "main cannot fast-forward to $tip"

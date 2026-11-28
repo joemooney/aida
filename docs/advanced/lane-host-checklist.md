@@ -121,11 +121,18 @@ When the live binary is more than 10 `main` commits or 2 hours behind
 `origin/main`, each tick checks again. The alarm mails the `product` role
 once per live SHA, through `aida mailbox send` with the role queued. The log
 records `stale alarm:` lines, and the alarm marker is kept next to the log.
+When the tick stops before its fetch (a refused primary or a failed fetch),
+the alarm reads the real tip with a read-only
+`git ls-remote origin refs/heads/main`, not the stale local `origin/main`.
+A tip the checkout has not fetched cannot be counted, so any such tip
+newer than the live binary raises the alarm.
 
 Only the autobuild may run git in the primary checkout. A `git fetch` there
 can start a detached `gc --auto` or `maintenance --auto`, and their
 `reflog expire` step holds `HEAD.lock`. That is what made a fast-forward fail
-half-applied. The script's own git calls disable both. Seat watchers and other
+half-applied. The script exports `gc.auto=0` and `maintenance.auto=false`
+through `GIT_CONFIG_COUNT`, so every git it starts, including one under
+`timeout`, has both disabled. Seat watchers and other
 monitors check liveness read-only. They compare `aida dev status` (or
 `aida --version`) with `git ls-remote origin refs/heads/main`, or fetch into a
 separate scratch clone. They never run `git fetch`, `merge`, or `checkout` in

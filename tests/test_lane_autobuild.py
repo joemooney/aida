@@ -4,6 +4,7 @@
 # trace:BUG-2791 | ai:claude
 import fcntl
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -327,6 +328,51 @@ class AutobuildTest(unittest.TestCase):
         self.assertTrue(mail[0].startswith("mailbox send --to product --queue-for-role"), mail)
         self.run_cron()
         self.assertEqual(len((self.home / "mail").read_text().splitlines()), 1)
+
+    def record_git(self):
+        # A fake git first on PATH: logs argv and the effective gc/maintenance
+        # settings of every call (also those run under timeout), then runs git.
+        real = shutil.which("git", path=self.env["PATH"])
+        self.stub("git", f"""
+            gc=$({real} config --get gc.auto || echo unset)
+            mt=$({real} config --get maintenance.auto || echo unset)
+            kept=$({real} config --get aida.inherited || echo unset)
+            printf '%s\\tgc=%s maintenance=%s inherited=%s\\n' "$*" "$gc" "$mt" "$kept" >> "$HOME/git-calls"
+            exec {real} "$@"
+        """)
+        return lambda: [line.split("\t") for line in (self.home / "git-calls").read_text().splitlines()]
+
+    def test_every_git_call_disables_auto_gc_including_fetch_and_fast_forward(self):
+        self.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="aida.inherited", GIT_CONFIG_VALUE_0="kept")
+        calls = self.record_git()
+        self.advance("policy = 1", "policy = 2")
+        self.assertIn("promoted and verified", self.run_cron())
+        recorded = calls()
+        for prefix in ("fetch -q origin refs/heads/main:refs/remotes/origin/main",
+                       "-c core.hooksPath=/dev/null read-tree -m -u",
+                       "-c core.hooksPath=/dev/null update-ref -m autobuild: fast-forward"):
+            self.assertTrue(any(argv.startswith(prefix) for argv, _ in recorded), (prefix, recorded))
+        for argv, settings in recorded:
+            self.assertEqual(settings, "gc=0 maintenance=false inherited=kept", argv)
+
+    def test_refused_primary_alarms_on_ls_remote_tip_not_frozen_ref(self):
+        calls = self.record_git()
+        (self.repo / "stray").write_text("half-applied\n")
+        self.git(self.repo, "add", "stray")
+        # Origin has not moved: live is current, no alarm.
+        self.assertNotIn("stale alarm", self.run_cron(code=1))
+        tip = self.advance("policy = 1", "policy = 2")
+        log = self.run_cron(code=1)
+        # The frozen origin/main still equals live; only ls-remote sees tip.
+        self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
+        self.assertIn(f"stale alarm: lane host", log)
+        self.assertIn(f"behind origin/main {tip[:12]}", log)
+        self.assertIn("unknown number of commits (tip not fetched here)", log)
+        self.assertIn("Last autobuild result: REFUSED:", log)
+        self.assertEqual(len((self.home / "mail").read_text().splitlines()), 1)
+        argvs = [argv for argv, _ in calls()]
+        self.assertIn("ls-remote origin refs/heads/main", argvs)
+        self.assertFalse([a for a in argvs if a.startswith("fetch")], argvs)
 
     def test_fresh_behind_binary_sends_no_alarm(self):
         tip = self.advance("policy = 1", "policy = 2")
