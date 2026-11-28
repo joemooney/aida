@@ -9,12 +9,12 @@ description: |-
   - AC3: existing callers that rely on the commit (CI, scripts) pass --commit explicitly; the help text says so.
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md (on branch task-3951-fresh-user-walkthrough / PR #4782), section F5. Advisor aida-d3 2026-11-27 20:30 priority order; filed by product-15 for laning now (one spec per lane).
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:26:56.215965481Z
-modified_at: 2026-11-28T07:15:36.463883239Z
+modified_at: 2026-11-28T21:13:35.451887132Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -249,6 +249,23 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22401-9d8e-7862-b3f9-c697b6074f25
+  author: aida-auto-bump
+  timestamp: 2026-11-28T21:13:35.374555149Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a22401-9ddb-7b83-99f3-a90ce01c14a1
+  timestamp: 2026-11-28T21:13:35.451879615Z
+  agent: aida
+  commit_sha: 9a5e8af5d97a22ce3793596dd7db3436090aa417
+  summary: 'Delta review be07407..3a02760 (merge of origin/main 993f809): the only manual resolution is the generated docs/showcase/search-data.js getting-started entry. The resolved entry has no conflict markers; its sha256 (1395f053...) equals sha256 of the merged docs/getting-started.md, matching build.py''s hashlib.sha256(content) rule; its text carries both sides (main''s ''aida init --commit'' / ''with line counts'' paragraph and the branch''s commit-hook ''hint:'' / ''--no-hooks'' paragraph); docs/showcase/getting-started.html auto-merged with both paragraphs. No code changed in the delta. CI pending at review time.'
+  punted:
+  - 'punted: Advisor FIX-FIRST: red full CI; the reviewer''s predicted AC3 caller gap.'
+  - 'punted: Advisor FIX-FIRST: conflict with base; a serial merge round.'
+  review_verdict: approved
 filed_at:
   code_sha: f0ad200d8c64921b6abe5991f80e30b157fbaa6c
   branch: main
@@ -260,3 +277,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T04:23:46.524933682Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T21:13:35.374548589Z
+  completion_sha: 9a5e8af5d97a22ce3793596dd7db3436090aa417
