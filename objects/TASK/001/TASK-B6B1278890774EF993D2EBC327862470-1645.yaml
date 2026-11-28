@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T13:15:22.268957376Z
+modified_at: 2026-11-28T18:04:11.369651321Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -258,6 +258,13 @@ comments:
   created_at: 2026-11-28T13:15:22.268951450Z
   modified_at: 2026-11-28T13:15:22.268951450Z
   session_id: 01a22220d306
+- id: 01a22354-8015-7912-a08d-8a48eac48384
+  author: joe
+  content: 'ADVISOR RULING 2026-11-28 11:10: narrow round-5 exception to the 4-round cap, for CI-runnability ONLY (#4808 @dd85481f: the new live bwrap tests panic ''AIDA_REQUIRE_BWRAP_LIVE=1 but bwrap cannot run here'' on the GitHub runner). No isolation may be weakened. The probe prints bwrap''s stderr on failure and uses the exact regen argv; align the flags with BUG-2783''s live confinement, which passes on the same runner. If the runner cannot support the required isolation, stop and report. A fresh independent review is required after.'
+  created_at: 2026-11-28T18:04:11.369651321Z
+  modified_at: 2026-11-28T18:04:11.369651321Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
