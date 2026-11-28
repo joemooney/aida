@@ -1,13 +1,10 @@
 job: history-index-tick
-last_run: 2026-11-28T18:39:28.932002727Z
+last_run: 2026-11-28T19:04:29.443931869Z
 last_by:
   seat: substrate
   vendor: tick
-result: ok
+result: failed:124
 failure_trips:
-- trip_id: history-index-tick@2026-11-16T09:53:59.924348549Z
-  at: 2026-11-16T09:53:59.924348549Z
-  status: 1
 - trip_id: history-index-tick@2026-11-16T10:21:16.797482915Z
   at: 2026-11-16T10:21:16.797482915Z
   status: 124
@@ -64,4 +61,7 @@ failure_trips:
   status: 124
 - trip_id: history-index-tick@2026-11-25T16:38:42.431020004Z
   at: 2026-11-25T16:38:42.431020004Z
+  status: 124
+- trip_id: history-index-tick@2026-11-28T19:04:29.443931869Z
+  at: 2026-11-28T19:04:29.443931869Z
   status: 124
