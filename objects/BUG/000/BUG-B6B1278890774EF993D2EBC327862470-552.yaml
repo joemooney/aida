@@ -12,12 +12,12 @@ description: |-
   - AC2: the autobuild REFUSES to start on a dirty primary with a plain message naming the files (and the one recovery command), instead of silently skipping every 30 min.
   - AC3: a staleness alarm: the live SHA more than N main commits or more than 2h behind origin/main mails the product seat (and shows in doctor --lane-host, cf. BUG-2787).
   - AC4: identify the concurrent HEAD.lock holder class (a lane, a seat watcher, cron) and make it not touch the primary's HEAD, or serialize it with the autobuild lock.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T19:00:53.997447171Z
+modified_at: 2026-11-28T19:02:33.273615436Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -91,6 +91,11 @@ comments:
   created_at: 2026-11-28T19:00:54.811127024Z
   modified_at: 2026-11-28T19:00:54.811127024Z
   session_id: 01a22381ba1e
+- id: 01a22389-a639-7200-86ef-04184c3c048f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2791 at dfc4ae3f757b (CI pending at review time). Type protocol: ''PR touches at least one test file'' MET (tests/test_lane_autobuild.py, dev_fresh.rs tests). AC1 verified by test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly (two-step read-tree + update-ref with undo_fast_forward/at_head proof; HEAD.lock fails update-ref via HEAD reflog lock; snapshot compares HEAD, index, status and file bytes; stderr FAILED asserted). AC2 verified by test_dirty_primary_refuses_naming_files_and_recovery and the updated hidden-entry test (REFUSED to log+stderr, exit 1, file list, one recovery command); doctor streak parsing extended for REFUSED: with a unit test in dev_fresh.rs. AC3 verified by test_stale_live_binary_mails_product_once_per_live_sha and test_fresh_behind_binary_sends_no_alarm (mailbox send --to product --queue-for-role, once per live SHA marker); doctor --lane-host already reports behind counts (BUG-2787) and now shows REFUSED reasons. One p2 gap below. AC4 unverified/partially unmet: the holder class is identified (fetch-triggered detached auto gc/maintenance reflog expire) and watchers are documented read-only with a flock convention, but the gc/maintenance disable does not reach the script''s fetch, the very call identified as the trigger, so the race the AC targets remains. Request changes.. No triage reason was given.'
+  created_at: 2026-11-28T19:02:33.273612526Z
+  modified_at: 2026-11-28T19:02:33.273612526Z
 history:
 - id: 01a2235e-111e-7831-beab-bff5b1dfdfae
   author: aida-session-start
@@ -122,6 +127,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22389-a639-7200-86ef-0407b8183d0b
+  author: joe
+  timestamp: 2026-11-28T19:02:33.273595127Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
   branch: main
@@ -133,11 +145,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T18:43:28.810917027Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2791 at dfc4ae3f757b (CI pending at review time). Type protocol: ''PR touches at least one test file'' MET (tests/test_lane_autobuild.py, dev_fresh.rs tests). AC1 verified by test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly (two-step read-tree + update-ref with undo_fast_forward/at_head proof; HEAD.lock fails update-ref via HEAD reflog lock; snapshot compares HEAD, index, status and file bytes; stderr FAILED asserted). AC2 verified by test_dirty_primary_refuses_naming_files_and_recovery and the updated hidden-entry test (REFUSED to log+stderr, exit 1, file list, one recovery command); doctor streak parsing extended for REFUSED: with a unit test in dev_fresh.rs. AC3 verified by test_stale_live_binary_mails_product_once_per_live_sha and test_fresh_behind_binary_sends_no_alarm (mailbox send --to product --queue-for-role, once per live SHA marker); doctor --lane-host already reports behind counts (BUG-2787) and now shows REFUSED reasons. One p2 gap below. AC4 unverified/partially unmet: the holder class is identified (fetch-triggered detached auto gc/maintenance reflog expire) and watchers are documented read-only with a flock convention, but the gc/maintenance disable does not reach the script''s fetch, the very call identified as the trigger, so the race the AC targets remains. Request changes.'
-  recovery_hint: address the review findings, move BUG-2791 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-28T19:00:53.997447171Z
