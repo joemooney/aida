@@ -12,12 +12,12 @@ description: |-
   - AC2: the autobuild REFUSES to start on a dirty primary with a plain message naming the files (and the one recovery command), instead of silently skipping every 30 min.
   - AC3: a staleness alarm: the live SHA more than N main commits or more than 2h behind origin/main mails the product seat (and shows in doctor --lane-host, cf. BUG-2787).
   - AC4: identify the concurrent HEAD.lock holder class (a lane, a seat watcher, cron) and make it not touch the primary's HEAD, or serialize it with the autobuild lock.
-status: Approved
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T17:31:37.771858053Z
-modified_at: 2026-11-28T19:15:33.398174598Z
+modified_at: 2026-11-28T19:30:56.977434976Z
 req_type: Bug
 comments:
 - id: 01a22336-fb6a-7700-99d6-10b043bd2acb
@@ -126,6 +126,12 @@ comments:
   modified_at: 2026-11-28T19:15:33.398174598Z
   session_id: 01a2238ec003
   harness_version: 2.1.319 (Claude Code)
+- id: 01a223a3-a551-7e83-a599-3a8518c3934e
+  author: aida-publication-done
+  content: Implementer push 919db78e7f94 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-28T19:30:56.977434239Z
+  modified_at: 2026-11-28T19:30:56.977434239Z
+  session_id: 01a2238ec003
 history:
 - id: 01a2235e-111e-7831-beab-bff5b1dfdfae
   author: aida-session-start
@@ -164,6 +170,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a223a3-a551-7e83-a599-3a7e16a5c476
+  author: aida-publication-done
+  timestamp: 2026-11-28T19:30:56.977432598Z
+  session_id: 01a2238ec003
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 filed_at:
   code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
   branch: main
