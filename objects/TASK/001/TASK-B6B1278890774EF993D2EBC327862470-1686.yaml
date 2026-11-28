@@ -17,12 +17,36 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T22:28:05.156456617Z
-modified_at: 2026-11-28T22:32:39.026890585Z
+modified_at: 2026-11-28T22:34:20.943714282Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a1a7b3-0b59-7e62-ae47-3c0283f551ac
   created_at: 2026-11-28T22:28:24.723008642Z
+comments:
+- id: 01a2244b-8d8f-70a3-b089-6aac371167e7
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - AC1/AC5 **fixture (live bwrap)**: extend `task_3048_live_private_runtime_preserves_read_only_credential` so inside the sandbox `~/.gemini/config/projects/x` is creatable, the credential leaf is not writable, creating other names in `~/.gemini` is refused; after exit the host `~/.gemini/config` does not exist. Source is `<lane state>/vendor-writable-<n>`, launch-private and dropped with the state tempdir.
+    - AC1 **unit**: `task_3048_private_runtime_pins_settings_and_credential_leaves` asserts the writable mount targets `$HOME/.gemini/config` from lane state, never the host path.
+    - AC2 **unit**: new `RuntimePolicy.writable_state` (HOME-relative, must sit under the masked runtime parent, must not overlap the runtime/credential); validation-refusal cases in `task_3048_runtime_policy_fails_closed_before_launch`.
+    - AC3 **fixture**: credential leaf stays RO-bound (existing assertion) and the host auth dir is never mounted.
+    - AC4 **configuration-validation**: vendors.toml denied_hosts gains lh3.googleusercontent.com with a comment; `agy_adapter_keeps_unmeasured_policy_closed` asserts it.
+
+    ### Expected files
+    - aida-cli-lib/src/containment/{vendors.toml,mod.rs}
+    - aida-cli-lib/src/launch/contained.rs
+    - aida-cli-lib/src/containment/tests/launch_tests.rs, aida-cli-lib/src/launch/agy.rs (tests)
+
+    ### Ambiguities / conflicts as questions
+    - AC3 says the auth dir `.gemini/antigravity-cli` "stays read-only". Today that path is a launch-private writable runtime (agy writes state there) with the credential leaf and settings.json RO-pinned, and the host dir masked. I read "stays" as keep that as it is (credential RO, host dir never exposed), not as making the private runtime RO, which would break agy.
+  created_at: 2026-11-28T22:34:20.943714282Z
+  modified_at: 2026-11-28T22:34:20.943714282Z
+  session_id: 01a22449c4ea
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22446-2563-7f51-803b-19d942011e5c
   author: joe
