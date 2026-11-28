@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3952",
+  "publishes": [
+    {
+      "at": "2026-11-28T21:13:47.376390288Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T04:39:32.893574973Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0"
+      }
+    },
+    {
+      "ts": "2026-11-28T04:56:35.587339465Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0"
+      }
+    },
+    {
+      "ts": "2026-11-28T04:56:45.002032677Z",
+      "spec": "TASK-3952",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor FIX-FIRST: red full CI; the reviewer's predicted AC3 caller gap.",
+        "recovery_hint": "address the review findings, move TASK-3952 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T04:57:12.259337981Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T05:39:28.032731258Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "82035fe5d5daa592404613f40632668be5ba6ccd"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:05:23.994484815Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "82035fe5d5daa592404613f40632668be5ba6ccd"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:05:37.301003160Z",
+      "spec": "TASK-3952",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor FIX-FIRST: conflict with base; a serial merge round.",
+        "recovery_hint": "address the review findings, move TASK-3952 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:15:34.282546452Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T08:29:06.628540494Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "87a72d575144bae8955ea2972d8cc03931ee4bd4"
+      }
+    },
+    {
+      "ts": "2026-11-28T11:56:54.727766125Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "be07407095cd65253197e71d5c4003bed457a26a"
+      }
+    },
+    {
+      "ts": "2026-11-28T14:19:54.530936866Z",
+      "spec": "TASK-3952",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3a027603d15fe6f05d3de48385b2621a74668b82"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:09:42.438184695Z",
+      "spec": "TASK-3952",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4791
+      }
+    },
+    {
+      "ts": "2026-11-28T21:13:47.135851697Z",
+      "spec": "TASK-3952",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9a5e8af5d97a22ce3793596dd7db3436090aa417",
+        "pr": 4791,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
