@@ -1,0 +1,31 @@
+id: 01a223d0-d218-7dc0-94bf-f5113bccfead
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1679
+title: 'Review follow-up: Prompt size no longer bounded by the batch budget: batch_prompt_enriched (aida-cli-lib/src'
+description: |-
+  From STORY-3120
+  Reviewed sha: 0edafa78810238a6b4eab6d34365901d55578e48
+
+  Prompt size no longer bounded by the batch budget: batch_prompt_enriched (aida-cli-lib/src/review_prepare.rs, ~line 1148) appends up to 32 KB of full target-file context per batch file, up to 2x16 KB of manifests, and the CodeGraph caller/callee slices. It does this after bundle_review_batches has applied DEFAULT_BATCH_TOKEN_BUDGET, so a batch of many medium-sized files can send the runner a prompt of several hundred KB. Count the added context against the batch budget, or cap it per batch.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-28T20:20:17.560578097Z
+modified_at: 2026-11-28T20:20:17.560578097Z
+req_type: Task
+tags:
+- carried-from:STORY-3120
+- finding-hash:bcf363de
+- from-review:STORY-3120
+relationships:
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-28T20:20:36.493325369Z
+filed_at:
+  code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
+  branch: pr-4779
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d8500f9394c
+  vendor: claude
+  session: 01a223cc1a40
