@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T11:40:49.552942712Z
-modified_at: 2026-11-28T18:13:06.319450604Z
+modified_at: 2026-11-28T18:15:08.437129919Z
 req_type: Bug
 comments:
 - id: 01a221f8-19c0-7913-8efc-e1ba689ef6f3
@@ -27,6 +27,31 @@ comments:
   content: 'RULE (advisor aida-d3 2026-11-28 04:55): seats must never wrap aida pr train in an outer timeout; a call can sit in the admission queue for over an hour, so timeout 5400 can fire mid-CI. The driver must catch SIGTERM and checkpoint (AC2). Second case: #4806''s train #4814 also died at Open, with no timeout wrapper known, and Joe''s loop logs stopped at 21:18; cause unknown, so AC1/AC2 must hold for any kill.'
   created_at: 2026-11-28T11:43:57.376316325Z
   modified_at: 2026-11-28T11:43:57.376316325Z
+- id: 01a2235e-3d95-76c3-9cf3-92bc95951de5
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit, pr_train_journal):** `open_change_bound_with_riders` gains an `on_opened` hook called right after the forge create returns and before spec binding / authorship publication (the next GitHub calls). The train passes `journal::opened(id)`, which atomically saves `change_id` on the active entry (temp+fsync+rename). Test: a fake open that checkpoints a later GitHub call sees change_id already on disk.
+    - **AC2 (unit):** the real driver installs a SIGTERM/SIGINT handler (signal_hook iterator thread) while it holds the run lock. On signal it waits for any in-flight save, re-saves the last persisted entry with call `interrupted by SIGTERM`, unlocks the run lock (a forked gh child may share the description) and exits 128+sig. Resume already adopts a journaled change_id (recover_change uses the saved id; test() reuses `live`); test: journal with change_id resumes without calling open.
+    - **AC3 (unit, status render):** orphaned rendering prints `orphaned at <step> with PR #N open (driver gone since <t>)` from the last checkpoint mtime, plus the one resume command.
+    - **AC4 (unit with injected member-state probe):** `aida pr train --sweep [--dry-run]` retires journals whose members are all merged/closed on the forge; unreadable state keeps the journal. If this pushes past ~300 lines it ships as a follow-up slice.
+    - **AC5 (documentation-inspection):** ops note in docs (train/merge docs) — never wrap seat train loops in an outer timeout shorter than the CI ceiling.
+    - **AC6:** the tests above.
+
+    ### Expected files
+    - aida-cli-lib/src/pr_train.rs, pr_train_journal.rs, pr_train_status.rs, gate/ledger/mod.rs
+    - aida-cli-lib/src/tests/story_2823_train_status_tests.rs (+ journal tests)
+    - pr_cmd_args.rs / pr_cmd/mod.rs + help golden (only if --sweep lands)
+    - one docs file
+
+    ### Ambiguities / conflicts as questions
+    - None
+  created_at: 2026-11-28T18:15:08.437129919Z
+  modified_at: 2026-11-28T18:15:08.437129919Z
+  session_id: 01a2235c0a0f
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2235c-608f-7a00-b8cb-cad97d520260
   author: aida-session-start
