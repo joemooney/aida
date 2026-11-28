@@ -310,7 +310,7 @@ pub(crate) fn sandbox_args(
 }
 
 /// Every regeneration sandbox flag and mount, through the `--` that precedes
-/// the command; [`sandbox_args`] and [`probe`] share it.
+/// the command; [`sandbox_args`] and the live tests' bwrap probe share it.
 fn sandbox_prefix(
     wt: &Path,
     toolchain: &[PathBuf],
@@ -370,6 +370,7 @@ fn sandbox_prefix(
 /// the regen's own `python3` on an empty script. On failure, bwrap's or
 /// python's stderr names the refused flag or missing mount.
 // trace:TASK-3963 | ai:claude
+#[cfg(test)]
 pub(crate) fn probe(wt: &Path, launch: &Launch) -> Result<(), String> {
     let (mounts, path) = toolchain();
     let bwrap = &launch.program;
