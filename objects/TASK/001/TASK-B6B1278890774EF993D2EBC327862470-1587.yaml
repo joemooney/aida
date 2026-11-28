@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T22:40:47.750566381Z
-modified_at: 2026-11-28T18:56:27.215631265Z
+modified_at: 2026-11-28T19:05:20.381664043Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -36,6 +36,22 @@ comments:
     - None
   created_at: 2026-11-28T18:56:27.215631265Z
   modified_at: 2026-11-28T18:56:27.215631265Z
+  session_id: 01a223828462
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a2238c-32fd-74c1-b98b-b1f14534ec37
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17783f187a (git diff origin/main...HEAD: launch/grant.rs, launch/mod.rs, session/headless.rs).
+
+    Acceptance evidence
+    - AC1 [behavioral-test]: launch::grant::task_3934_tests::task_3934_headless_sets_aida_user_only_through_the_grant_owner fails on any "AIDA_USER" literal in session/headless.rs and requires the issue_contained_child / bind_* calls. All four former inline exports (finalize_coordinator_launch, contained coordinator in coordinator_status_with_handle_guard, exec implementer Codex/wrapper branch, Codex resume) go through launch::bind_child_subject, which issue_contained_child itself uses.
+    - AC2 [behavioral-test]: task_3934_binders_export_the_launcher_subject pins the exported value; task_3933_* still pass. Lane run: 4 passed, 0 failed (cargo test --profile agent -p aida-cli-lib --lib -- launch::grant::). Values and order unchanged: grant-less sites bind current_user_id(None) as before; the resume binds child_grant.subject, which seat_authority stores verbatim from current_user_id(None). No gate/ edits; subject check untouched.
+
+    Probes: P1 subject equality holds (verbatim copy, no normalization). P3 four sites, each one bind. P4 a new inline export with different spacing still contains the literal "AIDA_USER" and trips the guard; an export via a const would evade it (residual). P5 no grant/check/bypass path changed; no tests weakened.
+    Residual risk: guard is literal-based and scoped to headless.rs (per AC).
+  created_at: 2026-11-28T19:05:20.381664043Z
+  modified_at: 2026-11-28T19:05:20.381664043Z
   session_id: 01a223828462
   harness_version: 2.1.319 (Claude Code)
 history:
