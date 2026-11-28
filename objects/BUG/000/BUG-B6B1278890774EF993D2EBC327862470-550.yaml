@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T11:40:49.552942712Z
-modified_at: 2026-11-28T18:15:08.437129919Z
+modified_at: 2026-11-28T18:47:06.182114153Z
 req_type: Bug
 comments:
 - id: 01a221f8-19c0-7913-8efc-e1ba689ef6f3
@@ -50,6 +50,28 @@ comments:
     - None
   created_at: 2026-11-28T18:15:08.437129919Z
   modified_at: 2026-11-28T18:15:08.437129919Z
+  session_id: 01a2235c0a0f
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a2237b-80c6-7cd0-b41e-5163449f2590
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0ada2ccc19 (git diff origin/main...HEAD).
+
+    Acceptance evidence:
+    - AC1 PASS: gate/ledger/mod.rs open_change_bound_with_riders runs an on_opened hook right after forge.open_change, before bind_specs/publish_change_authorship; pr_train.rs open passes journal::opened (atomic temp+fsync+rename save). Tests: bug2789_a_killed_driver_leaves_its_open_train_pr_on_record (journal reads Open + PR #900 after a later GitHub-call checkpoint); ledger train test asserts the hook sees #99.
+    - AC2 PASS: pr_train_journal.rs install_signal_checkpoint (installed by the first run lock, non-test) catches SIGTERM/SIGINT, waits on LAST_SAVED so no write interleaves, re-saves the entry naming the signal, unlocks the run-lock duplicate, exits 128+sig. Unit-tested via checkpoint_interrupted (not a real signal delivery). Resume adoption: bug2789_resume_adopts_the_train_pr_journaled_at_open (forge.opened == 0, merged 1).
+    - AC3 PASS: pr_train_status.rs renders 'orphaned at <step> with PR #N open (driver gone since <age> ago)' + resume command; same test.
+    - AC4 PASS: aida pr train --sweep [--dry-run]; bug2789_sweep_retires_only_all_landed_or_closed_journals (open and unreadable members keep their journals; dry run removes nothing). Takes the run lock, so a live train refuses it.
+    - AC5 PASS (documentation-inspection): docs/cli/04-git-lifecycle.md 'A killed driver' + no-outer-timeout note.
+    - AC6: the tests above; 443 pr_train + gate::ledger lib tests pass; aida-ci-guards 51 pass.
+
+    Probes: (1) not applicable. (2) a forge with change id 0 records Some(0), same as the existing intent(). (3) sweep handles 0/1/N journals and members; a corrupt journal makes the sweep refuse (fail-closed). (4) a late signal after a journal was retired does not resurrect it (tested). (5) authority: the hook's error is still returned after binding, so the open never reports success without a durable number; sweep is fail-closed on unreadable state and refuses while a driver holds the lock.
+
+    Fixes during review: test clock (fixed NOW predates file mtime); store-writer inventory rows.
+    Residual risks: the signal handler stays installed after the run lock is released (later SIGTERM re-saves the last entry only if its file still exists); no end-to-end test sends a real signal to a child driver; diff is ~370 lines including tests, over the 300-line guide.
+  created_at: 2026-11-28T18:47:06.182114153Z
+  modified_at: 2026-11-28T18:47:06.182114153Z
   session_id: 01a2235c0a0f
   harness_version: 2.1.319 (Claude Code)
 history:
