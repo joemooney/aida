@@ -472,6 +472,12 @@ comments:
   modified_at: 2026-11-28 20:59:58.460660+00:00
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a223fa-fbc1-7683-83e1-8267dbd83131
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2838-s3b-codex-gating` at head `fe93601c33f7749cca06d75361393577fe034cc9`.'
+  created_at: 2026-11-28 21:06:20.737698+00:00
+  modified_at: 2026-11-28 21:06:20.737698+00:00
+  session_id: 01a223dc0350
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
