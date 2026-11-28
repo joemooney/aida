@@ -14,12 +14,32 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-28T23:31:12.936486214Z
+modified_at: 2026-11-28T23:32:27.164399051Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T23:26:27.856532481Z
+comments:
+- id: 01a22480-bf9c-7012-bb2d-86d1a22582ef
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (command-level):** new `review_prepare` tests `task3969_*` run `handle_review_prepare --record-telemetry` in a zero-init repo and in a repo whose committed `.gitignore` carries AIDA's `.aida/*` rule. Before the first telemetry/SARIF write, `ensure_review_telemetry_ignored` asks `git check-ignore` about each output path; only when one is not ignored does it append `/.aida/review-telemetry/` to `<git-common-dir>/info/exclude`.
+    - **AC2 (command-level):** the same tests assert the user's `.gitignore` bytes are unchanged, the index is empty of telemetry paths, and a second run adds no duplicate exclude line.
+    - **AC3 (command-level):** both tests assert `git status --porcelain` lists no `review-telemetry` path.
+
+    ### Expected files
+    - `aida-cli-lib/src/review_prepare.rs`
+
+    ### Ambiguities / conflicts as questions
+    - No managed `.aida/.gitignore` writer exists, so initialised repos that already ignore `.aida/*` need no write, and ones that do not get the `info/exclude` fallback named in the brief.
+  created_at: 2026-11-28T23:32:27.164399051Z
+  modified_at: 2026-11-28T23:32:27.164399051Z
+  session_id: 01a2247f6475
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2247b-4af9-7542-a7b1-3e19612438f3
   author: joe
