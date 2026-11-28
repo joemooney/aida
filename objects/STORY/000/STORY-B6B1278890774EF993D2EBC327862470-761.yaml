@@ -432,6 +432,27 @@ comments:
   content: Reference merge `d8500f9394c738f4db7ff63d5c50e0c294466555` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-28 20:30:16.764495+00:00
   modified_at: 2026-11-28 20:30:16.764495+00:00
+- id: 01a223f4-6488-74c0-9fb2-c3337c09ab40
+  author: dirtlab
+  content: '## Implementer self-review
+
+    Reviewed HEAD: fe93601c33 (S3b, PR #4839, base origin/integration 0877b742b7).
+
+    Round-2 findings (on #4805 @0c402489): both are already fixed on integration, so no new change was needed for them. (1) Only NotFound starts an empty settings.json; any other read error aborts with ''nothing was written''. Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched. (2) The atomic replace keeps the mode and owner, and a new file is 0600. Test: write_keeps_the_settings_mode_and_creates_a_new_file_0600.
+
+    S3b: [behavioral-test] contained posture writes no .codex/ and no [agents.codex] when Codex isn''t selected, and both when it is; bypass is still refused (contained_posture_writes_codex_config_only_when_codex_is_selected). Shape errors are caught while planning, before any file is touched (a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written). The [y/N] path: yes writes, no writes nothing, JSON never asks, nothing to add means no prompt (the_interactive_confirm_writes_on_yes_and_nothing_on_no).
+
+    Already present, so unchanged: the codex native seed (interactive opt-in and the allowlist scalar seed); the ETXTBSY retry in the shared spawn.
+
+    Probes: the bypass path through the new entry point is still refused; the init/scaffold selection defaults to Codex-included when no selection is saved (the old behavior); the vendor-literal ratchet is unchanged (the new literals are in vendors/).
+
+    Evidence: init_allowlist_report 15 passed; config_cmd:: + permission_posture 57 passed; aida-ci-guards --lib 51 passed; make check-ci-fast exit 0 (48 gates).
+
+    Residual: the machine-level first-run posture prompt still writes ~/.codex regardless of the project selection (it isn''t per-project). Report-only mode now also fails on a wrong-shaped value, as it already did on an unparseable file.'
+  created_at: 2026-11-28 20:59:08.808719+00:00
+  modified_at: 2026-11-28 20:59:08.808719+00:00
+  session_id: 01a223dc0350
+  harness_version: 2.1.319 (Claude Code)
 - id: 01a223f5-6c5f-76d3-8482-002956d49b17
   author: joe
   content: 'INTEGRATION PRE-CHECK #4839 @ fe93601c33f (S3b). Verdict: PASS. It touches the permission-posture writer in config_cmd.rs, so it''s STRICT-adjacent and goes to independent review, not self-approval.
