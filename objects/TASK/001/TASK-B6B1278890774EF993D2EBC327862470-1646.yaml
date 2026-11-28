@@ -19,6 +19,26 @@ relationships:
 - rel_type: Child
   target_id: 01a1ec19-04a5-7a73-b69c-876cd6cd48e4
   created_at: 2026-11-28T08:31:10.977985544Z
+comments:
+- id: 01a223b2-828f-7701-a817-391f570939bf
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit, fixture repo):** after the member gate, `--check` stacks every eligible PR, in report order, on origin's default-branch tip with the train's own `add_car` (the code `build` runs), and turns a dropped member into a `no  stacked-build: would be ejected: <train reason>` row. Test: `task3964_stacked_dry_run_reports_a_would_eject_for_two_prs_that_conflict_only_when_stacked` (two PRs each clean on main, conflicting together; second row becomes a would-eject, first stays yes; no ref moved).
+    - **AC2 bounded time (unit):** the stacking loop checks the `--timeout` deadline before every car; remaining eligible rows become not-checked. Test: `task3964_stacked_dry_run_stops_at_the_deadline`. Base tip is read with `ls-remote` and objects fetched with `--refmap= --no-write-fetch-head` so no ref in the primary moves; cars are loose objects only.
+    - Regeneration of registered files (STORY-2894 S1) has not landed in `build`; the dry run reuses whatever `add_car` does, so it picks regen up when S1/S3 extend it.
+
+    ### Expected files
+    - `aida-cli-lib/src/pr_train_check.rs`
+
+    ### Ambiguities / conflicts as questions
+    - None. (Stacking is applied to the `--check` report only, not the next-actor probe, to keep that 9s path free of extra network calls.)
+  created_at: 2026-11-28T19:47:11.119508727Z
+  modified_at: 2026-11-28T19:47:11.119508727Z
+  session_id: 01a223b07aa2
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22147-a625-73a3-b228-f2b8f3e7ff88
   author: joe
