@@ -11,12 +11,12 @@ description: |-
   - AC3: play.googleapis.com stays DENIED (telemetry), with a comment saying so; a test asserts it is not allowed.
   - AC4: no vendor-name/host literals outside vendors/ (CI-guard rule).
   Security config: needs an INDEPENDENT review (no self-approval).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T18:16:11.381533116Z
-modified_at: 2026-11-28T18:43:31.591345695Z
+modified_at: 2026-11-28T18:53:35.175148933Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -69,6 +69,13 @@ comments:
   modified_at: 2026-11-28T18:43:31.591345695Z
   session_id: 01a22364bf72
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22381-7047-7da3-9b85-61e285288e2e
+  author: dirtlab
+  content: 'PR #4831 opened (https://github.com/joemooney/aida/pull/4831). Tests: 35 aida-cli-lib targeted pass, aida-ci-guards 51 pass, check-ci-fast 48 gates pass. Security config: independent review required.'
+  created_at: 2026-11-28T18:53:35.175148933Z
+  modified_at: 2026-11-28T18:53:35.175148933Z
+  session_id: 01a22364bf72
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2235f-824b-7a53-9bab-a0f637463604
   author: joe
@@ -87,6 +94,15 @@ history:
   session_id: 01a22364bf72
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a22381-58c8-78c0-ac40-b4376a00a5d4
+  author: dirtlab
+  timestamp: 2026-11-28T18:53:29.160319417Z
+  session_id: 01a22364bf72
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 504f2105e96da340af77bb244504aa043a600d89
   branch: main
@@ -94,3 +110,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 504f2105e96
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-28T18:53:29.074412206Z
+  implemented_by: dirtlab
