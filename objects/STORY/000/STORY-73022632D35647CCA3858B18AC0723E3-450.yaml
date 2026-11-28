@@ -1,0 +1,33 @@
+id: 01a223ab-c778-74c3-bf99-2173b99e7a72
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-450
+title: 'Review PR-4834: [AI:claude] fix(init): the settings rewrite sets the owner before the rename, so a refusal leaves the file intact [slice 3] (Refs STORY-2838)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2238b`) for branch `story-2838-s3-codex-gating`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4834>
+  - Branch: `story-2838-s3-codex-gating` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2838
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4834` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T19:39:50.008270962Z
+modified_at: 2026-11-28T19:39:50.008270962Z
+req_type: Story
+filed_at:
+  code_sha: d8500f9394c738f4db7ff63d5c50e0c294466555
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d8500f9394
