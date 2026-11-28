@@ -1,0 +1,28 @@
+id: 01a22336-67ab-7fc2-941a-4ccf7941f959
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-552
+agreed_id: BUG-2791
+title: 'Lane-host autobuild: a failed fast-forward leaves the primary half-updated, and every later run silently skips for hours'
+description: |-
+  Advisor aida-d3 2026-11-28 10:36 (filed by product-15); second time in two days (2026-11-27: dell1 primary dirty 00:00-11:57, binary 11h stale; 2026-11-28: dirty 08:45-10:30, so the agy grant fix cf69a78 could not go live).
+
+  Root cause of 11-28 (dell1 ~/.aida/autobuild.log): aida-autobuild.sh line ~153 ran `git -c core.hooksPath=/dev/null merge --ff-only --no-overwrite-ignore -q <target>`, which updated the index and worktree, then failed with "fatal: update_ref failed for ref 'HEAD': cannot lock ref 'HEAD': Unable to create '.git/HEAD.lock': File exists" (another git process held HEAD.lock at that moment). The primary was left with 21 staged files at HEAD 993f809, and every later run logged "skip: primary checkout must be on main with no visible tracked changes". Recovered by hand: patch saved to dell1:~/salvage-primary-11281030.patch, then stashed.
+
+  ## Acceptance
+  - AC1: a failed fast-forward leaves the primary's index and worktree exactly as before: pre-check clean, take a lock that excludes other git writers in the primary, do the ff (or update in a temp worktree then move the ref), and on any failure restore with `git reset --keep <old-head>` / abort. Test: a simulated HEAD.lock collision leaves the tree byte-identical and the run fails loudly.
+  - AC2: the autobuild REFUSES to start on a dirty primary with a plain message naming the files (and the one recovery command), instead of silently skipping every 30 min.
+  - AC3: a staleness alarm: the live SHA more than N main commits or more than 2h behind origin/main mails the product seat (and shows in doctor --lane-host, cf. BUG-2787).
+  - AC4: identify the concurrent HEAD.lock holder class (a lane, a seat watcher, cron) and make it not touch the primary's HEAD, or serialize it with the autobuild lock.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-28T17:31:37.771858053Z
+modified_at: 2026-11-28T17:31:37.771858053Z
+req_type: Bug
+filed_at:
+  code_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: cf69a783187
+  vendor: claude
