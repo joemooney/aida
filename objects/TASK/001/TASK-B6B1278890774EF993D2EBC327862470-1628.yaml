@@ -9,12 +9,12 @@ description: |-
   - AC3: golden help snapshots updated; no internal SPEC IDs in help text.
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md, sections F3, F9 (on main after #4782). Advisor aida-d3 2026-11-27 20:30 priority (g); grouped by area by product-15 for laning now.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:51:06.569070472Z
-modified_at: 2026-11-28T07:11:57.892131196Z
+modified_at: 2026-11-28T14:07:01.520735812Z
 req_type: Task
 tags:
 - docs:impacted
@@ -170,6 +170,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2227b-154a-7ce3-90cf-5e0439bea588
+  author: aida-auto-bump
+  timestamp: 2026-11-28T14:07:01.450157271Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2227b-1590-77e3-b6ee-242d88d445ab
+  timestamp: 2026-11-28T14:07:01.520732963Z
+  agent: aida
+  commit_sha: 4f84888e7f984f41438b452a5eaffacdc0e7d61d
+  summary: 'TASK-3959 PASS. AC1: cli_entry.rs routes a bare `aida --help`/`aida -h` (exactly two argv entries, via help::is_root_help_flag) into the existing is_help_verb branch, so it prints print_tiered_help(), which already ends by pointing at `aida help --all`; GETTING_STARTED gains `review prepare` (column width widened 10->15 so the 14-char name aligns), covering init/add/list/show/review prepare; `aida <cmd> --help`, `--version` and bare `aida` are unaffected (pinned by root_help_flag_gets_the_new_user_overview). AC2: review_cmd_args.rs sets long_about = PREPARE_LONG_HELP, which opens with a one-line description and three invocations (--pr, --from/--to range, --from main for branch work), keeps the exit-code note carried from TASK-3953, and rewrites flag help in plain English; --effort/--model/--challenger-*/--specs/--verify-coverage/--anchor-findings/--json/--write move under help_heading Advanced. The field reorder changes no clap semantics (attributes such as conflicts_with_all/requires/ArgGroup are unchanged; only declaration order and help text differ). Pinned by review_prepare_help_leads_with_common_uses. AC3: golden snapshot regenerated consistently with the source text (both the tree and JSON projections), and the new test asserts no TASK-/STORY-/BUG- or internal paths leak. Deep pass: checked other consumers of root `aida --help` (story_1641 fixture test asserts success and no ''External commands'' heading, which the tiered help still satisfies with no extensions installed; codex probe in launch/contained.rs is for the codex binary; template-command lint calls `aida <path> --help` with a command path). Head is 1 commit behind main; no finding depends on the newer base. CI pending at review time for the full tier (fast compile and fast gates green); merge-hold-gate awaits clearance.'
+  punted:
+  - 'punted: Advisor FIX-FIRST: conflicts with main after the first-run batch landed; a merge round is needed.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4b06a37b464472f759637aecf25042f98a4e33c2
@@ -182,3 +198,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T05:35:12.269648129Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T14:07:01.450150383Z
+  completion_sha: 4f84888e7f984f41438b452a5eaffacdc0e7d61d
