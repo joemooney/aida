@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T21:17:08.735930715Z
+modified_at: 2026-11-28T21:33:44.493785193Z
 req_type: Story
 tags:
 - containment
@@ -463,6 +463,12 @@ comments:
   modified_at: 2026-11-28T21:21:58.528812463Z
   session_id: 01a224000b72
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22414-10ad-7443-ab76-47263f0196d1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2838-s3b-codex-gating` at head `25d66835e5024169523526acb2c43412ff7f9212`.'
+  created_at: 2026-11-28T21:33:44.493779238Z
+  modified_at: 2026-11-28T21:33:44.493779238Z
+  session_id: 01a224000b72
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
