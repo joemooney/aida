@@ -1,0 +1,31 @@
+id: 01a22386-b962-78e2-88d9-b887fd71244b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1676
+title: 'Review follow-up: Stale alarm can stay silent on a refused dirty primary (scripts/aida-autobuild.sh stale_al'
+description: |-
+  From BUG-2791
+  Reviewed sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
+
+  Stale alarm can stay silent on a refused dirty primary (scripts/aida-autobuild.sh stale_alarm via refuse): clean_main || refuse_unclean runs before fetch, so stale_alarm measures live against a refs/remotes/origin/main frozen at the last successful fetch. If the primary goes dirty while live equals that last-fetched tip, every tick computes behind=0 and the product seat is never mailed, however far origin/main moves. Only cron's stderr mail fires. Measure behind against a read-only `git ls-remote origin refs/heads/main` (or a scratch fetch) on the refuse path, or document the limitation.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-28T18:59:21.570400170Z
+modified_at: 2026-11-28T18:59:21.570400170Z
+req_type: Task
+tags:
+- carried-from:BUG-2791
+- finding-hash:31bc86ca
+- from-review:BUG-2791
+relationships:
+- rel_type: References
+  target_id: 01a22336-67ab-7fc2-941a-4ccf7941f959
+  created_at: 2026-11-28T19:00:03.254042721Z
+filed_at:
+  code_sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
+  branch: pr-4829
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 504f2105e96
+  vendor: claude
+  session: 01a22381ba1e
