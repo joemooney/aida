@@ -17,12 +17,12 @@ description: |-
   - AC1: every agent-CLI --version probe above (and the forge-bin one) goes through ONE shared bounded helper (reuse run_bounded / command_output_with_timeout_io): a short timeout (e.g. 5s), stdin=/dev/null, kill on timeout, reported as 'did not answer --version within Ns' (not a hang, not 'not installed').
   - AC2: a test with a fake agent binary that sleeps forever asserts the probe returns within the bound for init detection and for the codex probes.
   - AC3: a ratchet or test fails if a new Command::...arg("--version") spawn of an agent CLI bypasses the helper.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:10:57.877165375Z
-modified_at: 2026-11-28T11:24:38.334717048Z
+modified_at: 2026-11-28T15:22:40.465999804Z
 req_type: Task
 relationships:
 - rel_type:
@@ -100,6 +100,20 @@ history:
   author: joe
   timestamp: 2026-11-28T11:24:38.425024489Z
   changes: []
+- id: 01a222c0-5774-7790-9ef1-16a24899a16c
+  author: aida-auto-bump
+  timestamp: 2026-11-28T15:22:40.372950853Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a222c0-57d1-71f3-90d4-0ee9eb60767c
+  timestamp: 2026-11-28T15:22:40.465995335Z
+  agent: aida
+  commit_sha: 63a8377db0827e1f47383910cdc3406312897a2b
+  summary: 'TASK-3965 PASS. AC1 verified in bounded_process.rs: probe_version_within runs on command_output_with_timeout_io with a 5s VERSION_PROBE_TIMEOUT, stdin=/dev/null, a process-group kill (run_bounded), a ''did not answer --version within Ns'' note, and Missing kept separate from TimedOut. init agent_cli_detected, the init Codex MCP gate, scaffold installed_codex_version, compete binary_on_path and remote_create is_on_path (the forge bin) all route through it. AC2 verified by init_agent_detection_returns_within_the_bound and codex_version_probe_returns_within_the_bound (sleep-600 fake CLI), plus probe_kills_a_cli_that_never_answers_and_reports_a_timeout and probe_reads_the_banner_with_stdin_closed. AC3 verified by task_3965_no_unreviewed_version_spawn_bypasses_the_bounded_probe, a workspace production-source ledger with exact counts, registered in ratchet-set.json. The STORY-2326 launch ledger was lowered consistently. Stale base (1 commit, #4790): it adds init_allowlist_report, which calls agent_cli_detected and so inherits the bound; it adds no --version spawn. CI fast gates and fast compile are green; full CI pending at review time. Four non-blocking findings are recorded as follow-ups (p3, style, p2, test-gap).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: eb18c450c68d9170041ea975e6283dcb02975138
@@ -112,3 +126,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T10:43:56.740818495Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T15:22:40.372925915Z
+  completion_sha: 63a8377db0827e1f47383910cdc3406312897a2b
