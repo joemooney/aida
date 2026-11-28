@@ -9,12 +9,12 @@ description: |-
   - AC1: in any repo (AIDA-initialised or zero-init), the telemetry/SARIF output paths are git-ignored before the first write: either write them under a path the repo already ignores, or have review prepare add a minimal ignore rule (prefer .git/info/exclude for zero-init repos so the user's .gitignore is untouched; for initialised repos the managed .aida/.gitignore).
   - AC2: never stage or commit anything; never rewrite the user's existing .gitignore lines.
   - AC3: tests: a zero-init repo and an initialised repo, after a telemetry run, `git status --porcelain` shows no telemetry/SARIF files.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-28T23:27:35.586077662Z
+modified_at: 2026-11-28T23:31:12.936486214Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -29,6 +29,13 @@ history:
   author: joe
   timestamp: 2026-11-28T23:27:35.682735376Z
   changes: []
+- id: 01a2247f-9da8-76c2-806c-a5fdd92af147
+  author: aida-session-start
+  timestamp: 2026-11-28T23:31:12.936484918Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cef3c39c6cfdb66d24732332ee2790d3f09bf2a4
