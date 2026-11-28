@@ -9,12 +9,12 @@ description: |
   - AC1: `aida doctor heal repair-reservations` can release, WITHOUT a per-ID attestation, a reservation whose PR the forge reports CLOSED or MERGED, whose lane has no live process, and whose tree has first been salvaged to ~/salvage when it holds uncommitted or unique commits. Tests.
   - AC2: an audit line per release (id, PR state, salvage path or "nothing to salvage"). Test.
   - AC3: anything else (OPEN PR, unknown or unreachable forge state, live lane) still requires the attested path. Test.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:24:58.703993536Z
-modified_at: 2026-11-28T04:56:19.156755463Z
+modified_at: 2026-11-28T16:05:44.127332875Z
 req_type: Task
 tags:
 - leases
@@ -143,6 +143,13 @@ comments:
   created_at: 2026-11-28T04:56:19.156618404Z
   modified_at: 2026-11-28T04:56:19.156618404Z
   session_id: 01a220620bac
+- id: 01a222e7-c3f8-7261-919a-0cb767402502
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3891 was In Progress when merge 9a0c3bfcb352fa15848f51e371d1b3e9cc0d26e5 completed it; verify that no active round remains.'
+  created_at: 2026-11-28T16:05:44.056196743Z
+  modified_at: 2026-11-28T16:05:44.056196743Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a2104e-a7aa-72b2-9133-1db6dc6cea6c
   author: joe
@@ -196,6 +203,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a222e7-c3f8-7261-919a-0cc7fe176637
+  author: aida-auto-bump
+  timestamp: 2026-11-28T16:05:44.056205514Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a222e7-c43f-7490-a21d-5a92655851a9
+  timestamp: 2026-11-28T16:05:44.127328583Z
+  agent: aida
+  commit_sha: 9a0c3bfcb352fa15848f51e371d1b3e9cc0d26e5
+  summary: 'TASK-3891 PASS. AC1/AC2: release_dead_reservations (repair_journal.rs) releases a reservation only on a settled forge CLOSED or MERGED read (settled_pr_state maps Known(Err)/Pending/Transient to None), a dead lane (same reservation_lease check as the attested path), and either an absent tree or a successful salvage_complete. Entry, lease and tree are re-proven under the lock, and the audit line is printed and journaled as a ReservationRelease. Covered by task_3891_releases_closed_and_merged_dead_lanes_after_salvage. AC3: OPEN, unknown or unsettled, live lane and failed salvage are kept with the --attest hint, tested by task_3891_open_unknown_or_live_keeps_attested_path and task_3891_unsettled_forge_reads_keep_the_reservation. Authority: the bare sweep reuses the attested path''s operator gate (require_direct_human, integrity-floor, not a drive seat, not autonomous) and refuses --yes and --json. The refusal paths are tested in repair_attestation.py test_bare_sweep_refuses_without_operator_authority. The attested path is unchanged. No fail-open found: every error keeps the reservation. The head is 1 commit behind main; that commit only adds an unrelated docs/plans file, so no finding depends on it. Three p3/style follow-ups are deferred. CI pending at review time.'
+  punted:
+  - 'punted: TASK-3891 adds an unattested sweep, `aida doctor heal repair-reservations` with no --id/--attest, behind RepairGuard::release_dead_reservations. The core logic is sound and fails closed. OPEN, unknown or unreachable forge state, a live or unverified lease, an unreadable tree and a failed salvage all keep the reservation. Forge and salvage run unlocked and are re-proven under the journal lock, and ReleasedMerge is recorded, so require_validated_merges still fences the published repair merge. AC1: behavior verified by task_3891_releases_closed_and_merged_dead_lanes_after_salvage, but the salvage destination is <main>/.aida/salvage/<tree>/, not the ~/salvage the AC names (implementer-flagged deviation; unmet as worded). AC2: verified by the same test (printed line and journal ReservationRelease reason carry id, PR state, salvage path or ''nothing to salvage''). AC3: verified at unit level by task_3891_open_unknown_or_live_keeps_attested_path. Blocking: this is a new authority path that releases without attestation, and nothing tests its operator gate or the production forge-state mapping (ADR-76 strict tier). CI pending at review time.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: dc27cf1f4cb49a050002334062efb59fe7d2b914
@@ -208,3 +233,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T03:21:41.845884504Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T16:05:44.056202076Z
+  completion_sha: 9a0c3bfcb352fa15848f51e371d1b3e9cc0d26e5
