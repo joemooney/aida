@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T18:16:11.381533116Z
-modified_at: 2026-11-28T18:28:18.591083632Z
+modified_at: 2026-11-28T18:43:31.591345695Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -44,6 +44,29 @@ comments:
     - auth_inventory_complete stays false (not in AC); production admission is unchanged and conformance diagnostics use the new hosts. Operators must still list the new hosts in contained.allowed_hosts for production (AGY_AUTH_HOST_UNAPPROVED otherwise).
   created_at: 2026-11-28T18:28:18.591083632Z
   modified_at: 2026-11-28T18:28:18.591083632Z
+  session_id: 01a22364bf72
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22378-3a87-7331-aa32-501a4191891c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 367ba497dc (git diff origin/main...HEAD, 6 files, +63/-5).
+
+    Acceptance evidence
+    - AC1: vendors.toml [vendor.agy.runtime].auth_hosts now lists www.googleapis.com and aicode.googleapis.com; validate() accepts it (runtime_policy loads in 35 passing agy/containment tests).
+    - AC2: production already reads vendors.toml through runtime_policy(); the only copy was the literal in agy.rs test agy_adapter_keeps_unmeasured_policy_closed, now replaced with shape assertions (non-empty, disjoint). One list remains.
+    - AC3: denied_hosts = ["play.googleapis.com"] with a telemetry comment; runtime_relay_hosts drops denied hosts after trusted approval; validate() refuses a denied host that is also an auth host. Test launch::contained::tests::task_3967_descriptor_denied_hosts_never_reach_the_relay approves every auth and denied host and asserts the relay excludes the denied ones, plus the tamper refusal.
+    - AC4: host literals only in vendors.toml (and the existing Python fixture tests); no vendor-name literal added to production Rust.
+
+    Probes
+    - P1 case/whitespace: both sides pass validate_allowed_host (exact lowercase DNS, no wildcards), so exact Vec::contains is consistent; no wildcard can re-admit play.googleapis.com.
+    - P3 multiplicity: retain() removes every denied host, 0/1/N; other vendors default to an empty list (serde default).
+    - P5 authority: the change only narrows egress. Fail-open check: an empty denied_hosts would deny nothing, so the tests require it non-empty for agy. Production admission is unchanged (auth_inventory_complete stays false; AGY_AUTH_HOST_UNAPPROVED still requires operator approval of each auth host). No test weakened: the literal-list assertion became a structural one.
+
+    Fixes during review: dropped a redundant one-element loop in the new test.
+    Residual risks: operators running production (not diagnostic) agy must add the two new hosts to contained.allowed_hosts; the conformance fixture does this automatically from the binary descriptor. Python conformance tests still hold their own fixture literals (test data, unchanged).
+  created_at: 2026-11-28T18:43:31.591345695Z
+  modified_at: 2026-11-28T18:43:31.591345695Z
   session_id: 01a22364bf72
   harness_version: 2.1.319 (Claude Code)
 history:
