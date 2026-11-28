@@ -11,12 +11,12 @@ description: |-
   - AC3: play.googleapis.com stays DENIED (telemetry), with a comment saying so; a test asserts it is not allowed.
   - AC4: no vendor-name/host literals outside vendors/ (CI-guard rule).
   Security config: needs an INDEPENDENT review (no self-approval).
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T18:16:11.381533116Z
-modified_at: 2026-11-28T18:16:11.381533116Z
+modified_at: 2026-11-28T18:22:30.086575898Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-28T18:16:31.563955699Z
   changes: []
+- id: 01a22364-fac6-7b43-bda2-0d0dbbf99613
+  author: aida-session-start
+  timestamp: 2026-11-28T18:22:30.086574494Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 504f2105e96da340af77bb244504aa043a600d89
   branch: main
