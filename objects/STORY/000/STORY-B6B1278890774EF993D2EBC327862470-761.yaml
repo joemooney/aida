@@ -2,18 +2,58 @@ id: 01a1dd4b-6390-7523-9611-3fc54414ac35
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-761
 agreed_id: STORY-2838
 title: Tailor aida init sandbox allowlists and permission configs to enabled agents and detected forge hosts
-description: "### Problem\n\nForensic analysis of interactive advisor and operator sessions revealed four configuration gaps in `aida init`, `aida scaffold`, and `aida config permissions`:\n\n1. **Interactive Claude sessions lack `sandbox.network.allowedDomains` in `.claude/settings.json`:**\n   - Today `aida init` scaffolds `[contained] allowed_hosts` in `.aida/config.toml` (`aida-cli-lib/src/config_init.rs:653-685`), but only injects those hosts into Claude via an ephemeral `--settings <json>` flag during `aida agent new --contained` (`aida-cli-lib/src/session.rs:5410-5425`).\n   - When a user runs `claude` interactively in the repo with Claude's native sandbox enabled (e.g., via `/sandbox` or `.claude/settings.local.json`), `.claude/settings.json` has no `sandbox.network.allowedDomains` list. Every sandboxed `git fetch`, `git push`, or `gh` call fails with `CONNECT tunnel failed, response 403`, and agent attempts to pass `allowed_domains` on unsandboxed `Bash` calls fail with `InputValidationError`.\n\
-  \n2. **`write_permission_posture` unconditionally writes agent configs even when an agent is not used/selected:**\n   - A user may only have a subset of `{claude, codex, antigravity}` installed or enabled via `aida init --agent <list>` (`AgentSelection` in `aida-cli-lib/src/init_cmd.rs:538`).\n   - Today `write_permission_posture()` (`aida-cli-lib/src/config_cmd.rs:1352-1377`) unconditionally creates and writes `.codex/config.toml` and sets `[agents.codex]` in `.aida/agents.toml` even in a Claude-only or Antigravity-only repository.\n\n3. **Fresh repos initialized via `aida init` cannot auto-populate custom/self-hosted forge hosts before `git remote add`:**\n   - `aida-core/templates/contained.toml` hardcodes `github.com` and tells users in a comment to manually add self-hosted forges (e.g., self-hosted GitLab or GitHub Enterprise).\n   - Because `aida init` is often run to create or bootstrap a repo before `origin` is added (or alongside a secondary mirror remote), relying solely on `origin`\
-  \ misses the user's actual forge.\n\n4. **Missing `[contained.vendors]` and Claude `autoMode` guidance:**\n   - When Codex is enabled and contained posture is selected, `[contained.vendors] codex = \"native\"` (`TASK-2631`) is required on the default branch to avoid launch refusal (`config_cmd.rs:1730-1741`), but `templates/contained.toml` neither documents nor seeds it for Codex-enabled repos.\n\n### Proposed Solution\n\n1. **Respect `AgentSelection` and installed-agent detection across `init`, `scaffold`, and `config permissions`:**\n   - Gate `.claude/settings.json` sandbox network seeding on `selection.claude`.\n   - Gate `.codex/config.toml` and `[agents.codex]` writes in `write_permission_posture()` (`config_cmd.rs:1352`) on `selection.codex` (or detected `codex` usage) so Claude-only / AGY-only users do not get stray `.codex/` directories.\n   - Only prompt or configure settings for agents that are enabled in the project (`read_enabled_agent_selection`) or detected on `PATH`.\n\n\
-  2. **Detect likely forge host(s) during `aida init` and `aida scaffold upgrade/refresh` (without network calls):**\n   - Discover candidate forge DNS hostnames (validated as exact lowercase DNS names per `launch/contained.rs:456`) from a layered local probe:\n     1. Configured Git remotes in the repo (`git remote -v` — all remotes, not just `origin`).\n     2. Environment variables: `GH_HOST`, `GITHUB_SERVER_URL`, `GITHUB_API_URL`, `GITLAB_HOST`, `GITLAB_URI`, `CI_SERVER_HOST`.\n     3. Git config URL rules and forge keys: `url.<base>.insteadOf`, `hub.host`, `gitlab.host`.\n     4. Local forge CLI host configs (if present and readable): `~/.config/gh/hosts.yml` and `~/.config/glab-cli/config.yml`.\n     5. Default fallback to `github.com`, `api.github.com`, `objects.githubusercontent.com`, `codeload.github.com`.\n   - Populate discovered forge hosts into `[contained] allowed_hosts` in `.aida/config.toml`.\n\n3. **Mirror `allowed_hosts` into `.claude/settings.json` (`sandbox.network.allowedDomains`)\
-  \ when Claude is enabled:**\n   - In `generate_claude_settings_json()` (`aida-core/src/scaffolding/settings.rs:337`) and `ensure_contained_reviewer_config()` (`aida-cli-lib/src/config_init.rs:722`), merge `sandbox.network.allowedDomains` from the project's `[contained] allowed_hosts` (via additive `slot_merge` so user-added domains are preserved).\n   - Do not force `sandbox.enabled = true` in `.claude/settings.json` by default, so interactive users who keep the sandbox off are unaffected while users who enable `/sandbox` get working forge/crate egress immediately.\n\n### Acceptance Criteria\n\n- [ ] `aida init --agent claude` scaffolds `sandbox.network.allowedDomains` in `.claude/settings.json` matching `[contained] allowed_hosts` and does not create `.codex/config.toml` when contained posture is applied.\n- [ ] `aida init --agent codex` does not create `.claude/settings.json` and documents/configures `[contained.vendors] codex = \"native\"` when contained posture is chosen.\n- [ ] `aida\
-  \ init` on a brand-new repo (no `origin` remote yet) detects custom forge hosts from `GH_HOST` / `GITLAB_HOST`, `git config` `insteadOf`, or `~/.config/gh/hosts.yml` / `~/.config/glab-cli/config.yml` and includes them in `[contained] allowed_hosts` (and `.claude/settings.json` when Claude is enabled).\n- [ ] `aida scaffold upgrade` and `aida scaffold refresh` additively merge missing `[contained] allowed_hosts` into `.claude/settings.json`'s `sandbox.network.allowedDomains` without clobbering existing user domains."
-status: Approved
+description: |-
+  ### Problem
+
+  Forensic analysis of interactive advisor and operator sessions revealed four configuration gaps in `aida init`, `aida scaffold`, and `aida config permissions`:
+
+  1. **Interactive Claude sessions lack `sandbox.network.allowedDomains` in `.claude/settings.json`:**
+     - Today `aida init` scaffolds `[contained] allowed_hosts` in `.aida/config.toml` (`aida-cli-lib/src/config_init.rs:653-685`), but only injects those hosts into Claude via an ephemeral `--settings <json>` flag during `aida agent new --contained` (`aida-cli-lib/src/session.rs:5410-5425`).
+     - When a user runs `claude` interactively in the repo with Claude's native sandbox enabled (e.g., via `/sandbox` or `.claude/settings.local.json`), `.claude/settings.json` has no `sandbox.network.allowedDomains` list. Every sandboxed `git fetch`, `git push`, or `gh` call fails with `CONNECT tunnel failed, response 403`, and agent attempts to pass `allowed_domains` on unsandboxed `Bash` calls fail with `InputValidationError`.
+
+  2. **`write_permission_posture` unconditionally writes agent configs even when an agent is not used/selected:**
+     - A user may only have a subset of `{claude, codex, antigravity}` installed or enabled via `aida init --agent <list>` (`AgentSelection` in `aida-cli-lib/src/init_cmd.rs:538`).
+     - Today `write_permission_posture()` (`aida-cli-lib/src/config_cmd.rs:1352-1377`) unconditionally creates and writes `.codex/config.toml` and sets `[agents.codex]` in `.aida/agents.toml` even in a Claude-only or Antigravity-only repository.
+
+  3. **Fresh repos initialized via `aida init` cannot auto-populate custom/self-hosted forge hosts before `git remote add`:**
+     - `aida-core/templates/contained.toml` hardcodes `github.com` and tells users in a comment to manually add self-hosted forges (e.g., self-hosted GitLab or GitHub Enterprise).
+     - Because `aida init` is often run to create or bootstrap a repo before `origin` is added (or alongside a secondary mirror remote), relying solely on `origin` misses the user's actual forge.
+
+  4. **Missing `[contained.vendors]` and Claude `autoMode` guidance:**
+     - When Codex is enabled and contained posture is selected, `[contained.vendors] codex = "native"` (`TASK-2631`) is required on the default branch to avoid launch refusal (`config_cmd.rs:1730-1741`), but `templates/contained.toml` neither documents nor seeds it for Codex-enabled repos.
+
+  ### Proposed Solution
+
+  1. **Respect `AgentSelection` and installed-agent detection across `init`, `scaffold`, and `config permissions`:**
+     - Gate `.claude/settings.json` sandbox network seeding on `selection.claude`.
+     - Gate `.codex/config.toml` and `[agents.codex]` writes in `write_permission_posture()` (`config_cmd.rs:1352`) on `selection.codex` (or detected `codex` usage) so Claude-only / AGY-only users do not get stray `.codex/` directories.
+     - Only prompt or configure settings for agents that are enabled in the project (`read_enabled_agent_selection`) or detected on `PATH`.
+
+  2. **Detect likely forge host(s) during `aida init` and `aida scaffold upgrade/refresh` (without network calls):**
+     - Discover candidate forge DNS hostnames (validated as exact lowercase DNS names per `launch/contained.rs:456`) from a layered local probe:
+       1. Configured Git remotes in the repo (`git remote -v` — all remotes, not just `origin`).
+       2. Environment variables: `GH_HOST`, `GITHUB_SERVER_URL`, `GITHUB_API_URL`, `GITLAB_HOST`, `GITLAB_URI`, `CI_SERVER_HOST`.
+       3. Git config URL rules and forge keys: `url.<base>.insteadOf`, `hub.host`, `gitlab.host`.
+       4. Local forge CLI host configs (if present and readable): `~/.config/gh/hosts.yml` and `~/.config/glab-cli/config.yml`.
+       5. Default fallback to `github.com`, `api.github.com`, `objects.githubusercontent.com`, `codeload.github.com`.
+     - Populate discovered forge hosts into `[contained] allowed_hosts` in `.aida/config.toml`.
+
+  3. **Mirror `allowed_hosts` into `.claude/settings.json` (`sandbox.network.allowedDomains`) when Claude is enabled:**
+     - In `generate_claude_settings_json()` (`aida-core/src/scaffolding/settings.rs:337`) and `ensure_contained_reviewer_config()` (`aida-cli-lib/src/config_init.rs:722`), merge `sandbox.network.allowedDomains` from the project's `[contained] allowed_hosts` (via additive `slot_merge` so user-added domains are preserved).
+     - Do not force `sandbox.enabled = true` in `.claude/settings.json` by default, so interactive users who keep the sandbox off are unaffected while users who enable `/sandbox` get working forge/crate egress immediately.
+
+  ### Acceptance Criteria
+
+  - [ ] `aida init --agent claude` scaffolds `sandbox.network.allowedDomains` in `.claude/settings.json` matching `[contained] allowed_hosts` and does not create `.codex/config.toml` when contained posture is applied.
+  - [ ] `aida init --agent codex` does not create `.claude/settings.json` and documents/configures `[contained.vendors] codex = "native"` when contained posture is chosen.
+  - [ ] `aida init` on a brand-new repo (no `origin` remote yet) detects custom forge hosts from `GH_HOST` / `GITLAB_HOST`, `git config` `insteadOf`, or `~/.config/gh/hosts.yml` / `~/.config/glab-cli/config.yml` and includes them in `[contained] allowed_hosts` (and `.claude/settings.json` when Claude is enabled).
+  - [ ] `aida scaffold upgrade` and `aida scaffold refresh` additively merge missing `[contained] allowed_hosts` into `.claude/settings.json`'s `sandbox.network.allowedDomains` without clobbering existing user domains.
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-15 03:41:07.856444+00:00
-modified_at: 2026-11-28 20:59:58.460660+00:00
+created_at: 2026-11-15T03:41:07.856444Z
+modified_at: 2026-11-28T21:09:54.034894637Z
 req_type: Story
 tags:
 - containment
@@ -25,463 +65,382 @@ comments:
 - id: 01a1e0f7-b657-7e92-8815-ffd0552cebf0
   author: joe
   content: 'Advisor 13:50: APPROVED (product seat burndown batch, rank 17: aida init allowlist tailoring; track integration).'
-  created_at: 2026-11-15 20:48:12.887094+00:00
-  modified_at: 2026-11-15 20:48:12.887094+00:00
+  created_at: 2026-11-15T20:48:12.887094Z
+  modified_at: 2026-11-15T20:48:12.887094Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
 - id: 01a22038-2b6f-7950-a646-08f5649b1bfb
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: f350b9edd4 (branch story-2838-s1-init-detect, base origin/integration). Slice 1 only (Refs): read-only `aida init --report-allowlists` (human + global --format json).
 
-
     Acceptance evidence (S1 brief): [behavioral-test] github remote + claude/codex selection names github.com/api.github.com/objects.githubusercontent.com/codeload.github.com in claude sandbox.network.allowedDomains and in codex contained.allowed_hosts (github_remote_with_claude_and_codex_names_github_hosts_per_agent); no remote leaves forge hosts and entries empty (no_remote_reports_no_forge_hosts); the human text has no spec-ID-shaped tokens (asserted in both). Lane run: 5 passed (4 new + help golden).
-
     Probes: (1) host case: remotes lowercased before validation; uppercase scp remote covered. (2) URL forms: scp, ssh with port, https, file://, local paths, IP literals and single-label hosts are dropped (local_and_malformed_remotes_contribute_no_hosts). (3) multiplicity: 0 remotes, N remotes, fetch/push duplicates deduped, a host shared by several remotes lists each once. (4) fix: `aida init DIR --report-allowlists` ignored DIR; it now reports on DIR.
-
-    Residual risks: a DIR that exists inside a parent repo without its own .git reports the parent''s remotes. Only git remotes are probed (env vars, insteadOf and gh/glab host configs are later slices). S2 writes the configs. Diff is ~450 lines (about 175 tests, 10 golden), over the 250-line budget.'
-  created_at: 2026-11-28 03:34:41.775896+00:00
-  modified_at: 2026-11-28 03:34:41.775896+00:00
+    Residual risks: a DIR that exists inside a parent repo without its own .git reports the parent's remotes. Only git remotes are probed (env vars, insteadOf and gh/glab host configs are later slices). S2 writes the configs. Diff is ~450 lines (about 175 tests, 10 golden), over the 250-line budget.
+  created_at: 2026-11-28T03:34:41.775896Z
+  modified_at: 2026-11-28T03:34:41.775896Z
   session_id: 01a220272d08
   harness_version: 2.1.319 (Claude Code)
 - id: 01a2203f-18ed-7942-88d5-1749be27ed19
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4785 @ f350b9edd45 (S1, detect-and-report). Verdict: PASS (STANDARD). No blocking findings.
-
+  content: |-
+    INTEGRATION PRE-CHECK #4785 @ f350b9edd45 (S1, detect-and-report). Verdict: PASS (STANDARD). No blocking findings.
     - Read-only: --report-allowlists returns from run_init before any init path writes. dry_run is always true, and no file is created.
-
     - Credentials: only remote NAMES and validated hostnames are printed. forge_host_of strips user@ and user:token@, validate_allowed_host rejects junk, and no URL is echoed. JSON and human output carry the same fields.
-
-    - Probes: agent detection reuses init''s existing `<cli> --version` PATH probe. It makes no auth call and has no shell.
-
+    - Probes: agent detection reuses init's existing `<cli> --version` PATH probe. It makes no auth call and has no shell.
     - Prose: no internal spec IDs in the user-facing text, which the tests check.
-
-    - ACs: the brief''s three cases (github remote + agents, no remote, no spec IDs) are covered in init_allowlist_report_tests.rs.
-
+    - ACs: the brief's three cases (github remote + agents, no remote, no spec IDs) are covered in init_allowlist_report_tests.rs.
     NITS (S2 or later):
-
-    (1) read_git_remotes uses bare Command::new("git") rather than host_git_command. `git remote -v` doesn''t read the index, so no fsmonitor or hooks run, but use the shared builder for consistency.
-
-    (2) For `aida init DIR` where DIR isn''t a repo yet but sits inside one, `git -C DIR remote -v` reports the ENCLOSING repo''s remotes. Either guard with rev-parse --show-toplevel == DIR or label the output.
-
-    (3) The existing agent_cli_detected probe has no timeout, so a hung `--version` would hang init. That''s pre-existing.
-
-    (4) The diff is 454 lines against the brief''s 250. The overage is mostly the 174 lines of tests, so it''s acceptable.
-
-    CI: ci:full is running. I''ll send FAST done and build p56 once it''s green.'
-  created_at: 2026-11-28 03:41:56.774097+00:00
-  modified_at: 2026-11-28 03:41:56.774097+00:00
+    (1) read_git_remotes uses bare Command::new("git") rather than host_git_command. `git remote -v` doesn't read the index, so no fsmonitor or hooks run, but use the shared builder for consistency.
+    (2) For `aida init DIR` where DIR isn't a repo yet but sits inside one, `git -C DIR remote -v` reports the ENCLOSING repo's remotes. Either guard with rev-parse --show-toplevel == DIR or label the output.
+    (3) The existing agent_cli_detected probe has no timeout, so a hung `--version` would hang init. That's pre-existing.
+    (4) The diff is 454 lines against the brief's 250. The overage is mostly the 174 lines of tests, so it's acceptable.
+    CI: ci:full is running. I'll send FAST done and build p56 once it's green.
+  created_at: 2026-11-28T03:41:56.774097Z
+  modified_at: 2026-11-28T03:41:56.774097Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a22043-2d75-78e0-bfbd-c864710b2039
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s1-init-detect` at head `f350b9edd45dafa77fca6dc9e3faf27ded7226fb`.'
-  created_at: 2026-11-28 03:46:43.189179+00:00
-  modified_at: 2026-11-28 03:46:43.189179+00:00
+  created_at: 2026-11-28T03:46:43.189179Z
+  modified_at: 2026-11-28T03:46:43.189179Z
   session_id: 01a220272d08
 - id: 01a22045-f5d6-7052-b7bb-1a24c73fb8d9
   author: joe
-  content: 'INTEGRATION: #4785 @ f350b9edd45 FAST is RED (real failures from this PR, not flakes). The pre-check PASS stands, but S1 needs a rework round before p56.
-
+  content: |-
+    INTEGRATION: #4785 @ f350b9edd45 FAST is RED (real failures from this PR, not flakes). The pre-check PASS stands, but S1 needs a rework round before p56.
     Three failing aida-ci-guards ratchets, in both fast compile and fast gates:
-
     (1) story_2539_vendor_literal_ratchet: new vendor string literals in init_allowlist_report.rs. build_allowlist_report has "claude", "codex" and "antigravity"; report_agent_selection has "claude", "codex" x2, "agy" and "antigravity". Additions are forbidden. Take the names and programs from the existing vendor registry/constants that init_cmd.rs and agent selection already use, not new literals.
-
     (2) and (3) bug_1723_config_trust_tests: init_allowlist_report.rs has 2 config.toml sites with no [readers] entry in scripts/config-trust.toml. These are the ".aida/config.toml" display strings in SettingEntry, plus the resolve_default_vendor read. Classify them in scripts/config-trust.toml (display-only / operator repo at init), or reference the existing path constant if the guard exempts it. The second test also counts sites, so the inventory total must match.
-
-    Local repro: cargo test -p aida-ci-guards --lib story_2539 bug_1723. check-ci-fast does not build, so it can''t catch these.'
-  created_at: 2026-11-28 03:49:17.447949+00:00
-  modified_at: 2026-11-28 03:49:17.447949+00:00
+    Local repro: cargo test -p aida-ci-guards --lib story_2539 bug_1723. check-ci-fast does not build, so it can't catch these.
+  created_at: 2026-11-28T03:49:17.447949Z
+  modified_at: 2026-11-28T03:49:17.447949Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a22058-db1a-70b0-aaca-dc183e2fc48c
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 17cb9e23ef (round 2 on #4785). Scope: the two CI guard fixes only. Vendor names and the Codex-default check moved to vendors/init_allowlists.rs. The report reuses detected_agent_selection and AgentSelection::names. The config path now uses config_commit::CONFIG_REL_PATH. No ledger or inventory edits.
-
     Evidence: aida-ci-guards story_2539 + bug_1723, 15 passed. init_allowlist_report tests, 4 passed. make check-ci-fast exit 0.
-
     Probes: the agent order is unchanged (names() order matches the old if-chain). Fallback to all when nothing is detected is preserved (detected_agent_selection falls back before the Codex add; the old code added Codex first, and the result is the same). An unknown agent name gets no settings, but parse_agent_selection only yields the three known names.
-
-    Residual risk: the vendor helper matches on init selection names and has no test of its own; the report tests cover all three arms through build_allowlist_report.'
-  created_at: 2026-11-28 04:10:23.898868+00:00
-  modified_at: 2026-11-28 04:10:23.898868+00:00
+    Residual risk: the vendor helper matches on init selection names and has no test of its own; the report tests cover all three arms through build_allowlist_report.
+  created_at: 2026-11-28T04:10:23.898868Z
+  modified_at: 2026-11-28T04:10:23.898868Z
   session_id: 01a220497869
   harness_version: 2.1.319 (Claude Code)
 - id: 01a22059-09fb-77e1-85b7-90a6858cd21f
   author: dirtlab
   content: 'Correction to the self-review at 17cb9e23ef: the report tests cover only the claude and codex arms of vendors/init_allowlists.rs. The antigravity arm (contained.allowed_hosts only) is untested. It was untested before this round too; the arm moved unchanged. Leaving it for slice 2 per the fix-only brief.'
-  created_at: 2026-11-28 04:10:35.899008+00:00
-  modified_at: 2026-11-28 04:10:35.899008+00:00
+  created_at: 2026-11-28T04:10:35.899008Z
+  modified_at: 2026-11-28T04:10:35.899008Z
   session_id: 01a220497869
   harness_version: 2.1.319 (Claude Code)
 - id: 01a22060-3963-7051-b5c5-ca265b709a14
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s1-init-detect` at head `17cb9e23ef6ad33628decf84a60b45d881035c8d`.'
-  created_at: 2026-11-28 04:18:26.787834+00:00
-  modified_at: 2026-11-28 04:18:26.787834+00:00
+  created_at: 2026-11-28T04:18:26.787834Z
+  modified_at: 2026-11-28T04:18:26.787834Z
   session_id: 01a220497869
 - id: 01a22063-e4c6-76c1-b81e-deb80610c903
   author: joe
   content: 'INTEGRATION: S1 promoted to main as p56 #4790 (Refs STORY-2838). Linear cherry-pick of fb1f8edfbad on main 11781feb5de; the patch-id matches the squash and the PR head (f24974a27d49).'
-  created_at: 2026-11-28 04:22:07.615336+00:00
-  modified_at: 2026-11-28 04:22:07.615336+00:00
+  created_at: 2026-11-28T04:22:07.615336Z
+  modified_at: 2026-11-28T04:22:07.615336Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a2210a-ea0a-7411-8edd-dbc62cf0d8dc
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 1a6a7ff7ae (branch story-2838-s2-init-write, base origin/integration fb1f8edfba; PR #4805). Slice 2 only (Refs): `aida init --report-allowlists --write` (or an interactive yes) writes the reported entries.
-
     Acceptance evidence (S2 brief): [behavioral-test] write puts the entries in both configs, and a second run is byte-identical (write_adds_reported_entries_keeps_user_entries_and_is_idempotent). User entries and comments are kept. A user-set codex posture is kept and the unselected Claude file is untouched (write_keeps_a_user_set_vendor_posture_and_skips_unselected_agents). Without --write no file changes (without_write_no_file_changes). Nested DIR gives no remotes (a_dir_nested_in_an_enclosing_repo_reports_no_remotes). A missing config is refused before any write (write_refuses_before_any_change_when_a_target_is_unusable). Lane: 9 passed. Guards: story_2539 + bug_1723 passed in aida-ci-guards (15) and aida-cli-lib, and the help golden passed. make check-ci-fast exit 0.
-
-    Probes: (1) case: hosts dedupe case-insensitively against existing entries. (2) format: TOML comments preserved via toml_edit; an unparseable JSON/TOML errors before any write; an inline table is refused by set_nested. (3) multiplicity: a setting shared by Claude and Codex (contained.allowed_hosts) merges into one edit; empty hosts plan no edit. (4) symlinked settings.json (this repo''s own layout) and a missing config are refused up front.
-
+    Probes: (1) case: hosts dedupe case-insensitively against existing entries. (2) format: TOML comments preserved via toml_edit; an unparseable JSON/TOML errors before any write; an inline table is refused by set_nested. (3) multiplicity: a setting shared by Claude and Codex (contained.allowed_hosts) merges into one edit; empty hosts plan no edit. (4) symlinked settings.json (this repo's own layout) and a missing config are refused up front.
     Fixes during review: a partial write was possible when the second target was unusable, so all targets are now checked first. A new AIDA_HEADLESS env read was flagged by the ExecContext ratchet and removed (no TTY means no prompt). The store-writer inventory was regenerated with 3 rows.
-
     S1 nits: the shared host git builder, the enclosing-repo guard, a 5 s --version timeout, and the size (~270 non-test lines, over 250).
-
-    Residual risks: --write requires an initialized project. A mid-write failure after up-front checks can leave earlier files written. The interactive prompt path is untested. The golden was hand-edited but verified by the golden test.'
-  created_at: 2026-11-28 07:24:53.130246+00:00
-  modified_at: 2026-11-28 07:24:53.130246+00:00
+    Residual risks: --write requires an initialized project. A mid-write failure after up-front checks can leave earlier files written. The interactive prompt path is untested. The golden was hand-edited but verified by the golden test.
+  created_at: 2026-11-28T07:24:53.130246Z
+  modified_at: 2026-11-28T07:24:53.130246Z
   session_id: 01a220dbd95e
   harness_version: 2.1.319 (Claude Code)
 - id: 01a2210f-5ed2-70f3-a164-5dc2ae8cc142
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4805 @ 1a6a7ff7ae0 (S2, --write). Verdict: PASS (STANDARD). Two SHOULDs; neither blocks the p57 promotion, but both are cheap.
-
+  content: |-
+    INTEGRATION PRE-CHECK #4805 @ 1a6a7ff7ae0 (S2, --write). Verdict: PASS (STANDARD). Two SHOULDs; neither blocks the p57 promotion, but both are cheap.
     OK:
-
     - It writes only with --write or an interactive yes. JSON output, piped and headless runs only report.
-
     - It writes only validated hostnames plus the codex "native" scalar.
-
-    - It''s additive and idempotent: case-insensitive dedup, and a user''s scalar is kept.
-
+    - It's additive and idempotent: case-insensitive dedup, and a user's scalar is kept.
     - An unparseable existing file errors with "nothing was written".
-
-    - A symlinked target file is refused, so the AIDA repo''s linked .claude/settings.json is safe.
-
+    - A symlinked target file is refused, so the AIDA repo's linked .claude/settings.json is safe.
     - A missing .aida/config.toml asks the user to run init first.
-
     - The TOML edit goes through config_edit, so comments and order are kept.
-
     - All S1 nits are fixed: host_fetch_git_command, the show-toplevel == DIR guard for a nested DIR, and the 5 s bounded --version probe.
-
     SHOULD (security, small): apply_allowlist_writes lstat-checks only the final file. A symlinked PARENT directory (.claude -> elsewhere, or .aida -> elsewhere) is followed, and create_dir_all plus fs::write land outside the project. lstat each component under root (or canonicalize the parent and require it to start with the canonical root), and refuse otherwise. Add a test with a .claude dir symlink.
-
-    SHOULD (UX): .claude/settings.json is rewritten through serde_json without preserve_order, so every key in the user''s file gets re-sorted alphabetically on the first --write. That''s churn in a hand-edited file. Enable serde_json preserve_order for this path (e.g. parse to an IndexMap-backed Value), or edit it surgically. The write also isn''t atomic (fs::write); config_edit::save_doc may already be the atomic pattern, so reuse it.
-
-    CI: fast is running. I''ll send FAST done when it''s green.'
-  created_at: 2026-11-28 07:29:16.997670+00:00
-  modified_at: 2026-11-28 07:29:16.997670+00:00
+    SHOULD (UX): .claude/settings.json is rewritten through serde_json without preserve_order, so every key in the user's file gets re-sorted alphabetically on the first --write. That's churn in a hand-edited file. Enable serde_json preserve_order for this path (e.g. parse to an IndexMap-backed Value), or edit it surgically. The write also isn't atomic (fs::write); config_edit::save_doc may already be the atomic pattern, so reuse it.
+    CI: fast is running. I'll send FAST done when it's green.
+  created_at: 2026-11-28T07:29:16.997670Z
+  modified_at: 2026-11-28T07:29:16.997670Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a22112-f887-7f31-aa72-1a33a4458109
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s2-init-write` at head `1a6a7ff7ae00bb65d3f4d3a36f81ddb3bbbb37f7`.'
-  created_at: 2026-11-28 07:33:41.127239+00:00
-  modified_at: 2026-11-28 07:33:41.127239+00:00
+  created_at: 2026-11-28T07:33:41.127239Z
+  modified_at: 2026-11-28T07:33:41.127239Z
   session_id: 01a220dbd95e
 - id: 01a22123-1b0a-7fb1-a224-6877dca4e86f
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4805 r2 @ 0c402489d83: PASS. Both SHOULDs are closed.
-
-    (1) Every parent component under root is lstat''d and canonicalized. A linked folder, or one that leads outside the canonical root, is refused before ANY write, and there''s a test for it.
-
+  content: |-
+    INTEGRATION PRE-CHECK #4805 r2 @ 0c402489d83: PASS. Both SHOULDs are closed.
+    (1) Every parent component under root is lstat'd and canonicalized. A linked folder, or one that leads outside the canonical root, is refused before ANY write, and there's a test for it.
     (2) settings.json goes through an order-preserving value (Ordered: objects stay as a Vec in file order) and is written via aida_core::write_atomic, also with a test.
-
-    Nit: keys are matched against the first occurrence when the user''s file has a duplicate key. That''s harmless.
-
-    Ready to merge into integration once FAST is green.'
-  created_at: 2026-11-28 07:50:48.660452+00:00
-  modified_at: 2026-11-28 07:50:48.660452+00:00
+    Nit: keys are matched against the first occurrence when the user's file has a duplicate key. That's harmless.
+    Ready to merge into integration once FAST is green.
+  created_at: 2026-11-28T07:50:48.660452Z
+  modified_at: 2026-11-28T07:50:48.660452Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a22125-226a-75c2-93e9-93948c6b0712
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 0c402489d8 (PR #4805, S2 round 2).
-
     Fixes: (1) apply_allowlist_writes checks each parent folder of the target before writing anything. It refuses in plain English when a folder is a symlink or resolves outside the canonical project root. Test: write_refuses_a_linked_settings_folder_that_leads_outside (symlinked .claude/ outside; the outside file and .aida/config.toml are unchanged). (2) settings.json is edited through an order-preserving JSON value, so key order survives at every depth including objects inside arrays, and is written with aida_core::write_atomic (temp file in the same dir, then rename). Test: write_keeps_the_users_key_order_and_replaces_the_file_atomically (key order kept, inode changes, no temp file left). serde_json preserve_order was not enabled: it would change map order across the whole workspace.
-
     Evidence: 11/11 init_allowlist_report tests pass; aida-ci-guards --lib 51 pass; make check-ci-fast exit 0. store-writers.toml regenerated (the fs::write sink is now write_atomic).
-
     Probes: duplicate JSON keys: the planner (serde_json Value) reads the last one and the editor appends to the first. Benign but inconsistent; residual risk. A link inside the project is refused too (conservative). There is a race between the check and the write (TOCTOU) if a folder is swapped mid-run; accepted for a user-run command.
-
-    Residual: about 170 changed lines, over the 100-line guide, mostly the order-preserving serde impl.'
-  created_at: 2026-11-28 07:53:31.498651+00:00
-  modified_at: 2026-11-28 07:53:31.498651+00:00
+    Residual: about 170 changed lines, over the 100-line guide, mostly the order-preserving serde impl.
+  created_at: 2026-11-28T07:53:31.498651Z
+  modified_at: 2026-11-28T07:53:31.498651Z
   session_id: 01a221174b20
   harness_version: 2.1.319 (Claude Code)
 - id: 01a2212b-46d7-74c3-8d82-7b230d497f6c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s2-init-write` at head `0c402489d839a85b2da653f5552467f9d16e4361`.'
-  created_at: 2026-11-28 08:00:14.039138+00:00
-  modified_at: 2026-11-28 08:00:14.039138+00:00
+  created_at: 2026-11-28T08:00:14.039138Z
+  modified_at: 2026-11-28T08:00:14.039138Z
   session_id: 01a221174b20
 - id: 01a22185-376a-74d1-ad1e-d9af863df577
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-28 09:38:28.330524+00:00
-  modified_at: 2026-11-28 09:38:28.330524+00:00
+  created_at: 2026-11-28T09:38:28.330524Z
+  modified_at: 2026-11-28T09:38:28.330524Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22185-ddc8-71b0-98fc-17f2782fe91b
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor FIX-FIRST at 0c402489: the reviewer''s draft approved with 5 deferrals, but two of them harm users (settings data loss on a read error; a 0600→0644 permission widening) and must be fixed before init --write ships. The other three (shape errors caught mid-apply, the ENOENT retry delay, the interactive-prompt test gap) stay deferred.. No triage reason was given.'
-  created_at: 2026-11-28 09:39:10.920874+00:00
-  modified_at: 2026-11-28 09:39:10.920874+00:00
+  created_at: 2026-11-28T09:39:10.920874Z
+  modified_at: 2026-11-28T09:39:10.920874Z
 - id: 01a22185-e940-7061-8e3a-142b39375b3f
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (STORY-2838):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2838):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 0c402489d839
-
     Recorded: 2026-11-28T09:38:15.808228759+00:00
-
     Findings:
-
-    1. DATA LOSS (must fix, not deferrable): apply_allowlist_writes'' JSON branch maps ANY read error of .claude/settings.json (not only NotFound) to an empty object and then atomically overwrites the file with just the sandbox key, so a permission or IO error destroys the user''s settings. Only NotFound may mean empty; any other read error must abort the write with the cause. Test it.
-
-    2. PERMISSION REGRESSION (must fix): settings.json is rewritten via write_atomic, which stages with std::fs::write (0666 & !umask), so a 0600 settings file (which can hold API keys in env) comes back 0644. Preserve the existing file''s mode (and owner) on the atomic replace, creating new files 0600. Test it.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-28 09:39:13.856982+00:00
-  modified_at: 2026-11-28 09:39:13.856982+00:00
+    1. DATA LOSS (must fix, not deferrable): apply_allowlist_writes' JSON branch maps ANY read error of .claude/settings.json (not only NotFound) to an empty object and then atomically overwrites the file with just the sandbox key, so a permission or IO error destroys the user's settings. Only NotFound may mean empty; any other read error must abort the write with the cause. Test it.
+    2. PERMISSION REGRESSION (must fix): settings.json is rewritten via write_atomic, which stages with std::fs::write (0666 & !umask), so a 0600 settings file (which can hold API keys in env) comes back 0644. Preserve the existing file's mode (and owner) on the atomic replace, creating new files 0600. Test it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T09:39:13.856982Z
+  modified_at: 2026-11-28T09:39:13.856982Z
 - id: 01a22185-f931-7960-8a1a-f1abdbfcc19f
   author: joe
-  content: 'DEFERRED (#4805 S2 review draft @0c402489; advisor 02:42 kept 3 deferred; product-15): [p3] aida-cli-lib/src/init_allowlist_report.rs plan/apply: shape errors are only caught mid-apply. A string-valued `[contained] allowed_hosts = "x"` (existing_entries maps it to ["x"]) or an inline `contained.vendors` table passes planning and the pre-write checks, then fails in the TOML branch / set_nested after .claude/settings.json (and possibly allowed_hosts) were already writte | [p3] aida-cli-lib/src/init_cmd.rs agent_cli_detected: every SpawnFailed is retried (3 attempts, 50 ms sleeps), including ENOENT for an agent that simply is not installed, adding ~100 ms per absent agent CLI. Use command_output_with_timeout_io and retry only ETXTBSY. | [test-gap] aida-cli-lib/src/init_allowlist_report.rs confirm_write: the interactive [y/N] prompt path (terminal detection, yes/no answers) has no automated test; tests only drive --write and the JSON/non-terminal path (disclosed in the PR body).
-    This is init config-writing code, not gate/sandbox enforcement code.'
-  created_at: 2026-11-28 09:39:17.937690+00:00
-  modified_at: 2026-11-28 09:39:17.937690+00:00
+  content: 'DEFERRED (#4805 S2 review draft @0c402489; advisor 02:42 kept 3 deferred; product-15): [p3] aida-cli-lib/src/init_allowlist_report.rs plan/apply: shape errors are only caught mid-apply. A string-valued `[contained] allowed_hosts = "x"` (existing_entries maps it to ["x"]) or an inline `contained.vendors` table passes planning and the pre-write checks, then fails in the TOML branch / set_nested after .claude/settings.json (and possibly allowed_hosts) were already writte | [p3] aida-cli-lib/src/init_cmd.rs agent_cli_detected: every SpawnFailed is retried (3 attempts, 50 ms sleeps), including ENOENT for an agent that simply is not installed, adding ~100 ms per absent agent CLI. Use command_output_with_timeout_io and retry only ETXTBSY. | [test-gap] aida-cli-lib/src/init_allowlist_report.rs confirm_write: the interactive [y/N] prompt path (terminal detection, yes/no answers) has no automated test; tests only drive --write and the JSON/non-terminal path (disclosed in the PR body). This is init config-writing code, not gate/sandbox enforcement code.'
+  created_at: 2026-11-28T09:39:17.937690Z
+  modified_at: 2026-11-28T09:39:17.937690Z
 - id: 01a2219a-5802-7f91-953a-5c7fcba33ce3
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 082b3e5718 (S2 r3, PR #4805)
-
-    Fixes: (1) apply_allowlist_writes'' settings.json read: only NotFound starts empty. Any other read error aborts with the cause (''nothing was written''). The planner''s earlier read already aborts too. (2) The settings.json replace goes through write_settings_keeping_mode: write_atomic_mode with the existing file''s mode bits, chown back to the old uid/gid, and a new file gets 0600. A file owned by another user is refused unless running as root.
-
+    Fixes: (1) apply_allowlist_writes' settings.json read: only NotFound starts empty. Any other read error aborts with the cause ('nothing was written'). The planner's earlier read already aborts too. (2) The settings.json replace goes through write_settings_keeping_mode: write_atomic_mode with the existing file's mode bits, chown back to the old uid/gid, and a new file gets 0600. A file owned by another user is refused unless running as root.
     Evidence [behavioral-test]: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched (end-to-end, plus the writer called directly after planning); write_keeps_the_settings_mode_and_creates_a_new_file_0600. init_allowlist: 13/13 ok. aida-ci-guards --lib: 51/51 ok. make check-ci-fast: exit 0. Store-writer inventory updated and reconciled.
-
-    Residual risks: the chmod-000 test is a no-op under root, where the file stays readable. A gid restore is attempted after the rename, so a non-root user changing to a group they are not in errors after the replace (the mode is already kept). The TOML branches are unchanged (out of scope). The other 3 draft findings stay deferred as recorded.'
-  created_at: 2026-11-28 10:01:32.930491+00:00
-  modified_at: 2026-11-28 10:01:32.930491+00:00
+    Residual risks: the chmod-000 test is a no-op under root, where the file stays readable. A gid restore is attempted after the rename, so a non-root user changing to a group they are not in errors after the replace (the mode is already kept). The TOML branches are unchanged (out of scope). The other 3 draft findings stay deferred as recorded.
+  created_at: 2026-11-28T10:01:32.930491Z
+  modified_at: 2026-11-28T10:01:32.930491Z
   session_id: 01a221896359
   harness_version: 2.1.319 (Claude Code)
 - id: 01a221a1-15b2-7753-a1c8-e3a85a15279a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s2-init-write` at head `082b3e5718733202c69e6d66cf66907d2a8ca7aa`.'
-  created_at: 2026-11-28 10:08:54.706381+00:00
-  modified_at: 2026-11-28 10:08:54.706381+00:00
+  created_at: 2026-11-28T10:08:54.706381Z
+  modified_at: 2026-11-28T10:08:54.706381Z
   session_id: 01a221896359
 - id: 01a221be-539a-7f92-9bb2-361754c92e32
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4805 r3/r4 @ 082b3e57187: PASS.
-
-    - Only NotFound starts an empty settings.json; any other read error aborts with ''nothing was written'', so the user''s file is never clobbered.
-
+  content: |-
+    INTEGRATION PRE-CHECK #4805 r3/r4 @ 082b3e57187: PASS.
+    - Only NotFound starts an empty settings.json; any other read error aborts with 'nothing was written', so the user's file is never clobbered.
     - The atomic replace keeps the existing mode and owner, and a new file is created 0600.
-
     - A settings file owned by another uid is refused unless running as root (root chowns it back after the rename).
-
     - Both are tested.
-
-    Nit: mode & 0o7777 also carries setuid/setgid/sticky bits onto a data file. That''s harmless, but 0o777 would be the tidier mask.'
-  created_at: 2026-11-28 10:40:08.258472+00:00
-  modified_at: 2026-11-28 10:40:08.258472+00:00
+    Nit: mode & 0o7777 also carries setuid/setgid/sticky bits onto a data file. That's harmless, but 0o777 would be the tidier mask.
+  created_at: 2026-11-28T10:40:08.258472Z
+  modified_at: 2026-11-28T10:40:08.258472Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a221f1-5db9-7571-8722-bfe28f3cb7f7
   author: aida-auto-bump
-  content: '[aida:refs-landing] 733053d17f77
-
-    A reference merge (commit 733053d17f77, `(Refs STORY-2838)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-11-28 11:36:36.025521+00:00
-  modified_at: 2026-11-28 11:36:36.025521+00:00
+  content: |-
+    [aida:refs-landing] 733053d17f77
+    A reference merge (commit 733053d17f77, `(Refs STORY-2838)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-28T11:36:36.025521Z
+  modified_at: 2026-11-28T11:36:36.025521Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22267-6293-7ee2-abf0-5d899f7a35cb
   author: joe
   content: 'DEFERRED (#4805 S2 re-review @082b3e57, advisor finalized): [p3] chown back to the old uid/gid runs after the rename, so for a non-root user with a foreign gid the write lands and then reports an error; chown or chgrp the temp file before the rename instead. [p3] No test of refusing a foreign-uid settings file as non-root. [p3] The report-only path now always calls plan_allowlist_writes, which reads the files; acceptable, but keep report-only from failing on unreadable files.'
-  created_at: 2026-11-28 13:45:11.975119+00:00
-  modified_at: 2026-11-28 13:45:11.975119+00:00
+  created_at: 2026-11-28T13:45:11.975119Z
+  modified_at: 2026-11-28T13:45:11.975119Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22268-37b9-7023-b86c-d3f7026924d1
   author: joe
   content: 'INTEGRATION: S2 merged into integration as 76831f8f300 (final APPROVED at 082b3e57187, ledger seq 12) and promoted as p57 #4822 (Refs STORY-2838). The patch-id matches across the squash, the pick and the PR head (fdf9b3040a90). Deferred from the review: chown after the rename; no test for a foreign-uid refusal as non-root; the report-only path reads the files.'
-  created_at: 2026-11-28 13:46:07.336658+00:00
-  modified_at: 2026-11-28 13:46:07.336658+00:00
+  created_at: 2026-11-28T13:46:07.336658Z
+  modified_at: 2026-11-28T13:46:07.336658Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a22283-b7b7-7ae0-9e17-db775fc30f75
   author: lane-recovery
   content: Reference merge `733053d17f77afc7c685408fdc1c67b7d197dbed` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-11-28 14:16:27.319763+00:00
-  modified_at: 2026-11-28 14:16:27.319763+00:00
+  created_at: 2026-11-28T14:16:27.319763Z
+  modified_at: 2026-11-28T14:16:27.319763Z
 - id: 01a22386-572d-7562-b50a-c3d27a319ae6
   author: joe
   content: 'INTEGRATION: S2 landed on main as p57 d8500f9394c (patch-id c15bf45939ac = the re-approved rebuild f82e9236440). Integration re-synced as d93d4ee1d6c, equal to main. Story stays open: fold the write into a full first-run aida init, plus items 1 and 4.'
-  created_at: 2026-11-28 18:58:32.165411+00:00
-  modified_at: 2026-11-28 18:58:32.165411+00:00
+  created_at: 2026-11-28T18:58:32.165411Z
+  modified_at: 2026-11-28T18:58:32.165411Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a2238a-6596-70a2-a82a-8931a3d96ac5
   author: aida-auto-bump
-  content: '[aida:refs-landing] 4d1368c8c698
-
-    A reference merge (commit 4d1368c8c698, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-11-28 19:03:22.262719+00:00
-  modified_at: 2026-11-28 19:03:22.262719+00:00
+  content: |-
+    [aida:refs-landing] 4d1368c8c698
+    A reference merge (commit 4d1368c8c698, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-28T19:03:22.262719Z
+  modified_at: 2026-11-28T19:03:22.262719Z
 - id: 01a2238b-3b7a-72e1-8ca6-e7815ef189b7
   author: joe
   content: 'S3 NOTE (integration-30 2026-11-28 12:03; relayed by product-15): the ETXTBSY-only-retry item is likely MOOT. In the p57 rebuild, agent_cli_detected uses main''s shared crate::version_probe_available (bounded_process.rs, TASK-3965) with no local retry. Do NOT add a retry or a second --version probe in init_cmd.rs; if ETXTBSY handling is missing, add it inside the shared helper, otherwise skip.'
-  created_at: 2026-11-28 19:04:17.018437+00:00
-  modified_at: 2026-11-28 19:04:17.018437+00:00
+  created_at: 2026-11-28T19:04:17.018437Z
+  modified_at: 2026-11-28T19:04:17.018437Z
 - id: 01a2238c-e924-7753-b513-4137d8bde139
   author: aida-auto-bump
-  content: '[aida:refs-landing] d8500f9394c7
-
-    A reference merge (commit d8500f9394c7, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-11-28 19:06:07.012395+00:00
-  modified_at: 2026-11-28 19:06:07.012395+00:00
+  content: |-
+    [aida:refs-landing] d8500f9394c7
+    A reference merge (commit d8500f9394c7, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-28T19:06:07.012395Z
+  modified_at: 2026-11-28T19:06:07.012395Z
 - id: 01a223a2-891a-7760-8c87-4af1ddd69f3e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 65f6e2b7b2 (round 2 review of 0c402489d839).
-
-    Finding 1 (unreadable settings.json overwritten): already fixed on main. Only NotFound starts an empty object, any other read error aborts with ''nothing was written'' (init_allowlist_report.rs, JSON branch). Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched.
-
+    Finding 1 (unreadable settings.json overwritten): already fixed on main. Only NotFound starts an empty object, any other read error aborts with 'nothing was written' (init_allowlist_report.rs, JSON branch). Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched.
     Finding 2 (0600 widened to 0644): already fixed on main via write_atomic_mode. The mode is kept and a new file is 0600. Test: write_keeps_the_settings_mode_and_creates_a_new_file_0600.
-
     New this round: the owner was restored by chown AFTER the rename, so a refused chown still left the file replaced. Added aida_core::write_atomic_mode_owner, which fchowns the staged copy before the rename (and only when the owner differs). The settings writer uses it, so a refusal leaves the original intact. Test: fs_atomic write_atomic_mode_owner_sets_the_owner_before_the_rename.
-
     Evidence: aida-core fs_atomic 16/16 passed; aida-cli-lib init_allowlist_report 13/13 passed; aida-ci-guards --lib 51/51 passed; make check-ci-fast exit 0.
-
-    Residual: a file whose group the user no longer belongs to is now refused (fails closed) rather than replaced and then erroring. The root hand-over path runs only under root. The rest of S3 (codex gating, vendor seed, the planning-time shape checks, ETXTBSY-only retry, the [y/N] test) is not in this PR.'
-  created_at: 2026-11-28 19:29:44.218612+00:00
-  modified_at: 2026-11-28 19:29:44.218612+00:00
+    Residual: a file whose group the user no longer belongs to is now refused (fails closed) rather than replaced and then erroring. The root hand-over path runs only under root. The rest of S3 (codex gating, vendor seed, the planning-time shape checks, ETXTBSY-only retry, the [y/N] test) is not in this PR.
+  created_at: 2026-11-28T19:29:44.218612Z
+  modified_at: 2026-11-28T19:29:44.218612Z
   session_id: 01a2238bacb5
   harness_version: 2.1.319 (Claude Code)
 - id: 01a223a4-434e-72b1-932e-851886f5e58b
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4834 @ 65f6e2b7b2d (S3, partial: chown-before-rename only). Verdict: PASS (STANDARD; aida-core fs_atomic is a shared writer, so it gets an independent review).
-
+  content: |-
+    INTEGRATION PRE-CHECK #4834 @ 65f6e2b7b2d (S3, partial: chown-before-rename only). Verdict: PASS (STANDARD; aida-core fs_atomic is a shared writer, so it gets an independent review).
     - The new aida_core::write_atomic_mode_owner fchowns the STAGED fd before the rename, and only when the owner differs. A refused chown (EPERM) errors before the rename, so the original stays intact and the staging file is cleaned up; the test covers both the non-root and root branches.
-
     - write_atomic_mode delegates with owner=None, so every existing caller is byte-for-byte unchanged.
-
     - The mode is re-applied after fchown because chown clears set-id bits.
-
     - No local --version retry was added to init_cmd.rs (the S3 NOTE is respected).
-
-    NIT, again: `mode & 0o7777` plus the post-chown set_permissions deliberately restores setuid/setgid on a JSON data file. That''s harmless but pointless; mask with 0o777.
-
-    SCOPE: the PR body says the rest of S3 is NOT here: codex gating on the agent selection, seeding [contained.vendors] codex, plan-time shape checks, ETXTBSY (now moot), and the [y/N] prompt test. So this lands as a partial S3, and the remainder needs another round or slice before S4.'
-  created_at: 2026-11-28 19:31:03.607362+00:00
-  modified_at: 2026-11-28 19:31:03.607362+00:00
+    NIT, again: `mode & 0o7777` plus the post-chown set_permissions deliberately restores setuid/setgid on a JSON data file. That's harmless but pointless; mask with 0o777.
+    SCOPE: the PR body says the rest of S3 is NOT here: codex gating on the agent selection, seeding [contained.vendors] codex, plan-time shape checks, ETXTBSY (now moot), and the [y/N] prompt test. So this lands as a partial S3, and the remainder needs another round or slice before S4.
+  created_at: 2026-11-28T19:31:03.607362Z
+  modified_at: 2026-11-28T19:31:03.607362Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a223a9-4bf8-7d73-8567-317e15a6c1f3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s3-codex-gating` at head `65f6e2b7b2d643e5e7f1f7d9a9d09c1db299c6f5`.'
-  created_at: 2026-11-28 19:37:07.320081+00:00
-  modified_at: 2026-11-28 19:37:07.320081+00:00
+  created_at: 2026-11-28T19:37:07.320081Z
+  modified_at: 2026-11-28T19:37:07.320081Z
   session_id: 01a2238bacb5
 - id: 01a223be-516e-7312-80f7-0f3e06ce29c8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 23ce30cbf5 (S3a r2, PR #4834).
-
     Round-2 findings 1 (NotFound-only empty start) and 2 (mode/owner preserved, new file 0600) were already fixed and tested at the branch head: init_allowlist_report.rs:469-477, tests write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched and write_keeps_the_settings_mode_and_creates_a_new_file_0600.
-
     This round (advisor binding): write_atomic_mode_owner masks mode & 0o777 before the open, the set_permissions and the post-fchown re-apply; write_settings_keeping_mode keeps m.mode() & 0o777. Tests: fs_atomic write_atomic_mode_owner_never_sets_set_id_or_sticky_bits (0o4755/0o2644/0o7755 with owner None, same owner, and another group); CLI test rewrites 0o4755 and 0o2644 originals and asserts 0o755/0o644.
-
     Results: aida-core fs_atomic 17 passed; aida-cli-lib init_allowlist 13 passed; aida-ci-guards --lib 51 passed; make check-ci-fast exit 0.
-
-    Residual risk: the other-group owner-change case runs only where the process can hand out a supplementary group; in a sandbox where it cannot, that case is skipped (same-owner and no-owner cases always run).'
-  created_at: 2026-11-28 20:00:04.974620+00:00
-  modified_at: 2026-11-28 20:00:04.974620+00:00
+    Residual risk: the other-group owner-change case runs only where the process can hand out a supplementary group; in a sandbox where it cannot, that case is skipped (same-owner and no-owner cases always run).
+  created_at: 2026-11-28T20:00:04.974620Z
+  modified_at: 2026-11-28T20:00:04.974620Z
   session_id: 01a223ae9a74
   harness_version: 2.1.319 (Claude Code)
 - id: 01a223c5-9048-7fd1-b003-31bc8baa4173
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s3-codex-gating` at head `23ce30cbf5923ff0c858027f8c26a7f5d0bcda3b`.'
-  created_at: 2026-11-28 20:07:59.816734+00:00
-  modified_at: 2026-11-28 20:07:59.816734+00:00
+  created_at: 2026-11-28T20:07:59.816734Z
+  modified_at: 2026-11-28T20:07:59.816734Z
   session_id: 01a223ae9a74
 - id: 01a223d8-aff2-75d1-b98c-98b2ffb3a7a1
   author: joe
   content: 'INTEGRATION: S3a #4834 merged into integration as 0877b742b7b (final APPROVED at 23ce30cbf59, PR-4834 seq 3) and promoted as p58 #4837 (Refs STORY-2838). The patch-id matches across the squash, the pick and the PR head (8ea660a5055c).'
-  created_at: 2026-11-28 20:28:32.989586+00:00
-  modified_at: 2026-11-28 20:28:32.989586+00:00
+  created_at: 2026-11-28T20:28:32.989586Z
+  modified_at: 2026-11-28T20:28:32.989586Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a223d9-f6bc-7e73-b3e9-d74ddbbad7ad
   author: lane-recovery
   content: Reference merge `d8500f9394c738f4db7ff63d5c50e0c294466555` left unfinished work with no lease or open PR; returned to Approved.
-  created_at: 2026-11-28 20:30:16.764495+00:00
-  modified_at: 2026-11-28 20:30:16.764495+00:00
+  created_at: 2026-11-28T20:30:16.764495Z
+  modified_at: 2026-11-28T20:30:16.764495Z
 - id: 01a223f4-6488-74c0-9fb2-c3337c09ab40
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: fe93601c33 (S3b, PR #4839, base origin/integration 0877b742b7).
-
-    Round-2 findings (on #4805 @0c402489): both are already fixed on integration, so no new change was needed for them. (1) Only NotFound starts an empty settings.json; any other read error aborts with ''nothing was written''. Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched. (2) The atomic replace keeps the mode and owner, and a new file is 0600. Test: write_keeps_the_settings_mode_and_creates_a_new_file_0600.
-
-    S3b: [behavioral-test] contained posture writes no .codex/ and no [agents.codex] when Codex isn''t selected, and both when it is; bypass is still refused (contained_posture_writes_codex_config_only_when_codex_is_selected). Shape errors are caught while planning, before any file is touched (a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written). The [y/N] path: yes writes, no writes nothing, JSON never asks, nothing to add means no prompt (the_interactive_confirm_writes_on_yes_and_nothing_on_no).
-
+    Round-2 findings (on #4805 @0c402489): both are already fixed on integration, so no new change was needed for them. (1) Only NotFound starts an empty settings.json; any other read error aborts with 'nothing was written'. Test: write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched. (2) The atomic replace keeps the mode and owner, and a new file is 0600. Test: write_keeps_the_settings_mode_and_creates_a_new_file_0600.
+    S3b: [behavioral-test] contained posture writes no .codex/ and no [agents.codex] when Codex isn't selected, and both when it is; bypass is still refused (contained_posture_writes_codex_config_only_when_codex_is_selected). Shape errors are caught while planning, before any file is touched (a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written). The [y/N] path: yes writes, no writes nothing, JSON never asks, nothing to add means no prompt (the_interactive_confirm_writes_on_yes_and_nothing_on_no).
     Already present, so unchanged: the codex native seed (interactive opt-in and the allowlist scalar seed); the ETXTBSY retry in the shared spawn.
-
     Probes: the bypass path through the new entry point is still refused; the init/scaffold selection defaults to Codex-included when no selection is saved (the old behavior); the vendor-literal ratchet is unchanged (the new literals are in vendors/).
-
     Evidence: init_allowlist_report 15 passed; config_cmd:: + permission_posture 57 passed; aida-ci-guards --lib 51 passed; make check-ci-fast exit 0 (48 gates).
-
-    Residual: the machine-level first-run posture prompt still writes ~/.codex regardless of the project selection (it isn''t per-project). Report-only mode now also fails on a wrong-shaped value, as it already did on an unparseable file.'
-  created_at: 2026-11-28 20:59:08.808719+00:00
-  modified_at: 2026-11-28 20:59:08.808719+00:00
+    Residual: the machine-level first-run posture prompt still writes ~/.codex regardless of the project selection (it isn't per-project). Report-only mode now also fails on a wrong-shaped value, as it already did on an unparseable file.
+  created_at: 2026-11-28T20:59:08.808719Z
+  modified_at: 2026-11-28T20:59:08.808719Z
   session_id: 01a223dc0350
   harness_version: 2.1.319 (Claude Code)
 - id: 01a223f5-6c5f-76d3-8482-002956d49b17
   author: joe
-  content: 'INTEGRATION PRE-CHECK #4839 @ fe93601c33f (S3b). Verdict: PASS. It touches the permission-posture writer in config_cmd.rs, so it''s STRICT-adjacent and goes to independent review, not self-approval.
-
+  content: |-
+    INTEGRATION PRE-CHECK #4839 @ fe93601c33f (S3b). Verdict: PASS. It touches the permission-posture writer in config_cmd.rs, so it's STRICT-adjacent and goes to independent review, not self-approval.
     - Bypass gate intact: apply_permission_posture_for_selection writes directly only when `tier != Bypass`; Bypass still routes through apply_permission_posture, which bails. The new test asserts the refusal with codex=false, and the TASK-1531/BUG-1667 source audits are updated and pass.
-
-    - Codex gating: with codex unselected there''s no .codex/config.toml and no [agents].codex table; Codex findings are filtered and the prompt wording changes. With no saved selection it behaves as before (is_none_or → true), and the scaffold refresh path follows the saved selection.
-
-    - Plan-time shape checks: a non-table parent or a non-list list setting now errors while planning, before ANY file is written. That fixes the half-applied write that S2''s review deferred.
-
+    - Codex gating: with codex unselected there's no .codex/config.toml and no [agents].codex table; Codex findings are filtered and the prompt wording changes. With no saved selection it behaves as before (is_none_or → true), and the scaffold refresh path follows the saved selection.
+    - Plan-time shape checks: a non-table parent or a non-list list setting now errors while planning, before ANY file is written. That fixes the half-applied write that S2's review deferred.
     - The [y/N] prompt is injected and tested (yes writes; no/default writes nothing; JSON never asks; nothing asked with no edits). The real prompt still requires both stdin and stdout to be TTYs.
-
     - No fs_atomic change and no init_cmd.rs probe retry. The PR correctly notes codex="native" seeding and the ETXTBSY retry already exist.
-
-    NIT: for audit clarity, put the explicit `if tier == Bypass { bail!(...) }` at the top of apply_permission_posture_for_selection, rather than relying on the `!=` branch plus the fallthrough. It''s equivalent today, but a future edit of the condition could open a direct bypass write that the literal-count audit wouldn''t catch.'
-  created_at: 2026-11-28 20:59:58.460660+00:00
-  modified_at: 2026-11-28 20:59:58.460660+00:00
+    NIT: for audit clarity, put the explicit `if tier == Bypass { bail!(...) }` at the top of apply_permission_posture_for_selection, rather than relying on the `!=` branch plus the fallthrough. It's equivalent today, but a future edit of the condition could open a direct bypass write that the literal-count audit wouldn't catch.
+  created_at: 2026-11-28T20:59:58.460660Z
+  modified_at: 2026-11-28T20:59:58.460660Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a223fa-fbc1-7683-83e1-8267dbd83131
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s3b-codex-gating` at head `fe93601c33f7749cca06d75361393577fe034cc9`.'
-  created_at: 2026-11-28 21:06:20.737698+00:00
-  modified_at: 2026-11-28 21:06:20.737698+00:00
+  created_at: 2026-11-28T21:06:20.737698Z
+  modified_at: 2026-11-28T21:06:20.737698Z
   session_id: 01a223dc0350
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
-  timestamp: 2026-11-15 20:48:15.465025+00:00
+  timestamp: 2026-11-15T20:48:15.465025Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
   changes:
@@ -490,40 +449,40 @@ history:
     new_value: Approved
 - id: 01a1e0f7-cb2b-7af1-969f-7f9c9f2a70a9
   author: joe
-  timestamp: 2026-11-15 20:48:18.219832+00:00
+  timestamp: 2026-11-15T20:48:18.219832Z
   session_id: 01a1e03d-c6d9-7c61-8d35-47020bb6f858
   harness_version: 2.1.325 (Claude Code)
   changes: []
 - id: 01a22027-6492-7601-bca8-1f447b920231
   author: aida-session-start
-  timestamp: 2026-11-28 03:16:22.290921+00:00
+  timestamp: 2026-11-28T03:16:22.290921Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22028-01cf-7a92-a7ea-37762fb2bdc1
   author: dirtlab
-  timestamp: 2026-11-28 03:17:02.543557+00:00
+  timestamp: 2026-11-28T03:17:02.543557Z
   session_id: 01a220272d08
   harness_version: 2.1.319 (Claude Code)
   changes: []
 - id: 01a22049-07f7-7641-879b-3f964cf75b76
   author: joe
-  timestamp: 2026-11-28 03:53:06.807731+00:00
+  timestamp: 2026-11-28T03:53:06.807731Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a22062-93bd-7292-8cd3-1ed0ad0d76a1
   author: aida-pr-open
-  timestamp: 2026-11-28 04:21:00.989786+00:00
+  timestamp: 2026-11-28T04:21:00.989786Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22185-376a-74d1-ad1e-d99bdadaad44
   author: aida-orchestrator
-  timestamp: 2026-11-28 09:38:28.330519+00:00
+  timestamp: 2026-11-28T09:38:28.330519Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes:
@@ -532,49 +491,56 @@ history:
     new_value: NeedsAttention
 - id: 01a22185-ddc8-71b0-98fc-17ed4677f194
   author: joe
-  timestamp: 2026-11-28 09:39:10.920847+00:00
+  timestamp: 2026-11-28T09:39:10.920847Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22189-d0fd-7682-a50d-46982affd6e1
   author: aida-session-start
-  timestamp: 2026-11-28 09:43:29.789741+00:00
+  timestamp: 2026-11-28T09:43:29.789741Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22283-b7b7-7ae0-9e17-db8a116c3898
   author: lane-recovery
-  timestamp: 2026-11-28 14:16:27.319770+00:00
+  timestamp: 2026-11-28T14:16:27.319770Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2238b-ef9d-7801-97a1-8e7b423888aa
   author: aida-session-start
-  timestamp: 2026-11-28 19:05:03.133063+00:00
+  timestamp: 2026-11-28T19:05:03.133063Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a223a5-ca27-7111-96ee-20013edd1036
   author: joe
-  timestamp: 2026-11-28 19:33:17.479092+00:00
+  timestamp: 2026-11-28T19:33:17.479092Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a223d9-f6bc-7e73-b3e9-d756fb0e5a7e
   author: lane-recovery
-  timestamp: 2026-11-28 20:30:16.764506+00:00
+  timestamp: 2026-11-28T20:30:16.764506Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a223dc-39b1-75d0-9757-28600d8dc026
   author: aida-session-start
-  timestamp: 2026-11-28 20:32:44.977384+00:00
+  timestamp: 2026-11-28T20:32:44.977384Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
+- id: 01a223fe-3cf2-7a61-87f3-6696a248245f
+  author: aida-pr-open
+  timestamp: 2026-11-28T21:09:54.034891530Z
   changes:
   - field_name: status
     old_value: Approved
