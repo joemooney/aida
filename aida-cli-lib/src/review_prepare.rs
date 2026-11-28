@@ -329,7 +329,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let mut content_cache: BTreeMap<String, String> = BTreeMap::new();
     let mut read_error = None;
     let detect_trace =
-        |rel_path: &str| match read_file_at_revision(&project_root, target_rev, rel_path) {
+        |rel_path: &str| match read_review_source(&project_root, target_rev, rel_path, &excludes) {
             Ok(Some(content)) => {
                 let has_trace = content.contains("trace:");
                 content_cache.insert(rel_path.to_owned(), content);
@@ -1881,10 +1881,47 @@ fn worktree_entries(
     Ok(entries)
 }
 
-fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &str) -> Result<Option<String>> {
+/// The one reader for reviewed-repository content (diff batches, CodeGraph
+/// symbol bodies, dependency manifests, SARIF-cited files). `path` is an
+/// `encode_path` text form; it is decoded once, and the credential and
+/// exclusion screen runs on the exact bytes that are then opened (as their
+/// canonical encoding, their lossy text and the given text), so no caller can
+/// pass the screen with one name and read another. A refused path reads as
+/// `None`. trace:TASK-3869 | ai:claude
+fn read_review_source(
+    root: &Path,
+    rev: Option<&str>,
+    path: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<String>> {
+    let raw = decode_path(path);
+    let forms = [
+        path.to_owned(),
+        encode_path(&raw),
+        String::from_utf8_lossy(&raw).into_owned(),
+    ];
+    if forms.iter().any(|t| {
+        aida_core::review_engine::is_credential_path(t)
+            || aida_core::review_engine::classify_path_exclusion(t, excludes).is_some()
+    }) {
+        return Ok(None);
+    }
+    read_file_at_revision(root, rev, &raw)
+}
+
+/// A file a telemetry SARIF archive cites; its paths are inventory text forms.
+// trace:TASK-3869 | ai:claude
+fn read_cited_file(root: &Path, rel_path: &str) -> Option<String> {
+    read_review_source(root, None, rel_path, &[]).ok().flatten()
+}
+
+/// `path` is raw bytes, opened as given: no escape is decoded here. Reviewed
+/// content goes through `read_review_source`. trace:TASK-3869 | ai:claude
+fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &[u8]) -> Result<Option<String>> {
+    use std::os::unix::ffi::OsStrExt;
     if let Some(rev) = rev {
         let mut spec = std::ffi::OsString::from(format!("{rev}:"));
-        spec.push(path_arg(path));
+        spec.push(OsStr::from_bytes(path));
         let args = [
             "show".as_ref(),
             "--end-of-options".as_ref(),
@@ -1896,9 +1933,10 @@ fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &str) -> Result<O
     Ok(read_workspace_file(root, path)?.and_then(|bytes| String::from_utf8(bytes).ok()))
 }
 
-fn read_workspace_file(root: &Path, path: &str) -> Result<Option<Vec<u8>>> {
+/// `path` is raw bytes, opened confined as given. trace:TASK-3869 | ai:claude
+fn read_workspace_file(root: &Path, path: &[u8]) -> Result<Option<Vec<u8>>> {
     use std::io::Read;
-    let Confined::File(mut file) = open_confined(root, &decode_path(path))? else {
+    let Confined::File(mut file) = open_confined(root, path)? else {
         return Ok(None);
     };
     let mut bytes = Vec::new();
@@ -2720,7 +2758,7 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let mut records: Vec<ReviewTelemetryRecord> = Vec::new();
     let mut malformed_rows = 0usize;
-    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel)? {
+    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel.as_bytes())? {
         let raw = String::from_utf8_lossy(&bytes);
         for line in raw.lines() {
             let trimmed = line.trim();
@@ -2732,19 +2770,15 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
                 continue;
             };
             if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
-                if let Ok(Some(sarif_bytes)) = read_workspace_file(project_root, sarif_rel) {
+                if let Ok(Some(sarif_bytes)) =
+                    read_workspace_file(project_root, sarif_rel.as_bytes())
+                {
                     if let Ok(sarif_val) = serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
                     {
                         let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
                         let (addressed, evaluable, rate) =
                             compute_addressed_findings_with(&confirmed, |rel_path| {
-                                if aida_core::review_engine::is_credential_path(rel_path) {
-                                    return None;
-                                }
-                                read_workspace_file(project_root, rel_path)
-                                    .ok()
-                                    .flatten()
-                                    .and_then(|b| String::from_utf8(b).ok())
+                                read_cited_file(project_root, rel_path)
                             });
                         if evaluable > 0 {
                             rec.addressed_findings = Some(addressed);
@@ -3161,12 +3195,15 @@ fn slice_external_symbol_body(
     max_lines: usize,
 ) -> Option<String> {
     const MAX_SLICE_BYTES: usize = 4096;
-    if aida_core::review_engine::is_credential_path(rel_path)
-        || aida_core::review_engine::classify_path_exclusion(rel_path, excludes).is_some()
-    {
-        return None;
-    }
-    let text = read_file_at_revision(project_root, target_rev, rel_path).ok()??;
+    // `rel_path` is raw CodeGraph text: encode it so the screened and the
+    // opened name are the same bytes. trace:TASK-3869 | ai:claude
+    let text = read_review_source(
+        project_root,
+        target_rev,
+        &encode_path(rel_path.as_bytes()),
+        excludes,
+    )
+    .ok()??;
     let lines: Vec<&str> = text.lines().collect();
     if lines.is_empty() || start_line == 0 || start_line > lines.len() {
         return None;
@@ -3230,16 +3267,12 @@ fn collect_batch_dependency_manifests(
             let rel = if dir.as_os_str().is_empty() {
                 name.to_string()
             } else {
-                format!("{}/{name}", dir.to_string_lossy().replace('\\', "/"))
+                format!("{}/{name}", dir.to_string_lossy())
             };
-            if batch_set.contains(rel.as_str())
-                || !seen_paths.insert(rel.clone())
-                || aida_core::review_engine::is_credential_path(&rel)
-                || aida_core::review_engine::classify_path_exclusion(&rel, excludes).is_some()
-            {
+            if batch_set.contains(rel.as_str()) || !seen_paths.insert(rel.clone()) {
                 continue;
             }
-            if let Ok(Some(text)) = read_file_at_revision(project_root, target_rev, &rel) {
+            if let Ok(Some(text)) = read_review_source(project_root, target_rev, &rel, excludes) {
                 if text.len() <= 16_384 && !text.trim().is_empty() {
                     manifests.push((rel, text));
                 }
@@ -3585,10 +3618,70 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].path, path);
         assert_eq!(
-            read_file_at_revision(root, head.as_deref(), path)
+            read_file_at_revision(root, head.as_deref(), path.as_bytes())
                 .unwrap()
                 .as_deref(),
             Some("fn main() {}\n")
+        );
+    }
+
+    /// Escape-shaped names: the screen and the read see the same bytes, so a
+    /// name decoding to a credential or excluded path is refused at the
+    /// reader through every caller, and a literal `\x..` name reads as itself.
+    // trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_escape_shaped_names_are_screened_at_the_reader() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git_text(root, &["init", "-q"]).unwrap();
+        let write = |rel: &str, body: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, body).unwrap();
+        };
+        write(".aws/creds.rs", "SECRET\n");
+        write("target/Cargo.toml", "SECRET = 1\n");
+        write("\\x41.rs", "fn literal() {}\n");
+        let escaped = "\\x2Eaws/creds.rs";
+        let slice = |rev, path| slice_external_symbol_body(root, rev, path, &[], 1, 1, 35);
+        // CodeGraph: no literal file, so only the decoded credential exists.
+        assert_eq!(slice(None, escaped), None);
+        // Diff batch / SARIF reader: an inventory text decoding to a
+        // credential or excluded path is refused.
+        assert_eq!(read_review_source(root, None, escaped, &[]).unwrap(), None);
+        assert_eq!(read_cited_file(root, escaped), None);
+        assert_eq!(read_cited_file(root, "t\\x61rget/Cargo.toml"), None);
+        // Manifests: a batch dir decoding to `target/` reads no manifest.
+        let manifests = |files: &[&str]| {
+            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+            collect_batch_dependency_manifests(root, None, &files, &[])
+        };
+        assert!(manifests(&["t\\x61rget/x.rs"]).is_empty());
+        write("pkg/Cargo.toml", "[package]\n");
+        assert_eq!(manifests(&["pkg/x.rs"])[0].0, "pkg/Cargo.toml");
+        // The literal escape-named file reads as itself, never the decoding.
+        write(escaped, "fn ok() {}\n");
+        assert_eq!(slice(None, escaped).as_deref(), Some("fn ok() {}"));
+        assert_eq!(slice(None, "\\x41.rs").as_deref(), Some("fn literal() {}"));
+        let literal = encode_path(escaped.as_bytes());
+        assert_eq!(
+            read_review_source(root, None, &literal, &[])
+                .unwrap()
+                .as_deref(),
+            Some("fn ok() {}\n")
+        );
+        assert_eq!(
+            read_cited_file(root, &encode_path(b"\\x41.rs")).as_deref(),
+            Some("fn literal() {}\n")
+        );
+        // Pinned to a revision, too.
+        git_text(root, &["add", "-f", "--", ".aws/creds.rs", escaped]).unwrap();
+        crate::test_git::commit_fixture(root);
+        std::fs::remove_dir_all(root.join("\\x2Eaws")).unwrap();
+        assert_eq!(slice(Some("HEAD"), escaped).as_deref(), Some("fn ok() {}"));
+        assert_eq!(
+            read_review_source(root, Some("HEAD"), escaped, &[]).unwrap(),
+            None
         );
     }
 
@@ -4617,10 +4710,10 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             .iter()
             .all(|e| e.non_regular.is_none() || e.patch_bytes == 0));
         assert_eq!(
-            read_workspace_file(&root, "dirlink/secret.rs").unwrap(),
+            read_workspace_file(&root, b"dirlink/secret.rs").unwrap(),
             None
         );
-        assert_eq!(read_workspace_file(&root, "link.rs").unwrap(), None);
+        assert_eq!(read_workspace_file(&root, b"link.rs").unwrap(), None);
         assert_eq!(label(&entries[1]).as_deref(), Some("non_regular:other"));
     }
 
@@ -4708,7 +4801,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             // through, but never past the deadline.
             let mut i = 0usize;
             while (i < 3000 || inside == 0 || writes == 0) && live() {
-                match read_workspace_file(&root, "d/f").unwrap().as_deref() {
+                match read_workspace_file(&root, b"d/f").unwrap().as_deref() {
                     Some(b"INSIDE") => inside += 1,
                     None => {}
                     other => panic!("read escaped the root: {other:?}"),
@@ -4888,7 +4981,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 "ls-files",
             ),
             (
-                read_file_at_revision(root, Some("HEAD"), "missing").map(|_| ()),
+                read_file_at_revision(root, Some("HEAD"), b"missing").map(|_| ()),
                 "show",
             ),
         ] {
