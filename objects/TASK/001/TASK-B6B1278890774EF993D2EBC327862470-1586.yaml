@@ -10,12 +10,12 @@ description: |-
   - AC2: conformance-launch reuses the PRODUCTION contained child-grant issuance path verbatim (one shared function); any duplicated issuance in the diagnostic entry is deleted.
   - AC3: SubjectMismatch and the subject check are NEVER relaxed.
   - AC4: a test proves conformance-launch's grant subject equals what a production contained launch presents.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T21:50:04.229258473Z
-modified_at: 2026-11-28T07:23:45.140292089Z
+modified_at: 2026-11-28T20:41:40.841144105Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -166,6 +166,11 @@ comments:
   created_at: 2026-11-28T07:23:45.140288289Z
   modified_at: 2026-11-28T07:23:45.140288289Z
   session_id: 01a220f51991
+- id: 01a223e4-669f-77c3-9d28-e12d1e1ef50c
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3933 was In Progress when merge cf69a783187d1336d8b3d93da69eaec7ebf2c572 completed it; verify that no active round remains.'
+  created_at: 2026-11-28T20:41:40.767020509Z
+  modified_at: 2026-11-28T20:41:40.767020509Z
 history:
 - id: 01a21efc-ce96-7363-928e-bbc3f4ebd51b
   author: joe
@@ -233,6 +238,22 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a223e4-669f-77c3-9d28-e13f50f134e6
+  author: aida-auto-bump
+  timestamp: 2026-11-28T20:41:40.767028565Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a223e4-66e9-7f50-9911-330f8fc887c2
+  timestamp: 2026-11-28T20:41:40.841140271Z
+  agent: aida
+  commit_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
+  summary: 'TASK-3933 PASS at 261a8c4d (CI fast compile + fast gates green at this exact head; merge-hold-gate awaits authorized clearance). Root cause confirmed: the contained env allowlist keeps AIDA_USER and drops USER, and conformance-launch did not export AIDA_USER, so the child presented ''default'' against a $USER-subject grant. AC1 [behavioral-test]: seat_probe_refusal (gate/seat_authority.rs, now on the gate floor per STORY-1888) writes one redacted expected/presented line (kind + 12-hex sha256 + len + presented source, no raw subject or grant id) and keeps the exact ''seat_grant_valid=false cause=SubjectMismatch'' cause line; task_3933_seat_probe_subject_mismatch_names_redacted_subjects covers both the mismatch and non-subject cases. AC2 [behavioral-test+inspection]: launch::issue_contained_child is the single issuer used by agy.rs assign_diagnostic_child and the headless.rs Codex/wrapper branch; the diagnostic''s own issuance is deleted (pinned by task_3933_diagnostic_and_production_share_the_contained_issuer). AC3 [manual-inspection]: grant_check subject comparison untouched, no override added, no test weakened. AC4 [behavioral-test]: task_3933_contained_child_presents_its_grant_subject filters through contained::selected_environment and gets Valid, with an unbound negative control getting SubjectMismatch. Probe 5: Rejected arm always returns Err, diagnostics write errors are ignored and cannot fail open; moving the AIDA_USER export ahead of apply_child_agent_identity/assign_seat is safe (neither touches AIDA_USER) and the value is identical; DiagnosticGrant drop revokes on assign_seat failure. Prior round''s p1 (vendor-literal ratchet) and ADR-76 probe test gap are resolved; the prior p3 items (kind-from-source labelling, consolidating other inline AIDA_USER exports as TASK-3934) are already filed as follow-ups. No new findings.'
+  punted:
+  - 'punted: TASK-3933 at e53f2b99 (2 commits behind main; none of the findings depend on code main has changed since). The root-cause fix is correct: the contained child env allowlist keeps AIDA_USER and drops USER, and conformance-launch now issues its grant through the shared launch::issue_contained_child, which exports AIDA_USER = grant.subject. The production Codex/wrapper headless path uses the same issuer. Moving the AIDA_USER export ahead of apply_child_agent_identity/assign_seat is safe: nothing in between writes or removes AIDA_USER. prepare_runtime_diagnostic builds the child env from selected_environment, so the AC4 test models the real path. AC1 is verified by task_3933_contained_child_presents_its_grant_subject at the helper level only (the probe emission is untested, see finding 2). AC2 is verified by task_3933_diagnostic_and_production_share_the_contained_issuer plus inspection: agy.rs has no issuance of its own, and headless.rs calls issue_contained_child. AC3 is verified by inspection: grant_check_for and the subject comparison are unchanged, no override was added, and no SubjectMismatch test was weakened. AC4 is verified by task_3933_contained_child_presents_its_grant_subject (Valid with the binding, SubjectMismatch without). Blocking: CI (fast compile) is red at this head in the ''Ratchet set'' step (exit 101). The job log could not be fetched (blob host denied in the sandbox), but source analysis points to story_2539_vendor_literal_ratchet: the PR adds a new HeadlessVendor::Codex comparison inside spawn_vendor_headless_forking, and that ledger may only go down.'
+  review_verdict: approved
 filed_at:
   code_sha: b90f128a0821d45db1f24420e64de1516fc18698
   branch: main
@@ -240,3 +261,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: b90f128a082
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-28T20:41:40.767025943Z
+  completion_sha: cf69a783187d1336d8b3d93da69eaec7ebf2c572
