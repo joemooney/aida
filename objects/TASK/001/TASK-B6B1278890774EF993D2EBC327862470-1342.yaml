@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-28T23:40:48.678883586Z
+modified_at: 2026-11-28T23:40:51.766308027Z
 req_type: Task
 tags:
 - review
@@ -446,6 +446,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-28T23:40:48.512178860Z
   modified_at: 2026-11-28T23:40:48.512178860Z
+- id: 01a22488-72b6-7db0-9e15-dce81e9e9fee
+  author: joe
+  content: 'DEFERRED (#4766 CR @011febd0, p3; product-15): CodeGraph context still passes the encode_path text form as a git pathspec and an SQL key (review_prepare.rs ~2945-2970: `git diff --unified=0 ... -- path` via git_text with rf.path; fan_in/symbols query_row([path]); diff_files.contains(c_path) compares encoded with raw). For non-UTF-8 or backslash-containing names the hunk diff matches nothing, so it falls back to whole-file ranges, and the index lookup misses. That only degrades context and does not hide changes. Use path_arg/git_bytes there and compare raw bytes.'
+  created_at: 2026-11-28T23:40:51.766308027Z
+  modified_at: 2026-11-28T23:40:51.766308027Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
