@@ -406,7 +406,7 @@ fn write_settings_keeping_mode(path: &Path, body: String) -> Result<()> {
                 m.uid()
             );
         }
-        let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o7777);
+        let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o777);
         // The owner is set on the staged copy before the rename, so the file
         // never exists with another owner and a refusal leaves it untouched.
         let owner = old.as_ref().map(|m| (m.uid(), m.gid()));

@@ -130,6 +130,8 @@ pub fn write_atomic_mode_owner(
         use std::io::Write as _;
         use std::os::unix::fs::MetadataExt as _;
         use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+        // Permission bits only: a set-id or sticky bit is never carried over.
+        let mode = mode & 0o777;
         let seq = STAGING_SEQ.fetch_add(1, Ordering::Relaxed);
         let tmp = path.with_extension(format!("tmp.{}.{}", std::process::id(), seq));
         let staged = (|| {
@@ -325,6 +327,42 @@ mod tests {
         assert_eq!(mode(&path), 0o600);
         let litter: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
         assert_eq!(litter.len(), 1, "no staging file is left behind");
+    }
+
+    // A setuid or setgid mode comes back as its permission bits alone, with
+    // the owner kept, changed (to another group of this process, when one can
+    // be handed out) or not given. trace:STORY-2838 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn write_atomic_mode_owner_never_sets_set_id_or_sticky_bits() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        write_atomic(&path, "original").unwrap();
+        let (uid, gid) = std::fs::metadata(&path)
+            .map(|m| (m.uid(), m.gid()))
+            .unwrap();
+        let mut groups = vec![0 as libc::gid_t; 64];
+        // SAFETY: the buffer holds `groups.len()` entries.
+        let n = unsafe { libc::getgroups(groups.len() as i32, groups.as_mut_ptr()) };
+        groups.truncate(n.max(0) as usize);
+        let other = groups.into_iter().find(|g| *g != gid);
+        for mode in [0o4755, 0o2644, 0o7755] {
+            let mut owners = vec![None, Some((uid, gid))];
+            owners.extend(other.map(|g| Some((uid, g))));
+            for owner in owners {
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+                let changed = owner.is_some_and(|o| o.1 != gid);
+                let written = super::write_atomic_mode_owner(&path, "x", mode, owner);
+                if changed && written.is_err() {
+                    continue; // this group cannot be handed out here
+                }
+                written.unwrap();
+                let got = std::fs::metadata(&path).unwrap().mode() & 0o7777;
+                assert_eq!(got, mode & 0o777, "mode {mode:o} owner {owner:?}");
+                super::write_atomic_mode_owner(&path, "x", 0o644, Some((uid, gid))).unwrap();
+            }
+        }
     }
 
     // The owner is set on the staged copy before the rename: keeping the
