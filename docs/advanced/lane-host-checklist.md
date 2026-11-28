@@ -124,8 +124,8 @@ records `stale alarm:` lines, and the alarm marker is kept next to the log.
 When the tick stops before its fetch (a refused primary or a failed fetch),
 the alarm reads the real tip with a read-only
 `git ls-remote origin refs/heads/main`, not the stale local `origin/main`.
-A tip the checkout has not fetched cannot be counted, so any such tip
-newer than the live binary raises the alarm.
+A tip the checkout has not fetched cannot be counted, so on a refusal or
+failure any such tip newer than the live binary raises the alarm.
 
 Only the autobuild may run git in the primary checkout. A `git fetch` there
 can start a detached `gc --auto` or `maintenance --auto`, and their

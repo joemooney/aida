@@ -253,9 +253,14 @@ class AutobuildTest(unittest.TestCase):
         lock = os.open(self.repo / ".git", os.O_RDONLY | os.O_DIRECTORY)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            self.assertIn("build in progress, skipped", self.run_cron())
+            log = self.run_cron()
+            self.assertIn("build in progress, skipped", log)
         finally:
             os.close(lock)
+        # A routine pre-fetch skip does not alarm on the unfetched tip.
+        # trace:BUG-2791 | ai:claude
+        self.assertNotIn("stale alarm", log)
+        self.assertFalse((self.home / "mail").exists())
         self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
         self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
         self.assertFalse((self.home / "calls").exists())

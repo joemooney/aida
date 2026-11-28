@@ -56,8 +56,8 @@ short() { printf '%s' "${1:0:12}"; }
 # Before this run's fetch (a refused primary, a failed fetch) the local
 # remote-tracking ref is frozen, so read the real tip with a read-only
 # ls-remote. A tip this checkout has not fetched cannot be counted or dated;
-# live is behind it by an unknown amount the autobuild cannot close, which
-# alarms. trace:BUG-2791 | ai:claude
+# on a refusal or failure live is behind it by an unknown amount the
+# autobuild cannot close, which alarms. trace:BUG-2791 | ai:claude
 fetched=0
 stale_alarm() {
     local now behind age msg marker="$log_file.stale-alarm" tip times=() lag
@@ -77,6 +77,9 @@ stale_alarm() {
         (( behind > 10 || age > 7200 )) || return 0
         lag="$behind main commit(s) / $(( age / 3600 ))h"
     else
+        # A pre-fetch skip (a build already running) is routine; only a
+        # refusal or failure leaves live stuck behind an unfetched tip.
+        [[ "$1" != skip:* ]] || return 0
         lag="an unknown number of commits (tip not fetched here)"
     fi
     [[ "$(cat -- "$marker" 2>/dev/null)" != "$now" ]] || return 0
