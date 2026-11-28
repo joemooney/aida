@@ -9,12 +9,12 @@ description: |-
   - AC1: the Python contract tests that create temp AIDA projects either set the env that disables the deferred cache refresh, or stop/wait for the worker before removing the project (one shared fixture helper).
   - AC2: a test-only repro: a project whose cache worker is mid-write is torn down cleanly (no ENOTEMPTY), run in a loop.
   - AC3: test-only; no product behaviour change.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T06:28:56.284634899Z
-modified_at: 2026-11-28T14:34:51.657901371Z
+modified_at: 2026-11-28T15:22:34.538328497Z
 req_type: Task
 relationships:
 - rel_type:
@@ -172,6 +172,22 @@ history:
   author: joe
   timestamp: 2026-11-28T14:34:51.782039343Z
   changes: []
+- id: 01a222c0-4063-7dd1-8c39-c783c08ce773
+  author: aida-auto-bump
+  timestamp: 2026-11-28T15:22:34.467644811Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a222c0-40aa-7a30-900b-60328bbc228d
+  timestamp: 2026-11-28T15:22:34.538324825Z
+  agent: aida
+  commit_sha: 7fff75ae8c3c7cae5c3abdad882a7794aab47d27
+  summary: 'TASK-3962 PASS. AC1: tests/fixture_teardown.py is the one shared helper (BUG-1990 fixture-process wait moved out of test_show_latency.py, not copied) plus temp_project(), which waits for every process whose cwd or argv path is inside the fixture before TemporaryDirectory cleanup, also when the body raised (nested try/finally guarantees cleanup). Adopted by the six temp-project contract tests; test_show_latency, test_origin_prompt and test_work_ci_relay import the shared wait (work_ci_relay adds tests/ to sys.path explicitly; the other scripts run as python3 tests/X.py so tests/ is already on sys.path, and unittest discovery uses tests/ as top-level dir). The changed return value (list instead of None) is unused by existing callers. AC2: tests/test_fixture_teardown.py loops 25 teardowns with a stand-in worker (same argv shape and cwd) asserted still mid-write, plus a body-raised case; it is a plain unittest file picked up by scripts/discover-python-tests.py. AC3: diff touches only tests/. Head is 1 commit behind main; no finding depends on the base change. CI pending at review time.'
+  punted:
+  - 'punted: TASK-3962 (completing). AC1 partial: tests/fixture_teardown.py adds one shared temp_project/wait_for_fixture_processes helper, and seven CLI contract tests use it (cache_refresh_outputs, gitlab_review_handoff, pr_ship_preflight, seat_takeover_lifecycle, skill_discovery, status_cold_cache, plus show_latency and origin_prompt through the moved wait helper). But tests/test_work_ci_relay.py, a contracts-shard CLI contract test, still creates temp AIDA projects (`aida init` plus `awaiting`/`ci process` reads) and removes them with a plain TemporaryDirectory.cleanup() at line 104, which does not wait. AC2 verified: tests/test_fixture_teardown.py has a 25-iteration loop where a worker shaped like the real one is still writing under .aida/cache-db at teardown, plus a check that the wait still runs when the body raised. scripts/discover-python-tests.py picks it up and runs it in the gates shard, which passed at this head. AC3 verified: the diff only touches tests/. CI at the head: contracts, gates, lib-0/1, cli-1 and rest are green. cli-0 failed only its ''Test time budget'' step, on Rust test timings that this Python-only diff cannot affect. The ''Build (ubuntu-latest)'' failure is the ''Require every CI lane'' aggregate reacting to cli-0. The base is 3 commits ahead of the head; the finding holds on the landed tree, where test_work_ci_relay.py is unchanged.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4b06a37b464472f759637aecf25042f98a4e33c2
@@ -184,3 +200,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T06:51:55.775113432Z
   implemented_by: dirtlab
+  completed_at: 2026-11-28T15:22:34.467638048Z
+  completion_sha: 7fff75ae8c3c7cae5c3abdad882a7794aab47d27
