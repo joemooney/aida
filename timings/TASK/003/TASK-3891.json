@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3891",
+  "publishes": [
+    {
+      "at": "2026-11-28T16:05:56.518295535Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T03:53:07.052700914Z",
+      "spec": "TASK-3891",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4784,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "595589fc567535ce3403eca32af7ed18828f7180"
+      }
+    },
+    {
+      "ts": "2026-11-28T03:53:39.068370595Z",
+      "spec": "TASK-3891",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3891 adds an unattested sweep, `aida doctor heal repair-reservations` with no --id/--attest, behind RepairGuard::release_dead_reservations. The core logic is sound and fails closed. OPEN, unknown or unreachable forge state, a live or unverified lease, an unreadable tree and a failed salvage all keep the reservation. Forge and salvage run unlocked and are re-proven under the journal lock, and ReleasedMerge is recorded, so require_validated_merges still fences the published repair merge. AC1: behavior verified by task_3891_releases_closed_and_merged_dead_lanes_after_salvage, but the salvage destination is <main>/.aida/salvage/<tree>/, not the ~/salvage the AC names (implementer-flagged deviation; unmet as worded). AC2: verified by the same test (printed line and journal ReservationRelease reason carry id, PR state, salvage path or 'nothing to salvage'). AC3: verified at unit level by task_3891_open_unknown_or_live_keeps_attested_path. Blocking: this is a new authority path that releases without attestation, and nothing tests its operator gate or the production forge-state mapping (ADR-76 strict tier). CI pending at review time.",
+        "recovery_hint": "address the review findings, move TASK-3891 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T03:54:09.071731428Z",
+      "spec": "TASK-3891",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T05:04:25.406349804Z",
+      "spec": "TASK-3891",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4784,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4e6343e0f223086bdc1445e411c9397a29bc9c38"
+      }
+    },
+    {
+      "ts": "2026-11-28T16:01:41.234883190Z",
+      "spec": "TASK-3891",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4784
+      }
+    },
+    {
+      "ts": "2026-11-28T16:05:56.235474360Z",
+      "spec": "TASK-3891",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9a0c3bfcb352fa15848f51e371d1b3e9cc0d26e5",
+        "pr": 4784,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
