@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:06:10.809892866Z
+modified_at: 2026-11-28T18:06:13.818908585Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -277,6 +277,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first on an approved head: CI is red because the new live sandbox tests cannot run on the GitHub runner. The narrow round-5 exception is for CI-runnability only.. No triage reason was given.'
   created_at: 2026-11-28T18:06:10.809889010Z
   modified_at: 2026-11-28T18:06:10.809889010Z
+- id: 01a22356-148f-72d1-ad4a-3eb78674c1a7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3963):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dd85481f4923
+    Recorded: 2026-11-28T18:05:21.743968298+00:00
+    Findings:
+    1. CI RED (advisor fix-first): CI (gates) job 140991177803. The new live tests task_3963_bwrap_the_train_tip_gets_one_regen_commit_from_the_base_generator and task_3963_bwrap_a_generator_writing_outside_its_outputs_refuse panic 'AIDA_REQUIRE_BWRAP_LIVE=1 but bwrap cannot run here' (task_3963_train_generated_tests.rs:508), while BUG-2783's live bwrap tests pass in the same step. Make the regen sandbox runnable on the CI runner WITHOUT weakening isolation: the probe prints bwrap's stderr and uses the exact regen argv; align with BUG-2783's runnable flag set. Narrow round-5 exception (see the TASK-3963 advisor ruling 11:10).
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T18:06:13.647226384Z
+  modified_at: 2026-11-28T18:06:13.647226384Z
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
