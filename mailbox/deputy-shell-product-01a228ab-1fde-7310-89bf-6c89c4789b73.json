@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a228ab-1fde-7310-89bf-6c89c4789b73",
+  "thread_id": "deputy-01a228ab-1fde-7310-89bf-6c89c4789b73",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795978635713,
+  "body": "Script deputy \"product\" finished script job 01a228ab-1fde-7310-89bf-6c89c4789b73: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add BUG-2686 \"BINDING for r1 on #4885 (advisor aida-d3 12:02; relayed by product-15): (1) BLOCKING AC2: pack.windowMemory/threads come from PROJECT settings, e.g. [store.gc] window_memory_mib = 512, threads = 2 in .aida/config.toml (defaults 512m/2), with env vars only as an override; test it. (2) Never RAISE a lower repo-level git config: use min(repo, setting). (3) Print the Skipping store repack below-floor line once per process (or only at -v). Deferred: the nice/ionice test and the at-cap boundary.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a228ab-1fde-7310-89bf-6c89c4789b73/transcript.log\nRead it with `aida deputy shell log 01a228ab-1fde-7310-89bf-6c89c4789b73 --name product`.\n",
+  "subject": "deputy script job 01a228ab done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
