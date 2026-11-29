@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:39:35.587229977Z
+modified_at: 2026-11-29T12:39:41.405816523Z
 req_type: Story
 tags:
 - integration
@@ -2117,6 +2117,11 @@ comments:
   content: 'FOLDED from TASK-3643 (Enriched prompt not bounded by the batch budget) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Cost/size refinement; no runner failure is reported.'
   created_at: 2026-11-29T12:39:24.222125408Z
   modified_at: 2026-11-29T12:39:24.222125408Z
+- id: 01a22751-7c5d-7ab2-ad70-dc041abbe3a7
+  author: joe
+  content: 'FOLDED from TASK-3644 (SARIF archive name collision within one second) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rare (same inventory, same second); telemetry only.'
+  created_at: 2026-11-29T12:39:41.405816523Z
+  modified_at: 2026-11-29T12:39:41.405816523Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
