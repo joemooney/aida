@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F4) throttling restores the terminal with a bounded graceful stop before SIGKILL of the interactive gh child (ci_watch.rs:62); (F5) intentionally throttled time does not count toward CI inactivity (ci_probe.rs:658). Tests.
   - AC2: (F6) a throttle is reported as a distinct throttle state, not a generic discovery error (advisor_loop_service.rs:1183, review_watch.rs:2988); (F7) the review-watch fixture exercises the real throttled discovery path end to end (task_1993_review_watch_tests.rs:5709). Tests.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:04:03.035149773Z
-modified_at: 2026-11-29T22:52:25.440100316Z
+modified_at: 2026-11-29T22:55:56.818198513Z
 req_type: Task
 tags:
 - forge
@@ -116,6 +116,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22985-af92-7113-ba29-d207e83c208f
+  author: lane-recovery
+  timestamp: 2026-11-29T22:55:56.818198064Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
