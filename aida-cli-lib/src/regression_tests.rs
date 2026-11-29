@@ -17,7 +17,7 @@ use crate::{
     criteria, cross_role_queue_waiting, decide_shelve_attribution, decide_test_plan_capture,
     detect_distributed_store_from, detect_store_path, dev_cmd, dispatch,
     dispatch_lease_brief_conflict, docs, doctor_cmd, drain_caps, ensure_discipline_pack_scaffold,
-    ensure_ecosystem_watch_scaffold, ensure_epic_worktree_core, ensure_project_manifest_scaffold,
+    ensure_epic_worktree_core, ensure_project_manifest_scaffold,
     ensure_spec_worktree_core, ensure_worktree_on_disk, enter_cd_line, enter_shell_payload,
     evaluator, events, exit_code_for_error, exposition, extract_implementer_approach, fetch_branch,
     file_drafted_thought, filing_drift_hint, find_orchestrated_lease, find_project_root_from,
