@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T09:27:06.710921754Z
+modified_at: 2026-11-29T12:21:21.556492503Z
 req_type: Story
 tags:
 - containment
@@ -61,6 +61,11 @@ tags:
 - scaffold
 - track:integration
 - ux
+relationships:
+- rel_type: Supersedes
+  target_id: 01a2205e-5bf3-7f12-ae21-6a1a9f7640ce
+  created_at: 2026-11-29T12:21:21.556438765Z
+  created_by: joe
 comments:
 - id: 01a1e0f7-b657-7e92-8815-ffd0552cebf0
   author: joe
@@ -645,6 +650,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a22740-bb27-76e0-a646-b2505087fa69
+  author: joe
+  timestamp: 2026-11-29T12:21:23.367476021Z
+  changes: []
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
   branch: main
