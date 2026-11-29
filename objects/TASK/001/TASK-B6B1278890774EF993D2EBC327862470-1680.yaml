@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T20:20:36.902662604Z
-modified_at: 2026-11-28T20:20:36.902662604Z
+modified_at: 2026-11-29T12:40:11.022790753Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T20:20:55.432377844Z
+comments:
+- id: 01a22751-f00e-7502-a7f1-fe1d74e57b2e
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Review independence: `.unwrap_or_default()` is still at review_prepare.rs:539. A one-line `?`. AC: a git log failure refuses the run, plus a test.'
+  created_at: 2026-11-29T12:40:11.022790753Z
+  modified_at: 2026-11-29T12:40:11.022790753Z
 history:
 - id: 01a22402-4df4-7c82-9b5a-8bbfe9374bc5
   author: joe
