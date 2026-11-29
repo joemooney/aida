@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-11-29T20:50:17.877326854Z
+modified_at: 2026-11-29T20:50:30.034896004Z
 req_type: Bug
 tags:
 - launch
@@ -376,6 +376,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2748-partial-bg-receipt` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
   created_at: 2026-11-29T20:50:17.877322728Z
   modified_at: 2026-11-29T20:50:17.877322728Z
+  session_id: 01a229075258
+- id: 01a22912-d612-7fd1-9078-3a46ae107780
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2748-partial-bg-receipt` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
+  created_at: 2026-11-29T20:50:30.034892487Z
+  modified_at: 2026-11-29T20:50:30.034892487Z
   session_id: 01a229075258
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
