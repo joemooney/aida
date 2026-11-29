@@ -23,12 +23,12 @@ description: |
 
   ## Acceptance
   - AC1: [evidence: behavioral-test] a first `aida init` prints exactly one `git commit` instruction and no `⚠ config changed` line.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:56.484963217Z
-modified_at: 2026-11-29T14:14:59.603377813Z
+modified_at: 2026-11-29T14:53:21.421918487Z
 req_type: Task
 tags:
 - first-run
@@ -38,12 +38,43 @@ relationships:
 - rel_type: Child
   target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
   created_at: 2026-11-29T12:16:01.362677729Z
+- rel_type:
+    custom: implemented-by
+  target_id: 01a227cb-af06-75c0-b6ce-86f85925ec76
+  created_at: 2026-11-29T14:53:21.421906378Z
+  created_by: dirtlab
 comments:
 - id: 01a22763-3feb-7ab1-b836-6a9f0aa9ee8e
   author: joe
   content: 'ADVISOR 2026-11-29 06:05: APPROVED, standard, drain (a small first-run fix from the TASK-3974 re-walkthrough). Keep it under 300 lines, and add a test or golden.'
   created_at: 2026-11-29T12:59:05.579395733Z
   modified_at: 2026-11-29T12:59:05.579395733Z
+- id: 01a227be-2d2c-79b3-ac08-df68fd1b5efd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8408bc7c49 (diff vs origin/main: 3 files, +55).
+    AC1 [behavioral-test]: aida-cli/tests/task_3952_init_no_auto_commit.rs default_init_in_a_fresh_repo_creates_no_commit now asserts exactly one 'git commit' across stdout+stderr and no 'config changed'. Passes with the fix; with the init_cmd.rs hunk reverted it fails on the new assertion (the second hint printed), so the test reproduces the bug.
+    Fix: init records when its uncommitted-scaffold git-add hint names .aida/config.toml; finish_init_refresh stays quiet only while that is true AND the config is still untracked (so the one git add also stages the refresh's edits). Unit test covers the 4 combinations.
+    Probes: config gitignored -> not in stageable -> flag unset -> hint still printed (correct). Re-init with tracked config -> hint printed. --commit path never sets the flag. Process-global flag mirrors existing INIT_SCAFFOLD_COMMITTED; only finish_init_refresh reads it.
+    Tests: aida-cli task_3952 2/2 ok; aida-cli-lib config_commit:: 9/9 ok; aida-ci-guards --lib 51/51 ok; make check-ci-fast see PR.
+    Residual: none known.
+  created_at: 2026-11-29T14:38:24.556829616Z
+  modified_at: 2026-11-29T14:38:24.556829616Z
+  session_id: 01a227a54312
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a227c8-292b-7e50-abf4-535dc15bab2e
+  author: aida-publication-done
+  content: Implementer push 8408bc7c49f0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T14:49:18.891249311Z
+  modified_at: 2026-11-29T14:49:18.891249311Z
+  session_id: 01a227a54312
+- id: 01a227c9-1439-7c12-bd41-c5fea5d9ba74
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `firstrun-086-init-commit-instruction` at head `8408bc7c49f0521cc86a79b9bfb8a8508e3b564c`.'
+  created_at: 2026-11-29T14:50:19.065323341Z
+  modified_at: 2026-11-29T14:50:19.065323341Z
+  session_id: 01a227a54312
 history:
 - id: 01a2273b-daa1-7b90-8472-8868948a949c
   author: dirtlab
@@ -74,6 +105,18 @@ history:
   timestamp: 2026-11-29T14:15:03.621509196Z
   session_id: 01a227a54312
   harness_version: 2.1.319 (Claude Code)
+  changes: []
+- id: 01a227c8-292b-7e50-abf4-5343ef5fbd46
+  author: aida-publication-done
+  timestamp: 2026-11-29T14:49:18.891247672Z
+  session_id: 01a227a54312
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
+- id: 01a227cb-e527-7251-8b12-9711a460ced1
+  author: dirtlab
+  timestamp: 2026-11-29T14:53:23.623274351Z
   changes: []
 execution_mode: drain
 filed_at:

@@ -1,0 +1,31 @@
+id: 01a227d7-0877-7d81-bad5-c60532155248
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-473
+title: 'Review PR-4879: [AI:claude] fix(add): a no-upstream project gets a plain ID sentence, and next commands repeat the ID as Added: printed it (TASK-3671)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a227a2`) for branch `firstrun-084-id-jargon`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4879>
+  - Branch: `firstrun-084-id-jargon` → `main`
+
+  ## Covers
+
+  - TASK-3671
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4879` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T15:05:33.559592902Z
+modified_at: 2026-11-29T15:05:33.559592902Z
+req_type: Story
+filed_at:
+  code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21be
