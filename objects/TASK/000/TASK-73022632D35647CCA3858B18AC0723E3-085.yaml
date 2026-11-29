@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T19:21:33.620132627Z
+modified_at: 2026-11-29T19:22:37.998547212Z
 req_type: Task
 tags:
 - first-run
@@ -149,6 +149,12 @@ comments:
   modified_at: 2026-11-29T19:10:56.799691530Z
   session_id: 01a228a6afc1
   harness_version: codex-cli 0.167.0
+- id: 01a228c2-642e-7443-a9cc-cef4076a35b5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3670-sandbox-preflight` at head `8adf266b963624f718adb7de18d62bcc00bf654d`.'
+  created_at: 2026-11-29T19:22:37.998544011Z
+  modified_at: 2026-11-29T19:22:37.998544011Z
+  session_id: 01a228a6afc1
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
