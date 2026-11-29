@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-29T19:47:34.834056695Z
+modified_at: 2026-11-29T19:55:00.324398668Z
 req_type: Bug
 tags:
 - landing
@@ -300,6 +300,12 @@ comments:
     A reference merge (commit f4c4400eaafc, `(Refs BUG-2584)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-27T06:24:03.613089935Z
   modified_at: 2026-11-27T06:24:03.613089935Z
+- id: 01a228e0-0764-70f2-871a-44f0362c3e18
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2584-s3-final-gate` at head `f2fc3173df84a425185f37c9917a8a5160103303`.'
+  created_at: 2026-11-29T19:55:00.324394968Z
+  modified_at: 2026-11-29T19:55:00.324394968Z
+  session_id: 01a228d8f5ec
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
