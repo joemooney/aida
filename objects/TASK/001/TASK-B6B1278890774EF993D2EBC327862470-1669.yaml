@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dd85481f4923fcb0d8c707c20a5fad7306893198
 
   E2 post-condition scope (aida-cli-lib/src/gate/train_generated.rs ledger_violation and scripts/repair-generated.py ledger_violation): only the `writer` array of scripts/store-writers.toml is compared. A regenerated `operation` or `mediated_route` table or a top-level `version` change is committed with no host re-check. This is not exploitable today, because the base-pinned generator forces operation rows to blocked and copies mediated_route verbatim. Follow-up: refuse a changed mediated_route, a non-blocked new operation row or a version change, so the guarantee does not rest on the generator alone. (Carried from the round-3 review; not addressed in this head.)
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T13:16:40.902941560Z
-modified_at: 2026-11-29T12:37:40.311658715Z
+modified_at: 2026-11-29T12:37:43.212460136Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -33,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-28T13:19:56.565045670Z
   changes: []
+- id: 01a2274f-aeac-7060-bccf-d12e7814d516
+  author: joe
+  timestamp: 2026-11-29T12:37:43.212457448Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: dd85481f4923fcb0d8c707c20a5fad7306893198
   branch: pr-4808
