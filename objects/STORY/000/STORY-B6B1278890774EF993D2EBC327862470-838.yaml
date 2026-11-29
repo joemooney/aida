@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:43:15.044933141Z
+modified_at: 2026-11-29T12:43:24.599776619Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -37,6 +37,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a22596-6e34-7583-91fc-116e8949a8ea
   created_at: 2026-11-29T12:42:58.778891749Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a22597-6efb-78e1-acd1-a359db8a3654
+  created_at: 2026-11-29T12:43:24.599718583Z
   created_by: joe
 comments:
 - id: 01a22565-5efe-70c3-8e42-adfa56c534c0
@@ -123,6 +127,10 @@ history:
 - id: 01a22754-867c-7f41-aeeb-635461798a08
   author: joe
   timestamp: 2026-11-29T12:43:00.604126849Z
+  changes: []
+- id: 01a22754-eb45-7101-8742-36dd2d17bb93
+  author: joe
+  timestamp: 2026-11-29T12:43:26.405290791Z
   changes: []
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
