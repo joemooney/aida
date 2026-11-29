@@ -11,12 +11,12 @@ description: |-
   - AC3: the advisor's 01:16 requirements hold: deterministic regeneration (run twice → identical bytes), only registered paths may change, and the PR's own non-generated diff is re-verified unchanged (patch-id over non-generated paths).
   - AC4: tests: regeneration on a clean tree is a no-op; each section-4 failure mode refuses.
   - Touches gate/: needs a human merge.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-29T00:25:31.131979535Z
+modified_at: 2026-11-29T02:07:13.038518844Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -467,6 +467,25 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2250e-7041-76b0-8c95-fcd60c8ee5c7
+  author: aida-auto-bump
+  timestamp: 2026-11-29T02:07:12.961405604Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2250e-708e-7f73-926f-fc37862658d0
+  timestamp: 2026-11-29T02:07:13.038514596Z
+  agent: aida
+  commit_sha: 9ecf1657528ad6c35fd90a5be58d83623eebdb1b
+  summary: 'Delta review 25d311dbb9f..7effd855293 (merge of origin/main 35da72e31ec). The only manual resolution is scripts/store-writers.toml: the conflict between main''s BUG-2789 pr_train_journal.rs writer rows and this branch''s pr_train_regen.rs|pin_generators|fs::write row is resolved by keeping both, with no conflict markers left, no duplicated or dropped rows, and every BUG-2789 row (write|OpenOptions::new/create_new/remove_file/rename/write_all, sweep, record_driver, update) identical to main''s. The registry does not enforce row order: scripts/check-store-writers.py compares sets and detects duplicates only. It passes at this head: 3955 sink sites reconciled, 297 operation mappings. The BUG-2789 criteria listed as untraced belong to main''s already-landed PR #4830 and come in through the automatic base merge, so they are outside this delta''s scope. CI pending at review time.'
+  punted:
+  - 'punted: TASK-3963 (STORY-2894 S1) at 1df06dd6599b, reviewed as landed on main eb18c450 (3 commits behind; no finding depends on the base delta). CI pending at review time. AC1 verified: REGISTRY rows with --baseline handling (repair-generated.py with_baseline and main), gate/train_generated.rs with classes, the REGISTRY cross-check ratchet and the floor ratchet (every_train_entry_matches_its_embedded_registry_row, no_train_output_is_on_the_protected_floor...), the driver train phase, one regen commit at the tip with [AI:aida-train] trailers (the_regen_commit_message_and_body_block_record_every_change), the PR-body block (train_pr_body), and the journal record via Built.regen (serde default). AC2 verified: add_car and the car patch-id proofs are unchanged and the existing Built literals only gain regen: None. AC3 verified: rerun determinism, registered paths only (driver snapshot diff, verify_regen, Rust staging checks), cars untouched and re-verified in verify_structure. AC4 mostly verified: clean-tree no-op (python test and Rust live test) and non-zero exit, unregistered write, non-determinism, E2 and protected-set refusals are tested; timeout and launch failure are untested. Blocking: generators run from the PR-controlled tip with host-wide read access and a publishing channel, unlike the base-pinned conflict-lane sandbox; the protected-set load fails open to the floor on config error; the sandbox path''s tests skip silently without bwrap. Two p3 follow-ups are deferred.'
+  - 'punted: REQUEST CHANGES at 4521f5d84a92 (TASK-3963, STORY-2894 S1; strict gate-tier review). The design matches the signed sketch. Generators are pinned from the base and ro-bound over the tip, and a car that changes a generator disables its entry. The bwrap sandbox is offline with one writable mount (the checkout) and clearenv/PYTHONSAFEPATH. The driver runs each entry twice, refuses writes outside the outputs, non-100644 modes and E2 violations, and rolls back. Rust re-checks the report, the sha256 and 100644 mode, stages only the reported paths in a private index, writes one canonical regen commit with no completion ID, and verify_structure re-checks it as the single last commit on the last car. Every refusal leaves the train as built. AC2: approval coverage is unchanged (add_car and patch-ids are untouched). AC3/AC4: determinism, registered paths only, unchanged car patch-ids, the clean-tip no-op and the section-4 refusals all have tests. One blocker: CI is red at this head because the new gate/train_generated.rs lacks the `// mandate-gate` marker and is not classified as a kernel/dispatch/orchestrator. Two gate-floor ratchets fail in CI (fast compile), which also fails Build (ubuntu-latest). Two non-blocking follow-ups: the sketch''s advisor mail on an outside-output refusal, and the PR body''s read_allowlist claim. The base is 2 commits ahead on .github/workflows/ci.yml; no finding depends on those commits.'
+  - 'punted: STORY-2894 S1 / TASK-3963 train tip regeneration. Design follows the signed sketch and is sound: a host-compiled table that ratchets against REGISTRY and the protected floor; generators pinned from base and disabled when a car edits them; an offline bwrap sandbox with only the toolchain and a scratch checkout (no home, no read_allowlist, PYTHONSAFEPATH); host git never runs in the sandbox-writable checkout; check_report, verify_regen and the E2 writer-row rule run on the host; refusal leaves the train as built (fail-closed to today''s behaviour); and the PR body refusal line is sanitised. Approval coverage (add_car, patch-ids) is untouched. The docs change matches the behaviour. Blocking under ADR-76: two refusal paths in train landing and sandbox code have no test. They are verify_structure''s regen-commit proof and stage()''s host re-check of sandbox output against the report. Two p3 hardening follow-ups: the E2 check covers only writer rows, and stage() follows a symlinked parent directory. CI pending at review time.'
+  - 'punted: Advisor fix-first on an approved head: CI is red because the new live sandbox tests cannot run on the GitHub runner. The narrow round-5 exception is for CI-runnability only.'
+  review_verdict: approved
 filed_at:
   code_sha: 6d3ca942ec2e4a042f45c48bc90773576e06ffdc
   branch: main
@@ -478,3 +497,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T09:07:45.179724Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T02:07:12.961397464Z
+  completion_sha: 9ecf1657528ad6c35fd90a5be58d83623eebdb1b
