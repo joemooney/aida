@@ -220,13 +220,14 @@ fn add_says_once_per_session_why_blocks_are_unusable() {
         String::from_utf8_lossy(&first.stderr)
     );
     let stderr = String::from_utf8_lossy(&first.stderr);
-    assert!(
-        stderr.contains("Issuing a node-local ID: no upstream is declared"),
-        "{stderr}"
-    );
+    // trace:TASK-3671 | ai:claude — no upstream is the plain single-user
+    // case: one plain sentence, no node-local / upstream jargon.
+    assert!(stderr.contains("Long IDs keep specs"), "{stderr}");
+    assert!(!stderr.contains("node-local"), "{stderr}");
+    assert!(!stderr.contains("upstream"), "{stderr}");
     let second = f.aida(&["add", "--title", "second fixture defect", "--type", "bug"]);
     assert!(second.status.success());
-    assert!(!String::from_utf8_lossy(&second.stderr).contains("Issuing a node-local ID"));
+    assert!(!String::from_utf8_lossy(&second.stderr).contains("Long IDs keep specs"));
     // A changed reason is news again.
     f.git(&["remote", "add", "gitlab", "https://example.invalid/hub.git"]);
     f.ok(&["node", "upstream", "gitlab"]);
