@@ -8,6 +8,6 @@ note: 'Reran landing-health. Its three-PR shared signature is the aggregate and 
 due_since: 2026-11-21T07:03:33.426507094Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-11-29T12:43:57.935883114Z
+  trip_id: landing-health-guard@2026-11-29T13:08:47.430675572Z
   job: landing-health-guard
   error: 'exit 1: '
