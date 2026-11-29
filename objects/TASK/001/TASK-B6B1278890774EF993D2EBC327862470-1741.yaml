@@ -1,0 +1,31 @@
+id: 01a22917-2c5d-7652-a607-d76ffb6de26e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1741
+title: 'Review follow-up: AC3 wording: the Unknown refusal from force_claim_clone_owner names the lease record as a '
+description: |-
+  From BUG-2715
+  Reviewed sha: 5a9d800a7269daf635a7bf70e3a7fdb01e680528
+
+  AC3 wording: the Unknown refusal from force_claim_clone_owner names the lease record as a relative path (crate::lease_path(Path::new(""), id) gives `.aida/sessions/<id>.toml`), not the absolute project path. An operator reading it from a seat worktree or clone could inspect the wrong file. The directory-level errors in list_clone_reclaim_leases already use absolute paths with `stat --`. Pass the project root so the message carries the absolute path.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T20:55:14.269786986Z
+modified_at: 2026-11-29T20:55:14.269786986Z
+req_type: Task
+tags:
+- carried-from:BUG-2715
+- finding-hash:2dd889b6
+- from-review:BUG-2715
+relationships:
+- rel_type: References
+  target_id: 01a20525-9a9d-72f1-9273-2cd721ba2308
+  created_at: 2026-11-29T20:55:33.163680734Z
+filed_at:
+  code_sha: 5a9d800a7269daf635a7bf70e3a7fdb01e680528
+  branch: pr-4891
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 5a73f251151
+  vendor: claude
+  session: 01a229132f40
