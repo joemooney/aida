@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-11-28T02:38:14.072771244Z
+modified_at: 2026-11-29T12:21:05.275526872Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a22740-747b-7ce3-a036-2d755787081a
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Lease/ownership: a live lease can be judged Dead. AC: a test where admin `lane1` maps to a live lease and the owner is judged Live.'
+  created_at: 2026-11-29T12:21:05.275526872Z
+  modified_at: 2026-11-29T12:21:05.275526872Z
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
