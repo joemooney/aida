@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T12:14:39.253508916Z
-modified_at: 2026-11-29T12:59:20.437239624Z
+modified_at: 2026-11-29T12:59:22.161258827Z
 req_type: Task
 tags:
 - first-run
@@ -38,6 +38,12 @@ relationships:
 - rel_type: Child
   target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
   created_at: 2026-11-29T12:14:53.892987630Z
+comments:
+- id: 01a22763-80b1-7942-abf0-d813f494c596
+  author: joe
+  content: 'ADVISOR: folded into STORY-2838 S4 as an AC (see the STORY-2838 comment); closed here.'
+  created_at: 2026-11-29T12:59:22.161258827Z
+  modified_at: 2026-11-29T12:59:22.161258827Z
 history:
 - id: 01a2273a-db82-76a2-afc6-93a08541e386
   author: dirtlab
