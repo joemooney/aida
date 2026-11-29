@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-29T19:46:01.573792298Z
+modified_at: 2026-11-29T19:47:41.876365030Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -127,6 +127,17 @@ comments:
   content: 'ADDED AC (advisor aida-d3 2026-11-28 20:00; recorded by product-15): keep the bug whatever the disk. An idle pull with nothing new should do almost no IO. Measure bytes read and written on an idle pull (/proc/self/io rchar/wchar + read_bytes/write_bytes before/after, including child git processes) and GATE on an IO budget as well as wall time, so the fix holds on slow disks. A full scan, repack or cache rebuild on an idle pull is the defect to find.'
   created_at: 2026-11-29T02:29:15.256889826Z
   modified_at: 2026-11-29T02:29:15.256889826Z
+- id: 01a228d9-589e-7922-be90-292676133985
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df84a425185f37c9917a8a5160103303 plus untracked scripts/benchmark_idle_pull.py. Refs-only benchmark slice.
+    AC1: [evidence: behavioral-test] scripts/benchmark_idle_pull.py:60 gates wall time and per-direction logical and storage IO. Fixture runs accepted idle and rejected child IO over budget, failed pull and moving HEAD. Phase marker spelling checked against store_push_pull.rs:91. Self-review added required phase evidence to exclude reused/skipped legs. Limits provisional. Stable active store path is an operator input. Background work outside waited descendants is not counted.
+    Primary measurement and optimization deferred: seat pull failed fetching into read-only Git refs after 0.637 s. Prior primary evidence named completion scan (205.5 s). No successful new dell1 sample or iMac NVMe sample. 51 CI guard tests and 7 structural guards passed; ratchet registration matched.
+  created_at: 2026-11-29T19:47:41.876365030Z
+  modified_at: 2026-11-29T19:47:41.876365030Z
+  session_id: 01a228d793cd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
