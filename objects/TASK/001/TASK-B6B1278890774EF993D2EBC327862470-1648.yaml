@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   review_engine.rs anchor_findings_with/infer_doc_or_omission_anchor (aida-core/src/review_engine.rs:1527-1600): every finding without existing_code, in code files too, now gets an anchor that may be invented. It uses the first line containing any backticked token or #NNN, else the first '#' line (e.g. a Rust #[derive]), else the first non-empty line. That start_line/end_line then reaches SARIF and the posted comment as if it were located. Only gate the inference to doc paths and real matches, or leave the line unset (advisor's 'fabricated anchors' follow-up).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:15.647269993Z
-modified_at: 2026-11-29T13:43:26.560081370Z
+modified_at: 2026-11-29T13:55:30.264022708Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -45,6 +45,24 @@ comments:
   modified_at: 2026-11-29T13:43:26.560081370Z
   session_id: 01a22789457e
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22796-8f2f-7623-a6e3-3acc880c8fe8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 766b235664
+
+    Acceptance (infer anchors only for doc paths or real matches, otherwise leave the line unset; tests for both): met.
+    - Code path with no real match: review_engine::tests::snippetless_code_finding_without_a_real_match_stays_unlocated (#[derive] file -> start/end None, anchor_status no_snippet, no existing_code invented; .txt gets no heading fallback).
+    - Real match still anchors in a code file: snippetless_code_finding_with_a_real_match_is_anchored.
+    - Doc path heading fallback: snippetless_doc_finding_falls_back_to_first_heading_outside_fences (.MD case-insensitive, fenced '# comment' and '#hashtag' skipped); existing s7_s8 doc test still passes.
+    Evidence: cargo test -p aida-core --lib review_engine 42 passed; aida-ci-guards --lib 51 passed; make check-ci-fast exit 0 (after registering the 3 tests in scripts/ratchet-set.json).
+
+    Probes: case (extension compared case-insensitively); format (ATX heading needs 1-6 '#' then whitespace/EOL, fences toggle on ```/~~~; '#' slicing is byte-safe since '#' is ASCII); multiplicity (0 lines -> None, first match wins as before); adversarial: unterminated fence suppresses later headings -> None (safe direction).
+    Residual risk: a real-match backtick token still matches by substring (`bar` would match 'foobar'); pre-existing behaviour, kept as the spec's 'real match'.
+  created_at: 2026-11-29T13:55:08.207573391Z
+  modified_at: 2026-11-29T13:55:08.207573391Z
+  session_id: 01a22789457e
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a221eb-a859-79d1-a586-3aa065a1b59e
   author: joe
@@ -66,6 +84,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22796-e596-7e91-952b-ae4a51ce885a
+  author: dirtlab
+  timestamp: 2026-11-29T13:55:30.326889253Z
+  session_id: 01a22789457e
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
@@ -75,3 +102,7 @@ filed_at:
   aida_build_sha: 6d3ca942ec2
   vendor: claude
   session: 01a2216f34ff
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T13:55:30.264022708Z
+  implemented_by: dirtlab
