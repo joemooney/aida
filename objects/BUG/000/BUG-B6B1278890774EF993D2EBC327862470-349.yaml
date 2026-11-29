@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-29T23:32:50.245641431Z
+modified_at: 2026-11-29T23:33:07.571706044Z
 req_type: Bug
 tags:
 - landing
@@ -317,6 +317,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2584-s3-final-gate` at head `6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3`.'
   created_at: 2026-11-29T23:32:50.245638449Z
   modified_at: 2026-11-29T23:32:50.245638449Z
+  session_id: 01a229a4ffc5
+- id: 01a229a7-b973-7463-8116-e4646df89eb7
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2584-s3-final-gate` at head `6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3`.'
+  created_at: 2026-11-29T23:33:07.571701856Z
+  modified_at: 2026-11-29T23:33:07.571701856Z
   session_id: 01a229a4ffc5
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
