@@ -1,0 +1,32 @@
+id: 01a228b7-f72a-7172-8929-88164378103d
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-478
+title: 'Review PR-4606: [AI:claude] fix(review): promote override approvals, ignore label-event runs, skip train PRs (BUG-2766)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2289d`) for branch `bug-2764-followup`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4606>
+  - Branch: `bug-2764-followup` → `main`
+
+  ## Covers
+
+  - BUG-2766
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4606` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T19:11:14.730711268Z
+modified_at: 2026-11-29T19:11:14.730711268Z
+req_type: Story
+filed_at:
+  code_sha: 5a73f251151b61dacd96c21c04e2722765440edb
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 5a73f25115
+  session: 01a2289dd3d0
