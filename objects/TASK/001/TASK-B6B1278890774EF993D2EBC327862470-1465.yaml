@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dfa658dd96d93a1a377ec8aa8d895e2e3da5de7a
 
   Spec hygiene: BUG-2736's recorded AC1/AC2 still describe the original lane-recovery scope. AC1 is satisfied on main by bug_2451_pickup_entry_tests.rs:2186 (PR #4468, Refs), and AC2 was dropped by the advisor-122 ruling. The re-scoped criterion ('every automated status regression leaves a spec comment naming its writer') appears only in comments. Update the spec's acceptance criteria to match the re-scope so `aida criteria` stops reporting them as untraced.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-25T22:39:36.446182133Z
-modified_at: 2026-11-25T22:39:36.446182133Z
+modified_at: 2026-11-29T12:18:55.574740708Z
 req_type: Task
 tags:
 - carried-from:BUG-2736
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-26T00:12:49.139379555Z
   changes: []
+- id: 01a2273e-79d6-7923-9d0c-db898a4de108
+  author: joe
+  timestamp: 2026-11-29T12:18:55.574723725Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: dfa658dd96d93a1a377ec8aa8d895e2e3da5de7a
   branch: pr-4475
