@@ -21,12 +21,12 @@ description: |
   - AC13 (F13): a signed-out agent CLI surfaces the vendor's own message (Claude prints "Not logged in · Please run /login" on stdout) and the sign-in fix, instead of "review runner failed (exit status: 1); stderr: (empty)".
   - AC14 (F14): `--agent codex` (signed out) prints a start/progress line, checks sign-in before reviewing, and fails within a bounded time with a message, instead of 55+ s of silence.
   - AC15 (F15): the prepare Markdown report uses consistent unpadded code spans, and a linked spec with no acceptance criteria produces a visible note instead of an empty text block.
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T02:55:17.106712440Z
-modified_at: 2026-11-29T11:47:51.580892697Z
+modified_at: 2026-11-29T11:47:54.798632888Z
 req_type: Story
 tags:
 - from-implementer:TASK-3951
@@ -122,6 +122,13 @@ history:
   author: joe
   timestamp: 2026-11-28T04:53:15.332584040Z
   changes: []
+- id: 01a22722-152e-73e1-98fa-bf519fda59ac
+  author: joe
+  timestamp: 2026-11-29T11:47:54.798627965Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: f0ad200d8c64921b6abe5991f80e30b157fbaa6c
   branch: task-3951-fresh-user-walkthrough
@@ -131,3 +138,6 @@ filed_at:
   vendor: claude
   session: 01a2200f0895
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T11:47:54.798562302Z
