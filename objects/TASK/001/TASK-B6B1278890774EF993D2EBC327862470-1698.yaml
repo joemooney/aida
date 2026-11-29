@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-11-29T18:19:38.764802485Z
+modified_at: 2026-11-29T19:01:41.213528347Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -46,6 +46,11 @@ comments:
   modified_at: 2026-11-29T13:37:34.089790031Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a228af-36dd-7db0-99b2-bb06d99347a6
+  author: joe
+  content: 'Addressed all 4 STRICT review findings and both follow-ups (TASK-HOME-1731, TASK-3686) at df6bcbe645f: (1) AC2 Receipt: resolved canonical runner binary path recorded in ReviewPreparationBundle.resolved_runner_program, AdversarialSummary.challenger_program, ReviewTelemetryRecord.{finder_program, challenger_program}, and Markdown report; (2) AC3 PATH: RunnerCall::validate_program_candidate skips planted checkout-resident or world-writable shims earlier on PATH in favor of a trusted binary later on PATH (and fails closed when none exists), with unit tests verifying neither planted shim ever executes; (3) AC5 exact per-vendor credential set: CODEX.auth=[''OPENAI_API_KEY'',''CODEX_HOME''] and AGY.auth=[''GEMINI_API_KEY''] with synonym mapping, verified by an exact-set test per vendor; (4) AC7 sentinel leak test & QuotaExceeded redaction: RunnerCall::redact_credentials scrubs all credential env values from QuotaExceeded.detail, AuthRequired.stderr, and runner failure messages, verified with sentinel credential values across quota, auth, and general failures; (5) TASK-HOME-1731 & TASK-3686: dropped duplicate --challenger-agent suffix on QuotaExceeded in runner_failure, handled empty others list in QuotaExceeded::Display, and added agy flag.String(''--print'') stdin fixture.'
+  created_at: 2026-11-29T19:01:41.213528347Z
+  modified_at: 2026-11-29T19:01:41.213528347Z
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
