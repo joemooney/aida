@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T16:16:29.614380049Z
+modified_at: 2026-11-29T16:16:32.629225682Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1156,6 +1156,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2629 fix: resolve_rework_review_inner now runs the binding test only on the spec''s candidate changes (bindings, index hint, lost-binding full read) via the new project::spec_change_keys. The fallback when the candidate listing is refused is sound, and the selection logic is unchanged. AC3 is verified by bug_2629_rework_review_reads_only_the_specs_ledgers (1200 ledgers, byte bound) and bug_2629_lost_binding_still_names_the_change. AC1 is verified by a synthetic proxy only. AC2 holds by inspection (rework.rs:757 before :785) but has no behavioural test. Blocking: required CI is red at this head (lib-1 Test time budget, hence Build ''Require every CI lane''), most likely the new 2,401-append fixture test going over the strict 30 s limit for touched tests. The job log was not readable from this seat (blob host denied), so the test name is inferred. The branch is 2 commits behind main; no finding depends on code main has since changed. Other findings are p2/p3/test-gap/style follow-ups.. No triage reason was given.'
   created_at: 2026-11-29T16:16:29.614369969Z
   modified_at: 2026-11-29T16:16:29.614369969Z
+- id: 01a22818-04c3-7143-bee3-788cc5e3e916
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2629):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0e6e30baa719
+    Recorded: 2026-11-29T16:14:00.234717935+00:00
+    Findings:
+    1. Required CI is red at 0e6e30baa719 because of this change: CI (lib-1) failed its 'Test time budget' step, and Build (ubuntu-latest) failed 'Require every CI lane' as a result. Every test passed (the Run tests step is green), so a test went over its scripts/test-time-budget.toml limit. The change touches queue_cmd/work.rs, gate/ledger/project.rs and adds tests/bug_2629_rework_scan_tests.rs, so those tests are held to the strict default_limit = 30 s. The most likely overrun is the new bug_2629_rework_review_reads_only_the_specs_ledgers. Its fixture makes 2,401 store::append_one calls, each with binding + fsync + 2 KiB padded findings, then repeats the store-wide binding scan, all in the debug profile. Fix: read the lib-1 step summary (test-timings.json artifact) to name the test, then shrink the fixture (still >1000 ledgers, e.g. one review per ledger and no padding), or add a measured budget entry with rationale. The PR cannot land while this gate is red.
+    2. AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and nothing in handle_queue_rework touches the gate ledger earlier. The behaviour holds; a behavioural test is missing. Add an other-track rework test that asserts zero ledger bytes read (READ_BYTES/LOSSY_READ_BYTES == 0) before the refusal.
+    3. `aida criteria BUG-2629` still reports all three acceptance criteria as untraced. The new tests carry only a bug-level `trace:BUG-2629`, not the criterion IDs (ac56b111, ac915e51), so AC1/AC3 evidence does not register (the same gap was filed before as TASK-3235). Add criterion-level traces to bug_2629_rework_scan_tests.rs.
+    4. AC1 is evidenced only by a synthetic in-process timing of rework_findings_block_for_spec (about 9 ms over 1200 ledgers). The whole `aida queue rework` command, including the open-change forge lookup, reconcile_waiting_verdicts and active_verdicts_for, has not been timed on the real 658-ledger, 46 MB store. Bytes read are now bounded by the spec's own ledgers, which makes the proxy credible. Record one host measurement after landing.
+    5. spec_change_keys (project.rs:183) uses the lossy spec_changes. It does not check the bindings-complete marker or the writer fence the strict discovery requires (checked.rs require_complete). On a store whose bindings were never bootstrapped, or with both a change's binding and its hint deleted (the residual risk the PR names), the new may_bind filter in work.rs drops a change that the old newest-event clause of change_verdict_bound_to would have bound. The spec-keyed selection still fails closed in those states, so admission is not opened. Still, consider returning None (the store-wide fallback) when the marker is absent, so the candidate filter is never weaker than the strict discovery.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T16:16:32.451992861Z
+  modified_at: 2026-11-29T16:16:32.451992861Z
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe
