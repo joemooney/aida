@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:42:16.356210203Z
+modified_at: 2026-11-29T12:42:21.005503174Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -54,6 +54,11 @@ comments:
   content: 'FOLDED from TASK-3657 (Out-of-scope AGY argv change in STORY-3283) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
   created_at: 2026-11-29T12:42:07.363209595Z
   modified_at: 2026-11-29T12:42:07.363209595Z
+- id: 01a22753-ebcd-7203-89d7-c9a080654ba2
+  author: joe
+  content: 'FOLDED from TASK-3658 (TTY default cards drop Markdown sections) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
+  created_at: 2026-11-29T12:42:21.005503174Z
+  modified_at: 2026-11-29T12:42:21.005503174Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
