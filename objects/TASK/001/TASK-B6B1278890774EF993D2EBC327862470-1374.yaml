@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:12:46.582006412Z
-modified_at: 2026-11-29T20:42:48.847163088Z
+modified_at: 2026-11-29T20:43:05.530569372Z
 req_type: Task
 tags:
 - launch
@@ -280,6 +280,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3884-deadline-locks` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
   created_at: 2026-11-29T20:42:48.847159032Z
   modified_at: 2026-11-29T20:42:48.847159032Z
+  session_id: 01a2290860a3
+- id: 01a2290c-0dba-7602-a407-4b36906c5862
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3884-deadline-locks` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
+  created_at: 2026-11-29T20:43:05.530566149Z
+  modified_at: 2026-11-29T20:43:05.530566149Z
   session_id: 01a2290860a3
 history:
 - id: 01a20f30-f39c-7c50-a947-1c8e1e94fca2
