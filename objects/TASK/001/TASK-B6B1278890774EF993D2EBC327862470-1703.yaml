@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-11-29T18:19:29.904361391Z
+modified_at: 2026-11-29T19:43:28.520882482Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -56,6 +56,18 @@ comments:
   created_at: 2026-11-29T18:19:29.904348090Z
   modified_at: 2026-11-29T18:19:29.904348090Z
   session_id: 01a22872ba46
+- id: 01a228d5-cc8e-7623-bb06-9aba94d1631d
+  author: joe
+  content: |-
+    ADVISOR RULING on the design punt (2026-11-29 12:55):
+    (1) AC5 vs the registry: AC5 applies ONLY to outputs the signed train registry covers. Extend the registry entry for the base-trusted generator docs/showcase/build.py so its outputs list includes the HTML pages it renders (docs/showcase/*.html that build.py writes), alongside search-data.js. This is a STRICT registry change; I sign it as a sketch amendment on STORY-2894. With that, FAST accepts stale registered showcase outputs (reported, not failed), the train regenerates them, and hand edits to them still fail.
+    (2) The CLI help golden: do NOT force it into S3. Its generator needs a built binary, which doesn't fit the base-trusted file-generator launcher. Keep the help golden OUT of the registry for now (the strict check stays; a docs PR that changes help still regenerates it in-branch), and file it as an S4 follow-up: a registered 'built-binary generator' kind with its own sandbox design. A registry entry must never name a directory as the generator; add a registry-load check that refuses one, with a test.
+    (3) Ship the finished staging hardening (TASK-3627: exact resolved-parent comparison + the in-checkout redirect test) NOW as its own small PR, Refs TASK-3973 / completing TASK-3627, before the rest of S3, so it isn't lost in a retained seat.
+    (4) AC4 replay: leave it to the operator if #4224/#4229's historical heads can't be corroborated; record what was found and move on.
+  created_at: 2026-11-29T19:43:28.520882482Z
+  modified_at: 2026-11-29T19:43:28.520882482Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
