@@ -1,0 +1,24 @@
+id: 01a225c2-8bfd-7b13-8558-9fe1652ec65f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1697
+agreed_id: TASK-3971
+title: 'The live bwrap gate''s no-recompile guard can fire: set CARGO_TERM_COLOR=never in that step'
+description: |-
+  Follow-up to BUG-2792 #4852's deferred finding (advisor aida-d3 22:32; filed by product-15). The gate greps its teed cargo log for '^ *Compiling aida-(core|cli-lib) ', but the workflow-level CARGO_TERM_COLOR=always writes ANSI codes into the log, so the guard never matches.
+
+  ## Acceptance
+  - AC1: the live bwrap gate step (and its prebuild) sets CARGO_TERM_COLOR=never, so the teed log is plain text and the guard can fire.
+  - AC2: the structural test asserts the setting; a fixture log line with 'Compiling aida-core' trips the guard. 2-line change plus test.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T05:23:56.541747653Z
+modified_at: 2026-11-29T05:23:56.541747653Z
+req_type: Task
+filed_at:
+  code_sha: c582e32a653002328c387d24d92f46621f7ce911
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c582e32a653
+  vendor: claude
