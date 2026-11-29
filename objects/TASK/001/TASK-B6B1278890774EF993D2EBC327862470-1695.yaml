@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T04:38:09.546174967Z
-modified_at: 2026-11-29T20:34:42.852574954Z
+modified_at: 2026-11-29T20:43:11.741968221Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -27,6 +27,12 @@ comments:
   content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
   created_at: 2026-11-29T12:08:50.596313050Z
   modified_at: 2026-11-29T12:08:50.596313050Z
+- id: 01a2290c-25fd-7b23-823b-6189e06c4c0a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3970-conformance-native-attest` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
+  created_at: 2026-11-29T20:43:11.741964649Z
+  modified_at: 2026-11-29T20:43:11.741964649Z
+  session_id: 01a229040c20
 history:
 - id: 01a22598-f778-74b3-bf03-be5eb7fcba72
   author: joe
