@@ -1,0 +1,31 @@
+id: 01a22942-f9ab-7c60-abe5-8f2aff9cd2cc
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1750
+title: 'Review follow-up: aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes ind'
+description: |-
+  From TASK-3623
+  Reviewed sha: 61b7193bb0eb08adc83ecf919276f1cf155a99db
+
+  aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes indirect documentation matches deterministic because the lookup scans already-enriched messages and unmatched documentation rows. For example, a low code finding citing alpha_fn and beta_fn absorbs a high document finding citing those identifiers plus gamma_fn and delta_fn. A medium document finding citing only gamma_fn and delta_fn then disappears into that code row even though it shares no identifiers with the original code message. Before sorting, a medium-first batch kept that document row independently reported. Freeze the original code identifier sets for doc matching and keep unmatched docs out of the code candidate list.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T21:43:04.875515610Z
+modified_at: 2026-11-29T21:43:04.875515610Z
+req_type: Task
+tags:
+- carried-from:TASK-3623
+- finding-hash:be3d22f2
+- from-review:TASK-3623
+relationships:
+- rel_type: References
+  target_id: 01a22176-386d-7243-a76b-15feefbeedee
+  created_at: 2026-11-29T21:43:04.875564120Z
+filed_at:
+  code_sha: 61b7193bb0eb08adc83ecf919276f1cf155a99db
+  branch: pr-4869
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7d375ce2d70
+  vendor: claude
+  session: 01a2293fd476
