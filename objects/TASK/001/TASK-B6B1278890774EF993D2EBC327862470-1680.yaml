@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0edafa78810238a6b4eab6d34365901d55578e48
 
   Author detection fails open: review_prepare.rs calls challenger::detect_ai_authors(&git_text(&project_root, log).unwrap_or_default()). A git log failure therefore yields an empty author set, and the automatic challenger pick may choose the vendor that wrote the change. Before this PR the failure propagated with `?` and refused the run. Restore `?` so opposition cannot silently degrade.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T20:20:36.902662604Z
-modified_at: 2026-11-29T14:03:18.202018555Z
+modified_at: 2026-11-29T17:52:43.818981298Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -102,6 +102,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T14:03:20.446969307Z
   changes: []
+- id: 01a22870-14e5-7ce1-87ad-156d727892ac
+  author: aida-auto-bump
+  timestamp: 2026-11-29T17:52:43.749175313Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22870-152a-72f2-9ee6-488879322f72
+  timestamp: 2026-11-29T17:52:43.818977142Z
+  agent: aida
+  commit_sha: c4f86ba240539cdb1478d47da26c7c39292bfb1c
+  summary: 'TASK-3646 (the finding''s single remedy: restore fail-closed author detection) verified. review_prepare.rs:538 now calls change_authors(...)?, and change_authors (review_prepare.rs:1730-1735) propagates git_text''s error with context. git_text already fails on spawn errors and non-zero git exit (ensure!(out.status.success())), so a failed git log/show refuses the adversarial run instead of passing an empty author set to challenger_call. The unwrap_or_default fail-open is gone. Test author_detection_refuses_when_git_log_fails covers both paths: a valid rev returns Ok, an unknown rev returns Err with the ''pick a challenger'' context. It is hermetic (AmbientGuard + commit_fixture, both existing helpers) and registered in scripts/ratchet-set.json. Adversarial pass: no other fail-open on this path, the range/commit/default log arguments are unchanged, and no test was weakened. Full CI is green at the head (lib-0/1, cli-0/1, gates, contracts, rest), and merge-hold-gate passes. The base being 1 commit behind does not affect these hunks. No findings.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
@@ -115,3 +131,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T13:51:07.125516481Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T17:52:43.749167733Z
+  completion_sha: c4f86ba240539cdb1478d47da26c7c39292bfb1c
