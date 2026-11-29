@@ -1,0 +1,31 @@
+id: 01a22815-4da1-7dd1-867b-71fedb0b47ac
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1721
+title: 'Review follow-up: AGY argv now carries no print-mode flag at all (vendors/review_runner.rs AGY.argv); print '
+description: |-
+  From TASK-3972
+  Reviewed sha: 3d4267647799922ec1d399e6586c4911a0ce7846
+
+  AGY argv now carries no print-mode flag at all (vendors/review_runner.rs AGY.argv); print mode is assumed from piped non-TTY stdin. The only evidence is the doc comment; the test asserts only that '--print=' is absent. Add a fixture/live-note recording that agy enters print mode from stdin without a flag (or pass the correct bare flag).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:13:34.497435261Z
+modified_at: 2026-11-29T16:13:34.497435261Z
+req_type: Task
+tags:
+- carried-from:TASK-3972
+- finding-hash:99be7f8f
+- from-review:TASK-3972
+relationships:
+- rel_type: References
+  target_id: 01a22604-1ea4-7191-9956-e10883aedbc2
+  created_at: 2026-11-29T16:13:53.311029744Z
+filed_at:
+  code_sha: 3d4267647799922ec1d399e6586c4911a0ce7846
+  branch: pr-4870
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a22811c5e2
