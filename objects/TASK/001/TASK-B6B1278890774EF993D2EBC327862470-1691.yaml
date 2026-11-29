@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0a45469169645260d50a6b0c7835baf479686931
 
   Panic on non-ASCII refs: render_bundle_human_cards slices merge_base and head_ref by byte offset (`&s[..s.len().min(12)]`). head_ref is the user-supplied --to ref or the PR head ref name, and git allows UTF-8 branch names, so a ref like `feature/cafée` (a multibyte char straddling byte 12) panics the interactive TTY render. Truncate by chars instead.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T04:35:45.332488711Z
-modified_at: 2026-11-29T04:35:45.332488711Z
+modified_at: 2026-11-29T12:42:51.700209279Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-29T06:47:56.872927034Z
   changes: []
+- id: 01a22754-63b4-7490-b5e8-dddf88e869b8
+  author: joe
+  timestamp: 2026-11-29T12:42:51.700203838Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 0a45469169645260d50a6b0c7835baf479686931
   branch: pr-4854
