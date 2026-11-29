@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22522-0e27-7450-966e-8cffa5eb3f0d",
+  "thread_id": "deputy-01a22522-0e27-7450-966e-8cffa5eb3f0d",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795919325029,
+  "body": "Script deputy \"default\" finished script job 01a22522-0e27-7450-966e-8cffa5eb3f0d: rc 0 (ok).\nScript: cd ~/ai/aida && aida comment add BUG-2589 \"ADVISOR RE-SCOPE 2026-11-28 19:30: still real and WORSE. Two back-to-back aida pulls on the iMac primary took 317 s and 314 s, the second with nothing new, at load ~6 (the spec measured 60 s idle). Scope for the codex lane: (1) profile one idle pull (AIDA_LOG=debug plus timestamps) and name the phases that cost minutes; (2) an idle pull with no new commits finishes in under 10 s, with a regression test or a bench gate; (3) small slices of at most 300 lines, phase by phase. Likely suspects: an unconditional store gc/repack (see BUG-2686), a cache rebuild without a no-change short-circuit, a per-worktree scan.\" && aida edit BUG-2589 --status approved\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22522-0e27-7450-966e-8cffa5eb3f0d/transcript.log\nRead it with `aida deputy shell log 01a22522-0e27-7450-966e-8cffa5eb3f0d --name default`.\n",
+  "subject": "deputy script job 01a22522 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

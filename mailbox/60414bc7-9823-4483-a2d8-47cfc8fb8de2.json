@@ -1,0 +1,18 @@
+{
+  "id": "60414bc7-9823-4483-a2d8-47cfc8fb8de2",
+  "thread_id": "60414bc7-9823-4483-a2d8-47cfc8fb8de2",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795920189144,
+  "body": "- [STUCK-CONFLICT] #4768 at 10c90e8e conflicts with its base and nobody owns it, for 40 min\n  -> route a lane to resolve the conflict on #4768\n\n11 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

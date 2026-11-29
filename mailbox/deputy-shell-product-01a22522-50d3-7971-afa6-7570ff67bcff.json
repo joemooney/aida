@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22522-50d3-7971-afa6-7570ff67bcff",
+  "thread_id": "deputy-01a22522-50d3-7971-afa6-7570ff67bcff",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795919338525,
+  "body": "Script deputy \"product\" finished script job 01a22522-50d3-7971-afa6-7570ff67bcff: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add BUG-2589 \"Measurement caveat (product-15, 2026-11-28): the advisor's 317 s / 314 s idle pulls ran on the iMac, whose ~/ai was on a SPINNING HDD (ROTA=1, IO pressure 5-33%) until the 2026-11-29 NVMe cutover. First step of the lane: re-measure idle aida pull on the iMac AFTER the cutover AND on dell1 (NVMe), per phase, so the <10 s gate targets the real cost rather than disk seeks.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22522-50d3-7971-afa6-7570ff67bcff/transcript.log\nRead it with `aida deputy shell log 01a22522-50d3-7971-afa6-7570ff67bcff --name product`.\n",
+  "subject": "deputy script job 01a22522 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

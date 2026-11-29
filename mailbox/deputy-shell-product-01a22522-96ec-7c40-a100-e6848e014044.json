@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22522-96ec-7c40-a100-e6848e014044",
+  "thread_id": "deputy-01a22522-96ec-7c40-a100-e6848e014044",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795919357062,
+  "body": "Script deputy \"product\" finished script job 01a22522-96ec-7c40-a100-e6848e014044: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add BUG-2589 \"ADDED AC (advisor aida-d3 2026-11-28 20:00; recorded by product-15): keep the bug whatever the disk. An idle pull with nothing new should do almost no IO. Measure bytes read and written on an idle pull (/proc/self/io rchar/wchar + read_bytes/write_bytes before/after, including child git processes) and GATE on an IO budget as well as wall time, so the fix holds on slow disks. A full scan, repack or cache rebuild on an idle pull is the defect to find.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22522-96ec-7c40-a100-e6848e014044/transcript.log\nRead it with `aida deputy shell log 01a22522-96ec-7c40-a100-e6848e014044 --name product`.\n",
+  "subject": "deputy script job 01a22522 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
