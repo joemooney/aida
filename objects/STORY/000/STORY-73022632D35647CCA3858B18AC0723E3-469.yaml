@@ -1,0 +1,31 @@
+id: 01a227ab-32e1-7d33-b262-fd3fb0412f66
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-469
+title: 'Review PR-4874: [AI:claude] fix(review): plain missing-CLI and signed-out wording for the challenger, plain default-reviewer notice (TASK-3592)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2278c`) for branch `task-3592-challenger-cli-precheck`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4874>
+  - Branch: `task-3592-challenger-cli-precheck` → `main`
+
+  ## Covers
+
+  - TASK-3592
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4874` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T14:17:40.833767663Z
+modified_at: 2026-11-29T14:17:40.833767663Z
+req_type: Story
+filed_at:
+  code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21be
