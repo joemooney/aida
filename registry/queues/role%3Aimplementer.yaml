@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
+  position: -1435000
+  added_by: role:implementer
+  added_at: 2026-11-29T17:34:54.150846948Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2273b-6726-7ec2-8120-b9eeee2bbb98
   position: -1434000
   added_by: role:implementer
@@ -27,13 +33,6 @@
   position: -1428000
   added_by: role:implementer
   added_at: 2026-11-29T03:08:37.417036528Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
-  position: -1427000
-  added_by: role:implementer
-  note: PR-4768 at 10c90e8e74199444d10e6c96538db40bc1aebc8f conflicts with the protected base; resolve the conflict before review
-  added_at: 2026-11-29T02:08:28.885043477Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a221b1-4d25-72d2-b640-0e69f626c22f
