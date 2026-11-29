@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T12:01:07.484576962Z
+modified_at: 2026-11-29T12:41:02.874155327Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1108,6 +1108,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: missing-context: Current origin/main and installed aida both 45206d90a1. /usr/bin/time timeout 12 aida queue rework BUG-2593 --for implementer exited 1 in 0.12 s (0.06 user, 0.04 sys), dispatch authority refused before discovery. BUG-2593 is now Completed. No incident gate-ledger directory found under /home/dirtlab. No measured discovery timing or basis for closure. Candidate mitigations: 6bb1cf106c bindings, bec84e3afd8 single review resolution. Need authorized fixture or replay on product host. Lane HEAD e4a1ff2469 already contains 554 added lines vs main. No publication.. No triage reason was given.'
   created_at: 2026-11-28T00:41:48.264394686Z
   modified_at: 2026-11-28T00:41:48.264394686Z
+- id: 01a22752-ba9a-7970-80ec-076f2a5dea96
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0e6e30baa7 (branch bug-2629-rework-cpu-spin, fresh <=300-line slice on main per 11-25/11-28 direction).
+    Hot loop: resolve_rework_review_inner ran change_verdict_bound_to over EVERY store key. Each change key read its whole ledger plus an ownership discovery (newest_verdict_event), so one resolution read about 3x the store. On a 1200-ledger fixture that was 21.9 MB read of 7.2 MB, 205 ms.
+    Fix: the candidates are now project::spec_change_keys, the existing spec_changes helper (bindings + hint + lost-binding full read). The unchanged binding test runs on those only. A refused listing falls back to the store-wide test. After: 15 KB, 9 ms.
+    AC1 [evidence: behavioral-test] bug_2629_rework_review_reads_only_the_specs_ledgers: <10 s, bytes bounded. Not timed on the real host ledger: the incident directory is not visible from this seat.
+    AC2 [evidence: behavioral-test] already on main: require_rework_pickable (other-track) at rework.rs:757 runs before the scan at :785.
+    AC3 [evidence: behavioral-test] >1000 ledgers; the test proves the old path scales with the store and the candidate set holds the bound change. bug_2629_lost_binding_still_names_the_change covers the full-read fallback.
+    Probe fix: a candidate is compared in canonical ChangeKey spelling (pr-012 == PR-12). Gate-dependency ratchet: the test moved out of gate/ into src/tests.
+    Residual risk: a binding and its hint deleted together leave no evidence, so that change is not a candidate. This is the limit spec-keyed reads already accept.
+    Tests: bug_2629 2/2; related suites 122/122; broad rework/waiting 650 pass, 6 host-env failures (disk floor, cwd races); the cwd ones pass rerun alone.
+  created_at: 2026-11-29T12:41:02.874155327Z
+  modified_at: 2026-11-29T12:41:02.874155327Z
+  session_id: 01a2272809e0
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe
