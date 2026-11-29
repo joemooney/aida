@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T18:59:21.570400170Z
-modified_at: 2026-11-28T18:59:21.570400170Z
+modified_at: 2026-11-29T12:38:26.999469963Z
 req_type: Task
 tags:
 - carried-from:BUG-2791
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a22336-67ab-7fc2-941a-4ccf7941f959
   created_at: 2026-11-28T19:00:03.254042721Z
+comments:
+- id: 01a22750-59b7-7e62-bcf9-46ea441e7fa1
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fixed: stale_alarm reads `git ls-remote origin refs/heads/main` (scripts/aida-autobuild.sh:58-68).'
+  created_at: 2026-11-29T12:38:26.999469963Z
+  modified_at: 2026-11-29T12:38:26.999469963Z
 history:
 - id: 01a2238b-10e6-7001-af43-46f936d7392a
   author: joe
