@@ -1,5 +1,6 @@
 id: 01a224a8-ec02-7591-88e6-7e1f133ae782
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-454
+agreed_id: STORY-3282
 title: 'Review PR-4846: [AI:claude] fix(review): review telemetry and SARIF are git-ignored in the user''s repo before the first write (TASK-3969)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2247f`) for branch `task-3969-telemetry-gitignore`.
@@ -23,6 +24,11 @@ feature: Uncategorized
 created_at: 2026-11-29T00:16:19.970683103Z
 modified_at: 2026-11-29T00:16:19.970683103Z
 req_type: Story
+history:
+- id: 01a224c4-0866-7573-90bf-9d35febf05a4
+  author: joe
+  timestamp: 2026-11-29T00:45:56.710189143Z
+  changes: []
 filed_at:
   code_sha: cef3c39c6cfdb66d24732332ee2790d3f09bf2a4
   branch: main
