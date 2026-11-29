@@ -68,6 +68,11 @@ comments:
   modified_at: 2026-11-29T19:43:28.520882482Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a228da-7e41-7b11-9d78-ac8c552a52fc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3973-train-regen-s3` at head `f610532c164e930c6cf96c70382117b82c0b72e5`.'
+  created_at: 2026-11-29T19:48:57.537124690Z
+  modified_at: 2026-11-29T19:48:57.537124690Z
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
