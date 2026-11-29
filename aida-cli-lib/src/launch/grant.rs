@@ -37,8 +37,25 @@ pub(crate) fn issue_contained_child(
         &crate::current_user_id(None),
         sandboxed,
     )?;
-    command.env("AIDA_USER", &grant.subject);
+    bind_child_subject(command, &grant.subject);
     Ok(grant)
+}
+
+/// The one place a headless launch exports `AIDA_USER`: the subject its
+/// child presents to its own grant check. [`issue_contained_child`] binds the
+/// grant it just minted; a launch whose grant was minted upstream binds that
+/// grant's subject, or [`bind_launcher_subject`] when only the id travels.
+// trace:TASK-3934 | ai:claude
+pub(crate) fn bind_child_subject(command: &mut std::process::Command, subject: &str) {
+    command.env("AIDA_USER", subject);
+}
+
+/// [`bind_child_subject`] with the subject every launch grant is minted for:
+/// this launcher's own identity (`current_user_id`), the same input
+/// [`issue_contained_child`] issues with.
+// trace:TASK-3934 | ai:claude
+pub(crate) fn bind_launcher_subject(command: &mut std::process::Command) {
+    bind_child_subject(command, &crate::current_user_id(None));
 }
 
 /// [`issue_launch_child`] for a delegator child (advisor or integrator):
@@ -238,5 +255,57 @@ mod task_3933_tests {
         assert!(!diagnostic.contains("issue_launch_child("));
         assert!(include_str!("../session/headless.rs")
             .contains("crate::launch::issue_contained_child("));
+    }
+}
+
+#[cfg(test)]
+mod task_3934_tests {
+    /// AC1: headless.rs exports `AIDA_USER` only through this module's
+    /// binder (directly, or inside `issue_contained_child`); a new inline
+    /// export at any launch site fails here.
+    // trace:TASK-3934 | ai:claude
+    #[test]
+    fn task_3934_headless_sets_aida_user_only_through_the_grant_owner() {
+        let headless = include_str!("../session/headless.rs");
+        let inline: Vec<_> = headless
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| line.contains("\"AIDA_USER\""))
+            .map(|(i, line)| format!("headless.rs:{}: {}", i + 1, line.trim()))
+            .collect();
+        assert!(
+            inline.is_empty(),
+            "set AIDA_USER via crate::launch::bind_child_subject / \
+             bind_launcher_subject / issue_contained_child: {inline:#?}"
+        );
+        assert!(headless.contains("crate::launch::issue_contained_child("));
+        assert!(headless.contains("crate::launch::bind_launcher_subject("));
+        assert!(headless.contains("crate::launch::bind_child_subject("));
+    }
+
+    /// AC2: the binders export exactly what the inline sites did.
+    // trace:TASK-3934 | ai:claude
+    #[test]
+    fn task_3934_binders_export_the_launcher_subject() {
+        let explicit = |command: &std::process::Command| {
+            command
+                .get_envs()
+                .find(|(k, _)| *k == "AIDA_USER")
+                .and_then(|(_, v)| v)
+                .and_then(|v| v.to_str())
+                .map(str::to_owned)
+        };
+        let root = tempfile::tempdir().unwrap();
+        let _ambient =
+            crate::test_env::AmbientGuard::hermetic_with_seat(root.path(), "advisor", &[]);
+        let mut command = std::process::Command::new("true");
+        super::bind_launcher_subject(&mut command);
+        assert_eq!(explicit(&command), Some(crate::current_user_id(None)));
+        assert_eq!(
+            explicit(&command).as_deref(),
+            Some(crate::test_env::HERMETIC_TEST_USER)
+        );
+        super::bind_child_subject(&mut command, "grant-subject");
+        assert_eq!(explicit(&command).as_deref(), Some("grant-subject"));
     }
 }

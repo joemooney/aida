@@ -1670,8 +1670,18 @@ fn rev_parse(repo: &Path, rev: &str) -> Result<String> {
     )
 }
 
+/// The largest car message passed on argv; Linux caps one argument at 128 KiB.
+const ARGV_MESSAGE_MAX: usize = 64 * 1024;
+
 fn commit_tree(repo: &Path, tree: &str, parent: &str, message: &str) -> Result<String> {
     use std::io::Write;
+    // On argv the spawn runs under a scoped `--check` deadline like every
+    // other git call (the bounded runner has no stdin). `-m` writes the same
+    // bytes: git ends it with one newline, and car_message already does.
+    // trace:TASK-3964 | ai:claude
+    if message.len() <= ARGV_MESSAGE_MAX && !message.contains('\0') {
+        return git(repo, &["commit-tree", tree, "-p", parent, "-m", message]);
+    }
     let mut child = std::process::Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -5576,6 +5586,30 @@ pub(crate) fn split_bounded_train<T>(members: &mut Vec<T>, max: usize) -> Vec<T>
     members.split_off(max.max(1).min(members.len()))
 }
 
+/// Put `members` in the order the train stacks them on `main`: the fewest
+/// files disturbed in the rest first ([`overlap::order`]). `--check` stacks in
+/// the same order. trace:STORY-2693 | ai:codex
+// trace:TASK-3964 | ai:claude
+fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<()> {
+    let mut files = std::collections::BTreeMap::new();
+    for member in members.iter() {
+        let range = format!("{main}...{}", member.head);
+        let args = ["diff", "--no-renames", "--name-only", "-z", &range, "--"];
+        let changed = git_raw(repo, &args)?;
+        anyhow::ensure!(
+            changed.status.success(),
+            "could not read changed files for PR #{}: {}",
+            member.pr,
+            String::from_utf8_lossy(&changed.stderr)
+        );
+        let paths = changed.stdout.split(|b| *b == 0).filter(|p| !p.is_empty());
+        files.insert(member.pr, paths.map(<[u8]>::to_vec).collect());
+    }
+    let order = overlap::order(&files);
+    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
+    Ok(())
+}
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5807,37 +5841,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
     let main = fetch_base(&main_worktree, &base)?;
-    let mut files = std::collections::BTreeMap::new();
-    for member in &members {
-        let changed = git_raw(
-            &main_worktree,
-            &[
-                "diff",
-                "--no-renames",
-                "--name-only",
-                "-z",
-                &format!("{main}...{}", member.head),
-                "--",
-            ],
-        )?;
-        anyhow::ensure!(
-            changed.status.success(),
-            "could not read changed files for PR #{}: {}",
-            member.pr,
-            String::from_utf8_lossy(&changed.stderr)
-        );
-        files.insert(
-            member.pr,
-            changed
-                .stdout
-                .split(|b| *b == 0)
-                .filter(|p| !p.is_empty())
-                .map(|p| p.to_vec())
-                .collect(),
-        );
-    }
-    let order = overlap::order(&files);
-    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
+    sort_for_stacking(&main_worktree, &main, &mut members)?;
     let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
         .iter()
         .map(|m| m.pr)

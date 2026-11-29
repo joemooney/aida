@@ -160,7 +160,7 @@ pub(crate) fn autobuild_log_path() -> Option<PathBuf> {
         .or_else(|| crate::home_dir().map(|h| h.join(".aida/autobuild.log")))
 }
 
-/// The trailing run of `skip:` lines in an autobuild log: (first skip time,
+/// The trailing run of `skip:` / `REFUSED:` lines in an autobuild log: (first skip time,
 /// last skip time, last reason). A promotion or a failure ends a run; other
 /// lines (CI notes, fetch output) are neutral. None when the log does not end
 /// in skips.
@@ -174,7 +174,12 @@ fn skip_streak(log: &str) -> Option<(String, String, String)> {
             continue;
         };
         let msg = line[19..].trim_start();
-        if let Some(reason) = msg.strip_prefix("skip:") {
+        // A refused dirty primary (BUG-2791) is part of the same streak: the
+        // autobuild is still not promoting. trace:BUG-2791 | ai:claude
+        if let Some(reason) = msg
+            .strip_prefix("skip:")
+            .or_else(|| msg.strip_prefix("REFUSED:"))
+        {
             let since = streak.take().map_or_else(|| stamp.to_string(), |s| s.0);
             streak = Some((since, stamp.to_string(), reason.trim().to_string()));
         } else if msg.starts_with("promoted and verified") || msg.starts_with("FAILED:") {
@@ -588,6 +593,19 @@ mod tests {
         )
         .unwrap();
         assert_eq!(autobuild_note(Some(&log), repo), None);
+        // Refusals continue a streak and keep their reason. trace:BUG-2791 | ai:claude
+        std::fs::write(
+            &log,
+            "2026-11-28 08:45:01 skip: x\n2026-11-28 09:15:01 REFUSED: primary checkout must be on main (changed: M  a)\n",
+        )
+        .unwrap();
+        let (note, hint) = autobuild_note(Some(&log), repo).expect("refusing");
+        assert_eq!(
+            note,
+            "autobuild skipping since 2026-11-28 08:45:01 (last 2026-11-28 09:15:01): \
+             primary checkout must be on main (changed: M  a)"
+        );
+        assert!(hint.contains("status"), "{hint}");
         // A missing log is reported, not an error.
         let missing = dir.path().join("absent.log");
         let (note, _) = autobuild_note(Some(&missing), repo).expect("reported");
