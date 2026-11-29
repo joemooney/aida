@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-28T23:18:35.490669741Z
+modified_at: 2026-11-29T12:24:20.676040540Z
 req_type: Story
 tags:
 - integration
@@ -2036,6 +2036,11 @@ comments:
   content: 'ADVISOR: completing. S7-S10 landed on main as cef3c39 (#4779, one rebased PR under Joe''s 2026-11-27 bypass; the per-slice tasks TASK-3938..3950 were closed as Rejected, superseded by that PR). Auto-completion was blocked only by STORY-3183 (the shadow trial), a post-ship evaluation held until codex returns. It stays open on its own. The 8 deferred review findings are recorded on this story for follow-up.'
   created_at: 2026-11-28T23:18:32.127756397Z
   modified_at: 2026-11-28T23:18:32.127756397Z
+- id: 01a22743-6fc4-7102-9e1d-946be4fdd8b8
+  author: joe
+  content: 'FOLDED from TASK-3593 (Parallel finder: 4x caps, no global deadline) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: A resource-bound refinement; wall time is unchanged.'
+  created_at: 2026-11-29T12:24:20.676040540Z
+  modified_at: 2026-11-29T12:24:20.676040540Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
