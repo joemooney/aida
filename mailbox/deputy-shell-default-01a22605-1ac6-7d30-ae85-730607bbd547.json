@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22605-1ac6-7d30-ae85-730607bbd547",
+  "thread_id": "deputy-01a22605-1ac6-7d30-ae85-730607bbd547",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795934205402,
+  "body": "Script deputy \"default\" finished script job 01a22605-1ac6-7d30-ae85-730607bbd547: rc 0 (ok).\nScript: cd ~/ai/aida && aida comment add TASK-3972 \"ADVISOR DISPOSITION 2026-11-28 23:55: APPROVED, STRICT (it changes which binary the review confinement executes; independent security review). BINDING: REUSE the resolver BUG-2484 already shipped for contained Codex lanes (npm/nvm codex.js to the pinned native vendor binary); do not add a second resolver (#4854's resolve_native_codex_binary duplicates it). One shared function, used by both the lane launcher and the review runner. ACs as drafted: deterministic, not PATH-hijackable; the resolved binary outside every writable or PR-controlled root (canonicalized, symlinks resolved); the resolved path attested in the review receipt; a planted shim is never executed; a missing native binary fails closed with a plain message. #4854 drops its copy.\" && aida edit TASK-3972 --status approved\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22605-1ac6-7d30-ae85-730607bbd547/transcript.log\nRead it with `aida deputy shell log 01a22605-1ac6-7d30-ae85-730607bbd547 --name default`.\n",
+  "subject": "deputy script job 01a22605 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
