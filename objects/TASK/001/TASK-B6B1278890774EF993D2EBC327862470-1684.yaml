@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 5a08d879fefbec0fb060c09469a96e273ea407e4
 
   pr_train_check.rs stack_eligible: when the --check deadline expires while add_car is running (a git spawn killed by deadline_output, e.g. merge-tree or rev-parse), the Err is reported as `would be ejected: <error>` with Evidence::Read and the 'train would eject it behind the PRs listed before it' remedy (for rev-parse the reason even reads 'its approved head ... is not available locally'). A timeout is reported as a definitive would-eject instead of not-checked. Fail-closed (row is still `no`), so it only misleads the report. Fix: check expired() after an add_car Err and use the NotChecked row.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T20:26:17.752995285Z
-modified_at: 2026-11-29T12:39:02.221906842Z
+modified_at: 2026-11-29T12:39:04.199995559Z
 req_type: Task
 tags:
 - carried-from:TASK-3964
@@ -33,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-28T21:14:20.305059094Z
   changes: []
+- id: 01a22750-eb07-7273-9f1b-1d2a529b6294
+  author: joe
+  timestamp: 2026-11-29T12:39:04.199988603Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 5a08d879fefbec0fb060c09469a96e273ea407e4
   branch: pr-4836
