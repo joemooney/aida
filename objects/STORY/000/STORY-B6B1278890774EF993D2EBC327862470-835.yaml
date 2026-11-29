@@ -15,13 +15,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-11-28T08:42:35.824096064Z
+modified_at: 2026-11-29T12:18:31.151231825Z
 req_type: Story
 tags:
 - landing
 - mandate
 - process-policy
 - throughput
+relationships:
+- rel_type: Supersedes
+  target_id: 01a220ff-061e-77d1-925b-3e31c9c981ce
+  created_at: 2026-11-29T12:18:31.151165302Z
+  created_by: joe
 comments:
 - id: 01a21899-cbb6-7d61-951a-04cf853143e8
   author: dirtlab
@@ -324,6 +329,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2273e-21ad-7d61-9e7b-1268e5eb145a
+  author: joe
+  timestamp: 2026-11-29T12:18:33.005317177Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: fd10cfd3049a6cdf799e17ca5d2d70b27f35d9d7
