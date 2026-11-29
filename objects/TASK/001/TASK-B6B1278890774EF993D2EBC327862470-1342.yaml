@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-29T00:11:18.183707221Z
+modified_at: 2026-11-29T00:14:12.829881311Z
 req_type: Task
 tags:
 - review
@@ -635,6 +635,13 @@ history:
 - id: 01a2248c-6c81-7b30-9560-38c3526a45b4
   author: aida-session-start
   timestamp: 2026-11-28T23:45:12.321841333Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
+- id: 01a224a6-fb5d-7e42-b6a6-2ec073e3b056
+  author: aida-pr-open
+  timestamp: 2026-11-29T00:14:12.829880484Z
   changes:
   - field_name: status
     old_value: Approved
