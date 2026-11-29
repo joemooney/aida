@@ -9,12 +9,12 @@ description: |
   - AC1: A malformed or invalid holder record is classified Unknown, never Dead, and is never reclaimed. A unit test covers truncated TOML, a wrong-type pid and a missing start identity.
   - AC2: A valid record whose holder is provably dead is still classified Dead (positive control).
   - AC3: The refusal for an Unknown holder names the record path and the read-only command that inspects it.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-29T11:58:09.451833217Z
+modified_at: 2026-11-29T12:00:03.767172302Z
 req_type: Bug
 tags:
 - authority
@@ -406,6 +406,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2272d-34b7-7653-8dfb-23ee87132860
+  author: dirtlab
+  timestamp: 2026-11-29T12:00:03.767226723Z
+  session_id: 01a2272b0fdc
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
   branch: main
@@ -413,3 +422,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: aa567732958
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'Disputing round-4 finding 1 (work.rs:4110, clone_seat_trees -> list_leases at force-claim discovery): already addressed by 25068bcbcb on the retained branch bug-b6b1278890774ef993d2ebc327862470-476 (strict scan precedes branch filtering; FIFO + lone truncated lease covered via branch preflight). PR #4397 was then parked 2026-11-25 by advisor-122 with 4 remaining P1s (renamed lease file/id mismatch; FIFO-blocking list_leases on --force-claim; symlink_metadata EACCES dropping clones; same-session-id successor during destroy) and the ruling ''NEEDS A SKETCH: lease identity = (id, generation, path) fenced end-to-end, before any new implementation''. No sketch or advisor signoff is on the spec yet, and the pickup brief says to stop and report when a branch/PR already exists. Implementing on the new branch would bypass that architecture gate.'
+  lean: Write the (id, generation, path) lease-identity sketch on BUG-2715, get advisor signoff, then restart from the retained branch rather than main.
+  raised_by: implementer
+  raised_at: 2026-11-29T12:00:03.767172302Z
