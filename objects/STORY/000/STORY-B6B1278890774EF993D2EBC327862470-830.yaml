@@ -10,12 +10,12 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-29T20:38:04.496802981Z
+modified_at: 2026-11-29T20:38:49.567445065Z
 req_type: Story
 tags:
 - landing
@@ -495,6 +495,11 @@ comments:
     (3) list any AC still unmet; if none, the PR title completes it with (STORY-3131). Small, drain, codex.
   created_at: 2026-11-29T20:38:04.496802981Z
   modified_at: 2026-11-29T20:38:04.496802981Z
+- id: 01a22908-25df-7851-b5c0-6d352ce48d52
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Round-5 findings on PR #4695 (reviewed bd517cb44d22) are stale: #4695 is CLOSED and its successor #4717 (3c416dc0f7) merged to main with both fixes, so no new commit is possible or needed. Finding 1 (conflict && repairing fell through to ''unknown''): main aida-cli-lib/src/landing_drought.rs:207-217 returns INFO ''conflict repair in progress: <lane>''; test story_3131_s2_conflict_without_repair_lane (tests/story_3131_landing_drought_tests.rs:335-347) now asserts PR-21 is informational with that text. Finding 2 (Busy lock masked supervised): main landing_drought.rs:268-272 orders ''Ci::Green if ready.supervised'' before ''Ci::Green if lock.is_some()''; test story_3131_s2_supervised_outranks_a_busy_train_lock (:470-482) pins it. Remaining STORY-3131 work (if any) needs a fresh brief against main, not rework of #4695.. No triage reason was given.'
+  created_at: 2026-11-29T20:38:49.567441264Z
+  modified_at: 2026-11-29T20:38:49.567441264Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
@@ -665,6 +670,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22908-25df-7851-b5c0-6d2ddd598419
+  author: joe
+  timestamp: 2026-11-29T20:38:49.567431108Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -673,9 +685,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 33a7b137a89
   vendor: claude
-attention_reason:
-  category: other
-  detail: 'Round-5 findings on PR #4695 (reviewed bd517cb44d22) are stale: #4695 is CLOSED and its successor #4717 (3c416dc0f7) merged to main with both fixes, so no new commit is possible or needed. Finding 1 (conflict && repairing fell through to ''unknown''): main aida-cli-lib/src/landing_drought.rs:207-217 returns INFO ''conflict repair in progress: <lane>''; test story_3131_s2_conflict_without_repair_lane (tests/story_3131_landing_drought_tests.rs:335-347) now asserts PR-21 is informational with that text. Finding 2 (Busy lock masked supervised): main landing_drought.rs:268-272 orders ''Ci::Green if ready.supervised'' before ''Ci::Green if lock.is_some()''; test story_3131_s2_supervised_outranks_a_busy_train_lock (:470-482) pins it. Remaining STORY-3131 work (if any) needs a fresh brief against main, not rework of #4695.'
-  lean: 'Close the round-5 rework for #4695 as already satisfied on main; route any remaining STORY-3131 slice as new work.'
-  raised_by: implementer
-  raised_at: 2026-11-29T12:30:50.387956752Z
