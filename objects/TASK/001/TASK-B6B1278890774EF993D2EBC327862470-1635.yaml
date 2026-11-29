@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4e6343e0f223086bdc1445e411c9397a29bc9c38
 
   AC1 names ~/salvage, but salvage goes to <main>/.aida/salvage/<tree>/ (the existing salvage_complete). The PR body and docs/cli/07-project-setup.md disclose this, and the audit line names the real path. Follow-up: amend the AC wording on TASK-3891 to match.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T05:03:30.234414322Z
-modified_at: 2026-11-29T12:25:33.385645388Z
+modified_at: 2026-11-29T12:25:36.667544924Z
 req_type: Task
 tags:
 - carried-from:TASK-3891
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22744-989b-7b20-ab3b-33d59ee84872
+  author: joe
+  timestamp: 2026-11-29T12:25:36.667540082Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 4e6343e0f223086bdc1445e411c9397a29bc9c38
   branch: pr-4784
