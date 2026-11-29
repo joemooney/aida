@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0edafa78810238a6b4eab6d34365901d55578e48
 
   Prior-round findings F1 to F8 from the 46c45d85 approval are unchanged at this head and already filed in STORY-3120 comment 154: (F1) an invented anchor for findings without existing_code; (F2) the telemetry SARIF archive has 0644 permissions and no self-ignoring .gitignore in community repos, and the ReviewTelemetryRecord doc comment says it never holds finding messages while the archive does; (F3) the ab_arm substring match on 'adversarial'; (F4) format_forge_review_markdown is not the --post-comment renderer; (F5) the JSON inner-quote repair has no ambiguity detection; (F6) without a challenger, folded duplicates are labelled 'refuted by challenger'; (F7) the same-line consolidation ignores severity and the result depends on order; (F8) opencode and pi have not been verified against real binaries.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T20:21:32.421347855Z
-modified_at: 2026-11-29T12:40:15.797225389Z
+modified_at: 2026-11-29T12:40:19.262673427Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -33,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-28T21:14:20.539686991Z
   changes: []
+- id: 01a22752-103e-79b3-97ad-16124c20bcdf
+  author: joe
+  timestamp: 2026-11-29T12:40:19.262667862Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
   branch: pr-4779
