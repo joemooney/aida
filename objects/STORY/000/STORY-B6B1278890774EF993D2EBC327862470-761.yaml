@@ -678,6 +678,22 @@ comments:
   created_at: 2026-11-29T22:42:14.951147340Z
   modified_at: 2026-11-29T22:42:14.951147340Z
   session_id: 01a2295bf270
+- id: 01a2297b-8a54-75c2-969c-89ba799947d6
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4892 r2 @ b36cdc96471 (S4a). Codex read-only did the item-by-item analysis against full-file context; the integration seat verified it in source. Verdict: PASS, with 1 SHOULD and 2 nits.
+    - (1) FIXED: the publication identity includes mode. Staging stays 0600 until validation. settings_publication_refuses_same_inode_chmod fails if mode is dropped from the identity.
+    - (2) FIXED: a collision is injected through before_create AFTER the missing-path lstat, right before persist_noclobber. settings_publication_collision_preserves_competitor fails if it's switched to persist, and checks the competitor's inode and bytes and staging cleanup.
+    - (3) FIXED, with conditional coverage: the production fchown is exercised with a differing supplementary gid, owner/gid/mode are verified after publication, and an injected EPERM leaves the original intact. It skips when no alternate gid exists.
+    - (4) FIXED: 'changed before publication' is the primary error, and the uid is best-effort.
+    - (5) FIXED: sync_all on the staged file before publish and on the parent dir after.
+    - Test hooks: before_create and set_owner are closure parameters of a private helper. Production passes a no-op and the real fchown, so there's no production-reachable injection.
+    SHOULD (cheap; the advisor decides whether to block): the accepted 'microsecond' lstat→rename window is now WIDER, because set_owner, set_permissions and sync_all (an fsync is milliseconds) run between the identity lstat and persist. Reorder so the staged file is fully prepared first (owner and mode from the source metadata, then sync_all), then lstat-verify the identity, then persist immediately. The identity check still guarantees mode/owner equal the source, so this changes no behaviour.
+    NITS: (a) the ownership test is cfg(unix) but reads Linux-only /proc/self/status, so gate it to target_os="linux" or handle a missing file. (b) File::open(parent) for the dir fsync needs read permission on the dir; it fails before staging (clean refusal). Fine, but the error should name the reason.
+  created_at: 2026-11-29T22:44:32.655638059Z
+  modified_at: 2026-11-29T22:44:32.655638059Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
