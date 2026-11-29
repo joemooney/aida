@@ -14,12 +14,12 @@ description: |-
   - AC4: `aida pr train --abandon <id>` (or a --status --sweep) retires journals whose members have all landed or closed, with a dry run; today --status lists ~10 orphaned journals from 34-226h ago.
   - AC5: docs/ops note: wrap seat train loops in a timeout longer than the train CI ceiling, or none (the driver has its own bounds).
   - AC6: tests: SIGTERM after open → journal has PR #N; resume adopts it; abandon sweep retires only all-landed/closed journals.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T11:40:49.552942712Z
-modified_at: 2026-11-28T19:04:20.527338673Z
+modified_at: 2026-11-29T00:45:11.526577833Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -107,6 +107,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-28T19:04:22.973741372Z
   changes: []
+- id: 01a224c3-579f-7db0-be0c-500799c2db46
+  author: aida-auto-bump
+  timestamp: 2026-11-29T00:45:11.455828676Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a224c3-57e6-7332-9176-c8cb59a187a1
+  timestamp: 2026-11-29T00:45:11.526574268Z
+  agent: aida
+  commit_sha: 27b6b0827ae346129f534bd0f20a7d326c2821ce
+  summary: 'BUG-2789 approved at 0ada2ccc; full CI green at this head (cli, lib, contracts, gates, fast compile, fast gates, merge-hold-gate). AC1 verified by gate::ledger::tests::bug_2451_train_publication_accepts_only_its_listed_riders (on_opened sees #99 before bind_specs) plus bug2789_a_killed_driver_leaves_its_open_train_pr_on_record (Open + change_id survives a later before()). AC2 checkpoint logic verified by checkpoint_interrupted in that test (re-save names the signal, keeps PR #, never resurrects a removed journal); resume adoption verified by bug2789_resume_adopts_the_train_pr_journaled_at_open (forge.opened == 0, merged 1, journal retired); real signal delivery is untested (deferred test-gap). AC3 verified by the render assertion ''orphaned at Open with PR #900 open (driver gone since '' plus the resume command. AC4 verified by bug2789_sweep_retires_only_all_landed_or_closed_journals (dry run removes nothing; open/unreadable members keep journals; runs under the run lock). AC5 verified by documentation inspection of docs/cli/04-git-lifecycle.md (no outer timeout, or longer than admission plus the CI ceiling). AC6 verified apart from the real-signal path noted. Bug protocol checklist: ''PR touches at least one test file'': met (story_1690, story_2823, story_2824, gate/ledger tests). Deep pass: on_opened failure is deferred until after binding, so a journal write error cannot skip spec binding; intent() still checks change_id equality, so opened() cannot conflict; id 0 behaves as before, since intent() already sets Some(change.id); the signal handler is installed only in the train CLI process (no in-process production caller of the driver); store-writer rows match the save/write split. Stale base: the golden help snapshot and store-writers.toml also changed on main; the merged tree is clean and nothing found depends on the base changes.'
+  review_verdict: approved
 filed_at:
   code_sha: 6f4bd7e2493be2ecd3d53b1b5baf26803d64abc3
   branch: main
@@ -118,3 +132,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T18:52:13.430811788Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T00:45:11.455822251Z
+  completion_sha: 27b6b0827ae346129f534bd0f20a7d326c2821ce
