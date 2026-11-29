@@ -14,12 +14,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T04:16:24.563819409Z
-modified_at: 2026-11-28T04:16:24.563819409Z
+modified_at: 2026-11-29T12:21:11.628168988Z
 req_type: Task
 tags:
 - from-implementer:TASK-3952
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a22740-8d4c-7201-a52a-2d3b3d4a26b5
+  author: joe
+  content: 'SUPERSEDED by STORY-2838 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: STORY-2838 (approved; promotion 59 c9ecbb6f7c3 "codex config only when codex is selected") covers agent tailoring. Add the skipped-file naming to it as a comment.'
+  created_at: 2026-11-29T12:21:11.628168988Z
+  modified_at: 2026-11-29T12:21:11.628168988Z
 history:
 - id: 01a22077-116d-7aa2-8bcb-83e231cc51be
   author: joe
