@@ -2463,7 +2463,13 @@ pub fn resolve_ab_arm_assignment(
                 ("ab-single-pass".to_string(), false)
             };
         }
-        let adv = explicit_adversarial || arm.to_ascii_lowercase().contains("adversarial");
+        // Only the exact adversarial arm names turn on Pass 2; a label that merely
+        // contains the word (e.g. `non-adversarial`) does not.
+        // trace:TASK-3616 | ai:claude
+        let named_adversarial = ["adversarial", "ab-adversarial"]
+            .iter()
+            .any(|name| arm.eq_ignore_ascii_case(name));
+        let adv = explicit_adversarial || named_adversarial;
         return (arm.to_string(), adv);
     }
     if explicit_adversarial {
@@ -3028,6 +3034,37 @@ pub fn consolidate_cross_batch_findings(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3616 | ai:claude
+    #[test]
+    fn ab_arm_adversarial_requires_exact_arm_name() {
+        let resolve = |arm: &str, explicit: bool| {
+            resolve_ab_arm_assignment(Some(arm), Some(7), None, "sha", true, explicit)
+        };
+        for arm in [
+            "non-adversarial",
+            "not-adversarial",
+            "adversarial-off",
+            "single-pass",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), false), "{arm}");
+            // An explicit --adversarial still runs Pass 2 under any label.
+            assert_eq!(resolve(arm, true), (arm.to_string(), true), "{arm}");
+        }
+        for arm in [
+            "adversarial",
+            "Adversarial",
+            "ab-adversarial",
+            "AB-ADVERSARIAL",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), true), "{arm}");
+        }
+        // Surrounding whitespace is trimmed before matching.
+        assert_eq!(
+            resolve("  adversarial ", false),
+            ("adversarial".to_string(), true)
+        );
+    }
 
     // trace:STORY-3120 | ai:codex
     #[test]
