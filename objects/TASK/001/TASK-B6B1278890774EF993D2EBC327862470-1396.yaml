@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-29T21:32:21.633357025Z
+modified_at: 2026-11-29T21:46:56.308149696Z
 req_type: Task
 tags:
 - containment
@@ -74,6 +74,12 @@ comments:
   modified_at: 2026-11-29T21:32:21.633357025Z
   session_id: 01a2292958e9
   harness_version: codex-cli 0.167.0
+- id: 01a22946-81b4-7131-a0bc-bcae9f28e569
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3893-contained-child-close-v2` at head `0dc9f4154ceb44f1094286ecd21042ca3b8051ca`.'
+  created_at: 2026-11-29T21:46:56.308146190Z
+  modified_at: 2026-11-29T21:46:56.308146190Z
+  session_id: 01a2292958e9
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
