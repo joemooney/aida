@@ -3257,9 +3257,29 @@ fn resolve_rework_review_inner(
     // only these instead of every key in the store (thousands: 180 s+).
     // trace:BUG-2540 | ai:claude
     let all_keys = crate::gate::review_verdict::verdict_keys(project_root);
-    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys
-        .into_iter()
-        .partition(|key| !selected_only && change_verdict_bound_to(project_root, key, &labels));
+    // BUG-2629: only a change the spec's bindings or index name can pass the
+    // binding test, so test those instead of reading every change ledger in
+    // the store. A refused candidate listing falls back to testing them all.
+    // trace:BUG-2629 | ai:claude
+    let candidates: Option<std::collections::HashSet<String>> = if selected_only {
+        Some(Default::default())
+    } else {
+        labels
+            .iter()
+            .map(|label| crate::gate::ledger::project::spec_change_keys(project_root, label))
+            .collect::<Option<Vec<_>>>()
+            .map(|keys| keys.into_iter().flatten().collect())
+    };
+    // Compared in the change key's canonical spelling, as the binding test
+    // parses it (`pr-012` is `PR-12`).
+    let may_bind = |key: &String| {
+        candidates.as_ref().is_none_or(|c| {
+            crate::gate::ledger::ChangeKey::parse(key).is_some_and(|k| c.contains(&k.as_key()))
+        })
+    };
+    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys.into_iter().partition(|key| {
+        !selected_only && may_bind(key) && change_verdict_bound_to(project_root, key, &labels)
+    });
     let open_keys: Vec<String> = rest
         .into_iter()
         .filter(|key| open_change.is_some_and(|open| open.eq_ignore_ascii_case(key)))

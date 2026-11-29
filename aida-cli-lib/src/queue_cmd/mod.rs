@@ -342,6 +342,11 @@ mod headless_hint_tests;
 #[path = "../tests/bug_1808_delegation_preflight_tests.rs"]
 mod bug_1808_delegation_preflight_tests;
 
+// trace:BUG-2629 | ai:claude — a rework review reads its spec's ledgers only.
+#[cfg(test)]
+#[path = "../tests/bug_2629_rework_scan_tests.rs"]
+mod bug_2629_rework_scan_tests;
+
 /// Personal work queue commands
 #[derive(clap::Parser, Debug)]
 #[clap(name = "queue")]
