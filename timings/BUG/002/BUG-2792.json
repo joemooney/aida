@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2792",
+  "publishes": [
+    {
+      "at": "2026-11-29T11:44:04.280452587Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T03:12:15.889795606Z",
+      "spec": "BUG-2792",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "13 changes are open and the limit is 10; BUG-2792 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-29T11:44:04.148660621Z",
+      "spec": "BUG-2792",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358",
+        "pr": 4852,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
