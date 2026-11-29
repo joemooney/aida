@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T06:45:51.923507887Z
-modified_at: 2026-11-29T06:45:51.923507887Z
+modified_at: 2026-11-29T12:43:02.682240890Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
   created_at: 2026-11-29T06:46:09.949705136Z
+comments:
+- id: 01a22754-8e9a-71b0-883d-35781c223b91
+  author: joe
+  content: 'SUPERSEDED by TASK-3660 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Duplicate.'
+  created_at: 2026-11-29T12:43:02.682240890Z
+  modified_at: 2026-11-29T12:43:02.682240890Z
 history:
 - id: 01a2260f-74cc-7561-baf5-6552e60ca70a
   author: joe
