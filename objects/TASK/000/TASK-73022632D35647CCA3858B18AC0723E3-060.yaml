@@ -10,12 +10,12 @@ description: |
 
   Raised by the implementer while working BUG-2785.
   Branch: bug-2785-stale-rework-refusal  ·  Commit: 3d7f80b08c
-status: Draft
+status: Superseded
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-27T19:54:34.218606778Z
-modified_at: 2026-11-27T19:54:34.218606778Z
+modified_at: 2026-11-29T12:20:23.059835597Z
 req_type: Task
 tags:
 - from-implementer:BUG-2785
@@ -26,6 +26,13 @@ history:
   author: joe
   timestamp: 2026-11-27T23:19:10.511389992Z
   changes: []
+- id: 01a2273f-cf93-7cd1-8bf6-91e2880b9263
+  author: joe
+  timestamp: 2026-11-29T12:20:23.059832910Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 3d7f80b08c8bb1c37284131b4705a0ec06decbac
   branch: bug-2785-stale-rework-refusal
