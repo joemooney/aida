@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   resolve_ab_arm_assignment (aida-core/src/review_engine.rs:2466) uses arm.to_ascii_lowercase().contains("adversarial"), so --ab-arm non-adversarial (or a committed review-rules ab_arm with that substring) turns on the challenger pass without --adversarial. Match exact arm names.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:52.662214156Z
-modified_at: 2026-11-29T14:04:48.702057074Z
+modified_at: 2026-11-29T17:52:29.735765830Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -106,6 +106,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T14:04:56.096396663Z
   changes: []
+- id: 01a2286f-ddb7-7311-8f15-b8f8ada0e88b
+  author: aida-auto-bump
+  timestamp: 2026-11-29T17:52:29.623862560Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2286f-de27-7243-86ae-415923d5b247
+  timestamp: 2026-11-29T17:52:29.735760929Z
+  agent: aida
+  commit_sha: 814249f2e237c2a48fc4bba4bd86c20171eb2346
+  summary: 'TASK-3616 (completing): resolve_ab_arm_assignment now enables Pass 2 only for the exact arm names `adversarial` / `ab-adversarial` (case-insensitive, after the existing trim) or an explicit --adversarial, replacing the substring match that let `non-adversarial` turn on the challenger. AC (description: ''Match exact arm names'') verified by ab_arm_adversarial_requires_exact_arm_name (review_engine.rs:3040), which covers negative labels with and without --adversarial, case variants, and trimmed input; the test is registered in scripts/ratchet-set.json. The `auto` arm path and its `ab-adversarial` label are unchanged and consistent with the new list. The only caller (review_prepare.rs:422) passes the CLI or review-rules arm unchanged. One deferred p3 follow-up: a documented showcase arm relied on the old substring behaviour. CI pending at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
@@ -119,3 +135,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T13:52:40.860084725Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T17:52:29.623853360Z
+  completion_sha: 814249f2e237c2a48fc4bba4bd86c20171eb2346
