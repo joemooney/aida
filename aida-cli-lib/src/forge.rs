@@ -2514,6 +2514,7 @@ pub(crate) fn watcher_command(root: &Path) -> Option<impl Fn() -> Command + '_> 
             Some((gh, repo))
         })?;
     Some(move || {
+        crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
         let mut command = Command::new(&gh);
         command.current_dir(root);
         if let [host, _, _] = repo.split('/').collect::<Vec<_>>().as_slice() {
