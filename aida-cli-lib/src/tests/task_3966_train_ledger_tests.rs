@@ -64,12 +64,19 @@ impl Train {
     }
 
     fn member(&self, pr: u64, rows: &[&str], code: &str, body: &str) -> Member {
+        self.member_files(pr, rows, &[(code, body)])
+    }
+
+    /// [`Train::member`], editing several source files.
+    fn member_files(&self, pr: u64, rows: &[&str], files: &[(&str, &str)]) -> Member {
         fixture_git(
             &self.repo,
             &["checkout", "-q", "-B", &format!("m{pr}"), &self.base],
         );
         std::fs::write(self.repo.join(LEDGER), ledger(rows)).unwrap();
-        std::fs::write(self.repo.join(code), body).unwrap();
+        for (code, body) in files {
+            std::fs::write(self.repo.join(code), body).unwrap();
+        }
         fixture_git(&self.repo, &["add", "."]);
         fixture_git(
             &self.repo,
@@ -224,13 +231,14 @@ fn the_row_merge_applies_exactly_the_member_delta() {
 
 /// E2's coverage identity at build: an earlier member adds the same `y.rs`
 /// line, so git resolves `y.rs` cleanly and the later car's diff outside the
-/// ledger vanishes. The approval no longer covers the car, so it ejects.
+/// ledger vanishes (its `w.rs` change keeps the car's diff non-empty). The
+/// approval no longer covers the car, so it ejects.
 #[test]
 fn a_row_merge_whose_outside_diff_changes_ejects() {
     let t = Train::new();
     let members = [
         t.member(1, &["a", "b", "z"], "y.rs", "L\n"),
-        t.member(2, &["a", "c", "z"], "y.rs", "L\n"),
+        t.member_files(2, &["a", "c", "z"], &[("y.rs", "L\n"), ("w.rs", "w\n")]),
     ];
     let train = t.build(&members);
     assert_eq!(train.cars.len(), 1, "{:?}", train.cars);
