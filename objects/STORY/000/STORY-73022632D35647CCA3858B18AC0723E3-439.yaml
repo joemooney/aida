@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T07:11:53.886594132Z
-modified_at: 2026-11-28T07:12:03.082446948Z
+modified_at: 2026-11-29T12:18:21.147569935Z
 req_type: Story
 relationships:
 - rel_type:
@@ -32,6 +32,12 @@ relationships:
   target_id: 01a2186d-394a-7950-8758-d423ef8e4b62
   created_at: 2026-11-28T07:12:03.082434213Z
   created_by: dirtlab
+comments:
+- id: 01a2273d-f35b-7c93-94c3-ff7c32aecc86
+  author: joe
+  content: 'SUPERSEDED by STORY-3181 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Auto-filed review tracker; STORY-3181 (in-progress) owns PR #4803.'
+  created_at: 2026-11-29T12:18:21.147569935Z
+  modified_at: 2026-11-29T12:18:21.147569935Z
 history:
 - id: 01a220ff-38ca-79e3-a05e-577f2467d8c2
   author: dirtlab
