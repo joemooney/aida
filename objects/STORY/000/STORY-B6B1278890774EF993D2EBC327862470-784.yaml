@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-11-29T12:07:27.022649972Z
+modified_at: 2026-11-29T12:07:30.138223832Z
 req_type: Story
 comments:
 - id: 01a1e737-fdde-7702-9047-e540c5878224
@@ -26,6 +26,11 @@ comments:
   modified_at: 2026-11-17T01:56:08.798646966Z
   session_id: 01a1e6c6-612e-7822-a53e-00f739b03c18
   harness_version: 2.1.326 (Claude Code)
+- id: 01a22734-045a-7b83-bea5-fdbcf7d4c9d3
+  author: joe
+  content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
+  created_at: 2026-11-29T12:07:30.138223832Z
+  modified_at: 2026-11-29T12:07:30.138223832Z
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
