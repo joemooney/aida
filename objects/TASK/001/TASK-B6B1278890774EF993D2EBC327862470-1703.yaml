@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-11-29T20:18:21.859772289Z
+modified_at: 2026-11-29T20:29:40.493679378Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -89,6 +89,12 @@ comments:
   modified_at: 2026-11-29T20:18:21.859772289Z
   session_id: 01a228e51811
   harness_version: codex-cli 0.167.0
+- id: 01a228ff-c50d-78e3-9a52-0a2d5f1dd61d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3973-s1-staging-hardening` at head `3c6541babd884d74ac2387e6c8b93e5ad5c2743b`.'
+  created_at: 2026-11-29T20:29:40.493675060Z
+  modified_at: 2026-11-29T20:29:40.493675060Z
+  session_id: 01a228e51811
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
