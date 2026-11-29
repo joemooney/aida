@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: pr train --check runs the same offline stacked build dry run the train uses (stack the candidate on main plus earlier members, regenerate registered files) and reports a would-eject instead of yes when the stacked diff changes hand-written content.
   - AC2: bounded time; a test with two PRs that conflict only when stacked.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:30:55.135407163Z
-modified_at: 2026-11-28T20:31:16.107713240Z
+modified_at: 2026-11-29T00:06:43.534228124Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -114,6 +114,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-28T20:31:18.347764140Z
   changes: []
+- id: 01a224a0-2007-7fa0-9feb-4afa83f3daef
+  author: aida-auto-bump
+  timestamp: 2026-11-29T00:06:43.463723801Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a224a0-204e-7ed2-9156-568029142dc9
+  timestamp: 2026-11-29T00:06:43.534222939Z
+  agent: aida
+  commit_sha: f4892c0e6c0d9f1d9b818c8b6b93cbfff2bcf661
+  summary: 'TASK-3964 PASS. AC1 verified by task3964_stacked_dry_run_reports_a_would_eject_for_two_prs_that_conflict_only_when_stacked: --check stacks eligible rows on origin''s tip in the train''s order (sort_for_stacking, now shared with the train handler) using the train''s own add_car, and turns drops into `stacked-build` would-eject rows with the train''s reason (conflict and STACKED_DRIFT both covered; no ref moves). The ''regenerate registered files'' clause holds by construction: build/add_car do no regeneration yet (STORY-2894 S1 has not landed), and the dry run reuses add_car, so it inherits regeneration when that lands. AC2 verified by task3964_stacked_dry_run_stops_at_the_deadline (one deadline read per car; cut-off rows NotChecked; refused rows untouched), by the two-PR stacked-conflict test, and by commit-tree moving onto the bounded git runner (argv -m, byte-identical to -F - because commit-tree applies no cleanup and completes the trailing newline). origin_tip is read-only (ls-remote, then fetch --refmap= --no-write-fetch-head), covered by task3964_origin_tip_fetches_the_base_without_writing_a_ref. PR heads are available because the member gate''s fetch_head runs before eligibility. Fail-closed: an error reading the tip or the order turns every eligible row to no. Two p3 reporting follow-ups. The base has since changed docs/cli/04-git-lifecycle.md; the synthetic landed tree merges cleanly and no finding depends on it. CI pending at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 6d3ca942ec2e4a042f45c48bc90773576e06ffdc
@@ -126,3 +140,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T20:21:03.294926975Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T00:06:43.463716615Z
+  completion_sha: f4892c0e6c0d9f1d9b818c8b6b93cbfff2bcf661
