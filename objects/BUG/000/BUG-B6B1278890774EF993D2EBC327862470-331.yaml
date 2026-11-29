@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T21:43:19.156273375Z
-modified_at: 2026-11-29T13:32:38.938995339Z
+modified_at: 2026-11-29T13:33:44.810997144Z
 req_type: Bug
 tags:
 - track:dell1
@@ -48,6 +48,12 @@ comments:
   content: Implementer push 7c36fc11dfd0 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T13:32:38.938993669Z
   modified_at: 2026-11-29T13:32:38.938993669Z
+  session_id: 01a22763a665
+- id: 01a22782-f9ea-74f1-beb5-1217045cf564
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2566-conflict-receipt-reprobe` at head `7c36fc11dfd04aff25afacb4104aaa6c4707f1c9`.'
+  created_at: 2026-11-29T13:33:44.810994009Z
+  modified_at: 2026-11-29T13:33:44.810994009Z
   session_id: 01a22763a665
 history:
 - id: 01a1d8cb-97e9-73a1-b380-fc9a5da1a32e
