@@ -709,6 +709,18 @@ comments:
   created_at: 2026-11-29T23:19:47.602158932Z
   modified_at: 2026-11-29T23:19:47.602158932Z
   session_id: 01a229833516
+- id: 01a2299d-c609-7a40-9a51-ec4f1254905f
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4892 r3 @ 3905329fcb2 (S4a): PASS. Both of the advisor's 15:55 asks are done.
+    - The staged file is fully prepared BEFORE the identity lstat: content, then owner from the SOURCE metadata, then mode (source & 0o777, or 0600 for a new file), then sync_all. After that it's lstat → identity compare → persist / persist_noclobber immediately, with only the before_create test hook in the new-file branch. That restores the microsecond residual the advisor accepted.
+    - Bonus hardening: staging happens inside a 0700 tempdir in the same parent, so a restored 0644 mode is never reachable before publication. It's the same filesystem, so the rename stays atomic, and the dir is removed on drop.
+    - settings_publication_transfers_group_or_preserves_original_on_refusal is #[cfg(target_os = "linux")].
+    - All r2 tests are kept (+19/-14 only).
+  created_at: 2026-11-29T23:21:56.717031531Z
+  modified_at: 2026-11-29T23:21:56.717031531Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
