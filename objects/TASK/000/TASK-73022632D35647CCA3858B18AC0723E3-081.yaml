@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:13:51.268955491Z
-modified_at: 2026-11-29T14:47:28.107902186Z
+modified_at: 2026-11-29T14:48:28.471550234Z
 req_type: Task
 tags:
 - first-run
@@ -67,6 +67,12 @@ comments:
   content: Implementer push f56f2adf9349 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T14:47:28.107901427Z
   modified_at: 2026-11-29T14:47:28.107901427Z
+  session_id: 01a227a13399
+- id: 01a227c7-6437-7951-9597-a3910d06106e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `firstrun-081-list-titles-80col` at head `f56f2adf9349061fca41378dc539b805f82fcdc2`.'
+  created_at: 2026-11-29T14:48:28.471543725Z
+  modified_at: 2026-11-29T14:48:28.471543725Z
   session_id: 01a227a13399
 history:
 - id: 01a2273a-0bdd-7f23-9265-0d8faf9a876d
