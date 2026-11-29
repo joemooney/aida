@@ -1,0 +1,31 @@
+id: 01a22922-7f74-77c3-b80a-5bec9765df05
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1744
+title: 'Review follow-up: No test covers the new 3-icon switcher: data-theme-pick wiring, System following prefers-c'
+description: |-
+  From STORY-3120
+  Reviewed sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
+
+  No test covers the new 3-icon switcher: data-theme-pick wiring, System following prefers-color-scheme, and the aria-pressed state. tests/test_showcase_build.py still asserts only the single setItem call. Add a build-test assertion on the switcher markup and the stored-value contract.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T21:07:36.436578608Z
+modified_at: 2026-11-29T21:07:36.436578608Z
+req_type: Task
+tags:
+- carried-from:STORY-3120
+- finding-hash:29487dc2
+- from-review:STORY-3120
+relationships:
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-29T21:07:55.350163290Z
+filed_at:
+  code_sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
+  branch: pr-4894
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f2fc3173df8
+  vendor: claude
+  session: 01a2291f3852

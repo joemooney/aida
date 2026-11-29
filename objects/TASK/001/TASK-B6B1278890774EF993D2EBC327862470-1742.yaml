@@ -1,0 +1,31 @@
+id: 01a22921-e870-7211-878a-af93c5874a6e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1742
+title: 'Review follow-up: Theme preference storage is inconsistent across showcase pages. docs/showcase/app.js (gene'
+description: |-
+  From STORY-3120
+  Reviewed sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
+
+  Theme preference storage is inconsistent across showcase pages. docs/showcase/app.js (generated pages) persists only the effective 'light'/'dark' when System is picked and reads only 'dark' at init, so System never survives a reload or page change and the System button is never shown pressed after load. The hand-written pages (code-review.html, features.html, engineering-audit.html, about.html, reviewbench-report.html) store the literal 'system'. A user who picks System on code-review.html with a dark OS then sees the light theme on workflow.html (the head script and app.js treat 'system' as light). Fix: one shared preference contract (store 'system', or clear the key for System) honoured by the generated head script, app.js and the hand-written pages; update tests/test_showcase_build.py to match.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T21:06:57.776701897Z
+modified_at: 2026-11-29T21:06:57.776701897Z
+req_type: Task
+tags:
+- carried-from:STORY-3120
+- finding-hash:be9c0927
+- from-review:STORY-3120
+relationships:
+- rel_type: References
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-29T21:07:16.787717466Z
+filed_at:
+  code_sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
+  branch: pr-4894
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f2fc3173df8
+  vendor: claude
+  session: 01a2291f3852
