@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:22:58.409628381Z
-modified_at: 2026-11-28T09:22:58.409628381Z
+modified_at: 2026-11-29T12:34:12.417323801Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a22146-3192-7311-ba67-22c16846dd7c
   created_at: 2026-11-28T09:23:16.513892751Z
+comments:
+- id: 01a2274c-7741-7642-8cf2-d91ba59fbee5
+  author: joe
+  content: 'SUPERSEDED by TASK-3651 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Same sketch-§4 gap.'
+  created_at: 2026-11-29T12:34:12.417323801Z
+  modified_at: 2026-11-29T12:34:12.417323801Z
 history:
 - id: 01a221ea-9239-7db2-b33f-3219c89578b3
   author: joe
