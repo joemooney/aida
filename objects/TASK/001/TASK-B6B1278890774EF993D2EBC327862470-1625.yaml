@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:38:45.222371457Z
-modified_at: 2026-11-29T12:21:51.781692713Z
+modified_at: 2026-11-29T12:21:53.763635946Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -22,6 +22,10 @@ relationships:
 - rel_type: References
   target_id: 01a22031-10d7-7210-8479-73832a41a87f
   created_at: 2026-11-28T04:39:04.184535185Z
+- rel_type: SupersededBy
+  target_id: 01a22031-10d7-7210-8479-73832a41a87f
+  created_at: 2026-11-29T12:21:53.763593421Z
+  created_by: joe
 history:
 - id: 01a22077-11fd-74c3-b537-d146d7a08f27
   author: joe
@@ -34,6 +38,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Superseded
+- id: 01a22741-38c5-72d1-af95-77a0c2d062a9
+  author: joe
+  timestamp: 2026-11-29T12:21:55.525666500Z
+  changes: []
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
   branch: pr-4791
