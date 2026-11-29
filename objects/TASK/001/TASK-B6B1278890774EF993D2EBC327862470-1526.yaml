@@ -16,12 +16,12 @@ description: |
   - AC1: a SKETCH comment, signed off by the advisor, naming the state file, the functions, and exactly what a concurrent review-watch join or a manual train may do in the gap, with a proof that each is safe.
   - AC2: an implementation of (a)-(d) per the sketch.
   - AC3: tests: a deputy job blocks for longer than the deadline and review-watch admits work meanwhile; main moves during the wait → recompute; a member head moves → recompute; recovery keeps its fairness position.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-28T00:33:41.884876621Z
+modified_at: 2026-11-29T02:03:54.387421152Z
 req_type: Task
 tags:
 - admission
@@ -256,6 +256,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2250b-bb5f-74b0-8621-ed1e00bff5be
+  author: joe
+  timestamp: 2026-11-29T02:04:15.583206842Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: d38eee408f37b69d3ef583ebe7257a3995d6803a
   branch: main
