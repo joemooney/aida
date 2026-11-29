@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-29T02:29:15.256889826Z
+modified_at: 2026-11-29T12:01:43.343272556Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -198,6 +198,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2272e-ba3b-7680-bdc1-f86ba35039f5
+  author: joe
+  timestamp: 2026-11-29T12:01:43.483669288Z
+  changes: []
+execution_mode: drain
 filed_at:
   code_sha: 15d4cd06bdefaf0d327f22172a3eef55fceda595
   branch: main
