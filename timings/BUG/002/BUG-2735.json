@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2735",
+  "publishes": [
+    {
+      "at": "2026-11-29T18:48:05.902659180Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-23T23:28:02.813432650Z",
+      "spec": "BUG-2735",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4464,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "9b167d9eee8c1ac3c0200bf633a75d1b8f7a6c1f"
+      }
+    },
+    {
+      "ts": "2026-11-23T23:28:34.374147960Z",
+      "spec": "BUG-2735",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-2735 on PR #4464 at 9b167d9eee8c1ac3c0200bf633a75d1b8f7a6c1f. Reviewed all nine files in the landed diff against protected base 5db0b2b1b17127b5b06d80dfc5f697f832b64e43 and tree d95f338727bc4c12d14a47f2c71215914e2ec9af. The head was one commit behind that base. No finding depends on behavior changed by the intervening base commit.\n\nBUG-b6b1278890774ef993d2ebc327862470-496.AC1 unverified\nThe new fixture exercises review discovery and main-watch back-off at 999/5000, discovery at exactly 1000/5000, and continuation of the train's underlying commit-check reader below 20%. The implementer reported that cargo test -p aida-cli-lib bug2735_watchers_yield_core_budget_to_train_ci passed in launcher job j20261123T222236086-2-0. Source inspection shows uncovered watcher routes and budget bypasses in the findings.\nBUG-b6b1278890774ef993d2ebc327862470-496.AC2 not-applicable-because the recorded advisor scope ruling assigned doctor and land status reporting and its fake-budget test to TASK-3847.\n\nCI on the reviewed SHA was pending at review time. FAST source gates and the merge-hold check passed. FAST compile was running and the full test shards were skipped. Review used source and existing evidence. The standalone review-claim attempt was refused, and the draft is submitted under the launcher handoff.",
+        "recovery_hint": "address the review findings, move BUG-2735 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-27T15:19:55.011250298Z",
+      "spec": "BUG-2735",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4464,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5966f4233ccb469633fd33279642580f7d40ab3c"
+      }
+    },
+    {
+      "ts": "2026-11-29T16:27:37.317301579Z",
+      "spec": "BUG-2735",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4862,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3922166d3550a85b792cc8c4bc28eaef6de2d6ef"
+      }
+    },
+    {
+      "ts": "2026-11-29T18:43:29.856289528Z",
+      "spec": "BUG-2735",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4862
+      }
+    },
+    {
+      "ts": "2026-11-29T18:48:05.564997002Z",
+      "spec": "BUG-2735",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "cb88b3f9c2f046ce1620802987b3f617cd3476d6",
+        "pr": 4862,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
