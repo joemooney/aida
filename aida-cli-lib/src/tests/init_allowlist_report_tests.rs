@@ -485,3 +485,34 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     })
     .unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+// trace:STORY-2838 | ai:codex
+fn settings_publication_refuses_a_replaced_or_new_destination() {
+    use std::os::unix::fs::MetadataExt as _;
+    for originally_present in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let source = originally_present.then(|| {
+            std::fs::write(&path, "{}").unwrap();
+            read_settings_source(std::fs::File::open(&path).unwrap())
+                .unwrap()
+                .1
+        });
+        let replacement = dir.path().join("replacement");
+        std::fs::write(&replacement, "other settings").unwrap();
+        std::fs::rename(replacement, &path).unwrap();
+        let current = std::fs::metadata(&path).unwrap();
+        if let Some(original) = &source {
+            assert_ne!(original.metadata.ino(), current.ino());
+        }
+        let err = write_settings_keeping_mode(&path, "stale settings".into(), source).unwrap_err();
+        assert!(err
+            .to_string()
+            .contains(&format!("current uid {}", current.uid())));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "other settings");
+        assert_eq!(std::fs::metadata(&path).unwrap().ino(), current.ino());
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+}

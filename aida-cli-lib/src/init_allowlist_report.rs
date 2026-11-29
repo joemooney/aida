@@ -413,6 +413,27 @@ impl Serialize for Ordered {
     }
 }
 
+// Keep the source open through publication so its inode cannot be recycled.
+struct SettingsSource {
+    _file: std::fs::File,
+    metadata: std::fs::Metadata,
+}
+
+// trace:STORY-2838 | ai:codex
+fn read_settings_source(mut file: std::fs::File) -> Result<(Ordered, SettingsSource)> {
+    use std::io::Read as _;
+    let mut body = String::new();
+    file.read_to_string(&mut body)?;
+    let metadata = file.metadata()?;
+    Ok((
+        serde_json::from_str(&body)?,
+        SettingsSource {
+            _file: file,
+            metadata,
+        },
+    ))
+}
+
 /// Atomically replace `path` with `body`, keeping the existing file's
 /// permission bits and owner; a new file is created 0600. A file owned by
 /// someone else is refused unless running as root (who can hand it back).
@@ -420,11 +441,14 @@ impl Serialize for Ordered {
 fn write_settings_keeping_mode(
     path: &Path,
     body: String,
-    old: Option<std::fs::Metadata>,
+    source: Option<SettingsSource>,
 ) -> Result<()> {
     #[cfg(unix)]
     {
+        use std::io::Write as _;
         use std::os::unix::fs::MetadataExt as _;
+        use std::os::unix::fs::PermissionsExt as _;
+        let old = source.as_ref().map(|s| &s.metadata);
         // SAFETY: geteuid has no preconditions.
         let me = unsafe { libc::geteuid() };
         if let Some(m) = old.as_ref().filter(|m| m.uid() != me && me != 0) {
@@ -437,9 +461,43 @@ fn write_settings_keeping_mode(
         let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o777);
         // The owner is set on the staged copy before the rename, so the file
         // never exists with another owner and a refusal leaves it untouched.
-        let owner = old.as_ref().map(|m| (m.uid(), m.gid()));
-        aida_core::write_atomic_mode_owner(path, body, mode, owner)
-            .with_context(|| format!("failed to write {} (nothing was written)", path.display()))
+        let mut staged =
+            tempfile::NamedTempFile::new_in(path.parent().context("missing settings directory")?)?;
+        staged.write_all(body.as_bytes())?;
+        if let Some(m) = old {
+            let created = staged.as_file().metadata()?;
+            if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
+                std::os::unix::fs::fchown(staged.as_file(), Some(m.uid()), Some(m.gid()))?;
+            }
+        }
+        staged
+            .as_file()
+            .set_permissions(std::fs::Permissions::from_mode(mode))?;
+        let identity = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.uid(), m.gid());
+        let changed = |m: &std::fs::Metadata| {
+            anyhow::anyhow!(
+                "{} changed before publication (current uid {}); settings left untouched",
+                path.display(),
+                m.uid()
+            )
+        };
+        match std::fs::symlink_metadata(path) {
+            Ok(m) if old.map(identity) == Some(identity(&m)) => {
+                staged.persist(path)?;
+            }
+            Ok(m) => return Err(changed(&m)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && old.is_none() => {
+                // Linux uses RENAME_NOREPLACE, with a no-clobber hard-link fallback.
+                if let Err(err) = staged.persist_noclobber(path) {
+                    if err.error.kind() == std::io::ErrorKind::AlreadyExists {
+                        return Err(changed(&std::fs::symlink_metadata(path)?));
+                    }
+                    return Err(err.error.into());
+                }
+            }
+            Err(e) => return Err(e).with_context(|| format!("cannot publish {}", path.display())),
+        }
+        Ok(())
     }
     #[cfg(not(unix))]
     {
@@ -496,14 +554,11 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
             // replaced by a file holding just our keys. trace:STORY-2838 | ai:claude
             // Bind the preserved mode and ownership to the contents we merge.
             // trace:STORY-2838 | ai:codex
-            use std::io::Read as _;
             let read_error = || format!("failed to read {} (nothing was written)", path.display());
             let (mut doc, old) = match std::fs::File::open(&path) {
-                Ok(mut file) => {
-                    let mut body = String::new();
-                    file.read_to_string(&mut body).with_context(read_error)?;
-                    let metadata = file.metadata().with_context(read_error)?;
-                    (serde_json::from_str(&body)?, Some(metadata))
+                Ok(file) => {
+                    let (doc, source) = read_settings_source(file).with_context(read_error)?;
+                    (doc, Some(source))
                 }
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
                     (Ordered::Obj(Vec::new()), None)
