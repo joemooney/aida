@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T11:39:03.682592999Z
-modified_at: 2026-11-28T11:39:03.682592999Z
+modified_at: 2026-11-29T12:36:51.182905744Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a22146-3192-7311-ba67-22c16846dd7c
   created_at: 2026-11-28T11:39:21.952554078Z
+comments:
+- id: 01a2274e-e36e-78c3-a538-c3f40eed509c
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: PR-body inaccuracy; actual behaviour is stricter. Landed.'
+  created_at: 2026-11-29T12:36:51.182905744Z
+  modified_at: 2026-11-29T12:36:51.182905744Z
 history:
 - id: 01a22237-f439-7cf3-add0-afa5f318137f
   author: joe
