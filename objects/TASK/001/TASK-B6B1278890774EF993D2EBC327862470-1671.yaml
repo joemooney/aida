@@ -10,12 +10,12 @@ description: |-
   - AC2 (S1 deferral 1): E2 compares not just the writer column but the operation / mediated_route / version tables too.
   - AC3 (S1 deferral 2): the recorded before-sha of each regenerated file is checked against the tip blob (today audit-only).
   - AC4: tests for AC1-AC3; the base-trusted generator and fail-closed invariants from S1 are unchanged. Touches gate/: human merge.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T03:50:20.527636933Z
+modified_at: 2026-11-29T07:26:30.444539819Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -184,6 +184,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22632-c1b6-7ac3-b1d5-22d5d996878d
+  author: aida-auto-bump
+  timestamp: 2026-11-29T07:26:30.326573959Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22632-c22c-7063-b881-3435ad8c69e1
+  timestamp: 2026-11-29T07:26:30.444532847Z
+  agent: aida
+  commit_sha: f0aef767d48d5c600b775d9d6e38c8b58b8d6636
+  summary: 'TASK-3966 (STORY-2894 S2) round 2 at fe700fcf: both round-1 findings are fixed and every claimed AC is met. AC1: build_with tries strict add_car first and runs E2 (add_ledger_car) only on ejection, for an eligible member (ledger_member: changes the ledger and a hand-written path, not the generator) with a runnable ledger entry (ledger_gate fails closed on an unreadable protected config). The car tree is merge-tree(fork, tip, head with the fork''s ledger) plus ledger_merge, coverage is patch_id_excluding(ledger) plus row_delta(T,C)==row_delta(F,H), and verify_structure re-checks eligibility, rebuilds the same tree and re-proves the patch id. Tests: two_disjoint_row_additions_land_in_one_train (also checks the protected/None and forged row_merged refusals) and a_same_id_conflict_or_a_hand_written_conflict_ejects. Round-1 finding 1 (untested E2 coverage refusal) is fixed: a_row_merge_whose_outside_diff_changes_ejects reaches add_ledger_car''s got != want branch, and a_row_merged_car_with_a_drifted_outside_diff_is_refused hand-builds a self-consistent forged car that verify_structure refuses. Round-1 finding 2 (mediated_route reorder) is fixed: ledger_merge now sorts only the writer and operation tables, keeps mediated_route in the tip''s file order, places new routes after their predecessor in the member''s file, and refuses any reorder of tip routes with an explicit order check. the_row_merge_keeps_the_generator_order covers this. AC2: the Rust and Python ledger_violation now cover writer rows (whole row), operation policy fields, mediated_route rows (verbatim, no additions) and the header/version, plus the deletion fold-in. Tests on both sides. AC3: stage() compares output.before with the sha256 of the tip blob (the tip path was already confirmed as a 100644 blob), tested by a_tampered_before_sha_refuses with no ref moved. AC4: S1 tests change only in signatures, and the base-trusted and fail-closed code is unchanged. The store-writers.toml regeneration matches the patch_id_excluding rename. Probe 5: every path that leads to E2 needs the strict refusal first, eligibility and a readable non-protected config; verify refuses row_merged without the gate; and both identities plus the tree are re-proved at landing. I found no fail-open path. Known residual (documented in the PR): pr train --check still plans with the strict build, which is conservative. CI pending at review time: fast gates are green, fast compile is pending, and merge-hold-gate awaits human clearance (gate/ touch), which this approval does not release.'
+  punted:
+  - 'punted: TASK-3966 (STORY-2894 S2) review at 1da91729. AC1 verified by task_3966::two_disjoint_row_additions_land_in_one_train (strict build ejects, build_with lands both, verify_structure passes; a protected config or a forged row_merged refuses) and a_same_id_conflict_or_a_hand_written_conflict_ejects. AC2 verified by the Rust the_ledger_check_covers_every_table_deletions_and_the_version and its Python twin in tests/test_repair_generated.py: writer, operation policy fields, mediated_route, version, plus the deletion fold-in. AC3 verified by a_tampered_before_sha_refuses: stage() compares output.before with the sha256 of the tip blob. AC4 is partial. S1 tests change only in signatures (select gains a third argument, verify_structure gains a ledger argument), and base_trusted and the fail-closed code are unchanged. ledger_gate fails closed on an unreadable protected config, and verify_structure re-checks eligibility and rebuilds the row-merge tree. Two defects remain. (1) Blocking: add_ledger_car''s refusal when the diff outside the ledger changes on stacking has no test, and this is the E2 coverage-identity refusal in train landing code. (2) p2: the row merge re-renders mediated_route in key order, but the generator keeps file order and the real ledger is unsorted. Every E2 car therefore lands an unreviewed reorder that the order-blind delta check misses. CI was pending at review time: fast gates, cli-0/1, contracts and rest are green; lib-0/1, gates and fast compile are still running.'
+  review_verdict: approved
 filed_at:
   code_sha: 117d2c3cd3aebd1db20d5f0acd81394eadb84e60
   branch: main
@@ -195,3 +211,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T02:51:33.860293871Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T07:26:30.326567599Z
+  completion_sha: f0aef767d48d5c600b775d9d6e38c8b58b8d6636
