@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9082645444672a4f7a21f619a8259089de36e018
 
   The parallel finder in `review_batches` (aida-cli-lib/src/review_prepare.rs) runs up to 4 runner calls at once. Each call still carries its own 15-minute RUN_DEADLINE and its own STDOUT_CAP/STDERR_CAP buffers, so peak memory is 4x the caps and there is no single global deadline. The S8e scope text asked for 'one global deadline; caps not multiplied'. Wall time is no worse than before, so this is a resource-bound refinement.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:51:43.389638668Z
-modified_at: 2026-11-28T04:51:43.389638668Z
+modified_at: 2026-11-29T12:24:25.039286692Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22743-80cf-7260-976a-d19c16a4c864
+  author: joe
+  timestamp: 2026-11-29T12:24:25.039284612Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 9082645444672a4f7a21f619a8259089de36e018
   branch: pr-4779
