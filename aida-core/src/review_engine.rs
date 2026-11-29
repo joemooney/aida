@@ -1526,7 +1526,7 @@ where
             }
         } else if let Some(content) = read_file(&f.path) {
             if let Some((start_line, end_line, fallback_snippet)) =
-                infer_doc_or_omission_anchor(&content, &f.message)
+                infer_doc_or_omission_anchor(&f.path, &content, &f.message)
             {
                 if cloned.start_line.is_none() {
                     cloned.start_line = Some(start_line);
@@ -1553,10 +1553,13 @@ where
 }
 
 /// When an omission or documentation finding omits `existing_code` (or provides an empty snippet),
-/// attempt to deterministically locate the nearest referenced heading, `#NNN` issue entry, or
-/// backticked identifier in `file_content` so the finding still receives an exact 1-based line anchor.
-// trace:STORY-3120 | ai:antigravity
+/// attempt to deterministically locate the line its message actually names: a `#NNN` issue entry
+/// or a backticked identifier present in `file_content`. Only for Markdown documents does it fall
+/// back to the first heading (a file-level anchor for a doc finding). Otherwise it returns `None`
+/// and the finding stays unlocated rather than receiving an invented line.
+// trace:STORY-3120 TASK-3618 | ai:claude
 pub fn infer_doc_or_omission_anchor(
+    path: &str,
     file_content: &str,
     message: &str,
 ) -> Option<(usize, usize, String)> {
@@ -1588,15 +1591,48 @@ pub fn infer_doc_or_omission_anchor(
         }
     }
 
-    if let Some((idx, line)) = lines
-        .iter()
-        .enumerate()
-        .find(|(_, l)| l.trim_start().starts_with('#'))
-        .or_else(|| lines.iter().enumerate().find(|(_, l)| !l.trim().is_empty()))
-    {
-        return Some((idx + 1, idx + 1, (*line).to_string()));
+    // No real match. A code file's first `#` line (`#[derive]`, `#include`) or
+    // first non-empty line says nothing about where the finding is, so only a
+    // Markdown document gets its first heading as a file-level anchor.
+    // trace:TASK-3618 | ai:claude
+    if !is_markdown_doc_path(path) {
+        return None;
     }
+    first_markdown_heading(&lines).map(|idx| (idx + 1, idx + 1, lines[idx].to_string()))
+}
 
+/// Whether `path` names a Markdown document, where a leading `#` marks a heading.
+// trace:TASK-3618 | ai:claude
+fn is_markdown_doc_path(path: &str) -> bool {
+    std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| {
+            ["md", "markdown", "mdx"]
+                .iter()
+                .any(|x| e.eq_ignore_ascii_case(x))
+        })
+}
+
+/// Index of the first ATX heading (`#`..`######` then a space or end of line)
+/// outside fenced code blocks, so a shell comment in a code fence never counts.
+// trace:TASK-3618 | ai:claude
+fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
+    let mut in_fence = false;
+    for (idx, line) in lines.iter().enumerate() {
+        let t = line.trim_start();
+        if t.starts_with("```") || t.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let hashes = t.chars().take_while(|c| *c == '#').count();
+        if (1..=6).contains(&hashes) && t[hashes..].chars().next().is_none_or(char::is_whitespace) {
+            return Some(idx);
+        }
+    }
     None
 }
 
@@ -2463,7 +2499,13 @@ pub fn resolve_ab_arm_assignment(
                 ("ab-single-pass".to_string(), false)
             };
         }
-        let adv = explicit_adversarial || arm.to_ascii_lowercase().contains("adversarial");
+        // Only the exact adversarial arm names turn on Pass 2; a label that merely
+        // contains the word (e.g. `non-adversarial`) does not.
+        // trace:TASK-3616 | ai:claude
+        let named_adversarial = ["adversarial", "ab-adversarial"]
+            .iter()
+            .any(|name| arm.eq_ignore_ascii_case(name));
+        let adv = explicit_adversarial || named_adversarial;
         return (arm.to_string(), adv);
     }
     if explicit_adversarial {
@@ -3028,6 +3070,37 @@ pub fn consolidate_cross_batch_findings(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3616 | ai:claude
+    #[test]
+    fn ab_arm_adversarial_requires_exact_arm_name() {
+        let resolve = |arm: &str, explicit: bool| {
+            resolve_ab_arm_assignment(Some(arm), Some(7), None, "sha", true, explicit)
+        };
+        for arm in [
+            "non-adversarial",
+            "not-adversarial",
+            "adversarial-off",
+            "single-pass",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), false), "{arm}");
+            // An explicit --adversarial still runs Pass 2 under any label.
+            assert_eq!(resolve(arm, true), (arm.to_string(), true), "{arm}");
+        }
+        for arm in [
+            "adversarial",
+            "Adversarial",
+            "ab-adversarial",
+            "AB-ADVERSARIAL",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), true), "{arm}");
+        }
+        // Surrounding whitespace is trimmed before matching.
+        assert_eq!(
+            resolve("  adversarial ", false),
+            ("adversarial".to_string(), true)
+        );
+    }
 
     // trace:STORY-3120 | ai:codex
     #[test]
@@ -4039,6 +4112,84 @@ fn beta() {
             batches[0].label.starts_with("module:"),
             "{:?}",
             batches[0].label
+        );
+    }
+
+    fn snippetless(path: &str, message: &str) -> RawReviewFinding {
+        RawReviewFinding {
+            path: path.into(),
+            severity: "medium".into(),
+            category: "bug".into(),
+            message: message.into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: None,
+            end_line: None,
+            resolved_span: None,
+            anchor_status: None,
+        }
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_code_finding_without_a_real_match_stays_unlocated() {
+        let content = "#[derive(Debug)]\nstruct Foo;\n\nfn bar() {}\n";
+        let anchored = anchor_findings_with(
+            &[snippetless("src/lib.rs", "Error handling is missing here")],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("no_snippet"));
+        assert_eq!((f.start_line, f.end_line), (None, None));
+        assert!(f.resolved_span.is_none() && f.existing_code.is_none());
+
+        // A token absent from the file is not a match either.
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", content, "`missing_fn` is wrong"),
+            None
+        );
+        // A Markdown-looking path is required for the heading fallback;
+        // a `.txt` or extensionless path gets none.
+        assert_eq!(
+            infer_doc_or_omission_anchor("NOTES.txt", "# heading\n", "x"),
+            None
+        );
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_code_finding_with_a_real_match_is_anchored() {
+        let content = "#[derive(Debug)]\nstruct Foo;\n\nfn bar() {}\n";
+        let anchored = anchor_findings_with(
+            &[snippetless("src/lib.rs", "`bar` swallows the error")],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("inferred_doc"));
+        assert_eq!((f.start_line, f.end_line), (Some(4), Some(4)));
+        assert_eq!(f.existing_code.as_deref(), Some("fn bar() {}"));
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_doc_finding_falls_back_to_first_heading_outside_fences() {
+        let content = "Intro text.\n\n```sh\n# not a heading\n```\n\n#hashtag\n## Install\n";
+        let anchored = anchor_findings_with(
+            &[snippetless(
+                "docs/Guide.MD",
+                "Missing a section on upgrades",
+            )],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("inferred_doc"));
+        assert_eq!(f.start_line, Some(8));
+        assert_eq!(f.existing_code.as_deref(), Some("## Install"));
+
+        // A Markdown file with no heading and no match stays unlocated.
+        assert_eq!(
+            infer_doc_or_omission_anchor("README.md", "plain text\n", "x"),
+            None
         );
     }
 

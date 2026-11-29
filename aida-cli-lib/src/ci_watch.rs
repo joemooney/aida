@@ -13,6 +13,7 @@ use crate::{
 /// loop when `gh` is missing or no run id resolves. trace:TASK-233
 // trace:TASK-1165 | ai:claude
 pub(crate) fn watch_ci_terminal(project_root: Option<&std::path::Path>, branch: &str) -> CiProbe {
+    let _caller = crate::forge_calls::scope("seat-watcher"); // trace:BUG-2735 | ai:claude
     stream_ci(project_root, branch).unwrap_or_else(|| wait_for_ci_terminal(project_root, branch))
 }
 
