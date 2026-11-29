@@ -1,0 +1,26 @@
+id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-838
+agreed_id: STORY-3283
+title: Rich ANSI terminal cards and standalone interactive HTML report for aida review prepare
+description: |-
+  ## Background
+  `aida review prepare --run-review` currently renders its primary output via `render_bundle_markdown(&bundle)`. Because that Markdown renderer also serves `--post-comment` on GitHub/GitLab PRs, every finding and spec block is plain code-fenced Markdown (` ```text `), which looks dry when reading interactively at a terminal or sharing a review report.
+
+  ## Acceptance
+  - [ ] **Rich ANSI Terminal Card Renderer (`--format human` at a TTY)**: When outputting to a terminal (`--format human` or default when `stdout.is_terminal()` and `--write` is not set, respecting `NO_COLOR` / `colored` policy), render a compact header box (Mode, Merge Base..Head, Inventory SHA-256, Coverage Pass badge, Finder + Challenger vendor/effort summary), color-coded finding cards (severity pill + category badge, bold file:line anchor, word-wrapped explanation, line-numbered `existing_code` snippet with all raw control characters and ANSI CSI sequences stripped/escaped from untrusted strings), and a collapsed/dimmed "Suppressed by Challenger (N)" summary section for refuted findings.
+  - [ ] **Standalone Interactive HTML Report (`--html <PATH>`)**: Add `--html <PATH>` (confined to the repository root via `write_output` just like `--write` and `--sarif`) generating a self-contained, zero-external-dependency HTML report styled after `docs/showcase/code-review.html` and `docs/showcase/reviewbench-report.html` (Paper/Terminal dark-mode toggle, KPI summary strip, interactive severity filter pills, file inventory table with `trace:` badges, confirmed finding cards with line-numbered code blocks, expandable "Refuted by Challenger" drawer, and telemetry token/cost/latency metrics).
+  - [ ] **Security & Backward Compatibility**: Strip/escape raw control characters (`\x00`..`\x1f` except `\n`/`\t`, plus `\x7f`..`\x9f`) from LLM/repo strings before terminal coloring, HTML-escape all dynamic strings in `--html`, and preserve 100% backward compatibility for `render_bundle_markdown`, `--write <file.md>`, `--format toon`, `--format json` / `--json`, `--sarif <PATH>`, and `--post-comment`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T02:58:15.196111293Z
+modified_at: 2026-11-29T02:58:15.196111293Z
+req_type: Story
+filed_at:
+  code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
+  branch: story-3120-ci-review
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea89
+  vendor: antigravity
