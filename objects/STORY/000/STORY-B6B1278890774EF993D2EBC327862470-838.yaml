@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T04:26:21.026008539Z
+modified_at: 2026-11-29T04:37:32.176370474Z
 req_type: Story
 comments:
 - id: 01a22565-5efe-70c3-8e42-adfa56c534c0
@@ -36,6 +36,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22598-5bf5-7db3-9a50-bf4b29423c49
+  author: joe
+  timestamp: 2026-11-29T04:37:51.733016838Z
+  session_id: 01a2259377cd
+  changes: []
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
   branch: story-3120-ci-review
@@ -43,3 +48,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7fa860dea89
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'STORY-3283 (completing). AC1 (ANSI cards): implemented in render_bundle_human_cards. The header box, severity/category pills, bold anchor, wrapped text, line-numbered sanitized snippet and dimmed Suppressed section are all present. It is only partly verified by the omnibus test, and the non-ASCII ref slice panics. AC2 (HTML report): implemented in render_bundle_html, confined via write_output and tested for confinement and message/reason escaping. The no-remote-asset, interactive-element and path/rule-id escaping checks are unverified, and the advisor-required CSP is absent. AC3 (security/back-compat): control-char stripping and HTML escaping are implemented and unit-tested, but back-compat is unverified and broken for --write and stdout under a JSON format pin. The advisor''s approval conditions are also unmet: the rendering was not moved to a new module, no CSP was added, and the required test set is missing. Stale base (1 commit behind; c582e32 touches containment only) does not affect any finding. CI pending at review time.'
+  recovery_hint: address the review findings, move STORY-3283 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-29T04:37:32.176370474Z
