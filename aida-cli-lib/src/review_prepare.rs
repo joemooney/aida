@@ -535,8 +535,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                     log_rev,
                 ]
             };
-            let authors =
-                challenger::detect_ai_authors(&git_text(&project_root, log).unwrap_or_default());
+            let authors = change_authors(&project_root, log)?;
             let effort = args.challenger_effort.as_deref();
             let (pass, summary) =
                 challenger::challenger_call(&call, &authors, forced, effort, trusted)?;
@@ -1725,6 +1724,16 @@ fn git_text(root: &Path, args: &[&str]) -> Result<String> {
         String::from_utf8_lossy(&out.stderr).trim()
     );
     Ok(String::from_utf8(out.stdout)?)
+}
+
+/// The AI agents that wrote the change, from its commit messages. A failed
+/// git read refuses the run: an empty set would let the automatic challenger
+/// pick the agent that wrote the change.
+// trace:TASK-3646 | ai:claude
+fn change_authors(root: &Path, log: &[&str]) -> Result<std::collections::BTreeSet<&'static str>> {
+    let messages =
+        git_text(root, log).context("read the change's commit messages to pick a challenger")?;
+    Ok(challenger::detect_ai_authors(&messages))
 }
 
 /// The confined git command behind [`git_text`], for callers that read the
@@ -4224,6 +4233,35 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         );
         // A rate-limited challenger no longer refuses the run: see
         // s5d_unavailable_challenger_keeps_finder_report_and_exits_partial.
+    }
+
+    /// A git log failure while reading the change's authors refuses the run
+    /// instead of yielding no authors (which would let the automatic
+    /// challenger pick the agent that wrote the change).
+    // trace:TASK-3646 | ai:claude
+    #[test]
+    fn author_detection_refuses_when_git_log_fails() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let show = |rev| {
+            [
+                "show",
+                "-s",
+                "--no-color",
+                "--format=%B",
+                "--end-of-options",
+                rev,
+            ]
+        };
+        assert!(change_authors(&root, &show("HEAD")).is_ok());
+        let err = change_authors(&root, &show("no-such-rev")).unwrap_err();
+        assert!(format!("{err:#}").contains("pick a challenger"), "{err:#}");
     }
 
     /// A rate-limited challenger keeps the finder's report: every finding is
