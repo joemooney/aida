@@ -1790,6 +1790,7 @@ pub(crate) fn watch_root(start: &Path) -> Result<PathBuf> {
 /// by its own scheduled job; no landing path calls it), bounded by
 /// [`PASS_BUDGET`].
 pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
+    let _caller = crate::forge_calls::scope("main-watch"); // trace:BUG-2735 | ai:claude
     crate::forge_lookup::with_forge_lookup_deadline(PASS_BUDGET, || {
         let policy = crate::landing_policy::load(root);
         let mut ports = Live {
