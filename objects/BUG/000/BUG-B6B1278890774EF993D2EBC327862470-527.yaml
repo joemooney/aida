@@ -10,12 +10,12 @@ description: |
   - AC2: label-event check rows ("label event (fast compile not rerun)", status skipping) are ignored when judging whether FAST CI finished; when ci:full is already present with a full run in progress or done, the line says so instead of "FAST CI at this head has not finished".
   - AC3: train PRs (head train/*, "[train]" titles) are skipped entirely, and a busy per-PR full-ci lock is reported as "skipped (busy)", not a failure that makes the job exit non-zero.
   - AC4: tests for AC1-AC3.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T23:28:15.005813754Z
-modified_at: 2026-11-29T18:55:08.028354039Z
+modified_at: 2026-11-29T19:11:03.238330404Z
 req_type: Bug
 tags:
 - ci
@@ -151,6 +151,12 @@ comments:
   modified_at: 2026-11-29T18:55:08.028354039Z
   session_id: 01a2289dd3d0
   harness_version: codex-cli 0.167.0
+- id: 01a228b7-ca46-7b50-ae70-c4657b56fe2c
+  author: aida-publication-done
+  content: Implementer push 4ad68e3a4bc5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T19:11:03.238329608Z
+  modified_at: 2026-11-29T19:11:03.238329608Z
+  session_id: 01a2289dd3d0
 history:
 - id: 01a2150a-c5ca-7f63-8878-e8a8add13a31
   author: joe
@@ -226,6 +232,14 @@ history:
   session_id: 01a2289dd3d0
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a228b7-ca46-7b50-ae70-c45cf154e6a0
+  author: aida-publication-done
+  timestamp: 2026-11-29T19:11:03.238327911Z
+  session_id: 01a2289dd3d0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: a387b7e87b96e611ba9da42e196f44f36b538739
