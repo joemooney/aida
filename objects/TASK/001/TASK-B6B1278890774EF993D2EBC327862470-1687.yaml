@@ -9,12 +9,12 @@ description: |-
   - AC1: in any repo (AIDA-initialised or zero-init), the telemetry/SARIF output paths are git-ignored before the first write: either write them under a path the repo already ignores, or have review prepare add a minimal ignore rule (prefer .git/info/exclude for zero-init repos so the user's .gitignore is untouched; for initialised repos the managed .aida/.gitignore).
   - AC2: never stage or commit anything; never rewrite the user's existing .gitignore lines.
   - AC3: tests: a zero-init repo and an initialised repo, after a telemetry run, `git status --porcelain` shows no telemetry/SARIF files.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-29T00:13:35.705273472Z
+modified_at: 2026-11-29T01:28:04.572252231Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -100,6 +100,20 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a224ea-9a34-7e42-bfae-b6f059ce8ad6
+  author: aida-auto-bump
+  timestamp: 2026-11-29T01:28:04.404288278Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a224ea-9adc-7b52-89bb-b89d34350c4e
+  timestamp: 2026-11-29T01:28:04.572243510Z
+  agent: aida
+  commit_sha: a6d355a8de157710cbf4a542f461df426753e6b3
+  summary: 'TASK-3969 PASS. AC1 verified by task3969_zero_init_repo_never_shows_review_telemetry (one anchored /.aida/review-telemetry/ line in <git-common-dir>/info/exclude, written by ensure_review_telemetry_ignored before the first SARIF/JSONL write in persist_review_telemetry_and_sarif) and task3969_initialised_repo_never_shows_review_telemetry (an existing .aida/* rule short-circuits via check-ignore --no-index; nothing written). AC2 verified by all three tests asserting nothing staged and .gitignore byte-identical (task3969_user_gitignore_lines_are_never_rewritten covers an unterminated last line); the code never touches .gitignore and runs no add/commit. AC3 verified by porcelain --untracked-files=all assertions in zero-init and initialised repos after two telemetry runs (also proves no duplicate exclude line). git_command refactor keeps the env confinement and textconv pins; --literal-pathspecs is dropped only for check-ignore, whose arguments are fixed AIDA paths. check-ignore errors fail toward adding the rule (safe direction). Ratchet-set and store-writers entries register the new tests and writer sites. Stale base (3 commits): base changes to review_prepare.rs, ratchet-set.json and store-writers.toml do not touch these functions; reviewed landed tree is consistent. CI pending at review time (fast gates green).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: cef3c39c6cfdb66d24732332ee2790d3f09bf2a4
@@ -112,3 +126,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T00:06:19.638709578Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T01:28:04.404280660Z
+  completion_sha: a6d355a8de157710cbf4a542f461df426753e6b3
