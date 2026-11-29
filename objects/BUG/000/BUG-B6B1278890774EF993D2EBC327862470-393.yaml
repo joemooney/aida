@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T13:09:14.731997916Z
+modified_at: 2026-11-29T13:21:07.474196814Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1131,6 +1131,15 @@ comments:
   created_at: 2026-11-29T12:59:04.699909889Z
   modified_at: 2026-11-29T12:59:04.699909889Z
   session_id: 01a2272809e0
+- id: 01a22777-6b92-7943-8026-7e947b5ef8d2
+  author: dirtlab
+  content: |-
+    ## r1 fast-gate fix (#4865)
+    Reviewed HEAD: 0e6e30baa7. The 'Help golden snapshot co-change guard' failure in lane job fast-6d9efa60 was not a stale help golden. The branch changes no *_args.rs or command_registry.rs (diff: gate/ledger/project.rs, queue_cmd/{mod,work}.rs, tests/bug_2629_rework_scan_tests.rs), and the guard passes locally against origin/main. The failed run's log shows 'Could not resolve host: github.com' inside the lane sandbox, and the guard failed 0.2s later (likely merge-base exit 2 from a missing or stale origin/main in that environment). Re-run on the identical HEAD: make check-ci-fast exit 0, '48 gate(s) passed (fast tier)', co-change guard ok (0.5s). No code change: help text did not change, so the golden must not be regenerated. Branch already pushed at 0e6e30baa7. Residual: the guard exits 2 when origin/main cannot be resolved without a fetch, so an offline lane with stale refs could fail it again.
+  created_at: 2026-11-29T13:21:07.474196814Z
+  modified_at: 2026-11-29T13:21:07.474196814Z
+  session_id: 01a2276c1b2a
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe

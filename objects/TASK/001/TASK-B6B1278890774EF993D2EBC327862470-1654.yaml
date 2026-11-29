@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T13:11:57.064354661Z
+modified_at: 2026-11-29T13:19:11.453722312Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -28,6 +28,26 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: A distinct, more severe defect can vanish into suppressions. AC: keep the higher severity as primary, make the result order-independent, add a test. Bundle with TASK-3616.'
   created_at: 2026-11-29T12:36:17.708027817Z
   modified_at: 2026-11-29T12:36:17.708027817Z
+- id: 01a22775-a65d-7f41-bdc6-eddd8e8389b6
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **Unit:** new `consolidate_keeps_higher_severity_primary_regardless_of_order` in `aida-core/src/review_engine.rs` tests proves (a) the higher-severity finding stays primary for same-location and shared-identifier merges, (b) every permutation of the input yields the same reported and suppressed sets.
+
+    ### Expected files
+    - `aida-core/src/review_engine.rs` (consolidate_cross_batch_findings + test)
+
+    ### Approach
+    Visit findings in a canonical order (severity rank desc, then path/line/category/message) so the most severe member of any merge group is always primary; emit primaries back in input order. A folded doc counterpart of higher severity lifts the primary code finding severity so the gate still sees it.
+
+    ### Ambiguities / conflicts as questions
+    - The approval note says bundle with TASK-3616; the pickup brief names only this spec, branch and a completing (TASK-3623) trailer, so TASK-3616 is left for its own lane.
+  created_at: 2026-11-29T13:19:11.453722312Z
+  modified_at: 2026-11-29T13:19:11.453722312Z
+  session_id: 01a2276e951a
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
   author: joe
