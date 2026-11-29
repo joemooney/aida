@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T22:23:06.366822385Z
-modified_at: 2026-11-29T12:15:50.938210938Z
+modified_at: 2026-11-29T12:16:51.723546884Z
 req_type: Bug
 tags:
 - carry-over
@@ -108,6 +108,12 @@ comments:
   content: Implementer push b77dea3a6163 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T12:15:50.938206735Z
   modified_at: 2026-11-29T12:15:50.938206735Z
+  session_id: 01a2272300a1
+- id: 01a2273c-960b-72f2-a695-57c0184ed17c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2719-carried-approval` at head `b77dea3a6163369f220cdf3b5c38a21acc052269`.'
+  created_at: 2026-11-29T12:16:51.723543629Z
+  modified_at: 2026-11-29T12:16:51.723543629Z
   session_id: 01a2272300a1
 history:
 - id: 01a20686-2c33-7f80-990c-8c96d428e03c
