@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2629",
+  "publishes": [
+    {
+      "at": "2026-11-29T20:32:18.589485461Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-18T11:28:10.736714871Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-20T21:49:17.987078666Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4380,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ccb4768ffb5cdc991267cc009deb368679d1fca2"
+      }
+    },
+    {
+      "ts": "2026-11-20T21:49:27.902725139Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes. Reviewed the landed diff on base 719aa494. No finding depends on the intervening base commit. FAST CI passed. Evidence below comes from source and the implementer's reported test results.\n\nBUG-b6b1278890774ef993d2ebc327862470-393.ac56b111 — verified by the five-second forge and ledger phase notices and bug_2629_a_slow_rework_phase_names_itself. Live-ledger timing was not measured.\nBUG-b6b1278890774ef993d2ebc327862470-393.aca2b718 — verified by require_rework_pickable preceding both lookups and bug_2629_track_refusal_precedes_any_gate_ledger_read, which checks the other-track refusal and zero ledger reads.\nBUG-b6b1278890774ef993d2ebc327862470-393.ac915e51 — unverified. bug_2629_rework_scan_is_bounded_on_a_ledger_of_over_1000_changes gives the target spec one change. Recovery still repeats a corpus scan per related change when the target has many.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-20T21:50:41.020119356Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-20T22:30:46.406955821Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4380,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "45d57bc9a6ccf1d65fe371d53ddc76f12eeee64b"
+      }
+    },
+    {
+      "ts": "2026-11-20T22:30:50.061991071Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2629 AC1 and AC2 pass source review: the forge and review lookups report elapsed time, and track refusal precedes both. AC3 fails on failed discovery for a spec with many related changes. Recovery also changes which waits can block rework. The pinned landing tree matches the reviewed head tree. Exact-head FAST gates, compile and Ubuntu Build passed.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-20T22:45:20.872808756Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4380,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8777c40af4967fe45a41403cddc5084f5532d324"
+      }
+    },
+    {
+      "ts": "2026-11-20T22:45:37.645898730Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the full landed diff for BUG-2629. The source provides five-second phase notices, places track refusal before review lookup, and adds criterion-traced regressions with 1,100 unrelated change ledgers. Blocking defects remain in WAITING admission and the claimed aggregate recovery bound. Required fast gates failed on a gate-to-queue dependency. Fast compile was pending. Review used source and existing CI evidence only.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-20T23:40:54.782044589Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4380,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "fb1e88018a70046786f06bb53ac4528bd3926c8d"
+      }
+    },
+    {
+      "ts": "2026-11-20T23:41:04.746857523Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2629 AC1 passes by the five-second named progress notices, and AC2 passes for implementer rework because track admission precedes review I/O. AC3 remains partial: the 1,100-ledger tests bound payload reads but miss quadratic binding-directory scans on a healthy spec with many related changes. Recovery can also let refused evidence decide rework admission. Reviewed the landed tree against pinned main 29e77b852369. None of the findings depends on the intervening base change. Fast gates passed, CI pending at review time. Source and existing CI evidence only.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-20T23:42:58.113746499Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-21T00:51:01.236108151Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4380,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "367c23a7723a7bb934277048f15f9a231854a8f2"
+      }
+    },
+    {
+      "ts": "2026-11-21T00:51:10.657549617Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2629 passes the slow-phase progress and early track-refusal criteria by source inspection. The end-to-end scan still performs quadratic work on healthy and recovery paths, and incomplete review evidence can admit an implementer pickup. CI pending at review time.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-21T00:52:27.934515883Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-21T09:49:55.809990066Z",
+      "spec": "BUG-2629",
+      "run_uuid": "01a1fd82-f47b-7e62-abae-e51756ddf15e",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "vendor": "codex",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-11-21T09:50:01.454410283Z",
+      "spec": "BUG-2629",
+      "run_uuid": "01a1fd82-f47b-7e62-abae-e51756ddf15e",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "implementer",
+        "kind": "launch-refused",
+        "detail": "phase 1 workspace race for BUG-2629: branch `bug-2629-fresh` was free when phase 1 resolved it but exists now. `aida queue work --branch` reuses an existing branch, so launching would adopt a branch this run did not create; refused before launching. Re-run to resolve a fresh workspace, or inspect `bug-2629-fresh` first",
+        "recovery_hint": "The implementer never launched — see the failure detail above for the preflight/lease refusal it hit. Resolve that, then retry: `aida queue work BUG-2629`."
+      }
+    },
+    {
+      "ts": "2026-11-21T09:51:30.009574221Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-21T22:35:40.269904387Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-11-29T16:15:32.761003576Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4865,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0e6e30baa7195ee97063ecc7fb636b2861c880d2"
+      }
+    },
+    {
+      "ts": "2026-11-29T16:16:05.343484358Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2629 fix: resolve_rework_review_inner now runs the binding test only on the spec's candidate changes (bindings, index hint, lost-binding full read) via the new project::spec_change_keys. The fallback when the candidate listing is refused is sound, and the selection logic is unchanged. AC3 is verified by bug_2629_rework_review_reads_only_the_specs_ledgers (1200 ledgers, byte bound) and bug_2629_lost_binding_still_names_the_change. AC1 is verified by a synthetic proxy only. AC2 holds by inspection (rework.rs:757 before :785) but has no behavioural test. Blocking: required CI is red at this head (lib-1 Test time budget, hence Build 'Require every CI lane'), most likely the new 2,401-append fixture test going over the strict 30 s limit for touched tests. The job log was not readable from this seat (blob host denied), so the test name is inferred. The branch is 2 commits behind main; no finding depends on code main has since changed. Other findings are p2/p3/test-gap/style follow-ups.",
+        "recovery_hint": "address the review findings, move BUG-2629 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T16:16:30.834664095Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:00:06.915624301Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4865,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0426d57e47b137bf399baafe59bc255de57b65a7"
+      }
+    },
+    {
+      "ts": "2026-11-29T20:24:05.507103932Z",
+      "spec": "BUG-2629",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4865
+      }
+    },
+    {
+      "ts": "2026-11-29T20:32:00.170938790Z",
+      "spec": "BUG-2629",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "74794a27937945ad01f35ed46073ca1aec8179f9",
+        "pr": 4865,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
