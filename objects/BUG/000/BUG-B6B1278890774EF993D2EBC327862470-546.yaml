@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T06:14:41.499443358Z
-modified_at: 2026-11-29T12:20:18.820980978Z
+modified_at: 2026-11-29T12:20:35.664440717Z
 req_type: Bug
 tags:
 - lanes
@@ -37,6 +37,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a21e9e-a3e0-7073-8f80-5d81de870501
   created_at: 2026-11-28T01:18:56.710059604Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a21e92-e96a-74a2-9acf-1288e23eee87
+  created_at: 2026-11-29T12:20:35.664383731Z
   created_by: joe
 comments:
 - id: 01a21e75-6911-76f1-ac63-7d10cb438cff
@@ -153,6 +157,10 @@ history:
 - id: 01a21fbb-e9ab-7b33-aaf3-211af8801ab2
   author: joe
   timestamp: 2026-11-28T01:18:58.475511271Z
+  changes: []
+- id: 01a22740-07db-77d3-890f-06cf0ba195e0
+  author: joe
+  timestamp: 2026-11-29T12:20:37.467440817Z
   changes: []
 processing_record:
 - id: 01a21ef7-5df3-7e91-a386-3d10b004b133
