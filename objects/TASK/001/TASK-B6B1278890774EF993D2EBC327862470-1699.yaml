@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 22cf84dfa1032582f6471839b33c9db7e5fea4e3
 
   Panic on non-ASCII refs: render_bundle_human_cards slices &s[..s.len().min(12)] by byte for merge_base and head_ref (and the inventory sha in both renderers). head_ref can be a branch name; a multibyte character straddling byte 12 panics on a char boundary. Use chars().take(12).
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T06:45:51.923507887Z
-modified_at: 2026-11-29T12:43:02.682240890Z
+modified_at: 2026-11-29T12:43:04.808657855Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -33,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-29T06:47:56.876029713Z
   changes: []
+- id: 01a22754-96e8-7111-9b31-9d266bc0f7cd
+  author: joe
+  timestamp: 2026-11-29T12:43:04.808655629Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 22cf84dfa1032582f6471839b33c9db7e5fea4e3
   branch: pr-4854
