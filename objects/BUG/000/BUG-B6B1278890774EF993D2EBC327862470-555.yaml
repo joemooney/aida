@@ -1,0 +1,26 @@
+id: 01a22781-f583-7422-b6b8-2959e1a22dc1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-555
+agreed_id: BUG-2794
+title: 'AIDA leaks kernel keys: uid 1000 holds 201/200 keys, so every new grant fails with errno 122 and all reviewer launches die'
+description: |-
+  Advisor aida-d3 2026-11-29 06:40 (filed by product-15). Every reviewer launch on the iMac since ~05:14 (#4861, #4862, #4864, likely #4867/#4868/#4869) died immediately: 'grant key does not fit in your kernel key quota (errno 122)'. uid 1000 holds 201 kernel keys against kernel.keys.maxkeys=200 (maxbytes=20000; Ubuntu defaults). Grants and session keyrings of ended sessions/launchers are never revoked, so they accumulate until the quota blocks all new grants (a fleet-wide outage of reviews). Operator workaround: raise kernel.keys.maxkeys/maxbytes via sysctl (Joe).
+
+  ## Acceptance
+  - AC1: when a session, launcher or deputy job ends (normally or via reap), its grant keys and session keyring are revoked/unlinked; a test asserts key count returns to baseline after N launch/end cycles.
+  - AC2: `aida doctor` reports kernel key-quota headroom for the current uid (/proc/key-users: used/max keys and bytes), warning below 20%, with the fix command.
+  - AC3: `aida agent gc` reaps orphaned AIDA keyrings/keys (no live owning session/pid), never a live seat's; a dry-run lists them first.
+  - AC4: a grant creation that hits EDQUOT names the cause (key quota) and points at the doctor/gc commands, not just errno 122.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T13:32:38.147592564Z
+modified_at: 2026-11-29T13:32:38.147592564Z
+req_type: Bug
+filed_at:
+  code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c9ecbb6f7c3
+  vendor: claude
