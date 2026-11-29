@@ -1,0 +1,31 @@
+id: 01a228dc-e376-7851-b7f5-450d3da1d387
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1736
+title: 'Review follow-up: Stale doc comment at aida-cli-lib/src/scaffold_init.rs:348: ensure_project_manifest_scaffo'
+description: |-
+  From TASK-3669
+  Reviewed sha: f70371417be226cefc5568eaaaba9666d6e0b850
+
+  Stale doc comment at aida-cli-lib/src/scaffold_init.rs:348: ensure_project_manifest_scaffold is still described as idempotent 'in the same way the discipline pack and ecosystem-watch scaffolds are'. The ecosystem-watch scaffold no longer exists, so that clause should be dropped.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T19:51:34.518576725Z
+modified_at: 2026-11-29T19:51:34.518576725Z
+req_type: Task
+tags:
+- carried-from:TASK-3669
+- finding-hash:03ede834
+- from-review:TASK-3669
+relationships:
+- rel_type: References
+  target_id: 01a2273b-fad8-7c31-844f-145b4dbd1fe1
+  created_at: 2026-11-29T19:51:34.518625310Z
+filed_at:
+  code_sha: f70371417be226cefc5568eaaaba9666d6e0b850
+  branch: pr-4882
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 00d914b819c
+  vendor: claude
+  session: 01a228dadd38
