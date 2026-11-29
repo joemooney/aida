@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T04:49:05.557728295Z
-modified_at: 2026-11-29T23:44:32.341045381Z
+modified_at: 2026-11-29T23:44:48.990721819Z
 req_type: Story
 tags:
 - area:deputy
@@ -187,6 +187,12 @@ comments:
   created_at: 2026-11-29T22:58:03.773524617Z
   modified_at: 2026-11-29T22:58:03.773524617Z
   session_id: 01a2297d9f6e
+- id: 01a229b2-6d5e-7162-bef4-40133a1b7f88
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2853-deputy-progress` at head `6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3`.'
+  created_at: 2026-11-29T23:44:48.990717337Z
+  modified_at: 2026-11-29T23:44:48.990717337Z
+  session_id: 01a229ae26f7
 history:
 - id: 01a1ebdb-b0c3-74d2-8e57-4c76690dc100
   author: joe
