@@ -1,5 +1,6 @@
 id: 01a227d7-0877-7d81-bad5-c60532155248
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-473
+agreed_id: STORY-3305
 title: 'Review PR-4879: [AI:claude] fix(add): a no-upstream project gets a plain ID sentence, and next commands repeat the ID as Added: printed it (TASK-3671)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a227a2`) for branch `firstrun-084-id-jargon`.
@@ -33,6 +34,12 @@ history:
 - id: 01a227d7-2c6a-72e3-91d1-b97ee39aeb4b
   author: dirtlab
   timestamp: 2026-11-29T15:05:42.762162681Z
+  changes: []
+- id: 01a2287e-565c-79c1-bf99-cf94ceecc18d
+  author: joe
+  timestamp: 2026-11-29T18:08:18.012467627Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31

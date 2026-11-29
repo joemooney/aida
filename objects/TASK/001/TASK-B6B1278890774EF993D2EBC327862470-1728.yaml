@@ -1,5 +1,6 @@
 id: 01a22821-c41e-7f93-8069-e3b3c7fa2209
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1728
+agreed_id: TASK-3684
 title: 'Review follow-up: Test gap (reporting code, not gate code): no test covers the entrypoint label wiring (advi'
 description: |-
   From BUG-2735
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20a77-76c1-7890-aba9-3ea04973958e
   created_at: 2026-11-29T16:27:29.637171893Z
+history:
+- id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
+  author: joe
+  timestamp: 2026-11-29T17:59:55.307298118Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
   branch: pr-4862

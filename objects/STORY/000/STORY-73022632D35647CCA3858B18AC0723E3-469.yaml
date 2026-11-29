@@ -1,5 +1,6 @@
 id: 01a227ab-32e1-7d33-b262-fd3fb0412f66
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-469
+agreed_id: STORY-3293
 title: 'Review PR-4874: [AI:claude] fix(review): plain missing-CLI and signed-out wording for the challenger, plain default-reviewer notice (TASK-3592)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2278c`) for branch `task-3592-challenger-cli-precheck`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287a-bc5d-7960-a817-93acd08516a2
+  author: joe
+  timestamp: 2026-11-29T18:04:21.981013712Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
   branch: main

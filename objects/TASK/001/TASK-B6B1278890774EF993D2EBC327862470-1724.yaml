@@ -1,5 +1,6 @@
 id: 01a22816-6b8e-74e2-9f35-279ada3d2f8e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1724
+agreed_id: TASK-3675
 title: 'Review follow-up: AC1 is evidenced only by a synthetic in-process timing of rework_findings_block_for_spec ('
 description: |-
   From BUG-2629
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
   created_at: 2026-11-29T16:15:06.215998929Z
+history:
+- id: 01a22873-db0d-7361-9b51-610c357155db
+  author: joe
+  timestamp: 2026-11-29T17:56:51.085363838Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
   branch: pr-4865

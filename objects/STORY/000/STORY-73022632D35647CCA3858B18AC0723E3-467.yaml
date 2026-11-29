@@ -1,5 +1,6 @@
 id: 01a2279f-3ba5-7d20-a064-2d9960d90463
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-467
+agreed_id: STORY-3298
 title: 'Review PR-4872: [AI:claude] fix(review): only the exact adversarial arm names turn on the challenger pass (TASK-3616)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22787`) for branch `task-3616-ab-arm-exact-match`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287c-2814-7660-94cd-acfcfec8dac7
+  author: joe
+  timestamp: 2026-11-29T18:05:55.092420261Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
   branch: main

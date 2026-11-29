@@ -1,5 +1,6 @@
 id: 01a227bc-41a7-7eb3-b2b9-d2bc11c8838b
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-470
+agreed_id: STORY-3303
 title: 'Review PR-4875: [AI:claude] fix(hooks): a feat commit with no spec ID gets one plain hint line, and the hook drops colour off a terminal (TASK-3666)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a227a1`) for branch `firstrun-082-feat-commit-hint`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287d-a21d-7e12-a818-7af2239ce159
+  author: joe
+  timestamp: 2026-11-29T18:07:31.869623659Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
   branch: main

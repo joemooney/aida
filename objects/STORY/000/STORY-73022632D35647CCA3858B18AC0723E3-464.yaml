@@ -1,5 +1,6 @@
 id: 01a22785-d613-72d3-9928-66976ad572c2
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-464
+agreed_id: STORY-3299
 title: 'Review PR-4868: [AI:claude] fix(review): a rework-routed conflict receipt records its base tip and is re-probed when the base moves (BUG-2566)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22763`) for branch `bug-2566-conflict-receipt-reprobe`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287c-70aa-7931-b168-7210421fc36c
+  author: joe
+  timestamp: 2026-11-29T18:06:13.674547377Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
   branch: main

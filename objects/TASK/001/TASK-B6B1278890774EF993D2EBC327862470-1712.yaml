@@ -1,5 +1,6 @@
 id: 01a227f0-404a-7713-b440-ccba0f42289d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1712
+agreed_id: TASK-3679
 title: 'Review follow-up: The HTML report says ''SARIF §3.35 Archived'' (KPI badge) and ''archived in SARIF §3.35 suppr'
 description: |-
   From STORY-3283
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
   created_at: 2026-11-29T15:33:24.675593288Z
+history:
+- id: 01a22875-1f55-7c71-9378-3e833a033ff6
+  author: joe
+  timestamp: 2026-11-29T17:58:14.101044294Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
   branch: pr-4854

@@ -1,5 +1,6 @@
 id: 01a22815-d8ea-7162-885c-b7a14e15e447
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1722
+agreed_id: TASK-3688
 title: 'Review follow-up: AC2 (BUG-2629.aca2b718, ''a track refusal (other-track) is decided before any gate-ledger s'
 description: |-
   From BUG-2629
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
   created_at: 2026-11-29T16:14:28.528037908Z
+history:
+- id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
+  author: joe
+  timestamp: 2026-11-29T18:01:10.932237025Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
   branch: pr-4865

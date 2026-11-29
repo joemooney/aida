@@ -1,5 +1,6 @@
 id: 01a227c9-e708-7000-9113-e097a3567720
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-471
+agreed_id: STORY-3296
 title: 'Review PR-4876: [AI:claude] fix(list): long node-local IDs are shortened so an 80-column list keeps a readable title (TASK-3667)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a227a1`) for branch `firstrun-081-list-titles-80col`.
@@ -33,6 +34,12 @@ history:
 - id: 01a227ca-0c26-7bf0-9911-c10baf12e908
   author: dirtlab
   timestamp: 2026-11-29T14:51:22.534342322Z
+  changes: []
+- id: 01a2287b-94e9-7ba2-90a8-c81056a059d1
+  author: joe
+  timestamp: 2026-11-29T18:05:17.417348782Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31

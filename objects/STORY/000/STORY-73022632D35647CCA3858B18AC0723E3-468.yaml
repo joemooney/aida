@@ -1,5 +1,6 @@
 id: 01a227a0-e9d0-7b10-9df2-67346c5cfd0d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-468
+agreed_id: STORY-3297
 title: 'Review PR-4873: [AI:claude] fix(review): snippetless findings get a line only from a real match, or a Markdown doc''s first heading (TASK-3618)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22789`) for branch `task-3618-no-fabricated-anchors`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287b-def9-7ee0-b37b-fee80118d1b3
+  author: joe
+  timestamp: 2026-11-29T18:05:36.377150141Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
   branch: main

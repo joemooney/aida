@@ -1,5 +1,6 @@
 id: 01a2278a-2b5c-72c3-bb3d-20bb468539ea
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-465
+agreed_id: STORY-3295
 title: 'Review PR-4869: [AI:claude] fix(review): consolidating duplicate findings keeps the most severe one as primary, whatever the input order (TASK-3623)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2276e`) for branch `task-3623-consolidation-keeps-severity`.
@@ -33,6 +34,12 @@ history:
 - id: 01a2278a-7075-7b62-a4c6-2dad89014bef
   author: dirtlab
   timestamp: 2026-11-29T13:41:53.909519611Z
+  changes: []
+- id: 01a2287b-4cdf-7521-b9ce-b0d27ea806a5
+  author: joe
+  timestamp: 2026-11-29T18:04:58.975736398Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31

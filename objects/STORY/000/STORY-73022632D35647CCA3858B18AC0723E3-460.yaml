@@ -1,5 +1,6 @@
 id: 01a22753-ac11-7e72-841a-396720568440
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-460
+agreed_id: STORY-3304
 title: 'Review PR-4863: [AI:claude] docs(plans): fresh-user re-walkthrough on main: 10 of F1-F15 fixed, 5 partial, 7 new drafts (TASK-3974)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22735`) for branch `task-3974-rewalkthrough`.
@@ -63,6 +64,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2287d-fb88-70d1-9844-ba9de7d49f4b
+  author: joe
+  timestamp: 2026-11-29T18:07:54.760339231Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
   branch: main

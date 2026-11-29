@@ -1,5 +1,6 @@
 id: 01a22767-4e3a-70c0-94d0-6032af623f43
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-461
+agreed_id: STORY-3300
 title: 'Review PR-4865: [AI:claude] fix(queue): rework review tests only its spec''s bound changes, not every ledger (BUG-2629)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22728`) for branch `bug-2629-rework-cpu-spin`.
@@ -37,6 +38,12 @@ history:
 - id: 01a22781-1a9a-75a1-8e6a-c0e3e9681d16
   author: joe
   timestamp: 2026-11-29T13:31:42.106940838Z
+  changes: []
+- id: 01a2287c-b921-7183-bccb-ecac89e22d87
+  author: joe
+  timestamp: 2026-11-29T18:06:32.225638514Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

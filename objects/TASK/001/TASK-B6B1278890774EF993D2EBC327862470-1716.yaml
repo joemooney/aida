@@ -1,5 +1,6 @@
 id: 01a2280b-0c48-7180-948f-4e28c5983174
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1716
+agreed_id: TASK-3693
 title: 'Review follow-up: admit_change (review_watch.rs:4538) re-probes every routed fast head on every watcher pass'
 description: |-
   From BUG-2566
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a1d6dd-7174-7c70-8c4b-cac73a6ebfa4
   created_at: 2026-11-29T16:02:41.637631748Z
+history:
+- id: 01a22879-479e-7af1-a8f8-0098f22aa26b
+  author: joe
+  timestamp: 2026-11-29T18:02:46.558434449Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
   branch: pr-4868

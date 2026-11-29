@@ -1,5 +1,6 @@
 id: 01a22794-89e9-76d1-863f-234befb1ab10
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-089
+agreed_id: TASK-3672
 title: 'A/B arm: only exact ''adversarial''/''ab-adversarial'' labels enable Pass 2 by name'
 description: |
   resolve_ab_arm_assignment (aida-core/src/review_engine.rs) now enables the challenger pass by name only for `adversarial` and `ab-adversarial`. Custom labels such as `adversarial-codegraph-v3` (used in docs/showcase/reviewbench-report.html) no longer enable it implicitly; they need --adversarial. If named variants should keep working, add an explicit prefix rule.
@@ -17,6 +18,13 @@ tags:
 - from-implementer:TASK-3616
 - kind:design-choice
 - severity:cosmetic
+history:
+- id: 01a22872-ec88-79f2-bbbc-74a9fc408b8a
+  author: joe
+  timestamp: 2026-11-29T17:55:50.024405173Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 651ddf31f3b607ed044ca815137468a3896efca3
   branch: task-3616-ab-arm-exact-match

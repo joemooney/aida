@@ -1,5 +1,6 @@
 id: 01a227ef-f725-78b3-ab01-c2194a151582
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1711
+agreed_id: TASK-3674
 title: 'Review follow-up: Terminal cards omit two sections the Markdown renderer prints: the adversarial challenger '
 description: |-
   From STORY-3283
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
   created_at: 2026-11-29T15:33:05.948556622Z
+history:
+- id: 01a22873-88ce-79a3-bcb1-e11d5dca5006
+  author: joe
+  timestamp: 2026-11-29T17:56:30.030612675Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
   branch: pr-4854

@@ -1,5 +1,6 @@
 id: 01a22831-e46d-73b0-8c23-3403f78ac8ad
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-474
+agreed_id: STORY-3302
 title: 'Review PR-4878: [AI:claude] fix(review): --run-review checks its sandbox before any batch and refuses in plain words; plain start line (TASK-3670)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a227a6`) for branch `firstrun-085-review-sandbox-preflight`.
@@ -33,6 +34,12 @@ history:
 - id: 01a22832-08ff-7542-baef-4b61d436b3d9
   author: dirtlab
   timestamp: 2026-11-29T16:44:57.471680175Z
+  changes: []
+- id: 01a2287d-5575-71c1-90f4-569f81eb3453
+  author: joe
+  timestamp: 2026-11-29T18:07:12.245711172Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: d78ba1402f3d265afb4e61b79eae041e0c06a8ac

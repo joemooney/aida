@@ -1,5 +1,6 @@
 id: 01a227ea-2d66-7b53-8c96-4be4d784f60d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1707
+agreed_id: TASK-3677
 title: 'Review follow-up: Minor, outside AC2''s ''start line'' wording: when the trusted [agents] vendor is agy (unveri'
 description: |-
   From TASK-3670
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a2273b-6726-7ec2-8120-b9eeee2bbb98
   created_at: 2026-11-29T15:26:49.795512794Z
+history:
+- id: 01a22874-7ee6-7f53-86b3-7742aaa3b0cb
+  author: joe
+  timestamp: 2026-11-29T17:57:33.030749661Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 filed_at:
   code_sha: dd42438e4ccdbf0121986253eedbb5269b587c60
   branch: pr-4878
