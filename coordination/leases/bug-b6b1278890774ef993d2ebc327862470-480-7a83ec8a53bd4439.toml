@@ -1,0 +1,15 @@
+pid_namespace = 4026531836
+claim_id = "b966f4d7-f44f-4db3-b9cf-06ba378a8d6b"
+scope = "BUG-b6b1278890774ef993d2ebc327862470-480"
+node_id = "73022632d35647cca3858b18ac0723e3"
+clone_path = "/home/dirtlab/ai/aida"
+host = "disrad-dvp98b3puw"
+pid = 354844
+pid_start_time = "linux-starttime:33070009"
+agent = "implementer"
+started_at = "2026-11-29T11:48:55.091251501+00:00"
+heartbeat_at = "2026-11-29T11:48:55.091251501+00:00"
+ttl_secs = 1800
+process_backed = false
+review_verb = false
+lease_id = "01a2272300a1"
