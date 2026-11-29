@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: the live bwrap gate step (and its prebuild) sets CARGO_TERM_COLOR=never, so the teed log is plain text and the guard can fire.
   - AC2: the structural test asserts the setting; a fixture log line with 'Compiling aida-core' trips the guard. 2-line change plus test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T05:23:56.541747653Z
-modified_at: 2026-11-29T05:47:53.920517759Z
+modified_at: 2026-11-29T06:52:46.324037429Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -39,6 +39,20 @@ comments:
   modified_at: 2026-11-29T05:47:53.920517759Z
   session_id: 01a225d77f4b
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22613-7e7a-7bb3-a5c3-59cff4656ea2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4bf7acfaf7 (on main 2a3ba97bb6, which carries BUG-2792 #4852).
+    - AC1: `.github/workflows/ci.yml` sets `CARGO_TERM_COLOR: never` in the env of both "Build live bwrap test binaries" and "Live bwrap OS-wrap confinement gate"; the two env maps are identical.
+    - AC2: `test_live_bwrap_step_reuses_the_prebuilt_test_binaries` asserts both envs equal `{CARGO_PROFILE_DEV_DEBUG: <lib-lane value>, CARGO_TERM_COLOR: never}` (it fails with the workflow change reverted, checked locally). The new `test_live_bwrap_no_recompile_guard_matches_plain_but_not_colored_output` pulls the gate's own grep pattern and runs `grep -nE`: it matches `   Compiling aida-core v0.16.0 (/x)` and the aida-cli-lib line, and does not match aida-cli or the ANSI-colored aida-core line.
+    - Checks: unittest of structural guards + watchdog OK (15 tests); `check-ratchets.py --only-set` OK; `make check-ci-fast` exit 0 via the lane job.
+    - Probes: YAML `never` is a string; the pattern extractor asserts exactly one match; nothing touches authority.
+    - Residual risk: the gate's live run in CI is the only end-to-end proof that the guard stays quiet when the prebuilt binaries are reused.
+  created_at: 2026-11-29T06:52:21.498916465Z
+  modified_at: 2026-11-29T06:52:21.498916465Z
+  session_id: 01a225d77f4b
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a225c2-dcb7-7d10-8eed-6c22f6c92f2d
   author: joe
@@ -51,6 +65,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22613-dfa3-7760-ad93-13b46e6e08b2
+  author: dirtlab
+  timestamp: 2026-11-29T06:52:46.371125274Z
+  session_id: 01a225d77f4b
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
@@ -58,3 +81,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c582e32a653
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T06:52:46.324037429Z
+  implemented_by: dirtlab
