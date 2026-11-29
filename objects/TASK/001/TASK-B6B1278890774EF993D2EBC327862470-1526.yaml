@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-29T02:03:54.387421152Z
+modified_at: 2026-11-29T02:08:27.986759242Z
 req_type: Task
 tags:
 - admission
@@ -209,6 +209,11 @@ comments:
   created_at: 2026-11-28T00:31:15.171912478Z
   modified_at: 2026-11-28T00:31:15.171912478Z
   session_id: 01a21f7583a9
+- id: 01a2250f-94ca-7390-94bc-8f13de442a33
+  author: joe
+  content: PR-4768 at 10c90e8e74199444d10e6c96538db40bc1aebc8f conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-11-29T02:08:27.850877505Z
+  modified_at: 2026-11-29T02:08:27.850877505Z
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
