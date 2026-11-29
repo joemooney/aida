@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T05:51:38.073107997Z
-modified_at: 2026-11-28T05:51:38.073107997Z
+modified_at: 2026-11-29T12:25:07.738089310Z
 req_type: Task
 tags:
 - carried-from:TASK-3960
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a2207e-6843-7553-b394-841b7a1925e1
   created_at: 2026-11-28T05:51:55.927067814Z
+comments:
+- id: 01a22744-279a-7b43-a0e6-6183c3256b54
+  author: joe
+  content: 'SUPERSEDED by TASK-3609 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Duplicate finding.'
+  created_at: 2026-11-29T12:25:07.738089310Z
+  modified_at: 2026-11-29T12:25:07.738089310Z
 history:
 - id: 01a220fc-a958-7ab1-abcd-4e556e5621dd
   author: joe
