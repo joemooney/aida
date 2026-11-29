@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T22:00:54.430952496Z
+modified_at: 2026-11-29T22:15:07.710985950Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -115,6 +115,13 @@ comments:
     Reviewed HEAD: d986845fa811e71d4328fde2bf08449254f860d9 plus native worktree diff. AC1: [evidence: behavioral-test] review_engine.rs:4399 exercises unknown severity, complete anchored representatives in reversed pairs and direct-only doc matches. review_prepare.rs:4577 exercises one high diagnostic after promotion. Inspected the merge-base diff, working diff and untracked inventory. Shared severity evaluation preserves invalid threshold refusal. Original rows include refuted and unchallenged findings. Fixed missing ratchet entry; manifest (259 tests), formatting and diff whitespace pass. Lane suites and fast gate still pending.
   created_at: 2026-11-29T22:00:54.430952496Z
   modified_at: 2026-11-29T22:00:54.430952496Z
+  session_id: 01a229478465
+  harness_version: codex-cli 0.167.0
+- id: 01a22960-5300-76c2-bd75-0c5619c88ab4
+  author: dirtlab
+  content: 'Round 2 final validation on the reviewed working tree: 44 review_engine tests passed, 48 review_prepare tests passed, and the separately built promoted_doc_severity_counts_once_in_fail_on_diagnostic passed (1 test). make check-ci-fast passed all 48 gates. Formatting, manifest validation (259 tests), and git diff --check passed. Native publication declaration recorded for the host.'
+  created_at: 2026-11-29T22:15:07.710985950Z
+  modified_at: 2026-11-29T22:15:07.710985950Z
   session_id: 01a229478465
   harness_version: codex-cli 0.167.0
 history:
