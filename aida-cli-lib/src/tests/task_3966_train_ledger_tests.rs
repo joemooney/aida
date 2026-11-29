@@ -43,7 +43,18 @@ impl Train {
         std::fs::write(repo.join(LEDGER), ledger(&["a", "z"])).unwrap();
         std::fs::write(repo.join("x.rs"), "x\n").unwrap();
         fixture_git(&repo, &["add", "."]);
-        fixture_git(&repo, &["commit", "-qm", "base"]);
+        fixture_git(
+            &repo,
+            &[
+                "-c",
+                "maintenance.auto=false",
+                "-c",
+                "gc.auto=0",
+                "commit",
+                "-qm",
+                "base",
+            ],
+        );
         let base = fixture_git(&repo, &["rev-parse", "HEAD"]);
         Self {
             _dir: dir,
@@ -60,7 +71,18 @@ impl Train {
         std::fs::write(self.repo.join(LEDGER), ledger(rows)).unwrap();
         std::fs::write(self.repo.join(code), body).unwrap();
         fixture_git(&self.repo, &["add", "."]);
-        fixture_git(&self.repo, &["commit", "-qm", "member"]);
+        fixture_git(
+            &self.repo,
+            &[
+                "-c",
+                "maintenance.auto=false",
+                "-c",
+                "gc.auto=0",
+                "commit",
+                "-qm",
+                "member",
+            ],
+        );
         Member {
             pr,
             head: fixture_git(&self.repo, &["rev-parse", "HEAD"]),
