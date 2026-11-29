@@ -265,6 +265,21 @@ comments:
   content: 'BINDING for r1 on #4885 (advisor aida-d3 12:02; relayed by product-15): (1) BLOCKING AC2: pack.windowMemory/threads come from PROJECT settings, e.g. [store.gc] window_memory_mib = 512, threads = 2 in .aida/config.toml (defaults 512m/2), with env vars only as an override; test it. (2) Never RAISE a lower repo-level git config: use min(repo, setting). (3) Print the Skipping store repack below-floor line once per process (or only at -v). Deferred: the nice/ionice test and the at-cap boundary.'
   created_at: 2026-11-29T18:57:14.258036258Z
   modified_at: 2026-11-29T18:57:14.258036258Z
+- id: 01a228b4-acb6-7163-a7c5-c9869f18c7bf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 904947ef07296eaa73362905003e914a55e8e941 plus the native working tree for PR #4885. Reviewed the origin/main merge-base diff and local edits. Six tracked files changed locally, no untracked additions.
+    AC1: [evidence: behavioral-test] task_1717_store_writer_lock.rs:3042 traced one bounded auto GC from a lane with fifty packs. The scheduled-owner fixture at :3093 checks opt-in.
+    AC2: [evidence: behavioral-test] task_1717_store_writer_lock.rs:3181 exercises project values above defaults and tighter repository values, including a 768 KiB Git unit. git_ops.rs:5798 applies these to both GC modes. launch_policy.rs:305 applies CPU/IO priority, verified by inspection. A child-priority assertion remains deferred by the pickup brief.
+    AC3: [evidence: behavioral-test] task_1717_store_writer_lock.rs:3093 and the post-squash regression exercise low-memory skips, quiet sync and schedule logging.
+    AC4: [evidence: behavioral-test] task_1717_store_writer_lock.rs:3149 exercises a held host lock and over-capacity refusal. Exactly-full remains eligible per the brief.
+    AC5: [evidence: behavioral-test] all five bug_2686 integration tests executed and passed in lane job j20261129T190138605-2-0. Ratchet manifest matches 257 tests. Final rerun and CI checks submitted.
+    Deep pass checked TOML defaults, positive integers, inline comments, byte precision, Git zero/unset semantics, both GC modes and scheduling ownership. Invalid limits refuse repack. Git missing-key handling uses exit status so trace diagnostics do not suppress maintenance. No reviewer verdict recorded.
+  created_at: 2026-11-29T19:07:37.967748362Z
+  modified_at: 2026-11-29T19:07:37.967748362Z
+  session_id: 01a228ac7280
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
