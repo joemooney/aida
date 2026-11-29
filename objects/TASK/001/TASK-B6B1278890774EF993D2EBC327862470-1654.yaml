@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   consolidate_cross_batch_findings (aida-core/src/review_engine.rs:2964-2979) merges two code findings on the same path, category and start_line regardless of severity or message, and merges findings that share 3 or more backticked identifiers across files. A distinct, higher-severity defect can vanish from the reported list into suppressions. It is still gated, but compare severity and keep the higher one as primary.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T13:19:11.453722312Z
+modified_at: 2026-11-29T13:30:00.536783542Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -48,6 +48,29 @@ comments:
   modified_at: 2026-11-29T13:19:11.453722312Z
   session_id: 01a2276e951a
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2277d-45b5-7822-9368-77a0bc97b520
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d69451094a (diff origin/main...HEAD: aida-core/src/review_engine.rs, scripts/ratchet-set.json)
+
+    **Acceptance evidence**
+    - Higher severity stays primary [behavioral-test]: `review_engine::tests::consolidate_keeps_higher_severity_primary_regardless_of_order` — same-line low vs high keeps high; shared-identifier medium vs critical keeps critical; existing `s1_runner_findings_sarif_and_threshold` still keeps high over medium.
+    - Order independence [behavioral-test]: same test checks all 720 permutations of six findings give identical reported and suppressed sets; reported findings keep input order.
+    - Test added: yes; listed in scripts/ratchet-set.json. Lane run: review_engine filter 40 passed, 0 failed.
+
+    **Probe findings**
+    - P1 cross-reference: rank uses the shared `severity_rank` (trim + lowercase), the same one the --fail-on gate uses; unknown severities rank 0 and lose to known ones.
+    - P3 multiplicity: 0/1 inputs return early; ties fall through a total key (path, lines, category, message, severity, code), so equal-rank groups are deterministic too.
+    - P4: a documentation counterpart more severe than its code primary previously vanished into suppressions; it now lifts the primary severity so the gate still sees it (covered by the doc/code pair in the test).
+
+    **Fixes during review**: ratchet-set registration missed on first gate run; added.
+
+    **Residual risks**: merging distinct same-line defects (different messages) is unchanged; the lower one is still suppressed, but no longer the more severe one. TASK-3616 (bundle note) not included; brief scoped this lane to TASK-3623 only.
+  created_at: 2026-11-29T13:27:30.997374573Z
+  modified_at: 2026-11-29T13:27:30.997374573Z
+  session_id: 01a2276e951a
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
   author: joe
@@ -69,6 +92,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2277f-8e1c-78e1-adb5-d2fb1b902a3b
+  author: dirtlab
+  timestamp: 2026-11-29T13:30:00.604555606Z
+  session_id: 01a2276e951a
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
@@ -78,3 +110,7 @@ filed_at:
   aida_build_sha: 6d3ca942ec2
   vendor: claude
   session: 01a2216f34ff
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T13:30:00.536783542Z
+  implemented_by: dirtlab
