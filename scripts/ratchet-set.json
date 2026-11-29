@@ -49,7 +49,10 @@
         "test_glob_matches_with_braces_and_doublestar",
         "test_verify_coverage_ledger_enforces_100_percent_accountability",
         "test_verify_observation_citations",
-        "s7_s8_telemetry_f_beta_codegraph_and_consolidation"
+        "s7_s8_telemetry_f_beta_codegraph_and_consolidation",
+        "snippetless_code_finding_without_a_real_match_stays_unlocated",
+        "snippetless_code_finding_with_a_real_match_is_anchored",
+        "snippetless_doc_finding_falls_back_to_first_heading_outside_fences"
       ]
     },
     {
