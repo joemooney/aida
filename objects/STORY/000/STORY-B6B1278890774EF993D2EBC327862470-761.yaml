@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T20:38:35.047524494Z
+modified_at: 2026-11-29T20:42:38.446157390Z
 req_type: Story
 tags:
 - containment
@@ -572,6 +572,18 @@ comments:
   created_at: 2026-11-29T20:38:35.047520516Z
   modified_at: 2026-11-29T20:38:35.047520516Z
   session_id: 01a228f1c8f5
+- id: 01a2290b-f9b5-7743-b9af-cbd6abf6fd28
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4892 @ d694ec91260 (codex lane; diff read by a local read-only codex exec, verdict by the integration seat). Verdict: PASS as a small hardening slice. But it is NOT S4: 0 of the brief's 3 items.
+    - What it does: the settings writer reads the content and captures mode, uid and gid through ONE open file handle, so the metadata can't come from a different file than the content. Invalid UTF-8 is rejected, bytes are preserved, and the gid is checked in tests.
+    - Residual risks, both previously accepted: a concurrent edit between the read and the rename can still be overwritten (S2's accepted TOCTOU, user-run command). Symlinks: File::open follows them, but apply_allowlist_writes already refuses a symlinked file or parent folder BEFORE any write (S2 r2), so nothing new is exposed.
+    - NOT DONE, all S4 items: (1) the first-run init allowlist offer; (2) with no agent on PATH, no vendor surfaces and skipped files named (-083); (3) write_agents_posture honouring with_codex in every tier.
+    These need a new S4 lane/round. This PR can land as a Refs slice (S4a).
+  created_at: 2026-11-29T20:42:38.446157390Z
+  modified_at: 2026-11-29T20:42:38.446157390Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
