@@ -24,12 +24,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] in a project without an upstream, `aida add` output contains neither "node-local" nor "upstream".
   - AC2: [evidence: behavioral-test] the `next` commands after `aida add`/`aida show` use the ID exactly as `Added:` printed it.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T15:05:45.025012751Z
+modified_at: 2026-11-29T19:52:36.177673306Z
 req_type: Task
 tags:
 - first-run
@@ -112,6 +112,13 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T15:05:47.252666670Z
   changes: []
+- id: 01a228dd-d518-7103-993f-d229bcc1b3d1
+  author: joe
+  timestamp: 2026-11-29T19:52:36.376608476Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -122,3 +129,6 @@ filed_at:
   vendor: claude
   session: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: f2fc3173df84a425185f37c9917a8a5160103303
