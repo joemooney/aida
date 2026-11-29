@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T22:26:14.896021520Z
+modified_at: 2026-11-29T22:27:32.019084966Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -129,6 +129,12 @@ comments:
   content: Implementer push d0ab91e28c94 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T22:26:14.896020826Z
   modified_at: 2026-11-29T22:26:14.896020826Z
+  session_id: 01a229478465
+- id: 01a2296b-ac33-72b0-a80a-de3466bb289d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3623-consolidation-keeps-severity` at head `d0ab91e28c94705e549db73bb1a08b59a7ac8079`.'
+  created_at: 2026-11-29T22:27:32.019078335Z
+  modified_at: 2026-11-29T22:27:32.019078335Z
   session_id: 01a229478465
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
