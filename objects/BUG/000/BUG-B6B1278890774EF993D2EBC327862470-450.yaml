@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T17:54:20.000933084Z
+modified_at: 2026-11-29T17:58:13.267650031Z
 req_type: Bug
 tags:
 - dell1
@@ -186,6 +186,21 @@ comments:
   modified_at: 2026-11-29T17:39:40.576269008Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22875-1e26-7bb3-9139-3d8749bb26ee
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 00d914b819c3c15de2750df9bf53e8cdffd59635. Native working tree reviewed against HEAD; origin/main...HEAD is empty. Replayed salvage commits 217c437d76 and faded8561c.
+    AC1: [evidence: behavioral-test] task_1717_store_writer_lock.rs:3042 checks sync at 50 packs and rejects aggressive GC.
+    AC2: [evidence: behavioral-test] the same Trace2 test checks window, depth, windowMemory and threads. Linux pre-exec applies nice 19 and idle I/O priority.
+    AC3: [evidence: behavioral-test] scheduled low-memory skip and schedule log covered by bug_2686_gc_scheduled_compaction_logs_low_memory_skip.
+    AC4: [evidence: behavioral-test] bug_2686_gc_compaction_skips_a_busy_host covers lock contention and excess lane occupancy. Occupancy and memory are sampled at admission; the lock scope is the operating account.
+    AC5: [evidence: behavioral-test] CLI integration and store library tests submitted. No exact-head CI result yet.
+    Probe findings: preserved the three-argument squash dispatch and worktree retention option from main. Fixed an additional StoreLocal fixture initializer. Isolated lock-sensitive unit tests. Reviewed scheduler aliases and opt-in, invalid settings, pack counts and simultaneous callers. Source ratchet manifest matches 257 tests, store writer inventory reconciles 3954 sites and ExecContext reports zero additions. Runtime results pending.
+  created_at: 2026-11-29T17:58:13.267650031Z
+  modified_at: 2026-11-29T17:58:13.267650031Z
+  session_id: 01a228711821
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
