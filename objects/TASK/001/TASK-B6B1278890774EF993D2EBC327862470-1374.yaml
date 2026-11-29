@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:12:46.582006412Z
-modified_at: 2026-11-29T20:43:05.530569372Z
+modified_at: 2026-11-29T20:50:25.634458558Z
 req_type: Task
 tags:
 - launch
@@ -287,6 +287,11 @@ comments:
   created_at: 2026-11-29T20:43:05.530566149Z
   modified_at: 2026-11-29T20:43:05.530566149Z
   session_id: 01a2290860a3
+- id: 01a22912-c4e2-7370-b3cb-c637387fe225
+  author: joe
+  content: 'ADVISOR RULING 2026-11-29 13:55 (after the codex punt): do NOT relaunch TASK-3884 as an implementation lane. Two reference merges are already on main (c63a453751, 65adc926f9; the #4538 line, including the r4 deadline re-check after the locked grant decode), and the bounded contained-unwind part was moved to TASK-3893. Next: (1) lane TASK-3893 FIRST (STRICT, codex): it is the real remaining code; (2) then ONE small codex AUDIT slice for TASK-3884, no new code unless an AC is unmet: map each AC to main''s code and tests with criterion-level traces, cite the timeout-publication stall finding as fixed or not, and if all are met mark TASK-3884 completed with the evidence; anything unmet becomes a named follow-up, not a re-open.'
+  created_at: 2026-11-29T20:50:25.634458558Z
+  modified_at: 2026-11-29T20:50:25.634458558Z
 history:
 - id: 01a20f30-f39c-7c50-a947-1c8e1e94fca2
   author: joe
