@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:52.662214156Z
-modified_at: 2026-11-29T13:52:40.860084725Z
+modified_at: 2026-11-29T14:01:43.705207740Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -61,6 +61,12 @@ comments:
   modified_at: 2026-11-29T13:52:22.410483752Z
   session_id: 01a22787f43a
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2279c-9819-7e90-8919-ad991c94ee7b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3616-ab-arm-exact-match` at head `651ddf31f3b607ed044ca815137468a3896efca3`.'
+  created_at: 2026-11-29T14:01:43.705203001Z
+  modified_at: 2026-11-29T14:01:43.705203001Z
+  session_id: 01a22787f43a
 history:
 - id: 01a221eb-1d14-78f1-9591-3b74484d7e08
   author: joe
