@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-11-29T23:29:16.567439690Z
+modified_at: 2026-11-29T23:37:31.594896620Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -37,6 +37,21 @@ comments:
   created_at: 2026-11-29T19:52:19.078290592Z
   modified_at: 2026-11-29T19:52:19.078290592Z
   session_id: 01a228d628af
+- id: 01a229ab-c5c4-7f42-a8bf-bb4615543bad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 plus native working-tree diff. Merge-base diff empty, eight tracked files modified, no untracked additions. Refs-only slice.
+    AC1: [evidence: behavioral-test] Partial. tests/test_store_mutation.py:46 verifies three real kernel cycles return the retained link count to baseline. Fault injection covers worker error and EDQUOT during allocation. Cleanup acts only on newly allocated serials (contained_host.py:46). Also invalidate a failed shell handoff and a child key whose record write fails. General reap, abrupt supervisor death and shared launcher/deputy ring lifetime remain open.
+    AC2: [evidence: behavioral-test] doctor_cmd.rs:1349 selects the matching uid and charged fields, checks both limits strictly below 20%, handles over-limit and missing data. Human, TOON and JSON carry the result.
+    AC3: Deferred. No kernel orphan sweep or live-owner exclusion is claimed.
+    AC4: [evidence: behavioral-test] bug_1934_keyring_tests.rs:304 asserts the launch refuses with quota cause, errno and doctor/gc commands. GC dry-run currently lists registry entries only.
+    Advisor lease criterion: [evidence: behavioral-test] Existing task_2807_pickup_launch_rollback_tests.rs:124 injects EDQUOT after acquiring a lease and asserts removal of its lease and worktree.
+    Deep pass checked category spelling, proc field order, other uids, exact threshold, 0/1/N acquisitions, repeated and failed cleanup. Copied grant and private ring only; ancestor and sibling keys remain outside cleanup. Updated two fixture selectors after extracting the supervisor loop. Python suites passed (44), formatting, diff hygiene and 257-member ratchet set passed. Launcher Rust tests and fast gate submitted; final outcomes in handoff.
+  created_at: 2026-11-29T23:37:31.594896620Z
+  modified_at: 2026-11-29T23:37:31.594896620Z
+  session_id: 01a229a3fa1a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
