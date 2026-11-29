@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-29T00:06:19.638709578Z
+modified_at: 2026-11-29T00:13:35.705273472Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -69,6 +69,12 @@ comments:
   modified_at: 2026-11-29T00:06:13.076476318Z
   session_id: 01a2247f6475
   harness_version: 2.1.319 (Claude Code)
+- id: 01a224a6-6a59-7bb1-8640-90b665d878e5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3969-telemetry-gitignore` at head `47e27db116aac19894e546e215605f2ebaaab28a`.'
+  created_at: 2026-11-29T00:13:35.705269764Z
+  modified_at: 2026-11-29T00:13:35.705269764Z
+  session_id: 01a2247f6475
 history:
 - id: 01a2247b-4af9-7542-a7b1-3e19612438f3
   author: joe
