@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T01:51:46.906577705Z
-modified_at: 2026-11-28T01:04:20.392680868Z
+modified_at: 2026-11-29T12:19:10.837153368Z
 req_type: Bug
 tags:
 - landing
@@ -107,6 +107,11 @@ comments:
   content: 'DEFERRED FINDING (recorded from TASK-3470): aida-cli-lib/src/dispatch_flow.rs:292 invoke_pr_train_with_ctx passes the PR as a named train (all_ready=false), so prs_named_on_command_line is true and culprit_admission (pr_train.rs:5552) silently clears a culprit hold whenever `aida dispatch flow... [Joe sign-off 2026-11-27 17:58, STORY-3118 AC3; applied by product-15]'
   created_at: 2026-11-28T01:04:09.056457873Z
   modified_at: 2026-11-28T01:04:09.056457873Z
+- id: 01a2273e-b575-7470-ac37-d1bf12de09ce
+  author: joe
+  content: 'FOLDED from TASK-3464 (Infra-only red recorded as a culprit hold) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Says "consider"; it matches the existing ejection semantics, and no hold incident is cited.'
+  created_at: 2026-11-29T12:19:10.837153368Z
+  modified_at: 2026-11-29T12:19:10.837153368Z
 history:
 - id: 01a2158d-6dba-7bd1-8dba-7274f499fa62
   author: joe
