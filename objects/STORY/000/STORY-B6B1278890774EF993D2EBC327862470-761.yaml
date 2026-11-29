@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T08:06:16.280499759Z
+modified_at: 2026-11-29T08:10:17.963099572Z
 req_type: Story
 tags:
 - containment
@@ -502,6 +502,13 @@ comments:
     A reference merge (commit f533b77831aa, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-29T08:06:16.280491174Z
   modified_at: 2026-11-29T08:06:16.280491174Z
+- id: 01a2265a-d9eb-7ca3-8936-d8f51e88c4ce
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 774ee3a33c9c
+    A reference merge (commit 774ee3a33c9c, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-29T08:10:17.963093915Z
+  modified_at: 2026-11-29T08:10:17.963093915Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
