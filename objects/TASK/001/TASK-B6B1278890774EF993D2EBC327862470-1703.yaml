@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-11-29T17:58:43.316150150Z
+modified_at: 2026-11-29T18:13:52.495137410Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -35,6 +35,13 @@ comments:
     Reviewed HEAD: 00d914b819c3c15de2750df9bf53e8cdffd59635 with the native working diff. Merge-base diff empty, two modified files, zero untracked additions. Folded TASK-3627 [evidence: behavioral-test] pr_train_regen.rs:543 compares the resolved parent to the registered parent; task_3963_train_generated_tests.rs:790 exercises an in-checkout redirected parent with matching bytes. The existing honest-file, wrong-hash, external-symlink, directory and mode cases retain their assertions. Manual filesystem probe: the previous prefix check accepted the redirected parent, exact comparison refused it, and both accepted the ordinary parent. No new route grants staging authority. Ratchet inventory matched 257; CI guard suite passed 51. AC1–AC3 and AC5 pending the recorded design fork; AC4 replay pending. No derived exclusions or FAST exceptions introduced. Exact-head CI awaits publication.
   created_at: 2026-11-29T17:58:43.316150150Z
   modified_at: 2026-11-29T17:58:43.316150150Z
+  session_id: 01a22872ba46
+  harness_version: codex-cli 0.167.0
+- id: 01a22883-74b3-7163-a9c8-089881c0ad51
+  author: dirtlab
+  content: 'Validation of the uncommitted staging hardening: train_generated 26 passed including the internal symlink regression, story_1888 52 passed, aida-ci-guards 51 passed, check-ratchets.py --only-set matched 257, git diff --check clean, make check-ci-fast exited 0 (job j20261129T175737834-2-0; launcher reported overlay-stale at teardown). The design punt remains in effect.'
+  created_at: 2026-11-29T18:13:52.495137410Z
+  modified_at: 2026-11-29T18:13:52.495137410Z
   session_id: 01a22872ba46
   harness_version: codex-cli 0.167.0
 history:
