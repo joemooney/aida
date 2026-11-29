@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3ab9a48e3ebcd6e6204749eaf43e97be4758351a
 
   pr_train_regen.rs stage() checks symlink_metadata only on the output's final component, then std::fs::read(wt.join(path)) follows any symlinked parent directory the sandbox left behind. The sha-vs-report match keeps the committed bytes equal to the reported bytes, so the impact is nil today. Hardening: canonicalize the parent and require it to stay under the canonical wt, as pin_generators already does.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T12:24:48.200274977Z
-modified_at: 2026-11-28T12:24:48.200274977Z
+modified_at: 2026-11-29T12:36:39.991142536Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274e-b7b7-7c90-95df-e4c4de8ce876
+  author: joe
+  timestamp: 2026-11-29T12:36:39.991139896Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 3ab9a48e3ebcd6e6204749eaf43e97be4758351a
   branch: pr-4808
