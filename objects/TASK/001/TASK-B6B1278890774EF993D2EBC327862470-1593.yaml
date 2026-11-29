@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T00:07:20.208196382Z
-modified_at: 2026-11-28T12:51:22.580614511Z
+modified_at: 2026-11-29T12:21:30.544302063Z
 req_type: Task
 relationships:
 - rel_type:
@@ -86,6 +86,11 @@ comments:
   modified_at: 2026-11-28T12:51:22.510494703Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22740-d730-73c1-b6ef-df69fa6617d6
+  author: joe
+  content: 'FOLDED from TASK-3577 (check-ratchets cfg_attr(ignore) not recognised) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fail-closed noise (false drift), not a miss.'
+  created_at: 2026-11-29T12:21:30.544302063Z
+  modified_at: 2026-11-29T12:21:30.544302063Z
 history:
 - id: 01a2200f-c274-7b13-9095-9db5a621a6dd
   author: aida-session-start
