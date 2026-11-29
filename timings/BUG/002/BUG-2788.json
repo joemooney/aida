@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2788",
+  "publishes": [
+    {
+      "at": "2026-11-29T00:07:40.988325897Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T12:05:06.122509803Z",
+      "spec": "BUG-2788",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4815,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c69eb5939c5b2b4ac8074fd3b609b915466f66c5"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:07:42.138897962Z",
+      "spec": "BUG-2788",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4815,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c69eb5939c5b2b4ac8074fd3b609b915466f66c5"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:07:58.367002369Z",
+      "spec": "BUG-2788",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first on an approved head: the watchdog breaks 2 real-cargo bwrap tests.",
+        "recovery_hint": "address the review findings, move BUG-2788 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:08:30.584088015Z",
+      "spec": "BUG-2788",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T21:50:56.401359566Z",
+      "spec": "BUG-2788",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4815,
+        "verdict": "APPROVED",
+        "reviewed_sha": "31d86b5a64371a2ee8891ca98d0f1c82980a722a"
+      }
+    },
+    {
+      "ts": "2026-11-29T00:01:58.666716348Z",
+      "spec": "BUG-2788",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4815
+      }
+    },
+    {
+      "ts": "2026-11-29T00:07:40.687798081Z",
+      "spec": "BUG-2788",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b2b1611db098b13e484c7d806c598dbb6a2dd53d",
+        "pr": 4815,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
