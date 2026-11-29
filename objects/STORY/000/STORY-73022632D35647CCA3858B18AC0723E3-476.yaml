@@ -1,0 +1,34 @@
+id: 01a22897-51f1-7092-9fb7-029553cc8674
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-476
+title: 'Review PR-4766: [AI:claude] fix(review): review prepare keeps non-UTF-8 file names lossless from inventory to SARIF [AC4] (Refs TASK-3869)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2286a`) for branch `task-3869-ac4-non-utf8`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4766>
+  - Branch: `task-3869-ac4-non-utf8` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3869
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4766` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T18:35:35.281141942Z
+modified_at: 2026-11-29T18:35:35.281141942Z
+req_type: Story
+filed_at:
+  code_sha: 00d914b819c3c15de2750df9bf53e8cdffd59635
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 00d914b819
+  session: 01a2286a5151
