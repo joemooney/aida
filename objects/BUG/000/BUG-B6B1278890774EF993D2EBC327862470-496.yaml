@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T22:12:11.073407530Z
-modified_at: 2026-11-29T12:26:33.597369076Z
+modified_at: 2026-11-29T17:10:00.413481105Z
 req_type: Bug
 tags:
 - forge
@@ -502,7 +502,11 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T12:26:35.823998477Z
   changes: []
-execution_mode: drive
+- id: 01a22848-f8b0-7731-9da3-e1a0904d2112
+  author: joe
+  timestamp: 2026-11-29T17:10:00.624045025Z
+  changes: []
+execution_mode: drain
 filed_at:
   code_sha: 4e140498bc8d425330633234bec803e5f8584ca0
   branch: main
