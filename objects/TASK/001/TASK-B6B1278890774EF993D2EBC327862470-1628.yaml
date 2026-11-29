@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:51:06.569070472Z
-modified_at: 2026-11-28T14:07:01.520735812Z
+modified_at: 2026-11-29T12:26:19.820378445Z
 req_type: Task
 tags:
 - docs:impacted
@@ -102,6 +102,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-28T07:05:32.748615611Z
   modified_at: 2026-11-28T07:05:32.748615611Z
+- id: 01a22745-412c-73a0-aede-228657916fe5
+  author: joe
+  content: 'FOLDED from TASK-3602 (help test `--run-review` assertion vacuous) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Still at help_grouping_tests.rs:79. Small test hardening; do it alongside TASK-3590.'
+  created_at: 2026-11-29T12:26:19.820378445Z
+  modified_at: 2026-11-29T12:26:19.820378445Z
 history:
 - id: 01a2207e-45f1-7260-9bf3-397ff3a53977
   author: joe
