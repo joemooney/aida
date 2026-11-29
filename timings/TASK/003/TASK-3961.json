@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3961",
+  "publishes": [
+    {
+      "at": "2026-11-29T00:07:42.495000926Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T06:21:52.498161571Z",
+      "spec": "TASK-3961",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4799,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5739c066c3c358346a0305bfa1d4bb72411ba59c"
+      }
+    },
+    {
+      "ts": "2026-11-28T06:21:58.821512286Z",
+      "spec": "TASK-3961",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3961 meets its four acceptance criteria in its own tests, but it breaks two existing tests that still expect the old output. That matches the red CI at this head (cli-1, fast compile, Build). AC1 is verified by lane_host::task3961_first_run_summary_is_one_line_without_fail and aida-cli/tests/task_3961_init_output_short.rs: no FAIL lines, no UsernsBlocked, exactly one `aida doctor --lane-host` pointer, advisory checks not counted. AC2 is verified by the same integration test: the advisor hint is removed, and the implementer sentence, global-roles lines and bypass line now print only under --verbose. BUG-585 is not reopened, because punt_done.rs:582's off-TTY refusal still names `aida role enter advisor`. AC3 is verified by task3961_code_spans_are_unpadded_unless_needed and task3961_missing_acceptance_is_a_visible_note. The padding rule follows CommonMark: pad only for backtick-edged, space-wrapped or blank content. AC4 is verified by task_3961_init_output_short.rs. Blocking: (1) bug_2752_codex_init_and_advisor_launch (aida-cli/tests/support/codex_init.py:99) runs `aida init` without --verbose and asserts that 'global roles installed' is printed. init_cmd.rs:5320 now hides that line, so the test fails. (2) review_prepare.rs:3595 (s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced) asserts the truncation note ends with '` report.md `'. The note is built with code_span (review_prepare.rs:1716), which now prints '`report.md`', so the test fails. Both need updating to the new output, for example by passing --verbose to the codex_init.py init call or dropping that assertion, and by changing the s5 expectation to '`report.md`'. After that, re-check CI for anything else these jobs hid.",
+        "recovery_hint": "address the review findings, move TASK-3961 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T06:22:38.017219199Z",
+      "spec": "TASK-3961",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T07:19:18.165103705Z",
+      "spec": "TASK-3961",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4799,
+        "verdict": "APPROVED",
+        "reviewed_sha": "df175ced76d54aa4b3c16dc9446dc6af13370140"
+      }
+    },
+    {
+      "ts": "2026-11-28T20:44:45.109134887Z",
+      "spec": "TASK-3961",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4799,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5d8b3e75b765b64855521ee817db1c7ba78b84d8"
+      }
+    },
+    {
+      "ts": "2026-11-29T00:01:55.222980762Z",
+      "spec": "TASK-3961",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4799
+      }
+    },
+    {
+      "ts": "2026-11-29T00:07:42.181037274Z",
+      "spec": "TASK-3961",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6f3174e70297d79a1df899836d74eab87120e62e",
+        "pr": 4799,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
