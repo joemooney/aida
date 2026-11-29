@@ -21,12 +21,12 @@ description: |
 
   ## Acceptance
   - AC1: [evidence: behavioral-test] at 80 columns, a list row for a long node-local ID shows at least 20 characters of the title.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:13:51.268955491Z
-modified_at: 2026-11-29T14:40:35.672780387Z
+modified_at: 2026-11-29T14:47:28.107902186Z
 req_type: Task
 tags:
 - first-run
@@ -62,6 +62,12 @@ comments:
   modified_at: 2026-11-29T14:40:35.672780387Z
   session_id: 01a227a13399
   harness_version: 2.1.319 (Claude Code)
+- id: 01a227c6-786b-7470-9185-7970a5ca562b
+  author: aida-publication-done
+  content: Implementer push f56f2adf9349 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T14:47:28.107901427Z
+  modified_at: 2026-11-29T14:47:28.107901427Z
+  session_id: 01a227a13399
 history:
 - id: 01a2273a-0bdd-7f23-9265-0d8faf9a876d
   author: dirtlab
@@ -93,6 +99,14 @@ history:
   session_id: 01a227a13399
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a227c6-786b-7470-9185-796d4b903512
+  author: aida-publication-done
+  timestamp: 2026-11-29T14:47:28.107899502Z
+  session_id: 01a227a13399
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
