@@ -7305,3 +7305,36 @@ fn task3930_low_budget_handler_never_resumes_a_stale_retained_journal() {
         "{calls}"
     );
 }
+
+// trace:BUG-2796.AC1 | trace:BUG-2796.AC2 | trace:BUG-2796.AC3 | ai:codex
+#[test]
+#[cfg(unix)]
+fn next_train_boards_while_landed_trains_pull_is_running() {
+    use std::time::{Duration, Instant};
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| {
+            let lock = journal::lock(dir).unwrap();
+            assert!(journal::lock(dir).is_err());
+            after_train_run(Some(lock), || {
+            let mut pull = std::process::Command::new("/bin/sh");
+            pull.current_dir(dir).args([
+                "-c",
+                "touch started; while [ ! -e boarded ]; do sleep 0.05; done; touch finished; exit 1",
+            ]);
+            post_landing_pull(pull, Duration::from_secs(10));
+            });
+        });
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !dir.join("started").exists() {
+            assert!(Instant::now() < deadline, "pull never started");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let _second_train = journal::lock(dir).unwrap();
+        assert!(!first.is_finished());
+        std::fs::write(dir.join("boarded"), "").unwrap();
+        first.join().unwrap();
+        assert!(dir.join("finished").exists());
+    });
+}
