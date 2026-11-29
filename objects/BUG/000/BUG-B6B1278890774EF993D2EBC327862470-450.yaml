@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T12:01:47.234540472Z
+modified_at: 2026-11-29T17:39:40.576269008Z
 req_type: Bug
 tags:
 - dell1
@@ -179,6 +179,13 @@ comments:
   content: Returned from NeedsAttention to Approved via `aida edit --status`. No triage reason was given.
   created_at: 2026-11-28T00:41:59.551509830Z
   modified_at: 2026-11-28T00:41:59.551509830Z
+- id: 01a22864-6d20-7e62-912b-0fe965207210
+  author: joe
+  content: 'ADVISOR 2026-11-29 10:40: SALVAGE. The unpushed codex attempt (217c437d76 + faded8561c, ''bound sync GC and schedule guarded compaction'', 17 files, +464/-121) from the dead seat aida-seat-…-450 (lease 01a1f2ee0336, both pids dead) is pushed to origin/salvage/bug-2686-seat-450, with a bundle and patches at dell1:~/salvage/advisor-20261129-2686. The lease is ended. The next lane starts from that branch, rebased onto main, and fixes the test compile error that shelved it.'
+  created_at: 2026-11-29T17:39:40.576269008Z
+  modified_at: 2026-11-29T17:39:40.576269008Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
