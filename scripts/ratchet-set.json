@@ -104,7 +104,24 @@
         "s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
-        "task3969_user_gitignore_lines_are_never_rewritten"
+        "task3969_user_gitignore_lines_are_never_rewritten",
+        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes"
+      ],
+      "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "review_report::tests::",
+      "source": "aida-cli-lib/src/review_report.rs",
+      "tests": [
+        "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
+        "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
+        "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
+        "story3283_html_report_has_strict_csp_and_no_remote_assets",
+        "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
     },
