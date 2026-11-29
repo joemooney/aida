@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   review_engine.rs anchor_findings_with/infer_doc_or_omission_anchor (aida-core/src/review_engine.rs:1527-1600): every finding without existing_code, in code files too, now gets an anchor that may be invented. It uses the first line containing any backticked token or #NNN, else the first '#' line (e.g. a Rust #[derive]), else the first non-empty line. That start_line/end_line then reaches SARIF and the posted comment as if it were located. Only gate the inference to doc paths and real matches, or leave the line unset (advisor's 'fabricated anchors' follow-up).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:15.647269993Z
-modified_at: 2026-11-29T14:06:43.681089676Z
+modified_at: 2026-11-29T17:52:37.119401783Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -108,6 +108,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T14:06:52.932519429Z
   changes: []
+- id: 01a2286f-faa8-7f13-ad73-a77d6c69ffb8
+  author: aida-auto-bump
+  timestamp: 2026-11-29T17:52:37.032422206Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2286f-faff-7473-b9df-8bcccc6ea0bb
+  timestamp: 2026-11-29T17:52:37.119397179Z
+  agent: aida
+  commit_sha: a05e10449636a838f61d22255901752b551adf18
+  summary: 'TASK-3618 PASS. The single AC (gate snippetless anchor inference to real matches and doc paths, or leave the line unset) is verified: infer_doc_or_omission_anchor now takes the path, returns None for non-Markdown files with no #NNN/backtick match (no more #[derive] or first-non-empty-line anchors), and keeps a heading fallback only for .md/.markdown/.mdx, skipping fenced code. anchor_findings_with then records no_snippet with no start/end line. Evidence: tests snippetless_code_finding_without_a_real_match_stays_unlocated, snippetless_code_finding_with_a_real_match_is_anchored, snippetless_doc_finding_falls_back_to_first_heading_outside_fences (registered in scripts/ratchet-set.json). The existing s7_s8 doc test still holds. Sole caller updated (rg). Full CI green at the head 766b2356. Three p3 follow-ups: Markdown heading-detection edge cases and pre-existing substring matching.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
@@ -121,3 +137,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T13:55:30.264022708Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T17:52:37.032414249Z
+  completion_sha: a05e10449636a838f61d22255901752b551adf18
