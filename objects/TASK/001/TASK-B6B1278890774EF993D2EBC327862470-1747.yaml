@@ -1,0 +1,31 @@
+id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1747
+title: 'Review follow-up: pr_train.rs:6085 starts the pull in its own process group using the runner with signal for'
+description: |-
+  From BUG-2796
+  Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
+
+  pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T21:37:41.293886102Z
+modified_at: 2026-11-29T21:37:41.293886102Z
+req_type: Task
+tags:
+- carried-from:BUG-2796
+- finding-hash:89a9a83e
+- from-review:BUG-2796
+relationships:
+- rel_type: References
+  target_id: 01a2290b-1020-71f0-b3ab-c8b8f64fbd4c
+  created_at: 2026-11-29T21:37:41.293934280Z
+filed_at:
+  code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
+  branch: pr-4897
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7d375ce2d70
+  vendor: claude
+  session: 01a2293ad2d4
