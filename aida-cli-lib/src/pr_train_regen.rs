@@ -101,7 +101,12 @@ pub(crate) fn regen_commit_with(
     for warning in warnings {
         eprintln!("warning: {warning}");
     }
-    let selected = tg::select(&trusted, &car_paths);
+    let row_merged: Vec<String> = train
+        .cars
+        .iter()
+        .flat_map(|c| c.row_merged.clone())
+        .collect();
+    let selected = tg::select(&trusted, &car_paths, &row_merged);
     if selected.is_empty() || parent != train.tip {
         return Ok(None);
     }
@@ -133,6 +138,87 @@ pub(crate) fn ledger_check(
     let show =
         |rev: &str| git(repo, &["show", &format!("{rev}:{path}")]).map_err(|e| format!("{e:#}"));
     tg::ledger_violation(&show(from)?, &show(to)?).map_or(Ok(()), Err)
+}
+
+/// The keyed-ledger entry when the train may row-merge it. An unreadable
+/// protected-path config disables it (fail closed). trace:TASK-3966 | ai:claude
+pub(crate) fn ledger_gate(project_root: &Path) -> Option<&'static tg::TrainEntry> {
+    let gates = crate::gate::mandate_gates::load_human_gates(project_root).ok()?;
+    tg::ledger_entry(&gates.protected)
+}
+
+/// E2's car tree: git's merge of `head` onto `tip` with the member's ledger
+/// edit taken out, plus the ledger row-merged by [`tg::ledger_merge`]. The
+/// ledger must be a regular 100644 blob at `fork`, `tip` and `head`; any other
+/// conflict refuses. Deterministic, so `verify_structure` rebuilds it.
+// trace:TASK-3966 | ai:claude
+pub(crate) fn ledger_car_tree(
+    repo: &Path,
+    fork: &str,
+    tip: &str,
+    head: &str,
+) -> Result<String, String> {
+    let path = tg::LEDGER;
+    let dir = tempfile::tempdir().map_err(|e| format!("no scratch directory: {e}"))?;
+    let index = dir.path().join("index");
+    let run = |args: &[&str]| -> Result<String, String> {
+        let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+        host_git(repo, Some(&index), &args)
+            .map(|out| String::from_utf8_lossy(&out).trim().to_string())
+    };
+    let text = |rev: &str| -> Result<(String, String), String> {
+        let entry = run(&["--literal-pathspecs", "ls-tree", rev, "--", path])?;
+        let blob = entry
+            .strip_prefix("100644 blob ")
+            .and_then(|rest| rest.split('\t').next())
+            .ok_or_else(|| format!("{path} is not a regular 100644 file at {rev}"))?;
+        let bytes = host_git(
+            repo,
+            None,
+            &[OsStr::new("cat-file"), OsStr::new("blob"), OsStr::new(blob)],
+        )?;
+        let text = String::from_utf8(bytes).map_err(|_| format!("{path} is not UTF-8"))?;
+        Ok((blob.to_string(), text))
+    };
+    let ((fork_blob, f), (_, t), (_, h)) = (text(fork)?, text(tip)?, text(head)?);
+    let merged = tg::ledger_merge(&f, &t, &h)?;
+    let cacheinfo = |blob: &str| format!("100644,{blob},{path}");
+    run(&["read-tree", head])?;
+    run(&["update-index", "--cacheinfo", &cacheinfo(&fork_blob)])?;
+    let theirs = commit_tree(
+        repo,
+        &run(&["write-tree"])?,
+        head,
+        "aida-train: member without its ledger edit",
+    )
+    .map_err(|e| format!("{e:#}"))?;
+    let args = [
+        "merge-tree",
+        "--write-tree",
+        "--no-messages",
+        "--merge-base",
+        fork,
+        tip,
+        &theirs,
+    ];
+    let out = git_raw(repo, &args).map_err(|e| format!("{e:#}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let tree = stdout.lines().next().unwrap_or("").trim();
+    if out.status.code() != Some(0) || tree.is_empty() {
+        return Err("it also conflicts outside the store-writers rows".to_string());
+    }
+    run(&["read-tree", tree])?;
+    let file = dir.path().join("ledger");
+    std::fs::write(&file, merged).map_err(|e| format!("cannot stage the merged ledger: {e}"))?;
+    let blob = run(&[
+        "hash-object",
+        "-w",
+        "--no-filters",
+        "--",
+        &file.to_string_lossy(),
+    ])?;
+    run(&["update-index", "--cacheinfo", &cacheinfo(&blob)])?;
+    run(&["write-tree"])
 }
 
 /// The paths `to` changes relative to `from`.
@@ -466,6 +552,25 @@ fn stage(
         let mode = staged(&["--literal-pathspecs", "ls-tree", tip, "--", &output.path])?;
         if output.after.as_deref() != Some(sha.as_str()) || !mode.starts_with("100644 blob ") {
             return Err(refuse());
+        }
+        // The audit's `before` must be the tip's blob. trace:TASK-3966 | ai:claude
+        let spec = format!("{tip}:{}", output.path);
+        let tip_blob = host_git(
+            repo,
+            None,
+            &[
+                OsStr::new("cat-file"),
+                OsStr::new("blob"),
+                OsStr::new(&spec),
+            ],
+        )?;
+        if output.before.as_deref()
+            != Some(format!("{:x}", sha2::Sha256::digest(&tip_blob)).as_str())
+        {
+            return Err(format!(
+                "{} before-sha is not the train tip's blob",
+                output.path
+            ));
         }
         let file_s = file.to_string_lossy().to_string();
         let blob = staged(&["hash-object", "-w", "--no-filters", "--", &file_s])?;

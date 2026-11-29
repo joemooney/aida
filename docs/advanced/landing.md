@@ -170,6 +170,21 @@ train is left as built and its PR body gives the reason on an
 before the tip can carry stale generated files; only the tip is tested.
 <!-- trace:TASK-3963 | ai:claude -->
 
+Two PRs that each change different rows of the store-writer inventory no
+longer eject each other. When git cannot stack a PR, or its diff changes
+when stacked, and the PR also changes code outside the generated files (but
+not the inventory's generator), the train merges the inventory row by row.
+It takes each row the PR changed (keyed by `id`, or `operation` for a
+mediated route) and keeps every other row from the train so far. The PR's
+approval then covers its row changes and its diff outside the inventory,
+and both must be unchanged when stacked. A row that an earlier PR or main
+also changed still ejects the PR, as does any other conflict. When the
+inventory is protected, or the protected-path configuration cannot be read,
+the train does not merge it. Regeneration may not delete a reviewed row,
+change a reviewed `operation` policy field, add a mediated route or change
+the inventory's `version`.
+<!-- trace:TASK-3966 | ai:claude -->
+
 ## Overriding the check
 
 ```bash
