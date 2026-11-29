@@ -1,0 +1,18 @@
+{
+  "id": "836cd304-93e4-4595-be83-a7c81b517062",
+  "thread_id": "836cd304-93e4-4595-be83-a7c81b517062",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795958187541,
+  "body": "- [STUCK-REVIEW] #4861 at b77dea3a has had no verdict and no reviewer for 82 min\n  -> launch a reviewer for #4861 at b77dea3a\n- [STUCK-REVIEW] #4862 at 3922166d has had no verdict and no reviewer for 74 min\n  -> launch a reviewer for #4862 at 3922166d\n- [STUCK-REVIEW] #4865 at 0e6e30ba has had no verdict and no reviewer for 41 min\n  -> launch a reviewer for #4865 at 0e6e30ba\n\n11 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 3 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
