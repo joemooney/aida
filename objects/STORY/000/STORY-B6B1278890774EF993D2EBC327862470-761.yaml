@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T21:46:23.932500739Z
+modified_at: 2026-11-29T22:02:35.545295943Z
 req_type: Story
 tags:
 - containment
@@ -634,6 +634,13 @@ comments:
   content: 'KNOWN RESIDUAL (advisor aida-d3 ruling 14:48, recorded by integration): in the S4a settings writer (#4892 r1) a microsecond window remains between the destination lstat identity check and rename(2) for the existing-file case. ACCEPTED: exploiting it needs a same-user writer racing inside the user''s own config directory. Closing it fully would need RENAME_EXCHANGE plus verify-and-swap-back. Carried to S4b: fsync the staged file before the rename and the parent directory after; remove aida_core::write_atomic_mode_owner, or give it a production caller.'
   created_at: 2026-11-29T21:46:23.932500739Z
   modified_at: 2026-11-29T21:46:23.932500739Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22955-2cfb-75b1-9fd3-311423c5680a
+  author: joe
+  content: 'INTEGRATION: #4892 S4a r1 @ 4d5e8d0a49c received a FINAL request-changes from the codex re-review (ledger seq 4). Blocking: (1) the publication identity check omits mode, so a same-inode chmod tightening can be undone by a 0644 replacement; (2) the no-clobber path isn''t exercised at the publication seam; (3) the fchown branch is untested at the production writer. Minor: keep the conflict as the primary error when a race target disappears. r2 has been requested via product, with the advisor''s fsync item folded in. My r1 pre-check missed (1) through (3), and the reviewer was right.'
+  created_at: 2026-11-29T22:02:35.545295943Z
+  modified_at: 2026-11-29T22:02:35.545295943Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
