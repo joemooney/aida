@@ -123,8 +123,10 @@ pub(crate) fn challenger_call<'a>(
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
+            // Refused before batch 1, in the same plain words as a missing
+            // finder CLI. trace:TASK-3592 | ai:claude
             let found = finder.on_path(v).is_some();
-            ensure!(found, "--challenger-agent {}: not found on PATH", v.program);
+            ensure!(found, "{}", v.missing_message("--challenger-agent"));
             // The finder's own vendor is weaker evidence: say so. trace:STORY-3120 | ai:claude
             let same = finder.vendor().is_some_and(|own| own.program == v.program);
             let note = if same {
@@ -531,9 +533,19 @@ mod tests {
         let Err(err) = challenger_call(&call, &forged, codex, None, &base) else {
             panic!("accepted")
         };
-        assert!(err
-            .to_string()
-            .contains("--challenger-agent codex: not found"));
+        // trace:TASK-3592 | ai:claude
+        let text = err.to_string();
+        assert!(
+            text.starts_with(
+                "reviewing with the Codex CLI needs the `codex` command, which is not on your PATH"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("or pick another agent with --challenger-agent claude"),
+            "{text}"
+        );
+        assert!(!text.contains("pass") && !text.contains("batch"), "{text}");
         let env = vec![(OsString::from("AIDA_REVIEW_RUNNER_CMD"), claude.into())];
         let call = finder("claude", checkout.path(), &env);
         let Err(err) = challenger_call(&call, &forged, codex, None, &base) else {
