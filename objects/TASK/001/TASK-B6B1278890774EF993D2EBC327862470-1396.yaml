@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-29T20:59:45.393331455Z
+modified_at: 2026-11-29T21:08:20.438241199Z
 req_type: Task
 tags:
 - containment
@@ -41,6 +41,22 @@ comments:
   created_at: 2026-11-29T20:59:45.393328071Z
   modified_at: 2026-11-29T20:59:45.393328071Z
   session_id: 01a22918974c
+- id: 01a22923-2b56-7210-b660-6cab21f6e763
+  author: joe
+  content: |-
+    ADVISOR SKETCH AMENDMENT + SIGNOFF (2026-11-29 14:10, resolving the TASK-3893 design punt): WRITE-AHEAD RECOVERY INTENT, OUTSIDE THE STORE LOCK.
+    Problem (from TASK-3893's punt): signed step 2 unwinds inside the store-writer section, so a separate recovery writer cannot take that same lock while the caller waits, and a timeout followed by process exit can lose the item. Separately, ContainedChild teardown waits synchronously in Drop (launch/contained.rs:2343).
+    Ruling:
+    (1) BEFORE entering the store-writer section for a contained mutation, the caller writes a recovery-intent record: an atomic write plus fsync of one small JSON file under .aida/recovery/<session-id>.json (NOT the store, NOT under the store lock), naming the item, the mutation, the child identity and the deadline.
+    (2) Inside the section, the unwind runs as today. On success, the SAME holder (still under the lock) deletes the intent record as its last step. No second writer ever needs the lock.
+    (3) On deadline or timeout, the holder stops waiting, leaves the intent file, releases the lock and returns a typed TimedOut. On process exit the file survives.
+    (4) Reconciliation: aida doctor (stale-recovery category) and the next aida pull take the store lock normally and fold any leftover intent into the store (re-run or abandon the unwind, idempotently), then delete the file. A lost item becomes impossible: it is either applied, or still in a durable intent file.
+    (5) TASK-3893 AC1: replace the blocking Drop wait with an explicit close(deadline) -> Result. Drop becomes non-blocking and best-effort: it logs and leaves the intent file, and never waits.
+    (6) TASK-3893 AC2: the intent file IS the durable recovery receipt.
+    Tests: a deadline crossed mid-unwind leaves the intent file and no partial store write; reconciliation applies it exactly once; a crash between intent and lock (simulated) is reconciled; Drop never blocks (timed test).
+    TASK-3893 is unblocked under this design (STRICT, drive). TASK-3884's audit waits for TASK-3893.
+  created_at: 2026-11-29T21:08:20.438241199Z
+  modified_at: 2026-11-29T21:08:20.438241199Z
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
