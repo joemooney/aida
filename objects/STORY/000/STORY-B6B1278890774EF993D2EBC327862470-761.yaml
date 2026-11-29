@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T12:21:21.556492503Z
+modified_at: 2026-11-29T12:59:18.763175638Z
 req_type: Story
 tags:
 - containment
@@ -535,6 +535,11 @@ comments:
     A reference merge (commit c9ecbb6f7c3b, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-29T09:27:06.710915687Z
   modified_at: 2026-11-29T09:27:06.710915687Z
+- id: 01a22763-736b-70c1-a341-bcf6f3ccab22
+  author: joe
+  content: 'FOLDED from TASK-73022632D35647CCA3858B18AC0723E3-083 (TASK-3974 re-walkthrough, F5 residue): init writes Claude, Codex and Antigravity surfaces with no agent on PATH, and does not name the skipped file. This is S4 scope (fold --write into first-run init + agent tailoring). Add it as an S4 AC: with no agent CLI on PATH, init writes no vendor-specific surfaces and names every skipped file.'
+  created_at: 2026-11-29T12:59:18.763175638Z
+  modified_at: 2026-11-29T12:59:18.763175638Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
