@@ -12,12 +12,13 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T08:01:01.397202048Z
-modified_at: 2026-11-29T12:27:16.067656161Z
+modified_at: 2026-11-29T20:07:10.492149384Z
 req_type: Task
 tags:
 - carried-from:TASK-3960
 - finding-hash:930cdb6a
 - from-review:TASK-3960
+- track:integration
 relationships:
 - rel_type: References
   target_id: 01a2207e-6843-7553-b394-841b7a1925e1
@@ -50,6 +51,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a228eb-2b9c-73a1-9306-e6a330681597
+  author: joe
+  timestamp: 2026-11-29T20:07:10.492148502Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: carried-from:TASK-3960, finding-hash:930cdb6a, from-review:TASK-3960
+    new_value: carried-from:TASK-3960, finding-hash:930cdb6a, from-review:TASK-3960, track:integration
 execution_mode: drain
 filed_at:
   code_sha: d27e23fa707754ff014d117cfbbb418e4e8ed09e
