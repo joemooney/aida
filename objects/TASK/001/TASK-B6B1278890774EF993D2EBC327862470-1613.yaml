@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:30:54.837993440Z
-modified_at: 2026-11-28T17:30:01.007413917Z
+modified_at: 2026-11-29T12:25:51.163824800Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -183,6 +183,11 @@ comments:
   created_at: 2026-11-28T07:42:22.691826690Z
   modified_at: 2026-11-28T07:42:22.691826690Z
   session_id: 01a221066ea6
+- id: 01a22744-d13b-7d00-8fc3-a776af65b981
+  author: joe
+  content: 'FOLDED from TASK-3600 (review_prepare signed-out wiring untested) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Test gap; the feature works.'
+  created_at: 2026-11-29T12:25:51.163824800Z
+  modified_at: 2026-11-29T12:25:51.163824800Z
 history:
 - id: 01a22034-e919-78c1-a961-1cd42c78c571
   author: joe
