@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-auto-train-e4a95a4f-72ac-41cc-9c23-772e35296258",
+  "thread_id": "advisor-loop-auto-train-e4a95a4f-72ac-41cc-9c23-772e35296258",
+  "from": "auto-train",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795924179081,
+  "body": "auto-train failed 3 consecutive times. Last failure: controller exited before successful dispatch. Inspect aida advisor loops status and train-status, and .aida/auto-train/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "auto-train: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
