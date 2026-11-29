@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 599da2b8eaaac5c918d6637858036272a16c7624
 
   PR #4792 body is stale: its Follow-up section says the challenger pass is not checked and still waits out the deadline, but commit aa819cccf5 added the challenger sign-in check and test; update the PR description so the landing record matches the code.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T08:45:35.640825244Z
-modified_at: 2026-11-29T12:27:10.156629517Z
+modified_at: 2026-11-29T12:27:12.093231390Z
 req_type: Task
 tags:
 - carried-from:TASK-3955
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22746-0d5d-7c00-acd6-d6f48bcb5241
+  author: joe
+  timestamp: 2026-11-29T12:27:12.093225913Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 599da2b8eaaac5c918d6637858036272a16c7624
   branch: pr-4792
