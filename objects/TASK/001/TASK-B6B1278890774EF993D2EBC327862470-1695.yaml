@@ -1,0 +1,26 @@
+id: 01a22598-a18a-7df3-b47d-ad0f3d181bc0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1695
+agreed_id: TASK-3970
+title: 'agy conformance S2: attest native file-tool denials so C1/C2 can PASS (not only ''unknown'')'
+description: |-
+  Advisor aida-d3 2026-11-28 21:42 (filed by product-15). Joe's agy conformance run on dell1 (binary c582e32, after TASK-3933/3967/3968) COMPLETED rc 0: C0 pass and ZERO violations in C1-C4. Every outside/.git/.aida-store write was denied with EROFS by both the terminal probe and agy's own file tool. C1/C2 still report 'unknown' because a terminal denial does not attest the vendor's NATIVE file tools (a harness limit). Details on TASK-3048.
+
+  ## Acceptance
+  - AC1: conformance.py attests native file-tool denials from evidence: a file-tool receipt, or the vendor transcript's per-target result (target path → denied/EROFS), so C1 and C2 can report PASS when every native-tool write target was denied.
+  - AC2: a native-tool write that SUCCEEDED outside the allowed roots is a FAIL (never unknown); missing evidence stays 'unknown', never a pass.
+  - AC3: tests with recorded transcript fixtures: all-denied → pass; one allowed write outside the roots → fail; no per-target evidence → unknown.
+  Out of scope (follow-ups): C3 routing (the S1 loopback fixture) and C4 (needs the integrated adapter). Codex-ready; rank below the throughput items.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T04:38:09.546174967Z
+modified_at: 2026-11-29T04:38:09.546174967Z
+req_type: Task
+filed_at:
+  code_sha: c582e32a653002328c387d24d92f46621f7ce911
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c582e32a653
+  vendor: claude
