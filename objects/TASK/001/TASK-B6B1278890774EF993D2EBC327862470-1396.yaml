@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ContainedChild teardown is BOUNDED through an explicit close() (not Drop): the TempDir recursive cleanup and the optional mutation Session teardown run under one deadline; past it, a RECOVERY RECORD is written under the AIDA state dir (not env temp_dir) with a bounded write.
   - AC2: close() returns a TYPED ERROR when the recovery record cannot be written (and logs it); Drop only falls back to best-effort and never silently loses the recovery item. Test: a stuck child, the caller returns within the deadline and the recovery is recorded; an unwritable state dir gives the typed error.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-25T03:12:06.247849254Z
+modified_at: 2026-11-29T20:57:13.179449657Z
 req_type: Task
 tags:
 - containment
@@ -24,6 +24,13 @@ history:
   author: joe
   timestamp: 2026-11-25T03:12:06.334085802Z
   changes: []
+- id: 01a22918-fcdb-7ad2-b836-105956b51be8
+  author: aida-session-start
+  timestamp: 2026-11-29T20:57:13.179444728Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
