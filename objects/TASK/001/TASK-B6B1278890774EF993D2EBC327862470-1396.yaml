@@ -8,17 +8,27 @@ description: |
   ## Acceptance
   - AC1: ContainedChild teardown is BOUNDED through an explicit close() (not Drop): the TempDir recursive cleanup and the optional mutation Session teardown run under one deadline; past it, a RECOVERY RECORD is written under the AIDA state dir (not env temp_dir) with a bounded write.
   - AC2: close() returns a TYPED ERROR when the recovery record cannot be written (and logs it); Drop only falls back to best-effort and never silently loses the recovery item. Test: a stuck child, the caller returns within the deadline and the recovery is recorded; an unwritable state dir gives the typed error.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-29T20:57:13.179449657Z
+modified_at: 2026-11-29T20:59:08.578779254Z
 req_type: Task
 tags:
 - containment
 - launch
 - strict
+comments:
+- id: 01a2291a-a7d1-75d1-9dd7-7f2074c4b1cf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff. Both merge-base and working diffs empty, no untracked additions. AC1: [evidence: behavioral-test] unmet. launch/contained.rs:2343 synchronously waits in Drop before automatic field destruction. AC2: [evidence: behavioral-test] unmet. No explicit close or durable recovery receipt. Lock-order probe: STORY-3080 signed step 2 unwinds within the store writer section. A separate recovery writer cannot take that same lock while the caller waits. A timeout followed by process exit can lose the item. No tests or publication claimed.
+  created_at: 2026-11-29T20:59:01.537897931Z
+  modified_at: 2026-11-29T20:59:01.537897931Z
+  session_id: 01a22918974c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
@@ -31,6 +41,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22919-8bd8-75f3-a4f3-c3e7200b2cd9
+  author: dirtlab
+  timestamp: 2026-11-29T20:57:49.784462205Z
+  session_id: 01a22918974c
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2291a-c366-75a0-841f-34fd49688473
+  author: dirtlab
+  timestamp: 2026-11-29T20:59:09.542642907Z
+  session_id: 01a22918974c
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -39,3 +64,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5d24023de56
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'STORY-3080 requires failed-spawn teardown under the existing caller-owned store lock. A recovery worker cannot confirm a new locked record before that caller releases the lock. Returning on timeout and leaving publication to a thread loses recovery on process exit. In-thread publication can stall on filesystem I/O. Which launch contract should own durable recovery before the helper exists: refuse launch unless a journal entry has already been committed, or require a separate durable host handoff? This changes admission on healthy launches when recovery storage is unavailable.'
+  lean: Pre-arm a unique host recovery intent before entering the final store critical section. Refuse spawn if it cannot be persisted. Retain it through ambiguous teardown and clear it under lock only after child, guardian and scratch cleanup are confirmed.
+  raised_by: implementer
+  raised_at: 2026-11-29T20:59:08.578779254Z
