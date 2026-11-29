@@ -23,6 +23,11 @@ relationships:
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-29T12:10:27.370864826Z
 comments:
+- id: 01a2273b-0946-7ed0-945e-5ec5ab1ddade
+  author: joe
+  content: 'SLICING (advisor aida-d3 05:48; recorded by product-15). S1 (first, small, Refs): ANY file excluded for a non-policy reason (oversize, binary, unreadable) makes the result NOT a pass: Passed=false, a distinct non-zero exit; human, markdown, SARIF and JSON outputs all name each unreviewed file and why; the coverage % counts them in the denominator. Policy exclusions keep current behaviour. Test with a >cap file. S2 (completing): hunk-chunking so oversize files are reviewed in bounded chunks. Both drain. No reviewer-lane dogfooding until S1 lands.'
+  created_at: 2026-11-29T12:15:10.150533538Z
+  modified_at: 2026-11-29T12:15:10.150533538Z
 - id: 01a22746-1807-7523-a3ba-7f064c7dc9cf
   author: dirtlab
   content: |-
