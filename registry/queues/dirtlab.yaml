@@ -196,3 +196,23 @@
   added_by: dirtlab
   added_at: 2026-11-29T14:05:34.924754074Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a227a0-e9d0-7b10-9df2-67346c5cfd0d
+  position: 1692000
+  added_by: dirtlab
+  note: auto-queued by `session end` (01a22789); covers 1 spec
+  added_at: 2026-11-29T14:06:54.569846977Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a2273a-2eca-7b53-b41d-781532411f8c
+  position: 1693000
+  added_by: dirtlab
+  added_at: 2026-11-29T14:06:14.218001732Z
+  for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a2273a-fe4e-76c1-b31a-d21163d2f808
+  position: 1694000
+  added_by: dirtlab
+  added_at: 2026-11-29T14:07:27.207787641Z
+  for_role: implementer
