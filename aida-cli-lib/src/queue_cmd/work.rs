@@ -996,12 +996,65 @@ pub(crate) fn canonical_resume_branch(
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
-    let leases = crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)?;
+    let leases =
+        crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(_, lease)| lease.branch == branch)
+        .collect();
     anyhow::ensure!(
-        !leases.iter().any(|lease| lease.branch == branch),
-        "canonical branch `{branch}` still has a lease; inspect or resume that lease explicitly"
+        blockers.is_empty(),
+        "{}",
+        canonical_branch_lease_refusal(&branch, &blockers)
     );
     Ok(Some(branch))
+}
+
+/// The canonical-branch refusal: every lease on the branch, with its id, file,
+/// kind, holder and start time, and the command that ends it, so the blocker
+/// can be found and released (the old text named none of them).
+// trace:BUG-2698 | ai:claude
+pub(crate) fn canonical_branch_lease_refusal(
+    branch: &str,
+    blockers: &[&(std::path::PathBuf, crate::leases::SessionLease)],
+) -> String {
+    let count = match blockers.len() {
+        1 => "a lease".to_string(),
+        n => format!("{n} leases"),
+    };
+    let mut out = format!(
+        "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
+    );
+    for (path, lease) in blockers {
+        let is_claim = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("mcp-claim."));
+        let kind = if is_claim { "MCP claim" } else { "session" };
+        let pid = lease
+            .active_pid
+            .or(lease.creator_pid)
+            .map_or_else(|| "unknown".to_string(), |pid| pid.to_string());
+        let host = if lease.hostname.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.hostname.as_str()
+        };
+        let owner = if lease.owner.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.owner.as_str()
+        };
+        let role = lease.role.as_deref().unwrap_or("none");
+        out.push_str(&format!(
+            "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: aida session end {id}",
+            id = lease.id,
+            scope = lease.scope,
+            file = path.display(),
+            started = lease.started_at.to_rfc3339(),
+        ));
+    }
+    out
 }
 
 /// The canonical branch tip: the local branch when present, otherwise the
@@ -3257,9 +3310,29 @@ fn resolve_rework_review_inner(
     // only these instead of every key in the store (thousands: 180 s+).
     // trace:BUG-2540 | ai:claude
     let all_keys = crate::gate::review_verdict::verdict_keys(project_root);
-    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys
-        .into_iter()
-        .partition(|key| !selected_only && change_verdict_bound_to(project_root, key, &labels));
+    // BUG-2629: only a change the spec's bindings or index name can pass the
+    // binding test, so test those instead of reading every change ledger in
+    // the store. A refused candidate listing falls back to testing them all.
+    // trace:BUG-2629 | ai:claude
+    let candidates: Option<std::collections::HashSet<String>> = if selected_only {
+        Some(Default::default())
+    } else {
+        labels
+            .iter()
+            .map(|label| crate::gate::ledger::project::spec_change_keys(project_root, label))
+            .collect::<Option<Vec<_>>>()
+            .map(|keys| keys.into_iter().flatten().collect())
+    };
+    // Compared in the change key's canonical spelling, as the binding test
+    // parses it (`pr-012` is `PR-12`).
+    let may_bind = |key: &String| {
+        candidates.as_ref().is_none_or(|c| {
+            crate::gate::ledger::ChangeKey::parse(key).is_some_and(|k| c.contains(&k.as_key()))
+        })
+    };
+    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys.into_iter().partition(|key| {
+        !selected_only && may_bind(key) && change_verdict_bound_to(project_root, key, &labels)
+    });
     let open_keys: Vec<String> = rest
         .into_iter()
         .filter(|key| open_change.is_some_and(|open| open.eq_ignore_ascii_case(key)))
