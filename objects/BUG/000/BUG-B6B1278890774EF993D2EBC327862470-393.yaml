@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T16:20:06.942957301Z
+modified_at: 2026-11-29T16:36:50.311918851Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1182,6 +1182,19 @@ comments:
     - spec_change_keys (project.rs:183) uses the lossy spec_changes. It does not check the bindings-complete marker or the writer fence the strict discovery requires (checked.rs require_complete). On a store whose bindings were never bootstrapped, or with both a change's binding and its hint deleted (the residual risk the PR names), the new may_bind filter in work.rs drops a change that the old newest-event clause of change_verdict_bound_to would have bound. The spec-keyed selection still fails closed
   created_at: 2026-11-29T16:16:35.748812653Z
   modified_at: 2026-11-29T16:16:35.748812653Z
+- id: 01a2282a-9a07-7281-82bf-f140990eee8b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0426d57e47 (round 8, PR #4865).
+    Fixes: (1) test-time budget: CI logs were unreachable from this lane (sandbox blocks the Actions log host), so the over-budget test could not be named from test-timings.json. The fixture of bug_2629_rework_review_reads_only_the_specs_ledgers is the likely culprit and is now shrunk: one unpadded review per ledger, 1200+1 ledgers (1201 appends, was 2401 with 2 KiB findings). Measured with the agent profile: fixture 4.8 s, both bug_2629 tests 5.00 s; rework resolution read 15211 bytes of a 1.26 MB store in 8.4 ms, and the store-wide control read 3.97 MB in 143 ms. No budget entry added. (3) criterion traces: BUG-2629.ac56b111 and .ac915e51 now register in `aida criteria BUG-2629`.
+    Deferred per the pickup brief (not disputed; still open): (2) AC2 other-track zero-bytes behavioural test, (4) whole-command host timing for AC1, (5) spec_change_keys falling back to the store-wide scan when the bindings-complete marker is absent.
+    Checks: check-ratchets --only-set ok (252); make check-ci-fast exit 0 (48 gates).
+    Residual risk: CI debug-profile timing is unmeasured here; if lib-1 still flags this test, add a measured budget entry.
+  created_at: 2026-11-29T16:36:50.311918851Z
+  modified_at: 2026-11-29T16:36:50.311918851Z
+  session_id: 01a2281b0bd5
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe
