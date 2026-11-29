@@ -8,12 +8,12 @@ description: |-
   ## Acceptance
   - AC1: the live bwrap gate step (and its prebuild) sets CARGO_TERM_COLOR=never, so the teed log is plain text and the guard can fire.
   - AC2: the structural test asserts the setting; a fixture log line with 'Compiling aida-core' trips the guard. 2-line change plus test.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T05:23:56.541747653Z
-modified_at: 2026-11-29T07:00:09.695563837Z
+modified_at: 2026-11-29T08:43:32.183399932Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -80,6 +80,20 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22679-4791-7762-8f69-f69b7824c4e6
+  author: aida-auto-bump
+  timestamp: 2026-11-29T08:43:32.113409084Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22679-47d7-72f0-a276-6f092f04aa29
+  timestamp: 2026-11-29T08:43:32.183396933Z
+  agent: aida
+  commit_sha: e4fc014ff1d02a16ff24513d7ada156cfc3e22ca
+  summary: 'TASK-3971 PASS. AC1 verified: both the ''Build live bwrap test binaries'' prebuild (ci.yml:703) and the ''Live bwrap OS-wrap confinement gate'' step (ci.yml:768) set CARGO_TERM_COLOR: never, overriding the workflow-wide always (ci.yml:36), so the teed cargo log is plain text and the guard grep ''^ *Compiling aida-(core|cli-lib) '' (ci.yml:796) can match. CARGO_TERM_COLOR does not affect cargo fingerprints, so the gate still reuses the prebuild''s binaries. AC2 verified: tests/test_ci_live_test_watchdog.py asserts the identical env dict on both steps, and the new test extracts the gate''s own grep pattern from the workflow (asserting exactly one), runs real grep against it, and checks that plain ''Compiling aida-core''/''aida-cli-lib'' lines trip it, ''aida-cli'' does not, and an ANSI-coloured line does not. subprocess is already imported; the extraction regex matches the run text. No defects found. CI pending at review time.'
+  review_verdict: approved
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
@@ -91,3 +105,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T06:52:46.324037429Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T08:43:32.113402480Z
+  completion_sha: e4fc014ff1d02a16ff24513d7ada156cfc3e22ca
