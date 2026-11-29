@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T15:40:06.641914678Z
-modified_at: 2026-11-28T15:40:06.641914678Z
+modified_at: 2026-11-29T12:35:08.267357693Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -22,12 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T15:40:24.761909423Z
+- rel_type: Supersedes
+  target_id: 01a22175-f140-73c0-9153-a05575cfcaea
+  created_at: 2026-11-29T12:35:08.267281266Z
+  created_by: joe
 history:
 - id: 01a222e9-0395-7fd1-8949-270a9666f5d5
   author: joe
   timestamp: 2026-11-28T16:07:05.877040994Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+  changes: []
+- id: 01a2274d-58f7-7943-8e36-4c939da5eaf0
+  author: joe
+  timestamp: 2026-11-29T12:35:10.199038826Z
   changes: []
 filed_at:
   code_sha: c66b88cb82fe20ab16ebcc3afd9aab0b1d832fc7
