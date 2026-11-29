@@ -63,6 +63,8 @@ const CONFINED_CWD: &str = "/review";
 const STDERR_TAIL: usize = 600;
 /// How long the pipe threads may outlive the killed group before the run fails.
 const JOIN_GRACE: Duration = Duration::from_secs(5);
+/// How often the sandbox check polls its probe. trace:TASK-3670 | ai:claude
+const POLL: Duration = Duration::from_millis(20);
 /// One runner invocation. `parent_env` is the operator's environment: the only
 /// source of `AIDA_REVIEW_RUNNER_CMD` and of every variable the runner sees.
 pub(crate) struct RunnerCall<'a> {
@@ -235,6 +237,66 @@ impl RunnerCall<'_> {
                 Ok(())
             }
         }
+    }
+
+    /// Refuse, before any review work, a confined vendor whose bubblewrap
+    /// sandbox cannot start here: `true` is run through the very `confined`
+    /// command the review would use. Only the message changes; the sandbox is
+    /// never skipped, so a failed check refuses the review. Vendors that run
+    /// unconfined and `AIDA_REVIEW_RUNNER_CMD` pass.
+    // trace:TASK-3670 | ai:claude
+    pub(crate) fn sandbox_check(&self, limit: Duration) -> Result<()> {
+        let Some((agent, auth)) =
+            (self.vendor()).and_then(|v| v.confined_auth.as_ref().map(|a| (v, a)))
+        else {
+            return Ok(());
+        };
+        let probe = (self.find_on_path("true").into_iter())
+            .chain(["/usr/bin/true", "/bin/true"].map(PathBuf::from))
+            .find(|p| p.is_absolute() && p.is_file())
+            .context("the sandbox check needs `true` on PATH")?;
+        let mut cmd = self.confined(auth, &probe)?;
+        cmd.env_clear()
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let refused = |cause: &str| {
+            anyhow!(
+                "reviewing with {} runs it in a bubblewrap sandbox, which {cause}: run \
+                 `aida doctor --fix-sandbox` for the steps",
+                agent.display
+            )
+        };
+        let Ok(mut child) = cmd.spawn() else {
+            return Err(refused("could not start on this system"));
+        };
+        let started = Instant::now();
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if started.elapsed() < limit => std::thread::sleep(POLL),
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(refused("did not start in time on this system"));
+                }
+            }
+        };
+        if status.success() {
+            return Ok(());
+        }
+        let mut stderr = Vec::new();
+        if let Some(mut pipe) = child.stderr.take() {
+            let _ = pipe.take(STDERR_CAP as u64).read_to_end(&mut stderr);
+        }
+        // bwrap's own words never reach the user: they name kernel internals.
+        let lower = String::from_utf8_lossy(&stderr).to_ascii_lowercase();
+        let userns = ["namespace", "uid map", "operation not permitted"];
+        Err(refused(if userns.iter().any(|m| lower.contains(m)) {
+            "this system does not allow (unprivileged user namespaces are turned off)"
+        } else {
+            "could not start on this system"
+        }))
     }
 
     /// Absolute runner path; refused when relative, missing, not a regular
