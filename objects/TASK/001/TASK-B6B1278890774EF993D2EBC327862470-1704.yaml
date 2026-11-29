@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T11:48:22.462360401Z
-modified_at: 2026-11-29T12:10:02.168284338Z
+modified_at: 2026-11-29T12:19:44.870360932Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -38,6 +38,32 @@ comments:
     - .aida/tmp/brief-TASK-3951.md is absent from this seat; the method section of the 2026-11-27 doc is used instead.
   created_at: 2026-11-29T12:10:02.168284338Z
   modified_at: 2026-11-29T12:10:02.168284338Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a2273f-104e-76c3-8ebf-f25cf9276b82
+  author: dirtlab
+  content: |-
+    ## Re-walkthrough result (main c9ecbb6)
+    Transcript + F-table: docs/plans/2026-11-29-fresh-user-rewalkthrough.md (branch task-3974-rewalkthrough, commit 7589615440).
+    F1-F15: 9 fixed (F1 F2 F3 F4 F7 F9 F10 F11 F13 F15 -> F1,F2,F3,F4,F7,F9,F10,F11,F13,F15 minus none; see table), 6 partial (F5 F6 F8 F12 F14 + F11 minor duplicate is noted but counted fixed), 0 regressed.
+    New Draft children of STORY-3253 (tag from-implementer:TASK-3974):
+    - TASK-73022632D35647CCA3858B18AC0723E3-081 aida list shows no title at 80 cols (long IDs)
+    - TASK-73022632D35647CCA3858B18AC0723E3-082 getting-started's feat: commit gets a 3-line yellow warning, not one hint line (F8 residue)
+    - TASK-73022632D35647CCA3858B18AC0723E3-083 init scaffolds all vendors with no agent on PATH; skipped file unnamed (F5 residue)
+    - TASK-73022632D35647CCA3858B18AC0723E3-084 node-local/upstream/agreed-id jargon in add/list/show (F6 residue)
+    - TASK-73022632D35647CCA3858B18AC0723E3-085 --run-review: no sandbox preflight, raw bwrap stderr, internal start line (F12/F14 residue)
+    - TASK-73022632D35647CCA3858B18AC0723E3-086 init ends with a second conflicting commit instruction (config changed)
+    - TASK-73022632D35647CCA3858B18AC0723E3-087 init copies AIDA's ecosystem-watch release ledger into user projects
+    Blocked/limits: no network (used the documented --archive route); no agent signed in (no credentials copied, page has no sign-in step), so no review ran end to end; the Codex signed-out message could not be verified because nested bwrap is refused inside this lane.
+  created_at: 2026-11-29T12:19:34.094661197Z
+  modified_at: 2026-11-29T12:19:34.094661197Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a2273f-3a66-7d33-a4c7-9e717efddbf8
+  author: dirtlab
+  content: 'Correction to the previous comment''s count: F1-F15 = 10 fixed (F1 F2 F3 F4 F7 F9 F10 F11 F13 F15), 5 partial (F5 F6 F8 F12 F14), 0 regressed. The doc summary line is corrected to match.'
+  created_at: 2026-11-29T12:19:44.870360932Z
+  modified_at: 2026-11-29T12:19:44.870360932Z
   session_id: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
 history:

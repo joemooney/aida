@@ -1,0 +1,48 @@
+id: 01a2273b-fad8-7c31-844f-145b4dbd1fe1
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-087
+title: 'First-run: aida init copies AIDA''s own ecosystem-watch release ledger into the user''s project'
+description: |
+  Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6).
+
+  ## Repro
+  `aida init` in a new Python repo writes `docs/competitive-analysis/ecosystem-watch.md` (and `docs/agents/*` vendor notes such as `codex-mcp-roundtrip-verdict.md`). The ecosystem file says:
+  > `scripts/release.sh` reads the `Last updated` line above to decide whether the ecosystem review is recent enough for a major/minor cut.
+
+  The user's project has no `scripts/release.sh`. This is AIDA's own release process, copied into the user's repo, and init lists it in the files to commit.
+
+  ## Expected
+  The default init footprint does not include AIDA-internal process files (the ecosystem-watch ledger, or internal verdict notes). They are written only when the user opts in (for example with an ecosystem-watch skill or flag), and their text does not refer to files the project does not have.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] a default `aida init` does not create `docs/competitive-analysis/`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T12:16:11.992915555Z
+modified_at: 2026-11-29T12:16:11.992915555Z
+req_type: Task
+tags:
+- first-run
+- from-implementer:TASK-3974
+- kind:bug-spotted
+relationships:
+- rel_type: Child
+  target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
+  created_at: 2026-11-29T12:16:16.795831219Z
+history:
+- id: 01a2273c-16d4-74b0-bc9b-adb4167db058
+  author: dirtlab
+  timestamp: 2026-11-29T12:16:19.156467716Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
+  branch: task-3974-rewalkthrough
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c9ecbb6f7c
+  vendor: claude
+  session: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
