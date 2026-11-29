@@ -29,7 +29,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T12:59:12.920113574Z
+modified_at: 2026-11-29T12:59:15.943013759Z
 req_type: Task
 tags:
 - first-run
@@ -39,6 +39,12 @@ relationships:
 - rel_type: Child
   target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
   created_at: 2026-11-29T12:15:41.677711216Z
+comments:
+- id: 01a22763-6867-7671-923f-8b75929f021d
+  author: joe
+  content: 'ADVISOR 2026-11-29 06:05: APPROVED, supervised (mode drive), because it touches the review sandbox launch path. Add a sandbox preflight BEFORE any review work that fails with a plain message naming the fix (e.g. unprivileged user namespaces disabled), never raw bwrap stderr. It must NOT weaken or bypass confinement: if the sandbox cannot start, the review refuses. Plain start-line wording. Independent review.'
+  created_at: 2026-11-29T12:59:15.943013759Z
+  modified_at: 2026-11-29T12:59:15.943013759Z
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
