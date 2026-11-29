@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T23:19:47.602163177Z
+modified_at: 2026-11-29T23:35:05.750745493Z
 req_type: Story
 tags:
 - containment
@@ -721,6 +721,18 @@ comments:
   modified_at: 2026-11-29T23:21:56.717031531Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a229a9-d45a-7ec0-b758-83fc53ac23ca
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-11-29 16:40 (#4892 S4a, round-4 cap): ACCEPTED RESIDUALS, recorded here as known limits of 'aida init --write'. All three require a concurrent writer running as the SAME user, inside that user's own config directory, during a command that user ran:
+    (a) an in-place edit of the same inode between the read and the publish can be overwritten with JSON built from the earlier read;
+    (b) a replacement landing between the identity check and the rename;
+    (c) a parent-directory swap between the path checks.
+    Closing them needs a dirfd-relative transactional writer with content-revision binding, a new design out of proportion for this command. If it's ever wanted, it's its own STRICT story with a sketch. The FINAL r4 is limited to: (1) a deterministic refusal test through the injected set_owner seam (no early return on single-group runners); (2) explicit 0700 permissions on the staging dir, independent of umask; (3) a residuals paragraph in the PR body naming (a)-(c). No other scope.
+  created_at: 2026-11-29T23:35:05.750745493Z
+  modified_at: 2026-11-29T23:35:05.750745493Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
