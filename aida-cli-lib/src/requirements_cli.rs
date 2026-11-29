@@ -3953,12 +3953,12 @@ fn run_add(
                                 }
                             } else if is_faq {
                                 // trace:STORY-1642 | ai:claude — no trace breadcrumb.
-                                if let Some(block) = crate::help_next::render_human(
-                                    &crate::help_next::spec_next(
+                                if let Some(block) =
+                                    crate::help_next::render_human(&crate::help_next::spec_next(
                                         &last.status.to_string(),
                                         &last.friendly_id(),
-                                    ),
-                                ) {
+                                    ))
+                                {
                                     println!("{block}");
                                 }
                             } else {

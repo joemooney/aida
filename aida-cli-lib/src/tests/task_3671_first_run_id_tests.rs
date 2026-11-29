@@ -38,11 +38,12 @@ fn local_only_spec() -> Requirement {
 #[test]
 fn next_commands_use_the_id_as_added_printed_it() {
     let req = local_only_spec();
-    let added = aida_core::node_alias::agreed_and_local(
-        req.agreed_id.as_deref(),
-        req.spec_id.as_deref(),
+    let added =
+        aida_core::node_alias::agreed_and_local(req.agreed_id.as_deref(), req.spec_id.as_deref());
+    assert_ne!(
+        added, STORED,
+        "the Added: form differs from the stored form"
     );
-    assert_ne!(added, STORED, "the Added: form differs from the stored form");
     let add_next = spec_next("draft", &req.friendly_id());
     let show_next = show_spec_next("draft", "draft", &req.friendly_id());
     for step in add_next.iter().chain(show_next.iter()) {
