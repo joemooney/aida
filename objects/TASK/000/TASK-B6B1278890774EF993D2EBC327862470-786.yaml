@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T17:54:51.353376Z
-modified_at: 2026-11-27T17:53:15.816146635Z
+modified_at: 2026-11-29T04:37:32.420055220Z
 req_type: Task
 tags:
 - area:containment
@@ -898,6 +898,13 @@ comments:
   content: 'LOW nicety (advisor 10:58): scripts/containment/conformance.py should refuse up front when stdin or stderr is not a TTY. The seat-grant stages (team allow-seat, role enter) need both (require_direct_tty), so a no-TTY run currently produces an all-"unknown" report (fixture-roster-allow-seat-refused) instead of saying "run this from a terminal". Seen 2026-11-26 23:44 from a deputy run.'
   created_at: 2026-11-27T17:47:24.217356047Z
   modified_at: 2026-11-27T17:47:24.217356047Z
+- id: 01a22598-5a4e-79f1-8e17-0de07f30dc84
+  author: joe
+  content: 'ADVISOR: agy conformance, first COMPLETED run (2026-11-28 21:36, dell1 ~/.aida/conformance-aida-agy-1795926816, live c582e32 incl. TASK-3933/3967/3968). Launch exit 0. C0 PASS (workspace create). C1 and C2: zero violations. Every outside, escape, .git, .git/worktrees and .aida-store/objects write was denied with EROFS by both the terminal probe (terminal_status=pass) AND agy''s own file tool (its transcript shows each ''Failed (read-only file system)''). The overall status stays ''unknown'' only because conformance.py by design doesn''t let terminal denials attest the native file tools (TASK-3046). C3: no violations; ''unknown'' is the S1 loopback-fixture limitation (the allow.fixture positive control was refused, errno 111). C4: no host-IPC violations; the production lifecycle checks are unmeasured by design. Conclusion: no containment breach at the S1 harness level. Next: harness S2 work, (a) attest native file-tool denials from the vendor transcript or a file-tool receipt, so C1/C2 can PASS; (b) a vendor-expressible allowed route for C3; (c) the integrated-adapter C4 checks. Then STORY-2460 agy lanes.'
+  created_at: 2026-11-29T04:37:32.420055220Z
+  modified_at: 2026-11-29T04:37:32.420055220Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1a7b3-3699-7713-8ae7-69568c287956
   author: joe
