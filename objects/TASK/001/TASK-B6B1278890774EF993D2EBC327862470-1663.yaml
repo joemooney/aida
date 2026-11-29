@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4521f5d84a92d3f8535dd1b3031d463407a2dea5
 
   Sketch section 4 says that when a generator writes outside its entry's outputs, the refusal also sends an advisor mail naming the path. S1 records the refusal only on the stderr warning, Built.regen_refused (journaled) and the train PR body's aida-train-regeneration-refused: line (pr_train_regen.rs regenerate). The refusal itself works and is tested (task_3963_bwrap_a_generator_writing_outside_its_outputs_refuses). Follow-up: add the advisor mail, or record in the sketch that S1 leaves it out.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T11:38:45.136974310Z
-modified_at: 2026-11-29T12:36:56.927854780Z
+modified_at: 2026-11-29T12:36:59.091742004Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274f-0253-7681-9338-4ac4bfca6be3
+  author: joe
+  timestamp: 2026-11-29T12:36:59.091739881Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 4521f5d84a92d3f8535dd1b3031d463407a2dea5
   branch: pr-4808
