@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22902-c544-73b1-a466-721a89e2f977",
+  "thread_id": "deputy-01a22902-c544-73b1-a466-721a89e2f977",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795984500598,
+  "body": "Script deputy \"default\" finished script job 01a22902-c544-73b1-a466-721a89e2f977: rc 1 (exit).\nScript: cd ~/ai/aida && aida comment add STORY-3131 \"ADVISOR 2026-11-29 13:35: the NeedsAttention was a STALE rework (the round-5 findings on closed #4695 were already fixed by #4717, now on main). Re-routing as a CLOSING codex slice, not a rework: (1) add criterion-level traces (AC1-AC3) to the existing landing_drought tests, so `aida criteria` registers them; (2) AC3 evidence: the drought check's hard deadline turns a timeout into its own finding/alert. On 2026-11-29 03:33 the scheduled check hit its 60 s timeout and surfaced as cron-job-failed. Add a test that a timed-out check yields a finding, not silence; (3) list any AC still unmet; if none, the PR title completes it: (STORY-3131). Small, drain, codex.\" && aida edit STORY-3131 --status approved --mode drain\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22902-c544-73b1-a466-721a89e2f977/transcript.log\nRead it with `aida deputy shell log 01a22902-c544-73b1-a466-721a89e2f977 --name default`.\n`aida awaiting` lists it until you run `aida deputy shell ack 01a22902-c544-73b1-a466-721a89e2f977 --name default`.\n",
+  "subject": "deputy script job 01a22902 FAILED: rc 1",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
