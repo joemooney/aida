@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22805-d580-7cd3-8a6a-25df11e76820",
+  "thread_id": "deputy-01a22805-d580-7cd3-8a6a-25df11e76820",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795967803433,
+  "body": "Script deputy \"product\" finished script job 01a22805-d580-7cd3-8a6a-25df11e76820: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add TASK-3973 \"ADDED AC (advisor aida-d3 08:58; recorded by product-15): AC5, the PR-head FAST gate accepts STALE REGISTERED generated outputs (cli help snapshot, docs/showcase/*.html, search-data.js): it reports them as stale-will-regenerate rather than failing, since the train regenerates them at the tip. A HAND EDIT to a registered output (one the generator would not produce from the PR's sources) still FAILS. Today every docs edit pays a regen round (e.g. #4878). Tests both ways.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22805-d580-7cd3-8a6a-25df11e76820/transcript.log\nRead it with `aida deputy shell log 01a22805-d580-7cd3-8a6a-25df11e76820 --name product`.\n",
+  "subject": "deputy script job 01a22805 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
