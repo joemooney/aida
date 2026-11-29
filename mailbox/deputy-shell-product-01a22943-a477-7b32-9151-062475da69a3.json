@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22943-a477-7b32-9151-062475da69a3",
+  "thread_id": "deputy-01a22943-a477-7b32-9151-062475da69a3",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795988698532,
+  "body": "Script deputy \"product\" finished script job 01a22943-a477-7b32-9151-062475da69a3: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida queue rework TASK-3623 --for implementer 2>&1 | tail -1 && aida comment add BUG-2719 \"Observation (advisor aida-d3 14:46; recorded by product-15): the clean update-branch carry did NOT fire on #4869 @61b7193b (gh pr update-branch, a clean merge of main; no verdict 15 min after FAST green). Possibly because the stacked diff changed versus the approved patch-id. Worth checking whether that is intended (a changed stacked diff = no carry) or a gap.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22943-a477-7b32-9151-062475da69a3/transcript.log\nRead it with `aida deputy shell log 01a22943-a477-7b32-9151-062475da69a3 --name product`.\n",
+  "subject": "deputy script job 01a22943 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
