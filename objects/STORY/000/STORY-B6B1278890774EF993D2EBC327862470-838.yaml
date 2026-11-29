@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T03:42:10.174523334Z
+modified_at: 2026-11-29T04:26:13.211467225Z
 req_type: Story
 comments:
 - id: 01a22565-5efe-70c3-8e42-adfa56c534c0
@@ -23,6 +23,11 @@ comments:
   content: Implemented rich ANSI terminal cards (`--format human` / TTY default) and standalone interactive HTML report (`--html <PATH>`) in `aida-cli-lib/src/review_prepare.rs` at commit 9ab34d68702 on branch `story-3283-rich-review-output`.
   created_at: 2026-11-29T03:42:10.174523334Z
   modified_at: 2026-11-29T03:42:10.174523334Z
+- id: 01a2258d-b35b-7342-9157-4e039235be26
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-11-28 21:35: APPROVED (community-facing review-prepare output, on Joe''s priority vector). #4854 (+1349 in review_prepare.rs) can stay ONE PR as a narrow exception to the 300-line rule, on these MUST-FIX conditions: (1) move the rendering (sanitize_terminal_text, escape_html_text, the card/pill/wrap helpers, render_bundle_human_cards, render_bundle_html) into a NEW module, e.g. aida-cli-lib/src/review_report.rs; review_prepare.rs is already 250 KB, so add no more to it. (2) TESTS (the PR has 1 #[test] in 1349 lines): HTML escaping of finding text, titles, file paths and rule ids, including a <script> and quote-breaking payload; ANSI/OSC/CSI injection in finding text stripped from the terminal cards; the HTML report has no remote assets (no http(s) URLs, no external script, link or font); golden render tests for one small bundle in both formats; the stdout-mode resolution (tty, pipe, --format). (3) The HTML embeds all CSS inline and sets a restrictive CSP meta tag (default-src none; style-src unsafe-inline). (4) The PR title ends (STORY-3283) only if it completes the story. Independent review required.'
+  created_at: 2026-11-29T04:26:13.211467225Z
+  modified_at: 2026-11-29T04:26:13.211467225Z
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
   branch: story-3120-ci-review
