@@ -214,7 +214,7 @@ All share the ID prefix `TASK-73022632D35647CCA3858B18AC0723E3`.
 | `-084` | `aida add`/`list`/`show` use node-local, upstream and agreed-id terms in a local-only project, and the `next` commands use a lowercase ID (F6 residue). |
 | `-085` | `--run-review` has no sandbox check before it starts. When bubblewrap is unavailable, it reports an inconclusive sign-in and then fails with raw `bwrap` stderr in "finder pass, review batch 1" wording. Its start line says `(no [agents] vendor)`. Getting started does not mention bubblewrap (F12/F14 residue). |
 | `-086` | Init ends with `⚠ config changed: .aida/config.toml — commit it with ...`, a second commit instruction that conflicts with the `git add` list printed just above it. |
-| `-087` | Init copies `docs/competitive-analysis/ecosystem-watch.md`, AIDA's own release-gate ledger that refers to `scripts/release.sh`, into the user's project. |
+| `-087` | Init writes `ecosystem-watch.md`, AIDA's own release-gate ledger that refers to `scripts/release.sh`, into a `competitive-analysis` folder under the user's docs. |
 
 ## What worked well
 
