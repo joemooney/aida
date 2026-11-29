@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-29T12:41:33.035297384Z
+modified_at: 2026-11-29T12:41:34.917604820Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -29,6 +29,14 @@ history:
   author: joe
   timestamp: 2026-11-29T04:08:40.096362774Z
   changes: []
+- id: 01a22753-37c5-7730-8cbc-9bfe11e5f8a5
+  author: joe
+  timestamp: 2026-11-29T12:41:34.917601871Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
   branch: task-3966-train-regen-s2
