@@ -121,6 +121,11 @@ comments:
   created_at: 2026-11-29T17:51:03.908866660Z
   modified_at: 2026-11-29T17:51:03.908866660Z
   session_id: 01a2286b9b6b
+- id: 01a228a2-4940-7150-99e4-cdd5654a5e4e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-3670: AC1 (task3670_unstartable_sandbox_refuses_before_any_batch: plain refusal naming `aida doctor --fix-sandbox`, no ''finder pass''/bwrap stderr, codex never runs, challenger unavailable exit 4), AC2 (plain start line asserted, no ''[agents]''/''built-in default'') and AC3 (docs/getting-started.md:132 names bwrap and unprivileged user namespaces) are met, and the prior round''s ratchet-set drift is fixed (scripts/ratchet-set.json). sandbox_check fails closed on every non-success path and run()/confined() are unchanged. Blocking: the new sandbox probe runs the first `true` on the operator PATH without the outside-the-checkout guard every other executed program has, inside the sandbox that holds the vendor auth file and the network; the implementer''s self-review claimed this was fixed with a test, but the fix and test are absent at this head. CI pending at review time. Head is 1 commit behind main; the finding does not depend on it.. It was punted on: design-fork: Host-staged merge for PR #4878 overlaps behavior in aida-cli-lib/src/review_prepare.rs. Both sides change the default reviewer start line and the exact stderr expected by story3202_pr_checkout_vendor_never_picks_the_finder. TASK-3670 calls vendor.start_line; incoming TASK-3592 prints a different default line and exposes [agents] vendor for configured defaults. Host repair instructions require a punt for behavioral overlap. The sandbox_check PATH finding remains open.. No triage reason was given.'
+  created_at: 2026-11-29T18:47:33.952651795Z
+  modified_at: 2026-11-29T18:47:33.952651795Z
 - id: 01a228a5-ba99-7682-a115-31fdddc116e8
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `firstrun-085-review-sandbox-preflight` at head `dce3451b79c5ac10238b9a487c36c2a6ecf07086`.'
@@ -216,6 +221,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a228a2-4940-7150-99e4-cdc2a2049d27
+  author: joe
+  timestamp: 2026-11-29T18:47:33.952640335Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
