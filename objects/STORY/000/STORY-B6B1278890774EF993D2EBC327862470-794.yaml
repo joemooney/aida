@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T00:40:24.997836173Z
-modified_at: 2026-11-29T12:40:37.551429914Z
+modified_at: 2026-11-29T12:40:51.002872856Z
 req_type: Story
 tags:
 - architecture
@@ -72,6 +72,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a2221d-7f48-7a31-8351-800628cf8184
   created_at: 2026-11-29T12:36:47.014633536Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a224af-eb36-7731-9b63-e0ac23b6ed73
+  created_at: 2026-11-29T12:40:51.002803900Z
   created_by: joe
 comments:
 - id: 01a1ec19-bd4d-7063-9422-80725709c2a6
@@ -249,6 +253,10 @@ history:
 - id: 01a2274e-da4b-7771-a7bc-49537ed79aa5
   author: joe
   timestamp: 2026-11-29T12:36:48.843533349Z
+  changes: []
+- id: 01a22752-9458-7161-9777-4ae1c9e6f273
+  author: joe
+  timestamp: 2026-11-29T12:40:53.080992440Z
   changes: []
 filed_at:
   code_sha: ffd2af9f2f6f4ef92f64bb4f77170d8b6a3fa6da
