@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T11:38:15.245975831Z
-modified_at: 2026-11-28T11:38:15.245975831Z
+modified_at: 2026-11-29T12:36:28.917728975Z
 req_type: Task
 tags:
 - from-implementer:BUG-2788
 - kind:deviation
 - severity:cosmetic
+comments:
+- id: 01a2274e-8c75-76b2-b1ba-7a4a38113001
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Deviation disclosure; landed.'
+  created_at: 2026-11-29T12:36:28.917728975Z
+  modified_at: 2026-11-29T12:36:28.917728975Z
 history:
 - id: 01a22237-2220-71d3-aad2-71ffc451c3e0
   author: joe
