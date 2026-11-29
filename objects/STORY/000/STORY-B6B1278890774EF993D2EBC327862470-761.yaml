@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T21:05:02.636856381Z
+modified_at: 2026-11-29T21:28:16.951262013Z
 req_type: Story
 tags:
 - containment
@@ -597,6 +597,17 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T21:01:47.354490451Z
   modified_at: 2026-11-29T21:01:47.354490451Z
+- id: 01a22935-6f3e-7073-a5f5-aae3aaf8ce61
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: deac2bc6d9170a380767a82b08c183888bfc3b78 plus the three pending native-lane files. Refs-only S4a settings writer.
+    Finding 1: [evidence: behavioral-test] init_allowlist_report.rs:484 checks device, inode, uid and gid before replacement. Missing destinations use persist_noclobber. Existing-file validation and rename are separate syscalls.
+    Finding 2: [evidence: behavioral-test] init_allowlist_report_tests.rs:492 exercises both destination swaps and checks owner diagnostic, unchanged inode and contents, and staging cleanup. The source reader takes just the open file. All 16 init_allowlist_report tests passed. Reviewed merge-base and working diffs, including symlinks, read errors and root ownership. Added three writer inventory rows after the initial gate failure. Workspace formatting, seven structural checks, ratchet manifest, and make check-ci-fast passed.
+  created_at: 2026-11-29T21:28:16.951262013Z
+  modified_at: 2026-11-29T21:28:16.951262013Z
+  session_id: 01a2291fbc1a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
