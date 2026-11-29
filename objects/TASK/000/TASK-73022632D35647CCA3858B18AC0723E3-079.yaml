@@ -1,0 +1,28 @@
+id: 01a22537-42de-77b1-8d6b-5419ece2ac64
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-079
+title: STORY-2894 S2 (#4851) exceeds the 300-line slice budget (~560 production lines)
+description: |
+  The S2 slice (E2 keyed row delta + AC2/AC3 + deletion fold-in) landed as one PR with about 560 changed production lines, over the brief's 300-line budget. Most of it is the E2 row merge (gate/train_generated.rs ledger_rows/render/row_delta/ledger_merge, pr_train_regen.rs ledger_car_tree) and the verify_structure agreement. AC2/AC3 could have been a separate slice; I did not split mid-slice.
+
+  Raised by the implementer while working TASK-3966.
+  Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T02:51:48.318359153Z
+modified_at: 2026-11-29T02:51:48.318359153Z
+req_type: Task
+tags:
+- from-implementer:TASK-3966
+- kind:deviation
+- severity:minor
+filed_at:
+  code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
+  branch: task-3966-train-regen-s2
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea8
+  vendor: claude
+  session: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)

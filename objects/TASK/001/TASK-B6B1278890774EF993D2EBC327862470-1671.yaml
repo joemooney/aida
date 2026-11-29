@@ -10,12 +10,12 @@ description: |-
   - AC2 (S1 deferral 1): E2 compares not just the writer column but the operation / mediated_route / version tables too.
   - AC3 (S1 deferral 2): the recorded before-sha of each regenerated file is checked against the tip blob (today audit-only).
   - AC4: tests for AC1-AC3; the base-trusted generator and fail-closed invariants from S1 are unchanged. Touches gate/: human merge.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T02:33:16.178657346Z
+modified_at: 2026-11-29T02:51:33.860293871Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -53,6 +53,31 @@ comments:
   modified_at: 2026-11-29T02:33:16.178657346Z
   session_id: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22536-9dc1-72a3-9478-e858b096f41d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1da917295d629e4738f7bbaeafee718fb8f4be7d (git diff origin/main...HEAD).
+
+    Acceptance evidence:
+    - AC1 [behavioral-test]: task_3966::two_disjoint_row_additions_land_in_one_train. Strict build ejects member 2 (git line conflict); build_with lands both, the tip ledger is [a,b,c,z] in generator order, and verify_structure passes. With the ledger disabled (None), verify refuses "row merge is not allowed", and a forged row_merged path refuses. task_3966::a_same_id_conflict_or_a_hand_written_conflict_ejects: a same-id policy conflict ejects ("also edits store-writers row `b`"), and an add/add conflict on hand-written code ejects ("conflicts outside the store-writers rows").
+    - AC2 + deletion fold-in [behavioral-test]: Rust task_3966::the_ledger_check_covers_every_table_deletions_and_the_version, and Python TrainRegenerationTests.test_the_ledger_check_covers_every_table_deletions_and_the_version. A deleted writer, operation or mediated_route row, a changed operation policy field, a changed mediated route, a new non-blocked operation, a new mediated route and a version change are each violations. An operation's derived `sites` change is not.
+    - AC3 [behavioral-test]: task_3966::a_tampered_before_sha_refuses (stub launcher, no ref moves).
+    - AC4: all 23 train_generated tests pass, S1's included. base_trusted / fail-closed code is unchanged, and the new ledger_gate fails closed on an unreadable config.
+
+    Mutation checks (by hand, reverted): disabling the same-id check in ledger_merge fails the_row_merge_applies_exactly_the_member_delta and a_same_id_conflict...; the delta post-check still ejected the member (defense in depth). Forcing verify's eligibility check true fails two_disjoint_row_additions... Dropping the Python deletion clause fails 3 deletion subtests.
+
+    Probes: (1) The keys match in both Rust and Python: writer/operation by id, mediated_route by operation. Python tolerates a row missing its key, while Rust reports a violation; Rust is the stricter side. (2) A ledger not in exact generator form (comments, empty tables, unknown tables, duplicate ids) falls back to the strict reason. A row-level 3-way merge never runs on an unparseable file. (3) Header handled as a keyed row; N cars row-merge sequentially (each T includes earlier merges). (5) Authority: E2 runs only after the strict path refused, only when the ledger entry is runnable (not protected, config readable). The patch-id outside the ledger must be unchanged, and verify_structure rebuilds the car tree and re-checks eligibility. GIT_LITERAL_PATHSPECS would only make the exclusion a no-op, which ejects (fails closed). No test weakened.
+
+    Fix during review: the git auto-maintenance ratchet flagged the new fixture's commit calls; they now pass the -c pair.
+
+    Residual risks: production diff is about 560 changed lines against the 300-line budget. pr train dry-run planning (`--check`) still uses the strict build, so it can report a would-eject for a member E2 would land (conservative). Regeneration that legitimately deletes a reviewed row is now refused, and the train stays as built.
+
+    Validation: cargo test -p aida-cli-lib --lib train_generated 23/23; story_1888 52/52; story_1690+story_2823+pr_train 333/333; aida-ci-guards --lib 51/51; tests/test_repair_generated TrainRegenerationTests 5/5; make check-ci-fast exit 0 (lane job j20261129T024257364-6-0).
+  created_at: 2026-11-29T02:51:06.049252345Z
+  modified_at: 2026-11-29T02:51:06.049252345Z
+  session_id: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22250-a0f1-7dc2-a0c2-e52e1b1056fe
   author: joe
@@ -71,6 +96,15 @@ history:
   session_id: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a22537-0a98-7710-a4f3-88f42d8cfc92
+  author: dirtlab
+  timestamp: 2026-11-29T02:51:33.912088125Z
+  session_id: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 117d2c3cd3aebd1db20d5f0acd81394eadb84e60
   branch: main
@@ -78,3 +112,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 6f4bd7e2493
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T02:51:33.860293871Z
+  implemented_by: dirtlab
