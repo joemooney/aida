@@ -2038,12 +2038,20 @@ pub struct ReviewTelemetryRecord {
     pub detected_author_agents: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_agent: Option<String>,
+    /// Canonical resolved binary path executed for the finder pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_program: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_effort: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub challenger_agent: Option<String>,
+    /// Canonical resolved binary path executed for the challenger pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_program: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub challenger_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
