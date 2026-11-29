@@ -466,6 +466,23 @@ pub(crate) fn validate_allowed_host(host: &str) -> Result<()> {
     Ok(())
 }
 
+/// The read-only view that masks the host vendor parent. It holds only empty
+/// mountpoints: the runtime and each writable-state dir (bwrap cannot create a
+/// mountpoint inside a read-only bind).
+// trace:TASK-3048 | ai:codex trace:TASK-3968 | ai:claude
+fn runtime_parent_view(
+    state: &Path,
+    policy: &crate::containment::RuntimePolicy,
+) -> Result<PathBuf> {
+    policy.validate()?;
+    let view = state.join("runtime-parent-mask");
+    for relative in std::iter::once(&policy.relative).chain(&policy.writable_state) {
+        let nested: PathBuf = Path::new(relative).components().skip(1).collect();
+        ensure_dir(&view.join(nested))?;
+    }
+    Ok(view)
+}
+
 /// Install a private writable runtime at the descriptor's conventional path.
 /// The whole host vendor parent was masked first; only this runtime is reopened.
 /// Settings are pinned read-only; credentials are bound separately by handle.
@@ -507,6 +524,20 @@ fn install_private_runtime(
         .last_mut()
         .context("runtime settings mount missing")?
         .path = destination.join("settings.json");
+    // Writable scratch (agy's .gemini/config): a fresh, empty, launch-private
+    // dir per entry, dropped with the lane state. Never the host directory.
+    // trace:TASK-3968 | ai:claude
+    for (index, relative) in policy.writable_state.iter().enumerate() {
+        let target = home.join(relative);
+        let scratch = state.join(format!("vendor-writable-{index}"));
+        std::fs::DirBuilder::new().mode(0o700).create(&scratch)?;
+        profile.add(&scratch, true)?;
+        profile
+            .mounts
+            .last_mut()
+            .context("runtime writable state mount missing")?
+            .path = target;
+    }
     Ok(destination)
 }
 
@@ -569,6 +600,9 @@ fn runtime_relay_hosts(
     }
     let mut hosts = policy.auth_hosts.clone();
     hosts.extend_from_slice(approved);
+    // Descriptor denies (telemetry) win over trusted approval.
+    // trace:TASK-3967 | ai:claude
+    hosts.retain(|host| !policy.denied_hosts.contains(host));
     hosts.sort();
     hosts.dedup();
     Ok(hosts)
@@ -1176,9 +1210,7 @@ impl PreparedLaunch {
         // parent. Use a dedicated view so other vendor masks stay empty.
         // trace:TASK-3048 | ai:codex
         let runtime_parent_mask = if let Some(policy) = &runtime_policy {
-            let view = state.path().join("runtime-parent-mask");
-            let nested: PathBuf = Path::new(&policy.relative).components().skip(1).collect();
-            ensure_dir(&view.join(nested))?;
+            let view = runtime_parent_view(state.path(), policy)?;
             let parent = Path::new(&policy.relative)
                 .components()
                 .next()

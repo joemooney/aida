@@ -17229,7 +17229,7 @@ with its head, the step and the time spent in it, a CI summary, and the PID driv
 while a live process drives the train, 40 when there is no train, and 41 when a journal remains but
 nothing drives it.
 
-Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open>
+Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open|--sweep>
 
 Arguments:
   [N]...
@@ -17245,6 +17245,10 @@ Options:
       --abandon <JOURNAL>
           Discard a local journal by filename; leave forge PRs and branches unchanged
 
+      --sweep
+          Retire local journals whose members have all landed or closed; with --dry-run, only list
+          them
+
       --all-ready
           Train every open PR on the default branch that passes the gates, oldest first
 
@@ -17254,12 +17258,6 @@ Options:
       --local-ci <CMD>
           With --dry-run: run CMD in a checkout of each train tip as the CI, and simulate the full
           land / bisect run locally
-
-      --max <N>
-          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
-          more PRs than this is refused
-          
-          [default: 10]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -17271,12 +17269,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-pull
-          Skip the `aida pull` after a train lands
+      --max <N>
+          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
+          more PRs than this is refused
+          
+          [default: 10]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-pull
+          Skip the `aida pull` after a train lands
 
       --check
           Report whether each PR would ride a train right now, and why not; build and land nothing
@@ -22876,8 +22880,8 @@ Options:
           alter them
 
       --agent <AGENT>
-          Which agent reviews with --run-review: `claude` or `codex` (or set AIDA_REVIEW_RUNNER_CMD
-          to run your own command)
+          Which agent reviews with --run-review: `claude`, `codex`, `agy`, `opencode` or `pi` (or
+          set AIDA_REVIEW_RUNNER_CMD to run your own command)
 
       --pr <N>
           Review pull request N (its base and head, and any specs it names)
@@ -22941,11 +22945,13 @@ Advanced:
           Model for --run-review
 
       --challenger-effort <LEVEL>
-          Reasoning effort for the --adversarial challenger
+          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
+          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
 
       --challenger-agent <AGENT>
-          Challenger agent for --adversarial: `claude`, `codex` or `agy`. Overrides the automatic
-          pick, which commit `[AI:<tool>]` tags steer and which never chooses agy
+          Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
+          Overrides the automatic pick, which commit `[AI:<tool>]` tags steer and which never
+          chooses an unverified vendor
 
       --specs <SPEC-IDS>
           Comma-separated spec IDs whose acceptance criteria are added to the review bundle
@@ -22957,6 +22963,20 @@ Advanced:
       --anchor-findings <FINDINGS_JSON>
           Pin the quoted `existing_code` snippets in a findings JSON file to exact line ranges in
           the reviewed revision
+
+      --record-telemetry
+          Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0
+          archive
+
+      --ab-arm <ARM>
+          Tag the review with an A/B experiment arm (`single-pass`, `adversarial`, or `auto`)
+
+      --telemetry-report
+          Aggregate `.aida/review-telemetry/reviews.jsonl` and print the A/B telemetry comparison
+          report
+
+      --no-codegraph
+          Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
 
       --json
           Emit machine-readable JSON output
@@ -23753,12 +23773,11 @@ Options:
           instead of bailing. At a TTY this is offered interactively; in scripts pass this flag to
           opt into creating the repo (otherwise non-interactive init keeps the safe bail)
 
-      --commit-scaffold
-          When bootstrapping a clone of an already-initialized AIDA project, commit the
-          locally-written scaffold files to the code branch. The safe default leaves them
-          uncommitted so a clone never pushes a scaffold dump to the shared default branch; pass
-          this to opt into a deliberate scaffold commit. No effect on a genuinely-new first init,
-          which always commits its own scaffolding
+      --commit
+          Commit the files init writes to your current branch, as "chore: scaffold AIDA". By default
+          init lists what it wrote and leaves it uncommitted for you to review; at a terminal it
+          asks first (default no). Scripts and CI that rely on init's commit must pass --commit.
+          `--commit-scaffold` is the older spelling
 
       --node-name <NAME>
           Friendly name for this node, recorded alongside the node id in the shared roster (`aida
@@ -50629,6 +50648,11 @@ Working on aida itself
         "help": "Show what the train is doing now; read-only"
       },
       {
+        "name": "sweep",
+        "takes_value": false,
+        "help": "Retire local journals whose members have all landed or closed; with --dry-run, only list them"
+      },
+      {
         "name": "timeout",
         "takes_value": true,
         "help": "With --check, discovery and member checks share this budget. Unfinished PR checks are reported as not checked"
@@ -56466,6 +56490,11 @@ Working on aida itself
     "about": "Review a change with an AI agent and get line-anchored findings",
     "flags": [
       {
+        "name": "ab-arm",
+        "takes_value": true,
+        "help": "Tag the review with an A/B experiment arm (`single-pass`, `adversarial`, or `auto`)"
+      },
+      {
         "name": "adversarial",
         "takes_value": false,
         "help": "Have a second agent try to reproduce each finding. Findings it refutes are listed separately and marked suppressed in SARIF, but still count for --fail-on. It prefers an agent that did not write the change"
@@ -56473,7 +56502,7 @@ Working on aida itself
       {
         "name": "agent",
         "takes_value": true,
-        "help": "Which agent reviews with --run-review: `claude` or `codex` (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+        "help": "Which agent reviews with --run-review: `claude`, `codex`, `agy`, `opencode` or `pi` (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
       },
       {
         "name": "anchor-findings",
@@ -56488,12 +56517,12 @@ Working on aida itself
       {
         "name": "challenger-agent",
         "takes_value": true,
-        "help": "Challenger agent for --adversarial: `claude`, `codex` or `agy`. Overrides the automatic pick, which commit `[AI:<tool>]` tags steer and which never chooses agy"
+        "help": "Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`. Overrides the automatic pick, which commit `[AI:<tool>]` tags steer and which never chooses an unverified vendor"
       },
       {
         "name": "challenger-effort",
         "takes_value": true,
-        "help": "Reasoning effort for the --adversarial challenger"
+        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
       },
       {
         "name": "commit",
@@ -56541,6 +56570,11 @@ Working on aida itself
         "help": "Model for --run-review"
       },
       {
+        "name": "no-codegraph",
+        "takes_value": false,
+        "help": "Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment"
+      },
+      {
         "name": "path",
         "takes_value": true,
         "help": "Only review files under this path. Repeatable (`--path src --path docs`)"
@@ -56554,6 +56588,11 @@ Working on aida itself
         "name": "pr",
         "takes_value": true,
         "help": "Review pull request N (its base and head, and any specs it names)"
+      },
+      {
+        "name": "record-telemetry",
+        "takes_value": false,
+        "help": "Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0 archive"
       },
       {
         "name": "run-review",
@@ -56574,6 +56613,11 @@ Working on aida itself
         "name": "specs",
         "takes_value": true,
         "help": "Comma-separated spec IDs whose acceptance criteria are added to the review bundle"
+      },
+      {
+        "name": "telemetry-report",
+        "takes_value": false,
+        "help": "Aggregate `.aida/review-telemetry/reviews.jsonl` and print the A/B telemetry comparison report"
       },
       {
         "name": "to",
@@ -57291,9 +57335,9 @@ Working on aida itself
         "help": "Initialize in legacy centralized mode (SQLite-canonical, single requirements.db). Deprecated — git-canonical is now the default"
       },
       {
-        "name": "commit-scaffold",
+        "name": "commit",
         "takes_value": false,
-        "help": "When bootstrapping a clone of an already-initialized AIDA project, commit the locally-written scaffold files to the code branch. The safe default leaves them uncommitted so a clone never pushes a scaffold dump to the shared default branch; pass this to opt into a deliberate scaffold commit. No effect on a genuinely-new first init, which always commits its own scaffolding"
+        "help": "Commit the files init writes to your current branch, as \"chore: scaffold AIDA\". By default init lists what it wrote and leaves it uncommitted for you to review; at a terminal it asks first (default no). Scripts and CI that rely on init's commit must pass --commit. `--commit-scaffold` is the older spelling"
       },
       {
         "name": "distributed",

@@ -830,23 +830,38 @@ pub(crate) fn single_merge_base(
 /// drivers or text conversion, binary content included.
 // trace:TASK-1960 | ai:claude
 pub(crate) fn patch_id(repo: &Path, from: &str, to: &str) -> Result<String, CarryOverRefusal> {
-    let diff = git_raw(
-        repo,
-        &[
-            "diff",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-renames",
-            "--no-relative",
-            "--full-index",
-            "--binary",
-            "--diff-algorithm=myers",
-            from,
-            to,
-            "--",
-        ],
-    )?;
+    patch_id_excluding(repo, from, to, &[])
+}
+
+/// [`patch_id`] with each of `exclude` (literal, top-level paths) left out
+/// of the diff: E2 covers a row-merged ledger by its row delta instead.
+// trace:TASK-3966 | ai:claude
+pub(crate) fn patch_id_excluding(
+    repo: &Path,
+    from: &str,
+    to: &str,
+    exclude: &[&str],
+) -> Result<String, CarryOverRefusal> {
+    let exclude: Vec<String> = exclude
+        .iter()
+        .map(|p| format!(":(top,literal,exclude){p}"))
+        .collect();
+    let mut args = vec![
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--no-relative",
+        "--full-index",
+        "--binary",
+        "--diff-algorithm=myers",
+        from,
+        to,
+        "--",
+    ];
+    args.extend(exclude.iter().map(String::as_str));
+    let diff = git_raw(repo, &args)?;
     if !diff.status.success() {
         return Err(CarryOverRefusal::Git {
             detail: format!(

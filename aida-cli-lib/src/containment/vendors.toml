@@ -35,7 +35,26 @@ relative = ".gemini/antigravity-cli"
 credential = "antigravity-oauth-token"
 # Token endpoint is confirmed in the installed binary; host measurement is
 # still required before marking this inventory complete.
-auth_hosts = ["daily-cloudcode-pa.googleapis.com", "oauth2.googleapis.com"]
+# The 2026-11-28 conformance rerun measured the eligibility check
+# (www.googleapis.com/oauth2/v2/userinfo) and the model/code API
+# (aicode.googleapis.com). trace:TASK-3967 | ai:claude
+auth_hosts = [
+  "daily-cloudcode-pa.googleapis.com",
+  "oauth2.googleapis.com",
+  "www.googleapis.com",
+  "aicode.googleapis.com",
+]
+# Telemetry stays DENIED: removed from the relay even when trusted
+# contained.allowed_hosts lists it, and never allowed as an auth host.
+# lh3.googleusercontent.com serves account avatar images; agy does not need
+# them to work. trace:TASK-3968 | ai:claude
+denied_hosts = ["play.googleapis.com", "lh3.googleusercontent.com"]
+# Per-launch writable scratch dirs (HOME-relative, under the masked runtime
+# parent). Each one is a fresh empty dir in the lane's own state, dropped with
+# that state; the host's real directory is never mounted. agy keeps its
+# per-project conversation state in .gemini/config/projects.
+# trace:TASK-3968 | ai:claude
+writable_state = [".gemini/config"]
 auth_inventory_complete = false
 raw_store_writes = false
 raw_git_writes = false

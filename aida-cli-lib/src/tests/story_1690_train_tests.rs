@@ -589,11 +589,13 @@ fn members_line_round_trips_and_malformed_lines_fail_closed() {
             member: member(2599, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
         Car {
             member: member(2597, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "y"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
     ];
     let line = members_line(&cars);
@@ -664,9 +666,12 @@ impl Rails for Script {
                     member: m.clone(),
                     commit: format!("c{}", m.pr),
                     patch_id: String::new(),
+                    row_merged: Vec::new(),
                 })
                 .collect(),
             dropped: Vec::new(),
+            regen: None,
+            regen_refused: None,
         })
     }
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
@@ -2161,6 +2166,7 @@ fn train_of(base: &str, members: &[Member]) -> Built {
             member: m.clone(),
             commit: format!("car{}", m.pr),
             patch_id: format!("pid{}", m.pr),
+            row_merged: Vec::new(),
         })
         .collect();
     Built {
@@ -2168,6 +2174,8 @@ fn train_of(base: &str, members: &[Member]) -> Built {
         tip: cars.last().map(|c| c.commit.clone()).unwrap_or_default(),
         cars,
         dropped: Vec::new(),
+        regen: None,
+        regen_refused: None,
     }
 }
 
@@ -2668,6 +2676,7 @@ fn bug_2214_train_ci_tolerates_only_a_covered_hold_gate_red() {
         member: m.clone(),
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let covered = vec![car(&covered_member(7))];
     let plain = vec![car(&member(7, "head7", "s"))];
@@ -3553,6 +3562,8 @@ esac
         tip: tip.clone(),
         cars: vec![],
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
     };
     assert!(matches!(
         host.wait_ci(&change, &train).unwrap(),
@@ -3998,6 +4009,7 @@ esac
         member: m,
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let held_labels =
         |_: u64| -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String> {
@@ -4731,10 +4743,13 @@ fn story_2401_live_preland_gate_refusal_retains_unconfirmed_close() {
         base: base.clone(),
         tip,
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
         cars: vec![Car {
             member: member(42, "approved-head", "member"),
             commit: base.clone(),
             patch_id: "patch".into(),
+            row_merged: Vec::new(),
         }],
     };
     let change = crate::forge::ChangeRef {
@@ -5167,6 +5182,41 @@ fn pr_train_journal_recovery_consents_only_for_the_named_train() {
     assert!(out.ejected.is_empty() && out.landed.is_empty());
     drop(rails);
     assert!(forge.merged.is_empty());
+}
+
+// A driver killed after the open checkpoint left `Open` with the PR number;
+// the rerun adopts that PR instead of opening a second one.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_resume_adopts_the_train_pr_journaled_at_open() {
+    let dir = tempfile::tempdir().unwrap();
+    journal::activate(
+        dir.path(),
+        journal::Entry::new(train_of("main", &fms(&[1])), "train/killed-1".into()),
+    )
+    .unwrap();
+    journal::opened(901).unwrap();
+    journal::clear();
+    let saved = journal::entries(dir.path()).unwrap();
+    assert_eq!(
+        (saved[0].step.label(), saved[0].change_id),
+        ("Open", Some(901))
+    );
+    let mut forge = FakeForge::mains(&["main"]);
+    forge.ci_states = Some(VecDeque::from([
+        TrainCiReadiness::Green,
+        TrainCiReadiness::Green,
+    ]));
+    let mut rails = ForgeRails::new(&mut forge, "resume".into()).with_journal(dir.path());
+    let out = rails.resume_for(Some(&[1])).unwrap();
+    assert_eq!(out.ci_runs, 1);
+    drop(rails);
+    assert_eq!(
+        forge.opened, 0,
+        "the journaled train PR is adopted, not reopened"
+    );
+    assert_eq!(forge.merged.len(), 1);
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
 }
 
 // trace:STORY-2401 | ai:codex
