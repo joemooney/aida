@@ -25,12 +25,12 @@ description: |
   - AC1: [evidence: behavioral-test] when bwrap cannot create a namespace, `--run-review` exits before the first batch with a message naming `aida doctor --fix-sandbox` and without "finder pass".
   - AC2: [evidence: behavioral-test] the run-review start line contains no `[agents]` or "built-in default".
   - AC3: [evidence: documentation-inspection] docs/getting-started.md names the bubblewrap requirement for `--run-review`.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T16:44:59.762146992Z
+modified_at: 2026-11-29T16:45:10.159317800Z
 req_type: Task
 tags:
 - first-run
@@ -175,6 +175,13 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T16:45:01.990400634Z
   changes: []
+- id: 01a22832-3a8f-72a2-9fef-50b8fe919df7
+  author: aida-pr-open
+  timestamp: 2026-11-29T16:45:10.159315588Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
