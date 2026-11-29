@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-29T02:51:51.757064594Z
+modified_at: 2026-11-29T12:41:33.035297384Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a22753-306b-74f2-8130-29fc535a835b
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: A real false would-eject signal: the dry-run uses `build()` → `build_with(.., None)` (pr_train.rs:366), while live uses the ledger gate (pr_train.rs:4101). AC: dry-run and --check pass `ledger_gate`, plus a test with a store-writers-only overlap.'
+  created_at: 2026-11-29T12:41:33.035297384Z
+  modified_at: 2026-11-29T12:41:33.035297384Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
