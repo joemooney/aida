@@ -14,12 +14,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T05:23:53.295387490Z
-modified_at: 2026-11-28T05:23:53.295387490Z
+modified_at: 2026-11-29T12:24:14.905094823Z
 req_type: Task
 tags:
 - from-implementer:TASK-3958
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a22743-5939-7220-8629-6504668ca22d
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: First-run error quality for review prepare. AC: a missing challenger CLI fails before batch 1 with a plain message, the notice drops `[agents] vendor`, and the story3202 tests are updated. Absorbs TASK-3594.'
+  created_at: 2026-11-29T12:24:14.905094823Z
+  modified_at: 2026-11-29T12:24:14.905094823Z
 history:
 - id: 01a220fb-6f12-7973-85f5-658522c95d6b
   author: joe
