@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:38:17.990721116Z
+modified_at: 2026-11-29T12:39:07.370894594Z
 req_type: Story
 tags:
 - integration
@@ -2099,6 +2099,11 @@ comments:
   content: 'FOLDED from TASK-3635 (Cross-batch dups pushed into `refuted`) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Provenance label only; --fail-on is still correct.'
   created_at: 2026-11-29T12:38:04.214472826Z
   modified_at: 2026-11-29T12:38:04.214472826Z
+- id: 01a22750-f76a-72a2-98d1-1798dd337f9c
+  author: joe
+  content: 'FOLDED from TASK-3642 (Stale test comment and dead scan/commit branches) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Dead-code cleanup.'
+  created_at: 2026-11-29T12:39:07.370894594Z
+  modified_at: 2026-11-29T12:39:07.370894594Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
