@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T21:44:03.721667645Z
+modified_at: 2026-11-29T21:44:08.331003144Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -93,6 +93,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES for completing spec TASK-3623. Reviewed the entire generated worksheet and pinned diff from protected base b2825078d76bc760c39d6b26dbaec23f02f53d47 to landed tree e5d012dcd607568b42f255fc864b3308278a4bbd. This draft attests the original head 61b7193bb0eb08adc83ecf919276f1cf155a99db. That head is one commit behind the pinned base. The intervening BUG-2698 commit touches pickup and lease handling. None of the findings depend on it.. No triage reason was given.'
   created_at: 2026-11-29T21:44:03.721664029Z
   modified_at: 2026-11-29T21:44:03.721664029Z
+- id: 01a22943-f0e6-7440-bdd9-e2724b24cec0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3623):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 61b7193bb0eb
+    Recorded: 2026-11-29T21:42:56.893288053+00:00
+    Findings:
+    1. TASK-3623, aida-core/src/review_engine.rs:2998 and :3070. Consolidation ranks unrecognized severity strings at 0. The runner parser accepts arbitrary severity strings, findings_exceeding_threshold treats them as critical, and SARIF labels them error. A same-location pair with severities "low" and "sev-unknown" therefore confirms the low row and suppresses the row that triggers --fail-on critical. The same ranking prevents a folded documentation counterpart with an unrecognized severity from raising its primary. Use the same effective severity policy for consolidation and threshold evaluation, and cover an unrecognized-severity input.
+    2. TASK-3623, aida-core/src/review_engine.rs:2999–3010. The advertised total tie-break omits resolved_span and anchor_status, both part of the public RawReviewFinding input and returned payload. Two same-location findings with identical compared fields and resolved spans 30..30 and 40..40 compare equal. The stable sort leaves the first input primary, so reversing the pair moves the confirmed SARIF region and swaps which row is suppressed. Include the remaining anchor fields in the canonical comparison and assert complete representative rows in the equal-rank permutation case.
+    3. aida-core/src/review_engine.rs:3067–3088 and aida-cli-lib/src/review_prepare.rs:650–665, :767–771. Promoting a code primary to its documentation counterpart’s severity leaves the original documentation row in the suppressed list, which already participates in threshold evaluation. A low code row folded with a high documentation row now produces '2 findings meet or exceed --fail-on high' where there is one high-severity finding. Preserve fail-closed evaluation of suppressed rows while counting the promoted group only once in the threshold diagnostic.
+    4. aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes indirect documentation matches deterministic because the lookup scans already-enriched messages and unmatched documentation rows. For example, a low code finding citing alpha_fn and beta_fn absorbs a high document finding citing those identifiers plus gamma_fn and delta_fn. A medium document finding citing only gamma_fn and delta_fn then disappears into that code row even though it shares no identifiers with the original code message. Before sorting, a medium-first batch kept that document row independently reported. Freeze the original code identifier sets for doc matching and keep unmatched docs out of the code candidate list.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T21:44:08.166224041Z
+  modified_at: 2026-11-29T21:44:08.166224041Z
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
   author: joe
