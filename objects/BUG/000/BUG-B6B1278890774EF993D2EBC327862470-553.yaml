@@ -10,12 +10,12 @@ description: |-
   - AC2: step 36 prints free memory and free disk (free -m; df -h) at its start.
   - AC3: on a CI run, step 36's log shows no 'Compiling aida-core' (and no 'Compiling aida-cli-lib'); a ci-structural or gates check enforces that if cheap.
   Codex-ready; standard; independent review.
-status: Done
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T03:38:41.412954770Z
+modified_at: 2026-11-29T03:50:10.730793024Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -97,6 +97,26 @@ comments:
   created_at: 2026-11-29T03:34:49.949387577Z
   modified_at: 2026-11-29T03:34:49.949387577Z
   session_id: 01a2254a617c
+- id: 01a2256c-b42a-75e0-9c82-8392b0e7661b
+  author: dirtlab
+  content: |-
+    ## Implementer approach (r1, #4852)
+
+    ### Acceptance criteria and evidence
+    - **AC1 (amended, configuration-validation + unit):** both `Build live bwrap test binaries` and `Live bwrap OS-wrap confinement gate` get a step-level `CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}`, the lib lanes' expression; `tests/test_ci_live_test_watchdog.py::test_live_bwrap_step_reuses_the_prebuilt_test_binaries` asserts both steps carry that exact value (equal to the lib-lane build step's).
+    - **AC2:** free -m/df -h kept (same test).
+    - **AC3:** tee + Compiling guard kept (same test); CI log is the run evidence.
+
+    ### Expected files
+    - `.github/workflows/ci.yml`
+    - `tests/test_ci_live_test_watchdog.py`
+
+    ### Ambiguities / conflicts as questions
+    - None (CARGO_BUILD_JOBS=2 not added, per brief).
+  created_at: 2026-11-29T03:50:10.730793024Z
+  modified_at: 2026-11-29T03:50:10.730793024Z
+  session_id: 01a2256bc608
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
@@ -133,6 +153,15 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T03:38:43.638223168Z
   changes: []
+- id: 01a2256c-76fd-7f30-9613-dd1ff2778b73
+  author: dirtlab
+  timestamp: 2026-11-29T03:49:55.069016864Z
+  session_id: 01a2256bc608
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561
   branch: main
@@ -140,3 +169,6 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7fa860dea89
   vendor: claude
+implementation_info:
+  implemented: false
+  reopened_at_sha: 043682d51683cf0296d63b8f843425e22328153d
