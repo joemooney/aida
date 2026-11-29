@@ -273,7 +273,11 @@ pub(crate) fn command(action: &AdvisorLoopsCommand) -> Result<()> {
         AdvisorLoopsCommand::ReleaseWaiter { id } => {
             crate::admission_owner::release_waiter(&root, id)
         }
-        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => worker(&root),
+        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => {
+            // trace:BUG-2735 | ai:claude
+            crate::forge_calls::set_caller(NAME);
+            worker(&root)
+        }
     }
 }
 

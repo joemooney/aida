@@ -1611,6 +1611,15 @@ fn commit_init_scaffolding(
         if stageable.is_empty() {
             println!("  They are not committed; your .gitignore covers all of them.");
         } else {
+            // One commit instruction, not two: the end-of-init config
+            // refresh stays quiet while this hint covers the config.
+            // trace:TASK-3664 | ai:claude
+            if stageable
+                .iter()
+                .any(|p| p == crate::config_commit::CONFIG_REL_PATH)
+            {
+                crate::config_commit::mark_init_scaffold_hint_covers_config();
+            }
             println!(
                 "  They are not committed. Review them with `git status`, then save them with:\n    git add {} && git commit -m 'chore: scaffold AIDA'\n  (Scripts and CI can run `aida init --commit` instead.)",
                 git_add_hint_paths(&stageable).join(" "),

@@ -200,6 +200,9 @@ impl Repository {
         (self.kind == ForgeKind::GitHub).then(|| format!("{}/{}", self.host, self.project))
     }
     pub fn pin_command(&self, command: &mut Command) {
+        if self.kind == ForgeKind::GitHub {
+            crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
+        }
         clear_routing(command);
         command
             .env("GH_HOST", &self.host)
@@ -341,16 +344,18 @@ impl Repository {
         anyhow::ensure!(change.id == id, "forge returned the wrong change identity");
         Ok(change)
     }
-    pub fn probe(&self, root: &Path, change: &mut Change) -> Result<()> {
+    /// Probe the change against its base; returns the base tip it judged.
+    // trace:BUG-2566 | ai:claude — a conflict receipt records this tip.
+    pub fn probe(&self, root: &Path, change: &mut Change) -> Result<String> {
         anyhow::ensure!(
             Self::load(root)?.identity == self.identity,
             "origin identity changed during base probe"
         );
-        let (overlap, behind, conflict) = self.overlap(root, change)?;
+        let (overlap, behind, conflict, base_tip) = self.overlap(root, change)?;
         change.overlap = Some(overlap);
         change.behind = Some(behind);
         change.conflict = conflict;
-        Ok(())
+        Ok(base_tip)
     }
     /// Every CI check on `sha`, through the shared commit-keyed reader,
     /// pinned to this repository like discovery. Any failure is an error.
@@ -435,7 +440,7 @@ impl Repository {
         }
         Ok(())
     }
-    fn overlap(&self, root: &Path, change: &Change) -> Result<(bool, u64, Option<bool>)> {
+    fn overlap(&self, root: &Path, change: &Change) -> Result<(bool, u64, Option<bool>, String)> {
         let branch = change.base.as_str();
         git(root, &["check-ref-format", &format!("refs/heads/{branch}")])
             .context("change base branch is not a valid branch name")?;
@@ -466,12 +471,16 @@ impl Repository {
                 resolved.trim() == change.head,
                 "change head moved during discovery; retry the next pass"
             );
+            let base_tip = git(root, &["rev-parse", "--verify", &base])?
+                .trim()
+                .to_string();
+            anyhow::ensure!(valid_sha(&base_tip), "invalid base tip evidence");
             let behind = git(root, &["rev-list", "--count", &format!("{head}..{base}")])?
                 .trim()
                 .parse::<u64>()
                 .context("invalid behind count")?;
             if behind == 0 {
-                return Ok((false, 0, None));
+                return Ok((false, 0, None, base_tip));
             }
             // Fast freshness reports the same overlap and conflict evidence as
             // any other change: which stale heads are refused is the project's
@@ -510,7 +519,7 @@ impl Repository {
             let conflict = verify_merge
                 .then(|| merge_conflicts(root, &base, &head))
                 .flatten();
-            Ok((overlap, behind, conflict))
+            Ok((overlap, behind, conflict, base_tip))
         })();
         // These UUID refs belong only to this probe, never another watcher.
         let _ = output(root, "git", &["update-ref", "-d", &base]);
