@@ -9,12 +9,12 @@ description: |-
   - AC1: in a fresh throwaway project with a clean HOME on dell1, follow docs/getting-started.md EXACTLY, from install through the first spec and the first `aida review prepare --run-review`; record the full transcript in docs/plans/2026-11-29-fresh-user-rewalkthrough.md.
   - AC2: for each of F1-F15 from docs/plans/2026-11-27-fresh-user-walkthrough.md, mark fixed / regressed / partial with the evidence line.
   - AC3: each NEW friction (or regression) becomes ONE Draft spec with a repro and the expected behaviour; no code changes in this task.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T11:48:22.462360401Z
-modified_at: 2026-11-29T12:27:50.523924247Z
+modified_at: 2026-11-29T12:28:15.502823139Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -94,6 +94,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22747-0568-7463-b1a8-117fda664041
+  author: dirtlab
+  timestamp: 2026-11-29T12:28:15.592997806Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -102,3 +111,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T12:28:15.502823139Z
+  implemented_by: dirtlab
