@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:25:03.070353723Z
+modified_at: 2026-11-29T12:27:20.553723195Z
 req_type: Story
 tags:
 - integration
@@ -2054,6 +2054,11 @@ comments:
   content: 'FOLDED from TASK-3595 (Hard-coded token rates; "gemini" matches "mini") [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Advisory telemetry cost only (vendors/mod.rs:291).'
   created_at: 2026-11-29T12:24:51.211185898Z
   modified_at: 2026-11-29T12:24:51.211185898Z
+- id: 01a22746-2e69-71c0-88cb-18621a155c35
+  author: joe
+  content: 'FOLDED from TASK-3610 (format_forge_review_markdown has only a test caller) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Dead or duplicate renderer; drift risk only.'
+  created_at: 2026-11-29T12:27:20.553723195Z
+  modified_at: 2026-11-29T12:27:20.553723195Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
