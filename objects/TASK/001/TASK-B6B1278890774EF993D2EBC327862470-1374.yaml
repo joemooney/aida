@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The lease_lock (session/lease_lock.rs:55) and seat_authority (gate/seat_authority.rs:189) exclusive locks gain a TRY-WITH-DEADLINE variant returning a typed Timeout. Existing callers keep their current blocking behaviour unless they opt in (NOT a global semantics change). Test: a lock held elsewhere → Timeout within the deadline.
   - AC2: The contained.rs:2312 error-unwind wait is bounded by a deadline; past it the attempt is recorded as RECOVERY WORK (never blocks forever, never silently drops) and the caller returns. Test: an unwind past the deadline → recovery recorded, caller returns.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:12:46.582006412Z
-modified_at: 2026-11-29T20:50:25.634458558Z
+modified_at: 2026-11-29T20:50:28.464851527Z
 req_type: Task
 tags:
 - launch
@@ -292,6 +292,11 @@ comments:
   content: 'ADVISOR RULING 2026-11-29 13:55 (after the codex punt): do NOT relaunch TASK-3884 as an implementation lane. Two reference merges are already on main (c63a453751, 65adc926f9; the #4538 line, including the r4 deadline re-check after the locked grant decode), and the bounded contained-unwind part was moved to TASK-3893. Next: (1) lane TASK-3893 FIRST (STRICT, codex): it is the real remaining code; (2) then ONE small codex AUDIT slice for TASK-3884, no new code unless an AC is unmet: map each AC to main''s code and tests with criterion-level traces, cite the timeout-publication stall finding as fixed or not, and if all are met mark TASK-3884 completed with the evidence; anything unmet becomes a named follow-up, not a re-open.'
   created_at: 2026-11-29T20:50:25.634458558Z
   modified_at: 2026-11-29T20:50:25.634458558Z
+- id: 01a22912-cff0-74d0-842b-538a457c4080
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Dispute that round 3 F2 remains open. PR #4538 landed the fix in c63a453751. At HEAD 7d375ce2d7 seat_authority.rs:207-211 checks the same absolute deadline between read and change and returns typed TimedOut. task_3884_contended_grant_times_out injects a read that advances the clock to expiry, panics on callback entry, and verifies unchanged grant bytes. No outstanding F2 edit to publish.. No triage reason was given.'
+  created_at: 2026-11-29T20:50:28.464847821Z
+  modified_at: 2026-11-29T20:50:28.464847821Z
 history:
 - id: 01a20f30-f39c-7c50-a947-1c8e1e94fca2
   author: joe
@@ -433,6 +438,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22912-cff0-74d0-842b-5374b44b6aa9
+  author: joe
+  timestamp: 2026-11-29T20:50:28.464841290Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 8a4c9ba4ba59688cb5f8b320e9b0c0bf19925dc0
@@ -444,8 +456,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 841efeba1bc48f093c15d9ef5f362b0b5027f738
-attention_reason:
-  category: other
-  detail: 'Dispute that round 3 F2 remains open. PR #4538 landed the fix in c63a453751. At HEAD 7d375ce2d7 seat_authority.rs:207-211 checks the same absolute deadline between read and change and returns typed TimedOut. task_3884_contended_grant_times_out injects a read that advances the clock to expiry, panics on callback entry, and verifies unchanged grant bytes. No outstanding F2 edit to publish.'
-  raised_by: implementer
-  raised_at: 2026-11-29T20:42:21.196524088Z
