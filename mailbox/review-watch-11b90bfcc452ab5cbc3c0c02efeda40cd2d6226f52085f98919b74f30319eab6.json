@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-11b90bfcc452ab5cbc3c0c02efeda40cd2d6226f52085f98919b74f30319eab6",
+  "thread_id": "review-watch-11b90bfcc452ab5cbc3c0c02efeda40cd2d6226f52085f98919b74f30319eab6",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1795970819235,
+  "body": "PR-4854 at 0ad58a50a101125edb305757499f678a33a6ccc2 is ready to ship: an authorized approval of 0ad58a50a101125edb305757499f678a33a6ccc2 covers the head, every CI check on 0ad58a50a101125edb305757499f678a33a6ccc2 passed, it is ready under the base freshness policy for `main`, and no merge hold or review in progress is recorded. Run `aida pr ship 4854` to merge it. The watcher only reports; it did not merge or update the branch.",
+  "subject": "PR-4854: ready to ship",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
