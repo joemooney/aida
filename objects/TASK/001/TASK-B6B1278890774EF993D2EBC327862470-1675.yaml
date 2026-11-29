@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T18:58:58.575461174Z
-modified_at: 2026-11-28T18:58:58.575461174Z
+modified_at: 2026-11-29T12:38:31.434735297Z
 req_type: Task
 tags:
 - carried-from:BUG-2791
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a22336-67ab-7fc2-941a-4ccf7941f959
   created_at: 2026-11-28T18:59:21.356523985Z
+comments:
+- id: 01a22750-6b0a-79a3-8874-4bec01f65550
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fixed: tests/test_lane_autobuild.py:98,338-342 assert gc.auto/maintenance.auto.'
+  created_at: 2026-11-29T12:38:31.434735297Z
+  modified_at: 2026-11-29T12:38:31.434735297Z
 history:
 - id: 01a2238b-1131-7b33-8bdf-075600acc59c
   author: joe
