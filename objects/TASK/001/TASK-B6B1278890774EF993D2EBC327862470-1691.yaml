@@ -1,0 +1,31 @@
+id: 01a22596-6e34-7583-91fc-116e8949a8ea
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1691
+title: 'Review follow-up: Panic on non-ASCII refs: render_bundle_human_cards slices merge_base and head_ref by byte '
+description: |-
+  From STORY-3283
+  Reviewed sha: 0a45469169645260d50a6b0c7835baf479686931
+
+  Panic on non-ASCII refs: render_bundle_human_cards slices merge_base and head_ref by byte offset (`&s[..s.len().min(12)]`). head_ref is the user-supplied --to ref or the PR head ref name, and git allows UTF-8 branch names, so a ref like `feature/cafée` (a multibyte char straddling byte 12) panics the interactive TTY render. Truncate by chars instead.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T04:35:45.332488711Z
+modified_at: 2026-11-29T04:35:45.332488711Z
+req_type: Task
+tags:
+- carried-from:STORY-3283
+- finding-hash:c18907e9
+- from-review:STORY-3283
+relationships:
+- rel_type: References
+  target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
+  created_at: 2026-11-29T04:36:06.573180922Z
+filed_at:
+  code_sha: 0a45469169645260d50a6b0c7835baf479686931
+  branch: pr-4854
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea89
+  vendor: claude
+  session: 01a2259377cd
