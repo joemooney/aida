@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a228f4-9e53-7f23-a706-01c165107bf8",
+  "thread_id": "deputy-01a228f4-9e53-7f23-a706-01c165107bf8",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795983461592,
+  "body": "Script deputy \"product\" finished script job 01a228f4-9e53-7f23-a706-01c165107bf8: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add BUG-2589 \"SLICE 2 PLAN (advisor aida-d3 13:38; recorded by product-15): target the completion scan (205.5 s of an idle pull). Persist a last-scanned <store sha, main sha> marker; on an exact match SKIP the scan; otherwise scan incrementally over only the new commits (full on a rewrite); never advance the marker on a failed scan. AC: idle pull < 10 s on the primary measured with #4889's harness plus an IO budget pass. Brief: .aida/tmp/brief-BUG-2589-S2-codex.md; it launches after S1 lands.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a228f4-9e53-7f23-a706-01c165107bf8/transcript.log\nRead it with `aida deputy shell log 01a228f4-9e53-7f23-a706-01c165107bf8 --name product`.\n",
+  "subject": "deputy script job 01a228f4 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
