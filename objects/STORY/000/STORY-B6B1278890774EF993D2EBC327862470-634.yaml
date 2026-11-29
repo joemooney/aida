@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-11T13:37:45.305550937Z
-modified_at: 2026-11-29T12:08:54.040651591Z
+modified_at: 2026-11-29T12:08:57.609358487Z
 req_type: Story
 comments:
 - id: 01a1cb99-fd47-7380-a6d2-0b77e43e90db
@@ -78,6 +78,11 @@ comments:
   modified_at: 2026-11-18T08:45:58.616011843Z
   session_id: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
+- id: 01a22735-5a09-76c1-b264-5a1c3e397684
+  author: joe
+  content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
+  created_at: 2026-11-29T12:08:57.609358487Z
+  modified_at: 2026-11-29T12:08:57.609358487Z
 history:
 - id: 01a1cd51-f8eb-7892-9858-32857b571d89
   author: aida-session-start
