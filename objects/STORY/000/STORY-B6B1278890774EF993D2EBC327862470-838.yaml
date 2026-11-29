@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:43:24.599776619Z
+modified_at: 2026-11-29T15:38:58.294625010Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -90,6 +90,13 @@ comments:
   content: 'FOLDED from TASK-3662 (Refuted rows ignore start/end_line; D0 numbering) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
   created_at: 2026-11-29T12:43:15.044933141Z
   modified_at: 2026-11-29T12:43:15.044933141Z
+- id: 01a227f5-e8b9-7f03-915e-603f20cfe39b
+  author: joe
+  content: 'ADVISOR 2026-11-29 08:45: #4854 @0ad58a50 is APPROVED (independent), with 3 deferrals that I accept. The 21:35/23:45 must-fixes were verified at this head: the new review_report.rs module (+1559), the codex-resolver change removed (now TASK-3972/#4870), the CSP meta tag present, tests added. Follow-up (one small drain task, FIRST in line after it lands, because it''s the default TTY view): (1) the terminal cards render the adversarial challenger note and codegraph_context, as Markdown does; (2) the HTML shows the SARIF §3.35 wording only when a SARIF file was written; (3) a global --format json no longer changes the file format of --write: --write keeps its documented Markdown unless --json is given, or the change is announced in the help and release notes.'
+  created_at: 2026-11-29T15:38:58.294625010Z
+  modified_at: 2026-11-29T15:38:58.294625010Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
