@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T22:23:06.366822385Z
-modified_at: 2026-11-29T11:49:09.927615952Z
+modified_at: 2026-11-29T11:51:33.886657600Z
 req_type: Bug
 tags:
 - carry-over
@@ -66,6 +66,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: PR 4382 replay: both merges exactly match git merge-tree. The shared mandatory verbatim patch proof at review_carryover.rs:693 refuses: approved f95b34e6 vs merged 4c8758a7. A protected-base edit changed a context line in scripts/store-writers.toml. clean_merge_that_changes_the_pr_diff_refuses_on_patch_id explicitly requires this refusal. AC1-only watcher suppression would disagree with shipping. Decide whether the existing refusal requires an AC2 scoped review or whether to revise the shared proof and its cached refusals.. No triage reason was given.'
   created_at: 2026-11-28T00:43:54.142503901Z
   modified_at: 2026-11-28T00:43:54.142503901Z
+- id: 01a22725-6cfe-72d3-8157-e275ed7f1fa2
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (amended 11-27: carry only when clean AND own patch-id unchanged):** already implemented on main by STORY-2694 (#3744, 2026-11-09, before the 11-22 incident): `review_watch.rs` `dispatch_carried_approval` feeds `select_with_coverage` / `probe_unneeded_with_coverage`, both of which Skip when the TASK-1960 proof carries. The PR #4382 head refused on PatchChanged (a main edit in the PR hunk context), which the ruling makes the correct fresh-review case. No production change planned.
+    - **AC3, unit (watcher level, both ways):** new test in `aida-cli-lib/src/tests/task_1945_review_watch_ready_tests.rs`: approve A, clean-merge main far from the hunk -> B, proof carries, `probe_unneeded_with_coverage` and `select_with_coverage` Skip with no attempt reserved; then from A merge a main edit inside the hunk context -> C, proof refuses `PatchChanged`, watcher Dispatches a review of C.
+    - **AC2:** per the 11-27 ruling a refused carry needs a fresh review, so no merge-scoped review mode is added. I say so in the PR body for the reviewer to confirm.
+
+    ### Expected files
+    - `aida-cli-lib/src/tests/task_1945_review_watch_ready_tests.rs`
+    - `aida-cli-lib/src/gate/tests/task_1960_carryover_tests.rs` (expose `set_line`/`publish_main` as pub(crate))
+
+    ### Ambiguities / conflicts as questions
+    - Does the 11-27 ruling ("otherwise a fresh review is required") retire AC2's merge-scoped review? I read it as yes.
+  created_at: 2026-11-29T11:51:33.886657600Z
+  modified_at: 2026-11-29T11:51:33.886657600Z
+  session_id: 01a2272300a1
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20686-2c33-7f80-990c-8c96d428e03c
   author: aida-session-start
