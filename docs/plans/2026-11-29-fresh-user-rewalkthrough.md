@@ -199,7 +199,7 @@ Not logged in
 | F14 | partial | Fixed: no silent hang; a `run review: using codex from --agent` line appears at once, and the command finishes in 0.10 s. Not verified: the "codex is not signed in" message, because the sign-in check could not start inside this lane's sandbox. It reported "inconclusive ... continuing" and the review then failed with raw `bwrap` stderr. Spec `-085`. |
 | F15 | fixed | Code spans are consistent (`` `greet.py` ``, `` **Head**: `9671ef87…` `` with no padding), and a spec with no acceptance criteria shows `_No acceptance criteria; the review checks only general quality._` |
 
-Summary: 9 fixed, 6 partial, 0 regressed.
+Summary: 10 fixed (F1, F2, F3, F4, F7, F9, F10, F11, F13, F15), 5 partial (F5, F6, F8, F12, F14), 0 regressed.
 
 ## New friction filed
 
