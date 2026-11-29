@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2750",
+  "publishes": [
+    {
+      "at": "2026-11-29T23:04:25.719606470Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-25T02:00:19.866595790Z",
+      "spec": "BUG-2750",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4544,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "df33cd9560164a371d02f273825e464f6006493e"
+      }
+    },
+    {
+      "ts": "2026-11-25T02:00:48.996360354Z",
+      "spec": "BUG-2750",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-2750 slice A. Reviewed the entire landed diff against protected main 260a82ae939faf34a8e6505a6f765f2151655610 and attest original head df33cd9560164a371d02f273825e464f6006493e. The head was 11 commits behind. The base changes to train CI and approval lookup do not affect either finding. FAST gates and compile passed on the original head. The implementer reported a passing helper test in j20261124T220021639-2-0. No local build or test was run in this review.\nBUG-b6b1278890774ef993d2ebc327862470-511.AC1: unverified\nBUG-b6b1278890774ef993d2ebc327862470-511.AC2: unverified\nAC1 fetch-only behavior and the fallback after a returned timeout are visible in the diff. The production pre-pass has deadline gaps before fetch. AC2 has helper-level stalled transport and lock evidence, with the production train path still untested. The worksheet retains the older AC1 clause about reading fetched evidence. The advisor split and linked BUG-2753 explicitly move fetched evidence consumption and refusal precedence to slice B, so that clause is not-applicable-because BUG-2753 owns it.",
+        "recovery_hint": "address the review findings, move BUG-2750 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-25T09:04:44.140731056Z",
+      "spec": "BUG-2750",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4544,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "41cf0a48d5e731799870082b19a6c70d2a65808a"
+      }
+    },
+    {
+      "ts": "2026-11-25T09:04:48.381417760Z",
+      "spec": "BUG-2750",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the full landed diff against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. BUG-2750 slice A AC1 FAIL: fetch-only ref update and lock-free execution are present, but synchronous store hook account lookup still escapes the refresh deadline. Fetched-evidence admission is assigned to BUG-2753 by the advisor's scope split. AC2 PASS for the requested stalled-Git cases: the real train handler exercises stalled rev-parse and upload-pack with a recognized store, checks writer-lock availability and verifies the timeout diagnostic and continuation. The implementer reported the focused test passed. On the reviewed head, FAST gates passed and FAST compile was running. No local build or test was run in this review.",
+        "recovery_hint": "address the review findings, move BUG-2750 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-25T11:15:49.136486190Z",
+      "spec": "BUG-2750",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4544,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3c497182b289409964f6e74e03dec0245f3f77cb"
+      }
+    },
+    {
+      "ts": "2026-11-25T11:15:58.252443224Z",
+      "spec": "BUG-2750",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the full landed diff against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. BUG-2750 slice A AC1 fails because an account lookup in the Git attribute hardening fallback can outlive the refresh deadline. The fetch-only update and skipped hooks profile are present. AC2 passes for the covered stalled credential probe and transport cases. The train-handler fixture checks the writer lock, timeout diagnostic and continuation. The implementer reported the focused regression passed. FAST gates and compile passed on the exact head. No local tests or builds were run. The advisor split assigns fetched-evidence admission to BUG-2753.",
+        "recovery_hint": "address the review findings, move BUG-2750 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:18:41.269577950Z",
+      "spec": "BUG-2750",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4895,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e0fdbbaa86174007782cb6786394204ca2ab27b5"
+      }
+    },
+    {
+      "ts": "2026-11-29T22:59:42.592217021Z",
+      "spec": "BUG-2750",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4895
+      }
+    },
+    {
+      "ts": "2026-11-29T23:04:25.414617897Z",
+      "spec": "BUG-2750",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8bf58e396df74040843a6dc5e86a737c84480b07",
+        "pr": 4895,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
