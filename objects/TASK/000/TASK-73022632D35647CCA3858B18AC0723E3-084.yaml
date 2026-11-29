@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T14:08:50.612736591Z
+modified_at: 2026-11-29T14:51:05.374197792Z
 req_type: Task
 tags:
 - first-run
@@ -45,6 +45,19 @@ comments:
   content: 'ADVISOR 2026-11-29 06:05: APPROVED, standard, drain (a small first-run fix from the TASK-3974 re-walkthrough). Keep it under 300 lines, and add a test or golden.'
   created_at: 2026-11-29T12:59:01.976182206Z
   modified_at: 2026-11-29T12:59:01.976182206Z
+- id: 01a227c9-c91e-7eb0-afc2-fc1402b355f3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 83791e2d96 (PR #4879, diff vs origin/main: 4 files, ~100 lines).
+    Acceptance evidence: AC1 is covered by task_3671_first_run_id_tests::no_upstream_notice_has_no_node_or_upstream_jargon and the updated story_095 add_says_once_per_session_why_blocks_are_unusable (both pass). AC2 is covered by task_3671_first_run_id_tests::next_commands_use_the_id_as_added_printed_it (passes). make check-ci-fast passed at 83791e2 (48 gates).
+    Probe findings: (1) Consistency: the no-upstream match compares against Unusable::NoUpstream's own Display string, so it cannot drift. friendly_id() and Added: (agreed_and_local) both take display_spec_id of agreed-else-spec. (2) Format: none applies. (3) Multiplicity: when a spec has both an agreed and a local ID, next uses the agreed ID that Added: prints first. (4) Adversarial: the trace breadcrumb keeps the stored ID (render_id), because display aliases are never persisted. The show JSON path keeps display_id, as machine output.
+    Fixes: rustfmt only.
+    Residual risks: a clone that has git remotes but no declared upstream now loses the 'run aida node upstream' hint on add (aida node show still reports it). The '(agreed id pending)' marker in list/show is unchanged: it is in Expected but not in the ACs, so it needs a follow-up.
+  created_at: 2026-11-29T14:51:05.374197792Z
+  modified_at: 2026-11-29T14:51:05.374197792Z
+  session_id: 01a227a2d0f4
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2273b-5423-7253-b6f5-fb4147e9e77e
   author: dirtlab
