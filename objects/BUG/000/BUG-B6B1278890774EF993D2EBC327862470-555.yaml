@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-11-29T19:52:04.110527392Z
+modified_at: 2026-11-29T19:52:19.078294182Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -30,6 +30,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2794-kernel-key-leak` at head `5a73f251151b61dacd96c21c04e2722765440edb`.'
   created_at: 2026-11-29T19:52:04.110523530Z
   modified_at: 2026-11-29T19:52:04.110523530Z
+  session_id: 01a228d628af
+- id: 01a228dd-9186-7123-b259-ef07e27c1d42
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2794-kernel-key-leak` at head `5a73f251151b61dacd96c21c04e2722765440edb`.'
+  created_at: 2026-11-29T19:52:19.078290592Z
+  modified_at: 2026-11-29T19:52:19.078290592Z
   session_id: 01a228d628af
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
