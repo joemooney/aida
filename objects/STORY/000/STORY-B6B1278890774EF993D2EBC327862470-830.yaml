@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-29T12:31:38.405800389Z
+modified_at: 2026-11-29T20:38:04.496802981Z
 req_type: Story
 tags:
 - landing
@@ -486,6 +486,15 @@ comments:
   created_at: 2026-11-29T12:31:38.405796510Z
   modified_at: 2026-11-29T12:31:38.405796510Z
   session_id: 01a227483db3
+- id: 01a22907-75d1-72d3-8ec4-5260f58c64ec
+  author: joe
+  content: |-
+    ADVISOR 2026-11-29 13:35: the NeedsAttention was a STALE rework. The round-5 findings on closed #4695 were already fixed by #4717, now on main. Re-routing as a CLOSING codex slice, not a rework:
+    (1) add criterion-level traces (AC1-AC3) to the existing landing_drought tests, so 'aida criteria STORY-3131' registers them;
+    (2) AC3 evidence: the drought check's hard deadline turns a timeout into its own finding/alert. On 2026-11-29 03:33 the scheduled check hit its 60 s timeout and surfaced as cron-job-failed. Add a test that a timed-out check yields a finding, not silence;
+    (3) list any AC still unmet; if none, the PR title completes it with (STORY-3131). Small, drain, codex.
+  created_at: 2026-11-29T20:38:04.496802981Z
+  modified_at: 2026-11-29T20:38:04.496802981Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
