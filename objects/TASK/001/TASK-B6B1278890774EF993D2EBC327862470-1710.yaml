@@ -1,0 +1,31 @@
+id: 01a227ef-626c-7283-b25a-6a2ff1502090
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1710
+title: 'Review follow-up: Pre-existing, kept by this change: the backticked-token and #NNN ''real match'' paths in inf'
+description: |-
+  From TASK-3618
+  Reviewed sha: 766b2356640d60e360096795d943086c61851b2a
+
+  Pre-existing, kept by this change: the backticked-token and #NNN 'real match' paths in infer_doc_or_omission_anchor (review_engine.rs:1572-1592) use substring containment, so `bar` anchors to the first line containing 'barrier' or a comment mentioning bar. Now that code files rely solely on this path, a word-boundary match would avoid a misplaced anchor. Follow-up.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T15:32:09.452495592Z
+modified_at: 2026-11-29T15:32:09.452495592Z
+req_type: Task
+tags:
+- carried-from:TASK-3618
+- finding-hash:98ad711c
+- from-review:TASK-3618
+relationships:
+- rel_type: References
+  target_id: 01a22174-8b1f-7561-8cfc-700a90d79735
+  created_at: 2026-11-29T15:32:27.686188004Z
+filed_at:
+  code_sha: 766b2356640d60e360096795d943086c61851b2a
+  branch: pr-4873
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a227ed0520

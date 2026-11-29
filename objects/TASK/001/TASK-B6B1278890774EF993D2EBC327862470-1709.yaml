@@ -1,0 +1,31 @@
+id: 01a227ef-1a2d-7c40-897e-306341451eaa
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1709
+title: 'Review follow-up: first_markdown_heading toggles in_fence on any ``` or ~~~ line regardless of the opening f'
+description: |-
+  From TASK-3618
+  Reviewed sha: 766b2356640d60e360096795d943086c61851b2a
+
+  first_markdown_heading toggles in_fence on any ``` or ~~~ line regardless of the opening fence's character and length, so a ~~~ line inside a ``` block (or a longer/shorter fence) closes the fence early and a following '# comment' can be picked as the heading. Follow-up: track the opening fence marker.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T15:31:50.957938572Z
+modified_at: 2026-11-29T15:31:50.957938572Z
+req_type: Task
+tags:
+- carried-from:TASK-3618
+- finding-hash:75337c16
+- from-review:TASK-3618
+relationships:
+- rel_type: References
+  target_id: 01a22174-8b1f-7561-8cfc-700a90d79735
+  created_at: 2026-11-29T15:32:09.376407534Z
+filed_at:
+  code_sha: 766b2356640d60e360096795d943086c61851b2a
+  branch: pr-4873
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a227ed0520
