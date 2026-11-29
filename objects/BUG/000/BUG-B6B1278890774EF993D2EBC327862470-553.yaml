@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T03:33:49.659184957Z
+modified_at: 2026-11-29T03:34:49.949391349Z
 req_type: Bug
 comments:
 - id: 01a2254c-53a0-7db3-94b0-b766ee9762a6
@@ -84,6 +84,12 @@ comments:
   content: Implementer push 043682d51683 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T03:33:49.659182385Z
   modified_at: 2026-11-29T03:33:49.659182385Z
+  session_id: 01a2254a617c
+- id: 01a2255e-a75d-7982-8193-a3755121db76
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2792-live-bwrap-no-recompile` at head `043682d51683cf0296d63b8f843425e22328153d`.'
+  created_at: 2026-11-29T03:34:49.949387577Z
+  modified_at: 2026-11-29T03:34:49.949387577Z
   session_id: 01a2254a617c
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
