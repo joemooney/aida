@@ -1429,6 +1429,107 @@ fn story2691_repeated_train_evidence_failures_alert() {
     }
 }
 
+// PR #4382 regression, both ways. Approve head A, then update-branch it with
+// a clean merge of main. When the PR's own diff is unchanged the carried
+// approval covers the new head and the watcher launches no review. When a main
+// edit lands inside the PR hunk's context, the merge is still clean but the
+// PR's own diff changed: the proof refuses and the watcher must start a fresh
+// review of that head (ruling of 2026-11-27).
+// trace:BUG-2719 | ai:claude
+#[test]
+fn bug2719_clean_update_branch_carries_unless_the_pr_diff_changed() {
+    use crate::gate::review_carryover::{tests as fixture, CarryOverRefusal};
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
+    let (repo, approved) = fixture::fixture();
+    let root = repo.path();
+    let coverage_of = |head: &str| {
+        let head = head.to_string();
+        let approved = approved.clone();
+        move || {
+            fixture::consumer_coverage(root, &approved, &head)
+                .ok()
+                .map(|proof| {
+                    crate::gate::merge_hold_core::carried_approval_report(&proof)["description"]
+                        .as_str()
+                        .unwrap()
+                        .to_string()
+                })
+        }
+    };
+    let change_at = |head: &str| {
+        let mut c = change(0, false);
+        c.id = 42;
+        c.head = head.to_string();
+        c.head_branch = Some("pr".into());
+        c
+    };
+    let store = Store::open(root, "github:github.com/owner/repo").unwrap();
+
+    // Merge-only head B: main moved far from the PR hunk.
+    let carried = fixture::clean_merge(root);
+    assert_ne!(carried, approved);
+    let c = change_at(&carried);
+    let reason = coverage_of(&carried)().expect("a clean merge with an unchanged diff carries");
+    assert!(reason.contains(&approved), "{reason}");
+    assert_eq!(
+        probe_unneeded_with_coverage(&store, &c, coverage_of(&carried)).unwrap(),
+        Some(reason.clone())
+    );
+    let (action, _) = select_with_coverage(&store, &c, None, 2, coverage_of(&carried)).unwrap();
+    assert!(
+        matches!(&action, Action::Skip(why) if *why == reason),
+        "a carried approval launches no review: {action:?}"
+    );
+    assert!(store
+        .load()
+        .unwrap()
+        .entries
+        .get("PR-42")
+        .is_none_or(|entry| entry.attempts.is_empty()));
+
+    // Merge-only head C from A: main now edits a line inside the hunk context.
+    fixture::git(root, &["checkout", "--quiet", "main"]);
+    fixture::set_line(root, "a.txt", 7, "a line 7 — main edit near the PR hunk");
+    fixture::commit(root, "main: near the hunk");
+    fixture::publish_main(root);
+    fixture::git(root, &["checkout", "--quiet", "pr"]);
+    fixture::git(root, &["reset", "--quiet", "--hard", &approved]);
+    let changed = fixture::clean_merge(root);
+    assert_eq!(
+        fixture::git(
+            root,
+            &[
+                "rev-list",
+                "--count",
+                &format!("{approved}..{changed}"),
+                "--no-merges",
+                "--first-parent"
+            ]
+        ),
+        "0",
+        "C adds no commit of its own beyond the merge"
+    );
+    let refusal = fixture::consumer_coverage(root, &approved, &changed)
+        .expect_err("a changed PR diff does not carry");
+    // The refusal is the patch-id rule, not some unrelated failure.
+    let proof =
+        crate::gate::review_carryover::prove_carry_over(root, 42, "main", &approved, &changed);
+    assert!(
+        matches!(proof, Err(CarryOverRefusal::PatchChanged { .. })),
+        "{proof:?} ({refusal})"
+    );
+    let c = change_at(&changed);
+    assert_eq!(
+        probe_unneeded_with_coverage(&store, &c, coverage_of(&changed)).unwrap(),
+        None
+    );
+    let (action, _) = select_with_coverage(&store, &c, None, 2, coverage_of(&changed)).unwrap();
+    assert!(
+        matches!(&action, Action::Dispatch(attempt) if attempt.head == changed),
+        "a refused carry starts a fresh review of the new head: {action:?}"
+    );
+}
+
 // Approved A and landed B touch different lines of the same file. A clean
 // base merge must traverse watcher suppression and automatic train admission.
 // trace:STORY-2763 | ai:codex
