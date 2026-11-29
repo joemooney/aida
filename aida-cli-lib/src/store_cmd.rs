@@ -111,7 +111,7 @@ pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
     };
     if crate::standalone_implementer::host_status(project_root)
         .is_ok_and(|status| !status.over_capacity())
-        && matches!(store_memory_available(), Ok(true))
+        && matches!(store_memory_available(false), Ok(true))
     {
         aida_core::git_ops::opportunistic_store_gc(store_path);
     }
@@ -129,10 +129,10 @@ fn store_repack_guard(project_root: &std::path::Path) -> Result<Option<std::fs::
         eprintln!("Skipping store repack: host is over its lane cap");
         return Ok(None);
     }
-    Ok(store_memory_available()?.then_some(lock))
+    Ok(store_memory_available(true)?.then_some(lock))
 }
 
-fn store_memory_available() -> Result<bool> {
+fn store_memory_available(report_skip: bool) -> Result<bool> {
     let floor_mib = match Environment::capture().var("AIDA_STORE_GC_MIN_AVAILABLE_MIB") {
         Ok(value) => value
             .trim()
@@ -147,10 +147,12 @@ fn store_memory_available() -> Result<bool> {
     let available_kib =
         mem_available_kib(&meminfo).context("cannot read MemAvailable from /proc/meminfo")?;
     if available_kib < floor_mib * 1024 {
-        eprintln!(
-            "Skipping store repack: {} MiB available, below the {floor_mib} MiB floor",
-            available_kib / 1024
-        );
+        if report_skip {
+            eprintln!(
+                "Skipping store repack: {} MiB available, below the {floor_mib} MiB floor",
+                available_kib / 1024
+            );
+        }
         return Ok(false);
     }
     Ok(true)

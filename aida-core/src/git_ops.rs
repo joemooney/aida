@@ -5797,8 +5797,33 @@ pub fn try_store_repack_lock() -> Result<Option<std::fs::File>> {
 
 fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Result<GitResult> {
     let environment = crate::exec_context::Environment::capture();
-    let window = store_gc_limit(&environment, "AIDA_STORE_GC_WINDOW_MIB", 512);
-    let threads = store_gc_limit(&environment, "AIDA_STORE_GC_THREADS", 2);
+    let path = repo
+        .parent()
+        .context("store has no project root")?
+        .join(".aida/config.toml");
+    let config: StoreGcProject = match std::fs::read_to_string(&path) {
+        Ok(text) => toml::from_str(&text).with_context(|| format!("invalid {}", path.display()))?,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => StoreGcProject::default(),
+        Err(err) => return Err(err).with_context(|| format!("reading {}", path.display())),
+    };
+    let limits = config.store.gc;
+    let window = store_gc_limit(
+        &environment,
+        "AIDA_STORE_GC_WINDOW_MIB",
+        limits.window_memory_mib.map_or(512, |v| v.get()),
+    );
+    let bytes = repo_pack_limit(repo, "pack.windowMemory", u64::from(window) << 20)?;
+    let window = if bytes % (1 << 20) == 0 {
+        format!("{}m", bytes >> 20)
+    } else {
+        bytes.to_string()
+    };
+    let threads = store_gc_limit(
+        &environment,
+        "AIDA_STORE_GC_THREADS",
+        limits.threads.map_or(2, |v| v.get()),
+    );
+    let threads = repo_pack_limit(repo, "pack.threads", u64::from(threads))?;
     #[allow(unused_mut)]
     let mut command = host_git_command(repo);
     #[cfg(target_os = "linux")]
@@ -5817,7 +5842,7 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
             "-c",
             "gc.aggressiveDepth=50",
             "-c",
-            &format!("pack.windowMemory={window}m"),
+            &format!("pack.windowMemory={window}"),
             "-c",
             &format!("pack.threads={threads}"),
             "gc",
@@ -5825,6 +5850,38 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
         ],
         &[],
     )
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcProject {
+    #[serde(default)]
+    store: StoreGcTable,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcTable {
+    #[serde(default)]
+    gc: StoreGcSettings,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcSettings {
+    window_memory_mib: Option<std::num::NonZeroU32>,
+    threads: Option<std::num::NonZeroU32>,
+}
+
+fn repo_pack_limit(repo: &Path, key: &str, limit: u64) -> Result<u64> {
+    let result = git(repo, &["config", "--int", "--get", key])?;
+    if result.code == Some(1) {
+        return Ok(limit);
+    }
+    anyhow::ensure!(result.success, "reading {key}: {}", result.stderr);
+    let value: u64 = result
+        .stdout
+        .parse()
+        .with_context(|| format!("invalid {key}"))?;
+    // Git uses zero for unlimited memory or automatic thread selection.
+    Ok(if value == 0 { limit } else { limit.min(value) })
 }
 
 fn store_gc_limit(environment: &crate::exec_context::Environment, key: &str, default: u32) -> u32 {

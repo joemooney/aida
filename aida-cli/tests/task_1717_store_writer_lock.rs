@@ -3062,6 +3062,7 @@ fn bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc() {
         .env("GIT_TRACE2_EVENT", &trace)
         .env("AIDA_HEADLESS_LANE", "fixture-lane")
         .env("AIDA_STORE_GC_AGGRESSIVE_PACKS", "50")
+        .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
@@ -3173,4 +3174,81 @@ fn bug_2686_gc_compaction_skips_a_busy_host() {
     }
     let out = fx.run_ok(&["store", "compact"]);
     assert!(text(&out).contains("host is over its lane cap"));
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_project_limits_reach_git_and_respect_lower_repo_limits() {
+    use std::io::Write;
+    let fx = fixture();
+    let mut config = std::fs::OpenOptions::new()
+        .append(true)
+        .open(fx.repo.join(".aida/config.toml"))
+        .unwrap();
+    writeln!(
+        config,
+        "\n[store.gc]\nwindow_memory_mib = 640 # per thread\nthreads = 3"
+    )
+    .unwrap();
+    for (trace_name, memory, threads) in [("project", "640m", "3"), ("repo", "786432", "1")] {
+        if trace_name == "repo" {
+            git(&fx.store, &["config", "pack.windowMemory", "768k"]);
+            git(&fx.store, &["config", "pack.threads", "1"]);
+        }
+        let trace = fx.base.join(format!("{trace_name}.trace"));
+        let output = fx
+            .cmd(&fx.repo, &["store", "compact"], false)
+            .env("GIT_TRACE2_EVENT", &trace)
+            .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let trace = std::fs::read_to_string(trace).unwrap();
+        let expected = serde_json::json!([
+            "-c",
+            format!("pack.windowMemory={memory}"),
+            "-c",
+            format!("pack.threads={threads}"),
+            "gc",
+            "--aggressive"
+        ]);
+        assert!(
+            trace.lines().any(|line| {
+                let event: serde_json::Value = serde_json::from_str(line).unwrap();
+                event["event"] == "start"
+                    && event["argv"]
+                        .as_array()
+                        .is_some_and(|args| args.ends_with(expected.as_array().unwrap()))
+            }),
+            "{trace}"
+        );
+    }
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack() {
+    let fx = fixture();
+    for args in [
+        &["db", "sync", "--pull"][..],
+        &["store", "compact", "--squash", "--yes"],
+    ] {
+        let trace = fx.base.join(args[0]);
+        let output = fx
+            .cmd(&fx.repo, args, false)
+            .env("GIT_TRACE", &trace)
+            .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1000000000")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(
+            text(&output).contains("below the 1000000000 MiB floor"),
+            args[0] == "store"
+        );
+        let trace = std::fs::read_to_string(trace).unwrap();
+        assert!(
+            !trace.contains("gc --aggressive") && !trace.contains("gc --auto"),
+            "{trace}"
+        );
+    }
 }

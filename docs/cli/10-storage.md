@@ -25,9 +25,18 @@ Run `aida store compact` for on-demand maintenance. Compaction skips when the
 host repack lock is already held, lane occupancy exceeds the configured cap,
 or Linux `MemAvailable` is below the default 4096 MiB floor. Scheduled resource
 skips are recorded in `.aida/schedule.log`. Git runs at low CPU and I/O priority
-with at most two pack threads and 512 MiB of delta-search window memory per
-thread. Set a different floor or lower pack limits in the host job environment
-using the [store GC settings](../environment-variables.md).
+with these defaults in the project's `.aida/config.toml`.
+
+```toml
+[store.gc]
+window_memory_mib = 512
+threads = 2
+```
+
+Both settings take positive integers. Lower positive Git settings for
+`pack.windowMemory` and `pack.threads` take precedence. Host jobs can further
+reduce either limit or change the memory floor using the
+[store GC environment variables](../environment-variables.md).
 
 ## The storage model: where your specs actually live
 
