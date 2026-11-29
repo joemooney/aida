@@ -1,0 +1,32 @@
+id: 01a2291c-f903-7092-9215-2aa4fad8a4f1
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-484
+title: 'Review PR-4895: [AI:codex] fix(train): report and test store version probe timeouts (BUG-2750)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22904`) for branch `bug-2750-train-prepass-fetch-only`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4895>
+  - Branch: `bug-2750-train-prepass-fetch-only` → `main`
+
+  ## Covers
+
+  - BUG-2750
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4895` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T21:01:34.339073242Z
+modified_at: 2026-11-29T21:01:34.339073242Z
+req_type: Story
+filed_at:
+  code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7d375ce2d7
+  session: 01a22904a091
