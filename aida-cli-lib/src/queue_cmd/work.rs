@@ -996,12 +996,65 @@ pub(crate) fn canonical_resume_branch(
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
-    let leases = crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)?;
+    let leases =
+        crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(_, lease)| lease.branch == branch)
+        .collect();
     anyhow::ensure!(
-        !leases.iter().any(|lease| lease.branch == branch),
-        "canonical branch `{branch}` still has a lease; inspect or resume that lease explicitly"
+        blockers.is_empty(),
+        "{}",
+        canonical_branch_lease_refusal(&branch, &blockers)
     );
     Ok(Some(branch))
+}
+
+/// The canonical-branch refusal: every lease on the branch, with its id, file,
+/// kind, holder and start time, and the command that ends it, so the blocker
+/// can be found and released (the old text named none of them).
+// trace:BUG-2698 | ai:claude
+pub(crate) fn canonical_branch_lease_refusal(
+    branch: &str,
+    blockers: &[&(std::path::PathBuf, crate::leases::SessionLease)],
+) -> String {
+    let count = match blockers.len() {
+        1 => "a lease".to_string(),
+        n => format!("{n} leases"),
+    };
+    let mut out = format!(
+        "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
+    );
+    for (path, lease) in blockers {
+        let is_claim = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("mcp-claim."));
+        let kind = if is_claim { "MCP claim" } else { "session" };
+        let pid = lease
+            .active_pid
+            .or(lease.creator_pid)
+            .map_or_else(|| "unknown".to_string(), |pid| pid.to_string());
+        let host = if lease.hostname.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.hostname.as_str()
+        };
+        let owner = if lease.owner.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.owner.as_str()
+        };
+        let role = lease.role.as_deref().unwrap_or("none");
+        out.push_str(&format!(
+            "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: aida session end {id}",
+            id = lease.id,
+            scope = lease.scope,
+            file = path.display(),
+            started = lease.started_at.to_rfc3339(),
+        ));
+    }
+    out
 }
 
 /// The canonical branch tip: the local branch when present, otherwise the
