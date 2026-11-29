@@ -16,12 +16,36 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T12:25:15.801640912Z
+modified_at: 2026-11-29T12:27:14.823599491Z
 req_type: Bug
 relationships:
 - rel_type: Child
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-29T12:10:27.370864826Z
+comments:
+- id: 01a22746-1807-7523-a3ba-7f064c7dc9cf
+  author: dirtlab
+  content: |-
+    ## Implementer approach (slice 1 only: no false green; chunking AC1 deferred)
+
+    ### Acceptance criteria and evidence
+    - **AC2/AC3 (unit, aida-core):** `verify_coverage_ledger` counts files excluded for a non-policy reason (oversize, binary_file, non_regular:*) as reviewable-but-NOT-REVIEWED: they enter the denominator and make `passed=false`. Policy exclusions (generated/lockfile, substrate, secret, user pattern, pure deletion) stay out. Test: `bug2793_*` in review_engine.rs.
+    - **AC2 (command-level, aida-cli-lib):** `--run-review` with a fake runner (AIDA_REVIEW_RUNNER_CMD) over a >cap file plus a small file: exit code 6 (new, registered in EXIT_CODES, documented in --help), markdown says NOT REVIEWED with the reason, `--json` coverage passed=false, SARIF invocation executionSuccessful=false with a notification naming the file; the runner never sees the oversize file. An oversize-only change is exit 6, not exit 5 nothing-to-review. Policy-excluded lockfile still passes (exit 0).
+    - **AC1, AC4 chunking part:** deferred to slice 2 (separate lane).
+    - **AC5:** out of scope unless trivial.
+
+    ### Expected files
+    - `aida-core/src/review_engine.rs`
+    - `aida-cli-lib/src/review_prepare.rs` (help text, exit type, renderers, SARIF, tests)
+    - `aida-cli-lib/src/orchestrator_leases.rs` (EXIT_CODES row + mapping)
+    - `aida-cli-lib/src/tests/golden/cli_help_snapshot.txt`, docs/cli review prepare page if it lists exit codes
+
+    ### Ambiguities / conflicts as questions
+    - Plain `review prepare` without --run-review/--verify-coverage makes no pass claim: I keep its exit 0 but label the files NOT REVIEWED. Exit 6 applies whenever coverage is verified.
+  created_at: 2026-11-29T12:27:14.823599491Z
+  modified_at: 2026-11-29T12:27:14.823599491Z
+  session_id: 01a22744075c
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
