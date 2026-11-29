@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   review_engine.rs anchor_findings_with/infer_doc_or_omission_anchor (aida-core/src/review_engine.rs:1527-1600): every finding without existing_code, in code files too, now gets an anchor that may be invented. It uses the first line containing any backticked token or #NNN, else the first '#' line (e.g. a Rust #[derive]), else the first non-empty line. That start_line/end_line then reaches SARIF and the posted comment as if it were located. Only gate the inference to doc paths and real matches, or leave the line unset (advisor's 'fabricated anchors' follow-up).
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:20:15.647269993Z
-modified_at: 2026-11-29T12:35:12.416114547Z
+modified_at: 2026-11-29T12:35:15.097647654Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -35,6 +35,14 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274d-6c19-7a41-8898-f5fe08a832df
+  author: joe
+  timestamp: 2026-11-29T12:35:15.097644419Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
   branch: pr-4779
