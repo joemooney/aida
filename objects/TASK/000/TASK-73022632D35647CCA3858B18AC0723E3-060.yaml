@@ -15,12 +15,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-27T19:54:34.218606778Z
-modified_at: 2026-11-29T12:20:23.059835597Z
+modified_at: 2026-11-29T12:20:31.277608142Z
 req_type: Task
 tags:
 - from-implementer:BUG-2785
 - kind:design-choice
 - severity:minor
+relationships:
+- rel_type: SupersededBy
+  target_id: 01a21ba4-4a5b-7a43-8d0a-cd653b280714
+  created_at: 2026-11-29T12:20:31.277556108Z
+  created_by: joe
 history:
 - id: 01a21f4e-3baf-79e3-843d-1d3281c054e5
   author: joe
@@ -33,6 +38,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Superseded
+- id: 01a2273f-f670-74e3-85b1-2de06fe34d07
+  author: joe
+  timestamp: 2026-11-29T12:20:33.008621456Z
+  changes: []
 filed_at:
   code_sha: 3d7f80b08c8bb1c37284131b4705a0ec06decbac
   branch: bug-2785-stale-rework-refusal
