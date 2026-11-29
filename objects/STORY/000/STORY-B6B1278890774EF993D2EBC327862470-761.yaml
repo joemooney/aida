@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T20:21:53.665197367Z
+modified_at: 2026-11-29T20:27:56.170298538Z
 req_type: Story
 tags:
 - containment
@@ -557,6 +557,13 @@ comments:
     Reviewed JSON object/list preservation, multiple edits, invalid UTF-8, missing settings, and foreign-owner refusal. The writer still has no concurrent-edit lock. Filed BUG-73022632D35647CCA3858B18AC0723E3-005 for a separate existing staging-path collision risk in the shared helper. Formatting, git diff --check and ratchet manifest passed. Lane test and gate results pending.
   created_at: 2026-11-29T20:21:53.665197367Z
   modified_at: 2026-11-29T20:21:53.665197367Z
+  session_id: 01a228f1c8f5
+  harness_version: codex-cli 0.167.0
+- id: 01a228fe-2f98-7d23-ba17-c54baf5b8f58
+  author: dirtlab
+  content: 'Round 2 final validation on the reviewed native-seat edits: all 15 allowlist tests passed, including both settings regressions. The aida-ci-guards library suite and make check-ci-fast both exited 0. Refs-only host publication declared.'
+  created_at: 2026-11-29T20:27:56.170298538Z
+  modified_at: 2026-11-29T20:27:56.170298538Z
   session_id: 01a228f1c8f5
   harness_version: codex-cli 0.167.0
 history:
