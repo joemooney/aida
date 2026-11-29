@@ -1,0 +1,31 @@
+id: 01a2280b-0c48-7180-948f-4e28c5983174
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1716
+title: 'Review follow-up: admit_change (review_watch.rs:4538) re-probes every routed fast head on every watcher pass'
+description: |-
+  From BUG-2566
+  Reviewed sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
+
+  admit_change (review_watch.rs:4538) re-probes every routed fast head on every watcher pass, a fetch plus synthetic merge, even when the base tip has not moved. Only the ledger write is skipped then (route_rework returns early on an equal base). Cheaper: compare the receipt base to ls-remote, or rate-limit the re-probe. Efficiency only; behaviour is correct.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:02:22.408034171Z
+modified_at: 2026-11-29T16:02:22.408034171Z
+req_type: Task
+tags:
+- carried-from:BUG-2566
+- finding-hash:e7662a63
+- from-review:BUG-2566
+relationships:
+- rel_type: References
+  target_id: 01a1d6dd-7174-7c70-8c4b-cac73a6ebfa4
+  created_at: 2026-11-29T16:02:41.637631748Z
+filed_at:
+  code_sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
+  branch: pr-4868
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a22808eb26
