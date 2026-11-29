@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T21:43:19.156273375Z
-modified_at: 2026-11-28T00:41:42.523307538Z
+modified_at: 2026-11-29T12:01:40.910130526Z
 req_type: Bug
 tags:
 - track:dell1
@@ -69,6 +69,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2272e-b0b9-7563-a73a-1fc672e08e39
+  author: joe
+  timestamp: 2026-11-29T12:01:41.049191628Z
+  changes: []
+execution_mode: drain
 filed_at:
   code_sha: 97d2f9fda0856183dee299b29760f3004c5db881
   branch: main
