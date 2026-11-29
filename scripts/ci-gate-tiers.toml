@@ -75,6 +75,7 @@
 "Build all packages" = "full"
 "Build aida binary for lib unit tests" = "full"
 "Build porcelain binary for CLI parity tests" = "full"
+"Build live bwrap test binaries" = "full"  # trace:BUG-2792 | ai:claude
 # Compile-only feature checks belong to FULL CI, outside the source-only FAST job.
 # trace:TASK-1601 STORY-2735 | ai:codex
 "Check aida-cli without default features" = "full"

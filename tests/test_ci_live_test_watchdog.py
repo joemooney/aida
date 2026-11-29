@@ -13,6 +13,8 @@ import tempfile
 import time
 import unittest
 
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "ci-live-test-watchdog.py"
 
@@ -181,6 +183,37 @@ class WorkflowStepTest(unittest.TestCase):
         self.assertNotIn("cargo test -p", step)
         self.assertIn("AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE=1", step)
         self.assertIn("SKIP (bwrap unavailable)", step)
+
+    def test_live_bwrap_step_reuses_the_prebuilt_test_binaries(self):
+        # BUG-2792: the step directly before builds exactly the gate's cargo
+        # selections with the lib lanes' hosted-runner line-tables debuginfo,
+        # so the link fits in memory and the gate compiles nothing; the gate
+        # refuses a rebuild and prints memory and disk first.
+        # trace:BUG-2792 | ai:claude
+        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+        steps = workflow["jobs"]["build"]["steps"]
+        names = [s.get("name") for s in steps]
+        gate_at = names.index("Live bwrap OS-wrap confinement gate")
+        prebuild, gate = steps[gate_at - 1], steps[gate_at]
+        self.assertEqual(prebuild.get("name"), "Build live bwrap test binaries")
+        self.assertEqual(prebuild["if"], gate["if"])
+        lib_lane = steps[names.index("Build aida binary for lib unit tests")]
+        debug = lib_lane["env"]["CARGO_PROFILE_DEV_DEBUG"]
+        self.assertEqual(
+            debug,
+            "${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}",
+        )
+        # Identical env in both steps, or the gate rebuilds.
+        self.assertEqual(prebuild.get("env"), {"CARGO_PROFILE_DEV_DEBUG": debug})
+        self.assertEqual(gate.get("env"), {"CARGO_PROFILE_DEV_DEBUG": debug})
+        built = re.findall(r"^cargo test (.+) --no-run$", prebuild["run"], re.M)
+        gated = re.findall(r"--cargo-test-args '([^']+)'", gate["run"])
+        self.assertEqual(built, gated)
+        self.assertEqual(len(gated), 2)
+        self.assertIn("free -m; df -h .", gate["run"])
+        self.assertIn("free -m; df -h .", prebuild["run"])
+        self.assertEqual(gate["run"].count('| tee'), 2)
+        self.assertIn("Compiling aida-(core|cli-lib) ", gate["run"])
 
 
 if __name__ == "__main__":
