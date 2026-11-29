@@ -15,12 +15,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-11-29T06:35:33.924324819Z
+modified_at: 2026-11-29T06:36:39.731797333Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a21b19-1245-7440-b9fb-313fdb9f28d0
   created_at: 2026-11-29T06:36:05.722833368Z
+comments:
+- id: 01a22605-1fb4-71d0-b6bc-e77c4434620e
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-11-28 23:55: APPROVED, STRICT (it changes which binary the review confinement executes; independent security review). BINDING: REUSE the resolver BUG-2484 already shipped for contained Codex lanes (npm/nvm codex.js to the pinned native vendor binary); do not add a second resolver (#4854''s resolve_native_codex_binary duplicates it). One shared function, used by both the lane launcher and the review runner. ACs as drafted: deterministic, not PATH-hijackable; the resolved binary outside every writable or PR-controlled root (canonicalized, symlinks resolved); the resolved path attested in the review receipt; a planted shim is never executed; a missing native binary fails closed with a plain message. #4854 drops its copy.'
+  created_at: 2026-11-29T06:36:39.731797333Z
+  modified_at: 2026-11-29T06:36:39.731797333Z
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
