@@ -9,15 +9,13 @@ description: |-
   1. The refusal names every blocking lease: id, file path, kind (session vs mcp-claim), hostname and started_at. Test: a fixture with one plain and one mcp-claim lease on the branch prints both.
   2. The refusal prints the exact next command for each (e.g. aida session end <id>, or the claim-release command).
   3. Unit test that the message includes the path for both lease kinds.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:01:08.400632766Z
-modified_at: 2026-11-29T13:36:09.123481191Z
+modified_at: 2026-11-29T21:26:30.424704292Z
 req_type: Bug
-tags:
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -187,6 +185,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T13:36:11.428849417Z
   changes: []
+- id: 01a22933-ccce-7fc3-a086-7cfae9369e43
+  author: aida-auto-bump
+  timestamp: 2026-11-29T21:26:30.350950913Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22933-cd18-78a3-b8ba-f004ba00a461
+  timestamp: 2026-11-29T21:26:30.424699620Z
+  agent: aida
+  commit_sha: eb524d93da291886e33509e27e78ebdf9c4d148d
+  summary: 'BUG-2698: all three ACs verified. AC1 [behavioral-test]: bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command uses a fixture with one plain lease and one mcp-claim lease on the branch, and asserts the id, file path, kind, host, pid, owner, role and started_at for both, and that the lease on the other branch is left out. AC2 [behavioral-test]: the same test asserts `next: aida session end <id>` for each lease, and bug_2549_canonical_branch_with_foreign_lease_refuses was extended to check the file and the next command. AC3 [behavioral-test]: bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds checks the path for both kinds and that the path-less listing returns the same set. list_leases_strict_* keep their read, skip and refuse behaviour and only carry the path along, so the fail-closed scan is unchanged. The head is 2 commits behind main, and neither finding depends on code the base has changed. CI was pending at review time. Two non-blocking follow-ups (p2, p3) are deferred.'
+  review_verdict: approved
 filed_at:
   code_sha: 9f2f93cc432277dadb7781e7ddefe397bdc65b81
   branch: main
@@ -200,3 +214,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T13:25:33.044616558Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T21:26:30.350943153Z
+  completion_sha: eb524d93da291886e33509e27e78ebdf9c4d148d
