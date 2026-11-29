@@ -1,0 +1,26 @@
+id: 01a22604-1ea4-7191-9956-e10883aedbc2
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1698
+agreed_id: TASK-3972
+title: 'Review runner: resolve the native codex binary for the bwrap-confined review (split out of #4854)'
+description: |-
+  Split out of #4854 (STORY-3283, Joe's agy agent) by advisor aida-d3 2026-11-28 23:46 (filed by product-15). #4854 @22cf84df newly adds resolve_native_codex_binary to the bwrap review runner. That changes WHICH binary the confinement executes, so it is security-relevant and needs its own spec and independent security review, not bundling into a UI PR. Draft for the advisor's disposition.
+
+  ## Acceptance (draft)
+  - AC1: the confined review runner resolves the codex binary it executes by a documented, deterministic rule (no PATH-hijackable lookup inside the sandbox; the resolved path is outside any writable root).
+  - AC2: the resolved binary path is logged/attested in the review receipt.
+  - AC3: tests: a planted codex shim earlier on PATH or in a writable dir is NOT executed; a missing native binary fails closed with a named next step.
+  - AC4: #4854 drops this change (or rebases onto this spec once it lands).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T06:35:33.924324819Z
+modified_at: 2026-11-29T06:35:33.924324819Z
+req_type: Task
+filed_at:
+  code_sha: c582e32a653002328c387d24d92f46621f7ce911
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c582e32a653
+  vendor: claude
