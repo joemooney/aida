@@ -5673,6 +5673,11 @@ fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<
     Ok(())
 }
 
+// Unit tests exercise the actual deadline through the CLI handler.
+// trace:BUG-2796 | ai:codex
+const POST_LANDING_PULL_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(if cfg!(test) { 6 } else { 600 });
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5721,7 +5726,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         }
     }
     // trace:STORY-2857 | ai:codex
-    let _admission = if opts.dry_run {
+    let admission = if opts.dry_run {
         None
     } else {
         // A manual train waits a bounded time for the auto-train to yield.
@@ -6014,37 +6019,39 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         }
     }
     drop(member_reviews);
-    after_train_run(journal_lock, || {
-        outcome.ejected.extend(review_ejected);
-        outcome.ejected.extend(claim_ejected);
-        outcome.landed.extend(recovered.landed);
-        outcome.ejected.extend(recovered.ejected);
-        outcome.ci_runs += recovered.ci_runs;
-        println!(
-            "\n{} landed, {} ejected, {} CI run(s){}",
-            outcome.landed.len(),
-            outcome.ejected.len(),
-            outcome.ci_runs,
-            if opts.dry_run { " (simulated)" } else { "" }
-        );
-        for (pr, commit) in &outcome.landed {
-            println!("  landed #{pr} ({})", short(commit));
+    drop(admission);
+    drop(journal_lock);
+    outcome.ejected.extend(review_ejected);
+    outcome.ejected.extend(claim_ejected);
+    outcome.landed.extend(recovered.landed);
+    outcome.ejected.extend(recovered.ejected);
+    outcome.ci_runs += recovered.ci_runs;
+    println!(
+        "\n{} landed, {} ejected, {} CI run(s){}",
+        outcome.landed.len(),
+        outcome.ejected.len(),
+        outcome.ci_runs,
+        if opts.dry_run { " (simulated)" } else { "" }
+    );
+    for (pr, commit) in &outcome.landed {
+        println!("  landed #{pr} ({})", short(commit));
+    }
+    for e in &outcome.ejected {
+        println!("  ejected #{}: {}", e.pr, e.reason);
+    }
+    for w in &warnings {
+        println!("  warning: {w}");
+    }
+    if !opts.dry_run && !outcome.landed.is_empty() {
+        complete_landed_specs(&main_worktree, &outcome.landed);
+    }
+    if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
+        let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
+        pull.arg("pull").current_dir(&main_worktree);
+        if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
+            eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
-        for e in &outcome.ejected {
-            println!("  ejected #{}: {}", e.pr, e.reason);
-        }
-        for w in &warnings {
-            println!("  warning: {w}");
-        }
-        if !opts.dry_run && !outcome.landed.is_empty() {
-            complete_landed_specs(&main_worktree, &outcome.landed);
-        }
-        if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
-            let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
-            pull.arg("pull").current_dir(&main_worktree);
-            post_landing_pull(pull, std::time::Duration::from_secs(600));
-        }
-    });
+    }
     if let Some(error) = &outcome.error {
         println!("  the train stopped early: {error}");
     }
@@ -6070,27 +6077,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         );
     }
     Ok(())
-}
-
-// trace:BUG-2796 | ai:codex
-fn after_train_run(lock: Option<journal::RunLock>, refresh: impl FnOnce()) {
-    drop(lock);
-    refresh();
-}
-
-// trace:BUG-2796 | ai:codex
-fn post_landing_pull(pull: std::process::Command, timeout: std::time::Duration) {
-    use crate::BoundedCommandOutput;
-    if let BoundedCommandOutput::Completed(output) =
-        crate::command_output_with_timeout_capped(pull, timeout, 1024 * 1024)
-    {
-        print!("{}", String::from_utf8_lossy(&output.stdout));
-        eprint!("{}", String::from_utf8_lossy(&output.stderr));
-        if output.status.success() {
-            return;
-        }
-    }
-    eprintln!("  warning: `aida pull` after the train did not finish; run it by hand");
 }
 
 /// STORY-3006: complete the landed commits' trailer specs at merge, through
