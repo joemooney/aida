@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T19:52:36.177673306Z
+modified_at: 2026-11-29T20:12:18.752742825Z
 req_type: Task
 tags:
 - first-run
@@ -119,6 +119,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a228f0-2bba-7292-bfa2-3691ba8d2728
+  author: joe
+  timestamp: 2026-11-29T20:12:38.202869768Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -132,3 +138,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: f2fc3173df84a425185f37c9917a8a5160103303
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Advisor fix-first on an approved head: full CI is red from a real regression in the contracts shard.'
+  recovery_hint: address the review findings, move TASK-3671 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-29T20:12:18.752742825Z
