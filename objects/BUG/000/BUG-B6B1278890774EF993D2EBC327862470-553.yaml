@@ -10,12 +10,12 @@ description: |-
   - AC2: step 36 prints free memory and free disk (free -m; df -h) at its start.
   - AC3: on a CI run, step 36's log shows no 'Compiling aida-core' (and no 'Compiling aida-cli-lib'); a ci-structural or gates check enforces that if cheap.
   Codex-ready; standard; independent review.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T03:50:10.730793024Z
+modified_at: 2026-11-29T03:58:12.147555471Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -117,6 +117,24 @@ comments:
   modified_at: 2026-11-29T03:50:10.730793024Z
   session_id: 01a2256bc608
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2256f-b11d-73b3-8c55-c95d547b9e47
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 91c7c4b25e (r1 on #4852).
+
+    Acceptance evidence:
+    - AC1 (amended): `.github/workflows/ci.yml` prebuild `Build live bwrap test binaries` and `Live bwrap OS-wrap confinement gate` both carry a step env `CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}`, the same as `Build aida binary for lib unit tests`. `tests/test_ci_live_test_watchdog.py::test_live_bwrap_step_reuses_the_prebuilt_test_binaries` asserts the lib-lane value and that both steps' env is exactly that one key. The no-env and no-CARGO_ asserts are removed.
+    - AC2/AC3: free/df, the tee, and the Compiling guard are unchanged and still asserted. The CI log check runs on the ci:full run.
+    - Local: unittest structural_guards + watchdog OK (14); check-ratchets --only-set OK.
+
+    Probes: (1) the env is identical in both steps, and the watchdog subprocess inherits the step env, so the reuse holds. (3) Later gates cargo steps (aida-ci-guards lib test, clippy) do not reuse these test binaries, so nothing regresses. (5) This is not an authority path.
+    Fixes: none beyond the brief.
+    Residual risk: if the line-tables link still OOMs, AC3 option CARGO_BUILD_JOBS=2 is the next lever. On a self-hosted runner the gates step keeps `full` (matching dell1's seeded target).
+  created_at: 2026-11-29T03:53:26.557944020Z
+  modified_at: 2026-11-29T03:53:26.557944020Z
+  session_id: 01a2256bc608
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
@@ -162,6 +180,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a22574-0cea-75e1-bbbc-1c81671dbb3c
+  author: dirtlab
+  timestamp: 2026-11-29T03:58:12.202535430Z
+  session_id: 01a2256bc608
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561
   branch: main
@@ -170,5 +197,7 @@ filed_at:
   aida_build_sha: 7fa860dea89
   vendor: claude
 implementation_info:
-  implemented: false
+  implemented: true
+  implemented_at: 2026-11-29T03:58:12.147555471Z
+  implemented_by: dirtlab
   reopened_at_sha: 043682d51683cf0296d63b8f843425e22328153d
