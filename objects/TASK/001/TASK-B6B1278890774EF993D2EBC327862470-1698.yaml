@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-11-29T06:36:54.028556818Z
+modified_at: 2026-11-29T12:59:39.102361366Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -34,6 +34,11 @@ comments:
   modified_at: 2026-11-29T06:36:54.028556818Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22763-c2de-70f2-a69e-9c07018e01e2
+  author: joe
+  content: 'Scope update (Joe 2026-11-29 05:59): Also include out-of-the-box review runner API key & auth intelligence (forward standard API key env vars ANTHROPIC_API_KEY, OPENAI_API_KEY, CODEX_API_KEY->OPENAI_API_KEY, GEMINI_API_KEY, GOOGLE_API_KEY->GEMINI_API_KEY; drop empty --print= from AGY argv so piped stdin works; and emit a clean one-line QuotaExceeded message when a vendor hits its usage or rate limit).'
+  created_at: 2026-11-29T12:59:39.102361366Z
+  modified_at: 2026-11-29T12:59:39.102361366Z
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
