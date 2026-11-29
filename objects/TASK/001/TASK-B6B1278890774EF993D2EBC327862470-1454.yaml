@@ -12,12 +12,14 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-25T22:31:03.740099376Z
-modified_at: 2026-11-28T00:23:19.366493992Z
+modified_at: 2026-11-29T12:19:06.035689203Z
 req_type: Task
 tags:
 - carried-from:BUG-2765
 - finding-hash:7900099f
 - from-review:BUG-2765
+- needs-sketch
+- security
 relationships:
 - rel_type: References
   target_id: 01a21471-4e55-7201-be4e-604408724146
@@ -33,6 +35,13 @@ history:
   author: joe
   timestamp: 2026-11-26T00:12:50.447068761Z
   changes: []
+- id: 01a2273e-a2b3-7192-9811-9dd02ca018f6
+  author: joe
+  timestamp: 2026-11-29T12:19:06.035688644Z
+  changes:
+  - field_name: tags
+    old_value: carried-from:BUG-2765, finding-hash:7900099f, from-review:BUG-2765
+    new_value: carried-from:BUG-2765, finding-hash:7900099f, from-review:BUG-2765, needs-sketch, security
 filed_at:
   code_sha: 5f2421b51c8220f2ba2035bb3bf7140b1e493b03
   branch: pr-4597
