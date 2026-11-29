@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:26:56.215965481Z
-modified_at: 2026-11-28T21:13:35.451887132Z
+modified_at: 2026-11-29T12:21:47.843886443Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -183,6 +183,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-28T07:15:36.288203795Z
   modified_at: 2026-11-28T07:15:36.288203795Z
+- id: 01a22741-1ac3-75f0-95ca-47e983ada27c
+  author: joe
+  content: 'FOLDED from TASK-3579 (Stale init comments) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Still present at init_cmd.rs:1747 but cosmetic. Fix it in passing on the next init change.'
+  created_at: 2026-11-29T12:21:47.843886443Z
+  modified_at: 2026-11-29T12:21:47.843886443Z
 history:
 - id: 01a22031-de1f-7b30-a729-5d2554ae7cad
   author: joe
