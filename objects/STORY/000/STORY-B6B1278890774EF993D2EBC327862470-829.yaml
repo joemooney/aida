@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:24:32.098568102Z
+modified_at: 2026-11-29T12:24:51.211185898Z
 req_type: Story
 tags:
 - integration
@@ -2045,6 +2045,11 @@ comments:
   content: 'FOLDED from TASK-3593 (Parallel finder: 4x caps, no global deadline) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: A resource-bound refinement; wall time is unchanged.'
   created_at: 2026-11-29T12:24:20.676040540Z
   modified_at: 2026-11-29T12:24:20.676040540Z
+- id: 01a22743-e70b-7ce1-be23-50adfbb1b52a
+  author: joe
+  content: 'FOLDED from TASK-3595 (Hard-coded token rates; "gemini" matches "mini") [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Advisory telemetry cost only (vendors/mod.rs:291).'
+  created_at: 2026-11-29T12:24:51.211185898Z
+  modified_at: 2026-11-29T12:24:51.211185898Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
