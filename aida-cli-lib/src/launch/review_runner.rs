@@ -251,10 +251,18 @@ impl RunnerCall<'_> {
         else {
             return Ok(());
         };
-        let probe = (self.find_on_path("true").into_iter())
-            .chain(["/usr/bin/true", "/bin/true"].map(PathBuf::from))
-            .find(|p| p.is_absolute() && p.is_file())
-            .context("the sandbox check needs `true` on PATH")?;
+        // A fixed system `true`, never one from PATH: the probe sees the
+        // vendor's auth bind and the network, so a checkout-planted `true`
+        // must not run there. Run by its own name: a multicall coreutils
+        // reads argv[0].
+        let checkout = self.checkout.canonicalize()?;
+        let probe = (["/usr/bin/true", "/bin/true"]
+            .map(PathBuf::from)
+            .into_iter())
+        .find(|p| {
+            (p.canonicalize()).is_ok_and(|real| real.is_file() && !real.starts_with(&checkout))
+        })
+        .context("the sandbox check needs /usr/bin/true or /bin/true")?;
         let mut cmd = self.confined(auth, &probe)?;
         cmd.env_clear()
             .stdin(Stdio::null())
@@ -848,6 +856,49 @@ mod tests {
             assert!(err.contains("needs an absolute HOME"), "{home}: {err}");
         }
         assert!(!ran.exists(), "codex ran unconfined");
+    }
+
+    /// The sandbox check runs a fixed system `true` through the confined
+    /// command, never a `true` from PATH, and passes when it starts; claude
+    /// (unconfined) is not probed. A failing bwrap refuses without its stderr.
+    // trace:TASK-3670 | ai:claude
+    #[test]
+    fn task3670_sandbox_check_probes_a_fixed_true_through_bwrap() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let planted = bin.path().join("planted");
+        script(
+            bin.path(),
+            "true",
+            &format!("#!/bin/sh\ntouch {}\n", planted.display()),
+        );
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        let check = |name: &str| {
+            let runner = RunnerCall {
+                agent: vendor(name),
+                ..call(checkout.path(), &env)
+            };
+            runner.sandbox_check(Duration::from_secs(10))
+        };
+        check("codex").unwrap();
+        let argv = std::fs::read_to_string(bin.path().join("bwrap.argv")).unwrap();
+        assert!(argv.contains("--unshare-all"), "{argv}");
+        assert!(!planted.exists(), "a PATH `true` ran in the sandbox");
+        std::fs::remove_file(bin.path().join("bwrap.argv")).unwrap();
+        check("claude").unwrap();
+        assert!(!bin.path().join("bwrap.argv").exists(), "claude was probed");
+        script(
+            bin.path(),
+            "bwrap",
+            "#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2\nexit 1\n",
+        );
+        let err = format!("{:#}", check("codex").unwrap_err());
+        assert!(err.contains("aida doctor --fix-sandbox"), "{err}");
+        assert!(
+            err.contains("user namespaces") && !err.contains("uid map"),
+            "{err}"
+        );
     }
 
     /// The codex config.toml a confined run binds is the operator's own
