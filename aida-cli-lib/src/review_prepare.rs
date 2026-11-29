@@ -1227,12 +1227,17 @@ fn batch_prompt_enriched(
 // trace:STORY-3120 | ai:claude
 fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyhow::Error {
     let (who, pass) = (call.label(), call.pass);
-    // A signed-out finder already names its fix; the pass and batch are
-    // internal detail. trace:TASK-3958 | ai:claude
-    if pass == "finder" && e.is::<AuthRequired>() {
-        return e;
+    let vendor_challenger = pass == "challenger" && call.vendor().is_some();
+    // A signed-out runner already names its fix; the pass and batch are
+    // internal detail. A challenger keeps its way out.
+    // trace:TASK-3958 TASK-3592 | ai:claude
+    if e.is::<AuthRequired>() {
+        return match vendor_challenger {
+            true => anyhow::anyhow!("{e:#}; or pick another with --challenger-agent"),
+            false => e,
+        };
     }
-    let hint = if pass == "challenger" && call.vendor().is_some() {
+    let hint = if vendor_challenger {
         "; if it is not signed in or is rate-limited, pick another with --challenger-agent"
     } else {
         ""
@@ -1244,7 +1249,7 @@ fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyho
 // trace:TASK-3958 | ai:claude
 fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
     match call.vendor().filter(|a| call.on_path(a).is_none()) {
-        Some(agent) => anyhow::bail!(agent.missing_message()),
+        Some(agent) => anyhow::bail!(agent.missing_message("--agent")),
         None => Ok(()),
     }
 }
@@ -1329,15 +1334,12 @@ fn run_review_agent(
         .transpose()
         .context("[agents] vendor")?
         .filter(|v| v.confinement_verified);
+    // The default needs no config term to explain it. trace:TASK-3592 | ai:claude
     let (vendor, from) = match resolved {
-        Some(vendor) => (vendor, "[agents] vendor"),
-        None if unverified.is_some() => (DEFAULT_REVIEW_VENDOR, "the built-in default"),
-        None => (
-            DEFAULT_REVIEW_VENDOR,
-            "the built-in default (no [agents] vendor)",
-        ),
+        Some(vendor) => (vendor, "from [agents] vendor"),
+        None => (DEFAULT_REVIEW_VENDOR, "(the default reviewer)"),
     };
-    eprintln!("run review: using {} from {from}", vendor.program);
+    eprintln!("run review: using {} {from}", vendor.program);
     Ok(Some(vendor))
 }
 
@@ -4069,7 +4071,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
             assert!(!stderr.contains("agy (from [agents] vendor)"), "{stderr}");
-            let used = "using claude from the built-in default (no [agents] vendor)";
+            let used = "run review: using claude (the default reviewer)\n";
             assert_eq!(stderr.matches(used).count(), 2, "{stderr}");
             return;
         }
@@ -4330,6 +4332,25 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let line = |pass| runner_failure(&call(pass), "b 1", anyhow::anyhow!("x")).to_string();
         assert!(line("challenger").ends_with("pick another with --challenger-agent"));
         assert_eq!(line("finder"), "codex finder pass, b 1: x");
+        // Signed out: the vendor's own fix, no pass or batch; a challenger
+        // also names --challenger-agent. trace:TASK-3592 | ai:claude
+        let auth = |pass| {
+            let e = anyhow::Error::new(AuthRequired {
+                vendor: "codex",
+                stderr: "Not logged in".into(),
+                sign_in: "run `codex login`",
+                confined: false,
+            });
+            runner_failure(&call(pass), "b 1", e).to_string()
+        };
+        let signed_in = "codex is not signed in: run `codex login`, then retry \
+            (codex said: Not logged in)";
+        assert_eq!(auth("finder"), signed_in);
+        let challenger = auth("challenger");
+        assert_eq!(
+            challenger,
+            format!("{signed_in}; or pick another with --challenger-agent")
+        );
     }
 
     /// A forced challenger of the finder's own vendor is labelled
