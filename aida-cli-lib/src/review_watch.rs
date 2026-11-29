@@ -4122,7 +4122,7 @@ fn reviewed_fast_settled(
     Ok(HeadCi::FastPending)
 }
 
-/// The newest approving, open spec-keyed verdict at each reviewed head.
+/// The newest attested, open spec-keyed approval at each reviewed head.
 /// `aida review record <SPEC>` without `--pr` writes only the spec key; the
 /// exact head SHA identifies the PR it approved. Unattested approvals are
 /// kept so the pass reports them instead of omitting the PR.
@@ -4130,8 +4130,7 @@ fn reviewed_fast_settled(
 // trace:BUG-2766 | ai:claude
 fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
     use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys};
-    let mut by_head: BTreeMap<String, (String, Option<chrono::DateTime<chrono::FixedOffset>>)> =
-        BTreeMap::new();
+    let mut by_head = BTreeMap::new();
     for key in verdict_keys(root) {
         if crate::gate::ledger::ChangeKey::parse(&key).is_some() {
             continue;
@@ -4142,9 +4141,13 @@ fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
         if let Some(head) = v.reviewed_sha.as_deref() {
             if v.kind.approves() && !v.is_closed() {
                 let at = recorded_time(&v);
-                let slot = by_head.entry(head.to_string()).or_insert((key.clone(), at));
-                if at > slot.1 {
-                    *slot = (key, at);
+                // trace:BUG-2766 | ai:codex
+                let rank = (v.attestation.as_ref().is_some_and(|a| a.sha == head), at);
+                let slot = by_head
+                    .entry(head.to_string())
+                    .or_insert((key.clone(), rank));
+                if rank > slot.1 {
+                    *slot = (key, rank);
                 }
             }
         }
@@ -4215,7 +4218,10 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         // receipt: report it and move on rather than failing the pass.
         let _lock = match receipts.lock(&format!("{receipt}.lock")) {
             Ok(lock) => lock,
-            Err(e) if format!("{e:#}").contains("review-watch lock busy") => {
+            Err(e)
+                if e.downcast_ref::<std::io::Error>()
+                    .is_some_and(|io| io.kind() == std::io::ErrorKind::WouldBlock) =>
+            {
                 return Ok(Some(format!(
                     "{key}: skipped (busy: {receipt}.lock is held; retried next tick)"
                 )));
@@ -4310,15 +4316,21 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         )))
     };
     let (mut lines, mut failures) = (Vec::new(), Vec::new());
-    let changes = repo.discover(root).context("discover open pull requests")?;
-    // Train PRs always run the FULL tier (ci.yml) and the train owns them.
-    // trace:BUG-2766 | ai:claude
-    let train = |c: &forge::Change| {
-        c.head_branch
-            .as_deref()
-            .is_some_and(|b| b.starts_with("train/"))
-    };
-    for change in changes.into_iter().filter(|c| !c.gitlab && !train(c)) {
+    // trace:BUG-2766 | ai:codex
+    let (changes, cut) = repo
+        .discover_with(root, |change, row| {
+            let train = change
+                .head_branch
+                .as_deref()
+                .is_some_and(|b| b.starts_with("train/"))
+                || row["title"]
+                    .as_str()
+                    .is_some_and(|t| t.starts_with("[train]"));
+            Ok((!change.gitlab && !train).then_some(change))
+        })
+        .context("discover open pull requests")?;
+    anyhow::ensure!(!cut, "forge discovery ran out of time");
+    for change in changes.into_iter().flatten() {
         let key = change.key();
         match promote(change) {
             Ok(line) => lines.extend(line),
@@ -4576,6 +4588,13 @@ fn bug2766_override_approval_after_refusal_promotes() {
             serde_json::json!({"verdict":"request-changes",
             "reviewed_sha":head,"recorded_at":"2026-11-25T23:00:00Z","recorder_attestation":attested}),
         );
+        // A newer unattested sibling must not hide the attested decision.
+        write_verdict(
+            &root,
+            "STORY-2",
+            serde_json::json!({"verdict":"approved","reviewed_sha":head,
+                "recorded_at":"2026-11-26T00:00:00Z"}),
+        );
         let at = if override_newer {
             "2026-11-25T23:10:00Z"
         } else {
@@ -4638,6 +4657,8 @@ fn bug2766_label_event_runs_and_full_runs() {
         "{line}"
     );
     assert!(!root.join("edits").exists());
+    assert!(tick("full_done").contains("FULL run at this head has finished"));
+    assert!(!root.join("edits").exists());
     let line = tick("label");
     assert!(line.starts_with("PR-61: promoted"), "{line}");
 }
@@ -4661,11 +4682,12 @@ fn bug2766_train_prs_skipped_and_busy_lock() {
     .unwrap();
     let change = |pr: u64, branch: &str| {
         serde_json::json!({"state":"OPEN","isDraft":false,"number":pr,"headRefOid":head,
-            "headRefName":branch,"baseRefName":"main","author":{"login":"alice"}})
+            "headRefName":branch,"title":if pr == 93 { "[train] batch" } else { "fix" },"baseRefName":"main","author":{"login":"alice"}})
     };
     // Any forge call past discovery fails, so considering PR-91 would fail.
     let script = format!(
-        "#!/bin/sh\ncase \"$*\" in\n  *\"pr list\"*) echo '[{},{}]';;\n  *) exit 1;;\nesac\n",
+        "#!/bin/sh\ncase \"$*\" in\n  *\"pr list\"*) echo '[{},{},{}]';;\n  *) exit 1;;\nesac\n",
+        change(93, "batch"),
         change(91, "train/p40"),
         change(92, "feat")
     );
@@ -4679,6 +4701,11 @@ fn bug2766_train_prs_skipped_and_busy_lock() {
     write_verdict(
         &root,
         "PR-92",
+        serde_json::json!({"verdict":"approved","reviewed_sha":head}),
+    );
+    write_verdict(
+        &root,
+        "PR-93",
         serde_json::json!({"verdict":"approved","reviewed_sha":head}),
     );
     let (result, lines, err) = promote_captured(&root);
@@ -4713,11 +4740,11 @@ case "$*" in
   *"pr list"*) if [ "$state" = stale ]; then echo '[{change}]' | sed "s/{head}/$(cat old)/"; else echo '[{change}]' | sed "s/main/$base/"; fi;;
   *statusCheckRollup*) if [ "$state" = moved ]; then cp old current; fi; case "$state" in completed|newer|label) labels='[]';; *) labels='[{{"name":"ci:full"}}]';; esac; printf '{{"labels":%s,"statusCheckRollup":[]}}' "$labels";;
   *"pr view"*) echo '{change}' | sed "s/{head}/$(cat current)/;s/main/$base/";;
-  *runs/1/attempts/1/jobs*) case "$state" in absent) echo '{{"total_count":0,"jobs":[]}}';; full) echo '{{"total_count":1,"jobs":[{marker}]}}' | sed 's/ci-tier: fast/ci-tier: full/';; *) echo '{{"total_count":1,"jobs":[{marker}]}}';; esac;;
+  *runs/1/attempts/1/jobs*) case "$state" in absent) echo '{{"total_count":0,"jobs":[]}}';; full|full_done) echo '{{"total_count":1,"jobs":[{marker}]}}' | sed 's/ci-tier: fast/ci-tier: full/';; *) echo '{{"total_count":1,"jobs":[{marker}]}}';; esac;;
   *runs/2/attempts/1/jobs*) if [ "$state" = label ]; then echo '{{"total_count":1,"jobs":[{label}]}}'; else echo '{{"total_count":0,"jobs":[]}}'; fi;;
   *workflows/ci.yml/runs*) owner={pr}; conclusion=null; extra=; count=1
     case "$state" in foreign) owner=$((owner+1));; retargeted) base=other;; newer|label) status=queued; [ "$state" = label ] && status=in_progress; extra=',{{"id":2,"run_number":2,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"'$status'","conclusion":null}}'; count=2;; esac
-    case "$state" in absent|newer|label|foreign|retargeted|completed|moved) state=completed; conclusion='"success"';; missing) state=completed;; full) state=in_progress;; esac
+    case "$state" in absent|newer|label|foreign|retargeted|completed|moved|full_done) state=completed; conclusion='"success"';; missing) state=completed;; full) state=in_progress;; esac
     printf '{{"total_count":%s,"workflow_runs":[{{"id":1,"run_number":1,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":%s,"base":{{"ref":"%s"}}}}],"status":"%s","conclusion":%s}}%s]}}' "$count" "$owner" "$base" "$state" "$conclusion" "$extra";;
   *status\?*) echo '{{"sha":"{head}","total_count":0,"statuses":[]}}';;
   *"pr edit"*) echo "$*" >> edits;;
