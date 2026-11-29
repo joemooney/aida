@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The train pre-pass refreshes the store ref with a DEADLINE-BOUNDED, FETCH-ONLY operation WITHOUT the store writer lock (no full pull, no schedule filing, no mirror push), then reads the mandate/approval evidence from the fetched ref. On timeout it proceeds with the cached store and logs "store refresh timed out".
   - AC2: Tests: a stalled fetch does not block the train past its deadline, and holds NO store writer lock during the refresh.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:40:12.092419324Z
-modified_at: 2026-11-29T21:02:59.796280183Z
+modified_at: 2026-11-29T23:04:11.231917913Z
 req_type: Bug
 tags:
 - store
@@ -666,6 +666,26 @@ history:
   timestamp: 2026-11-29T21:01:48.871698653Z
   session_id: 01a22904a091
   changes: []
+- id: 01a2298d-3a91-7182-b964-17595234da6f
+  author: aida-auto-bump
+  timestamp: 2026-11-29T23:04:11.153272603Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2298d-3adf-7fe1-8b12-784dd680290d
+  timestamp: 2026-11-29T23:04:11.231913525Z
+  agent: aida
+  commit_sha: 8bf58e396df74040843a6dc5e86a737c84480b07
+  summary: Reviewed the complete landed diff against protected main 7d375ce2d704f6e306e65d2b6e1f011ad118ecff, landed tree 91dbb1430220492bc1eeb1537f0fa4536bf35b56, and original PR head e0fdbbaa86174007782cb6786394204ca2ab27b5. BUG-2750 slice A passes the generated worksheet under the advisor's recorded scope decision. BUG-b6b1278890774ef993d2ebc327862470-511.AC1 verified by the fetch-only, lock-free pre-pass call path in pr_train.rs and pr_train_store_refresh.rs, plus the extended timeout regression, which checks the exact cached-store diagnostic for the credential, Git version and fetch transport stalls. The fixture also checks the origin tracking ref and absence of FETCH_HEAD. Fetched-evidence admission is not-applicable-because the advisor assigned that portion of AC1 to BUG-2753, keeping mandate authority local. BUG-b6b1278890774ef993d2ebc327862470-511.AC2 verified by source inspection of cargo test -p aida-cli-lib bug2750_stalled_store_fetch_has_deadline_and_no_writer_lock and the implementer's reported focused pass. The transport stall exercises the normal train handler, acquires the actual writer lock from the upload helper, and checks bounded return and continuation. This diff adds a Git version stall with its own lock and elapsed-time assertions to the same test. The test carries both criterion traces under the display ID BUG-2750 and supplies behavioral coverage for both entries in the supplied untraced list. No actionable defects found. CI pending at review time on the exact head, with FAST gates and both FULL CLI shards successful when checked. Review evidence is from source, existing CI and the implementer's recorded focused run.
+  punted:
+  - 'punted: Request changes for BUG-2750 slice A. Reviewed the entire landed diff against protected main 260a82ae939faf34a8e6505a6f765f2151655610 and attest original head df33cd9560164a371d02f273825e464f6006493e. The head was 11 commits behind. The base changes to train CI and approval lookup do not affect either finding. FAST gates and compile passed on the original head. The implementer reported a passing helper test in j20261124T220021639-2-0. No local build or test was run in this review. BUG-b6b1278890774ef993d2ebc327862470-511.AC1: unverified BUG-b6b1278890774ef993d2ebc327862470-511.AC2: unverified AC1 fetch-only behavior and the fallback after a returned timeout are visible in the diff. The production pre-pass has deadline gaps before fetch. AC2 has helper-level stalled transport and lock evidence, with the production train path still untested. The worksheet retains the older AC1 clause about reading fetched evidence. The advisor split and linked BUG-2753 explicitly move fetched evidence consumption and refusal precedence to slice B, so that clause is not-applicable-because BUG-2753 owns it.'
+  - 'punted: Reviewed the full landed diff against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. BUG-2750 slice A AC1 FAIL: fetch-only ref update and lock-free execution are present, but synchronous store hook account lookup still escapes the refresh deadline. Fetched-evidence admission is assigned to BUG-2753 by the advisor''s scope split. AC2 PASS for the requested stalled-Git cases: the real train handler exercises stalled rev-parse and upload-pack with a recognized store, checks writer-lock availability and verifies the timeout diagnostic and continuation. The implementer reported the focused test passed. On the reviewed head, FAST gates passed and FAST compile was running. No local build or test was run in this review.'
+  - 'punted: Reviewed the full landed diff against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. BUG-2750 slice A AC1 fails because an account lookup in the Git attribute hardening fallback can outlive the refresh deadline. The fetch-only update and skipped hooks profile are present. AC2 passes for the covered stalled credential probe and transport cases. The train-handler fixture checks the writer lock, timeout diagnostic and continuation. The implementer reported the focused regression passed. FAST gates and compile passed on the exact head. No local tests or builds were run. The advisor split assigns fetched-evidence admission to BUG-2753.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -674,3 +694,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T23:04:11.153263595Z
+  completion_sha: 8bf58e396df74040843a6dc5e86a737c84480b07
