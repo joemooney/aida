@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T02:55:17.106712440Z
-modified_at: 2026-11-28T03:26:53.749407183Z
+modified_at: 2026-11-29T11:47:51.580892697Z
 req_type: Story
 tags:
 - from-implementer:TASK-3951
@@ -64,6 +64,12 @@ relationships:
 - rel_type: Parent
   target_id: 01a2207f-5f20-71a1-8d19-0582794b1c30
   created_at: 2026-11-28T04:52:47.991774315Z
+comments:
+- id: 01a22722-089d-7cd2-9e7e-e003af0891ab
+  author: joe
+  content: 'ADVISOR: completing. All 15 friction points are covered by completed children: F1 TASK-3960; F2 TASK-3954; F3/F9 TASK-3959; F4/F7/F15 TASK-3961; F5 TASK-3952; F6 TASK-3956; F8 TASK-3957; F10/F12/F13 TASK-3958; F11 TASK-3953; F14 TASK-3955. Closing proof: a fresh no-code re-walkthrough on main (filed separately), so any NEW friction becomes new specs, not a reopening of this story.'
+  created_at: 2026-11-29T11:47:51.580892697Z
+  modified_at: 2026-11-29T11:47:51.580892697Z
 history:
 - id: 01a22031-0735-73c1-bb27-d48aedbf2e6a
   author: joe
