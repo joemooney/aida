@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T17:58:13.267650031Z
+modified_at: 2026-11-29T18:24:04.467626709Z
 req_type: Bug
 tags:
 - dell1
@@ -199,6 +199,15 @@ comments:
     Probe findings: preserved the three-argument squash dispatch and worktree retention option from main. Fixed an additional StoreLocal fixture initializer. Isolated lock-sensitive unit tests. Reviewed scheduler aliases and opt-in, invalid settings, pack counts and simultaneous callers. Source ratchet manifest matches 257 tests, store writer inventory reconciles 3954 sites and ExecContext reports zero additions. Runtime results pending.
   created_at: 2026-11-29T17:58:13.267650031Z
   modified_at: 2026-11-29T17:58:13.267650031Z
+  session_id: 01a228711821
+  harness_version: codex-cli 0.167.0
+- id: 01a2288c-ca6c-7f50-baf7-05bd06a7931d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review validation
+    Reviewed HEAD: 00d914b819c3c15de2750df9bf53e8cdffd59635 with native uncommitted salvage replay. All three BUG-2686 CLI regressions, the writer-window lock inheritance test, eight core GC tests, 27 CLI library compaction-filter tests and all 51 CI guard tests passed. check-ratchets --only-set matched 257. make check-ci-fast passed all 48 gates. The initial StoreLocal fixture compile failure was corrected and the library tests rerun successfully. Exact published-head CI awaits host publication.
+  created_at: 2026-11-29T18:24:04.467626709Z
+  modified_at: 2026-11-29T18:24:04.467626709Z
   session_id: 01a228711821
   harness_version: codex-cli 0.167.0
 history:

@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-29T17:53:43.824155232Z
+modified_at: 2026-11-29T18:19:42.097499352Z
 req_type: Task
 tags:
 - admission
@@ -225,6 +225,15 @@ comments:
     Reviewed HEAD: 10c90e8e74199444d10e6c96538db40bc1aebc8f and the working-tree merge with 00d914b819c3. T1 (admission half): [evidence: behavioral-test] admission_owner.rs:2586 and :2643 exercise review-watch, contested tickets and a live non-owner's real token. T5: [evidence: behavioral-test] admission_owner.rs:2673 isolates both lifetime bounds, parse failures and read errors. Q1: [evidence: behavioral-test] pr_train_journal.rs:997 covers exact car membership and token-checked removal. Finding 2: [evidence: documentation-inspection] pr_train_journal.rs:536 distinguishes JSON/schema failures, unsupported version cleanup and I/O. Compared both merge parents: both module declarations retained, all ten S1 inventory entries restored, branch additions/deletions match before the documentation edit, no tests removed. Ratchet manifest passed (257). Local gate state has no verdict for current HEAD; historical CR read from spec comments. S2 runtime integration deferred. Existing S1 diff exceeds 300 lines. Lane validation in progress.
   created_at: 2026-11-29T17:53:43.824155232Z
   modified_at: 2026-11-29T17:53:43.824155232Z
+  session_id: 01a2286dcc28
+  harness_version: codex-cli 0.167.0
+- id: 01a22888-ca86-7a91-8604-07a877c5682d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 10c90e8e7419 plus resolved native working tree. Corrected the S1 journal test fixture for main's three new Car/Built fields and fixed the trace comment formatting. Final lane validation: train 493 passed, task3920 4 passed, aida-ci-guards 51 passed, ratchet manifest 257 matched. Fast gate results recorded in lane job j20261129T175958634-2-0. No local commit; Refs-only host publication.
+  created_at: 2026-11-29T18:19:42.097499352Z
+  modified_at: 2026-11-29T18:19:42.097499352Z
   session_id: 01a2286dcc28
   harness_version: codex-cli 0.167.0
 history:
