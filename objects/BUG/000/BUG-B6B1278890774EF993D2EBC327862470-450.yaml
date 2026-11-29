@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T19:30:01.089384845Z
+modified_at: 2026-11-29T19:31:18.250563325Z
 req_type: Bug
 tags:
 - dell1
@@ -292,6 +292,12 @@ comments:
   content: Implementer push ba1cadae4667 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T19:30:01.089384307Z
   modified_at: 2026-11-29T19:30:01.089384307Z
+  session_id: 01a228ac7280
+- id: 01a228ca-546a-74d2-90ff-900620b773c8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2686-bounded-store-gc` at head `ba1cadae4667d6bd4a3f15e4007567f746a691ec`.'
+  created_at: 2026-11-29T19:31:18.250560071Z
+  modified_at: 2026-11-29T19:31:18.250560071Z
   session_id: 01a228ac7280
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
