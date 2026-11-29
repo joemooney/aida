@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:37:46.293868933Z
+modified_at: 2026-11-29T12:37:58.086349858Z
 req_type: Story
 tags:
 - integration
@@ -93,6 +93,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a22176-803a-7ec2-9a95-e67ae3ea9077
   created_at: 2026-11-29T12:35:31.593482654Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a222d0-0695-7370-a5a1-e4487935574f
+  created_at: 2026-11-29T12:37:58.086281110Z
   created_by: joe
 comments:
 - id: 01a2111c-fce8-75b3-b3f1-6b82c0da1ef7
@@ -2573,6 +2577,10 @@ history:
 - id: 01a2274d-b3e8-7f12-9b39-31c45b868e91
   author: joe
   timestamp: 2026-11-29T12:35:33.480445304Z
+  changes: []
+- id: 01a2274f-f055-7a43-843d-52b4f9011c18
+  author: joe
+  timestamp: 2026-11-29T12:38:00.021798436Z
   changes: []
 filed_at:
   code_sha: 45206d90a1df483c1caff91dee5abf345df4a8d2
