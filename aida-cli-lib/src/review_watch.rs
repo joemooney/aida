@@ -2805,9 +2805,9 @@ fn child_with_program(
             admission::require_pinned(root, &attempt.admission_hub)?;
             let checked = (|| {
                 let mut current = repo.change(root, id)?;
-                repo.probe(root, &mut current)?;
+                let base_tip = repo.probe(root, &mut current)?;
                 if current.head == attempt.head && refused_fast_conflict(root, &current)? {
-                    crate::review_launch::route_rework(root, id, &current.head)?;
+                    crate::review_launch::route_rework(root, id, &current.head, &base_tip)?;
                     return Err(crate::gate::review_freshness::NeedsRework.into());
                 }
                 anyhow::ensure!(
@@ -3029,7 +3029,8 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
     }
     let repository = forge::Repository::load(root)?;
     let mut current = repository.change(root, id)?;
-    if let Err(error) = repository.probe(root, &mut current) {
+    let probed = repository.probe(root, &mut current);
+    if let Err(error) = &probed {
         if error.downcast_ref::<forge::FetchUnavailable>().is_some() {
             let store = Store::open(root, &repository.identity)?;
             let me = Identity::current()?;
@@ -3052,10 +3053,10 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
                 Ok(())
             })?;
         }
-        return Err(error);
     }
+    let base_tip = probed?;
     if current.head == head && refused_fast_conflict(root, &current)? {
-        crate::review_launch::route_rework(root, id, head)?;
+        crate::review_launch::route_rework(root, id, head, &base_tip)?;
         return Err(crate::gate::review_freshness::NeedsRework.into());
     }
     anyhow::ensure!(
@@ -4532,18 +4533,26 @@ fn admit_change(
             return report(root, store, &change, &ready::Live { root, repo })
                 .map(|_| skipped_admission(store, &reason));
         }
-        if crate::gate::review_freshness::decision_exists(
-            root,
-            change.id,
-            &change.head,
-            "rework-routed",
-        )? {
-            record_skip(
-                store,
-                &change,
-                Some("textual conflict routed to implementer rework"),
-            )?;
-            return Ok(Admission::Settled);
+        // A routed head is re-probed: a moved base may have resolved its
+        // conflict, which retires the receipt. trace:BUG-2566 | ai:claude
+        if crate::gate::review_freshness::rework_receipt(root, change.id, &change.head)?.is_some() {
+            let (id, head) = (change.id, change.head.clone());
+            if crate::review_launch::reprobe_rework(
+                root,
+                id,
+                &head,
+                &mut change,
+                // Path syntax: the same base probe, not a new process decision.
+                |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
+                |c| refused_fast_conflict(root, c),
+            )? {
+                record_skip(
+                    store,
+                    &change,
+                    Some("textual conflict routed to implementer rework"),
+                )?;
+                return Ok(Admission::Settled);
+            }
         }
         // The shared base probe below supplies the synthetic-merge evidence.
         // A fast change skips the branch update, so a conflict is still
@@ -4595,13 +4604,14 @@ fn admit_change(
         record_skip(store, &change, Some(&reason))?;
         return report(root, store, &change, &live).map(|_| skipped_admission(store, &reason));
     }
-    repo.probe(root, &mut change)
+    let base_tip = repo
+        .probe(root, &mut change)
         .context("base evidence refused")?;
     // trace:STORY-2763 | ai:claude — a fast head the policy refuses for a
     // textual conflict is routed to implementer rework instead of being
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
-        crate::review_launch::route_rework(root, change.id, &change.head)?;
+        crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
             store,
             &change,

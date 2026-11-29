@@ -5,7 +5,9 @@
 //! with its process group at the deadline or when its output exceeds the caps.
 
 use super::review_tuning::{ReviewTuning, BASE_EFFORTS};
-use crate::vendors::review_runner::{AuthRequired, ReviewVendor};
+use crate::vendors::review_runner::{
+    AuthRequired, ConfinedAuth, ReviewVendor, CODEX_SIGN_IN_PROBE,
+};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
@@ -17,6 +19,19 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+/// The runner was killed at its deadline; typed so callers never match text.
+// trace:STORY-3202 | ai:claude
+#[derive(Debug)]
+pub(crate) struct DeadlineExceeded(pub u64);
+
+impl std::fmt::Display for DeadlineExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "review runner exceeded its {}s deadline", self.0)
+    }
+}
+
+impl std::error::Error for DeadlineExceeded {}
+
 pub(crate) const STDOUT_CAP: usize = 4 << 20;
 pub(crate) const STDERR_CAP: usize = 64 << 10;
 const RUNNER_CMD: &str = "AIDA_REVIEW_RUNNER_CMD";
@@ -26,6 +41,24 @@ const BASE_ENV: [&str; 4] = ["PATH", "HOME", "LANG", "TERM"];
 /// Matched in either case, as curl and the vendor CLIs read both.
 // trace:BUG-2775 | ai:claude
 const PROXY_ENV: [&str; 4] = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "ALL_PROXY"];
+/// What a confined runner sees of the host, read-only; absent paths are
+/// skipped. Not all of `/etc`: only TLS roots and name resolution.
+// trace:BUG-2783 | ai:claude
+pub(crate) const CONFINED_SYSTEM: [&str; 11] = [
+    "/usr",
+    "/bin",
+    "/lib",
+    "/lib32",
+    "/lib64",
+    "/libx32",
+    "/etc/ssl",
+    "/etc/ca-certificates",
+    "/etc/resolv.conf",
+    "/etc/hosts",
+    "/etc/nsswitch.conf",
+];
+/// A confined runner's empty working directory.
+const CONFINED_CWD: &str = "/review";
 /// How much of a failed runner's stderr its error quotes.
 const STDERR_TAIL: usize = 600;
 /// How long the pipe threads may outlive the killed group before the run fails.
@@ -69,18 +102,139 @@ impl RunnerCall<'_> {
         self.agent.filter(|_| self.var(RUNNER_CMD).is_none())
     }
 
-    /// Whether this pass is verified unable to read local files: a custom
-    /// runner never is.
+    /// Whether this pass may publish a PR comment: no-read, and no readable
+    /// token either (a confined vendor still reads its own auth file).
     // trace:BUG-2783 | ai:claude
-    pub(crate) fn no_read(&self) -> bool {
-        self.vendor().is_some_and(|agent| agent.no_read)
+    pub(crate) fn may_post(&self) -> bool {
+        self.vendor()
+            .is_some_and(|agent| agent.no_read && agent.post_allowed)
     }
 
     /// `agent`'s binary on the operator's PATH, as `run` would resolve it.
     pub(crate) fn on_path(&self, agent: &ReviewVendor) -> Option<PathBuf> {
+        self.find_on_path(agent.program)
+    }
+
+    fn find_on_path(&self, program: &str) -> Option<PathBuf> {
         std::env::split_paths(self.var("PATH").unwrap_or_default())
-            .map(|dir| dir.join(agent.program))
+            .map(|dir| dir.join(program))
             .find(|p| p.is_absolute() && p.is_file())
+    }
+
+    /// The bubblewrap command that runs `program` with an empty tmpfs HOME
+    /// holding only the vendor's own auth files, an empty cwd, the network,
+    /// and `CONFINED_SYSTEM`: no repo, no dotfiles, no other files under
+    /// /home. Refused (fail closed) when bwrap is not on PATH.
+    // trace:BUG-2783 | ai:claude
+    fn confined(&self, auth: &ConfinedAuth, program: &Path) -> Result<Command> {
+        let label = self.label();
+        let bwrap = self.find_on_path("bwrap").with_context(|| {
+            format!(
+                "bubblewrap (bwrap) not found on PATH: the {label} review runner runs only \
+                 inside it so that it cannot read your files; install bubblewrap, or \
+                 review with claude"
+            )
+        })?;
+        let checkout = self.checkout.canonicalize()?;
+        let inside = bwrap.canonicalize()?.starts_with(&checkout);
+        ensure!(!inside, "bwrap must live outside the checkout");
+        // The operator's home from the captured environment, via the shared
+        // resolver. trace:BUG-2783 | ai:claude
+        let home = aida_core::home::home_in(&|key| self.var(key).map(PathBuf::from))
+            .filter(|h| h.is_absolute() && h.parent().is_some())
+            .with_context(|| {
+                format!("the confined {label} review runner needs an absolute HOME")
+            })?;
+        let source = match auth.dir_env.and_then(|key| self.var(key)) {
+            Some(dir) => PathBuf::from(dir),
+            None => home.join(auth.dir),
+        };
+        // The auth source is the operator's own vendor config ($CODEX_HOME or
+        // ~/<dir>), never a repo-controlled path: a checkout-resident one
+        // (directly, or through a symlinked file) is refused, so the change
+        // under review cannot supply the vendor's config.toml.
+        // trace:BUG-2783 | ai:claude
+        // No `..`: under a missing ancestor it would escape `resolved`.
+        let plain = !(source.components()).any(|c| c == std::path::Component::ParentDir);
+        ensure!(
+            source.is_absolute() && plain,
+            "the confined {label} review runner needs an absolute {} directory without `..`",
+            auth.dir_env.unwrap_or(auth.dir)
+        );
+        let sources =
+            std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
+        for path in sources {
+            ensure!(
+                !resolved(&path).starts_with(&checkout),
+                "the {label} review runner's auth source {} lies inside the checkout under \
+                 review; it must be your own vendor config outside the repository",
+                path.display()
+            );
+        }
+        let target = home.join(auth.dir);
+        let mut cmd = Command::new(bwrap);
+        cmd.args(["--die-with-parent", "--unshare-all", "--share-net"]);
+        for path in CONFINED_SYSTEM {
+            cmd.args(["--ro-bind-try", path, path]);
+        }
+        cmd.args([
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs",
+        ])
+        .arg(&home)
+        .args(["--dir", CONFINED_CWD, "--chdir", CONFINED_CWD]);
+        for file in auth.files {
+            cmd.arg("--ro-bind-try")
+                .arg(source.join(file))
+                .arg(target.join(file));
+        }
+        if let Some(key) = auth.dir_env {
+            cmd.args(["--setenv", key]).arg(&target);
+        }
+        cmd.arg("--ro-bind")
+            .args([program, program])
+            .arg("--")
+            .arg(program);
+        Ok(cmd)
+    }
+
+    /// Refuse a signed-out codex before the review starts, within `limit`: a
+    /// signed-out `codex exec` retries silently until the run deadline. Other
+    /// vendors and `AIDA_REVIEW_RUNNER_CMD` pass; so does a codex given
+    /// `OPENAI_API_KEY`, which `codex login status` does not count, and an
+    /// inconclusive check, which only warns.
+    // trace:TASK-3955 | ai:claude
+    pub(crate) fn sign_in_check(&self, limit: Duration) -> Result<()> {
+        let codex = self
+            .vendor()
+            .is_some_and(|v| v.program == CODEX_SIGN_IN_PROBE.program);
+        if !codex || self.var("OPENAI_API_KEY").is_some() {
+            return Ok(());
+        }
+        let probe = RunnerCall {
+            agent: Some(&CODEX_SIGN_IN_PROBE),
+            pass: "sign-in check",
+            deadline: limit,
+            stdout_cap: STDERR_CAP,
+            tuning: ReviewTuning::default(),
+            ..*self
+        };
+        match probe.run("") {
+            Ok(_) => Ok(()),
+            Err(e) if e.downcast_ref::<AuthRequired>().is_some() => {
+                bail!("codex is not signed in: run `codex login`, then retry the review")
+            }
+            Err(e) if e.downcast_ref::<DeadlineExceeded>().is_some() => bail!(
+                "codex did not answer its sign-in check within {}s; run `codex login status` \
+                 to see why, or `codex login` to sign in",
+                limit.as_secs()
+            ),
+            // Inconclusive (an older codex without `login status`, say): the
+            // review's own run reports any real failure.
+            Err(e) => {
+                eprintln!("run review: codex sign-in check was inconclusive ({e:#}); continuing");
+                Ok(())
+            }
+        }
     }
 
     /// Absolute runner path; refused when relative, missing, not a regular
@@ -109,7 +263,10 @@ impl RunnerCall<'_> {
         let program = self.program()?;
         let vendor = self.vendor();
         let workdir = tempfile::tempdir()?;
-        let mut cmd = Command::new(&program);
+        let mut cmd = match vendor.and_then(|agent| agent.confined_auth.as_ref()) {
+            Some(auth) => self.confined(auth, &program)?,
+            None => Command::new(&program),
+        };
         cmd.env_clear().current_dir(workdir.path());
         // A new session, so its own process group with no controlling terminal:
         // a vendor CLI that prompts on /dev/tty fails at once instead of
@@ -130,6 +287,11 @@ impl RunnerCall<'_> {
             let route = PROXY_ENV.iter().any(|p| p.eq_ignore_ascii_case(k));
             if BASE_ENV.contains(&k) || route || k.starts_with("LC_") || auth.contains(&k) {
                 cmd.env(key, value);
+            }
+        }
+        if let Some(agent) = vendor {
+            for (k, v) in agent.fixed_env {
+                cmd.env(k, v);
             }
         }
         cmd.env("AIDA_REVIEW_PASS", self.pass);
@@ -263,17 +425,29 @@ impl RunnerCall<'_> {
             !tripped.load(SeqCst),
             "review runner output exceeded its cap ({out_cap} bytes stdout, {err_cap} stderr)"
         );
-        let secs = self.deadline.as_secs();
-        ensure!(finished, "review runner exceeded its {secs}s deadline");
+        if !finished {
+            return Err(DeadlineExceeded(self.deadline.as_secs()).into());
+        }
         // trace:STORY-3202 | ai:claude
-        if let Some(agent) = vendor.filter(|a| !status.success() && a.auth_failed(&stderr)) {
-            let (vendor, stderr) = (agent.program, stderr_tail(&stderr));
-            return Err(AuthRequired { vendor, stderr }.into());
+        // A signed-out claude says so on stdout, with stderr empty; stdout is
+        // read only then, so review text cannot pass for a sign-in failure.
+        // trace:TASK-3958 | ai:claude
+        let (stream, said) = runner_said(&stderr, &stdout);
+        let failed_auth = |a: &&ReviewVendor| {
+            a.auth_failed(&stderr) || (stream == "stdout" && a.auth_failed(said.as_bytes()))
+        };
+        if let Some(agent) = vendor.filter(|a| !status.success() && failed_auth(a)) {
+            return Err(AuthRequired {
+                vendor: agent.program,
+                stderr: said,
+                sign_in: agent.sign_in,
+                confined: agent.confined_auth.is_some(),
+            }
+            .into());
         }
         ensure!(
             status.success(),
-            "review runner failed ({status}); stderr: {}",
-            stderr_tail(&stderr)
+            "review runner failed ({status}); {stream}: {said}"
         );
         wrote.context("review runner did not read the whole prompt")?;
         String::from_utf8(stdout).context("review runner output is not UTF-8")
@@ -308,6 +482,19 @@ fn stderr_tail(stderr: &[u8]) -> String {
     }
 }
 
+/// The runner's own explanation: its stderr tail, else (nothing on stderr)
+/// its stdout tail, with the stream it came from.
+// trace:TASK-3958 | ai:claude
+fn runner_said(stderr: &[u8], stdout: &[u8]) -> (&'static str, String) {
+    match stderr_tail(stderr) {
+        empty if empty == "(empty)" => match stderr_tail(stdout) {
+            out if out == "(empty)" => ("stderr", empty),
+            out => ("stdout", out),
+        },
+        tail => ("stderr", tail),
+    }
+}
+
 /// `/proc/self/fd` link targets (`pipe:[inode]`) of the runner's pipe ends.
 fn pipe_ids(fds: [Option<std::os::fd::RawFd>; 3]) -> Vec<PathBuf> {
     let link = |fd| std::fs::read_link(format!("/proc/self/fd/{fd}")).ok();
@@ -334,6 +521,44 @@ fn pipe_holders(pipes: &[PathBuf]) -> Vec<libc::pid_t> {
     let mut found: Vec<_> = pids.filter(|&pid| pid != me && holds(pid)).collect();
     found.sort_unstable();
     found
+}
+
+/// `path` with symlinks resolved through its nearest existing ancestor, so a
+/// not-yet-created file is still placed where it would be.
+// trace:BUG-2783 | ai:claude
+fn resolved(path: &Path) -> PathBuf {
+    let mut rest = Vec::new();
+    let mut cur = path;
+    loop {
+        if let Ok(real) = cur.canonicalize() {
+            return rest.iter().rev().fold(real, |p: PathBuf, c| p.join(c));
+        }
+        match (cur.parent(), cur.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_owned());
+                cur = parent;
+            }
+            _ => return path.to_path_buf(),
+        }
+    }
+}
+
+/// Test stand-in for bwrap: records its argv in `<dir>/bwrap.argv`, then runs
+/// what follows `--` unconfined, so spawn tests need no user namespaces.
+// trace:BUG-2783 | ai:claude
+#[cfg(test)]
+pub(crate) fn passthrough_bwrap(dir: &Path) {
+    let body = "#!/bin/sh\nprintf '%s\\n' \"$@\" >\"$0.argv\"\n\
+        for a; do shift; [ \"$a\" = -- ] && break; done\nexec \"$@\"\n";
+    // install(1), not an open write fd: see `tests::script` (ETXTBSY).
+    let src = dir.join("bwrap.src");
+    std::fs::write(&src, body).unwrap();
+    let ok = Command::new("install")
+        .arg("-m755")
+        .arg(&src)
+        .arg(dir.join("bwrap"))
+        .status();
+    assert!(ok.unwrap().success());
 }
 
 #[cfg(test)]
@@ -400,6 +625,7 @@ mod tests {
         script(bin, "claude", DUMP);
         script(bin, "codex", DUMP);
         script(bin, "agy", DUMP);
+        passthrough_bwrap(bin);
         let path = format!("{}:/usr/bin:/bin", bin.display());
         let mut env = vars(&[
             ("PATH", &path),
@@ -446,6 +672,9 @@ mod tests {
                 assert_eq!(argv.remove(0), "--print-timeout=15s");
             }
             assert_eq!(argv, agent.unwrap().argv, "prompt or extra args in argv");
+            // trace:BUG-2783 | ai:claude
+            #[cfg(target_os = "linux")]
+            assert_confined_wrapper(bin, agent.unwrap(), own);
             // agy: sandboxed plan mode, and session settings that deny every
             // tool rule, reads included. trace:STORY-3202 | ai:claude
             if own == "gemini" {
@@ -506,17 +735,212 @@ mod tests {
             review_vendor("antigravity").unwrap(),
             vendor("agy").unwrap()
         );
-        // Only claude, with no tools, is verified unable to read local files;
-        // a custom runner never is. trace:BUG-2783 | ai:claude
-        assert!(!call(dir, &env).no_read());
-        let confined = |name| {
+        // Every built-in vendor's file reads are confined (claude has no
+        // tools; codex and agy run in bubblewrap), but no_read is not "safe
+        // to publish": may_post() is the only publish gate. A custom runner
+        // has no vendor, so it is never treated as either. trace:BUG-2783 | ai:claude
+        assert!(call(dir, &env).vendor().is_none());
+        let confined = |name| vendor(name).unwrap().no_read;
+        assert!(confined("claude") && confined("codex") && confined("agy"));
+        // Confined runners still read their own token: only claude posts.
+        let posts = |name| {
             RunnerCall {
                 agent: vendor(name),
                 ..call(dir, &vars(&[]))
             }
-            .no_read()
+            .may_post()
         };
-        assert!(confined("claude") && !confined("codex") && !confined("agy"));
+        assert!(posts("claude") && !posts("codex") && !posts("agy"));
+        assert!(!call(dir, &env).may_post());
+    }
+
+    /// Without bwrap on PATH, or without an absolute HOME to replace, a
+    /// confined vendor is refused before anything runs.
+    // trace:BUG-2783 | ai:claude
+    #[test]
+    fn bug2783_confined_runner_fails_closed_without_bwrap() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let ran = bin.path().join("ran");
+        script(
+            bin.path(),
+            "codex",
+            &format!("#!/bin/sh\ntouch {}\n", ran.display()),
+        );
+        let path = bin.path().display().to_string();
+        let run = |pairs: &[(&str, &str)]| {
+            let env = vars(pairs);
+            let runner = RunnerCall {
+                agent: vendor("codex"),
+                ..call(checkout.path(), &env)
+            };
+            format!("{:#}", runner.run("p").unwrap_err())
+        };
+        let err = run(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        assert!(
+            err.contains("bubblewrap (bwrap) not found on PATH"),
+            "{err}"
+        );
+        passthrough_bwrap(bin.path());
+        for home in ["", "/", "relative"] {
+            let err = run(&[("PATH", &path), ("HOME", home)]);
+            assert!(err.contains("needs an absolute HOME"), "{home}: {err}");
+        }
+        assert!(!ran.exists(), "codex ran unconfined");
+    }
+
+    /// The codex config.toml a confined run binds is the operator's own
+    /// ($CODEX_HOME or ~/.codex), never a path inside the checkout under
+    /// review: a CODEX_HOME, a HOME, or a symlinked auth file that resolves
+    /// into the repository is refused before anything runs.
+    // trace:BUG-2783 | ai:claude
+    #[test]
+    fn bug2783_confined_auth_source_never_lies_inside_the_checkout() {
+        let (bin, checkout, own) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        let ran = bin.path().join("ran");
+        script(
+            bin.path(),
+            "codex",
+            &format!("#!/bin/sh\ncat >/dev/null\ntouch {}\n", ran.display()),
+        );
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let repo = checkout.path();
+        let run = |pairs: &[(&str, &str)]| {
+            let env = vars(pairs);
+            RunnerCall {
+                agent: vendor("codex"),
+                ..call(repo, &env)
+            }
+            .run("p")
+        };
+        let inside = "lies inside the checkout under review";
+        let repo_codex = repo.join(".codex");
+        std::fs::create_dir_all(&repo_codex).unwrap();
+        std::fs::write(repo_codex.join("config.toml"), "model = \"x\"\n").unwrap();
+        for pairs in [
+            vec![
+                ("CODEX_HOME", repo_codex.to_str().unwrap()),
+                ("HOME", "/nonexistent"),
+            ],
+            vec![("HOME", repo.to_str().unwrap())],
+            // Not yet created, still inside.
+            vec![
+                ("CODEX_HOME", repo.join("new/.codex").to_str().unwrap()),
+                ("HOME", "/nonexistent"),
+            ],
+        ] {
+            let mut pairs = pairs;
+            pairs.push(("PATH", &path));
+            let err = format!("{:#}", run(&pairs).unwrap_err());
+            assert!(err.contains(inside), "{pairs:?}: {err}");
+        }
+        let err = format!(
+            "{:#}",
+            run(&[
+                ("PATH", &path),
+                ("HOME", "/nonexistent"),
+                ("CODEX_HOME", "rel")
+            ])
+            .unwrap_err()
+        );
+        assert!(err.contains("needs an absolute CODEX_HOME"), "{err}");
+        let dotdot = format!("{}/missing/../x", own.path().display());
+        let err = format!(
+            "{:#}",
+            run(&[
+                ("PATH", &path),
+                ("HOME", "/nonexistent"),
+                ("CODEX_HOME", &dotdot)
+            ])
+            .unwrap_err()
+        );
+        assert!(err.contains("without `..`"), "{err}");
+        // A symlinked auth file pointing into the repo is refused too.
+        let codex_home = own.path().join(".codex");
+        std::fs::create_dir_all(&codex_home).unwrap();
+        std::os::unix::fs::symlink(
+            repo_codex.join("config.toml"),
+            codex_home.join("config.toml"),
+        )
+        .unwrap();
+        let home = own.path().to_str().unwrap();
+        let err = format!("{:#}", run(&[("PATH", &path), ("HOME", home)]).unwrap_err());
+        assert!(err.contains(inside), "{err}");
+        assert!(!ran.exists(), "codex ran with a repo-controlled config");
+        // The operator's own config outside the checkout runs.
+        std::fs::remove_file(codex_home.join("config.toml")).unwrap();
+        std::fs::write(codex_home.join("config.toml"), "").unwrap();
+        run(&[("PATH", &path), ("HOME", home)]).unwrap();
+        assert!(ran.exists());
+    }
+
+    /// codex and agy run only inside the bubblewrap view: exactly the system
+    /// dirs, TLS/DNS files, an empty HOME with the vendor's own auth files, and
+    /// the binary; claude is not wrapped.
+    // trace:BUG-2783 | ai:claude
+    #[cfg(target_os = "linux")]
+    fn assert_confined_wrapper(bin: &Path, agent: &ReviewVendor, own: &str) {
+        let wrapper = std::fs::read_to_string(bin.join("bwrap.argv"));
+        let wrapper = wrapper.unwrap_or_default();
+        let _ = std::fs::remove_file(bin.join("bwrap.argv"));
+        let auth = match own {
+            "openai" => [".codex/auth.json", ".codex/config.toml"],
+            "gemini" => [
+                ".gemini/antigravity-cli/antigravity-oauth-token",
+                ".gemini/antigravity-cli/settings.json",
+            ],
+            _ => {
+                assert_eq!(wrapper, "", "claude must not be wrapped");
+                return;
+            }
+        };
+        let program = bin.join(agent.program).canonicalize().unwrap();
+        let program = program.to_str().unwrap();
+        let mut want = vec!["--die-with-parent", "--unshare-all", "--share-net"];
+        for path in [
+            "/usr",
+            "/bin",
+            "/lib",
+            "/lib32",
+            "/lib64",
+            "/libx32",
+            "/etc/ssl",
+            "/etc/ca-certificates",
+            "/etc/resolv.conf",
+            "/etc/hosts",
+            "/etc/nsswitch.conf",
+        ] {
+            want.extend(["--ro-bind-try", path, path]);
+        }
+        want.extend(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
+        want.extend([
+            "--tmpfs",
+            "/nonexistent",
+            "--dir",
+            "/review",
+            "--chdir",
+            "/review",
+        ]);
+        let binds: Vec<_> = auth.iter().map(|f| format!("/nonexistent/{f}")).collect();
+        for bind in &binds {
+            want.extend(["--ro-bind-try", bind, bind]);
+        }
+        if own == "openai" {
+            want.extend(["--setenv", "CODEX_HOME", "/nonexistent/.codex"]);
+        }
+        want.extend(["--ro-bind", program, program, "--", program]);
+        want.extend(agent.argv.iter().copied());
+        if own == "gemini" {
+            want.insert(want.len() - agent.argv.len(), "--print-timeout=15s");
+        }
+        assert_eq!(wrapper.lines().collect::<Vec<_>>(), want);
+        assert!(!wrapper
+            .lines()
+            .any(|a| a == "/etc" || a == "/" || a == "--bind"));
     }
 
     // trace:STORY-3120 | ai:claude
@@ -524,8 +948,9 @@ mod tests {
     fn s3b_runner_argv_carries_only_validated_tuning() {
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         script(bin.path(), "codex", DUMP);
+        passthrough_bwrap(bin.path());
         let path = format!("{}:/usr/bin:/bin", bin.path().display());
-        let env = vars(&[("PATH", &path)]);
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
         let tuned = |agent: &str, effort| {
             let sources = [("--effort", Some(effort))];
             let tuning = super::super::review_tuning::resolve(
@@ -637,6 +1062,41 @@ mod tests {
         assert_eq!(secs, [570, 15, 1]);
     }
 
+    /// A signed-out claude prints its reason on stdout with stderr empty: the
+    /// error names the sign-in step and quotes claude, never `stderr: (empty)`;
+    /// any other silent-stderr failure quotes stdout. No internal jargon.
+    // trace:TASK-3958 | ai:claude
+    #[test]
+    fn task3958_signed_out_claude_names_the_sign_in_step() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path)]);
+        let run = |stdout: &str| {
+            let body = format!("#!/bin/sh\ncat >/dev/null\necho '{stdout}'\nexit 1\n");
+            script(bin.path(), "claude", &body);
+            let runner = RunnerCall {
+                agent: vendor("claude"),
+                ..call(checkout.path(), &env)
+            };
+            runner.run("p").unwrap_err()
+        };
+        let err = run("Not logged in · Please run /login");
+        let cause = err
+            .downcast_ref::<AuthRequired>()
+            .expect("typed auth cause");
+        assert_eq!(cause.vendor, "claude");
+        let text = err.to_string();
+        let want = "claude is not signed in: run `claude` and use /login, then retry \
+                    (claude said: Not logged in · Please run /login)";
+        assert_eq!(text, want);
+        for jargon in ["(empty)", "--lane-host", "pass", "batch", "TASK-", "seat"] {
+            assert!(!text.contains(jargon), "{jargon}: {text}");
+        }
+        // Any other failure with a silent stderr quotes stdout.
+        let other = run("boom").to_string();
+        assert!(other.ends_with("(exit status: 1); stdout: boom"), "{other}");
+    }
+
     /// A keyring-only agy in a lane (no session bus, no TTY) fails at once with
     /// a typed `AuthRequired`, not a hang or a bare exit status; a vendor
     /// without auth markers keeps the plain failure.
@@ -648,8 +1108,9 @@ mod tests {
             stored token from keyring' >&2\necho 'error: Authentication failed or timed out' >&2\nexit 1\n";
         script(bin.path(), "agy", body);
         script(bin.path(), "claude", body);
+        passthrough_bwrap(bin.path());
         let path = format!("{}:/usr/bin:/bin", bin.path().display());
-        let env = vars(&[("PATH", &path)]);
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
         let run = |agent| {
             let started = Instant::now();
             let err = RunnerCall {
@@ -669,8 +1130,33 @@ mod tests {
         assert_eq!(cause.vendor, "agy");
         let text = err.to_string();
         assert!(
-            text.contains("not signed in") && text.contains("--lane-host"),
+            text.contains("agy is not signed in: run `agy` and sign in, then retry"),
             "{text}"
+        );
+        // agy runs confined, so the read-only auth bind is named with its
+        // remedy. trace:BUG-2783 | ai:claude
+        assert!(cause.confined, "{text}");
+        assert!(
+            text.contains("token refresh needs a writable auth file; run the vendor CLI once outside AIDA to refresh"),
+            "{text}"
+        );
+        // A confined codex whose token cannot be refreshed (its auth.json is a
+        // read-only bind) gets the same typed cause and remedy.
+        script(
+            bin.path(),
+            "codex",
+            "#!/bin/sh\ncat >/dev/null\necho 'Error: Your access token could not be refreshed' >&2\nexit 1\n",
+        );
+        let codex = run("codex");
+        let cause = codex
+            .downcast_ref::<AuthRequired>()
+            .expect("typed codex cause");
+        assert!(cause.vendor == "codex" && cause.confined, "{codex:#}");
+        assert!(
+            codex
+                .to_string()
+                .contains("run the vendor CLI once outside AIDA"),
+            "{codex:#}"
         );
         let plain = run("claude");
         assert!(plain.downcast_ref::<AuthRequired>().is_none(), "{plain:#}");
@@ -678,6 +1164,60 @@ mod tests {
             plain.to_string().contains("review runner failed"),
             "{plain:#}"
         );
+    }
+
+    /// A signed-out codex whose `exec` waits forever on sign-in is refused by
+    /// the sign-in check in seconds with the `codex login` hint; a check that
+    /// itself hangs ends at its bound, naming the check; a signed-in codex,
+    /// an API key or another vendor passes.
+    // trace:TASK-3955 | ai:claude
+    #[test]
+    fn task3955_signed_out_codex_fails_fast_with_the_sign_in_hint() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        passthrough_bwrap(bin.path());
+        let fake = |status: &str| {
+            let body = format!(
+                "#!/bin/sh\n[ \"$1 $2\" = 'login status' ] && {{ {status}; }}\nsleep 600\n"
+            );
+            script(bin.path(), "codex", &body);
+        };
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let check = |extra: &[(&str, &str)], agent: &str| {
+            let mut pairs = vec![("PATH", path.as_str()), ("HOME", "/nonexistent")];
+            pairs.extend_from_slice(extra);
+            let env = vars(&pairs);
+            let started = Instant::now();
+            let res = RunnerCall {
+                agent: vendor(agent),
+                ..call(checkout.path(), &env)
+            }
+            .sign_in_check(Duration::from_secs(2));
+            assert!(started.elapsed() < Duration::from_secs(10), "{res:?}");
+            res.map_err(|e| format!("{e:#}"))
+        };
+        fake("echo 'Not logged in' >&2; exit 1");
+        let err = check(&[], "codex").unwrap_err();
+        assert_eq!(
+            err,
+            "codex is not signed in: run `codex login`, then retry the review"
+        );
+        // `codex login status` ignores an API key, which exec does use.
+        check(&[("OPENAI_API_KEY", "sk-test")], "codex").unwrap();
+        check(&[], "claude").unwrap();
+        fake("sleep 600");
+        let err = check(&[], "codex").unwrap_err();
+        assert!(
+            err.contains("did not answer its sign-in check within 2s"),
+            "{err}"
+        );
+        // A codex without `login status` warns and lets the review run.
+        fake("echo \"error: unrecognized subcommand 'login'\" >&2; exit 2");
+        check(&[], "codex").unwrap();
+        fake("echo 'Logged in using ChatGPT'; exit 0");
+        check(&[], "codex").unwrap();
+        // It ran confined, like the review it guards.
+        let argv = std::fs::read_to_string(bin.path().join("bwrap.argv")).unwrap();
+        assert!(argv.ends_with("codex\nlogin\nstatus\n"), "{argv}");
     }
 
     #[test]

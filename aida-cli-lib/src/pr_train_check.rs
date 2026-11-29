@@ -6,7 +6,12 @@
 //! mode, so the report cannot drift from the train. Read-only means no label,
 //! hold, journal, gate-ledger, event or activity write; the gate still
 //! refreshes remote-tracking refs, as any fetch does.
+//!
+//! The PRs that pass the gate are then stacked in order on origin's default
+//! branch with the train's own car step, so a PR the train would eject behind
+//! an earlier one is reported as a would-eject, not as eligible.
 // trace:STORY-2824 | ai:claude
+// trace:TASK-3964 | ai:claude
 
 use super::*;
 use crate::gate::mandate::MandateRefusal;
@@ -452,7 +457,7 @@ fn collect_before_deadline(
         let ids = candidates
             .as_deref()
             .context("open PR discovery is incomplete")?;
-        Ok(check_all(ids, expired, |pr| {
+        let mut rows = check_all(ids, expired, |pr| {
             let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref())
                 .map(|own| own.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains)))
                 .map_err(|e| format!("its train ownership could not be read ({e:#})"));
@@ -472,7 +477,13 @@ fn collect_before_deadline(
                 probes.insert(pr, probe);
             }
             row
-        }))
+        });
+        // The report stacks; the next-actor probe judges each PR alone.
+        // trace:TASK-3964 | ai:claude
+        if !observe_actors {
+            stack_report(main_worktree, base, &mut rows, expired);
+        }
+        Ok(rows)
     })();
     let rows = match result {
         Err(error) if expired() => {
@@ -488,6 +499,120 @@ fn collect_before_deadline(
         other => other?,
     };
     Ok((base, rows, probes))
+}
+
+/// The report's token for a PR the train's own build would eject.
+const STACKED_GATE: &str = "stacked-build";
+
+fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
+    let remedy = match evidence {
+        Evidence::Read => format!(
+            "the train would eject it behind the PRs listed before it; follow the reason, \
+             or check it without them: `aida pr train --check {pr}`"
+        ),
+        Evidence::NotChecked => "check again with fewer PRs or a longer --timeout".into(),
+        Evidence::Unavailable => "check again; the evidence for this step could not be read".into(),
+    };
+    Row {
+        pr,
+        eligible: false,
+        head: None,
+        gate: Some(STACKED_GATE),
+        reason: Some(reason),
+        remedy: Some(remedy),
+        evidence,
+    }
+}
+
+/// The train's offline build, dry: stack every eligible row on `base_tip` in
+/// the train's order ([`sort_for_stacking`]) with the step `build` runs per
+/// member ([`add_car`]), and turn a member the train would drop into a
+/// would-eject row carrying the train's own reason. Cars are unreferenced
+/// objects in `repo`; no ref moves. The deadline is read before every car.
+/// trace:TASK-3964 | ai:claude
+fn stack_eligible(
+    repo: &Path,
+    base_tip: &str,
+    rows: &mut [Row],
+    mut expired: impl FnMut() -> bool,
+) -> Result<()> {
+    let mut members: Vec<Member> = rows
+        .iter()
+        .filter(|r| r.eligible)
+        .map(|r| Member {
+            pr: r.pr,
+            head: r.head.clone().unwrap_or_default(),
+            ..Member::default()
+        })
+        .collect();
+    sort_for_stacking(repo, base_tip, &mut members)?;
+    let mut tip = base_tip.to_string();
+    for member in &members {
+        let Some(row) = rows.iter_mut().find(|r| r.pr == member.pr) else {
+            continue;
+        };
+        if expired() {
+            let why = "not stacked: the time budget ran out".into();
+            *row = stacked_row(row.pr, why, Evidence::NotChecked);
+            continue;
+        }
+        match add_car(repo, base_tip, &tip, member) {
+            Ok(car) => tip = car.commit,
+            Err(why) => {
+                *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Stack the report's eligible rows on origin's `base` tip; fail closed when
+/// the stack cannot be built. trace:TASK-3964 | ai:claude
+fn stack_report(repo: &Path, base: &str, rows: &mut [Row], out_of_time: impl FnMut() -> bool) {
+    if !rows.iter().any(|r| r.eligible) {
+        return;
+    }
+    let stacked = origin_tip(repo, base)
+        .with_context(|| format!("origin's `{base}` tip could not be read"))
+        .and_then(|tip| stack_eligible(repo, &tip, rows, out_of_time));
+    if let Err(e) = stacked {
+        let evidence = if expired() {
+            Evidence::NotChecked
+        } else {
+            Evidence::Unavailable
+        };
+        for row in rows.iter_mut().filter(|r| r.eligible) {
+            *row = stacked_row(row.pr, format!("not stacked: {e:#}"), evidence);
+        }
+    }
+}
+
+/// Origin's `base` tip, the base the train builds on, with its objects
+/// fetched and no ref written: `ls-remote`, then a fetch with an empty refmap
+/// (no remote-tracking update) and no FETCH_HEAD. trace:TASK-3964 | ai:claude
+fn origin_tip(repo: &Path, base: &str) -> Result<String> {
+    let spec = format!("refs/heads/{base}");
+    let listed = origin_git(repo, &["ls-remote", "origin", &spec])?;
+    let tip = listed
+        .lines()
+        .find_map(|l| {
+            let (sha, name) = l.split_once('\t')?;
+            (name.trim() == spec).then(|| sha.trim().to_string())
+        })
+        .with_context(|| format!("origin has no `{base}` branch"))?;
+    origin_git(
+        repo,
+        &[
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "--refmap=",
+            "origin",
+            &spec,
+        ],
+    )?;
+    rev_parse(repo, &format!("{tip}^{{commit}}"))
 }
 
 // trace:STORY-2893 | ai:codex
@@ -631,5 +756,157 @@ mod task3924_waiter_tests {
         let json: serde_json::Value =
             serde_json::from_str(&render_check(None, &[], &[], true).unwrap()).unwrap();
         assert!(json.get("manual_waiters").is_none(), "{json}");
+    }
+}
+
+#[cfg(test)]
+mod task3964_stacked_tests {
+    use super::*;
+
+    fn git(repo: &Path, args: &[&str]) -> String {
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    /// `main` holds `f.txt` (20 lines); each PR branch sets one line.
+    fn repo() -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let r = tmp.path();
+        git(r, &["init", "--quiet", "-b", "main"]);
+        git(r, &["config", "user.email", "train@example.com"]);
+        git(r, &["config", "user.name", "Train Test"]);
+        git(r, &["config", "commit.gpgsign", "false"]);
+        let body: String = (1..=20).map(|i| format!("line {i}\n")).collect();
+        std::fs::write(r.join("f.txt"), body).unwrap();
+        git(r, &["add", "-A"]);
+        git(r, &["commit", "--quiet", "-m", "base"]);
+        tmp
+    }
+
+    fn pr_branch(r: &Path, name: &str, line: usize) -> String {
+        git(r, &["checkout", "--quiet", "-b", name, "main"]);
+        let body = std::fs::read_to_string(r.join("f.txt")).unwrap();
+        let mut ls: Vec<String> = body.lines().map(str::to_string).collect();
+        ls[line - 1] = format!("{name}'s line {line}");
+        std::fs::write(r.join("f.txt"), ls.join("\n") + "\n").unwrap();
+        git(r, &["commit", "--quiet", "-am", name]);
+        let head = git(r, &["rev-parse", "HEAD"]);
+        git(r, &["checkout", "--quiet", "main"]);
+        head
+    }
+
+    fn eligible(pr: u64, head: &str) -> Row {
+        Row {
+            pr,
+            eligible: true,
+            head: Some(head.into()),
+            gate: None,
+            reason: None,
+            remedy: None,
+            evidence: Evidence::Read,
+        }
+    }
+
+    /// AC1+AC2: #1 and #2 each apply cleanly on main and conflict only when
+    /// stacked; #3 merges cleanly but its diff drifts behind #1. The gate said
+    /// yes to all three; the stacked dry run keeps #1 and reports the others
+    /// as would-ejects with the train's own reasons, moving no ref.
+    /// trace:TASK-3964 trace:TASK-3964.AC1 trace:TASK-3964.AC2 | ai:claude
+    #[test]
+    fn task3964_stacked_dry_run_reports_a_would_eject_for_two_prs_that_conflict_only_when_stacked()
+    {
+        let tmp = repo();
+        let r = tmp.path();
+        let (a, b, c) = (
+            pr_branch(r, "a", 5),
+            pr_branch(r, "b", 5),
+            pr_branch(r, "c", 7),
+        );
+        let main = git(r, &["rev-parse", "main"]);
+        for head in [&a, &b] {
+            let mut alone = [eligible(9, head)];
+            stack_eligible(r, &main, &mut alone, || false).unwrap();
+            assert!(alone[0].eligible, "each PR rides alone: {:?}", alone[0]);
+        }
+        let refs = git(r, &["for-each-ref"]);
+        // Listed #2 first: the train's order (numeric on a tie) still stacks #1 first.
+        let mut rows = vec![eligible(2, &b), eligible(1, &a), eligible(3, &c)];
+        stack_eligible(r, &main, &mut rows, || false).unwrap();
+        assert!(rows[1].eligible, "{:?}", rows[1]);
+        for (row, cause) in [(&rows[0], "conflicts"), (&rows[2], STACKED_DRIFT)] {
+            assert!(!row.eligible);
+            assert_eq!(row.gate, Some(STACKED_GATE));
+            assert_eq!(row.evidence, Evidence::Read);
+            let reason = row.reason.as_deref().unwrap();
+            assert!(
+                reason.starts_with("would be ejected: ") && reason.contains(cause),
+                "{reason}"
+            );
+        }
+        let text = render_text(Some("main"), &rows);
+        assert!(
+            text.contains("#2  no   stacked-build: would be ejected: it conflicts"),
+            "{text}"
+        );
+        assert!(text.ends_with("1 of 3 eligible\n"), "{text}");
+        assert_eq!(git(r, &["for-each-ref"]), refs, "the dry run moved a ref");
+    }
+
+    /// AC2: the deadline is read before every car; a PR it cuts off is not
+    /// reported eligible, and a refused row is left as it was.
+    /// trace:TASK-3964 trace:TASK-3964.AC2 | ai:claude
+    #[test]
+    fn task3964_stacked_dry_run_stops_at_the_deadline() {
+        let tmp = repo();
+        let r = tmp.path();
+        let (a, b) = (pr_branch(r, "a", 3), pr_branch(r, "b", 15));
+        let main = git(r, &["rev-parse", "main"]);
+        let held = refused(4, Gate::Hold, "held".into(), Evidence::Read);
+        let mut rows = vec![eligible(1, &a), held.clone(), eligible(2, &b)];
+        let mut reads = 0;
+        stack_eligible(r, &main, &mut rows, || {
+            reads += 1;
+            reads > 1
+        })
+        .unwrap();
+        assert!(rows[0].eligible);
+        assert_eq!(rows[1], held);
+        assert!(!rows[2].eligible);
+        assert_eq!(rows[2].evidence, Evidence::NotChecked);
+        assert_eq!(reads, 2, "one deadline read per eligible PR");
+    }
+
+    /// Read-only: the base tip comes from origin, its objects arrive, and no
+    /// ref in the clone moves (no remote-tracking update, no FETCH_HEAD).
+    /// trace:TASK-3964 | ai:claude
+    #[test]
+    fn task3964_origin_tip_fetches_the_base_without_writing_a_ref() {
+        let tmp = repo();
+        let origin = tmp.path();
+        let clone = tempfile::tempdir().unwrap();
+        let c = clone.path().join("c");
+        git(origin, &["clone", "--quiet", ".", &c.to_string_lossy()]);
+        let moved = pr_branch(origin, "next", 9);
+        git(origin, &["merge", "--quiet", "--ff-only", "next"]);
+        let state = |c: &Path| {
+            (
+                git(c, &["for-each-ref"]),
+                std::fs::read(c.join(".git/FETCH_HEAD")).ok(),
+            )
+        };
+        let before = state(&c);
+        assert_eq!(origin_tip(&c, "main").unwrap(), moved);
+        assert_eq!(state(&c), before);
+        assert!(origin_tip(&c, "no-such-branch").is_err());
     }
 }

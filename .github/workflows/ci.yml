@@ -682,7 +682,30 @@ jobs:
       # Python, no cargo. trace:STORY-1853 | ai:claude
       - name: STORY-1853 test-speed tooling tests
         if: matrix.shard == 'gates'
-        run: python3 -m unittest tests/test_story_1853_test_speed.py tests/test_ci_test_shards.py
+        run: python3 -m unittest tests/test_story_1853_test_speed.py tests/test_ci_test_shards.py tests/test_ci_live_test_watchdog.py
+
+      # BUG-2792: aida-cli-lib's dev-dependency turns on aida-core's
+      # mailbox-test-support feature, which `cargo build --workspace` never
+      # enables, so this test build recompiles aida-core and everything above
+      # it (inherent feature unification). The hosted runner was killed
+      # linking the ~1.4 GB aida-cli-lib test binary with full debuginfo, the
+      # BUG-2768 OOM mode, so this build uses line tables like the lib lanes.
+      # The gate below sets the same CARGO_PROFILE_DEV_DEBUG and cargo
+      # arguments and so reuses these binaries; keep the two in step. Keep
+      # this step directly before the gate: a rewritten .git/index in between
+      # reruns aida-cli-lib's build script. integration-30 found the cause.
+      # trace:BUG-2792 | ai:claude
+      - name: Build live bwrap test binaries
+        if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        # Plain-text cargo output, the same as the gate's. trace:TASK-3971 | ai:claude
+        env:
+          CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
+          CARGO_TERM_COLOR: never
+        run: |
+          free -m; df -h .
+          cargo test -p aida-cli-lib --lib --no-run
+          cargo test -p aida-cli --test bug_1934_bwrap_presenter --no-run
+          free -m; df -h .
 
       # STORY-612: the LIVE OS-wrap confinement gate. The `os_wrap` bwrap wrapper
       # is a security boundary, so a real bubblewrap run must prove write-inside-OK
@@ -733,23 +756,48 @@ jobs:
       # trace:BUG-2473 | ai:codex
       - name: Live bwrap OS-wrap confinement gate
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        # A stall fails here, not at the 45-min job timeout. trace:BUG-2788 | ai:claude
+        timeout-minutes: 15
+        # Same value as the prebuild step, so the gate reuses its binaries.
+        # trace:BUG-2792 | ai:claude
+        # The workflow-wide CARGO_TERM_COLOR=always puts ANSI codes before
+        # "Compiling", so the no-recompile grep below could never match.
+        # trace:TASK-3971 | ai:claude
+        env:
+          CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
+          CARGO_TERM_COLOR: never
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          # Memory and disk headroom, for a runner that dies here. trace:BUG-2792 | ai:claude
+          free -m; df -h .
           log="$RUNNER_TEMP/live-bwrap.log"
+          : > "$log"
+          cargo_log="$RUNNER_TEMP/live-bwrap-cargo.log"
           lib_results="$RUNNER_TEMP/live-bwrap-lib.results"
           cli_results="$RUNNER_TEMP/live-bwrap-cli.results"
           set -o pipefail
           # TASK-2705 nested userns is host-attested; keep its normal shard mode.
           # TASK-2706 slice B is required-live on this runner. trace:TASK-2706 | ai:codex
-          # Count libtest's dedicated result files: concurrent --nocapture stderr
-          # can split a passing test's console line. Keep console output for skips.
-          # trace:STORY-2475 | ai:codex
-          AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE=1 cargo test -p aida-cli-lib --lib -- --nocapture --logfile "$lib_results" \
-            bwrap_write_confinement_live_or_fail_closed bug_2169_bwrap_ task_2053_bwrap_ bug_2224_bwrap_ bug_2383_bwrap_ bug_2435_bwrap_ bug_2455_bwrap_ bug_2473_bwrap_ containment::tests::task_2706_egress_ipc_live task_2707_ task_2708_live_ task_2708_claude_prepare_fake_home task_3219_live_ 2>&1 | tee "$log"
-          AIDA_REQUIRE_BWRAP_LIVE=1 cargo test -p aida-cli --test bug_1934_bwrap_presenter -- --nocapture --logfile "$cli_results" \
-            bug_1934_bwrap_ 2>&1 | tee -a "$log"
-          grep -rhoE 'fn (bug_2169|task_2053|bug_2224|bug_1934|bug_2383|bug_2435|bug_2455|bug_2473)_bwrap_[a-z0-9_]+' aida-cli-lib/src aida-cli/tests/bug_1934_bwrap_presenter.rs | sed 's/^fn //' | sort -u > "$RUNNER_TEMP/live-bwrap.expected"
-          grep -hE '^ok .*' "$lib_results" "$cli_results" | grep -oE '(bug_2169|task_2053|bug_2224|bug_1934|bug_2383|bug_2435|bug_2455|bug_2473)_bwrap_[a-z0-9_]+$' | sort -u > "$RUNNER_TEMP/live-bwrap.ran"
+          # The confined-review canary ($HOME/.ssh read) is required-live too. trace:BUG-2783 | ai:claude
+          # Count the libtest-format result files, not console lines. The log
+          # keeps each test's output for the skip check. trace:STORY-2475 | ai:codex
+          # Each test runs in its own process under a 120s timeout (480s per
+          # selection); a stalled test is killed and named, with the running
+          # tests and the log tail printed. trace:BUG-2788 | ai:claude
+          AIDA_REQUIRE_BWRAP_LIVE=1 AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE=1 python3 scripts/ci-live-test-watchdog.py \
+            --cargo-test-args '-p aida-cli-lib --lib' --log "$log" --results "$lib_results" \
+            bwrap_write_confinement_live_or_fail_closed bug_2169_bwrap_ task_2053_bwrap_ bug_2224_bwrap_ bug_2383_bwrap_ bug_2435_bwrap_ bug_2455_bwrap_ bug_2473_bwrap_ bug_2783_bwrap_ containment::tests::task_2706_egress_ipc_live task_2707_ task_2708_live_ task_2708_claude_prepare_fake_home task_3219_live_ task_3963_bwrap_ \
+            2>&1 | tee "$cargo_log"
+          AIDA_REQUIRE_BWRAP_LIVE=1 python3 scripts/ci-live-test-watchdog.py \
+            --cargo-test-args '-p aida-cli --test bug_1934_bwrap_presenter' --log "$log" --results "$cli_results" \
+            bug_1934_bwrap_ 2>&1 | tee -a "$cargo_log"
+          # The step before built both binaries; a rebuild here means the two
+          # steps' cargo arguments, env or profile drifted. trace:BUG-2792 | ai:claude
+          if grep -nE '^ *Compiling aida-(core|cli-lib) ' "$cargo_log"; then
+            echo "::error::the live bwrap gate recompiled the workspace instead of reusing 'Build live bwrap test binaries'"; exit 1
+          fi
+          grep -rhoE 'fn (bug_2169|task_2053|bug_2224|bug_1934|bug_2383|bug_2435|bug_2455|bug_2473|bug_2783|task_3963)_bwrap_[a-z0-9_]+' aida-cli-lib/src aida-cli/tests/bug_1934_bwrap_presenter.rs | sed 's/^fn //' | sort -u > "$RUNNER_TEMP/live-bwrap.expected"
+          grep -hE '^ok .*' "$lib_results" "$cli_results" | grep -oE '(bug_2169|task_2053|bug_2224|bug_1934|bug_2383|bug_2435|bug_2455|bug_2473|bug_2783|task_3963)_bwrap_[a-z0-9_]+$' | sort -u > "$RUNNER_TEMP/live-bwrap.ran"
           expected=$(wc -l < "$RUNNER_TEMP/live-bwrap.expected")
           ran=$(wc -l < "$RUNNER_TEMP/live-bwrap.ran")
           echo "live bwrap tests: $ran of $expected ran ok"
@@ -827,6 +875,9 @@ jobs:
           python3 tests/test_pr_ship_preflight.py --aida target/debug/aida
           python3 tests/test_seat_takeover_lifecycle.py "$PWD/target/debug/aida"
           python3 tests/test_skill_discovery.py --aida target/debug/aida
+          # The getting-started first spec and first review, as written.
+          # trace:TASK-3960 | ai:claude
+          python3 tests/test_getting_started_commands.py --aida target/debug/aida
 
       # trace:BUG-1801 | ai:codex
       - name: Run single-spec show latency regression
@@ -1329,6 +1380,14 @@ jobs:
         run: |
           python3 -m unittest tests/test_ci_structural_guards.py
           cargo test -p aida-ci-guards --lib
+
+      # The ratchet set's test lists, checked from source with no build, so
+      # check-ci-fast catches an unlisted ratchet test before push.
+      # trace:TASK-3937 | ai:claude
+      - name: Ratchet-set manifest source check
+        if: matrix.shard == 'gates'
+        timeout-minutes: 2
+        run: python3 scripts/check-ratchets.py --only-set
 
       # trace:TASK-3785 | ai:codex
       - name: Gate downward dependency ratchet

@@ -228,8 +228,16 @@
     .facet-panel { display: none; }
     .facet-panel.active { display: block; }
 
-    body.deck-mode .slide-section { display: none; animation: slideFade 0.25s ease; }
-    body.deck-mode .slide-section.active-slide { display: block; min-height: calc(100vh - 170px); padding-top: 32px; padding-bottom: 100px; }
+    body.deck-mode .slide-section { display: none; }
+    body.deck-mode .slide-section.active-section { display: block; min-height: calc(100vh - 170px); padding-top: 28px; padding-bottom: 100px; }
+    body.deck-mode .report-section { border-bottom: 0; padding: 12px 0; }
+    body.deck-mode .grid-2, body.deck-mode .grid-4 { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
+    body.deck-mode .box-slide { display: none !important; }
+    body.deck-mode .box-slide.active-box-slide { display: block !important; animation: slideFade 0.25s ease; }
+    body.deck-mode section.kpi-grid.box-slide.active-box-slide { display: grid !important; }
+    body.deck-mode .hero:not(.active-box-slide),
+    body.deck-mode .kpi-grid:not(.active-box-slide) { display: none !important; }
+    body.deck-mode .slide-section:not(.has-active-card) .report-section { display: none !important; }
     @keyframes slideFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .pres-dock {
@@ -238,6 +246,7 @@
       border: 1px solid #454d47; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
       padding: 8px 14px; display: flex; align-items: center; gap: 12px;
       border-radius: 4px; font-family: var(--mono); font-size: 11px;
+      max-width: calc(100vw - 24px);
     }
     .pres-btn {
       background: rgba(255, 255, 255, 0.08); color: #f4f1e9;
@@ -246,10 +255,10 @@
       gap: 5px; transition: all 0.15s; white-space: nowrap;
     }
     .pres-btn:hover, .pres-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .pres-dots { display: flex; align-items: center; gap: 6px; }
-    .pres-dot { width: 9px; height: 9px; border-radius: 50%; background: #555e57; border: 0; padding: 0; cursor: pointer; transition: all 0.15s; }
+    .pres-dots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 240px; }
+    .pres-dot { width: 8px; height: 8px; border-radius: 50%; background: #555e57; border: 0; padding: 0; cursor: pointer; transition: all 0.15s; }
     .pres-dot.active { background: #ff7849; transform: scale(1.3); }
-    .pres-status { min-width: 215px; text-align: center; color: #d5d9d2; font-size: 10.5px; white-space: nowrap; }
+    .pres-status { min-width: 245px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; text-align: center; color: #d5d9d2; font-size: 10.5px; white-space: nowrap; }
 
     footer { padding: 40px 0 90px; font-family: var(--mono); font-size: 11px; color: var(--ink-secondary); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
     @media (max-width: 1080px) { .hero-grid, .grid-2, .grid-4 { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: repeat(3, 1fr); } .kpi-cell { border-bottom: 1px solid var(--line); } }
@@ -287,7 +296,7 @@
 <div class="pres-dock" role="region" aria-label="Slide Deck Navigation Controls">
   <button class="pres-btn" type="button" onclick="stepSlide(-1)" title="Previous Slide (Left Arrow)">◀ Prev</button>
   <div class="pres-dots" id="pres-dots-container"></div>
-  <div class="pres-status" id="pres-status-label">01 / 07 · Overview &amp; Problem</div>
+  <div class="pres-status" id="pres-status-label">01 / 08 · Overview &amp; Problem</div>
   <button class="pres-btn" type="button" onclick="stepSlide(1)" title="Next Slide (Right Arrow)">Next ▶</button>
   <span style="color:#454d47;">|</span>
   <button class="pres-btn" id="dock-deck-btn" type="button" onclick="toggleDeckMode()" title="Toggle Single-Slide Presentation Mode (Shortcut: D)">▣ Slide Deck Mode</button>
@@ -302,13 +311,15 @@
     </a>
     <nav class="nav-links" aria-label="Presentation Sections">
       <a href="index.html">← Showcase</a>
-      <a href="#slide-overview" onclick="goToSlide(0)">01. Problem &amp; Hybrid</a>
-      <a href="#slide-pillars" onclick="goToSlide(1)">02. Four Rust Pillars</a>
-      <a href="#slide-playbooks" onclick="goToSlide(2)">03. Playbooks &amp; Facets</a>
-      <a href="#slide-dogfood" onclick="goToSlide(3)">04. Self-Review Case Study</a>
-      <a href="#slide-comparison" onclick="goToSlide(4)">05. Architecture Matrix</a>
-      <a href="#slide-cli" onclick="goToSlide(5)">06. CLI &amp; Integration</a>
-      <a href="#slide-agent-run" onclick="goToSlide(6)">07. Agent Run &amp; Exit Codes</a>
+      <a href="#slide-overview" onclick="goToSection('slide-overview'); return false;">01. Problem &amp; Hybrid</a>
+      <a href="#slide-pillars" onclick="goToSection('slide-pillars'); return false;">02. Four Rust Pillars</a>
+      <a href="#slide-playbooks" onclick="goToSection('slide-playbooks'); return false;">03. Playbooks &amp; Facets</a>
+      <a href="#slide-dogfood" onclick="goToSection('slide-dogfood'); return false;">04. Self-Review Case Study</a>
+      <a href="#slide-comparison" onclick="goToSection('slide-comparison'); return false;">05. Architecture Matrix</a>
+      <a href="#slide-cli" onclick="goToSection('slide-cli'); return false;">06. CLI &amp; Integration</a>
+      <a href="#slide-agent-run" onclick="goToSection('slide-agent-run'); return false;">07. Agent Run &amp; Exit Codes</a>
+      <a href="#slide-cleanroom" onclick="goToSection('slide-cleanroom'); return false;">08. Clean-Room IP &amp; Supply Chain</a>
+      <a href="reviewbench-report.html" style="color:var(--accent);font-weight:700;">ReviewBench Report ↗</a>
     </nav>
     <div class="top-actions">
       <button class="btn-ghost" id="top-deck-btn" type="button" onclick="toggleDeckMode()" title="Present Slide-by-Slide (Shortcut: D)">▣ Present</button>
@@ -338,7 +349,7 @@
           </p>
           <div class="meta-strip">
             <div><strong>CRATES:</strong> <code>aida_core::review_engine</code> + <code>aida_cli_lib::review_prepare</code></div>
-            <div><strong>PROVENANCE:</strong> 100% Clean-Room Native Rust</div>
+            <div><strong>PROVENANCE:</strong> Specification-Mediated Native Rust</div>
             <div><strong>STANDARDS:</strong> Rust API Guidelines · ANSSI Secure Rust · Tokio · Google Eng</div>
           </div>
         </div>
@@ -732,7 +743,7 @@
                 <td><strong>Supply-Chain &amp; Provenance</strong></td>
                 <td>Markdown prompt only</td>
                 <td>External third-party Go binary + Node wrapper</td>
-                <td><span class="badge badge-elite">100% Clean-Room Rust</span> compiled directly inside <code>aida-core</code> &amp; <code>aida-cli-lib</code></td>
+                <td><span class="badge badge-elite">Specification-Mediated Rust</span> compiled directly inside <code>aida-core</code> &amp; <code>aida-cli-lib</code></td>
               </tr>
               <tr>
                 <td><strong>Requirement &amp; Acceptance Linkage</strong></td>
@@ -879,10 +890,10 @@ aida review prepare --pr 42 --run-review --adversarial \
   --challenger-agent codex</code></pre>
           <table>
             <tr><th>Setting</th><th>Resolution</th></tr>
-            <tr><td>Finder agent</td><td><code>--agent</code>, then <code>AIDA_REVIEW_RUNNER_CMD</code>, then <code>[agents] vendor</code>, then claude. The pick is printed on stderr.</td></tr>
-            <tr><td>Effort</td><td><code>--effort</code>, then <code>AIDA_REVIEW_EFFORT</code>, then <code>default_effort</code>, then the <code>[agents]</code> reviewer seat. claude: low to max; codex and custom runners: low to xhigh. Every source is validated.</td></tr>
-            <tr><td>Challenger effort</td><td><code>--challenger-effort</code>, then <code>AIDA_REVIEW_CHALLENGER_EFFORT</code>, then <code>challenger_effort</code>, then the challenger's seat.</td></tr>
-            <tr><td>Challenger agent</td><td>An installed vendor outside the change's <code>[AI:&lt;tool&gt;]</code> tags, preferring one other than the finder's. A same-vendor challenge is noted in the report. <code>--challenger-agent</code> is the operator's override.</td></tr>
+            <tr><td>Finder agent</td><td><code>--agent</code> (<code>claude</code>, <code>codex</code>, <code>agy</code>, <code>opencode</code>, <code>pi</code>), then <code>AIDA_REVIEW_RUNNER_CMD</code>, then <code>[agents] vendor</code>, then claude. The pick is printed on stderr.</td></tr>
+            <tr><td>Effort</td><td><code>--effort</code>, then <code>AIDA_REVIEW_EFFORT</code>, then <code>default_effort</code>, then the <code>[agents]</code> reviewer seat. claude/agy: low to max; codex, opencode, pi (`--thinking`) and custom runners: low to xhigh. Every source is validated.</td></tr>
+            <tr><td>Challenger effort</td><td><code>--challenger-effort</code>, then <code>AIDA_REVIEW_CHALLENGER_EFFORT</code>, then <code>challenger_effort</code>, then the challenger's seat. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (<code>low</code> → <code>medium</code> → <code>high</code> → <code>xhigh</code>, capped at <code>xhigh</code>).</td></tr>
+            <tr><td>Challenger agent</td><td>An installed verified vendor outside the change's <code>[AI:&lt;tool&gt;]</code> tags, preferring one other than the finder's. A same-vendor challenge is noted in the report. <code>--challenger-agent</code> (<code>claude</code>, <code>codex</code>, <code>agy</code>, <code>opencode</code>, <code>pi</code>) is the operator's override.</td></tr>
           </table>
         </div>
 
@@ -900,10 +911,11 @@ aida review prepare --pr 42 --run-review --adversarial \
             <tr><td><code>1</code></td><td><code>--fail-on</code> matched, coverage failed, or the run was refused. Wins over 4.</td></tr>
             <tr><td><code>3</code></td><td>Not used by review prepare: the <code>--auto-complete</code> drive hard failure.</td></tr>
             <tr><td><code>4</code></td><td>Partial: challenger unavailable. The finder report and SARIF are still written, and its findings are marked unchallenged.</td></tr>
+            <tr><td><code>5</code></td><td>Nothing to review: no changed files in scope, so nothing was reviewed. Never reported as a pass.</td></tr>
           </table>
           <p class="card-subtitle" style="margin-top:14px;">OUTPUT RULES</p>
           <table>
-            <tr><td><code>--post-comment</code></td><td>Opt-in only and needs <code>--pr</code>. Capped at 60,000 characters with a truncation note naming the full report. Agent text is fenced, so it renders inert.</td></tr>
+            <tr><td><code>--post-comment</code></td><td>Opt-in only and needs <code>--pr</code>. Capped at 60,000 characters with a truncation note naming the full report. Agent text is fenced, so it renders inert. Unverified or file-reading vendors (<code>agy</code>, <code>opencode</code>, <code>pi</code>, <code>codex</code>) are refused for posting.</td></tr>
             <tr><td><code>--write</code>, <code>--sarif</code></td><td>Paths must be inside the repository.</td></tr>
             <tr><td><code>--scan --path</code></td><td>Literal pathspecs: no globs or pathspec magic.</td></tr>
           </table>
@@ -912,10 +924,116 @@ aida review prepare --pr 42 --run-review --adversarial \
     </section>
   </div>
 
+  <!-- SLIDE 8: CLEAN-ROOM IP, LICENSE & SUPPLY-CHAIN ASSURANCE -->
+  <div class="slide-section" id="slide-cleanroom" data-slide-title="08 / 08 · Clean-Room IP &amp; Supply Chain">
+    <section class="report-section">
+      <div class="section-head">
+        <div>
+          <div class="section-num">08 / SPECIFICATION-MEDIATED CLEAN-ROOM ENGINEERING</div>
+          <h2>Harnessing Industry Ideas With Clean-Room Specification Hygiene &amp; Zero Added Dependencies</h2>
+        </div>
+        <p class="section-desc">
+          How AIDA’s <code>/aida-ecosystem-scan</code> → <code>aida add</code> → clean-room Rust workflow translates external research and architectural patterns into specification acceptance criteria without copying external source files or prompt prose, and with <strong>0 added third-party dependencies</strong>.
+        </p>
+      </div>
+
+      <div class="card" style="margin-bottom:28px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">The AIDA Specification Firewall ("Chinese Wall" Architecture)</h3>
+            <p class="card-subtitle">SEPARATING FUNCTIONAL REQUIREMENTS FROM EXTERNAL SOURCE CODE &amp; PROMPT TEMPLATES</p>
+          </div>
+          <span class="badge badge-elite">Clean-Room Engineering</span>
+        </div>
+
+        <div class="callout strength" style="margin-top:0;">
+          <div class="callout-title">Idea–Expression Separation in the AIDA Engineering Workflow</div>
+          For background, see <a href="https://www.law.cornell.edu/uscode/text/17/102" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">17 U.S.C. § 102(b)</a>, <a href="https://www.law.cornell.edu/uscode/text/17/101" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">17 U.S.C. § 101</a>, <a href="https://www.law.cornell.edu/uscode/text/17/106" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">17 U.S.C. § 106(2)</a>, <a href="https://www.wto.org/english/docs_e/legal_e/27-trips_04_e.htm" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">WTO TRIPS Art. 9(2)</a>, and the <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32009L0024" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600;">EU Software Directive 2009/24/EC Art. 1(2)</a>. In AIDA's engineering process, the Advisor seat records functional acceptance criteria and mathematical formulas in <code>.aida-store</code> without copying external source files or prompt prose, and the Implementer seat writes Rust modules from that specification. This describes our engineering process; it is not legal advice. See <a href="about.html#licenses" style="text-decoration:underline;font-weight:600;">About &amp; Clean-Room Methodology ↗</a> and <a href="reviewbench-report.html" style="text-decoration:underline;font-weight:600;">6-Language ReviewBench Evaluation Report ↗</a>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Clean-Room Provenance &amp; Independence Audit Matrix</h3>
+            <p class="card-subtitle">SUBSYSTEM-BY-SUBSYSTEM PROCESS RECORD COMPARING EXTERNAL INSPIRATION TO AIDA’S SPEC-DRIVEN RUST IMPLEMENTATION</p>
+          </div>
+          <span class="badge badge-info">Audited: STORY-3076 &amp; STORY-3120</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subsystem / Capability</th>
+                <th>External Inspiration / Standard</th>
+                <th>Upstream Mechanism (What We Did NOT Copy)</th>
+                <th>AIDA Clean-Room Rust Implementation (<code>aida-core</code> / <code>aida-cli-lib</code>)</th>
+                <th>Implementation Process</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Diff Pre-Filtering &amp; Inventory Sealing</strong></td>
+                <td>General static analysis hygiene</td>
+                <td>Go file-extension &amp; lockfile skip list</td>
+                <td><code>classify_with_exclusions</code> in <code>review_engine.rs</code>: typed <code>ExclusionReason</code> enum + deterministic <strong>SHA-256 inventory seal</strong>.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>2. Semantic Module Batching</strong></td>
+                <td>Cognitive load &amp; context-window research</td>
+                <td>Go LLM-prompted grouping</td>
+                <td><code>bundle_review_batches</code> &amp; <code>canonical_module_stem</code>: zero-LLM deterministic stem normalization pairing source and test/testbench files with 12,000-token bin-packing and 4-thread parallel execution.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>3. Language, Scientific &amp; Hardware Playbooks</strong></td>
+                <td>Rust API Guidelines, ANSSI, Tokio, OWASP, IEEE 1800 SV</td>
+                <td>Static 75-line markdown files injected unconditionally</td>
+                <td><code>PlaybookRegistry</code>: 11 compiled Rust playbooks + 4 whole-file substring-triggered security/concurrency facets.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>4. Deterministic Line Anchoring</strong></td>
+                <td>LLM line-hallucination problem</td>
+                <td>Go post-processor running only in standalone API mode</td>
+                <td><code>anchor_snippet_lines</code> &amp; <code>infer_doc_or_omission_anchor</code>: 2-pass exact + whitespace-normalized matcher plus omission anchor fallback.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>5. Two-Pass Adversarial Challenger &amp; Rubric</strong></td>
+                <td>Red-Team/Blue-Team security &amp; GitHub ReviewBench (ArXiv 2610.16159)</td>
+                <td>Single-vendor post-filter or offline Python judge</td>
+                <td><code>challenger_call</code> &amp; <code>challenge_prompt</code>: cross-vendor or single-vendor effort step-up Finder → Challenger pipeline enforcing the 3-condition rubric with fail-closed D1 gating.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>6. SARIF 2.1.0, Telemetry DB &amp; F-beta / Addressed Rate</strong></td>
+                <td>OASIS SARIF 2.1.0 spec &amp; ReviewBench Section 5/7 formulas</td>
+                <td>No SARIF suppressions, no A/B telemetry DB</td>
+                <td><code>findings_to_sarif_json_with_telemetry</code>, <code>compute_addressed_findings_with</code>, &amp; <code>compute_f_beta_score</code>: native Rust SARIF §3.35 <code>suppressions</code> archive and <code>.aida/review-telemetry/reviews.jsonl</code> ledger.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+              <tr>
+                <td><strong>7. CodeGraph AST Caller/Callee Body Slicing &amp; Manifest Context</strong></td>
+                <td>Program-analysis call-graph impact &amp; dependency declaration verification</td>
+                <td>Diff-only prompts blind to untouched callers and root package manifests</td>
+                <td><code>build_codegraph_review_context</code>, <code>slice_external_symbol_body</code> &amp; <code>collect_batch_dependency_manifests</code>: read-only SQLite query against the operator's trusted CodeGraph index injecting 35-line untouched caller/callee bodies and nearest package manifests.</td>
+                <td><span class="badge badge-elite">Built From Spec · 0 Added Deps</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <footer>
-    <div>AIDA · The Governed Software Factory · Deterministic Code Review Engine (<code>STORY-3076</code>)</div>
+    <div>AIDA · The Governed Software Factory · Deterministic Code Review Engine (<code>STORY-3076</code> &amp; <code>STORY-3120</code>)</div>
     <div>
       <a href="index.html">← Back to Showcase</a> &nbsp;·&nbsp;
+      <a href="about.html">About &amp; Clean-Room Methodology ↗</a> &nbsp;·&nbsp;
+      <a href="reviewbench-report.html">ReviewBench Report ↗</a> &nbsp;·&nbsp;
       <a href="executive-brief.html">Executive Brief ↗</a> &nbsp;·&nbsp;
       <a href="engineering-audit.html">Engineering Audit ↗</a>
     </div>
@@ -963,39 +1081,76 @@ aida review prepare --pr 42 --run-review --adversarial \
     });
   });
 
-  // Slide deck presentation mode
-  const slides = Array.from(document.querySelectorAll('.slide-section'));
+  // One-box-per-slide presentation mode (Hero, KPI grid, and each .card box is its own slide)
+  const sections = Array.from(document.querySelectorAll('.slide-section'));
+  const boxSlides = Array.from(document.querySelectorAll('section.hero, section.kpi-grid, .card'));
   const dotsContainer = document.getElementById('pres-dots-container');
   const statusLabel = document.getElementById('pres-status-label');
   let currentSlide = 0;
   let isDeckMode = false;
 
-  slides.forEach((_, idx) => {
+  function getBoxSlideTitle(el, idx) {
+    const num = String(idx + 1).padStart(2, '0');
+    const total = String(boxSlides.length).padStart(2, '0');
+    if (el.classList.contains('hero')) {
+      return `${num} / ${total} · Executive Overview & Architectural Thesis`;
+    }
+    if (el.classList.contains('kpi-grid')) {
+      return `${num} / ${total} · Review Engine Key Metrics`;
+    }
+    const cardTitle = el.querySelector('.card-title')?.textContent?.trim();
+    if (cardTitle) {
+      return `${num} / ${total} · ${cardTitle}`;
+    }
+    const parentH2 = el.closest('.slide-section')?.querySelector('h2')?.textContent?.trim();
+    return `${num} / ${total} · ${parentH2 || ('Slide ' + (idx + 1))}`;
+  }
+
+  boxSlides.forEach((box, idx) => {
+    box.classList.add('box-slide');
+    const label = getBoxSlideTitle(box, idx);
+    box.setAttribute('data-box-slide-title', label);
     const dot = document.createElement('button');
     dot.className = 'pres-dot' + (idx === 0 ? ' active' : '');
     dot.type = 'button';
-    dot.title = slides[idx].getAttribute('data-slide-title') || ('Slide ' + (idx + 1));
+    dot.title = label;
     dot.addEventListener('click', () => goToSlide(idx));
     dotsContainer?.appendChild(dot);
   });
 
   function updateIndicators() {
-    slides.forEach((s, i) => s.classList.toggle('active-slide', i === currentSlide));
+    const activeBox = boxSlides[currentSlide];
+    const activeSec = activeBox?.closest('.slide-section');
+    const activeIsCard = activeBox?.classList.contains('card');
+    boxSlides.forEach((b, i) => b.classList.toggle('active-box-slide', i === currentSlide));
+    sections.forEach(sec => {
+      sec.classList.toggle('active-section', sec === activeSec);
+      sec.classList.toggle('has-active-card', sec === activeSec && Boolean(activeIsCard));
+    });
     Array.from(dotsContainer?.children || []).forEach((d, i) => d.classList.toggle('active', i === currentSlide));
-    if (statusLabel && slides[currentSlide]) {
-      statusLabel.textContent = slides[currentSlide].getAttribute('data-slide-title') || '';
+    if (statusLabel && activeBox) {
+      statusLabel.textContent = activeBox.getAttribute('data-box-slide-title') || '';
     }
     document.getElementById('dock-deck-btn')?.classList.toggle('active', isDeckMode);
     document.getElementById('top-deck-btn')?.classList.toggle('active', isDeckMode);
   }
 
   function goToSlide(idx) {
-    currentSlide = (idx + slides.length) % slides.length;
+    currentSlide = (idx + boxSlides.length) % boxSlides.length;
     updateIndicators();
     if (isDeckMode) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      slides[currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      boxSlides[currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function goToSection(sectionId) {
+    const sec = document.getElementById(sectionId);
+    if (!sec) return;
+    const firstBox = boxSlides.findIndex(b => sec.contains(b));
+    if (firstBox !== -1) {
+      goToSlide(firstBox);
     }
   }
 
@@ -1010,9 +1165,26 @@ aida review prepare --pr 42 --run-review --adversarial \
     if (isDeckMode) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  updateIndicators();
+
+  window.addEventListener('scroll', () => {
+    if (isDeckMode) return;
+    let bestIdx = 0;
+    boxSlides.forEach((b, idx) => {
+      const rect = b.getBoundingClientRect();
+      if (rect.top <= 240) bestIdx = idx;
+    });
+    if (bestIdx !== currentSlide) {
+      currentSlide = bestIdx;
+      updateIndicators();
+    }
+  }, { passive: true });
+
   document.addEventListener('keydown', (e) => {
-    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key === 'd' || e.key === 'D') {
+      toggleDeckMode();
+    } else if (e.key === 'Escape' && isDeckMode) {
       toggleDeckMode();
     } else if (e.key === 'ArrowRight') {
       stepSlide(1);
