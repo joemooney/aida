@@ -25,12 +25,12 @@ description: |
   - AC1: [evidence: behavioral-test] when bwrap cannot create a namespace, `--run-review` exits before the first batch with a message naming `aida doctor --fix-sandbox` and without "finder pass".
   - AC2: [evidence: behavioral-test] the run-review start line contains no `[agents]` or "built-in default".
   - AC3: [evidence: documentation-inspection] docs/getting-started.md names the bubblewrap requirement for `--run-review`.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T17:48:07.738906767Z
+modified_at: 2026-11-29T17:49:07.384412122Z
 req_type: Task
 tags:
 - first-run
@@ -196,6 +196,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2286c-c99b-7db1-abb5-b7751e517acd
+  author: dirtlab
+  timestamp: 2026-11-29T17:49:07.867915179Z
+  session_id: 01a2286b9b6b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -206,6 +215,12 @@ filed_at:
   vendor: claude
   session: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Host-staged merge for PR #4878 overlaps behavior in aida-cli-lib/src/review_prepare.rs. Both sides change the default reviewer start line and the exact stderr expected by story3202_pr_checkout_vendor_never_picks_the_finder. TASK-3670 calls vendor.start_line; incoming TASK-3592 prints a different default line and exposes [agents] vendor for configured defaults. Host repair instructions require a punt for behavioral overlap. The sandbox_check PATH finding remains open.'
+  lean: Retain TASK-3670 start_line and its expected wording, preserving incoming negative assertions about built-in default and [agents].
+  raised_by: implementer
+  raised_at: 2026-11-29T17:49:07.384412122Z
 failure_reason:
   phase: reviewer
   phase_index: 3
