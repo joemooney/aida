@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T15:28:11.025040226Z
+modified_at: 2026-11-29T15:56:01.114111643Z
 req_type: Task
 tags:
 - first-run
@@ -144,6 +144,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22805-886e-76d3-a8de-70cbc306e4ae
+  author: joe
+  timestamp: 2026-11-29T15:56:20.974861808Z
+  session_id: 01a227fc3cc2
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -154,3 +159,11 @@ filed_at:
   vendor: claude
   session: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-3670: the code meets AC1-AC3, but the head cannot land because its own docs edit turns CI (fast gates) red. AC1 passes: RunnerCall::sandbox_check (launch/review_runner.rs) runs `true` through the same confined() bwrap command before any batch and before the sign-in check. It fails closed on a spawn error, a try_wait error, a timeout or a non-zero exit; the only Ok paths are unconfined vendors, AIDA_REVIEW_RUNNER_CMD, and a successful probe. The test task3670_unstartable_sandbox_refuses_before_any_batch proves the message names `aida doctor --fix-sandbox` and does not say ''finder pass'', ''review batch'' or ''sign-in check'' or echo bwrap''s stderr. It also proves codex never runs and that a codex challenger is unavailable (exit 4, cause recorded). The test is registered in ratchet-set.json. AC2 passes: ReviewVendor::start_line replaces the ''[agents] vendor'' and ''built-in default'' wording, and the s3a2 test asserts neither phrase appears. AC3 passes: docs/getting-started.md names the bwrap and unprivileged-user-namespace requirement. Blocker: CI (fast gates) fails at this head. Running its source gates locally shows `python3 docs/showcase/build.py --check` exits 1 with ''Generated output drift: docs/showcase/getting-started.html'' and ''docs/showcase/search-data.js''. This PR edited docs/getting-started.md but did not regenerate those files: neither contains the new bubblewrap sentence. Every other fast source gate I ran passes, and other PRs'' fast-gates runs at the same time are green. Fix: run `python3 docs/showcase/build.py`, commit the two regenerated files, then re-review the new head.'
+  recovery_hint: address the review findings, move TASK-3670 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-29T15:56:01.114111643Z
