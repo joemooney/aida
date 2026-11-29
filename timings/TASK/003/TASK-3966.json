@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3966",
+  "publishes": [
+    {
+      "at": "2026-11-29T07:26:42.556999467Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T03:07:13.119734285Z",
+      "spec": "TASK-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4851,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1da917295d629e4738f7bbaeafee718fb8f4be7d"
+      }
+    },
+    {
+      "ts": "2026-11-29T03:07:23.395633998Z",
+      "spec": "TASK-3966",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3966 (STORY-2894 S2) review at 1da91729. AC1 verified by task_3966::two_disjoint_row_additions_land_in_one_train (strict build ejects, build_with lands both, verify_structure passes; a protected config or a forged row_merged refuses) and a_same_id_conflict_or_a_hand_written_conflict_ejects. AC2 verified by the Rust the_ledger_check_covers_every_table_deletions_and_the_version and its Python twin in tests/test_repair_generated.py: writer, operation policy fields, mediated_route, version, plus the deletion fold-in. AC3 verified by a_tampered_before_sha_refuses: stage() compares output.before with the sha256 of the tip blob. AC4 is partial. S1 tests change only in signatures (select gains a third argument, verify_structure gains a ledger argument), and base_trusted and the fail-closed code are unchanged. ledger_gate fails closed on an unreadable protected config, and verify_structure re-checks eligibility and rebuilds the row-merge tree. Two defects remain. (1) Blocking: add_ledger_car's refusal when the diff outside the ledger changes on stacking has no test, and this is the E2 coverage-identity refusal in train landing code. (2) p2: the row merge re-renders mediated_route in key order, but the generator keeps file order and the real ledger is unsorted. Every E2 car therefore lands an unreviewed reorder that the order-blind delta check misses. CI was pending at review time: fast gates, cli-0/1, contracts and rest are green; lib-0/1, gates and fast compile are still running.",
+        "recovery_hint": "address the review findings, move TASK-3966 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T03:08:33.530630725Z",
+      "spec": "TASK-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T03:51:50.446216027Z",
+      "spec": "TASK-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4851,
+        "verdict": "APPROVED",
+        "reviewed_sha": "fe700fcf4ba9b9db2611a10a4cfd1656bdf0dd96"
+      }
+    },
+    {
+      "ts": "2026-11-29T07:22:01.345766283Z",
+      "spec": "TASK-3966",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4851
+      }
+    },
+    {
+      "ts": "2026-11-29T07:26:42.323058170Z",
+      "spec": "TASK-3966",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f0aef767d48d5c600b775d9d6e38c8b58b8d6636",
+        "pr": 4851,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
