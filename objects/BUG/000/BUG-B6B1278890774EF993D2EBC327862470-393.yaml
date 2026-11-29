@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T13:21:07.474196814Z
+modified_at: 2026-11-29T13:31:17.785197259Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -58,6 +58,11 @@ relationships:
   target_id: 01a1fb55-2eda-7750-90d5-54b0d2bd60d7
   created_at: 2026-11-21T08:58:15.076469474Z
   created_by: joe
+- rel_type:
+    custom: implemented-by
+  target_id: 01a22767-4e3a-70c0-94d0-6032af623f43
+  created_at: 2026-11-29T13:31:17.785183586Z
+  created_by: dirtlab
 comments:
 - id: 01a1e372-09ba-78d2-b17b-0b34c7114bbc
   author: joe
@@ -1568,6 +1573,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22780-c47c-7ac3-92b7-8dd07d883656
+  author: dirtlab
+  timestamp: 2026-11-29T13:31:20.060375184Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: f5dab5c14ca31db11a468398c26eb5234c4c3b29
