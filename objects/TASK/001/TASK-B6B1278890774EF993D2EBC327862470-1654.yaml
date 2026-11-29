@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   consolidate_cross_batch_findings (aida-core/src/review_engine.rs:2964-2979) merges two code findings on the same path, category and start_line regardless of severity or message, and merges findings that share 3 or more backticked identifiers across files. A distinct, higher-severity defect can vanish from the reported list into suppressions. It is still gated, but compare severity and keep the higher one as primary.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T21:44:08.331003144Z
+modified_at: 2026-11-29T21:48:21.465126425Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -157,6 +157,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22947-ce59-7da0-9a25-bb0fb31c5639
+  author: aida-session-start
+  timestamp: 2026-11-29T21:48:21.465124825Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
