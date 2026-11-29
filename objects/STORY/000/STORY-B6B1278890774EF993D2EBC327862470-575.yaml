@@ -122,7 +122,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T00:35:39.542243859Z
-modified_at: 2026-11-29T12:08:35.888316268Z
+modified_at: 2026-11-29T12:08:39.419377556Z
 req_type: Story
 comments:
 - id: 01a1b895-7815-78d0-ba38-bbf9fe9f1533
@@ -228,6 +228,11 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Redispatch reused the retained S0 HEAD 718baf0aed. Verified shipped S1 commit 92e7eb3544 is an ancestor of origin/main at 697f85f2ff and is not an ancestor of lane HEAD. S2-S4 require S1 and native Git metadata is read-only. Relaunch from a fresh branch based on current main instead of reusing the retained S0 branch.. No triage reason was given.'
   created_at: 2026-11-28T00:47:46.626214186Z
   modified_at: 2026-11-28T00:47:46.626214186Z
+- id: 01a22735-12fb-7133-b905-c6ff184d83a8
+  author: joe
+  content: 'ADVISOR 2026-11-29 05:30: kept SUPERVISED (mode drive) (excluded from drain-by-default): it touches review/launch authority, lease/ownership state, destructive gc, or containment. Explicit drain has no merge-time protected-path screen yet; see the floor-screen follow-up.'
+  created_at: 2026-11-29T12:08:39.419377556Z
+  modified_at: 2026-11-29T12:08:39.419377556Z
 history:
 - id: 01a1b92a-7413-7ed3-b4ef-34036b0ecfba
   author: aida-session-start
