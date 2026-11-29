@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T07:22:42.565181989Z
-modified_at: 2026-11-29T19:43:28.520882482Z
+modified_at: 2026-11-29T20:18:21.859772289Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -78,6 +78,17 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `task-3973-train-regen-s3` at head `f610532c164e930c6cf96c70382117b82c0b72e5`.'
   created_at: 2026-11-29T19:49:13.683739569Z
   modified_at: 2026-11-29T19:49:13.683739569Z
+- id: 01a228f5-6c07-7fe2-9ee6-d2a9258d0562
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df84a425185f37c9917a8a5160103303, plus the native working diff (patch ID 412741b65cbd1ceefe7cf41eb4123f09162b33d8, identical to f610532c16). Empty origin/main...HEAD diff and no untracked additions.
+    TASK-3627 staging refusal: [evidence: behavioral-test] pr_train_regen.rs:544 compares the canonical parent of each changed output to its registered parent under the canonical checkout. Lookup failure refuses. task_3963_train_generated_tests.rs:791 exercises an in-checkout redirect with matching content and verifies refusal and stable refs. Checked path representation, missing parents, single and multiple outputs, symlink and directory cases, and the host staging boundary. No actionable defect found. Check-then-read assumes the scratch tree is quiescent after generator exit.
+    Train-generated suite 26 passed, story_1888 52 passed, ci-guards library 51 passed. Ratchet inventory matched 257 tests, formatting, diff whitespace and make check-ci-fast passed. The lane runner flagged its overlay seed as stale at teardown. TASK-3973 AC1–AC4 and remaining S3 work deferred under the slice brief. Independent review and human merge pending.
+  created_at: 2026-11-29T20:18:21.859772289Z
+  modified_at: 2026-11-29T20:18:21.859772289Z
+  session_id: 01a228e51811
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2262f-9de8-7720-ad9a-6b157be0302a
   author: joe
