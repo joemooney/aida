@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0a45469169645260d50a6b0c7835baf479686931
 
   TTY default drops content: at an interactive terminal without --write, the default output switches from render_bundle_markdown to render_bundle_human_cards. The cards omit sections the Markdown carried: Linked AIDA Requirement Acceptance Criteria, Token-Budgeted Semantic Review Batches, Active Path-Scoped Review Playbooks, File Coverage details, and Excluded Files with reasons. An interactive `aida review prepare` without --run-review (the batch-planning use) now loses its main content. Either render these sections or fall back to Markdown when there are no findings to show.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T04:36:06.812740151Z
-modified_at: 2026-11-29T04:36:06.812740151Z
+modified_at: 2026-11-29T12:42:23.473880396Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-29T06:47:56.842372716Z
   changes: []
+- id: 01a22753-f571-7800-9cda-80927dbd624d
+  author: joe
+  timestamp: 2026-11-29T12:42:23.473877947Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 0a45469169645260d50a6b0c7835baf479686931
   branch: pr-4854
