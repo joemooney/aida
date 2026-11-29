@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-29T19:47:41.876365030Z
+modified_at: 2026-11-29T19:53:32.826917374Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -136,6 +136,15 @@ comments:
     Primary measurement and optimization deferred: seat pull failed fetching into read-only Git refs after 0.637 s. Prior primary evidence named completion scan (205.5 s). No successful new dell1 sample or iMac NVMe sample. 51 CI guard tests and 7 structural guards passed; ratchet registration matched.
   created_at: 2026-11-29T19:47:41.876365030Z
   modified_at: 2026-11-29T19:47:41.876365030Z
+  session_id: 01a228d793cd
+  harness_version: codex-cli 0.167.0
+- id: 01a228de-b3ae-7c32-b989-47a9cf36910e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df84a425185f37c9917a8a5160103303 with both working-tree files. Fixed the fast gate's unclassified benchmark subprocess by registering exactly one caller at scripts/store-writers.toml:3682. The row matches the Python call and grants no new authority. All 59 inventory tests passed; formatting passed within the fast gate. Previous benchmark evidence and primary profiling deferrals still apply.
+  created_at: 2026-11-29T19:53:32.826917374Z
+  modified_at: 2026-11-29T19:53:32.826917374Z
   session_id: 01a228d793cd
   harness_version: codex-cli 0.167.0
 history:
