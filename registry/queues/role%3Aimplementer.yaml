@@ -1,8 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
-  position: -1425000
+  position: -1426000
   added_by: role:implementer
-  added_at: 2026-11-28T23:40:49.669487533Z
+  note: PR-4766 at ad89cab577291f219371fd40811dfcd7dd0bab19 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-11-29T01:26:23.581248268Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a221b1-4d25-72d2-b640-0e69f626c22f
