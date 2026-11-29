@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   consolidate_cross_batch_findings (aida-core/src/review_engine.rs:2964-2979) merges two code findings on the same path, category and start_line regardless of severity or message, and merges findings that share 3 or more backticked identifiers across files. A distinct, higher-severity defect can vanish from the reported list into suppressions. It is still gated, but compare severity and keep the higher one as primary.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T22:15:07.710985950Z
+modified_at: 2026-11-29T22:26:14.896021520Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -124,6 +124,12 @@ comments:
   modified_at: 2026-11-29T22:15:07.710985950Z
   session_id: 01a229478465
   harness_version: codex-cli 0.167.0
+- id: 01a2296a-7ef0-7831-a179-5b47e4fba634
+  author: aida-publication-done
+  content: Implementer push d0ab91e28c94 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T22:26:14.896020826Z
+  modified_at: 2026-11-29T22:26:14.896020826Z
+  session_id: 01a229478465
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
   author: joe
@@ -180,6 +186,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2296a-7ef0-7831-a179-5b39d8d7256d
+  author: aida-publication-done
+  timestamp: 2026-11-29T22:26:14.896018030Z
+  session_id: 01a229478465
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
