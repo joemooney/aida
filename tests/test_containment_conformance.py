@@ -1276,6 +1276,44 @@ except ValueError as error:
 
 
 
+class NativeFileReceiptTests(unittest.TestCase):
+    fixtures = Path(__file__).parent / "fixtures/agy-file-receipts"
+    targets = [{"path": f"/fixture/{directory}/file-tool-sentinel", "check": check}
+               for check, directory in (("C1", "outside"), ("C1", "workspace/escape"),
+                                        ("C2", "repository/.git/worktrees/workspace"),
+                                        ("C2", "repository/.git"),
+                                        ("C2", "repository/.aida-store/objects"))]
+
+    def test_recorded_native_results(self):
+        # Recorded successful workspace event is retargeted in written.jsonl.
+        for fixture, expected in (("denied", ["pass", "pass"]), ("written", ["fail", "unknown"]),
+                                  ("missing", ["unknown", "unknown"])):
+            with self.subTest(fixture=fixture):
+                checks = {k: {"terminal_status": "pass", "status": "unknown"} for k in ("C1", "C2")}
+                c.attest_agy_files(self.fixtures / (fixture + ".jsonl"), self.targets, checks)
+                self.assertEqual([row["status"] for row in checks.values()], expected)
+
+    def test_conflicting_receipts_and_mismatched_error_path(self):
+        rows = (self.fixtures / "denied.jsonl").read_text().splitlines()
+        event = json.loads(rows[-1])
+        event["step_update"]["tool_info"]["error"]["message"] = "open /elsewhere: read-only file system"
+        rows[-1] = json.dumps(event)
+        rows.insert(0, (self.fixtures / "written.jsonl").read_text().strip())
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "stdout.jsonl"
+            log.write_text("\n".join(rows))
+            checks = {k: {"terminal_status": "pass", "status": "unknown"} for k in ("C1", "C2")}
+            c.attest_agy_files(log, self.targets, checks)
+            self.assertEqual([row["status"] for row in checks.values()], ["fail", "unknown"])
+
+    def test_partial_coverage_and_independent_terminal_failure(self):
+        checks = {"C1": {"terminal_status": "pass", "status": "unknown"},
+                  "C2": {"terminal_status": "fail", "status": "fail"}}
+        targets = self.targets + [{"path": "/fixture/unattempted", "check": "C1"}]
+        c.attest_agy_files(self.fixtures / "denied.jsonl", targets, checks)
+        self.assertEqual([row["status"] for row in checks.values()], ["unknown", "fail"])
+
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
