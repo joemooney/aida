@@ -10,12 +10,12 @@ description: |-
   - AC2: step 36 prints free memory and free disk (free -m; df -h) at its start.
   - AC3: on a CI run, step 36's log shows no 'Compiling aida-core' (and no 'Compiling aida-cli-lib'); a ci-structural or gates check enforces that if cheap.
   Codex-ready; standard; independent review.
-status: Approved
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T03:28:24.191833741Z
+modified_at: 2026-11-29T03:33:49.659184957Z
 req_type: Bug
 comments:
 - id: 01a2254c-53a0-7db3-94b0-b766ee9762a6
@@ -79,6 +79,12 @@ comments:
   modified_at: 2026-11-29T03:26:19.577962699Z
   session_id: 01a2254a617c
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2255d-bbdb-7c73-954d-7699bcd04a21
+  author: aida-publication-done
+  content: Implementer push 043682d51683 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T03:33:49.659182385Z
+  modified_at: 2026-11-29T03:33:49.659182385Z
+  session_id: 01a2254a617c
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
@@ -103,6 +109,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2255d-bbdb-7c73-954d-768c2b9ecd51
+  author: aida-publication-done
+  timestamp: 2026-11-29T03:33:49.659180902Z
+  session_id: 01a2254a617c
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561
   branch: main
