@@ -273,7 +273,18 @@ fn a_row_merged_car_with_a_drifted_outside_diff_is_refused() {
     let message = crate::pr_train::car_message(&car.member);
     let commit = fixture_git(
         &t.repo,
-        &["commit-tree", &tree, "-p", parent, "-m", &message],
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "commit-tree",
+            &tree,
+            "-p",
+            parent,
+            "-m",
+            &message,
+        ],
     );
     let mut forged = train.clone();
     forged.cars[1].patch_id =
