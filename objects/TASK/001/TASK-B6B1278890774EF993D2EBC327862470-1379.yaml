@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F4) the snapshot-regeneration fallback warning records the actual compiler/Cargo diagnostic (captured stderr tail), not only argv + exit status. Test.
   - AC2: (F7) the Rust seat-publish fixture drives a real failing regeneration command instead of a fabricated warning. Test.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:53:36.980920917Z
-modified_at: 2026-11-29T22:50:49.694967552Z
+modified_at: 2026-11-29T22:54:05.865855167Z
 req_type: Task
 tags:
 - conflict-repair
@@ -116,6 +116,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22983-fe29-7170-887b-f67da6dc9481
+  author: lane-recovery
+  timestamp: 2026-11-29T22:54:05.865854686Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
