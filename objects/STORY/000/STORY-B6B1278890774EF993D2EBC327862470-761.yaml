@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T22:10:38.304844287Z
+modified_at: 2026-11-29T22:31:22.254335196Z
 req_type: Story
 tags:
 - containment
@@ -658,6 +658,20 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T22:06:32.510627967Z
   modified_at: 2026-11-29T22:06:32.510627967Z
+- id: 01a2296f-3173-7d52-8f3d-66bab93375b5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4d5e8d0a49c38e46214d0999369f3cbe98794627 plus native worktree edits for PR #4892. Refs-only settings writer slice.
+    Finding 1: [evidence: behavioral-test] settings_publication_refuses_same_inode_chmod verifies original inode, private mode, bytes and cleanup after refusal.
+    Finding 2: [evidence: behavioral-test] settings_publication_collision_preserves_competitor creates a destination immediately before persist_noclobber and checks inode, bytes and cleanup.
+    Finding 3: [evidence: behavioral-test] settings_publication_transfers_group_or_preserves_original_on_refusal exercises real transfer and an injected EPERM when a secondary group is assignable. This lane exposes an unmapped secondary GID, so the fixture skipped its transfer assertions.
+    Finding 4: [evidence: manual-inspection] AlreadyExists retains the destination path and conflict diagnosis when follow-up metadata is unavailable. Inspected file sync before publication and directory sync after both successful paths.
+    Reviewed the merge-base and worktree changes, existing-file and missing-file paths, symlink refusal, private staging, owner and mode handling, and sink inventory. Existing-file validation and rename remain separate operations. No new untracked files. Targeted suite 19 passed, formatting clean, ratchet set 257, store-writer inventory reconciled and make check-ci-fast passed.
+  created_at: 2026-11-29T22:31:22.254335196Z
+  modified_at: 2026-11-29T22:31:22.254335196Z
+  session_id: 01a2295bf270
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
