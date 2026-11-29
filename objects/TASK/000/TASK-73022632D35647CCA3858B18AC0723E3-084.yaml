@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T12:59:00.272637297Z
+modified_at: 2026-11-29T12:59:01.976182206Z
 req_type: Task
 tags:
 - first-run
@@ -38,6 +38,12 @@ relationships:
 - rel_type: Child
   target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
   created_at: 2026-11-29T12:15:26.897933140Z
+comments:
+- id: 01a22763-31d8-7f40-bc8c-044fc95aeb74
+  author: joe
+  content: 'ADVISOR 2026-11-29 06:05: APPROVED, standard, drain (a small first-run fix from the TASK-3974 re-walkthrough). Keep it under 300 lines, and add a test or golden.'
+  created_at: 2026-11-29T12:59:01.976182206Z
+  modified_at: 2026-11-29T12:59:01.976182206Z
 history:
 - id: 01a2273b-5423-7253-b6f5-fb4147e9e77e
   author: dirtlab
