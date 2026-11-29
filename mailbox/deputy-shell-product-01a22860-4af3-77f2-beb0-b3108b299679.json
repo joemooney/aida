@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22860-4af3-77f2-beb0-b3108b299679",
+  "thread_id": "deputy-01a22860-4af3-77f2-beb0-b3108b299679",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795973758810,
+  "body": "Script deputy \"product\" finished script job 01a22860-4af3-77f2-beb0-b3108b299679: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida queue rework BUG-2766 --for implementer --despite-approval \"advisor aida-d3 ruling 2026-11-29 06:12: #4606 was ejected by a train for stacked-diff drift and now conflicts with main; a codex merge round must rebase it, then a fresh review\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22860-4af3-77f2-beb0-b3108b299679/transcript.log\nRead it with `aida deputy shell log 01a22860-4af3-77f2-beb0-b3108b299679 --name product`.\n",
+  "subject": "deputy script job 01a22860 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22848-ead3-7aa1-8e3a-d465b24593c5",
+  "thread_id": "deputy-01a22848-ead3-7aa1-8e3a-d465b24593c5",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795972205439,
+  "body": "Script deputy \"default\" finished script job 01a22848-ead3-7aa1-8e3a-d465b24593c5: rc 0 (ok).\nScript: cd ~/ai/aida && aida edit BUG-2735 --mode drain && aida comment add BUG-2735 \"ADVISOR 2026-11-29 10:12: mode drive → drain (Joe's drain-by-default ruling). #4862's touch set (forge accounting, watchers, doctor, one store-writers row) has no gate/ or trust-config path, and it has an independent approval.\"\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22848-ead3-7aa1-8e3a-d465b24593c5/transcript.log\nRead it with `aida deputy shell log 01a22848-ead3-7aa1-8e3a-d465b24593c5 --name default`.\n",
+  "subject": "deputy script job 01a22848 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
