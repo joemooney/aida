@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T09:02:11.410340222Z
-modified_at: 2026-11-28T09:02:11.410340222Z
+modified_at: 2026-11-29T12:27:05.688505126Z
 req_type: Task
 tags:
 - from-implementer:TASK-3963
 - kind:deviation
 - severity:minor
+comments:
+- id: 01a22745-f458-7fd0-b1ab-eb757c0facfc
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Deviation disclosure; S1 landed.'
+  created_at: 2026-11-29T12:27:05.688505126Z
+  modified_at: 2026-11-29T12:27:05.688505126Z
 history:
 - id: 01a221e8-a9fa-7ba3-ad26-19e644102b73
   author: joe
