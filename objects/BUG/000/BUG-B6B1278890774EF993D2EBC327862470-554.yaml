@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T17:03:37.936570318Z
+modified_at: 2026-11-29T17:03:44.825614818Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -97,6 +97,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first over the provisional reviewer draft (all 4 findings deferred) at b3923d00: 2 of its deferrals belong to this PR''s scope (never a false green) and are cheap. The other 2 stay deferred: binary-before-deletion classification order; 6-vs-4 exit precedence, which should be documented in --help.. No triage reason was given.'
   created_at: 2026-11-29T17:03:37.936563601Z
   modified_at: 2026-11-29T17:03:37.936563601Z
+- id: 01a22843-3b5c-7c32-a96a-d0f2246943b9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2793):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b3923d00d78c
+    Recorded: 2026-11-29T17:02:53.310436403+00:00
+    Findings:
+    1. FALSE GREEN IN LISTING MODE (must fix: this PR's own purpose): plain 'aida review prepare' (no --run-review or --verify-coverage) on a scope whose only changed files are unreviewable (oversize, binary, non-regular) used to exit 5 ('nothing to review, which is not a pass') and now exits 0. Exit 0 must never mean unreviewed: return the new unreviewed-files exit (6), or keep 5, and name the files. Test it.
+    2. SARIF path encoding (must fix, small): the new toolExecutionNotifications put the raw path in artifactLocation.uri and message.text. Encode the uri exactly as the established aida-core review_engine SARIF writer does (percent-encoded, repo-relative), so paths with spaces, '#' or non-UTF-8 bytes produce valid SARIF. Test it with such a path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T17:03:44.476584710Z
+  modified_at: 2026-11-29T17:03:44.476584710Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
