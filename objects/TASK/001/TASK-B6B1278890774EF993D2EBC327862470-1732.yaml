@@ -1,0 +1,31 @@
+id: 01a228d7-d003-7fb2-a44e-1d3a8d589971
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1732
+title: 'Review follow-up: [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper b'
+description: |-
+  From BUG-2686
+  Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
+
+  [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper bound (aida-core/src/git_ops.rs store_gc / StoreGcSettings). Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host. The memory floor and lane-cap guard still apply. Follow-up: cap project values at a host-level maximum or read them from the trusted default-branch config.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T19:46:01.859930996Z
+modified_at: 2026-11-29T19:46:01.859930996Z
+req_type: Task
+tags:
+- carried-from:BUG-2686
+- finding-hash:f4353ea8
+- from-review:BUG-2686
+relationships:
+- rel_type: References
+  target_id: 01a1ef7e-aa0c-73e0-801e-837fe42f41e9
+  created_at: 2026-11-29T19:46:23.055881135Z
+filed_at:
+  code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
+  branch: pr-4885
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 00d914b819c
+  vendor: claude
+  session: 01a228d50bd6

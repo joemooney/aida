@@ -1,0 +1,31 @@
+id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1733
+title: 'Review follow-up: AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the'
+description: |-
+  From BUG-2686
+  Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
+
+  AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T19:46:23.343550376Z
+modified_at: 2026-11-29T19:46:23.343550376Z
+req_type: Task
+tags:
+- carried-from:BUG-2686
+- finding-hash:125ebcbd
+- from-review:BUG-2686
+relationships:
+- rel_type: References
+  target_id: 01a1ef7e-aa0c-73e0-801e-837fe42f41e9
+  created_at: 2026-11-29T19:46:44.102841052Z
+filed_at:
+  code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
+  branch: pr-4885
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 00d914b819c
+  vendor: claude
+  session: 01a228d50bd6
