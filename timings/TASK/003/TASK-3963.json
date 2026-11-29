@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3963",
+  "publishes": [
+    {
+      "at": "2026-11-29T02:07:22.024273442Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-28T09:23:38.300946596Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1df06dd6599bc217b4f072c85c494af648c96fbf"
+      }
+    },
+    {
+      "ts": "2026-11-28T09:23:54.389596565Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3963 (STORY-2894 S1) at 1df06dd6599b, reviewed as landed on main eb18c450 (3 commits behind; no finding depends on the base delta). CI pending at review time. AC1 verified: REGISTRY rows with --baseline handling (repair-generated.py with_baseline and main), gate/train_generated.rs with classes, the REGISTRY cross-check ratchet and the floor ratchet (every_train_entry_matches_its_embedded_registry_row, no_train_output_is_on_the_protected_floor...), the driver train phase, one regen commit at the tip with [AI:aida-train] trailers (the_regen_commit_message_and_body_block_record_every_change), the PR-body block (train_pr_body), and the journal record via Built.regen (serde default). AC2 verified: add_car and the car patch-id proofs are unchanged and the existing Built literals only gain regen: None. AC3 verified: rerun determinism, registered paths only (driver snapshot diff, verify_regen, Rust staging checks), cars untouched and re-verified in verify_structure. AC4 mostly verified: clean-tree no-op (python test and Rust live test) and non-zero exit, unregistered write, non-determinism, E2 and protected-set refusals are tested; timeout and launch failure are untested. Blocking: generators run from the PR-controlled tip with host-wide read access and a publishing channel, unlike the base-pinned conflict-lane sandbox; the protected-set load fails open to the floor on config error; the sandbox path's tests skip silently without bwrap. Two p3 follow-ups are deferred.",
+        "recovery_hint": "address the review findings, move TASK-3963 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T09:24:44.136034690Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T11:39:25.305237501Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4521f5d84a92d3f8535dd1b3031d463407a2dea5"
+      }
+    },
+    {
+      "ts": "2026-11-28T11:39:43.158742073Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES at 4521f5d84a92 (TASK-3963, STORY-2894 S1; strict gate-tier review). The design matches the signed sketch. Generators are pinned from the base and ro-bound over the tip, and a car that changes a generator disables its entry. The bwrap sandbox is offline with one writable mount (the checkout) and clearenv/PYTHONSAFEPATH. The driver runs each entry twice, refuses writes outside the outputs, non-100644 modes and E2 violations, and rolls back. Rust re-checks the report, the sha256 and 100644 mode, stages only the reported paths in a private index, writes one canonical regen commit with no completion ID, and verify_structure re-checks it as the single last commit on the last car. Every refusal leaves the train as built. AC2: approval coverage is unchanged (add_car and patch-ids are untouched). AC3/AC4: determinism, registered paths only, unchanged car patch-ids, the clean-tip no-op and the section-4 refusals all have tests. One blocker: CI is red at this head because the new gate/train_generated.rs lacks the `// mandate-gate` marker and is not classified as a kernel/dispatch/orchestrator. Two gate-floor ratchets fail in CI (fast compile), which also fails Build (ubuntu-latest). Two non-blocking follow-ups: the sketch's advisor mail on an outside-output refusal, and the PR body's read_allowlist claim. The base is 2 commits ahead on .github/workflows/ci.yml; no finding depends on those commits.",
+        "recovery_hint": "address the review findings, move TASK-3963 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T11:41:37.632198086Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T12:25:09.253280056Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3ab9a48e3ebcd6e6204749eaf43e97be4758351a"
+      }
+    },
+    {
+      "ts": "2026-11-28T12:25:21.569910849Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "STORY-2894 S1 / TASK-3963 train tip regeneration. Design follows the signed sketch and is sound: a host-compiled table that ratchets against REGISTRY and the protected floor; generators pinned from base and disabled when a car edits them; an offline bwrap sandbox with only the toolchain and a scratch checkout (no home, no read_allowlist, PYTHONSAFEPATH); host git never runs in the sandbox-writable checkout; check_report, verify_regen and the E2 writer-row rule run on the host; refusal leaves the train as built (fail-closed to today's behaviour); and the PR body refusal line is sanitised. Approval coverage (add_car, patch-ids) is untouched. The docs change matches the behaviour. Blocking under ADR-76: two refusal paths in train landing and sandbox code have no test. They are verify_structure's regen-commit proof and stage()'s host re-check of sandbox output against the report. Two p3 hardening follow-ups: the E2 check covers only writer rows, and stage() follows a symlinked parent directory. CI pending at review time.",
+        "recovery_hint": "address the review findings, move TASK-3963 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T12:25:56.546248606Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-28T13:17:23.996102257Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "APPROVED",
+        "reviewed_sha": "dd85481f4923fcb0d8c707c20a5fad7306893198"
+      }
+    },
+    {
+      "ts": "2026-11-28T18:05:27.764327973Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dd85481f4923fcb0d8c707c20a5fad7306893198"
+      }
+    },
+    {
+      "ts": "2026-11-28T18:05:36.671421011Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first on an approved head: CI is red because the new live sandbox tests cannot run on the GitHub runner. The narrow round-5 exception is for CI-runnability only.",
+        "recovery_hint": "address the review findings, move TASK-3963 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-28T18:06:12.096249556Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T00:24:08.098679057Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "APPROVED",
+        "reviewed_sha": "25d311dbb9fbafe1b23bdaeb17d2e709b3fb126a"
+      }
+    },
+    {
+      "ts": "2026-11-29T00:56:04.590246674Z",
+      "spec": "TASK-3963",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4808,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7effd85529399de2d4624c771f53d27af8295cc0"
+      }
+    },
+    {
+      "ts": "2026-11-29T02:02:46.348529777Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4808
+      }
+    },
+    {
+      "ts": "2026-11-29T02:07:21.773013692Z",
+      "spec": "TASK-3963",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9ecf1657528ad6c35fd90a5be58d83623eebdb1b",
+        "pr": 4808,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
