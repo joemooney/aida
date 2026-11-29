@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 7f1fa7dfed0edf8dc9313469364795b5f3f05194
 
   Member-induced drift has no hold or ordering change (aida-cli-lib/src/pr_train.rs route_drift_ejections). The message says the PR is 're-queued for the next train, alone or behind the earlier member', but nothing reorders or isolates it. If the earlier member keeps boarding without landing or being held as a red culprit, overlap::order puts it ahead again, and the PR is re-ejected for member-induced drift every train with no hold and no landing-drought cause. Classification also compares against the train's initial main, so a member landed mid-run costs one extra re-ejection; the implementer listed both as residual risks. Follow-up: record a soft member-induced row, or board the PR alone or first on the next train.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-26T23:36:24.863574321Z
-modified_at: 2026-11-28T00:34:04.754707297Z
+modified_at: 2026-11-29T12:20:07.002292453Z
 req_type: Task
 tags:
 - carried-from:BUG-2777
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
   changes: []
+- id: 01a2273f-90da-7ee1-9937-98304aff8d8e
+  author: joe
+  timestamp: 2026-11-29T12:20:07.002290001Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 7f1fa7dfed0edf8dc9313469364795b5f3f05194
   branch: pr-4685
