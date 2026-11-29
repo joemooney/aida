@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T22:06:29.398671402Z
+modified_at: 2026-11-29T22:06:32.706559159Z
 req_type: Story
 tags:
 - containment
@@ -643,6 +643,21 @@ comments:
   modified_at: 2026-11-29T22:02:35.545295943Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22958-743e-7110-95db-70d45e55ce04
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4892):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4d5e8d0a49c3
+    Recorded: 2026-11-29T21:59:26.512633987+00:00
+    Findings:
+    1. Preserve a permission change made on the same settings inode. The writer snapshots mode at line 427 and applies it to the staging file at lines 473–475. The line 476 identity comparison omits mode. If an owner tightens a settings file from 0644 to 0600 after the snapshot and before publication validation, the check succeeds and the writer installs a 0644 replacement. Claude settings may carry credentials. Keep the staged contents private through destination validation and reject changed permission bits or preserve the currently validated mode. Add a deterministic same-inode chmod regression that checks the final mode and unchanged contents on refusal.
+    2. Exercise no-clobber at the publication operation. In settings_publication_refuses_a_replaced_or_new_destination, the new destination is installed before write_settings_keeping_mode is called. Both conflict cases therefore exit at the metadata check, and the successful creation test has no competitor. Replacing persist_noclobber with persist would pass all these tests. Add a deterministic collision at the publication seam after the missing-path observation and assert that the competing file retains its inode and bytes and that staging is cleaned up.
+    3. Exercise ownership transfer in the new Claude settings writer. The UID/GID fixture compares a file and temporary file created by the same process in the same directory, so the new fchown branch is skipped. The previous ownership-transfer coverage exercises the shared core helper that this path no longer calls. Add coverage at the production writer seam for a source whose valid GID differs from the staged file's default, or reuse a staging helper that retains ownership-transfer coverage. Verify ownership and mode after publication and that a refused ownership change leaves the destination intact.
+    4. Retain the destination-change diagnostic if a publication collision disappears. After persist_noclobber reports AlreadyExists, the second symlink_metadata uses ?, so a competing file removed in the meantime produces a bare ENOENT with no path or explanation. Preserve the conflict and destination path as the primary error and make the current-UID detail conditional on a successful lookup.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T22:06:32.510627967Z
+  modified_at: 2026-11-29T22:06:32.510627967Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
