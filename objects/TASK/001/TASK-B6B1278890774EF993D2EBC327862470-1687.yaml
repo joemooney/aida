@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-28T23:32:27.164399051Z
+modified_at: 2026-11-28T23:56:46.561454510Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -38,6 +38,28 @@ comments:
     - No managed `.aida/.gitignore` writer exists, so initialised repos that already ignore `.aida/*` need no write, and ones that do not get the `info/exclude` fallback named in the brief.
   created_at: 2026-11-28T23:32:27.164399051Z
   modified_at: 2026-11-28T23:32:27.164399051Z
+  session_id: 01a2247f6475
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22497-0461-7542-8a54-13ba2f39545d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 018c7e7906 (diff origin/main...HEAD: review_prepare.rs + ratchet-set.json).
+
+    Acceptance evidence:
+    - AC1 [behavioral-test]: ensure_review_telemetry_ignored runs before the first SARIF/JSONL write in persist_review_telemetry_and_sarif. task3969_zero_init_repo_never_shows_review_telemetry proves a zero-init repo gets exactly one /.aida/review-telemetry/ line in info/exclude. task3969_initialised_repo_never_shows_review_telemetry proves a repo that already ignores .aida/* gets no write at all.
+    - AC2 [behavioral-test]: all three tests assert that git diff --cached is empty and that the user's .gitignore is byte-identical (or absent). task3969_user_gitignore_lines_are_never_rewritten covers an unrelated, unterminated .gitignore.
+    - AC3 [behavioral-test]: each test runs review prepare --record-telemetry twice and asserts git status --porcelain --untracked-files=all lists no review-telemetry path. The rerun also proves no duplicate exclude line.
+
+    Probe findings:
+    - Probe 2 (format): git check-ignore refuses every pathspec magic, including the --literal-pathspecs that git_text always adds. Before the fix this made every path look un-ignored (caught by the initialised-repo test). Fixed: git_command skips that flag for check-ignore only.
+    - Probe 3: linked worktrees share <common-dir>/info/exclude, and the rule is anchored at each work-tree root, so it cannot hide user files elsewhere.
+    - Probe 4: a user .gitignore that re-includes the path (!.aida/review-telemetry/) beats info/exclude. In that case we print a warning instead of refusing; that is a residual risk. If check-ignore itself fails, the path is treated as not ignored and the exclude line is still written (fail-safe).
+
+    Results: task3969 tests 3/3 pass; review_prepare:: 44/44 pass. aida-ci-guards and check-ci-fast are pending at the time of writing.
+    Residual risks: the explicit --sarif/--write destinations chosen by the user are out of scope and are not auto-ignored.
+  created_at: 2026-11-28T23:56:46.561454510Z
+  modified_at: 2026-11-28T23:56:46.561454510Z
   session_id: 01a2247f6475
   harness_version: 2.1.319 (Claude Code)
 history:

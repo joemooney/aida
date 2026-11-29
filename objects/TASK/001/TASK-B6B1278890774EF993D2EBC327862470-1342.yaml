@@ -456,6 +456,20 @@ comments:
   content: 'BINDING for r2 on #4766 (advisor aida-d3 16:48; relayed by product-15): move the credential/secret-path/exclusion screen INTO the reader (read_file_at_revision or one choke point every review read uses), applied to the exact decoded path it opens, so no caller (CodeGraph, SARIF archive, diff batches, future slices) can bypass it by screening a different string. Test through each caller.'
   created_at: 2026-11-28T23:43:06.012021371Z
   modified_at: 2026-11-28T23:43:06.012021371Z
+- id: 01a22496-d89b-7073-a5fc-18986b4b660e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ad89cab577 (PR #4766 round 3).
+    Fix for CR finding 1 (check/use mismatch in the secret screen): read_file_at_revision/read_workspace_file now take raw bytes and decode nothing. New choke point read_review_source(root, rev, encoded_text, excludes) decodes once and screens the exact bytes it opens (given text, canonical encode_path form, lossy text) with is_credential_path + classify_path_exclusion; refused -> None. Every reviewed-content read goes through it: diff-batch content_cache (detect_trace), CodeGraph slice_external_symbol_body (raw CodeGraph path is encode_path'd first, so a literal \x.. name reads as itself), dependency manifests, SARIF-cited files (read_cited_file). Tool-owned telemetry jsonl/sarif archive paths read raw. Removed the manifest-dir backslash rewrite that corrupted escapes.
+    Evidence: t3869_escape_shaped_names_are_screened_at_the_reader (CodeGraph, reader, SARIF-cited, manifests, revision-pinned; literal \x41.rs reads as itself); review_prepare 44/44 pass, aida-ci-guards 51/51.
+    Probes: 1 cross-ref — screen and open now share one decoded byte string; 4 adversarial — non-canonical escapes (\x2E for ASCII) are caught by screening the decoded lossy form. Fail-open: a screen hit returns None, read errors stay errors in detect_trace (unchanged).
+    Deferred (per brief): finding 2, CodeGraph pathspec/SQL key using the encoded form (context degradation only).
+    Residual: SARIF-cited reads use built-in exclusions only (no project excludes in the telemetry report path); credential screen is complete there.
+  created_at: 2026-11-28T23:56:35.355136336Z
+  modified_at: 2026-11-28T23:56:35.355136336Z
+  session_id: 01a2248c2e8c
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
