@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T11:54:39.468466089Z
+modified_at: 2026-11-29T12:01:07.484576962Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1515,6 +1515,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2272e-4087-7221-a3ee-481cd3fd8e92
+  author: dirtlab
+  timestamp: 2026-11-29T12:01:12.327988182Z
+  session_id: 01a2272809e0
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: f5dab5c14ca31db11a468398c26eb5234c4c3b29
