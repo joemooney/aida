@@ -1,0 +1,33 @@
+id: 01a22767-90f0-7d43-ab2d-5ef142b6c284
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-462
+title: 'Review PR-4864: [AI:claude] fix(review): an unreviewable changed file is never a pass: review prepare exits 6 and every output names it (Refs BUG-2793)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a22744`) for branch `bug-2793-review-prepare-oversize`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4864>
+  - Branch: `bug-2793-review-prepare-oversize` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2793
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4864` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T13:03:48.464469426Z
+modified_at: 2026-11-29T13:03:48.464469426Z
+req_type: Story
+filed_at:
+  code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c9ecbb6f7c
