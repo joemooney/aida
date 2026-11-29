@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0edafa78810238a6b4eab6d34365901d55578e48
 
   Author detection fails open: review_prepare.rs calls challenger::detect_ai_authors(&git_text(&project_root, log).unwrap_or_default()). A git log failure therefore yields an empty author set, and the automatic challenger pick may choose the vendor that wrote the change. Before this PR the failure propagated with `?` and refused the run. Restore `?` so opposition cannot silently degrade.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T20:20:36.902662604Z
-modified_at: 2026-11-29T13:34:48.647841276Z
+modified_at: 2026-11-29T13:51:07.125516481Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -45,6 +45,20 @@ comments:
   modified_at: 2026-11-29T13:34:48.647841276Z
   session_id: 01a22782bcde
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22792-96fa-7090-848e-06497ded09ba
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0a0550f744
+
+    - AC (a git log failure refuses the run, plus a test) [behavioral-test]: `review_prepare.rs:538` now uses `change_authors(&project_root, log)?`. `change_authors` (review_prepare.rs, after `git_text`) propagates the git error with context "read the change's commit messages to pick a challenger". Test `review_prepare::tests::author_detection_refuses_when_git_log_fails`: ok on a successful read, error on a bad rev. Lane run: 2 passed (with s4_adversarial_run_suppresses_but_gates_refuted_findings). `aida-ci-guards --lib`: 51 passed. `make check-ci-fast`: exit 0.
+    - Probes: (1) no comparison logic changed. (2) Rev strings still go after `--end-of-options`. (3) A range with 0 commits succeeds with empty output, giving an empty author set, as before. That is not a failure, so it is out of scope. (4)/(5) Authority: the only fail-open path (unwrap_or_default) is removed, and no test was weakened. The refusal test covers the helper. The call site's `?` is checked by inspection, not by an end-to-end run with a mid-run git failure (hard to stage).
+    - Fixes during self-review: the first gate failed because the new test was not registered in scripts/ratchet-set.json. Added it.
+    - Residual risk: none beyond the unit-level (not end-to-end) refusal test.
+  created_at: 2026-11-29T13:50:48.058666647Z
+  modified_at: 2026-11-29T13:50:48.058666647Z
+  session_id: 01a22782bcde
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22402-4df4-7c82-9b5a-8bbfe9374bc5
   author: joe
@@ -64,6 +78,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22792-e1ae-7b60-bfd6-fc915a1cb098
+  author: dirtlab
+  timestamp: 2026-11-29T13:51:07.182123280Z
+  session_id: 01a22782bcde
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
@@ -73,3 +96,7 @@ filed_at:
   aida_build_sha: d8500f9394c
   vendor: claude
   session: 01a223cc1a40
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T13:51:07.125516481Z
+  implemented_by: dirtlab
