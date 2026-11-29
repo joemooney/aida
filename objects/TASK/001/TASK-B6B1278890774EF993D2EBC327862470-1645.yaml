@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:29:38.066956Z
-modified_at: 2026-11-28T18:48:49.662374347Z
+modified_at: 2026-11-29T00:25:31.131979535Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -327,6 +327,15 @@ comments:
   created_at: 2026-11-28T18:48:49.662366954Z
   modified_at: 2026-11-28T18:48:49.662366954Z
   session_id: 01a223582787
+- id: 01a224b1-54fc-75a3-bec8-325c3d9956f0
+  author: joe
+  content: |-
+    DEFERRED (#4808 TASK-3963 S1 approved @25d311db; 3 p3 follow-ups, recorded by product-15 for S2):
+    - scripts/repair-generated.py with_baseline in the train phase: pr_train_regen.rs sandbox_args passes the tip as the driver's base argument, and the scratch checkout is a fresh `git init` repo with only an index (no objects). The fallback `git show {base}:scripts/store-writers.toml` therefore cannot succeed inside the sandbox. It is only reached when the tip's inventory fails to parse, and it then refuses (fails closed), so there is no unsafe outcome. Still, the fallback is dead in this phase, and its error message would be misleading. Either drop the fallback for the train phase or refuse expli
+    - aida-cli-lib/src/gate/train_generated.rs ledger_violation (and its Python twin in repair-generated.py): the E2 check iterates only the regenerated rows. A regeneration that deletes a reviewed row passes silently. The Rust `rows` collect into a BTreeMap also collapses duplicate ids without a refusal. Deletion is normally legitimate (the writer site vanished), but the E2 rule as written ('reviewed rows unchanged') does not name removals. Consider recording removed reviewed rows in the report/trailers (or refusing them), and refuse duplicate ids.
+    - Sketch section 4's advisor mail naming the path on an out-of-outputs write is not implemented in S1. The refusal is recorded only on stderr, Built.regen_refused and the PR-body aida-train-regeneration-refused line. The PR body declares this as follow-up work; file it so it is tracked.
+  created_at: 2026-11-29T00:25:31.131979535Z
+  modified_at: 2026-11-29T00:25:31.131979535Z
 history:
 - id: 01a22146-948a-7032-ad96-95a74d9a14d6
   author: joe
