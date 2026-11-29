@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:37:58.086349858Z
+modified_at: 2026-11-29T12:38:04.214472826Z
 req_type: Story
 tags:
 - integration
@@ -2090,6 +2090,11 @@ comments:
   content: 'FOLDED from TASK-3634 (step_up_challenger_effort maps max to xhigh) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Cost/telemetry accuracy only.'
   created_at: 2026-11-29T12:37:46.293868933Z
   modified_at: 2026-11-29T12:37:46.293868933Z
+- id: 01a22750-00b6-70b3-bb01-859b429f2030
+  author: joe
+  content: 'FOLDED from TASK-3635 (Cross-batch dups pushed into `refuted`) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Provenance label only; --fail-on is still correct.'
+  created_at: 2026-11-29T12:38:04.214472826Z
+  modified_at: 2026-11-29T12:38:04.214472826Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
