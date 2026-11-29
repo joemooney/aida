@@ -1,0 +1,31 @@
+id: 01a2284d-0e15-7570-be5f-a6050c549b50
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1729
+title: 'Review follow-up: Deferred follow-up: AC1 says `aida add` output contains neither ''node-local'' nor ''upstream'
+description: |-
+  From TASK-3671
+  Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
+
+  Deferred follow-up: AC1 says `aida add` output contains neither 'node-local' nor 'upstream', but the integration test (aida-cli/tests/story_095_block_delegation.rs:222-226) asserts only stderr; stdout (Added:, Next: footer, trace breadcrumb) is not checked. Add a stdout assertion to the same test.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T17:14:28.245457097Z
+modified_at: 2026-11-29T17:14:28.245457097Z
+req_type: Task
+tags:
+- carried-from:TASK-3671
+- finding-hash:87ebd78f
+- from-review:TASK-3671
+relationships:
+- rel_type: References
+  target_id: 01a2273a-fe4e-76c1-b31a-d21163d2f808
+  created_at: 2026-11-29T17:14:28.245505852Z
+filed_at:
+  code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
+  branch: pr-4879
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d78ba1402f3
+  vendor: claude
+  session: 01a22849f8ff
