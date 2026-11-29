@@ -1,0 +1,32 @@
+id: 01a22896-66a7-7610-a3c6-b76e2aa7d0f0
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-475
+title: 'Review PR-4885: [AI:codex] fix(store): bound sync GC and schedule guarded compaction (BUG-2686)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22871`) for branch `bug-2686-bounded-store-gc`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4885>
+  - Branch: `bug-2686-bounded-store-gc` → `main`
+
+  ## Covers
+
+  - BUG-2686
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4885` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T18:34:35.047083927Z
+modified_at: 2026-11-29T18:34:35.047083927Z
+req_type: Story
+filed_at:
+  code_sha: 00d914b819c3c15de2750df9bf53e8cdffd59635
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 00d914b819
+  session: 01a228711821
