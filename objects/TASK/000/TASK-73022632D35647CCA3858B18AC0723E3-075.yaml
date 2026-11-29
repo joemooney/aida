@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3965.
   Branch: task-3965-bounded-version-probes  ·  Commit: 65f5c03712  ·  PR #4811
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:44:06.920515745Z
-modified_at: 2026-11-29T20:07:46.875430298Z
+modified_at: 2026-11-29T21:22:15.638106675Z
 req_type: Task
 tags:
 - from-implementer:TASK-3965
@@ -57,6 +57,13 @@ history:
   - field_name: tags
     old_value: from-implementer:TASK-3965, kind:followup-suggestion, severity:minor
     new_value: from-implementer:TASK-3965, kind:followup-suggestion, severity:minor, track:integration
+- id: 01a2292f-e9d6-7790-b04f-325774561d07
+  author: aida-session-start
+  timestamp: 2026-11-29T21:22:15.638103741Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 65f5c037121497c077b8f10cdfda963c0040d60c
