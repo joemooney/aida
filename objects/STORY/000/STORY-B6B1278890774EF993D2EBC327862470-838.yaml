@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:42:58.778984817Z
+modified_at: 2026-11-29T12:43:15.044933141Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -81,6 +81,11 @@ comments:
   content: 'FOLDED from TASK-3660 (Panic on non-ASCII refs (byte slicing)) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854 (render_bundle_human_cards is not on main).'
   created_at: 2026-11-29T12:42:49.652254570Z
   modified_at: 2026-11-29T12:42:49.652254570Z
+- id: 01a22754-bee4-7532-814c-cad3eff3ff79
+  author: joe
+  content: 'FOLDED from TASK-3662 (Refuted rows ignore start/end_line; D0 numbering) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
+  created_at: 2026-11-29T12:43:15.044933141Z
+  modified_at: 2026-11-29T12:43:15.044933141Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
