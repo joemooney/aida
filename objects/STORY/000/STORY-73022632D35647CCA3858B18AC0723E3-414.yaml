@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-27T23:35:07.798217585Z
-modified_at: 2026-11-27T23:35:20.418248692Z
+modified_at: 2026-11-29T12:18:01.000994776Z
 req_type: Story
 relationships:
 - rel_type:
@@ -30,6 +30,12 @@ relationships:
   target_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
   created_at: 2026-11-27T23:35:20.418211240Z
   created_by: dirtlab
+comments:
+- id: 01a2273d-a4a9-72d2-9708-15f2cf06a422
+  author: joe
+  content: 'SUPERSEDED by TASK-3923 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Auto-filed review tracker; TASK-3923 (in-progress) owns PR #4769.'
+  created_at: 2026-11-29T12:18:01.000994776Z
+  modified_at: 2026-11-29T12:18:01.000994776Z
 history:
 - id: 01a21f5d-1916-7492-b730-8ecbbfe1fcdc
   author: dirtlab
