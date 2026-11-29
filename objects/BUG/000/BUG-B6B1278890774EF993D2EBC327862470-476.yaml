@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-29T21:33:36.079583011Z
+modified_at: 2026-11-29T21:50:14.769740622Z
 req_type: Bug
 tags:
 - authority
@@ -340,6 +340,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T21:29:22.502484333Z
   modified_at: 2026-11-29T21:29:22.502484333Z
+- id: 01a22949-8b01-71a2-9233-74bf961babe3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5a9d800a7269daf635a7bf70e3a7fdb01e680528 and working-tree merge with b2825078d76b. Finding 1 resolved at aida-cli-lib/src/leases.rs:2444 by pairing the nonblocking reader with the source path from main.
+    AC1: [evidence: behavioral-test] queue_cmd/work.rs:4564 covers truncated TOML, FIFOs and dangling symlinks before force-claim selection. ownership/reader.rs:781 exercises wrong-type PID, oversized evidence and missing start identity.
+    AC2: [evidence: behavioral-test] ownership/reader.rs:775 checks the live child and its confirmed death after kill and wait.
+    AC3: [evidence: behavioral-test] ownership/reader.rs:796 and queue_cmd/work.rs:4590 assert the record path and read-only inspection command.
+    Reviewed both diffs and untracked files. Path pairing preserves main’s blocker diagnostics for multiple leases. Force-claim validates every candidate before reclaim and rechecks ownership. No tests weakened. BUG-2715 filter 1 passed, broader ownership/queue/leases and BUG-2698 filters 482 passed, CI guards 51 passed, formatting, ratchet set (257) and make check-ci-fast passed. Fresh independent review follows host publication.
+  created_at: 2026-11-29T21:50:14.769740622Z
+  modified_at: 2026-11-29T21:50:14.769740622Z
+  session_id: 01a2293a0891
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052b-e0ab-7ea0-a55b-c9fa67d0683a
   author: joe

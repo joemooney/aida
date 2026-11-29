@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T21:28:14.700590725Z
+modified_at: 2026-11-29T21:48:10.093582321Z
 req_type: Task
 tags:
 - first-run
@@ -75,6 +75,18 @@ comments:
   created_at: 2026-11-29T15:02:48.351082114Z
   modified_at: 2026-11-29T15:02:48.351082114Z
   session_id: 01a227a2d0f4
+- id: 01a22947-a406-79b0-a3dc-3d757ae8a8d4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 47b17b09b0b578d0a2f030a7be61026a4d7812e1 plus native working diff. Reviewed origin/main...HEAD, both edited files and untracked additions (none).
+    AC1: [evidence: behavioral-test] story_095_block_delegation.rs:235 exercises the first add, repeat suppression and changed reason. Passed. All three task_3671_first_run_id_tests passed.
+    AC2: [evidence: behavioral-test] story_095_block_delegation.rs:215 captures the human Added ID and checks add and show commands against it. Passed after acquiring the fixture WORK binding. Machine next commands restore the pre-PR ID representation per the binding brief. The unchanged distributed CI contract passed against the rebuilt candidate, including test_bug2017_bootstrap.py:68.
+    Probes covered stored versus displayed case, existing configured width, missing and multiple next transitions, and preservation of canonical trace IDs. Only output rendering changes. The ratchet manifest matched 257 tests. make check-ci-fast passed including cargo fmt --all -- --check. Following the fixture correction the affected test and rustfmt passed again. Published-head CI remains with the host.
+  created_at: 2026-11-29T21:48:10.093582321Z
+  modified_at: 2026-11-29T21:48:10.093582321Z
+  session_id: 01a229352025
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2273b-5423-7253-b6f5-fb4147e9e77e
   author: dirtlab
