@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:14:14.218253059Z
-modified_at: 2026-11-29T14:09:46.425872704Z
+modified_at: 2026-11-29T14:22:04.210955669Z
 req_type: Task
 tags:
 - first-run
@@ -46,6 +46,15 @@ comments:
   content: 'ADVISOR 2026-11-29 06:05: APPROVED, standard, drain (a small first-run fix from the TASK-3974 re-walkthrough). Keep it under 300 lines, and add a test or golden.'
   created_at: 2026-11-29T12:58:58.562398351Z
   modified_at: 2026-11-29T12:58:58.562398351Z
+- id: 01a227af-37b3-7702-851d-32ffa93ac633
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 27f08f9863. AC1 (behavioral-test): aida-cli/tests/task_3957_fresh_init_commit_hook.rs a_feat_commit_without_a_spec_id_gets_one_plain_hint drives real aida init + git commit -m 'feat: configurable greeting'; asserts exactly one hint: line, no Warnings/⚠, says 'spec', no REQ-ID. AC2 (behavioral-test): both tests assert no \x1b in hook output over a pipe; hook sets colours only under [ -t 1 ]. Probes: non-conventional subjects matching ^feat/^fix ('fix typo', 'feature x') get only the format hint (spec hint suppressed when ERRORS non-empty), so still one line; success ✓ line suppressed when the hint prints; strict mode still refuses, wording now 'spec ID'. AI-tag and trace warnings in permissive mode are unchanged (out of scope; only fire with ai:-marked traces). Validation: targeted test 2 passed; aida-ci-guards --lib 51 passed; make check-ci-fast 48 gates passed; tests/test_multi_agent_commit_tag.sh and test_release_skip_ai_warnings.sh pass. Residual: none known.
+  created_at: 2026-11-29T14:22:04.210955669Z
+  modified_at: 2026-11-29T14:22:04.210955669Z
+  session_id: 01a227a1d448
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2273a-6cc5-7da0-93de-de196f53e7dc
   author: dirtlab
