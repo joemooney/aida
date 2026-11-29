@@ -686,14 +686,19 @@ jobs:
 
       # BUG-2792: aida-cli-lib's dev-dependency turns on aida-core's
       # mailbox-test-support feature, which `cargo build --workspace` never
-      # enables. Its test build therefore recompiled aida-core and everything
-      # above it inside the live gate, where a hosted runner died mid-build.
-      # Build the gate's two test binaries here, with the gate's exact cargo
-      # arguments and profile, so the gate compiles nothing. Keep this step
-      # directly before the gate: a rewritten .git/index in between reruns
-      # aida-cli-lib's build script. trace:BUG-2792 | ai:claude
+      # enables, so this test build recompiles aida-core and everything above
+      # it (inherent feature unification). The hosted runner was killed
+      # linking the ~1.4 GB aida-cli-lib test binary with full debuginfo, the
+      # BUG-2768 OOM mode, so this build uses line tables like the lib lanes.
+      # The gate below sets the same CARGO_PROFILE_DEV_DEBUG and cargo
+      # arguments and so reuses these binaries; keep the two in step. Keep
+      # this step directly before the gate: a rewritten .git/index in between
+      # reruns aida-cli-lib's build script. integration-30 found the cause.
+      # trace:BUG-2792 | ai:claude
       - name: Build live bwrap test binaries
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        env:
+          CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
         run: |
           free -m; df -h .
           cargo test -p aida-cli-lib --lib --no-run
@@ -751,6 +756,10 @@ jobs:
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
         # A stall fails here, not at the 45-min job timeout. trace:BUG-2788 | ai:claude
         timeout-minutes: 15
+        # Same value as the prebuild step, so the gate reuses its binaries.
+        # trace:BUG-2792 | ai:claude
+        env:
+          CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           # Memory and disk headroom, for a runner that dies here. trace:BUG-2792 | ai:claude
