@@ -1,0 +1,28 @@
+id: 01a227a0-5e62-7ad1-a637-b2e907a488da
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-090
+title: 'Flaky: s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up hits a broken pipe under parallel load'
+description: |
+  aida-cli-lib/src/launch/review_challenger.rs:720 `ext_finder("opencode").run("prompt").unwrap()` failed with "review runner did not read the whole prompt / Broken pipe (os error 32)" during a filtered `cargo test -p aida-cli-lib --lib -- review_challenger review_prepare` run (56 tests). It passed on a solo rerun. The fake runner script exits before it reads all of stdin; under load the write races the exit. Fix: have the dump script drain stdin first (as `wc -c` does) before it prints anything, or make the test tolerate it.
+
+  Raised by the implementer while working TASK-3592.
+  Branch: task-3592-challenger-cli-precheck  ·  Commit: dd2510a3db  ·  PR #4874
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T14:05:51.074184172Z
+modified_at: 2026-11-29T14:05:51.074184172Z
+req_type: Task
+tags:
+- from-implementer:TASK-3592
+- kind:bug-spotted
+- severity:minor
+filed_at:
+  code_sha: dd2510a3db7e72fb5045ad08bc1b85de2aff769c
+  branch: task-3592-challenger-cli-precheck
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21be
+  vendor: claude
+  session: 01a2278ce484
+  harness_version: 2.1.319 (Claude Code)
