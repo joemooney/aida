@@ -1293,7 +1293,7 @@ pub fn verify_coverage_ledger(
 }
 
 /// Resolved 1-based inclusive line span for a quoted code snippet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct AnchoredSpan {
     pub start_line: usize,
     pub end_line: usize,
@@ -1673,9 +1673,9 @@ pub fn findings_to_sarif_json_with_suppressed(
             })
         });
 
-        let level = match severity_rank(&f.severity) {
-            Some(3..=4) | None => "error",
-            Some(2) => "warning",
+        let level = match effective_severity_rank(f) {
+            3..=4 => "error",
+            2 => "warning",
             _ => "note",
         };
 
@@ -1810,6 +1810,10 @@ pub fn severity_rank(severity: &str) -> Option<u8> {
     }
 }
 
+fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
+    severity_rank(&finding.severity).unwrap_or(4)
+}
+
 /// Return all findings whose severity meets or exceeds `threshold` (`critical`, `high`, `medium`, `low`).
 // trace:STORY-3120 | ai:codex
 pub fn findings_exceeding_threshold<'a>(
@@ -1823,7 +1827,7 @@ pub fn findings_exceeding_threshold<'a>(
     })?;
     Ok(findings
         .iter()
-        .filter(|f| severity_rank(&f.severity).unwrap_or(4) >= min_rank)
+        .filter(|f| effective_severity_rank(f) >= min_rank)
         .collect())
 }
 
@@ -2995,11 +2999,10 @@ pub fn consolidate_cross_batch_findings(
     // its most severe member as primary and the result does not depend on input order.
     // Primaries are returned in their original input order.
     // trace:TASK-3623 | ai:claude
-    let rank = |f: &RawReviewFinding| severity_rank(&f.severity).unwrap_or(0);
     let canonical = |a: &(usize, RawReviewFinding), b: &(usize, RawReviewFinding)| {
         let (fa, fb) = (&a.1, &b.1);
-        rank(fb)
-            .cmp(&rank(fa))
+        effective_severity_rank(fb)
+            .cmp(&effective_severity_rank(fa))
             .then_with(|| fa.path.cmp(&fb.path))
             .then_with(|| fa.start_line.cmp(&fb.start_line))
             .then_with(|| fa.end_line.cmp(&fb.end_line))
@@ -3008,6 +3011,8 @@ pub fn consolidate_cross_batch_findings(
             .then_with(|| fa.severity.cmp(&fb.severity))
             .then_with(|| fa.existing_code.cmp(&fb.existing_code))
             .then_with(|| fa.suggestion_code.cmp(&fb.suggestion_code))
+            .then_with(|| fa.resolved_span.cmp(&fb.resolved_span))
+            .then_with(|| fa.anchor_status.cmp(&fb.anchor_status))
     };
 
     let mut code_findings: Vec<(usize, RawReviewFinding)> = Vec::new();
@@ -3053,21 +3058,20 @@ pub fn consolidate_cross_batch_findings(
         }
     }
 
+    let code_ids: Vec<_> = deduped_code
+        .iter()
+        .map(|(_, f)| extract_ids(&f.message))
+        .collect();
     for (doc_idx, doc_f) in doc_findings {
         let doc_ids = extract_ids(&doc_f.message);
-        let matched_code = if doc_ids.len() >= 2 {
-            deduped_code.iter_mut().map(|(_, cf)| cf).find(|cf| {
-                let cf_ids = extract_ids(&cf.message);
-                doc_ids.intersection(&cf_ids).count() >= 2
-            })
-        } else {
-            None
-        };
-
-        if let Some(primary) = matched_code {
+        if let Some(index) = code_ids
+            .iter()
+            .position(|ids| doc_ids.intersection(ids).take(2).count() == 2)
+        {
+            let primary = &mut deduped_code[index].1;
             // A more severe documentation counterpart lifts the primary, so the gate still
             // sees its severity. trace:TASK-3623 | ai:claude
-            if rank(&doc_f) > rank(primary) {
+            if effective_severity_rank(&doc_f) > effective_severity_rank(primary) {
                 primary.severity = doc_f.severity.clone();
             }
             let doc_loc = match doc_f.start_line {
@@ -4392,6 +4396,77 @@ fn beta() {
             resolved_span: None,
             anchor_status: None,
         };
+        let unknown = RawReviewFinding {
+            severity: "sev-unknown".into(),
+            ..base.clone()
+        };
+        let (kept, _) = consolidate_cross_batch_findings(vec![base.clone(), unknown.clone()]);
+        assert_eq!(kept, vec![unknown.clone()]);
+        assert_eq!(
+            findings_exceeding_threshold(&kept, "critical")
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let anchored = RawReviewFinding {
+            resolved_span: Some(AnchoredSpan {
+                start_line: 30,
+                end_line: 30,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+            ..base.clone()
+        };
+        for other in [
+            RawReviewFinding {
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 40,
+                    end_line: 40,
+                    match_kind: "exact".into(),
+                }),
+                ..anchored.clone()
+            },
+            RawReviewFinding {
+                anchor_status: Some("trimmed_whitespace".into()),
+                ..anchored.clone()
+            },
+        ] {
+            for pair in [
+                vec![anchored.clone(), other.clone()],
+                vec![other.clone(), anchored.clone()],
+            ] {
+                let (kept, folded) = consolidate_cross_batch_findings(pair);
+                assert_eq!(kept, vec![anchored.clone()]);
+                assert_eq!(folded.len(), 1);
+                assert_eq!(folded[0].finding, other);
+            }
+        }
+        let code = RawReviewFinding {
+            message: "`alpha_fn` `beta_fn`".into(),
+            ..base.clone()
+        };
+        let doc = RawReviewFinding {
+            path: "guide.md".into(),
+            message: "`alpha_fn` `beta_fn` `gamma_fn` `delta_fn`".into(),
+            ..unknown
+        };
+        let independent = RawReviewFinding {
+            path: "api.md".into(),
+            severity: "medium".into(),
+            message: "`gamma_fn` `delta_fn`".into(),
+            ..base.clone()
+        };
+        let (kept, folded) = consolidate_cross_batch_findings(vec![
+            code,
+            independent.clone(),
+            doc.clone(),
+            independent.clone(),
+        ]);
+        assert_eq!(kept[0].severity, doc.severity);
+        assert_eq!(kept[1..], [independent.clone(), independent]);
+        assert_eq!(folded.len(), 1);
+        assert_eq!(folded[0].finding, doc);
         let same_line_high = RawReviewFinding {
             severity: "high".into(),
             message: "Distinct overflow defect on this line".into(),
