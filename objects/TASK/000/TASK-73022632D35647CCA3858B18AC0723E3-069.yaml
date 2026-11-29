@@ -8,12 +8,12 @@ description: |
 
   Raised by the implementer while working TASK-3955.
   Branch: task-3955-codex-signed-out-fast-fail  ·  Commit: c4a52a471c
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T04:42:18.755572657Z
-modified_at: 2026-11-29T12:24:10.566863850Z
+modified_at: 2026-11-29T12:24:13.057624888Z
 req_type: Task
 tags:
 - from-implementer:TASK-3955
@@ -32,6 +32,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22743-5201-7ea2-b0e1-ddb1ddaf847d
+  author: joe
+  timestamp: 2026-11-29T12:24:13.057622483Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: c4a52a471c729ceea007a17fc56a3c26ebf178be
   branch: task-3955-codex-signed-out-fast-fail
