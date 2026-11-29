@@ -10,6 +10,10 @@ use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
     TrustedBase,
 };
+use crate::review_report::{
+    render_bundle_html, render_bundle_human_cards, resolve_review_prepare_stdout_mode,
+    ReviewPrepareStdoutMode,
+};
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, AuthRequired, ReviewVendor, DEFAULT_REVIEW_VENDOR,
 };
@@ -121,6 +125,11 @@ pub struct ReviewPrepareArgs {
     /// Save the findings as a SARIF 2.1.0 file inside the repository.
     #[clap(long, value_name = "PATH", requires = "findings_source")]
     pub sarif: Option<PathBuf>,
+
+    /// Save a self-contained interactive HTML report inside the repository.
+    // trace:STORY-3283 | ai:antigravity
+    #[clap(long, value_name = "PATH")]
+    pub html: Option<PathBuf>,
 
     /// Exit with an error when any finding is at or above this severity.
     #[clap(long, value_name = "SEVERITY", requires = "findings_source")]
@@ -712,16 +721,32 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         bundle.telemetry = Some(telemetry_rec.clone());
     }
 
-    let rendered = if args.json {
-        serde_json::to_string_pretty(&bundle)?
-    } else {
-        render_bundle_markdown(&bundle)
-    };
-
     if let Some(write_path) = &args.write {
+        let rendered = if args.json || crate::output_format_is_json() {
+            serde_json::to_string_pretty(&bundle)?
+        } else {
+            render_bundle_markdown(&bundle)
+        };
         write_output(&project_root, write_path, &rendered)?;
     } else {
+        let rendered = match resolve_review_prepare_stdout_mode(
+            args.json,
+            crate::output_format_override(),
+            crate::authority_stdout_is_terminal(),
+        ) {
+            ReviewPrepareStdoutMode::Json => serde_json::to_string_pretty(&bundle)?,
+            ReviewPrepareStdoutMode::HumanCards => {
+                render_bundle_human_cards(&bundle, Some(&project_root))
+            }
+            ReviewPrepareStdoutMode::Markdown => render_bundle_markdown(&bundle),
+        };
         println!("{rendered}");
+    }
+
+    if let Some(html_path) = &args.html {
+        let html_report = render_bundle_html(&bundle);
+        write_output(&project_root, html_path, &html_report)
+            .with_context(|| format!("write HTML report {}", html_path.display()))?;
     }
 
     if let Some(path) = &args.sarif {
@@ -6090,5 +6115,49 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert!(!status.contains("review-telemetry"), "{status}");
         assert_eq!(gitignore.as_deref(), Some(body));
         assert_eq!(exclude.matches(REVIEW_TELEMETRY_EXCLUDE).count(), 1);
+    }
+
+    // trace:STORY-3283 | ai:antigravity
+    #[test]
+    fn story3283_human_cards_and_html_sanitize_escapes_and_confine_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let outside = temp.path().join("outside.html");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic(&root, None);
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() { 1 }\n").unwrap();
+        git_text(&root, &["add", "a.rs"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "fn a() { 2 }\n").unwrap();
+        git_text(&root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let store = Storage::new(root.join(".aida-store"));
+
+        let bad_args = ReviewPrepareArgs {
+            from: Some(base.clone()),
+            html: Some(outside.clone()),
+            write: Some("out.md".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&bad_args, &store)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("write HTML report") && err.contains("outside repository"),
+            "{err}"
+        );
+        assert!(!outside.exists());
+
+        let ok_args = ReviewPrepareArgs {
+            from: Some(base),
+            html: Some("reports/review.html".into()),
+            write: Some("out.md".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&ok_args, &store).unwrap();
+        let written_html = std::fs::read_to_string(root.join("reports/review.html")).unwrap();
+        assert!(written_html.contains("<!DOCTYPE html>"));
+        assert!(written_html.contains("a.rs"));
     }
 }
