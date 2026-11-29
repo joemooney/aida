@@ -13,12 +13,32 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T05:23:56.541747653Z
-modified_at: 2026-11-29T05:47:04.667532790Z
+modified_at: 2026-11-29T05:47:53.920517759Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a22544-cd89-7ea3-84f8-630859a1b8b2
   created_at: 2026-11-29T05:24:15.352262662Z
+comments:
+- id: 01a225d8-7ac0-7090-be59-1ef2a08f735c
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (configuration, structural test):** `CARGO_TERM_COLOR: never` in the env of both "Build live bwrap test binaries" and "Live bwrap OS-wrap confinement gate" in `.github/workflows/ci.yml`; validated by the unittest below.
+    - **AC2 (unit, python):** extend `tests/test_ci_live_test_watchdog.py::test_live_bwrap_step_reuses_the_prebuilt_test_binaries` to assert both envs are `{CARGO_PROFILE_DEV_DEBUG: <same>, CARGO_TERM_COLOR: never}`; new test extracts the guard grep pattern from the gate run script, runs `grep -E` on the fixture `   Compiling aida-core v0.16.0 (/x)` (match) and its ANSI-colored form (no match).
+
+    ### Expected files
+    - `.github/workflows/ci.yml`
+    - `tests/test_ci_live_test_watchdog.py`
+
+    ### Ambiguities / conflicts as questions
+    - None. Base: waiting for #4852 (BUG-2792) to land on main before branching, per the brief.
+  created_at: 2026-11-29T05:47:53.920517759Z
+  modified_at: 2026-11-29T05:47:53.920517759Z
+  session_id: 01a225d77f4b
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a225c2-dcb7-7d10-8eed-6c22f6c92f2d
   author: joe
