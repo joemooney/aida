@@ -25,12 +25,12 @@ description: |
   - AC1: [evidence: behavioral-test] when bwrap cannot create a namespace, `--run-review` exits before the first batch with a message naming `aida doctor --fix-sandbox` and without "finder pass".
   - AC2: [evidence: behavioral-test] the run-review start line contains no `[agents]` or "built-in default".
   - AC3: [evidence: documentation-inspection] docs/getting-started.md names the bubblewrap requirement for `--run-review`.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T14:56:13.490262349Z
+modified_at: 2026-11-29T15:27:06.052753122Z
 req_type: Task
 tags:
 - first-run
@@ -74,6 +74,12 @@ comments:
   created_at: 2026-11-29T14:56:13.490259562Z
   modified_at: 2026-11-29T14:56:13.490259562Z
   session_id: 01a227a67462
+- id: 01a227ea-c254-7a50-a250-a23cd2de8e07
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-29T15:27:06.324543809Z
+  modified_at: 2026-11-29T15:27:06.324543809Z
+  session_id: 01a227e68014
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
@@ -105,6 +111,14 @@ history:
   session_id: 01a227a67462
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a227ea-c254-7a50-a250-a222e440fc24
+  author: aida-orchestrator
+  timestamp: 2026-11-29T15:27:06.324538049Z
+  session_id: 01a227e68014
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -115,3 +129,11 @@ filed_at:
   vendor: claude
   session: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-3670 (origin TASK-73022632...-085). The code meets all three ACs. AC1 is verified by review_prepare::tests::task3670_unstartable_sandbox_refuses_before_any_batch: a fake bwrap gives the namespace error, the finder refuses with the `aida doctor --fix-sandbox` text and without ''finder pass'', ''review batch'', bwrap stderr or ''sign-in check'', and codex never runs; a codex challenger is unavailable with exit 4 and the same cause. CI lib shards pass at this head. AC2 is verified by the updated default-vendor test, which asserts the plain start line and the absence of ''[agents]'' and ''built-in default''. AC3 is verified by inspecting docs/getting-started.md:132, which names bwrap and unprivileged user namespaces for --run-review and points to `aida doctor --fix-sandbox`; docs/review-process.md matches the code (codex and agy carry confined_auth). sandbox_check fails closed: every non-success path refuses, and the real run stays confined. Blocking: the PR''s required CI is red because the new test is missing from scripts/ratchet-set.json. Running `python3 scripts/check-ratchets.py --only-set` (source only, no build) reproduces the failure: 1 drift. This explains CI (fast compile) ''Ratchet set'' and very likely CI (fast gates) check-ci-source and CI (gates) ''test-touched planner tests'' (discover-python-tests runs tests/test_ratchet_set.py). Those two job logs could not be fetched from this sandbox, so the implementer should confirm both go green after the fix.'
+  recovery_hint: address the review findings, move TASK-3670 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-29T15:27:06.052753122Z
