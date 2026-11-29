@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   resolve_ab_arm_assignment (aida-core/src/review_engine.rs:2466) uses arm.to_ascii_lowercase().contains("adversarial"), so --ab-arm non-adversarial (or a committed review-rules ab_arm with that substring) turns on the challenger pass without --adversarial. Match exact arm names.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:52.662214156Z
-modified_at: 2026-11-29T12:34:45.562148550Z
+modified_at: 2026-11-29T13:39:32.990424542Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -42,6 +42,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22788-49fe-77a3-90d2-cf2983469302
+  author: aida-session-start
+  timestamp: 2026-11-29T13:39:32.990408759Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
