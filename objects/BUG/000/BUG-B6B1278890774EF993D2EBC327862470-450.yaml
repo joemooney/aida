@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T18:54:39.914951440Z
+modified_at: 2026-11-29T18:57:14.258036258Z
 req_type: Bug
 tags:
 - dell1
@@ -260,6 +260,11 @@ comments:
   content: "DEFERRED (#4885 CR @6f473198; recorded by product-15):\n- [test-gap, p3, follow-up] The nice/ionice part of AC2 and AC5 (aida-core/src/launch_policy.rs configure_store_gc_child: setpriority 19 and ioprio_set IDLE in pre_exec) has no test. The fifty-pack test asserts only the git -c flags. A Linux test could have the pre-auto-gc hook (or a GIT_TRACE child) record /proc/self/stat niceness and ioprio, so a removed or broken pre_exec is caught. The post-squash repack guard branch in store_compact_squash is \n- [p3, follow-up] The sync path is noisy on loaded hosts. maybe_run_store_maintenance calls store_memory_available, which runs eprintln 'Skipping store repack: N MiB available, below the 4096 MiB floor' on every pull or sync whenever MemAvailable is under the floor. That is the normal state of a full lane host, so every lane's pre-launch sync emits it even though gc --auto would usually be a no-op. Suggest a quiet variant for the latency-sensitive \n- [p3, follow-up] HostStatus::over_capacity uses strict occupied > cap (aida-cli-lib/src/standalone_implementer.rs). A host exactly at its lane cap, like the 8/8 dell1 incident, still runs maintenance and relies only on the memory floor. This matches AC4's literal 'over its lane cap', but consider skipping at >= cap for the scheduled aggressive compaction."
   created_at: 2026-11-29T18:54:39.914951440Z
   modified_at: 2026-11-29T18:54:39.914951440Z
+- id: 01a228ab-2412-7ba1-a61a-bf43ceed2d9a
+  author: joe
+  content: 'BINDING for r1 on #4885 (advisor aida-d3 12:02; relayed by product-15): (1) BLOCKING AC2: pack.windowMemory/threads come from PROJECT settings, e.g. [store.gc] window_memory_mib = 512, threads = 2 in .aida/config.toml (defaults 512m/2), with env vars only as an override; test it. (2) Never RAISE a lower repo-level git config: use min(repo, setting). (3) Print the Skipping store repack below-floor line once per process (or only at -v). Deferred: the nice/ionice test and the at-cap boundary.'
+  created_at: 2026-11-29T18:57:14.258036258Z
+  modified_at: 2026-11-29T18:57:14.258036258Z
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
