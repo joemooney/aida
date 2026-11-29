@@ -9,12 +9,12 @@ description: |
   - AC1: When a PR's new head differs from an approved head only by a clean merge of the protected base (no conflict resolution, no non-merge commits), review-watch does not launch a fresh full review. The approval carries, per the project's carry-over policy.
   - AC2: If policy requires a review of such a head, its scope is limited to the merge itself (conflict-resolution hunks and base-induced CI failures), and the prior round's scope and cap state are passed to the reviewer.
   - AC3: A regression test approves head A, update-branches to merge-only head B, and asserts no full review dispatch (or a merge-scoped one).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T22:23:06.366822385Z
-modified_at: 2026-11-29T12:20:38.628720255Z
+modified_at: 2026-11-29T19:42:54.900633317Z
 req_type: Bug
 tags:
 - carry-over
@@ -174,6 +174,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T12:20:40.889311123Z
   changes: []
+- id: 01a228d4-f542-7490-9851-2aa833a97da7
+  author: aida-auto-bump
+  timestamp: 2026-11-29T19:42:54.786886558Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a228d4-f5b4-7ee2-b515-da91ce135616
+  timestamp: 2026-11-29T19:42:54.900628943Z
+  agent: aida
+  commit_sha: a00dd464cd0a9ff4964d7f3f1480bc63849e11f2
+  summary: 'APPROVED. PR-4861 (BUG-2719) is test-only: one watcher-level regression test plus two fixture helpers (set_line, publish_main) made pub(crate). It makes no production change. AC1 verified by bug2719_clean_update_branch_carries_unless_the_pr_diff_changed (task_1945_review_watch_ready_tests.rs). After a clean merge-only head B with an unchanged own diff, probe_unneeded_with_coverage returns the carried-approval reason and select_with_coverage returns Action::Skip with that reason. No PR-42 attempt is reserved. The production path, review_watch.rs select_with_coverage/probe_unneeded_with_coverage fed by the TASK-1960 proof (STORY-2694), is already on main. AC1 as amended by the 2026-11-27 advisor ruling (carry only when clean AND own patch-id unchanged) is verified by the second half. Head C adds no own commits (rev-list --no-merges --first-parent A..C == 0) but merges a main edit inside the hunk context. prove_carry_over returns PatchChanged and the watcher Dispatches a review whose attempt.head == C. AC2: not-applicable-because the 11-27 ruling (spec comment 01a21f9b) makes a refused carry require a fresh full review, and a carrying head needs no review. So no merge-scoped review is required by policy; AC2''s condition (''if policy requires a review of such a head'') does not arise. AC3 verified by the same test: approve A, update-branch to merge-only B, no dispatch, both directions covered. Deep-pass: the fixture reset and re-merge sequence is sound. The Skip-reason contains check uses the full approved SHA. No test was weakened and no authority path changed. Stale base (5 behind): main''s review_watch.rs changes since this branch touch only rework routing (route_rework/reprobe_rework, BUG-2566). They do not touch select_with_coverage or probe_unneeded_with_coverage, whose signatures are unchanged in the landed tree. No finding depends on them. CI: full tier green at head b77dea3a (lib-0/1, cli-0/1, gates, contracts, rest); merge-hold-gate pass.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 6be38166be85fb474a3c5ba8036c4b2eb853db5f
@@ -182,3 +198,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 6be38166be8
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T19:42:54.786879672Z
+  completion_sha: a00dd464cd0a9ff4964d7f3f1480bc63849e11f2
