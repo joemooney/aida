@@ -18,6 +18,15 @@ feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
 modified_at: 2026-11-29T12:09:33.022677757Z
 req_type: Bug
+relationships:
+- rel_type: Child
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-11-29T12:10:27.370864826Z
+history:
+- id: 01a22736-c006-7901-928b-e960e6eed35e
+  author: joe
+  timestamp: 2026-11-29T12:10:29.254568011Z
+  changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
   branch: main
