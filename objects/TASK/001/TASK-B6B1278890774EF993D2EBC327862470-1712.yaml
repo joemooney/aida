@@ -1,0 +1,31 @@
+id: 01a227f0-404a-7713-b440-ccba0f42289d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1712
+title: 'Review follow-up: The HTML report says ''SARIF §3.35 Archived'' (KPI badge) and ''archived in SARIF §3.35 suppr'
+description: |-
+  From STORY-3283
+  Reviewed sha: 0ad58a50a101125edb305757499f678a33a6ccc2
+
+  The HTML report says 'SARIF §3.35 Archived' (KPI badge) and 'archived in SARIF §3.35 suppressions' (refuted drawer) even when --sarif is not given and no SARIF file is written (review_report.rs render_bundle_html). Show these only when a SARIF file was written, or reword them.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T15:33:06.250955996Z
+modified_at: 2026-11-29T15:33:06.250955996Z
+req_type: Task
+tags:
+- carried-from:STORY-3283
+- finding-hash:5b99312c
+- from-review:STORY-3283
+relationships:
+- rel_type: References
+  target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
+  created_at: 2026-11-29T15:33:24.675593288Z
+filed_at:
+  code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
+  branch: pr-4854
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a227ece72b
