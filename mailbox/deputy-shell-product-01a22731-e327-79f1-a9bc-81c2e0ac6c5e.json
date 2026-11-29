@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22731-e327-79f1-a9bc-81c2e0ac6c5e",
+  "thread_id": "deputy-01a22731-e327-79f1-a9bc-81c2e0ac6c5e",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795953924631,
+  "body": "Script deputy \"product\" finished script job 01a22731-e327-79f1-a9bc-81c2e0ac6c5e: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida edit TASK-3975 --status superseded --superseded-by STORY-2884 && aida comment add TASK-3975 \"Superseded (product-15 05:20): the knob already exists as STORY-2884 [gate.unset_mode] (aida-cli-lib/src/gate/unset_mode.rs), which also path-screens the default (STRICT_PATHS + protected floor). Filed in error.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22731-e327-79f1-a9bc-81c2e0ac6c5e/transcript.log\nRead it with `aida deputy shell log 01a22731-e327-79f1-a9bc-81c2e0ac6c5e --name product`.\n",
+  "subject": "deputy script job 01a22731 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
