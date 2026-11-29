@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: c109abb9bb9edc5c08b007a32a37c03331936fff
 
   Follow-up (TASK-3918 AC2): the regression test task3918_dead_owner_leftovers_do_not_refuse_retirement (message_state_tests.rs) pins that exit-time retention's WriterAdmissionUnknown refusal never depended on leftovers (fresh_scan_admits in activation.rs is a /proc writer scan only; retire.rs ~:1055). The real cause of the lane-exit refusals seen on 2026-11-25, writer processes the fresh scan cannot verify, is still open and needs its own investigation and spec.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-26T14:08:14.143129519Z
-modified_at: 2026-11-26T14:08:14.143129519Z
+modified_at: 2026-11-29T12:19:29.582081250Z
 req_type: Task
 tags:
 - carried-from:TASK-3918
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
   changes: []
+- id: 01a2273e-feae-7770-9f9c-b030cf324219
+  author: joe
+  timestamp: 2026-11-29T12:19:29.582074812Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: c109abb9bb9edc5c08b007a32a37c03331936fff
   branch: pr-4658
