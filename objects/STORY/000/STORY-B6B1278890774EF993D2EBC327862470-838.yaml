@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:42:44.949979398Z
+modified_at: 2026-11-29T12:42:49.652254570Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -72,6 +72,11 @@ comments:
   content: 'FOLDED from TASK-3659 (CI red at 22cf84df) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: PR #4854 Build and fast-compile are still failing. A rework item, not a spec.'
   created_at: 2026-11-29T12:42:35.799367417Z
   modified_at: 2026-11-29T12:42:35.799367417Z
+- id: 01a22754-5bb4-7420-ac50-b17cf917e896
+  author: joe
+  content: 'FOLDED from TASK-3660 (Panic on non-ASCII refs (byte slicing)) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854 (render_bundle_human_cards is not on main).'
+  created_at: 2026-11-29T12:42:49.652254570Z
+  modified_at: 2026-11-29T12:42:49.652254570Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
