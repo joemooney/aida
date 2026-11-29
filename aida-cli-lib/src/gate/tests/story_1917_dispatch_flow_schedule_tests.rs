@@ -1098,6 +1098,7 @@ fn task_2344_q2_mid_execution_authority_revocation_aborts_before_merge_and_rearm
                         member: m,
                         commit: "tip2222".into(),
                         patch_id: "patch1111".into(),
+                        row_merged: Vec::new(),
                     })
                     .collect(),
                 dropped: vec![],
@@ -1770,6 +1771,7 @@ impl crate::pr_train::TrainForge for NativePorts<'_> {
                     member: m,
                     commit: "7121a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1".into(),
                     patch_id: "patch".into(),
+                    row_merged: Vec::new(),
                 })
                 .collect(),
             dropped: vec![],

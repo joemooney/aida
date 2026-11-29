@@ -589,11 +589,13 @@ fn members_line_round_trips_and_malformed_lines_fail_closed() {
             member: member(2599, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
         Car {
             member: member(2597, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "y"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
     ];
     let line = members_line(&cars);
@@ -664,6 +666,7 @@ impl Rails for Script {
                     member: m.clone(),
                     commit: format!("c{}", m.pr),
                     patch_id: String::new(),
+                    row_merged: Vec::new(),
                 })
                 .collect(),
             dropped: Vec::new(),
@@ -2163,6 +2166,7 @@ fn train_of(base: &str, members: &[Member]) -> Built {
             member: m.clone(),
             commit: format!("car{}", m.pr),
             patch_id: format!("pid{}", m.pr),
+            row_merged: Vec::new(),
         })
         .collect();
     Built {
@@ -2672,6 +2676,7 @@ fn bug_2214_train_ci_tolerates_only_a_covered_hold_gate_red() {
         member: m.clone(),
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let covered = vec![car(&covered_member(7))];
     let plain = vec![car(&member(7, "head7", "s"))];
@@ -4004,6 +4009,7 @@ esac
         member: m,
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let held_labels =
         |_: u64| -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String> {
@@ -4743,6 +4749,7 @@ fn story_2401_live_preland_gate_refusal_retains_unconfirmed_close() {
             member: member(42, "approved-head", "member"),
             commit: base.clone(),
             patch_id: "patch".into(),
+            row_merged: Vec::new(),
         }],
     };
     let change = crate::forge::ChangeRef {

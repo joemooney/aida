@@ -131,18 +131,36 @@ def with_baseline(name, argv, base, scratch):
     return (*argv, "--baseline", str(baseline))
 
 
+LEDGER_TABLES = (("writer", "id"), ("operation", "id"), ("mediated_route", "operation"))
+# The generator derives every other operation field from the code.
+OPERATION_POLICY = ("disposition", "lock", "gate", "proposed_operation", "evidence_tests", "blocker")
+
+
 def ledger_violation(old, new):
-    """E2 post-condition: reviewed rows are kept and new rows start blocked.
-    trace:TASK-3963 | ai:claude
+    """E2 post-condition: every reviewed row is kept (an operation row's policy
+    fields), new writer and operation rows start blocked, no mediated route is
+    added, and every other top-level key (version) is unchanged. Mirrors
+    gate/train_generated.rs ledger_violation.
+    trace:TASK-3963 TASK-3966 | ai:claude
     """
-    def rows(data):
-        return {r.get("id"): r for r in tomllib.loads(data.decode()).get("writer", [])}
-    before, after = rows(old), rows(new)
-    for key, row in after.items():
-        if key in before and row != before[key]:
-            return "regeneration changed reviewed store-writers row " + repr(key)
-        if key not in before and row.get("disposition") != "blocked":
-            return "regeneration added a non-blocked store-writers row " + repr(key)
+    before, after = tomllib.loads(old.decode()), tomllib.loads(new.decode())
+    for table, key in LEDGER_TABLES:
+        def rows(data):
+            return {r.get(key): r for r in data.pop(table, [])}
+
+        def policy(row):
+            return {k: row.get(k) for k in OPERATION_POLICY} if table == "operation" else row
+        prior, rows_after = rows(before), rows(after)
+        for name, row in prior.items():
+            if name not in rows_after:
+                return f"regeneration deleted reviewed {table} row {name!r}"
+            if policy(rows_after[name]) != policy(row):
+                return f"regeneration changed reviewed store-writers row {name!r} ({table})"
+        for name, row in rows_after.items():
+            if name not in prior and (table == "mediated_route" or row.get("disposition") != "blocked"):
+                return f"regeneration added a non-blocked store-writers row {name!r} ({table})"
+    if before != after:
+        return "regeneration changed the store-writers header (version)"
     return None
 
 

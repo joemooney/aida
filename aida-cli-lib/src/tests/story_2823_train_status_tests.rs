@@ -25,6 +25,7 @@ fn built(prs: &[u64]) -> Built {
                 },
                 commit: "d".repeat(40),
                 patch_id: "e".repeat(40),
+                row_merged: Vec::new(),
             })
             .collect(),
         dropped: Vec::new(),

@@ -99,16 +99,16 @@ fn an_entry_runs_only_when_two_cars_touch_its_inputs() {
             .map(|p| p.iter().map(|s| s.to_string()).collect())
             .collect()
     };
-    assert!(select(&entries, &cars(&[&["docs/a.md"], &["README.md"]])).is_empty());
+    assert!(select(&entries, &cars(&[&["docs/a.md"], &["README.md"]]), &[]).is_empty());
     assert_eq!(
-        select(&entries, &cars(&[&["docs/a.md"], &["docs/b.md"]])),
+        select(&entries, &cars(&[&["docs/a.md"], &["docs/b.md"]]), &[]),
         ["showcase-search"]
     );
     assert_eq!(
-        select(&entries, &cars(&[&["x/a.rs"], &["hooks/h"]])),
+        select(&entries, &cars(&[&["x/a.rs"], &["hooks/h"]]), &[]),
         ["store-writers"]
     );
-    assert!(select(&entries, &cars(&[&["x/a.rsx"], &["docsy"]])).is_empty());
+    assert!(select(&entries, &cars(&[&["x/a.rsx"], &["docsy"]]), &[]).is_empty());
 }
 
 fn report(after: &str) -> Vec<RegenEntry> {
@@ -218,7 +218,7 @@ fn a_car_that_changes_a_generator_disables_its_entry() {
             && warnings[0].contains("docs/showcase/build.py"),
         "{warnings:?}"
     );
-    assert!(select(&trusted, &cars).is_empty());
+    assert!(select(&trusted, &cars, &[]).is_empty());
     for e in TRAIN_GENERATED.iter().filter(|e| e.train_run) {
         assert!(!e.generators.is_empty(), "{} names no generator", e.name);
     }
@@ -668,7 +668,7 @@ fn with_regen(f: &Fixture, commit: &str, report: &[RegenEntry]) -> crate::pr_tra
 }
 
 fn verify(f: &Fixture, commit: &str, report: &[RegenEntry]) -> Result<(), String> {
-    crate::pr_train::verify_structure(&f.repo, &with_regen(f, commit, report))
+    crate::pr_train::verify_structure(&f.repo, &with_regen(f, commit, report), None)
         .map(|_| ())
         .map_err(|e| format!("{e:#}"))
 }
@@ -681,7 +681,7 @@ fn verify(f: &Fixture, commit: &str, report: &[RegenEntry]) -> Result<(), String
 fn verify_structure_accepts_the_canonical_regen_commit_and_refuses_each_forgery() {
     let f = fixture(HONEST);
     let last = f.train.tip.clone();
-    assert!(crate::pr_train::verify_structure(&f.repo, &f.train).is_ok());
+    assert!(crate::pr_train::verify_structure(&f.repo, &f.train, None).is_ok());
     let report = entry_report(0, STALE, b"fresh\n");
     let message = regen_message(&report);
     let good = commit_on(&f, &last, &[(SEARCH, "fresh\n")], &message);
@@ -803,3 +803,7 @@ fn the_host_refuses_sandbox_output_that_is_not_the_reported_regular_file() {
     assert_eq!(regen(&exec, &exec.train, &launch), Err(refusal));
     assert_eq!(f.git(&["for-each-ref"]), refs, "a refusal moved a ref");
 }
+
+// trace:TASK-3966 | ai:claude
+#[path = "task_3966_train_ledger_tests.rs"]
+mod task_3966;

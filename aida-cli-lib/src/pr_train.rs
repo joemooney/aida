@@ -255,6 +255,10 @@ pub(crate) struct Car {
     pub member: Member,
     pub commit: String,
     pub patch_id: String,
+    /// The keyed-ledger paths this car row-merged (E2): its patch-id leaves
+    /// them out and its row delta covers them. trace:TASK-3966 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub row_merged: Vec<String>,
 }
 
 /// A train built on `base`: `tip` is `base` plus one commit per car.
@@ -359,12 +363,31 @@ pub(crate) fn car_message(m: &Member) -> String {
 /// a patch-id that changes when stacked drops the member with its reason.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
+    build_with(repo, base, members, None)
+}
+
+/// [`build`], where a member that stacking ejects may still land through
+/// `ledger`'s row merge (E2). trace:TASK-3966 | ai:claude
+pub(crate) fn build_with(
+    repo: &Path,
+    base: &str,
+    members: &[Member],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> Result<Built> {
     let base = rev_parse(repo, base).with_context(|| format!("train base `{base}`"))?;
     let mut tip = base.clone();
     let mut cars = Vec::new();
     let mut dropped = Vec::new();
     for m in members {
-        match add_car(repo, &base, &tip, m) {
+        let car = match (add_car(repo, &base, &tip, m), ledger) {
+            (Err(why), Some(entry)) => add_ledger_car(repo, &base, &tip, m, entry).map_err(|e2| {
+                e2.map_or(why.clone(), |e2| {
+                    format!("{why} (store-writers row merge: {e2})")
+                })
+            }),
+            (car, _) => car,
+        };
+        match car {
             Ok(car) => {
                 tip = car.commit.clone();
                 cars.push(car);
@@ -456,6 +479,42 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         member: m.clone(),
         commit,
         patch_id: got,
+        row_merged: Vec::new(),
+    })
+}
+
+/// E2: the car of a member that stacking ejected, when its only overlap is
+/// the store-writers rows. `Err(None)`: the member is not eligible, so the
+/// strict reason stands. trace:TASK-3966 | ai:claude
+fn add_ledger_car(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    entry: &crate::gate::train_generated::TrainEntry,
+) -> std::result::Result<Car, Option<String>> {
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base};
+    let head = rev_parse(repo, &m.head).map_err(|_| None)?;
+    let fork = single_merge_base(repo, base, &head).map_err(|_| None)?;
+    let paths = regen::touched(repo, &fork, &head).map_err(|_| None)?;
+    if !crate::gate::train_generated::ledger_member(entry, &paths) {
+        return Err(None);
+    }
+    let tree = regen::ledger_car_tree(repo, &fork, tip, &head)?;
+    let commit = commit_tree(repo, &tree, tip, &car_message(m)).map_err(|e| format!("{e:#}"))?;
+    let exclude = [crate::gate::train_generated::LEDGER];
+    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(|e| e.reason())?;
+    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(|e| e.reason())?;
+    if got != want {
+        return Err(Some(
+            "its diff outside the store-writers rows changes too".to_string(),
+        ));
+    }
+    Ok(Car {
+        member: m.clone(),
+        commit,
+        patch_id: got,
+        row_merged: vec![exclude[0].to_string()],
     })
 }
 
@@ -4034,11 +4093,12 @@ impl TrainForge for LiveTrainForge<'_> {
     fn build(&mut self, base: &str, members: &[Member]) -> Result<Built> {
         self.dispatch_check()?;
         // trace:BUG-2538 | ai:codex
+        let ledger = regen::ledger_gate(&self.project_root); // trace:TASK-3966 | ai:claude
         let mut accepted = Vec::new();
         let mut dropped = Vec::new();
         for member in members {
             accepted.push(member.clone());
-            let candidate = build(&self.main_worktree, base, &accepted)?;
+            let candidate = build_with(&self.main_worktree, base, &accepted, ledger)?;
             if let Err(error) = verified::preflight(self, &candidate, "train/preflight") {
                 if error.downcast_ref::<verified::EvidenceTooLarge>().is_none() {
                     return Err(error);
@@ -4050,7 +4110,7 @@ impl TrainForge for LiveTrainForge<'_> {
                 });
             }
         }
-        let mut train = build(&self.main_worktree, base, &accepted)?;
+        let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);
         regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
         Ok(train)
