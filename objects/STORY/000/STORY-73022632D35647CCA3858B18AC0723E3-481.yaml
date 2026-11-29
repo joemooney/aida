@@ -1,5 +1,6 @@
 id: 01a228fe-7b32-73f0-b2cd-6ee529aa64f9
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-481
+agreed_id: STORY-3312
 title: 'Review PR-4890: [AI:codex] fix(train): regen staging compares the resolved output parent exactly, so a redirected parent is refused [S3 slice 1] (Refs TASK-3973)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a228e5`) for branch `task-3973-s1-staging-hardening`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T20:28:38.407172740Z
   session_id: 01a228e51811
+  changes: []
+- id: 01a22907-238d-7b43-8478-0545ab3227d4
+  author: joe
+  timestamp: 2026-11-29T20:37:43.437408658Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: f2fc3173df84a425185f37c9917a8a5160103303

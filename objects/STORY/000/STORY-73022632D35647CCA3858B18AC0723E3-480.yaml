@@ -1,5 +1,6 @@
 id: 01a228ef-f161-7c60-8e9b-4eca4c17fd0d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-480
+agreed_id: STORY-3311
 title: 'Review PR-4889: [AI:codex] test(pull): gate idle pull latency and I/O (Refs BUG-2589)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a228d7`) for branch `bug-2589-idle-pull-io`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T20:12:32.738944748Z
   session_id: 01a228d793cd
+  changes: []
+- id: 01a22906-d6de-72b2-8f55-b91d3c6f396f
+  author: joe
+  timestamp: 2026-11-29T20:37:23.806399028Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: f2fc3173df84a425185f37c9917a8a5160103303

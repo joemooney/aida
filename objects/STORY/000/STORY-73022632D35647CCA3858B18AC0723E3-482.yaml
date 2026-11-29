@@ -1,5 +1,6 @@
 id: 01a22901-e97e-7341-be93-c0168f63f130
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-482
+agreed_id: STORY-3313
 title: 'Review PR-4891: [AI:codex] fix(ownership): refuse uncertain leases before force-claim branch selection (BUG-2715)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a228e2`) for branch `bug-2715-malformed-holder-codex`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T20:32:20.603293639Z
   session_id: 01a228e246a8
+  changes: []
+- id: 01a22907-6f98-7120-a282-8e4a80a9c961
+  author: joe
+  timestamp: 2026-11-29T20:38:02.904509149Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: f2fc3173df84a425185f37c9917a8a5160103303
