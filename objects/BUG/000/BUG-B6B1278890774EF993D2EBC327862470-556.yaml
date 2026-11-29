@@ -1,0 +1,26 @@
+id: 01a2290b-1020-71f0-b3ab-c8b8f64fbd4c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-556
+agreed_id: BUG-2796
+title: The train holds its run lock through the post-landing aida pull, blocking the next train for 5-25 min after a merge
+description: |-
+  Advisor aida-d3 2026-11-29 13:47 (filed by product-15). After #4865 merged, its train driver held the train lock (.aida/train/run.lock) for 25+ min because it runs a post-landing `aida pull`, which takes 5-10 min on the iMac HDD (BUG-2589's idle-pull cost). Every queued train waits for it. Workaround in use: `aida pr train --no-pull` (the autobuild cron and seats pull on their own). Related: BUG-2589 (the slow pull itself).
+
+  ## Acceptance
+  - AC1: the train releases its run lock / admission BEFORE any post-landing pull or local refresh; the next train can start immediately after the merge is confirmed.
+  - AC2: the post-landing pull (if kept) runs after release, best-effort and bounded, and its failure never marks the landed train as failed.
+  - AC3: a test: with a slow fake pull, a second train acquires the lock before the first's pull finishes.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T20:42:00.608134760Z
+modified_at: 2026-11-29T20:42:00.608134760Z
+req_type: Bug
+execution_mode: drain
+filed_at:
+  code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f2fc3173df8
+  vendor: claude
