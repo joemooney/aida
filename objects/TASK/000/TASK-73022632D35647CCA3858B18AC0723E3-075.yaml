@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3965.
   Branch: task-3965-bounded-version-probes  ·  Commit: 65f5c03712  ·  PR #4811
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:44:06.920515745Z
-modified_at: 2026-11-29T21:31:17.439792637Z
+modified_at: 2026-11-29T21:35:33.873495066Z
 req_type: Task
 tags:
 - from-implementer:TASK-3965
@@ -76,6 +76,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2293c-17f1-77c1-bb93-65e21832952e
+  author: lane-recovery
+  timestamp: 2026-11-29T21:35:33.873494254Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 65f5c037121497c077b8f10cdfda963c0040d60c
