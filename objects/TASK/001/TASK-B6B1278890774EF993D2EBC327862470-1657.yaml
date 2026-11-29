@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 1df06dd6599bc217b4f072c85c494af648c96fbf
 
   aida-cli-lib/src/pr_train_verified.rs verify_structure checks the regen commit but does not add it, or its report, to the returned proof vector. The coverage-audit proof lists the cars and the tip but has no per-commit record of the regen commit.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:23:16.799662627Z
-modified_at: 2026-11-28T09:23:16.799662627Z
+modified_at: 2026-11-29T12:34:29.460383542Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274c-b9d4-7283-9e52-ecbf1a1a34c8
+  author: joe
+  timestamp: 2026-11-29T12:34:29.460381090Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 1df06dd6599bc217b4f072c85c494af648c96fbf
   branch: pr-4808
