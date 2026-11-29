@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-11T13:37:45.305550937Z
-modified_at: 2026-11-29T12:01:59.196319541Z
+modified_at: 2026-11-29T12:08:54.040651591Z
 req_type: Story
 comments:
 - id: 01a1cb99-fd47-7380-a6d2-0b77e43e90db
@@ -114,7 +114,11 @@ history:
   author: joe
   timestamp: 2026-11-29T12:01:59.334686461Z
   changes: []
-execution_mode: drain
+- id: 01a22735-4c87-7040-8f50-30e995910b4b
+  author: joe
+  timestamp: 2026-11-29T12:08:54.151124981Z
+  changes: []
+execution_mode: drive
 filed_at:
   code_sha: 11b131dfe3341e6d9c7127d64370f91366094711
   branch: main
