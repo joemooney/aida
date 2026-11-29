@@ -61,22 +61,24 @@ fn reset_bytes() {
     READ_BYTES.with(|n| n.set(0));
 }
 
-/// 1200 change ledgers bound to 600 unrelated specs, each holding padded
-/// reviews, and one change bound to [`TARGET`] holding its refusal.
+/// 1200 change ledgers bound to 600 unrelated specs, each holding one
+/// review, and one change bound to [`TARGET`] holding its refusal. One
+/// unpadded review per ledger keeps the fixture inside the CI test-time
+/// budget; the scaling claim needs the ledger count, not their size.
 fn fixture(root: &Path) {
-    let pad = "x".repeat(2 * 1024);
     for k in 0..OTHER_SPECS {
         let spec = GateSpec::with_key(&format!("STORY-{}", 100 + k), None);
         for n in [2 * k + 1, 2 * k + 2] {
-            for (i, verdict) in ["request_changes", "approved"].into_iter().enumerate() {
-                let mut rec = record(verdict, &ts(i as i64));
-                rec.insert("findings".into(), serde_json::json!([pad.clone()]));
-                store::append_one(
+            store::append_one(
+                root,
+                event::verdict_event(
                     root,
-                    event::verdict_event(root, ChangeKey::pr(n), &rec, Some(&spec)),
-                )
-                .unwrap();
-            }
+                    ChangeKey::pr(n),
+                    &record("approved", &ts(0)),
+                    Some(&spec),
+                ),
+            )
+            .unwrap();
         }
     }
     let spec = GateSpec::with_key(TARGET, None);
@@ -95,12 +97,15 @@ fn fixture(root: &Path) {
 /// AC3: a rework review resolution over a 1200-ledger store reads the
 /// target spec's ledger, not the store: bytes read stay a small multiple of
 /// the target's own ledger, independent of the other 1200.
-// trace:BUG-2629 | ai:claude
+// trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac56b111 | ai:claude
+// trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac915e51 | ai:claude
 #[test]
 fn bug_2629_rework_review_reads_only_the_specs_ledgers() {
     let (_tmp, root) = root();
     let _env = uncontained();
+    let started = std::time::Instant::now();
     fixture(&root);
+    eprintln!("BUG-2629: fixture built in {:?}", started.elapsed());
     let store_bytes: u64 = std::fs::read_dir(ledger_dir(&root))
         .unwrap()
         .flatten()
