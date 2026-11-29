@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-28T22:29:08.634765062Z
+modified_at: 2026-11-29T08:04:22.269354731Z
 req_type: Story
 tags:
 - containment
@@ -488,6 +488,13 @@ comments:
   content: Reference merge `d8500f9394c738f4db7ff63d5c50e0c294466555` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-28T22:29:08.634752426Z
   modified_at: 2026-11-28T22:29:08.634752426Z
+- id: 01a22655-b35a-7262-89b2-803a74e30f70
+  author: joe
+  content: 'INTEGRATION: S3a landed on main as p58 774ee3a33c9 (patch-id 8ea660a5055c = the #4834 squash). p59 #4841 re-picked onto that main as 6f95179a333; its patch-id 09883e2a1834 now equals the #4839 squash exactly. Integration re-synced as a25629d71b1 (main + S3b).'
+  created_at: 2026-11-29T08:04:22.269354731Z
+  modified_at: 2026-11-29T08:04:22.269354731Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
