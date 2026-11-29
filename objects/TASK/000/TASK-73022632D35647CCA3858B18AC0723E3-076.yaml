@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working BUG-2788.
   Branch: bug-2788-bwrap-step-timeout  ·  Commit: c69eb5939c  (PR #4815)
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T11:38:15.245975831Z
-modified_at: 2026-11-29T12:36:28.917728975Z
+modified_at: 2026-11-29T12:36:30.687942577Z
 req_type: Task
 tags:
 - from-implementer:BUG-2788
@@ -31,6 +31,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274e-935f-7d30-b6d0-3ed1c89e9df8
+  author: joe
+  timestamp: 2026-11-29T12:36:30.687937059Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: c69eb5939c5b2b4ac8074fd3b609b915466f66c5
   branch: bug-2788-bwrap-step-timeout
