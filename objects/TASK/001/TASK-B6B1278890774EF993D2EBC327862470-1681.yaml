@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0edafa78810238a6b4eab6d34365901d55578e48
 
   Stale claims and dead branches. The PR body and the comment in the s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry test (review_prepare.rs ~line 5773) still describe --run-review for workspace, --scan and --commit, and cite `run_review_base("commit", parent, parent)`. At this head, run_review_base (review_prepare.rs:1040) is main's range-only version and refuses those modes. Under --run-review, the `mode == "scan"` branch of batch_prompt_enriched and the commit/workspace `git show` log branches can never run. Fix the comment and PR text, and drop the dead branches.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T20:20:55.788065765Z
-modified_at: 2026-11-28T20:20:55.788065765Z
+modified_at: 2026-11-29T12:39:11.776254206Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-28T21:14:20.379664189Z
   changes: []
+- id: 01a22751-08a0-77e2-8795-8e82241660e1
+  author: joe
+  timestamp: 2026-11-29T12:39:11.776252468Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
   branch: pr-4779
