@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T14:51:13.032916083Z
-modified_at: 2026-11-29T19:40:33.882037213Z
+modified_at: 2026-11-29T19:41:23.281660324Z
 req_type: Story
 relationships:
 - rel_type:
@@ -31,11 +31,11 @@ relationships:
   created_at: 2026-11-29T14:51:20.327698353Z
   created_by: dirtlab
 comments:
-- id: 01a228d2-decc-7493-b8de-9d08922c68f8
+- id: 01a228d3-8fd1-7c31-81a1-ea02bda1185d
   author: aida-auto-bump
   content: 'Auto-completed: PR #4876 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-11-29T19:40:37.964307995Z
-  modified_at: 2026-11-29T19:40:37.964307995Z
+  created_at: 2026-11-29T19:41:23.281833316Z
+  modified_at: 2026-11-29T19:41:23.281833316Z
 history:
 - id: 01a227ca-0c26-7bf0-9911-c10baf12e908
   author: dirtlab
@@ -47,9 +47,9 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
-- id: 01a228d2-decc-7493-b8de-9d1ea12d66d6
+- id: 01a228d3-8fd1-7c31-81a1-ea1bcbe59c18
   author: aida-auto-bump
-  timestamp: 2026-11-29T19:40:37.964312348Z
+  timestamp: 2026-11-29T19:41:23.281838936Z
   changes:
   - field_name: status
     old_value: Draft
@@ -62,4 +62,4 @@ filed_at:
   aida_build_sha: 6f96ff21be
 implementation_info:
   implemented: false
-  completed_at: 2026-11-29T19:40:37.964305738Z
+  completed_at: 2026-11-29T19:41:23.281832014Z
