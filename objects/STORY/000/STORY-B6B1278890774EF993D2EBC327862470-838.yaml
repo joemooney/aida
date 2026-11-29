@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:41:47.791719583Z
+modified_at: 2026-11-29T12:42:07.363209595Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -45,6 +45,11 @@ comments:
   content: 'FOLDED from TASK-3654 (HTML report header prints STORY-3283) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for the open PR #4854 (spec approved, not on main).'
   created_at: 2026-11-29T12:41:37.833826682Z
   modified_at: 2026-11-29T12:41:37.833826682Z
+- id: 01a22753-b683-7930-9c98-2bca15f0a863
+  author: joe
+  content: 'FOLDED from TASK-3657 (Out-of-scope AGY argv change in STORY-3283) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
+  created_at: 2026-11-29T12:42:07.363209595Z
+  modified_at: 2026-11-29T12:42:07.363209595Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
