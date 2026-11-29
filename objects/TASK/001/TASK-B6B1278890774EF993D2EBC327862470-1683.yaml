@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T20:21:32.421347855Z
-modified_at: 2026-11-28T20:21:32.421347855Z
+modified_at: 2026-11-29T12:40:15.797225389Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T20:21:50.518006614Z
+comments:
+- id: 01a22752-02b5-70d1-9bd3-0a7ee7176159
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: A roll-up duplicate of TASK-3618/3620/3616/3610/3611/3635/3623/3619, each handled individually.'
+  created_at: 2026-11-29T12:40:15.797225389Z
+  modified_at: 2026-11-29T12:40:15.797225389Z
 history:
 - id: 01a22402-4dfb-7ce3-a258-1360beb12428
   author: joe
