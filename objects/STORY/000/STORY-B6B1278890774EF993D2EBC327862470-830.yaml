@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-29T20:47:57.993921048Z
+modified_at: 2026-11-29T21:03:13.423645368Z
 req_type: Story
 tags:
 - landing
@@ -500,6 +500,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Round-5 findings on PR #4695 (reviewed bd517cb44d22) are stale: #4695 is CLOSED and its successor #4717 (3c416dc0f7) merged to main with both fixes, so no new commit is possible or needed. Finding 1 (conflict && repairing fell through to ''unknown''): main aida-cli-lib/src/landing_drought.rs:207-217 returns INFO ''conflict repair in progress: <lane>''; test story_3131_s2_conflict_without_repair_lane (tests/story_3131_landing_drought_tests.rs:335-347) now asserts PR-21 is informational with that text. Finding 2 (Busy lock masked supervised): main landing_drought.rs:268-272 orders ''Ci::Green if ready.supervised'' before ''Ci::Green if lock.is_some()''; test story_3131_s2_supervised_outranks_a_busy_train_lock (:470-482) pins it. Remaining STORY-3131 work (if any) needs a fresh brief against main, not rework of #4695.. No triage reason was given.'
   created_at: 2026-11-29T20:38:49.567441264Z
   modified_at: 2026-11-29T20:38:49.567441264Z
+- id: 01a2291e-7dea-72f2-a06e-a800f8389c9c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff plus native working tree. No committed merge-base diff or untracked additions.
+    AC1: [evidence: behavioral-test] story_3131_landing_drought_tests.rs:129,151 cover configuration, dwell, dry main and no qualifying PR. Partial: evaluate at landing_drought.rs:323 derives a fresh finding every run, and the ten-minute job has no once-per-drought suppression.
+    AC2: [evidence: behavioral-test] story_3131_landing_drought_tests.rs:226,648 cover investigation mode and per-PR cause classification. Partial: scan does not include train dry-run refusal output, controller last exit/error or mandate coverage in its diagnosis.
+    AC3: [evidence: behavioral-test] maintenance_schedule_tests.rs:3853,3872 cover the 60s deadline and a real child timeout delivered through CronJobFailed:landing-drought to the advisor route. The route prompt instructs the advisor to report landing guard unhealthy. Once-per-episode remains the AC1 gap.
+    Probes checked criterion lookup, exact command and event names, empty and multiple PR inputs, and timeout versus spawn failure or silent success. No authority changes or weakened assertions. The timeout fixture verifies routed evidence, not final operator delivery. Six registered test locations, 20 targeted tests passed, formatting passed, ratchet set matched 257, seven structural checks passed, make check-ci-fast passed. Host publication is Refs-only.
+  created_at: 2026-11-29T21:03:13.423645368Z
+  modified_at: 2026-11-29T21:03:13.423645368Z
+  session_id: 01a229104b98
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
