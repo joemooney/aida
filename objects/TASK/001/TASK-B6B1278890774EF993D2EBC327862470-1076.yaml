@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-15T02:22:46.795699218Z
-modified_at: 2026-11-29T12:02:24.395046495Z
+modified_at: 2026-11-29T12:08:59.986167529Z
 req_type: Task
 tags:
 - track:integration
@@ -40,7 +40,11 @@ history:
   author: joe
   timestamp: 2026-11-29T12:02:24.535937658Z
   changes: []
-execution_mode: drain
+- id: 01a22735-63de-7df3-8c01-94b1e00530b4
+  author: joe
+  timestamp: 2026-11-29T12:09:00.126890347Z
+  changes: []
+execution_mode: drive
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
   branch: main
