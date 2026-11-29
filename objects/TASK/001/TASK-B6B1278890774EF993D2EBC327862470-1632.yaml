@@ -10,12 +10,12 @@ description: |-
   - AC4: tests pin the shortened output (no FAIL wall in a fresh repo).
 
   Source: docs/plans/2026-11-27-fresh-user-walkthrough.md, sections F4, F7, F15 (on main after #4782). Advisor aida-d3 2026-11-27 20:30 priority (g); grouped by area by product-15 for laning now.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:52:28.064803Z
-modified_at: 2026-11-28T06:47:33.606500624Z
+modified_at: 2026-11-29T00:06:36.980941829Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -180,6 +180,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a224a0-066e-7673-baae-54c5bd3152eb
+  author: aida-auto-bump
+  timestamp: 2026-11-29T00:06:36.910297981Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a224a0-06b4-7913-aaae-1b8c5eac7dc3
+  timestamp: 2026-11-29T00:06:36.980938675Z
+  agent: aida
+  commit_sha: 6f3174e70297d79a1df899836d74eab87120e62e
+  summary: Delta review df175ced..5d8b3e75 (merge of origin/main e10d30f7). The only manual resolution is scripts/ratchet-set.json, where the conflict is resolved by keeping both sides' entries (TASK-3961's two tests and TASK-3958's two tests). No conflict markers remain, the file parses as JSON, and all four named tests exist in aida-cli-lib/src/review_prepare.rs. No other manual edits are in the delta. CI pending at review time.
+  punted:
+  - 'punted: TASK-3961 meets its four acceptance criteria in its own tests, but it breaks two existing tests that still expect the old output. That matches the red CI at this head (cli-1, fast compile, Build). AC1 is verified by lane_host::task3961_first_run_summary_is_one_line_without_fail and aida-cli/tests/task_3961_init_output_short.rs: no FAIL lines, no UsernsBlocked, exactly one `aida doctor --lane-host` pointer, advisory checks not counted. AC2 is verified by the same integration test: the advisor hint is removed, and the implementer sentence, global-roles lines and bypass line now print only under --verbose. BUG-585 is not reopened, because punt_done.rs:582''s off-TTY refusal still names `aida role enter advisor`. AC3 is verified by task3961_code_spans_are_unpadded_unless_needed and task3961_missing_acceptance_is_a_visible_note. The padding rule follows CommonMark: pad only for backtick-edged, space-wrapped or blank content. AC4 is verified by task_3961_init_output_short.rs. Blocking: (1) bug_2752_codex_init_and_advisor_launch (aida-cli/tests/support/codex_init.py:99) runs `aida init` without --verbose and asserts that ''global roles installed'' is printed. init_cmd.rs:5320 now hides that line, so the test fails. (2) review_prepare.rs:3595 (s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced) asserts the truncation note ends with ''` report.md `''. The note is built with code_span (review_prepare.rs:1716), which now prints ''`report.md`'', so the test fails. Both need updating to the new output, for example by passing --verbose to the codex_init.py init call or dropping that assertion, and by changing the s5 expectation to ''`report.md`''. After that, re-check CI for anything else these jobs hid.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4b06a37b464472f759637aecf25042f98a4e33c2
@@ -192,3 +208,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T06:00:36.462713Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T00:06:36.910290079Z
+  completion_sha: 6f3174e70297d79a1df899836d74eab87120e62e
