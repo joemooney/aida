@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T23:28:15.005813754Z
-modified_at: 2026-11-29T18:42:58.347381432Z
+modified_at: 2026-11-29T18:43:58.954964674Z
 req_type: Bug
 tags:
 - ci
@@ -207,6 +207,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2289f-07bc-7763-af77-c2a5edd14cd5
+  author: dirtlab
+  timestamp: 2026-11-29T18:44:00.572154702Z
+  session_id: 01a2289dd3d0
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: a387b7e87b96e611ba9da42e196f44f36b538739
