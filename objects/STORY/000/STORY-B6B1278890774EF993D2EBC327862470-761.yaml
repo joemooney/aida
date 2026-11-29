@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T21:45:25.436457931Z
+modified_at: 2026-11-29T21:46:23.932500739Z
 req_type: Story
 tags:
 - containment
@@ -627,6 +627,13 @@ comments:
     Still NOT S4 items 1-3 (S4b follows after this leaves OPEN).
   created_at: 2026-11-29T21:45:25.436457931Z
   modified_at: 2026-11-29T21:45:25.436457931Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22946-55e8-70c3-be73-6878994c6692
+  author: joe
+  content: 'KNOWN RESIDUAL (advisor aida-d3 ruling 14:48, recorded by integration): in the S4a settings writer (#4892 r1) a microsecond window remains between the destination lstat identity check and rename(2) for the existing-file case. ACCEPTED: exploiting it needs a same-user writer racing inside the user''s own config directory. Closing it fully would need RENAME_EXCHANGE plus verify-and-swap-back. Carried to S4b: fsync the staged file before the rename and the parent directory after; remove aida_core::write_atomic_mode_owner, or give it a production caller.'
+  created_at: 2026-11-29T21:46:23.932500739Z
+  modified_at: 2026-11-29T21:46:23.932500739Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
