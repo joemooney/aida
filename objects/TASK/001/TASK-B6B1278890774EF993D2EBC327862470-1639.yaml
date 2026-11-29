@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 657cb6ce4fd5ba03ba98bf30ccc299d54d46b85e
 
   A signed-out challenger CLI still surfaces through runner_failure's '<vendor> challenger pass, batch N: ...' prefix (review_prepare.rs runner_failure only unwraps AuthRequired for pass == "finder"), so that path keeps 'pass'/'batch' wording a new user would not know. Consider unwrapping AuthRequired for the challenger too (keeping the --challenger-agent hint).
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T05:44:38.921043072Z
-modified_at: 2026-11-29T12:24:36.863026355Z
+modified_at: 2026-11-29T12:24:38.841657570Z
 req_type: Task
 tags:
 - carried-from:TASK-3958
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22743-b6b9-7060-ac30-1f5bf850460a
+  author: joe
+  timestamp: 2026-11-29T12:24:38.841652091Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 657cb6ce4fd5ba03ba98bf30ccc299d54d46b85e
   branch: pr-4796
