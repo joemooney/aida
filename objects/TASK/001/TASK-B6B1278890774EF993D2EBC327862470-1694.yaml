@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0a45469169645260d50a6b0c7835baf479686931
 
   Refuted rows ignore start_line/end_line when resolved_span is None, in both the terminal 'Suppressed by Challenger' list and the HTML drawer, so the test's refuted finding at src/lib.rs:12 renders with no line number. The HTML drawer also numbers rows from D0. Reuse the confirmed-card span fallback and index from 1.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T04:36:51.067309002Z
-modified_at: 2026-11-29T04:36:51.067309002Z
+modified_at: 2026-11-29T12:43:17.151756297Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-29T06:47:56.878385653Z
   changes: []
+- id: 01a22754-c71f-7920-8353-8b29ca000044
+  author: joe
+  timestamp: 2026-11-29T12:43:17.151753893Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 0a45469169645260d50a6b0c7835baf479686931
   branch: pr-4854
