@@ -1,0 +1,31 @@
+id: 01a22540-b7b1-7ca3-9f0f-49d6f4e5dac9
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-455
+title: 'Review PR-4851: [AI:claude] feat(train): store-writers.toml lands as a keyed row delta, not a line patch [S2] (TASK-3966)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2250e`) for branch `task-3966-train-regen-s2`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4851>
+  - Branch: `task-3966-train-regen-s2` → `main`
+
+  ## Covers
+
+  - TASK-3966
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4851` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T03:02:08.049415270Z
+modified_at: 2026-11-29T03:02:08.049415270Z
+req_type: Story
+filed_at:
+  code_sha: 7fa860dea8953137f45c121e40989787add2b561
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea8
