@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-16T05:50:44.625258671Z
+modified_at: 2026-11-29T02:28:40.352350525Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -107,6 +107,11 @@ comments:
   content: Reference merge `80fefce8053d47816939bd636cd11cb5cfa4f189` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-15T15:06:44.168143644Z
   modified_at: 2026-11-15T15:06:44.168143644Z
+- id: 01a22522-1520-73c1-8788-f1218b195c4b
+  author: joe
+  content: 'ADVISOR RE-SCOPE 2026-11-28 19:30: still real and WORSE. Two back-to-back aida pulls on the iMac primary took 317 s and 314 s, the second with nothing new, at load ~6 (the spec measured 60 s idle). Scope for the codex lane: (1) profile one idle pull (AIDA_LOG=debug plus timestamps) and name the phases that cost minutes; (2) an idle pull with no new commits finishes in under 10 s, with a regression test or a bench gate; (3) small slices of at most 300 lines, phase by phase. Likely suspects: an unconditional store gc/repack (see BUG-2686), a cache rebuild without a no-change short-circuit, a per-worktree scan.'
+  created_at: 2026-11-29T02:28:40.352350525Z
+  modified_at: 2026-11-29T02:28:40.352350525Z
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
