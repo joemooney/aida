@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T08:30:55.135407163Z
-modified_at: 2026-11-29T00:06:43.534228124Z
+modified_at: 2026-11-29T12:39:57.631550025Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -85,6 +85,11 @@ comments:
   created_at: 2026-11-28T20:28:15.526837503Z
   modified_at: 2026-11-28T20:28:15.526837503Z
   session_id: 01a223b07aa2
+- id: 01a22751-bbbf-7c80-ba37-1342317f44a7
+  author: joe
+  content: 'FOLDED from TASK-3645 (commit-tree error embeds the car message) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Still true (pr_train.rs:1742, git() helper), but bounded by ARGV_MESSAGE_MAX; cosmetic noise on hold comments.'
+  created_at: 2026-11-29T12:39:57.631550025Z
+  modified_at: 2026-11-29T12:39:57.631550025Z
 history:
 - id: 01a22147-a625-73a3-b228-f2b8f3e7ff88
   author: joe
