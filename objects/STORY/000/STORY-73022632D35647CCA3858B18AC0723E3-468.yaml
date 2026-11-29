@@ -1,0 +1,42 @@
+id: 01a227a0-e9d0-7b10-9df2-67346c5cfd0d
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-468
+title: 'Review PR-4873: [AI:claude] fix(review): snippetless findings get a line only from a real match, or a Markdown doc''s first heading (TASK-3618)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a22789`) for branch `task-3618-no-fabricated-anchors`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4873>
+  - Branch: `task-3618-no-fabricated-anchors` → `main`
+
+  ## Covers
+
+  - TASK-3618
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4873` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T14:06:26.768092515Z
+modified_at: 2026-11-29T14:06:34.194132363Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a22174-8b1f-7561-8cfc-700a90d79735
+  created_at: 2026-11-29T14:06:34.194113034Z
+  created_by: dirtlab
+history:
+- id: 01a227a1-21f1-7890-84dd-1c39aa26edb3
+  author: dirtlab
+  timestamp: 2026-11-29T14:06:41.137812396Z
+  changes: []
+filed_at:
+  code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21be
