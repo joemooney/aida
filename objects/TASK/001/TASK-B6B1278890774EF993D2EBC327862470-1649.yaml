@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   Telemetry privacy in other repos: the .gitignore line only affects AIDA's own repo, which already ignores .aida/*. persist_review_telemetry_and_sarif (aida-cli-lib/src/review_prepare.rs) writes .aida/review-telemetry/sarif/<id>.sarif.json, holding finding messages that can quote code, with default 0644 permissions. It also adds no self-ignoring .gitignore inside .aida/review-telemetry/, so in a community repo `git add .` commits the archive. Write a .gitignore ('*') into the directory, create the files 0600, and add a test.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:20:34.056562901Z
-modified_at: 2026-11-29T12:35:37.858996162Z
+modified_at: 2026-11-29T12:35:40.575199438Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274d-cf9f-7ad1-adb3-959edc9172a0
+  author: joe
+  timestamp: 2026-11-29T12:35:40.575192103Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
   branch: pr-4779
