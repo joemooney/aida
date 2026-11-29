@@ -210,6 +210,27 @@ fn enroll_root_is_dry_run_first_single_and_refuses_an_upstream() {
     );
 }
 
+// trace:TASK-3671 | ai:codex
+#[test]
+fn human_add_and_show_suggest_the_printed_id() {
+    let f = Fixture::new();
+    // Acquire the opaque WORK node ID used by a first-run project.
+    fs::remove_file(f.store.join(".aida/node.toml")).unwrap();
+    fs::remove_file(f.store.join(".aida/dispenser.toml")).unwrap();
+    f.ok(&["node", "acquire"]);
+    let add = f.ok(&[
+        "--format", "human", "add", "--title", "Greeting", "--status", "draft",
+    ]);
+    let id = add
+        .lines()
+        .find_map(|line| line.strip_prefix("Added: ")?.strip_suffix(" - Greeting"))
+        .expect("add prints the new ID");
+    let show = f.ok(&["--format", "human", "show", id]);
+    let approve = format!("aida edit {id} --status approved");
+    assert!(add.contains(&approve), "{add}");
+    assert!(show.contains(&approve), "{show}");
+}
+
 #[test]
 fn add_says_once_per_session_why_blocks_are_unusable() {
     let f = Fixture::new();

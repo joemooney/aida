@@ -3943,10 +3943,10 @@ fn run_add(
                         if let Some(sid) = last.spec_id.as_deref() {
                             if agent_output_mode() {
                                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-                                // The ID exactly as `Added:` printed it (trace:TASK-3671 | ai:claude).
+                                // Scripts consume the canonical ID from the TOON next block.
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
-                                    &last.friendly_id(),
+                                    &aida_core::id_identity::render_id(sid),
                                 );
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
@@ -7241,7 +7241,7 @@ fn run_show(
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.friendly_id(),
+                                    &req.display_id(),
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
