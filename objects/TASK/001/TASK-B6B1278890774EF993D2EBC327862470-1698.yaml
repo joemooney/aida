@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-11-29T12:59:39.102361366Z
+modified_at: 2026-11-29T13:37:34.089790031Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -39,6 +39,13 @@ comments:
   content: 'Scope update (Joe 2026-11-29 05:59): Also include out-of-the-box review runner API key & auth intelligence (forward standard API key env vars ANTHROPIC_API_KEY, OPENAI_API_KEY, CODEX_API_KEY->OPENAI_API_KEY, GEMINI_API_KEY, GOOGLE_API_KEY->GEMINI_API_KEY; drop empty --print= from AGY argv so piped stdin works; and emit a clean one-line QuotaExceeded message when a vendor hits its usage or rate limit).'
   created_at: 2026-11-29T12:59:39.102361366Z
   modified_at: 2026-11-29T12:59:39.102361366Z
+- id: 01a22786-c1f9-7541-8659-6ca99ceabc1d
+  author: joe
+  content: 'ADVISOR 2026-11-29 06:50 on #4870 (agy): ACCEPTED as ONE PR (237 lines, all on the review-runner surface), with the scope expanded and recorded here. AC5: per-vendor auth-env synonyms (codex accepts CODEX_API_KEY, mapped to OPENAI_API_KEY; gemini accepts GOOGLE_API_KEY, mapped to GEMINI_API_KEY), only within that vendor''s own auth list. AC6: the agy print-stdin fix. AC7: quota messaging. The STRICT independent review MUST check: (a) no vendor ever receives another vendor''s credential (a test per vendor asserting the exact env set passed into bwrap); (b) credential VALUES never appear in argv, logs, receipts, telemetry, SARIF, or any error or quota message (a test with sentinel values); (c) resolve_native_program is reused, not duplicated; the resolved path is canonical and outside writable/PR roots; a planted shim isn''t executed; a missing binary fails closed; (d) the BUG-2783 no-read confinement is unchanged except the binary path. Next time, new credential scope gets its own spec first.'
+  created_at: 2026-11-29T13:37:34.089790031Z
+  modified_at: 2026-11-29T13:37:34.089790031Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
