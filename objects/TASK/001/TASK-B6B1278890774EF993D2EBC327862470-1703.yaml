@@ -1,0 +1,27 @@
+id: 01a2262f-4805-7222-a125-106920342d44
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1703
+agreed_id: TASK-3973
+title: 'STORY-2894 S3: derived exclusion (E1) for cli-help and showcase-search, so train regen of those files no longer counts as unreviewed drift'
+description: |-
+  Advisor aida-d3 2026-11-29 00:25 (filed by product-15). S1 (TASK-3963 #4808) and S2 (TASK-3966 #4851) are on main. Signed sketch docs/plans/2026-11-28-story-2894-generated-file-regen-sketch.md §6 S3. STRICT (gate/ train landing); human merge; one slice in flight.
+
+  ## Acceptance
+  - AC1: add patch_id_excluding (patch identity computed excluding the registered derived outputs cli_help_snapshot.txt and docs/showcase/search-data.js), the tolerance for conflicts ONLY in excluded paths, and the verify_structure agreement.
+  - AC2 (sketch AC2): a hand-written drift regression in a derived file (not produced by the registered generator) still EJECTS.
+  - AC3 (sketch AC4): a protected or config-added path is NEVER excluded.
+  - AC4 (sketch AC5): the scripted replay: rebuild #4224 and #4229 from their 2026-11-17 heads on that day's main with the offline build harness, and record the result on STORY-2894 (a manual check; needs the historical refs).
+  - Fold-ins (S1 #4808 deferred p3s, if they fit in 300 lines; otherwise comment them): repair-generated.py with_baseline's scratch repo has no objects; the out-of-outputs refusal is only on stderr/PR body (the sketch §4 advisor mail is not implemented).
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T07:22:42.565181989Z
+modified_at: 2026-11-29T07:22:42.565181989Z
+req_type: Task
+filed_at:
+  code_sha: 2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c582e32a653
+  vendor: claude
