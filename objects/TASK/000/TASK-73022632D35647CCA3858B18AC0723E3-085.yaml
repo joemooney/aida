@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T18:51:19.577617764Z
+modified_at: 2026-11-29T19:10:56.799691530Z
 req_type: Task
 tags:
 - first-run
@@ -131,6 +131,19 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `firstrun-085-review-sandbox-preflight` at head `dce3451b79c5ac10238b9a487c36c2a6ecf07086`.'
   created_at: 2026-11-29T18:51:19.577614885Z
   modified_at: 2026-11-29T18:51:19.577614885Z
+- id: 01a228b7-b3e1-7053-8a64-6e5b8be024d2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5a73f251151b61dacd96c21c04e2722765440edb plus pending native-host diff. Reviewed merge-base, working tree and untracked paths.
+    AC1: [evidence: behavioral-test] review_prepare.rs task3670_unstartable_sandbox_refuses_before_any_batch passed for finder refusal and unavailable challenger before vendor invocation. launch/review_runner.rs task3670_sandbox_check_probes_a_fixed_true_through_bwrap passed for PATH planting, checkout refusal, argv isolation and failed startup.
+    AC2: [evidence: behavioral-test] story3202_pr_checkout_vendor_never_picks_the_finder verified the plain default start line.
+    AC3: [evidence: documentation-inspection] docs/getting-started.md:132 names bubblewrap, namespaces and the doctor command. Showcase regenerated and checked.
+    Reviewed path comparison, argv boundaries, fixed candidate fallback, symlinks, failure and timeout paths. Canonical probe shares the vendor executable guard. Probe additionally checks system location, ownership and permissions. User namespaces can remap root ownership, addressed after initial test failure. Probe clears env, omits auth binds and explicitly unshares network. Real vendor calls retain their existing authorization and sandbox arguments. Verified 48 fast gates and both test modules plus CI guards. Independent review and host publication pending.
+  created_at: 2026-11-29T19:10:56.799691530Z
+  modified_at: 2026-11-29T19:10:56.799691530Z
+  session_id: 01a228a6afc1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
