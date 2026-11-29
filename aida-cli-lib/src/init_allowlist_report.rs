@@ -445,65 +445,92 @@ fn write_settings_keeping_mode(
 ) -> Result<()> {
     #[cfg(unix)]
     {
-        use std::io::Write as _;
-        use std::os::unix::fs::MetadataExt as _;
-        use std::os::unix::fs::PermissionsExt as _;
-        let old = source.as_ref().map(|s| &s.metadata);
-        // SAFETY: geteuid has no preconditions.
-        let me = unsafe { libc::geteuid() };
-        if let Some(m) = old.as_ref().filter(|m| m.uid() != me && me != 0) {
-            anyhow::bail!(
-                "{} belongs to another user (uid {}); edit it by hand (nothing was written)",
-                path.display(),
-                m.uid()
-            );
-        }
-        let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o777);
-        // The owner is set on the staged copy before the rename, so the file
-        // never exists with another owner and a refusal leaves it untouched.
-        let mut staged =
-            tempfile::NamedTempFile::new_in(path.parent().context("missing settings directory")?)?;
-        staged.write_all(body.as_bytes())?;
-        if let Some(m) = old {
-            let created = staged.as_file().metadata()?;
-            if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
-                std::os::unix::fs::fchown(staged.as_file(), Some(m.uid()), Some(m.gid()))?;
-            }
-        }
-        staged
-            .as_file()
-            .set_permissions(std::fs::Permissions::from_mode(mode))?;
-        let identity = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.uid(), m.gid());
-        let changed = |m: &std::fs::Metadata| {
-            anyhow::anyhow!(
-                "{} changed before publication (current uid {}); settings left untouched",
-                path.display(),
-                m.uid()
-            )
-        };
-        match std::fs::symlink_metadata(path) {
-            Ok(m) if old.map(identity) == Some(identity(&m)) => {
-                staged.persist(path)?;
-            }
-            Ok(m) => return Err(changed(&m)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound && old.is_none() => {
-                // Linux uses RENAME_NOREPLACE, with a no-clobber hard-link fallback.
-                if let Err(err) = staged.persist_noclobber(path) {
-                    if err.error.kind() == std::io::ErrorKind::AlreadyExists {
-                        return Err(changed(&std::fs::symlink_metadata(path)?));
-                    }
-                    return Err(err.error.into());
-                }
-            }
-            Err(e) => return Err(e).with_context(|| format!("cannot publish {}", path.display())),
-        }
-        Ok(())
+        stage_and_publish_settings(
+            path,
+            body,
+            source,
+            || {},
+            |file, uid, gid| std::os::unix::fs::fchown(file, Some(uid), Some(gid)),
+        )
     }
     #[cfg(not(unix))]
     {
         aida_core::write_atomic(path, body)
             .with_context(|| format!("failed to write {}", path.display()))
     }
+}
+
+#[cfg(unix)]
+// trace:STORY-2838 | ai:codex
+fn stage_and_publish_settings(
+    path: &Path,
+    body: String,
+    source: Option<SettingsSource>,
+    before_create: impl FnOnce(),
+    set_owner: impl FnOnce(&std::fs::File, u32, u32) -> std::io::Result<()>,
+) -> Result<()> {
+    use std::io::Write as _;
+    use std::os::unix::fs::MetadataExt as _;
+    use std::os::unix::fs::PermissionsExt as _;
+    let old = source.as_ref().map(|s| &s.metadata);
+    // SAFETY: geteuid has no preconditions.
+    let me = unsafe { libc::geteuid() };
+    if let Some(m) = old.as_ref().filter(|m| m.uid() != me && me != 0) {
+        anyhow::bail!(
+            "{} belongs to another user (uid {}); edit it by hand (nothing was written)",
+            path.display(),
+            m.uid()
+        );
+    }
+    let parent = path.parent().context("missing settings directory")?;
+    let directory = std::fs::File::open(parent)?;
+    let mut staged = tempfile::NamedTempFile::new_in(parent)?;
+    staged.write_all(body.as_bytes())?;
+    let identity = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.uid(), m.gid(), m.mode());
+    let changed = |metadata: Option<std::fs::Metadata>| {
+        let owner = metadata
+            .map(|m| format!(" (current uid {})", m.uid()))
+            .unwrap_or_default();
+        anyhow::anyhow!(
+            "{} changed before publication{owner}; settings left untouched",
+            path.display()
+        )
+    };
+    match std::fs::symlink_metadata(path) {
+        Ok(m) if old.map(identity) == Some(identity(&m)) => {
+            let created = staged.as_file().metadata()?;
+            if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
+                set_owner(staged.as_file(), m.uid(), m.gid())?;
+            }
+            staged
+                .as_file()
+                .set_permissions(std::fs::Permissions::from_mode(m.mode() & 0o777))?;
+            staged.as_file().sync_all()?;
+            staged.persist(path)?;
+        }
+        Ok(m) => return Err(changed(Some(m))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && old.is_none() => {
+            staged
+                .as_file()
+                .set_permissions(std::fs::Permissions::from_mode(0o600))?;
+            staged.as_file().sync_all()?;
+            before_create();
+            // Linux uses RENAME_NOREPLACE, with a no-clobber hard-link fallback.
+            if let Err(err) = staged.persist_noclobber(path) {
+                if err.error.kind() == std::io::ErrorKind::AlreadyExists {
+                    return Err(changed(std::fs::symlink_metadata(path).ok()));
+                }
+                return Err(err.error.into());
+            }
+        }
+        Err(e) => return Err(e).with_context(|| format!("cannot publish {}", path.display())),
+    }
+    directory.sync_all().with_context(|| {
+        format!(
+            "published {} but failed to sync its directory",
+            path.display()
+        )
+    })
 }
 
 /// Apply `edits`, keeping every other key, entry and comment. Checked before

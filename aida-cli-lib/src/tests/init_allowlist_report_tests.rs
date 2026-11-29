@@ -516,3 +516,121 @@ fn settings_publication_refuses_a_replaced_or_new_destination() {
         assert_eq!(dir.path().read_dir().unwrap().count(), 1);
     }
 }
+
+#[cfg(unix)]
+#[test]
+// trace:STORY-2838 | ai:codex
+fn settings_publication_refuses_same_inode_chmod() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    std::fs::write(&path, "{}").unwrap();
+    let file = std::fs::File::open(&path).unwrap();
+    file.set_permissions(std::fs::Permissions::from_mode(0o644))
+        .unwrap();
+    let (_, source) = read_settings_source(file).unwrap();
+    let ino = source.metadata.ino();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let err = write_settings_keeping_mode(&path, "stale".into(), Some(source)).unwrap_err();
+    assert!(err.to_string().contains("changed before publication"));
+    let current = path.metadata().unwrap();
+    assert_eq!((current.ino(), current.mode() & 0o7777), (ino, 0o600));
+    assert_eq!(std::fs::read(&path).unwrap(), b"{}");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+// trace:STORY-2838 | ai:codex
+fn settings_publication_collision_preserves_competitor() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    let mut ino = 0;
+    let err = stage_and_publish_settings(
+        &path,
+        "ours".into(),
+        None,
+        || {
+            std::fs::write(&path, "theirs").unwrap();
+            ino = path.metadata().unwrap().ino();
+        },
+        |_, _, _| unreachable!(),
+    )
+    .unwrap_err();
+    assert!(err
+        .to_string()
+        .contains(&format!("{} changed before publication", path.display())));
+    assert_eq!(path.metadata().unwrap().ino(), ino);
+    assert_eq!(std::fs::read(&path).unwrap(), b"theirs");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+// trace:STORY-2838 | ai:codex
+fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    std::fs::write(&path, "{}").unwrap();
+    let file = std::fs::File::open(&path).unwrap();
+    let default_group = file.metadata().unwrap().gid();
+    // Linux exposes the supplementary groups of this process as decimal GIDs.
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let groups = status
+        .lines()
+        .find_map(|l| l.strip_prefix("Groups:"))
+        .unwrap();
+    // In a single-ID user namespace an unmapped supplementary group is
+    // displayed as the overflow GID, which fchown cannot assign.
+    let group = groups
+        .split_whitespace()
+        .map(|g| g.parse::<u32>().unwrap())
+        .find(|g| {
+            if *g == default_group {
+                return false;
+            }
+            match std::os::unix::fs::fchown(&file, None, Some(*g)) {
+                Ok(()) => true,
+                Err(e) if e.raw_os_error() == Some(libc::EINVAL) => false,
+                Err(e) => panic!("cannot prepare group {g}: {e}"),
+            }
+        });
+    let Some(group) = group else { return };
+    file.set_permissions(std::fs::Permissions::from_mode(0o640))
+        .unwrap();
+    let original = file.metadata().unwrap();
+    let source = || {
+        Some(
+            read_settings_source(std::fs::File::open(&path).unwrap())
+                .unwrap()
+                .1,
+        )
+    };
+    let err = stage_and_publish_settings(
+        &path,
+        "new".into(),
+        source(),
+        || unreachable!(),
+        |_, uid, gid| {
+            assert_eq!((uid, gid), (original.uid(), group));
+            Err(std::io::Error::from_raw_os_error(libc::EPERM))
+        },
+    )
+    .unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<std::io::Error>().unwrap().raw_os_error(),
+        Some(libc::EPERM)
+    );
+    assert_eq!(path.metadata().unwrap().ino(), original.ino());
+    assert_eq!(std::fs::read(&path).unwrap(), b"{}");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    write_settings_keeping_mode(&path, "new".into(), source()).unwrap();
+    let current = path.metadata().unwrap();
+    assert_eq!(
+        (current.uid(), current.gid(), current.mode() & 0o7777),
+        (original.uid(), group, 0o640)
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), b"new");
+}
