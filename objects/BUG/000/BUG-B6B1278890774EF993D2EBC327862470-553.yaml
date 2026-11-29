@@ -37,6 +37,48 @@ comments:
   modified_at: 2026-11-29T03:14:51.494520606Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a2254d-93a9-7590-a4bd-50d376e42341
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Root cause (proved with cargo feature resolution, no build)
+    `cargo tree --workspace -e no-dev` resolves aida-core with `[default,dirs,fs2,github,gitlab,jira,native,postgres,rusqlite,sysinfo]` (what `Build all packages` = `cargo build --workspace` compiles). `cargo tree -p aida-cli-lib` (dev edges included, what step 36 `cargo test -p aida-cli-lib --lib` compiles) resolves aida-core with `+mailbox-test-support`, enabled by aida-cli-lib's `[dev-dependencies] aida-core = { features = ["mailbox-test-support"] }` (TASK-3420). Different feature set = different unit hash, so step 36 rebuilds aida-core and every crate above it, then the full-DWARF aida-cli-lib unit-test binary (the BUG-2768 memory hog). Env/RUSTFLAGS/profile are identical; build scripts track only AIDA_DEV_BUILD_HEAD and git files. The feature cannot be unified into the workspace build: it deliberately keeps fixture APIs out of ordinary binaries.
+
+    ### Acceptance criteria and evidence
+    - AC1: a new gates step directly before step 36 builds both of step 36's test binaries (`cargo test --no-run` with the same package/target args, env and profile). Step 36's cargo then finds them fresh. Evidence: configuration + structural test in tests/test_ci_live_test_watchdog.py asserting the prebuild args match the watchdog args.
+    - AC2: step 36 (and the prebuild) print `free -m` and `df -h .`; structural test asserts it.
+    - AC3: step 36 tees the watchdog's cargo output and fails if it shows `Compiling aida-core` or `Compiling aida-cli-lib`; structural test asserts the guard exists. Live proof is the next ci:full run of this PR.
+
+    ### Expected files
+    - .github/workflows/ci.yml
+    - tests/test_ci_live_test_watchdog.py
+
+    ### Ambiguities / conflicts as questions
+    - The compile moves, it does not shrink: the full-DWARF aida-cli-lib test binary still builds in the gates job. If the prebuild step itself OOMs, should gates adopt the lib lanes' line-tables-only (rebuilds all deps once at that profile)? Left out to keep this to the invalidator; AC2 output will show the headroom.
+  created_at: 2026-11-29T03:16:10.793862990Z
+  modified_at: 2026-11-29T03:16:10.793862990Z
+  session_id: 01a2254a617c
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22556-ddb9-7f21-9ba5-cc5fd75acdfa
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 043682d516
+
+    Acceptance evidence:
+    - AC1 [configuration-validation]: new gates step "Build live bwrap test binaries" directly before the gate runs `cargo test -p aida-cli-lib --lib --no-run` and `cargo test -p aida-cli --test bug_1934_bwrap_presenter --no-run`, the same args/env/profile as the watchdog (its added `--config target.runner` is not a fingerprint input). Root cause proved with `cargo tree`: workspace build resolves aida-core without `mailbox-test-support`; the aida-cli-lib test build resolves it with it (dev-dep, TASK-3420). Behavioral structural test: tests/test_ci_live_test_watchdog.py::test_live_bwrap_step_reuses_the_prebuilt_test_binaries (asserts prebuild immediately precedes the gate, same `if`, no env, identical cargo-arg lists).
+    - AC2: `free -m; df -h .` at gate start (and before/after the prebuild); asserted by the same test.
+    - AC3: gate tees watchdog/cargo output and fails on `Compiling aida-(core|cli-lib)`; live proof pending this PR's ci:full run.
+
+    Probes: (1) arg strings compared by test, so drift fails CI; (2) n/a; (3) both watchdog selections covered, count asserted = 2; (4) a step between prebuild and gate that rewrites .git/index would rerun aida-cli-lib's build script; prevented by adjacency, documented in the step comment; (5) gate refusals unchanged, one refusal added; no test weakened.
+    Fixes during review: classified the new step in scripts/ci-gate-tiers.toml (check-ci-gates flagged it).
+    Residual risk: the compile moved, not shrank: the full-DWARF aida-cli-lib unit-test binary (BUG-2768 hog) still builds on the hosted gates runner. If the prebuild step itself is killed, its free -m output decides whether gates adopt line-tables-only. Could not fetch the #4850 job log here (blob host denied by sandbox).
+    Validation: make check-ci-fast exit 0 (lane job j20261129T031836993-12-0); tests.test_ci_structural_guards OK; test_ci_live_test_watchdog OK (7); check-ratchets --only-set OK; test_gdma_ci/test_self_hosted_runner 16 errors identical to untouched main (sandbox socket EPERM).
+  created_at: 2026-11-29T03:26:19.577962699Z
+  modified_at: 2026-11-29T03:26:19.577962699Z
+  session_id: 01a2254a617c
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
@@ -45,6 +87,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22557-4637-7950-87fd-274f140845df
+  author: dirtlab
+  timestamp: 2026-11-29T03:26:46.327688629Z
+  session_id: 01a2254a617c
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 - id: 01a22558-c506-7840-8ab4-747de025acf5
   author: joe
   timestamp: 2026-11-29T03:28:24.326273031Z
