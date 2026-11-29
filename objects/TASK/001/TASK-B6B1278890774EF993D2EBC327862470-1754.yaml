@@ -1,0 +1,27 @@
+id: 01a229a2-ef27-7000-9b99-d8018cd402e7
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1754
+agreed_id: TASK-3978
+title: A lane that exits 'no-work-produced' alerts its dispatching seat at once, quoting the agent's last message; repeated no-work exits block relaunch
+description: |-
+  Advisor aida-d3 2026-11-29 16:32 (filed by product-15). 12 codex lanes over ~3.5 h exited `no-change-with-reason reason=no-work-produced` (an unchanged main-tip seat, no PR, fast_gate=pass) and nobody was alerted. Every brief told the agent to stop if a branch existed, and the launcher pre-creates that branch. The agent's last message said exactly why ("Stopped at the brief's existing-branch check"), but nothing surfaced it.
+
+  ## Acceptance
+  - AC1: a lane exit classified no-work-produced (an unchanged seat, no PR) sends AIDA mail to the dispatching seat IMMEDIATELY, quoting the agent's last message (codex: the session's task_complete.last_agent_message; claude: the final assistant text), plus the spec and the brief path.
+  - AC2: after 2 consecutive no-work exits from the same dispatcher (or the same brief template), further launches from it are refused until a seat acknowledges (an explicit command), with a plain refusal naming the last messages.
+  - AC3: `aida doctor` lists no-work exits from the last 2 h, with their last messages.
+  - AC4: tests for the classification, the mail content, the block/ack, and the doctor line.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T23:27:53.639677624Z
+modified_at: 2026-11-29T23:27:53.639677624Z
+req_type: Task
+execution_mode: drain
+filed_at:
+  code_sha: cec5be7efb9a7790f249814abc4d423e0c96f109
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: cec5be7efb9
+  vendor: claude
