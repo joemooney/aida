@@ -1,0 +1,34 @@
+id: 01a22928-f2fa-7f60-ba5b-b4f0ce844044
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-485
+title: 'Review PR-4896: [AI:codex] test(scheduler): verify landing-drought timeout alerts (Refs STORY-3131)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22910`) for branch `story-3131-closing`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4896>
+  - Branch: `story-3131-closing` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3131
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4896` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T21:14:39.226559370Z
+modified_at: 2026-11-29T21:14:39.226559370Z
+req_type: Story
+filed_at:
+  code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7d375ce2d7
+  session: 01a229104b98
