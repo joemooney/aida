@@ -509,15 +509,20 @@ pub(crate) fn ledger_merge(fork: &str, tip: &str, head: &str) -> Result<String, 
                 merged.remove(i);
             }
             (None, Some(line)) => {
-                // After the nearest row that precedes it in the member's file
-                // and is still present; else first. The sort below groups
-                // tables and orders the sorted ones.
-                let pos = h
-                    .iter()
-                    .take_while(|(k, _)| *k != key)
-                    .filter_map(|(k, _)| merged.iter().position(|(m, _)| m == k))
-                    .last()
-                    .map_or(0, |i| i + 1);
+                // A file-ordered row goes after the nearest row of its table
+                // that precedes it in the member's file and is still present,
+                // else first. The sort below groups tables and orders the
+                // sorted ones, so their rows can go anywhere.
+                let pos = match generator_sorts(key.0) {
+                    true => merged.len(),
+                    false => h
+                        .iter()
+                        .take_while(|(k, _)| *k != key)
+                        .filter(|(k, _)| k.0 == key.0)
+                        .filter_map(|(k, _)| merged.iter().position(|(m, _)| m == k))
+                        .last()
+                        .map_or(0, |i| i + 1),
+                };
                 merged.insert(pos, (key, line));
             }
             (None, None) => {}
