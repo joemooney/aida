@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   With no challenger and more than one batch, review_prepare.rs (~lines 527-560 and the suppressed builder ~592) builds an AdversarialSummary with no challenger to hold the folded cross-batch duplicates. Those duplicates then go to SARIF suppressions labelled 'refuted by challenger: Consolidated cross-batch duplicate…', which misstates provenance in the report and SARIF. They still count toward --fail-on, so gating is correct.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:21:47.328325234Z
-modified_at: 2026-11-29T12:35:00.037551694Z
+modified_at: 2026-11-29T12:35:02.404414803Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274d-3a84-7041-a6e7-65647e40387a
+  author: joe
+  timestamp: 2026-11-29T12:35:02.404408092Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
   branch: pr-4779
