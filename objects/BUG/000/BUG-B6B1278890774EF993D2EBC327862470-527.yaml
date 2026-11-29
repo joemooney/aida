@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T23:28:15.005813754Z
-modified_at: 2026-11-29T19:11:40.106889929Z
+modified_at: 2026-11-29T19:12:48.509569249Z
 req_type: Bug
 tags:
 - ci
@@ -161,6 +161,12 @@ comments:
   content: Implementer push 4ad68e3a4bc5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T19:11:03.238329608Z
   modified_at: 2026-11-29T19:11:03.238329608Z
+  session_id: 01a2289dd3d0
+- id: 01a228b9-657d-70d3-a3a7-85f3b710904e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2764-followup` at head `4ad68e3a4bc5c2e3a47003808cc5d529e62d7d96`.'
+  created_at: 2026-11-29T19:12:48.509565265Z
+  modified_at: 2026-11-29T19:12:48.509565265Z
   session_id: 01a2289dd3d0
 history:
 - id: 01a2150a-c5ca-7f63-8878-e8a8add13a31
