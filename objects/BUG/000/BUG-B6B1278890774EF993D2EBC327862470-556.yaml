@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-29T22:03:55.274495669Z
+modified_at: 2026-11-29T22:46:00.412919214Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -93,6 +93,15 @@ comments:
     Inspected dry runs, no-pull, empty outcomes, refusals, borrowed admission, spawn versus signal ordering and the journal write boundary. The signal thread serializes with spawn and checkpoints only while holding the run lock. Existing admission serialization/refusal tests remain intact. Fixed fixture quoting after the first run. Latest combined train/admission suite: 372 passed. CI guards: 51 passed. Ratchet manifest: 257 matched. Formatting and diff checks passed.
   created_at: 2026-11-29T22:03:55.274495669Z
   modified_at: 2026-11-29T22:03:55.274495669Z
+  session_id: 01a22943766c
+  harness_version: codex-cli 0.167.0
+- id: 01a2297c-97b7-7472-9154-ad7b22e52732
+  author: dirtlab
+  content: |-
+    ## Implementer self-review addendum
+    Reviewed HEAD: 4a73a90a79546eab396c94c0fe628a1059fd3a01 and final three-file native diff. The lock boundary is pr_train.rs:6022. The production entry point keeps its existing store-writer identity. Linux regression fixtures use the shared environment snapshot and exact-test executable resolver. Train/admission: 372 passed. Both changed regression tests passed again after the final fixture edit. CI guards: 51 passed. FAST: all 48 gates passed, including formatting and the portability, environment and writer inventories. Publication declaration recorded for the existing PR title.
+  created_at: 2026-11-29T22:46:00.412919214Z
+  modified_at: 2026-11-29T22:46:00.412919214Z
   session_id: 01a22943766c
   harness_version: codex-cli 0.167.0
 history:
