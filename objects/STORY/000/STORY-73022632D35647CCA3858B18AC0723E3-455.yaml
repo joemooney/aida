@@ -1,5 +1,6 @@
 id: 01a22540-b7b1-7ca3-9f0f-49d6f4e5dac9
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-455
+agreed_id: STORY-3284
 title: 'Review PR-4851: [AI:claude] feat(train): store-writers.toml lands as a keyed row delta, not a line patch [S2] (TASK-3966)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2250e`) for branch `task-3966-train-regen-s2`.
@@ -33,6 +34,10 @@ history:
 - id: 01a22540-db8f-77a0-a8e1-30f771cdf830
   author: dirtlab
   timestamp: 2026-11-29T03:02:17.231193340Z
+  changes: []
+- id: 01a2257d-a544-70b0-a68f-c1b20fa3ffc3
+  author: joe
+  timestamp: 2026-11-29T04:08:41.028499402Z
   changes: []
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561

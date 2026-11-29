@@ -1,5 +1,6 @@
 id: 01a22562-0526-7a51-8ff5-f6f69ed5c465
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-456
+agreed_id: STORY-3285
 title: 'Review PR-4852: [AI:claude] fix(ci): the live bwrap step reuses the earlier compile instead of rebuilding the workspace (BUG-2792)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2254a`) for branch `bug-2792-live-bwrap-no-recompile`.
@@ -33,6 +34,10 @@ history:
 - id: 01a22562-27f3-7602-8a60-689cc28e28b8
   author: dirtlab
   timestamp: 2026-11-29T03:38:39.475807909Z
+  changes: []
+- id: 01a2257d-a595-7110-a834-ef2b8ef7328d
+  author: joe
+  timestamp: 2026-11-29T04:08:41.109887423Z
   changes: []
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561

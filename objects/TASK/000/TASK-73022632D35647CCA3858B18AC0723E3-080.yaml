@@ -1,5 +1,6 @@
 id: 01a22537-504d-78d0-88ee-aa0b14360aa1
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-080
+agreed_id: TASK-3653
 title: pr train --check / dry-run should plan with the E2 row merge (build_with) like the live build
 description: |
   The live train build (LiveTrainForge::build) now uses build_with(.., regen::ledger_gate(project_root)), so a member whose only overlap is store-writers rows lands. The dry-run plan path (pr_train.rs, `opts.dry_run` -> build(..)) and the TASK-3964 stacked --check still use the strict build(). They can report a would-eject for a member the real train lands. That is conservative, but it is the same false signal class as #4320/#4321. Pass the ledger gate there too.
@@ -17,6 +18,11 @@ tags:
 - from-implementer:TASK-3966
 - kind:followup-suggestion
 - severity:minor
+history:
+- id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
+  author: joe
+  timestamp: 2026-11-29T04:08:40.096362774Z
+  changes: []
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
   branch: task-3966-train-regen-s2
