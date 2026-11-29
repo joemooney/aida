@@ -12,7 +12,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-26T18:25:56.389777063Z
-modified_at: 2026-11-28T00:33:14.834179072Z
+modified_at: 2026-11-29T12:19:59.343210820Z
 req_type: Task
 tags:
 - from-implementer:BUG-2772
@@ -23,6 +23,12 @@ relationships:
   target_id: 01a21922-3270-7912-8d3b-07511e4650d4
   created_at: 2026-11-28T00:33:14.834120200Z
   created_by: joe
+comments:
+- id: 01a2273f-72ef-7901-9ed9-45e40e1b7dc2
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Implementer''s reasoning holds: the pin names only main''s base commit, so dropping it loses nothing. TASK-3514 was already superseded into this draft.'
+  created_at: 2026-11-29T12:19:59.343210820Z
+  modified_at: 2026-11-29T12:19:59.343210820Z
 history:
 - id: 01a21924-b225-78c3-a5c7-7b5512e9a6fa
   author: joe
