@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T18:57:14.258036258Z
+modified_at: 2026-11-29T19:20:44.702452375Z
 req_type: Bug
 tags:
 - dell1
@@ -278,6 +278,13 @@ comments:
     Deep pass checked TOML defaults, positive integers, inline comments, byte precision, Git zero/unset semantics, both GC modes and scheduling ownership. Invalid limits refuse repack. Git missing-key handling uses exit status so trace diagnostics do not suppress maintenance. No reviewer verdict recorded.
   created_at: 2026-11-29T19:07:37.967748362Z
   modified_at: 2026-11-29T19:07:37.967748362Z
+  session_id: 01a228ac7280
+  harness_version: codex-cli 0.167.0
+- id: 01a228c0-abb6-7d62-b0fb-fdfbb04f4d16
+  author: dirtlab
+  content: 'Final validation of native working tree: 5/5 BUG-2686 CLI integration tests passed on rerun, 2/2 compact tests passed, 2/2 core GC configuration writer-lock tests passed, and 51/51 CI guard tests passed. make check-ci-fast passed all 48 gates including cargo fmt --all -- --check. check-ratchets.py --only-set matched 257 tests. git diff --check passed. Native host publication declared with current PR title.'
+  created_at: 2026-11-29T19:20:44.702452375Z
+  modified_at: 2026-11-29T19:20:44.702452375Z
   session_id: 01a228ac7280
   harness_version: codex-cli 0.167.0
 history:
