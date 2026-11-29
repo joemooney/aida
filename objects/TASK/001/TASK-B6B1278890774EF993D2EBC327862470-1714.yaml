@@ -1,0 +1,27 @@
+id: 01a227f6-df63-7721-ba41-26a9ca44fc3d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1714
+agreed_id: TASK-3977
+title: 'review prepare cards and report: show the challenger note and CodeGraph context, SARIF wording only when SARIF is written, --write keeps Markdown under --format json'
+description: |-
+  Follow-up to #4854 (STORY-3283) review @0ad58a50, the 3 deferred findings (advisor aida-d3 08:48; filed by product-15). Land first after #4854.
+
+  ## Acceptance
+  - AC1: the terminal cards (and the HTML report) render the challenger note and the codegraph_context section when present, so cards don't drop content the Markdown output shows.
+  - AC2: the SARIF wording appears only when a SARIF file is actually written.
+  - AC3: `--write <file.md>` writes Markdown even under a global `--format json` (the explicit .md target wins); stdout keeps following --format.
+  - AC4: tests for each; no change to escaping/CSP.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T15:40:20.195818021Z
+modified_at: 2026-11-29T15:40:20.195818021Z
+req_type: Task
+execution_mode: drain
+filed_at:
+  code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
