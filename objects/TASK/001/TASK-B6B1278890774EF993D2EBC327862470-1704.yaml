@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T11:48:22.462360401Z
-modified_at: 2026-11-29T12:19:44.870360932Z
+modified_at: 2026-11-29T12:27:50.523924247Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -64,6 +64,18 @@ comments:
   content: 'Correction to the previous comment''s count: F1-F15 = 10 fixed (F1 F2 F3 F4 F7 F9 F10 F11 F13 F15), 5 partial (F5 F6 F8 F12 F14), 0 regressed. The doc summary line is corrected to match.'
   created_at: 2026-11-29T12:19:44.870360932Z
   modified_at: 2026-11-29T12:19:44.870360932Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22746-a37b-7651-acc1-bb2a215dfa58
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 416060f770f1. Diff: one new file, docs/plans/2026-11-29-fresh-user-rewalkthrough.md; no code.
+    Acceptance evidence: AC1 (manual-inspection): transcript in the doc, run under env -i with a mktemp HOME and main's c9ecbb6 binary, installed via the documented --archive route because network is blocked; limitations recorded (no network, no signed-in agent, nested bwrap refused). AC2 (documentation-inspection): F1-F15 table with an evidence line each: 10 fixed, 5 partial, 0 regressed. AC3 (manual-inspection): 7 Draft children of STORY-3253, -081..-087, each with repro + expected + AC.
+    Probe findings: the first version miscounted the tally (9/6); corrected in a commit and a comment. The doc cited a user-project path that the doc-path gate read as a repo path; reworded. check-ci-fast exit 0 at 416060f.
+    Residual risks: the Codex signed-out message (F14) and a full agent review were not verified (sandbox/credentials). In the -085 repro the bwrap failure comes from this lane's nesting; the host allows userns, so it reproduces on AppArmor-restricted hosts, not on this host's bare terminal.
+  created_at: 2026-11-29T12:27:50.523924247Z
+  modified_at: 2026-11-29T12:27:50.523924247Z
   session_id: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
 history:
