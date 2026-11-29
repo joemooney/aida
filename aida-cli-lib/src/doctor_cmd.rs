@@ -122,7 +122,9 @@ pub(crate) fn handle_doctor_command(
             fail_on_findings,
         } => {
             // trace:STORY-3095 | ai:codex
-            if normalize_doctor_category(category).as_deref().ok() == Some("stalled-reviews") {
+            // trace:STORY-3131 | ai:claude
+            let lone = normalize_doctor_category(category).ok();
+            if matches!(lone.as_deref(), Some("stalled-reviews" | "landing-drought")) {
                 let root = main_worktree_root_from(&find_project_root()?);
                 use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
                 let exec = ExecContext::new(
@@ -133,9 +135,18 @@ pub(crate) fn handle_doctor_command(
                     ToolPaths::default(),
                     std::sync::Arc::new(SystemClock::default()),
                 );
-                let report = DoctorReport::from_findings(crate::stalled_reviews::scan(&exec)?);
-                let reason = (*fail_on_findings && !report.findings.is_empty())
-                    .then(|| format!("{} stalled reviews", report.findings.len()));
+                let (report, reason) = if lone.as_deref() == Some("landing-drought") {
+                    let (policy, findings) = crate::landing_drought::scan(&exec)?;
+                    let reason = fail_on_findings
+                        .then(|| policy.fail_reason(crate::landing_drought::failing(&findings)))
+                        .flatten();
+                    (DoctorReport::from_findings(findings), reason)
+                } else {
+                    let report = DoctorReport::from_findings(crate::stalled_reviews::scan(&exec)?);
+                    let reason = (*fail_on_findings && !report.findings.is_empty())
+                        .then(|| format!("{} stalled reviews", report.findings.len()));
+                    (report, reason)
+                };
                 return emit_doctor_report(
                     report,
                     reason,
@@ -352,53 +363,81 @@ pub(crate) fn handle_doctor_command(
             json: heal_json,
         } => {
             // trace:BUG-2722 | ai:codex
-            if normalize_doctor_category(category)? == "repair-reservations" {
+            let category = normalize_doctor_category(category)?;
+            let repair = category == "repair-reservations";
+            if repair || attest.is_some() {
                 let root = main_worktree_root_from(&find_project_root()?);
-                anyhow::ensure!(!yes && !sub_yes, "repair release refuses --yes");
-                anyhow::ensure!(!json && !heal_json, "repair release refuses --json");
-                let id = id.as_deref().context("repair release requires one --id")?;
+                anyhow::ensure!(!yes && !sub_yes, "attested release refuses --yes");
+                anyhow::ensure!(!json && !heal_json, "attested release refuses --json");
+                let operator_only = || -> Result<()> {
+                    crate::gate::seat_authority::require_direct_human()?;
+                    anyhow::ensure!(
+                        crate::gate::role_authority::has_integrity_floor_authority()
+                            && !crate::pr_service::ship_caller_is_drive_seat()
+                            && !doctor_running_autonomously(&root),
+                        "attested release requires a human operator"
+                    );
+                    Ok(())
+                };
+                // Neither --id nor --attest: release only reservations the
+                // forge and the lease registry prove finished, salvage first.
+                // trace:TASK-3891 | ai:claude
+                if repair && id.is_none() && attest.is_none() {
+                    operator_only()?;
+                    let lines = crate::repair_journal::RepairGuard::release_dead_reservations(
+                        &root,
+                        &mut crate::repair_journal::ForgeProbe,
+                    )?;
+                    if lines.is_empty() {
+                        println!("No held repair reservations");
+                    }
+                    for line in lines {
+                        println!("{line}");
+                    }
+                    return Ok(());
+                }
+                let id = id
+                    .as_deref()
+                    .context("attested release requires one --id")?;
                 let reason = attest
                     .as_deref()
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
-                    .context("repair release requires a nonempty --attest reason")?;
-                crate::gate::seat_authority::require_direct_human()?;
-                anyhow::ensure!(
-                    crate::gate::role_authority::has_integrity_floor_authority()
-                        && !crate::pr_service::ship_caller_is_drive_seat()
-                        && !doctor_running_autonomously(&root),
-                    "repair release requires a human operator"
-                );
-                crate::repair_journal::RepairGuard::attest_reservation(
-                    &root,
-                    id,
-                    reason,
-                    std::io::stdin().lock(),
-                )?;
+                    .context("attested release requires a nonempty --attest reason")?;
+                operator_only()?;
+                if repair {
+                    crate::repair_journal::RepairGuard::attest_reservation(
+                        &root,
+                        id,
+                        reason,
+                        std::io::stdin().lock(),
+                    )?;
+                } else {
+                    anyhow::ensure!(
+                        category == "stale-leases",
+                        "--attest requires stale-leases or repair-reservations"
+                    );
+                    attest_clone_lease(&root, id, reason)?;
+                }
                 println!("Released {id}");
                 return Ok(());
             }
-            anyhow::ensure!(attest.is_none(), "--attest requires repair-reservations");
             let yes = sub_yes;
             let json = heal_json;
             if let Some(id) = id {
                 let root = main_worktree_root_from(&find_project_root()?);
-                let category = normalize_doctor_category(category)?;
                 anyhow::ensure!(
                     category == "stale-leases",
                     "--id currently requires stale-leases"
                 );
-                let storage = Storage::new(root.join(".aida-store"));
-                let store = storage.load()?;
-                let findings = collect_doctor_findings(&root, &store, Some(&category))?;
-                let finding = findings
-                    .iter()
-                    .find(|f| &f.id == id)
+                // trace:BUG-2739 | ai:codex
+                eprintln!("Checking stale lease {id} for heal eligibility");
+                let (finding, selected) = crate::doctor_root::targeted_stale_finding(&root, id)?
                     .ok_or_else(|| anyhow::anyhow!("no eligible stale lease finding `{id}`"))?;
                 if !yes && !confirm_doctor_category(&category, 1)? {
                     return Ok(());
                 }
-                let result = heal_doctor_lease(&root, finding)?;
+                let result = apply_doctor_lease(&root, &finding, Some(selected))?;
                 println!("{}", serde_json::to_string(&result)?);
                 return Ok(());
             }
@@ -907,6 +946,20 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // trace:STORY-2256 | ai:claude
     if doctor_category_selected(opts.category.as_deref(), crate::codex_mail_health::CATEGORY)? {
         findings.extend(crate::codex_mail_health::service_findings(&project_root));
+        findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
+    }
+
+    // A deputy hosting the review-watch or auto-train service on a stale or
+    // deleted binary: two receipt reads and a /proc probe. trace:BUG-2774 | ai:claude
+    let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
+    if doctor_category_selected(opts.category.as_deref(), deputy_binary)? {
+        extend_deputy_binary_findings(
+            &mut findings,
+            [
+                crate::review_watch::service::deputy_binary_finding(&project_root),
+                crate::review_watch::train_service::deputy_binary_finding(&project_root),
+            ],
+        );
         findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
     }
 
@@ -1592,6 +1645,10 @@ mod task_1544_light_doctor_tests;
 #[cfg(test)]
 #[path = "tests/bug_1675_disk_headroom_light_tests.rs"]
 mod bug_1675_disk_headroom_light_tests;
+
+#[cfg(test)]
+#[path = "tests/task_3910_ci_cache_tests.rs"]
+mod task_3910_ci_cache_tests;
 
 #[cfg(test)]
 #[path = "tests/task_1534_worktree_gc_batch_landed_tests.rs"]
@@ -2785,6 +2842,28 @@ mod story_2326_doctor_tests;
 #[cfg(test)]
 #[path = "tests/doctor_cmd_bug_2486_tests.rs"]
 mod bug_2486_tests;
+
+/// One deputy may host both fixed services; its `deputy:pid` finding is
+/// reported once. trace:BUG-2774 TASK-3936 | ai:claude
+fn extend_deputy_binary_findings(
+    findings: &mut Vec<DoctorFinding>,
+    candidates: impl IntoIterator<Item = Option<DoctorFinding>>,
+) {
+    let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
+    for finding in candidates.into_iter().flatten() {
+        if !findings
+            .iter()
+            .any(|f| f.category == deputy_binary && f.id == finding.id)
+        {
+            findings.push(finding);
+        }
+    }
+}
+
+// trace:TASK-3936 | ai:claude
+#[cfg(test)]
+#[path = "tests/doctor_cmd_task_3936_deputy_binary_tests.rs"]
+mod task_3936_deputy_binary_tests;
 
 // trace:BUG-2484 | ai:codex
 #[test]

@@ -67,6 +67,8 @@ mod autopilot_audit;
 mod autopilot_intake;
 mod awaiting_you;
 mod backlog;
+// trace:BUG-2733 | ai:claude
+mod base_patch_equivalents;
 mod brief;
 mod brief_cmd;
 mod burndown;
@@ -161,6 +163,8 @@ mod dev_autopromote;
 mod dev_cmd;
 // trace:TASK-3812 | ai:claude
 mod dev_fresh;
+// trace:STORY-3148 | ai:claude
+mod dev_provisional;
 mod digest;
 mod digest_cmd;
 mod digest_throughput;
@@ -173,6 +177,8 @@ mod drain_gate;
 mod findings_gate;
 // trace:STORY-3095 | ai:codex
 mod stalled_reviews;
+// trace:STORY-3131 | ai:claude
+mod landing_drought;
 // trace:STORY-1889 | ai:claude — gate authority, all on the mandate floor.
 pub mod gate;
 // trace:STORY-B6B1278890774EF993D2EBC327862470-099 | ai:claude
@@ -203,6 +209,8 @@ mod now;
 mod wip_limit;
 // trace:STORY-2640 | ai:codex
 mod lane_fast_gate;
+// trace:BUG-2781 | ai:claude
+mod lane_salvage;
 // trace:STORY-2844 | ai:codex
 pub(crate) mod landing_gaps;
 // trace:STORY-2897 | ai:claude
@@ -553,6 +561,8 @@ mod agy_outcome;
 mod headless_tail;
 mod headless_tee;
 mod vendor_activity;
+// trace:STORY-3134 | ai:claude
+mod vendor_outage;
 // trace:BUG-2396 | ai:claude — vendor-aware next-step hints.
 mod vendor_hints;
 // trace:STORY-2539 | ai:codex
@@ -723,6 +733,8 @@ mod review_risk;
 mod review_verdict_display;
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude — what a rework pickup prompt leads with.
 mod rework_direction;
+// BUG-2785: refuse a rework round whose PR is approved at its head. trace:BUG-2785 | ai:claude
+mod rework_approval_gate;
 mod role_cmd;
 // trace:TASK-3119 | ai:codex
 mod role_renew_parent;
@@ -996,8 +1008,8 @@ pub(crate) use ci_watch::watch_ci_terminal;
 mod bounded_process;
 pub(crate) use bounded_process::{
     command_output_with_timeout_capped, command_output_with_timeout_detail,
-    command_output_with_timeout_forwarding, kill_process_group, BoundedCommandOutput,
-    FORGE_CLI_CALL_TIMEOUT,
+    command_output_with_timeout_forwarding, kill_process_group, probe_version,
+    version_probe_available, BoundedCommandOutput, FORGE_CLI_CALL_TIMEOUT,
 };
 mod forge_lookup;
 pub(crate) use forge_lookup::{
@@ -1488,6 +1500,11 @@ use worker_gc::{run_worker_gc, worker_gc_target_still_dead};
 // trace:STORY-2539 | ai:codex
 #[path = "tests/story_2539_vendor_literal_ratchet_tests.rs"]
 mod story_2539_vendor_literal_ratchet_tests;
+
+#[cfg(test)]
+// trace:TASK-3965 | ai:claude
+#[path = "tests/task_3965_version_probe_tests.rs"]
+mod task_3965_version_probe_tests;
 
 // MCP application boundary; retain the established helper paths.
 // trace:TASK-3429 | ai:codex

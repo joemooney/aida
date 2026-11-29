@@ -837,6 +837,7 @@ pub(crate) fn rework_conflict_route(
 
 /// The launch facts [`apply_rework_conflict_route`] needs from the pickup.
 // trace:STORY-2475 | ai:claude
+#[derive(Clone, Copy)]
 pub(crate) struct ReworkConflictLaunch<'a> {
     pub(crate) vendor: session::HeadlessVendor,
     pub(crate) resume: bool,
@@ -845,6 +846,46 @@ pub(crate) struct ReworkConflictLaunch<'a> {
     pub(crate) scope: &'a str,
     pub(crate) pr: u64,
     pub(crate) branch: &'a str,
+}
+
+/// The launch route a host-staged conflict repair may take. Host preparation
+/// runs this before it reserves the repair head, so a refused route reserves
+/// nothing. An interactive session has no supervisor to publish the staged
+/// merge, so only a supervised headless launch qualifies.
+// trace:BUG-2761 | ai:claude
+pub(crate) fn conflict_route_admission(launch: &ReworkConflictLaunch<'_>) -> Result<bool> {
+    let (vendor, interactive, contained, pr) = (
+        launch.vendor,
+        launch.interactive,
+        launch.contained,
+        launch.pr,
+    );
+    // Only the host-published route compile-checks the exact merged tree before
+    // it commits and publishes; a lane that commits and ships its own merge
+    // would bypass that check, so refuse it before launch. trace:TASK-3804 | ai:claude
+    let host_publishes = crate::vendors::headless::host_publishes_implementer(vendor, contained);
+    if !host_publishes {
+        return Err(crate::repair_journal::UnvalidatedRepairPublication {
+            pr,
+            route: format!(
+                "self-published {} {} lane",
+                if contained {
+                    "contained"
+                } else {
+                    "uncontained"
+                },
+                vendor.as_str()
+            ),
+        }
+        .into());
+    }
+    anyhow::ensure!(
+        !interactive,
+        "conflict repair for PR #{pr} needs a supervised headless launch; nothing was reserved or merged. Retry the pickup with --no-human"
+    );
+    session::preflight_launch_vendor(vendor, interactive)?;
+    session::require_vendor_containment(vendor, contained, "conflict rework")?;
+    Ok(host_publishes)
 }
 
 /// Append the host-journal conflict paths without changing vendor or model.
@@ -874,28 +915,7 @@ pub(crate) fn apply_rework_conflict_route(
         return Ok(launch.vendor);
     }
     let vendor = route_vendor;
-    // Only the host-published route compile-checks the exact merged tree before
-    // it commits and publishes; a lane that commits and ships its own merge
-    // would bypass that check, so refuse it before launch. trace:TASK-3804 | ai:claude
-    let host_publishes =
-        crate::vendors::headless::host_publishes_implementer(vendor, launch.contained);
-    if !host_publishes {
-        return Err(crate::repair_journal::UnvalidatedRepairPublication {
-            pr: launch.pr,
-            route: format!(
-                "self-published {} {} lane",
-                if launch.contained {
-                    "contained"
-                } else {
-                    "uncontained"
-                },
-                vendor.as_str()
-            ),
-        }
-        .into());
-    }
-    session::preflight_launch_vendor(vendor, launch.interactive)?;
-    session::require_vendor_containment(vendor, launch.contained, "conflict rework")?;
+    let host_publishes = conflict_route_admission(&ReworkConflictLaunch { vendor, ..launch })?;
     prompt.push_str(&format!(
         "\n\n{}",
         crate::rework_direction::host_conflict_task(
@@ -4048,6 +4068,177 @@ fn review_worktree_retirement(
     Ok(Some(path))
 }
 
+/// What review-watch found holding a PR branch before it retried pickup.
+// trace:BUG-2776 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RetainedReview {
+    /// No checkout holds the branch.
+    Free,
+    /// The leftover checkout's lease was ended and the checkout is gone.
+    /// trace:TASK-3921 | ai:claude
+    Reclaimed,
+    /// A checkout is kept; the text says why (dirty, live pid N, merge-hold, lock, ...).
+    Kept(String),
+}
+
+/// Review-watch's reclaim of a leftover default review checkout whose
+/// reviewer exited before the PR moved to `pr_head`: ends its lease with
+/// `aida session end <lease> --yes`, the command an operator runs by hand.
+// trace:BUG-2776 | ai:claude
+pub(crate) fn reclaim_retained_review_tree(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+) -> RetainedReview {
+    reclaim_retained_review_tree_with(root, forge, n, pr_head, |lease| {
+        let out = std::process::Command::new(crate::aida_exe_path())
+            .current_dir(root)
+            .args(["session", "end", &lease.id, "--yes", "--skip-ci"])
+            .stdin(std::process::Stdio::null())
+            .output()?;
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let tail = stderr
+            .lines()
+            .rev()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("");
+        anyhow::ensure!(out.status.success(), "session end refused: {}", tail.trim());
+        Ok(())
+    })
+}
+
+/// Reclaims only a clean, unlocked, process-free, hold-free checkout at the
+/// head its single stale or ending-retained reviewer lease recorded (so it
+/// carries no reviewer commits), and only once the PR has moved past it.
+/// Every other shape is kept, with the reason; a failed check keeps it too.
+// trace:BUG-2776 | ai:claude
+pub(crate) fn reclaim_retained_review_tree_with(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+    end: impl FnOnce(&SessionLease) -> Result<()>,
+) -> RetainedReview {
+    // trace:TASK-3921 | ai:claude
+    let mut ended = false;
+    let result = retained_review_tree(root, forge, n, pr_head, |lease| {
+        ended = true;
+        end(lease)
+    });
+    match result {
+        Ok(None) if ended => RetainedReview::Reclaimed,
+        Ok(None) => RetainedReview::Free,
+        Ok(Some(why)) => RetainedReview::Kept(why),
+        Err(error) => RetainedReview::Kept(format!("reclaim check failed: {error:#}")),
+    }
+}
+
+fn retained_review_tree(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+    end: impl FnOnce(&SessionLease) -> Result<()>,
+) -> Result<Option<String>> {
+    let branch = forge.local_branch_for(n);
+    let output = aida_core::git_ops::host_git_command(root)
+        .args(["worktree", "list", "--porcelain"])
+        .output()?;
+    anyhow::ensure!(output.status.success(), "could not list worktrees");
+    let inventory = String::from_utf8_lossy(&output.stdout);
+    let records: Vec<&str> = inventory
+        .split("\n\n")
+        .filter(|r| {
+            r.lines()
+                .any(|l| l == format!("branch refs/heads/{branch}"))
+        })
+        .collect();
+    let path =
+        match crate::worktree_reclaim::parse_worktree_entries(&records.join("\n\n")).as_slice() {
+            [] => return Ok(None),
+            [one] => crate::worktree::canonical_or_self(&one.path),
+            _ => return Ok(Some("several checkouts".into())),
+        };
+    if !is_default_review_worktree(root, &branch, &path)? {
+        return Ok(Some("not the default review checkout".into()));
+    }
+    if records
+        .iter()
+        .any(|r| r.lines().any(|l| l.starts_with("locked")))
+    {
+        return Ok(Some("lock".into()));
+    }
+    if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(&path) {
+        let pids: Vec<String> = in_use.holders.iter().map(|h| h.pid.to_string()).collect();
+        return Ok(Some(if pids.is_empty() {
+            in_use.summary()
+        } else {
+            format!("live pid {}", pids.join(", "))
+        }));
+    }
+    if working_tree_clean(&path) != Some(true) {
+        return Ok(Some("dirty".into()));
+    }
+    let tree_head = aida_core::git_ops::host_git_command(&path)
+        .args(["rev-parse", "HEAD"])
+        .output()?;
+    anyhow::ensure!(
+        tree_head.status.success(),
+        "could not read the checkout head"
+    );
+    let tree_head = String::from_utf8_lossy(&tree_head.stdout)
+        .trim()
+        .to_string();
+    if tree_head.eq_ignore_ascii_case(pr_head) {
+        return Ok(Some("checkout is at the current head".into()));
+    }
+    let leases: Vec<SessionLease> = crate::leases::list_leases_strict_all(root)
+        .map_err(anyhow::Error::msg)?
+        .into_iter()
+        .filter(|l| {
+            l.branch == branch || crate::worktree::canonical_or_self(&l.worktree_path) == path
+        })
+        .collect();
+    let [lease] = leases.as_slice() else {
+        return Ok(Some(format!("{} leases on the checkout", leases.len())));
+    };
+    if crate::pr_lease_takeover::reviewer_target(lease) != Some((forge, n)) {
+        return Ok(Some(format!(
+            "lease {} is not this PR's reviewer",
+            lease.id
+        )));
+    }
+    let state = crate::ownership::reader::current_lease_state(lease);
+    // A live owner keeps it even when its end was retained: its process may
+    // have left the tree. trace:BUG-2776 | ai:claude
+    if state == crate::LeaseState::Live
+        || (lease.ending_retained_at.is_none() && state != crate::LeaseState::Stale)
+    {
+        return Ok(Some(format!("lease {} {}", lease.id, state.label())));
+    }
+    if !lease
+        .pr_head_sha
+        .as_deref()
+        .is_some_and(|h| h.eq_ignore_ascii_case(&tree_head))
+    {
+        return Ok(Some("checkout moved past its recorded review head".into()));
+    }
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+        return Ok(Some(why));
+    }
+    // BUG-2176: collect this PR's legacy marker onto the ledger before the
+    // tree goes; any marker that remains keeps the tree.
+    if !crate::merge_hold::preserve_review_worktree_holds(root, &path, n, lease.started_at.into())?
+    {
+        return Ok(Some("merge-hold".into()));
+    }
+    end(lease)?;
+    Ok(path
+        .exists()
+        .then(|| "session end kept the checkout".to_string()))
+}
+
 /// [`preflight_queue_work_branch`], except that the orphan's tree `adopting`
 /// (`aida queue work --resume`) holds its own branch: that is the tree the
 /// pickup re-enters, and session start re-verifies it.
@@ -4215,6 +4406,16 @@ pub(crate) fn check_exited_branch_clone(
     Ok(leases.into_iter().next().unwrap())
 }
 
+/// Whether a reclaim teardown kept the clone only for a transient writer
+/// admission, so [`reclaim_exited_branch_clone`] retries it.
+// trace:TASK-3922 | ai:claude
+pub(crate) fn kept_for_transient_admission(
+    out: &anyhow::Result<crate::seat_clone::Destroyed>,
+) -> bool {
+    matches!(out, Ok(crate::seat_clone::Destroyed::Kept { retention: Some(r), .. })
+        if r.transient_admission)
+}
+
 /// Reuse the PR relaunch evidence and conservative clone teardown. Unlike
 /// --steal, force-claim never removes a clone holding unpublished work.
 // trace:BUG-2455 | ai:codex
@@ -4226,12 +4427,20 @@ pub(crate) fn reclaim_exited_branch_clone(
     let lease = check_exited_branch_clone(root, branch, path)?;
     // KeepUnshipped re-probes immediately before teardown and checks live
     // holders. Any new dirty or unpushed work retains the clone and lease.
-    match crate::seat_clone::destroy(
-        root,
-        path,
-        crate::seat_clone::DestroyMode::KeepUnshipped,
-        None,
-    )? {
+    // A transient writer-admission refusal retries before the relaunch
+    // gives up. trace:BUG-2778 | ai:claude
+    let destroyed = aida_core::mailbox_lifecycle::guard::retry_transient_admission(
+        || {
+            crate::seat_clone::destroy(
+                root,
+                path,
+                crate::seat_clone::DestroyMode::KeepUnshipped,
+                None,
+            )
+        },
+        kept_for_transient_admission,
+    )?;
+    match destroyed {
         crate::seat_clone::Destroyed::Removed { .. } => {
             crate::session_reap::release_lease_files(root, &lease.id);
             anyhow::ensure!(
@@ -4937,6 +5146,24 @@ pub(crate) fn handle_queue_work(
             selected_change.as_deref(),
         )
         .map_err(|why| anyhow::anyhow!(why))?;
+        // BUG-2785: a round queued before its PR was approved at the current
+        // head is refused when it would start, not only when it was queued.
+        // trace:BUG-2785 | ai:claude
+        if let (Some(change), Some(entry)) = (selected_change.as_deref(), plan.entries.first()) {
+            if plan.entries.len() == 1
+                && !list_sessions
+                && !plan_only
+                && !role.eq_ignore_ascii_case("reviewer")
+            {
+                crate::rework_approval_gate::check_launch(
+                    storage,
+                    &project_root,
+                    &plan.anchor_display,
+                    &entry.spec_id,
+                    change,
+                )?;
+            }
+        }
         // BUG-022: say which existing branch the rework must continue.
         // trace:BUG-b6b1278890774ef993d2ebc327862470-022 | ai:claude
         if let Some((pr, branch)) = rework_pr.as_ref().filter(|_| !list_sessions) {
@@ -6322,6 +6549,19 @@ pub(crate) fn handle_queue_work(
             let mut prompt = prompt.clone();
             if !no_launch && !plan_only && !guided && role == "implementer" {
                 if let Some((pr, branch)) = rework_pr.as_ref() {
+                    // Route first, then reserve; the reservation is recorded on
+                    // this attempt's mark for its pre-agent rollback.
+                    // trace:BUG-2761 | ai:claude
+                    let conflict = ReworkConflictLaunch {
+                        vendor: launch_vendor,
+                        resume: matches!(launch, Some(QueueWorkLaunch::Resume(_))),
+                        interactive: !no_human,
+                        contained,
+                        scope: &plan.scope,
+                        pr: *pr,
+                        branch,
+                    };
+                    let admit = || conflict_route_admission(&conflict).map(drop);
                     let files = crate::seat_clone::prepare_rework_merge(
                         &project_root,
                         &lease.worktree_path,
@@ -6329,19 +6569,15 @@ pub(crate) fn handle_queue_work(
                         matches!(launch, Some(QueueWorkLaunch::Resume(_))),
                         *pr,
                         &lease.id,
+                        &crate::seat_clone::RepairAttempt {
+                            admit: &admit,
+                            reserved: &agent.repair,
+                        },
                     );
                     launch_vendor = apply_rework_conflict_route(
                         &project_root,
                         files,
-                        ReworkConflictLaunch {
-                            vendor: launch_vendor,
-                            resume: matches!(launch, Some(QueueWorkLaunch::Resume(_))),
-                            interactive: !no_human,
-                            contained,
-                            scope: &plan.scope,
-                            pr: *pr,
-                            branch,
-                        },
+                        conflict,
                         &mut prompt,
                         &mut resolved_model,
                         |subject, body| {
@@ -7373,6 +7609,8 @@ pub(crate) fn disk_deferral_requirement_ids(
 pub(crate) struct AgentLaunchMark {
     marked: std::cell::Cell<bool>,
     spawns_at_start: u64,
+    /// The repair reservation this attempt wrote, if any. trace:BUG-2761 | ai:claude
+    pub(crate) repair: std::cell::RefCell<Option<crate::repair_journal::AttemptReservation>>,
 }
 
 impl Default for AgentLaunchMark {
@@ -7380,6 +7618,7 @@ impl Default for AgentLaunchMark {
         Self {
             marked: std::cell::Cell::new(false),
             spawns_at_start: crate::review_watch::agent_spawn_count(),
+            repair: Default::default(),
         }
     }
 }
@@ -7430,6 +7669,20 @@ pub(crate) fn run_pickup_launch(
                 ))),
                 false,
             );
+        }
+        // No child was spawned and the tree is gone: retire exactly the
+        // reservation this attempt wrote. trace:BUG-2761 | ai:claude
+        let attempt = mark.repair.take();
+        if let Some(attempt) =
+            attempt.filter(|_| crate::review_watch::agent_spawn_count() == mark.spawns_at_start)
+        {
+            let retired = crate::repair_journal::RepairGuard::lock(project_root)
+                .and_then(|mut journal| journal.roll_back_attempt(&attempt));
+            if !matches!(retired, Ok(true)) {
+                eprintln!(
+                    "note: this pickup's repair reservation was kept ({retired:?}); inspect `aida doctor check repair-reservations`"
+                );
+            }
         }
         return (result, true);
     }
@@ -7591,6 +7844,7 @@ pub(crate) fn run_standalone_reviewer(
                 pr,
                 head,
                 &crate::gate::kernel_deps::review_blocking::effective_warned(project_root),
+                &crate::landing_policy::load(project_root),
             )?),
             None => {
                 eprintln!(

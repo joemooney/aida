@@ -1493,8 +1493,19 @@ pub(crate) fn corpus_gate_bodies_at(
     let change = change.into();
     let pr = change.number;
     let head = head.map(str::trim).filter(|head| !head.is_empty());
+    // One git ancestry answer per commit for this decision: every spec key
+    // and store asks it again for each refusal bound to another change.
+    // trace:BUG-2584 | ai:claude
+    let answers = std::cell::RefCell::new(std::collections::HashMap::<String, bool>::new());
     let in_head = |sha: &str| match (roots.first(), head) {
-        (Some(repo), Some(head)) => crate::gate::review_carryover::commit_in_head(repo, sha, head),
+        (Some(repo), Some(head)) => {
+            if let Some(known) = answers.borrow().get(sha) {
+                return *known;
+            }
+            let found = crate::gate::review_carryover::commit_in_head(repo, sha, head);
+            answers.borrow_mut().insert(sha.to_string(), found);
+            found
+        }
         _ => true,
     };
     let mut keys: Vec<String> = Vec::new();
@@ -2307,6 +2318,31 @@ pub(crate) fn human_recorded_clearance(project_root: &Path, pr: u64) -> Option<H
         PrincipalIdentity::parse(&clearance.cleared_by).principal_kind,
         PrincipalKind::Human | PrincipalKind::Operator
     )
+    .then_some(clearance)
+}
+
+/// BUG-2745: `pr`'s latest release, when the gate ledger records it as a
+/// typed rework hold that a recorded reviewer verdict auto-released, and no
+/// hold is open since. Written primary-side from any checkout (a reviewer
+/// worktree included), so it is read from the shared ledger. The kind is
+/// the released ledger hold's own, not the clearance's claim. A legacy
+/// clearance file, a non-rework or legacy hold, another principal or a
+/// release without its verdict answers `None` (fail closed).
+// trace:BUG-2745 | ai:claude
+pub(crate) fn verdict_auto_release(project_root: &Path, pr: u64) -> Option<HoldClearance> {
+    let state = crate::gate::ledger::hold::state(project_root, pr);
+    if !state.on_ledger || state.open.is_some() {
+        return None;
+    }
+    let released = state.released?;
+    let clearance: HoldClearance =
+        serde_json::from_value(serde_json::Value::Object(state.release?)).ok()?;
+    (clearance.pr == pr
+        && clearance.cleared_by == crate::gate::rework_hold_release::PRINCIPAL
+        && released.reason_kind == HoldReasonKind::Rework
+        && !released.legacy
+        && clearance.reason_kind == released.reason_kind
+        && clearance.released_by_verdict.is_some())
     .then_some(clearance)
 }
 

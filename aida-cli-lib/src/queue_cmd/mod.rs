@@ -104,6 +104,8 @@ pub(crate) use done::{
 };
 #[path = "integrate.rs"]
 mod integrate_command;
+#[cfg(test)]
+pub(crate) use integrate_command::integrate_discovery_backoff;
 pub(crate) use integrate_command::{
     build_focus_display_subtree, ci_state_from_terminal_probe, handle_queue_integrate,
     probe_pr_integration_state, wait_for_integrate_ci,
@@ -148,8 +150,13 @@ mod work;
 // trace:TASK-3799 | ai:codex
 // trace:BUG-2549 | ai:codex
 pub(crate) use work::canonical_resume_branch;
+// trace:TASK-3922 | ai:claude
+#[cfg(test)]
+pub(crate) use work::kept_for_transient_admission;
 // trace:STORY-2749 | ai:claude
+pub(crate) use work::conflict_route_admission;
 pub(crate) use work::ResumePublicationFailure;
+// trace:BUG-2776 | ai:claude
 pub(crate) use work::{
     append_reviewer_prompt_suffixes, append_reviewer_prompt_suffixes_with,
     append_standalone_reviewer_prompt_suffixes, append_untraced_criteria_prompt_block,
@@ -206,6 +213,9 @@ pub(crate) use work::{
     effective_execution_mode, headless_plan_refusal, launcher_track,
     operator_track_headless_refusal, spec_track, track_refusal, SpecTrack, OPERATOR_TRACK,
     TRACK_TAG_PREFIX,
+};
+pub(crate) use work::{
+    reclaim_retained_review_tree, reclaim_retained_review_tree_with, RetainedReview,
 };
 pub use work::{refuse_waiting_review, spec_open_change_key};
 #[cfg(test)]

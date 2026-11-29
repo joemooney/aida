@@ -291,17 +291,101 @@ Git is required in every mode. Workspace mode compares local changes with HEAD a
 The optional CLI ledger check accounts for each reviewable file as reviewed or skipped with a reason. Merge gates operate independently.
 
 1. **SHA-256-Sealed Inventory & 100% File Coverage (`--verify-coverage <ledger.json>`)**:
-   - Classifies every changed or scanned file into `reviewable_files` vs `excluded_files` (with explicit exclusion reasons: `binary_file`, `pure_deletion`, `generated_or_lockfile`, `aida_substrate`, `secret_sensitive_path`, `user_excluded:<glob>`, or `oversize: N estimated tokens > cap M`).
+   - Classifies every changed or scanned file into `reviewable_files` vs `excluded_files` (with explicit exclusion reasons: `non_regular:symlink|gitlink|other` (never followed or read), `binary_file`, `pure_deletion`, `generated_or_lockfile`, `aida_substrate`, `secret_sensitive_path`, `user_excluded:<glob>`, or `oversize: N estimated tokens > cap M`).
    - Seals the scope with `inventory_sha256` and records whether the file contains the literal `trace:` marker, without validating an ID.
    - When `--verify-coverage` is passed, `aida review prepare` fails closed unless 100% of `reviewable_files` are explicitly marked `reviewed` or `skipped` (with a non-empty reason).
 2. **Zero-LLM Token-Budgeted Semantic Batching**:
-   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation lists over-cap files and their token estimates in the exclusions and coverage report, then batches the remaining files.
+   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation lists over-cap files and their token estimates in the exclusions and coverage report, then batches the remaining files. Companions include `foo_test`, `test_foo`, JUnit-style `FooTest` (with `src/test/` mirroring `src/main/`) and HDL testbenches `foo_tb` or `tb_foo`.
 3. **Core Playbooks + Whole-File Substring Security Facets**:
-   - Matches files against built-in language playbooks (`rust`, `cargo_toml`, `go`, `typescript_js`, `python`, `shell`, `sql`, `config_data`) layered beneath optional project rules in `.aida/review-rules.toml`.
+   - Matches files against built-in language playbooks (`rust`, `cargo_toml`, `go`, `typescript_js`, `python`, `c_cpp`, `java_kotlin`, `matlab`, `hdl_rtl`, `shell`, `sql`, `config_data`) layered beneath optional project rules in `.aida/review-rules.toml`.
    - For Rust files, injects an always-on core checklist (~250 tokens mapped directly to AIDA's finding classes: `fail-open`, `absent-evidence-reads-as-good`, `perf`, `portability`, `contract-drift`, `incomplete-fix`, `untested-path`) and appends conditional facets (`rust_unsafe_ffi`, `rust_async_concurrency`, `rust_io_subprocess_security`, `rust_macros` distilled from the Rust API Guidelines, ANSSI Secure Rust, and Tokio) **only** when their substrings appear anywhere in the reviewed files, including unchanged lines and comments.
 4. **Two-Pass Snippet Line-Anchoring (`--anchor-findings <findings.json>`) & Observation Citations**:
    - Resolves quoted `existing_code` snippets to exact 1-based `(start_line, end_line)` spans against the pinned target git revision (`git show <sha>:<path>`). A separate library-only verifier checks `[[obs-NNNNNN]]` evidence citations.
    - Also supports full-directory audits without a git diff via `aida review prepare --scan --path <dir>` for `/aida-code-review`.
+
+### Running the review with an agent (`--run-review`)
+
+`aida review prepare --pr <N> --run-review` (or `--from <REF> --run-review`) sends each batch to a review agent, then anchors its findings to exact lines. It needs a range: `--pr` or `--from`. Workspace, commit and scan modes are refused. `.aida/review-rules.toml` and the project's `[agents]` reviewer seat are read from the merge base, never from the change under review, so a change cannot loosen its own review. Your global `~/.aida/agents.toml` also applies to the seat.
+
+The finder agent is chosen in this order:
+
+1. `--agent claude`, `--agent codex` or `--agent agy`. agy runs only when you name it here: it is never the default and never the automatic challenger until its tool confinement is verified.
+2. `AIDA_REVIEW_RUNNER_CMD`, when set and non-empty: your own command runs both passes, with `AIDA_REVIEW_PASS` set to `review` or `challenger`.
+3. `vendor` in `[agents]`, read only from trusted config: the merge base's `.aida/agents.toml`, then the merge base's `.aida/config.toml`, then your `~/.aida/agents.toml` (claude or codex only). The checkout under review is never read, so a change cannot pick its own reviewer.
+4. claude, the built-in default.
+
+The command prints the agent it picked and where the choice came from, for example `run review: using claude from [agents] vendor`.
+
+A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
+
+### Reasoning effort (`--effort`, `--challenger-effort`)
+
+The finder's effort is the first of these that is set:
+
+1. `--effort <LEVEL>`.
+2. `AIDA_REVIEW_EFFORT`.
+3. `default_effort` in `.aida/review-rules.toml` at the merge base.
+4. The effort of the `[agents]` reviewer seat for that vendor.
+
+The model follows the same order with `--model`, `AIDA_REVIEW_MODEL` and `default_model`.
+
+Every level, from every source, is checked against an allowlist before any agent starts. A bad value refuses the run even when a higher source overrides it. claude accepts `low`, `medium`, `high`, `xhigh` and `max`. codex and a custom `AIDA_REVIEW_RUNNER_CMD` accept `low`, `medium`, `high` and `xhigh`. A model name is up to 128 characters of letters, digits and `._:/-`, and cannot start with `-`.
+
+The challenger's effort uses its own order: `--challenger-effort`, `AIDA_REVIEW_CHALLENGER_EFFORT`, `challenger_effort` in `.aida/review-rules.toml`, then the challenger vendor's reviewer seat. It is checked against the challenger vendor's allowlist. The finder's flags, variables and defaults never reach the challenger, so one vendor's model is never passed to another.
+
+### Adversarial challenge (`--adversarial`, `--challenger-agent`)
+
+With `--adversarial`, a second agent tries to reproduce each finding and refutes the ones the code does not have. Refuted findings are listed apart with the challenger's reason and marked suppressed in SARIF.
+
+AIDA picks the challenger from the installed vendors. It prefers a vendor that is not named in the change's `[AI:<tool>]` commit tags and is not the finder's vendor. When no installed vendor qualifies, the finder's own vendor challenges, and the report's Note says so: a same-vendor challenge is weaker evidence than a cross-vendor one. Under `AIDA_REVIEW_RUNNER_CMD`, your command runs the challenger pass too.
+
+`--challenger-agent claude|codex` is the operator's override. It wins over the automatic pick, so no commit tag in the change can steer it. The report's Note records the override. When the override is the finder's own vendor, the Note, the bundle and the progress message label it `same-vendor challenger (<vendor>)`, the weaker evidence described above. It is refused when that vendor is not on PATH, and it does not apply under `AIDA_REVIEW_RUNNER_CMD`.
+
+### Partial review: challenger unavailable
+
+When the challenger cannot run (signed out, rate-limited, not installed) or answers with output that cannot be parsed, the finder's work is kept. AIDA does not call the challenger again for the later batches. Every finding it did not judge is marked unchallenged: the report lists it as Unchallenged, and SARIF gives it the property `unchallenged: true`. The report also shows `challenger: unavailable (<cause>)`, with the cause as inert text.
+
+The `--write` report, the SARIF file and any permitted `--post-comment` are still written. The run then exits with code 4, so a partial review never reads as a clean adversarial pass. The error names the challenger, and for claude or codex it suggests `--challenger-agent` to pick another vendor.
+
+### Gating (`--fail-on`) and exit codes
+
+`--fail-on <critical|high|medium|low>` fails the run when any finding meets or exceeds that severity. It needs `--run-review` or `--anchor-findings`. Refuted and unchallenged findings still count: a challenger can explain a finding but cannot silently clear a gate. A finding with an unknown or empty severity counts as `critical`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The review completed and no gate failed. |
+| 1 | `--fail-on` matched, coverage verification failed, or the run was refused. |
+| 3 | Not used by `aida review prepare`. It is the `--auto-complete` drive's hard failure. |
+| 4 | Partial review: the challenger was unavailable. The finder report and SARIF are still written. |
+| 5 | Nothing to review: no files changed in the range, commit or working tree, so no file was reviewed and no agent was started. The report says so, and SARIF marks the run as not successful with zero files reviewed. |
+
+When `--fail-on` matches and the challenger was also unavailable, exit code 1 wins. No other `aida review prepare` path exits 4.
+
+### Output paths and scan paths
+
+`--write` and `--sarif` must point inside the repository. A relative path starts at the project root. An absolute path outside the repository, a path with `..`, and a path into `.git` are refused, and no symlink is followed.
+
+`--scan --path <DIR_OR_FILE>` takes relative paths inside the repository. A path that starts with `-`, contains `..` or is absolute is refused. Paths are passed to git as literal pathspecs, so `*`, `?`, `[` and `:(...)` match only files with those characters in their names and are never treated as globs or pathspec magic.
+
+### Posting the report (`--post-comment`)
+
+`aida review prepare --pr <N> --post-comment` posts the Markdown report as a comment on change N. Posting is outward-facing, so it happens only when you pass the flag. It is refused without `--pr`, and no environment variable, review-rules setting, seat or CI default turns it on.
+
+It is also refused when agy is the finder or the challenger. agy's tool confinement in print mode has not been verified, and it may read files outside the review, so its output is not published. For the same reason the automatic challenger pick never chooses agy; name it with `--challenger-agent agy`.
+
+codex and agy review runners run inside bubblewrap (`bwrap`). The runner gets an empty home directory holding only the vendor's own sign-in files, read-only: `~/.codex/auth.json` and `~/.codex/config.toml` (or the same files under `CODEX_HOME`) for codex, and `~/.gemini/antigravity-cli/antigravity-oauth-token` and `settings.json` for agy. It also gets an empty working directory, the network, and read-only `/usr`, `/bin` and `/lib*`. From `/etc` it gets only the TLS and DNS files: `/etc/ssl`, `/etc/ca-certificates`, `/etc/resolv.conf`, `/etc/hosts` and `/etc/nsswitch.conf`. It cannot see the repository, your other files under your home directory such as `~/.ssh`, `~/.aws` or `~/.config`, or other checkouts. When `bwrap` is not on `PATH`, or cannot run on the host, the run fails rather than run unconfined.
+
+The comment is also refused when any producer of the findings could quote a secret, because a diff that tells the reviewer to quote one could then publish it. That covers codex and agy as the finder or the challenger (even confined, each can still read its own sign-in token), a custom runner set with `AIDA_REVIEW_RUNNER_CMD` (never confined), and findings imported with `--anchor-findings`, whose producer AIDA cannot verify. Only a `--run-review` whose finder and challenger are claude, which runs with no tools, can post. This check runs after the run, so the local report (the `--write` file or standard output) and the `--sarif` file are still written (each file readable only by you), and the command then exits with the refusal and posts nothing.
+<!-- trace:BUG-2783 | ai:claude -->
+
+The comment goes through AIDA's forge client for the origin, the same one that reads the `--pr` metadata. AIDA makes no separate forge CLI or HTTP call for it.
+
+Agent text in the report never renders as Markdown. Each finding's message and each challenger reason sits in a code block whose fence is longer than any backtick run in the text. Paths, severities and categories are code spans. Mentions, HTML, links and headings in that text show up as literal characters.
+
+On GitHub the body goes to `gh` on standard input, not the command line, so a large report cannot overflow the argument limit. A comment is capped at 60,000 characters, under GitHub's 65,536 limit. The summary, coverage and findings come first and the file inventory last, so the inventory is trimmed first. A cut falls on a line boundary, any open code block is closed, and a closing note says how many findings were left out and where the full report is: the `--write` file, else the `--sarif` file.
+
+The comment is posted before the `--fail-on` and coverage checks, so a run that fails those checks still publishes its findings, unless one of the refusals above applies.
+<!-- trace:STORY-3120 | ai:claude -->
 
 ## Related
 

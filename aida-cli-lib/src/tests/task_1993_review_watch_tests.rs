@@ -5380,26 +5380,41 @@ sys.exit(1)
     let train_release = Arc::new(AtomicBool::new(false));
     let train_finished: Arc<Mutex<Option<Instant>>> = Arc::new(Mutex::new(None));
     let train_passes = Arc::new(AtomicUsize::new(0));
+    // The auto-train takes its claim per pass only (BUG-2769), so a later
+    // pass records whether it ran under the claim again.
+    let train_retook = Arc::new(AtomicBool::new(false));
     let train = {
         let root = root.clone();
-        let (started, release, finished, passes) = (
+        let (started, release, finished, passes, retook) = (
             train_started.clone(),
             train_release.clone(),
             train_finished.clone(),
             train_passes.clone(),
+            train_retook.clone(),
         );
         std::thread::spawn(move || {
-            super::train::run_passes(&root, 1, move || {
-                // The first pass is a train stack in progress until released.
-                if passes.fetch_add(1, Ordering::SeqCst) == 0 {
-                    started.store(true, Ordering::SeqCst);
-                    while !release.load(Ordering::SeqCst) {
-                        std::thread::sleep(Duration::from_millis(20));
+            let pass_root = root.clone();
+            super::train::run_passes(
+                &root,
+                1,
+                || Ok(true),
+                move || {
+                    // The first pass is a train stack in progress until released.
+                    if passes.fetch_add(1, Ordering::SeqCst) == 0 {
+                        started.store(true, Ordering::SeqCst);
+                        while !release.load(Ordering::SeqCst) {
+                            std::thread::sleep(Duration::from_millis(20));
+                        }
+                        *finished.lock().unwrap() = Some(Instant::now());
+                    } else if bug2703_loop_claims(&pass_root)
+                        .iter()
+                        .any(|p| p == "legacy auto-train")
+                    {
+                        retook.store(true, Ordering::SeqCst);
                     }
-                    *finished.lock().unwrap() = Some(Instant::now());
-                }
-                Ok(())
-            })
+                    Ok(())
+                },
+            )
         })
     };
     let both_hold = || {
@@ -5543,8 +5558,14 @@ sys.exit(1)
         .values()
         .flat_map(|e| &e.attempts)
         .all(|a| !active(a)));
-    // With nobody waiting, both workers take their claims again.
-    bug2703_wait_for("both workers resume their claims", both_hold);
+    // With nobody waiting, both workers take their claims again: the
+    // auto-train for each pass it runs (BUG-2769). trace:BUG-2769 | ai:claude
+    bug2703_wait_for("both workers resume their claims", || {
+        bug2703_loop_claims(&root)
+            .iter()
+            .any(|p| p == "legacy review-watch")
+            && train_retook.load(Ordering::SeqCst)
+    });
     crate::review_watch::stop_test_loops(&root);
     for (name, worker) in [("review-watch", review), ("auto-train", train)] {
         let error = worker.join().unwrap().expect_err("stopped by the fixture");
@@ -5580,7 +5601,7 @@ fn bug2703_watcher_retakes_its_claim_beside_a_manual_train_after_a_ship_gives_up
     let mut watcher = None;
     assert_eq!(hold_admission(&root, &mut watcher, false).unwrap(), None);
     // A manual train takes its cooperative claim and runs (holds run.lock).
-    let train = crate::admission_owner::manual_train_admission(&root, false)
+    let train = crate::admission_owner::manual_train_admission(&root, false, &[])
         .unwrap()
         .expect("the manual train coexists with the watcher");
     std::fs::create_dir_all(root.join(".aida/train")).unwrap();
@@ -5715,6 +5736,131 @@ fn bug2703_probe_refs_are_swept_the_first_time_the_claim_is_taken() {
     assert!(!leaked().is_empty());
 }
 
+// trace:BUG-2735 | ai:codex
+#[test]
+fn bug2735_watchers_yield_core_budget_to_train_ci() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        r#"#!/bin/sh
+[ "$1" = --version ] || echo "$*" >> calls
+case "$*" in
+    'browse --no-browser') git remote get-url upstream ;;
+    'api rate_limit --cache 60s')
+        case "$GH_HOST" in
+            github.com) /bin/cat origin-budget ;;
+            enterprise.example) /bin/cat budget ;;
+            *) echo '{"resources":{"core":{"limit":5000,"remaining":5000}}}' ;;
+        esac ;;
+    'run list '*) echo '[{"databaseId":42}]' ;;
+    'run watch 42') echo "$GH_REPO" > watched
+        echo '{"resources":{"core":{"limit":5000,"remaining":1}}}' > budget ;;
+    --version) echo 'gh version 2.60.0' ;;
+    *check-runs*) echo '{"total_count":0,"check_runs":[]}' ;;
+    *'/status?'*) cat status ;;
+    'pr list '*) echo '[]' ;;
+    *) exit 1 ;;
+esac
+"#,
+    );
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let mut env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[
+            ("PATH", Some(&path)),
+            ("AIDA_TEST_GH_BINARY", None),
+            ("GH_REPO", None),
+            ("GH_HOST", Some("github.com")),
+        ],
+    );
+    for args in [
+        vec!["init", "-q"],
+        vec!["remote", "add", "origin", "https://github.com/org/repo.git"],
+        vec![
+            "remote",
+            "add",
+            "upstream",
+            "https://enterprise.example/org/repo",
+        ],
+    ] {
+        assert!(crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
+    let repo = forge::Repository::load(root).unwrap();
+    let budget = |file: &str, remaining| {
+        std::fs::write(
+            root.join(file),
+            format!(r#"{{"resources":{{"core":{{"limit":5000,"remaining":{remaining}}}}}}}"#),
+        )
+        .unwrap()
+    };
+    budget("budget", 999);
+    budget("origin-budget", 999);
+    assert!(crate::queue_cmd::integrate_discovery_backoff(root, true)
+        .unwrap()
+        .contains("999/5000"));
+    assert!(crate::queue_cmd::integrate_discovery_backoff(root, false).is_none());
+    assert!(repo
+        .discover_for_watch(root)
+        .unwrap_err()
+        .to_string()
+        .contains("999/5000"));
+    assert!(crate::main_watch::live_pass(root).unwrap()[0].contains("backing off"));
+    assert!(!std::fs::read_to_string(root.join("calls"))
+        .unwrap()
+        .contains("pr list"));
+    let sha = "a".repeat(40);
+    std::fs::write(
+        root.join("status"),
+        serde_json::json!({"sha":sha,"statuses":[],"total_count":0}).to_string(),
+    )
+    .unwrap();
+    let train_forge = crate::forge::forge_for_kind(root, crate::forge::ForgeKind::GitHub);
+    assert_eq!(train_forge.commit_checks(&sha).unwrap().sha, sha);
+    budget("origin-budget", 1000);
+    assert!(repo.discover_for_watch(root).unwrap().is_empty());
+    budget("origin-budget", 5000);
+    budget("budget", 1000);
+    // Only the bounded resolver can find this gh. The default API host
+    // has ample budget, but the watched host drops below threshold in watch.
+    let bin = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink("/usr/bin/git", bin.path().join("git")).unwrap();
+    env.set_key("PATH", bin.path());
+    env.set_key("AIDA_TEST_FORGE_FALLBACK_DIRS", root);
+    env.set_key("GH_HOST", "default.example");
+
+    std::fs::write(root.join("calls"), "").unwrap();
+    assert!(crate::ci_watch::stream_ci(Some(root), "topic").is_none());
+    assert_eq!(
+        std::fs::read_to_string(root.join("watched"))
+            .unwrap()
+            .trim(),
+        "enterprise.example/org/repo"
+    );
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    assert_eq!(calls.matches("api rate_limit").count(), 2);
+    assert!(!calls.contains("pr list"));
+    budget("budget", 1000);
+    env.set_key("GH_REPO", "enterprise.example/org/override");
+    assert!(crate::ci_watch::stream_ci(Some(root), "topic").is_none());
+    assert_eq!(
+        std::fs::read_to_string(root.join("watched"))
+            .unwrap()
+            .trim(),
+        "enterprise.example/org/override"
+    );
+}
+
 // trace:BUG-2720 | ai:codex
 #[test]
 fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
@@ -5777,7 +5923,11 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
             panic!("unexpected dispatch")
         };
         assert!(reason.contains(message), "{reason}");
-        assert_eq!(outcome, Admission::Skipped("held by exited attempts"));
+        // The pass line names why each change is held. trace:BUG-2776 | ai:claude
+        assert!(
+            matches!(&outcome, Admission::Held { why, .. } if !why.is_empty()),
+            "{outcome:?}"
+        );
     };
     skip("process exit unconfirmed");
     receipt(&dead, false, 0);
@@ -5796,7 +5946,8 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
         git(&["worktree", "add", "-q", "raced", branch]);
         Ok(())
     };
-    let (action, _) = select_with_probes(&store, &c, None, 1, || None, occupy).unwrap();
+    let free = || crate::queue_cmd::RetainedReview::Free;
+    let (action, _) = select_with_probes(&store, &c, None, 1, || None, free, occupy).unwrap();
     assert!(
         matches!(action, Action::Skip(reason) if reason.contains("worktree ownership changed"))
     );
@@ -5809,6 +5960,142 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
     let retry = dispatch(select(&store, &c, None, 1).unwrap());
     assert_eq!(retry.pickup_retries, 1);
     assert_eq!(retry.head, c.head);
+}
+
+/// A moved head held by an exited reviewer's leftover checkout: a kept
+/// checkout names why in the pass outcome; a reclaimed one dispatches the new
+/// head in the same pass. trace:BUG-2776 | ai:claude
+#[test]
+fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
+    use crate::queue_cmd::RetainedReview;
+    let (temp, store) = fixture();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(temp.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q"]);
+    git(&[
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.org",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "base",
+    ]);
+    git(&["worktree", "add", "-qb", "pr-1", "aida-pr-1"]);
+    let c = change(1, 2, false);
+    // The first refusal is a setup failure; the retry's refusal leaves the
+    // Exited receipt review-watch retries.
+    let preflight =
+        |_: &Attempt| crate::queue_cmd::preflight_queue_work_branch(temp.path(), Some("pr-1"));
+    for _ in 0..2 {
+        let a = dispatch(select(&store, &c, None, 1).unwrap());
+        execute_reservation(&store, "PR-1", &a.token, |_| Ok(()), preflight).unwrap_err();
+    }
+    let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+    let dead = Identity::child(&child).unwrap();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let due = || {
+        store
+            .transaction("PR-1", |state| {
+                let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
+                assert_eq!(a.phase, Phase::Exited);
+                a.identity = Some(dead.clone());
+                a.pickup_retry_at = Some(chrono::Utc::now());
+                Ok(())
+            })
+            .unwrap()
+    };
+    due();
+    let dirty = || RetainedReview::Kept("dirty".into());
+    let (action, outcome) = select_with_probes(
+        &store,
+        &c,
+        None,
+        1,
+        || None,
+        dirty,
+        |b| crate::queue_cmd::preflight_queue_work_branch(temp.path(), Some(b)),
+    )
+    .unwrap();
+    assert!(
+        matches!(&action, Action::Skip(r) if r.contains("is held by worktree") && r.contains("retained checkout kept: dirty")),
+        "{action:?}"
+    );
+    assert_eq!(
+        outcome,
+        Admission::Held {
+            why: "dirty".into(),
+            retained: true
+        }
+    );
+    due();
+    // Paused, then capped: the reclaim is never run, and the cap surfaces as
+    // a retained-checkout block. trace:TASK-3921 | ai:claude
+    let never = || -> RetainedReview { panic!("a paused or capped watcher reclaimed") };
+    let probe = |b: &str| crate::queue_cmd::preflight_queue_work_branch(temp.path(), Some(b));
+    let now = chrono::Utc::now();
+    pause::fixture_change(&store, &pause_for("cutover", "1h"), "advisor-a", now).unwrap();
+    due();
+    let (action, _) = select_with_probes(&store, &c, None, 1, || None, never, probe).unwrap();
+    assert!(
+        matches!(&action, Action::Skip(r) if r.contains("is held by worktree")),
+        "{action:?}"
+    );
+    pause::fixture_change(&store, &pause::Control::Resume, "advisor-a", now).unwrap();
+    let capped = |retries: u8| {
+        store
+            .transaction("PR-1", |state| {
+                state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retries = retries;
+                Ok(())
+            })
+            .unwrap()
+    };
+    capped(3);
+    let (action, outcome) = select_with_probes(&store, &c, None, 1, || None, never, probe).unwrap();
+    assert!(
+        matches!(&action, Action::Skip(r) if r.contains("pickup retry cap reached")),
+        "{action:?}"
+    );
+    assert_eq!(
+        outcome,
+        Admission::Held {
+            why: "pickup retry cap reached".into(),
+            retained: true
+        }
+    );
+    // A reclaim, even inside the backoff, makes the retry due; its pickup
+    // resets the cap. trace:TASK-3921 | ai:claude
+    capped(2);
+    store
+        .transaction("PR-1", |state| {
+            state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retry_at =
+                Some(chrono::Utc::now() + chrono::Duration::hours(1));
+            Ok(())
+        })
+        .unwrap();
+    let reclaimed = || {
+        git(&["worktree", "remove", "aida-pr-1"]);
+        RetainedReview::Reclaimed
+    };
+    let (action, outcome) =
+        select_with_probes(&store, &c, None, 1, || None, reclaimed, probe).unwrap();
+    let retry = dispatch(action);
+    assert_eq!(retry.head, c.head);
+    assert_eq!(retry.pickup_retries, 0);
+    assert!(retry.setup_retry);
+    assert_eq!(outcome, Admission::Settled);
 }
 
 // trace:BUG-2720 | ai:codex
@@ -5974,4 +6261,337 @@ fn bug2763_exited_hold_is_scoped_to_reviewed_head() {
     let history = store.history_for_head("PR-1", &new.head).unwrap();
     assert!(history.conclusive(&old.head));
     assert!(!history.conclusive(&new.head));
+}
+
+/// AC2: the forge scan is slow (a stub forge that sleeps per PR), and a ship
+/// and a manual train are each admitted while a PR's forge read is still in
+/// flight. Only the decision takes the claim: a ship holding exclusive
+/// admission at that moment defers the decision to the next pass.
+// trace:BUG-2765 | ai:claude
+#[test]
+fn bug2765_ship_and_manual_train_admitted_during_a_slow_forge_scan() {
+    use std::time::Duration;
+    let (temp, store) = fixture();
+    let root = temp.path().to_path_buf();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[admission]\nwait_secs = 5\n",
+    )
+    .unwrap();
+    let mut admission = None;
+    assert_eq!(hold_admission(&root, &mut admission, false).unwrap(), None);
+    assert_eq!(
+        bug2703_loop_claims(&root),
+        vec!["legacy review-watch".to_string()]
+    );
+    let mut claim = PassClaim::new(&root, &mut admission);
+    claim.release("pass setup");
+    let mut pass = service::PassCounts::default();
+    let mut watched = Watched::default();
+    let mut held_ship = None;
+    let result = watch_pass(
+        &store,
+        &mut claim,
+        vec![
+            change(1, 1, false),
+            change(2, 2, false),
+            change(3, 3, false),
+        ],
+        &mut pass,
+        &mut watched,
+        |change, claim| {
+            // A waiter arrives as this PR's forge read starts.
+            let (tx, rx) = std::sync::mpsc::channel();
+            let waiter = root.clone();
+            let id = change.id;
+            std::thread::spawn(move || {
+                let got = if id == 2 {
+                    crate::admission_owner::manual_train_admission(&waiter, false, &[])
+                } else {
+                    crate::admission_owner::ship_admission(&waiter)
+                };
+                let _ = tx.send(got.map(|c| c.expect("waiter holds its own claim")));
+            });
+            // The stub forge: one slow `gh pr view` per PR.
+            std::thread::sleep(Duration::from_millis(1500));
+            let got = rx
+                .try_recv()
+                .expect("admitted while the forge read was in flight")
+                .unwrap();
+            // PR-1's ship and PR-2's train finish; PR-3's ship still holds.
+            if id == 3 {
+                held_ship = Some(got);
+            } else {
+                drop(got);
+            }
+            match claim.decide(&change, || unreachable!("snapshot is fresh"))? {
+                Some(reason) => {
+                    assert!(reason.contains("admission yielded"), "{reason}");
+                    Ok(Admission::Skipped("deferred"))
+                }
+                None => {
+                    assert!(bug2703_loop_claims(&root).contains(&"legacy review-watch".into()));
+                    Ok(Admission::Settled)
+                }
+            }
+        },
+    );
+    result.unwrap();
+    assert!(watched.refused.is_empty(), "{:?}", watched.refused);
+    assert_eq!(pass.skipped["deferred"], vec!["PR-3".to_string()]);
+    // The other two were decided (settled) under the retaken claim.
+    assert_eq!(
+        pass.skipped["skipped"],
+        vec!["PR-1".to_string(), "PR-2".to_string()]
+    );
+    // The claim is given up after every decision.
+    assert!(claim.claim.is_none());
+    assert_eq!(
+        bug2703_loop_claims(&root),
+        vec!["manual train/ship".to_string()]
+    );
+    drop(held_ship);
+}
+
+/// AC1: under the claim, a snapshot older than the bound is rechecked by a
+/// re-read made with the claim released; a moved change is not decided.
+// trace:BUG-2765 | ai:claude
+#[test]
+fn bug2765_stale_snapshot_is_reread_outside_the_claim() {
+    let (temp, _store) = fixture();
+    let root = temp.path().to_path_buf();
+    let stale = std::time::Instant::now() - SNAPSHOT_TTL - std::time::Duration::from_secs(1);
+    let c = change(7, 7, false);
+    let mut admission = None;
+    let mut claim = PassClaim::new(&root, &mut admission);
+    claim.observed = stale;
+    let current = claim
+        .decide(&c, || {
+            assert!(
+                bug2703_loop_claims(&root).is_empty(),
+                "re-read under the claim"
+            );
+            Ok(c.clone())
+        })
+        .unwrap();
+    assert_eq!(current, None);
+    assert!(
+        claim.claim.is_some(),
+        "an unchanged change is decided under the claim"
+    );
+    claim.release("test");
+    for (reread, want) in [
+        (
+            Ok(change(7, 8, false)),
+            "change moved during the forge scan",
+        ),
+        (
+            Err(anyhow::anyhow!("gh down")),
+            "forge re-read refused: gh down",
+        ),
+    ] {
+        let reason = claim.decide(&c, || reread).unwrap().unwrap();
+        assert!(reason.contains(want), "{reason}");
+        assert!(claim.claim.is_none(), "no decision on a moved change");
+    }
+}
+
+/// AC3: a hold longer than the bound is logged, naming its phase.
+// trace:BUG-2765 | ai:claude
+#[test]
+fn bug2765_long_admission_hold_warns_with_its_phase() {
+    let (temp, _store) = fixture();
+    let mut admission = None;
+    assert_eq!(
+        hold_admission(temp.path(), &mut admission, false).unwrap(),
+        None
+    );
+    let mut claim = PassClaim::new(temp.path(), &mut admission);
+    assert_eq!(claim.release("pass setup"), None, "a short hold is quiet");
+    assert_eq!(
+        claim
+            .decide(&change(1, 1, false), || unreachable!())
+            .unwrap(),
+        None
+    );
+    claim.since = Some(std::time::Instant::now() - HOLD_WARN - std::time::Duration::from_secs(5));
+    let warning = claim.release("dispatch decision for PR-1").unwrap();
+    assert!(
+        warning.contains("during dispatch decision for PR-1"),
+        "{warning}"
+    );
+    assert!(warning.contains("admission held 35s"), "{warning}");
+    assert_eq!(claim.release("again"), None, "nothing held, nothing logged");
+}
+
+/// r1 F1/F2: the production `admit_change`, given the pass claim, makes its
+/// forge reads (the base probe's fetch) without the claim, then decides and
+/// launches the review under it; a stale head's `update-branch` (a forge
+/// write) also runs under it. Every fake forge, Git and launcher call logs
+/// whether the watcher's claim was held at that moment.
+// trace:BUG-2765 | ai:claude
+#[test]
+fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let (root, hub, bin) = (
+        temp.path().join("repo"),
+        temp.path().join("hub.git"),
+        temp.path().join("bin"),
+    );
+    std::fs::create_dir(&root).unwrap();
+    std::fs::create_dir(&bin).unwrap();
+    let real_git = crate::find_executable_on_path("git").expect("git on PATH");
+    let git_run = |cwd: &Path, args: &[&str]| -> String {
+        let out = Command::new(&real_git)
+            .args(crate::test_git::git_command().get_args())
+            .current_dir(cwd)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap().trim().into()
+    };
+    git_run(
+        temp.path(),
+        &["init", "-q", "--bare", hub.to_str().unwrap()],
+    );
+    git_run(&root, &["init", "-q", "-b", "main"]);
+    git_run(&root, &["config", "user.name", "fixture"]);
+    git_run(&root, &["config", "user.email", "fixture@test"]);
+    std::fs::write(root.join("own.rs"), "initial").unwrap();
+    git_run(&root, &["add", "."]);
+    git_run(&root, &["commit", "-q", "-m", "initial"]);
+    git_run(&root, &["checkout", "-q", "-b", "feature"]);
+    std::fs::write(root.join("own.rs"), "feature").unwrap();
+    git_run(&root, &["commit", "-qam", "feature"]);
+    let head = git_run(&root, &["rev-parse", "HEAD"]);
+    git_run(&root, &["checkout", "-q", "main"]);
+    git_run(&root, &["remote", "add", "origin", hub.to_str().unwrap()]);
+    git_run(
+        &root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    git_run(
+        &root,
+        &["push", "-q", "origin", "main", "feature:refs/pull/1/head"],
+    );
+    let q = |p: &Path| crate::sh_single_quote(&p.to_string_lossy());
+    let log = temp.path().join("calls.log");
+    let claimed = format!(
+        "if grep -qs 'legacy review-watch' {}/*.json; then c=held; else c=free; fi\n",
+        q(&root.join(".aida/admission-owner"))
+    );
+    crate::test_exec::write_executable(&bin.join("git"), &format!(
+        "#!/bin/sh\n{claimed}if [ \"$1 $2 $3\" = 'remote get-url origin' ]; then echo https://github.com/owner/repo.git; exit 0; fi\nif [ \"$1\" = fetch ]; then echo \"fetch claim=$c\" >> {log}; shift 5; exec {git} fetch --no-write-fetch-head --no-tags -- {hub} \"$@\"; fi\nexec {git} \"$@\"\n",
+        log = q(&log), hub = q(&hub), git = q(&real_git)));
+    crate::test_exec::write_executable(&bin.join("gh"), &format!(
+        "#!/bin/sh\n{claimed}echo \"gh $1 $2 $3 claim=$c\" >> {log}\n[ \"$1 $2\" = 'pr update-branch' ]\n",
+        log = q(&log)));
+    let launcher = bin.join("launcher");
+    crate::test_exec::write_executable(
+        &launcher,
+        &format!(
+            "#!/bin/sh\n{claimed}echo \"launch $1 $2 claim=$c\" >> {log}\n",
+            log = q(&log)
+        ),
+    );
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let mut env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        &root,
+        "advisor",
+        &["reviewer"],
+        &[
+            ("PATH", Some(path.as_str())),
+            ("HOME", Some(temp.path().to_str().unwrap())),
+            ("AIDA_HOME", Some(temp.path().to_str().unwrap())),
+            ("GH_REPO", None),
+            ("AIDA_BIN", None),
+        ],
+    );
+    let parent = crate::gate::seat_authority::test_support::mint_grant_for(
+        &root,
+        crate::test_env::HERMETIC_TEST_USER,
+        "advisor",
+        &["reviewer"],
+    );
+    env.set_key(crate::gate::seat_authority::GRANT_ENV, &parent);
+    let repo = forge::Repository::load(&root).unwrap();
+    let store = Store::open(&root, &repo.identity).unwrap();
+    let args = ReviewWatchArgs {
+        control: None,
+        once: true,
+        interval: 1,
+        max_concurrent: Some(2),
+        vendor: None,
+        release: None,
+        launch_reservation: None,
+    };
+    let fresh = forge::Change {
+        id: 1,
+        head: head.clone(),
+        head_branch: Some("feature".into()),
+        overlap: None,
+        ..change(1, 1, false)
+    };
+    // PR-2: a stale head already notified, whose author has no live session.
+    let stale = forge::Change {
+        id: 2,
+        head_branch: Some("gone".into()),
+        ..change(2, 2, true)
+    };
+    let Action::Notify(notice) = select(&store, &stale, None, 2).unwrap() else {
+        panic!("a stale overlapping head is notified first")
+    };
+    deliver(&root, &notice).unwrap();
+    store
+        .transaction(&stale.key(), |state| {
+            let entry = state.entries.get_mut(&stale.key()).unwrap();
+            entry.notices.get_mut(&stale.head).unwrap().sent = true;
+            Ok(())
+        })
+        .unwrap();
+    let mut admission = None;
+    let mut claim = PassClaim::new(&root, &mut admission);
+    let authors = update::AuthorLiveness::default();
+    let mut children = Vec::new();
+    let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>| {
+        admit_change(
+            &root,
+            &repo,
+            &store,
+            &args,
+            &mut children,
+            &authors,
+            c.clone(),
+            Some(&launcher),
+            Some(claim),
+        )
+        .unwrap()
+    };
+    assert!(matches!(admit(&stale, &mut claim), Admission::Settled));
+    assert!(claim.claim.is_none(), "given up before the report");
+    assert!(matches!(admit(&fresh, &mut claim), Admission::Admitted));
+    assert!(claim.claim.is_some(), "the launch runs under the claim");
+    for dispatcher in &mut children {
+        dispatcher.child.wait().unwrap();
+    }
+    claim.release("test");
+    let calls = std::fs::read_to_string(&log).unwrap();
+    let lines: Vec<&str> = calls.lines().collect();
+    assert_eq!(
+        lines,
+        vec![
+            "gh pr update-branch 2 claim=held",
+            "fetch claim=free",
+            "launch review watch claim=held",
+        ],
+        "{calls}"
+    );
 }

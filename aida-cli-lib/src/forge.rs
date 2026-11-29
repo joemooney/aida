@@ -916,6 +916,15 @@ pub trait Forge {
         anyhow::bail!("open-change health inventory unavailable for this forge")
     }
 
+    /// When each change opened since `since` was created, by number.
+    // trace:STORY-3143 | ai:claude
+    fn landing_opened_since(
+        &self,
+        _since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<(u64, chrono::DateTime<chrono::Utc>)>> {
+        anyhow::bail!("change creation times unavailable for this forge")
+    }
+
     /// Historical requested changes or failed FULL CI runs before landing.
     /// Unsupported providers refuse rather than reporting clean evidence.
     // trace:STORY-2844 | ai:codex
@@ -2183,6 +2192,10 @@ pub(crate) fn required_checks_from_output(
     Ok(rows.into_iter().map(|r| r.name).collect())
 }
 
+/// Ceiling on one `gh` write fed on stdin (a review comment), when no tighter
+/// forge deadline is in scope. trace:STORY-3120 | ai:claude
+const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 pub struct GitHubForge {
     metadata_repo: Option<String>,
     project_root: PathBuf,
@@ -2380,6 +2393,40 @@ impl GitHubForge {
             .context("could not invoke `gh` — is the GitHub CLI installed?")
     }
 
+    /// [`Self::gh`] with `input` as its stdin, read from an unlinked temp
+    /// file so no writer can block. It runs under the scoped forge deadline,
+    /// capped at [`GH_POST_TIMEOUT`], with its process group killed at the
+    /// bound: a hung `gh` never blocks the caller.
+    // trace:STORY-3120 | ai:claude
+    fn gh_stdin(&self, args: &[&str], input: &str) -> Result<std::process::Output> {
+        use crate::bounded_process::BoundedCommandOutput as Bounded;
+        use std::io::{Seek, Write};
+        crate::pr_train::before_train_forge_call("GitHub command")?;
+        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
+            anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
+        })?;
+        let mut body = tempfile::tempfile().context("stage `gh` stdin")?;
+        body.write_all(input.as_bytes())
+            .and_then(|()| body.rewind())
+            .context("stage `gh` stdin")?;
+        let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
+            .context("forge deadline expired before `gh` ran")?;
+        let mut cmd = Command::new(&gh);
+        cmd.current_dir(&self.project_root).args(args).stdin(body);
+        // The spawn errno (ENOENT, EACCES) stays in the error chain.
+        let run = crate::bounded_process::command_output_with_timeout_io(cmd, timeout)
+            .with_context(|| format!("could not invoke `gh` at {}", gh.display()))?;
+        match run {
+            Bounded::Completed(out) => Ok(out),
+            Bounded::TimedOut => {
+                anyhow::bail!("`gh` timed out after {:.1}s", timeout.as_secs_f32())
+            }
+            Bounded::SpawnFailed => {
+                anyhow::bail!("could not invoke `gh` — is the GitHub CLI installed?")
+            }
+        }
+    }
+
     // trace:BUG-2492 | ai:codex — retain hold labels for coarse pending classification.
     fn ci_probe_evidence(&self, branch: &str) -> CiProbeEvidence {
         let out = self.gh(&[
@@ -2414,6 +2461,105 @@ impl GitHubForge {
         };
         CiProbeEvidence { probe, head_sha }
     }
+}
+
+// Resolve a repository-qualified route for interactive GitHub watchers.
+fn watcher_repo(root: &Path, gh: &Path) -> Option<String> {
+    if let Ok(repo) = aida_core::exec_context::Environment::capture().var("GH_REPO") {
+        if !repo.is_empty() {
+            return Some(repo.to_owned());
+        }
+    }
+    // Let gh select its base repository and print its URL. With several
+    // remotes and no default set, gh's resolution may issue a GraphQL
+    // repo-network query; that does not draw on the core REST budget.
+    // trace:BUG-2735 | ai:claude
+    let mut cmd = Command::new(gh);
+    cmd.current_dir(root).args(["browse", "--no-browser"]);
+    let out = crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy).ok()?;
+    let url = std::str::from_utf8(&out.stdout)
+        .ok()?
+        .trim()
+        .strip_prefix("https://")?;
+    out.status.success().then(|| url.to_owned())
+}
+
+pub(crate) fn watcher_command(root: &Path) -> Option<impl Fn() -> Command + '_> {
+    let (gh, repo) =
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let gh = crate::resolve_gh_binary()?;
+            let repo = watcher_repo(root, gh.as_ref())?;
+            Some((gh, repo))
+        })?;
+    Some(move || {
+        let mut command = Command::new(&gh);
+        command.current_dir(root);
+        if let [host, _, _] = repo.split('/').collect::<Vec<_>>().as_slice() {
+            command.env("GH_HOST", host);
+        }
+        command.env("GH_REPO", &repo);
+        command
+    })
+}
+
+/// gh caches the authenticated GET across processes for one minute. A missing
+/// budget observation preserves the poller's existing forge error handling.
+/// Apply only at watcher boundaries so a train can still read exact-head CI.
+// trace:BUG-2735 | ai:codex
+pub(crate) fn watcher_backoff(
+    root: &Path,
+    kind: ForgeKind,
+    pinned: Option<&crate::review_watch::forge::Repository>,
+) -> Option<String> {
+    watcher_api_backoff(root, kind, || {
+        if let Some(repo) = pinned {
+            let mut command = Command::new("gh"); // Repository::discover uses PATH directly.
+            repo.pin_command(&mut command);
+            Some(command)
+        } else {
+            Some(watcher_command(root)?())
+        }
+    })
+}
+
+pub(crate) fn main_watch_backoff(root: &Path, kind: ForgeKind) -> Option<String> {
+    // Main watch uses gh api on the configured API host.
+    watcher_api_backoff(root, kind, || crate::resolve_gh_binary().map(Command::new))
+}
+
+pub(crate) fn watcher_api_backoff(
+    root: &Path,
+    kind: ForgeKind,
+    prepare: impl FnOnce() -> Option<Command>,
+) -> Option<String> {
+    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    if kind != ForgeKind::GitHub {
+        return None;
+    }
+    let out =
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let mut command = prepare()?;
+            command
+                .current_dir(root)
+                .args(["api", "rate_limit", "--cache", "60s"])
+                .stdin(std::process::Stdio::null());
+            let remaining = crate::forge_lookup::forge_lookup_deadline()?
+                .checked_duration_since(std::time::Instant::now())?;
+            match command_output_with_timeout_capped(command, remaining, 65536) {
+                BoundedCommandOutput::Completed(out) => Some(out),
+                _ => None,
+            }
+        })?;
+    if !out.status.success() {
+        return None;
+    }
+    let value: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    let core = value.pointer("/resources/core")?;
+    let limit = core.get("limit")?.as_u64()?;
+    let remaining = core.get("remaining")?.as_u64()?;
+    (u128::from(remaining) * 5 < u128::from(limit)).then(|| format!(
+        "backing off: GitHub core budget {remaining}/{limit} remaining (below 20%); reserving requests for train CI"
+    ))
 }
 
 // trace:BUG-2690 | ai:codex
@@ -2569,7 +2715,8 @@ pub(crate) fn github_open_changes_detailed(
             "--repo",
             slug,
             "--json",
-            "number,title,headRefOid,headRefName,baseRefName,isDraft,labels,statusCheckRollup,updatedAt",
+            // `mergeable` names conflicts for landing-drought. trace:STORY-3131 | ai:claude
+            "number,title,headRefOid,headRefName,baseRefName,isDraft,labels,mergeable,statusCheckRollup,updatedAt",
         ])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
@@ -2626,6 +2773,35 @@ impl Forge for GitHubForge {
         Ok(String::from_utf8(out.stdout)?)
     }
 
+    // trace:STORY-3143 | ai:claude
+    fn landing_opened_since(
+        &self,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<(u64, chrono::DateTime<chrono::Utc>)>> {
+        let search = format!("created:>={}", since.format("%Y-%m-%d"));
+        let out = self.landing_gh(&[
+            "pr",
+            "list",
+            "--state",
+            "all",
+            "--limit",
+            "1000",
+            "--search",
+            &search,
+            "--json",
+            "number,createdAt",
+        ])?;
+        anyhow::ensure!(out.status.success(), "PR creation-time listing failed");
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
+        Ok(rows
+            .iter()
+            .filter_map(|r| {
+                let at = chrono::DateTime::parse_from_rfc3339(r["createdAt"].as_str()?).ok()?;
+                Some((r["number"].as_u64()?, at.with_timezone(&chrono::Utc)))
+            })
+            .collect())
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_open_changes(&self) -> Result<Vec<ChangeRef>> {
         let out = self.landing_gh(&[
@@ -2636,7 +2812,8 @@ impl Forge for GitHubForge {
             "--limit",
             "1000",
             "--json",
-            "number,url,headRefName,baseRefName",
+            // trace:STORY-3143 | ai:claude
+            "number,url,headRefName,baseRefName,title",
         ])?;
         anyhow::ensure!(out.status.success(), "open PR inventory failed");
         let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
@@ -2659,7 +2836,7 @@ impl Forge for GitHubForge {
                         .as_str()
                         .ok_or_else(|| anyhow::anyhow!("missing PR base"))?
                         .into(),
-                    title: None,
+                    title: v["title"].as_str().map(Into::into),
                 })
             })
             .collect()
@@ -2841,7 +3018,7 @@ impl Forge for GitHubForge {
     }
     // trace:STORY-1166 | ai:claude
     fn ci_progress_snapshot(&self, branch: &str) -> String {
-        crate::ci_rollup_json_for_branch(branch)
+        crate::ci_rollup_json_for_branch(&self.project_root, branch)
     }
 
     fn supports_delegated_review(&self) -> bool {
@@ -3503,8 +3680,18 @@ impl Forge for GitHubForge {
     }
 
     fn comment(&self, c: &ChangeRef, body: &str) -> Result<()> {
-        let out = self.gh(&["pr", "comment", &c.id.to_string(), "--body", body])?;
-        anyhow::ensure!(out.status.success(), "gh pr comment failed for #{}", c.id);
+        let id = c.id.to_string();
+        // The body goes on stdin: a large review in argv fails with E2BIG.
+        let mut args = vec!["pr", "comment", &id, "--body-file", "-"];
+        // A pinned client posts to the repository it read. trace:STORY-3120 | ai:claude
+        args.extend(self.metadata_repo.iter().flat_map(|r| ["-R", r.as_str()]));
+        let out = self.gh_stdin(&args, body)?;
+        anyhow::ensure!(
+            out.status.success(),
+            "gh pr comment failed for #{}: {}",
+            c.id,
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
         Ok(())
     }
 
@@ -7763,9 +7950,9 @@ pub(crate) fn github_startup_api(root: &Path, endpoint: &str) -> Result<std::pro
     github_startup_output(root, &["api", endpoint])
 }
 pub(crate) fn github_startup_output(root: &Path, args: &[&str]) -> Result<std::process::Output> {
-    let gh = crate::resolve_gh_binary().context("gh unavailable")?;
-    let mut command = std::process::Command::new(gh);
-    command.current_dir(root).args(args);
+    let prepare = watcher_command(root).context("gh unavailable")?;
+    let mut command = prepare();
+    command.args(args);
     match crate::command_output_with_timeout_capped(
         command,
         std::time::Duration::from_secs(3),

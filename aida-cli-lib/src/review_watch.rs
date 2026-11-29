@@ -1715,6 +1715,21 @@ impl WorktreeProbe {
     }
 }
 
+/// The short pass-line reason for a held change: its refusal up to the first
+/// clause break. trace:BUG-2776 | ai:claude
+fn held_why(reason: &str) -> String {
+    reason
+        .split([';', '('])
+        .next()
+        .unwrap_or(reason)
+        .trim()
+        .to_string()
+}
+
+/// The pickup-retry refusal at the cap; a capped held tree is surfaced on the
+/// retained-checkout doctor finding at once. trace:TASK-3921 | ai:claude
+pub(crate) const PICKUP_RETRY_CAP: &str = "pickup retry cap reached";
+
 fn held_tree(diagnostic: &str, branch: &str) -> bool {
     diagnostic.contains(&format!("branch `{branch}` is held by worktree "))
         || diagnostic.contains(&format!(
@@ -1758,7 +1773,7 @@ fn pickup_retry(
     }
     if attempt.pickup_retries >= 3 {
         return Some(Err(format!(
-            "pickup retry cap reached; inspect before `aida review watch --release {key}`"
+            "{PICKUP_RETRY_CAP}; inspect before `aida review watch --release {key}`"
         )));
     }
     let now = chrono::Utc::now();
@@ -1900,7 +1915,15 @@ fn select_with_coverage(
     max: u8,
     coverage: impl FnOnce() -> Option<String>,
 ) -> Result<(Action, Admission)> {
-    select_with_probes(store, change, vendor, max, coverage, |branch| {
+    let forge = if change.gitlab {
+        crate::session_start::ReviewForge::GitLab
+    } else {
+        crate::session_start::ReviewForge::GitHub
+    };
+    let reclaim = || {
+        crate::queue_cmd::reclaim_retained_review_tree(&store.root, forge, change.id, &change.head)
+    };
+    select_with_probes(store, change, vendor, max, coverage, reclaim, |branch| {
         crate::queue_cmd::preflight_queue_work_branch(&store.root, Some(branch))
     })
 }
@@ -1912,6 +1935,7 @@ fn select_with_probes(
     vendor: Option<String>,
     max: u8,
     coverage: impl FnOnce() -> Option<String>,
+    reclaim_tree: impl FnOnce() -> crate::queue_cmd::RetainedReview,
     probe_branch: impl FnOnce(&str) -> Result<()>,
 ) -> Result<(Action, Admission)> {
     let key = change.key();
@@ -1932,18 +1956,37 @@ fn select_with_probes(
     };
     let recipient = overlap.then(|| store.notice_recipient(&change.author));
     let branch = key.to_ascii_lowercase();
-    let tree_probe = store
-        .load()?
+    let loaded = store.load()?;
+    let held = loaded
         .entries
         .get(&key)
         .and_then(|entry| entry.attempts.iter().find(|a| a.head == change.head))
         .filter(|a| {
             a.phase == Phase::Exited
-                && a.pickup_retries < 3
-                && a.pickup_retry_at.is_some_and(|at| at <= chrono::Utc::now())
                 && a.diagnostic
                     .as_deref()
                     .is_some_and(|d| held_tree(d, &branch))
+        });
+    // Every pass reclaims a clean leftover of an exited reviewer before the
+    // ownership snapshot, so a due retry dispatches the moved head in this
+    // pass; a kept checkout's reason is classified on every pass, so its
+    // block ages. trace:BUG-2776 | ai:claude
+    // A paused or capped watcher never ends a checkout: both are read first.
+    // trace:TASK-3921 | ai:claude
+    let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
+    let capped = held.is_some_and(|a| a.pickup_retries >= 3);
+    let reclaim = held
+        .filter(|_| paused.is_none() && !capped)
+        .map(|_| reclaim_tree());
+    let reclaimed = reclaim == Some(crate::queue_cmd::RetainedReview::Reclaimed);
+    let kept = match reclaim {
+        Some(crate::queue_cmd::RetainedReview::Kept(why)) => Some(why),
+        _ => None,
+    };
+    let tree_probe = held
+        .filter(|a| {
+            a.pickup_retries < 3
+                && (reclaimed || a.pickup_retry_at.is_some_and(|at| at <= chrono::Utc::now()))
         })
         .map(|a| {
             let result = WorktreeProbe::capture(&store.root, &branch).and_then(|probe| {
@@ -1952,7 +1995,6 @@ fn select_with_probes(
             });
             (a.token.clone(), result)
         });
-    let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
     let mut outcome = Admission::Settled;
     let action = store.transaction(&key, |state| {
         // trace:STORY-2571 | ai:codex
@@ -2037,6 +2079,7 @@ fn select_with_probes(
         let mut no_verdict_attempts = 0;
         let mut no_verdict_ready = false;
         let mut pickup_retries = 0;
+        let mut pickup_retried = false;
         // An exited attempt holds only its own head. Even a surviving reviewer can
         // record only its old head, and the verdict gate checks the reviewed SHA.
         // trace:BUG-2763 | ai:codex
@@ -2046,12 +2089,23 @@ fn select_with_probes(
             }
             no_verdict_attempts = attempt.no_verdict_attempts;
             pickup_retries = attempt.pickup_retries;
+            // A freed branch has nothing to back off from. trace:TASK-3921 | ai:claude
+            if reclaimed {
+                attempt.pickup_retry_at = Some(chrono::Utc::now());
+            }
             if let Some(result) = pickup_retry(store, &key, attempt, history.conclusive(&change.head), tree_probe.as_ref()) {
                 if let Err(reason) = result {
-                    outcome = Admission::Skipped("held by exited attempts");
-                    return Ok(Action::Skip(format!("held by exited attempt: {reason}")));
+                    // Name why the pass keeps this change held. trace:BUG-2776 | ai:claude
+                    // A capped held tree surfaces too, never a silent hold. trace:TASK-3921 | ai:claude
+                    let kept = kept.clone();
+                    outcome = Admission::Held { retained: kept.is_some() || capped, why: kept.clone().unwrap_or_else(|| held_why(&reason)) };
+                    let kept = kept.map(|why| format!(" (retained checkout kept: {why})")).unwrap_or_default();
+                    return Ok(Action::Skip(format!("held by exited attempt: {reason}{kept}")));
                 }
-                pickup_retries += 1;
+                // A reclaim that freed the branch for this pickup resets the
+                // cap. trace:TASK-3921 | ai:claude
+                pickup_retries = if reclaimed { 0 } else { pickup_retries + 1 };
+                pickup_retried = true;
                 no_verdict_ready = true;
             } else if matches!(attempt.phase, Phase::Completed | Phase::Exited)
                 && !attempt.retryable_fetch && !history.conclusive(&change.head)
@@ -2060,7 +2114,7 @@ fn select_with_probes(
                 no_verdict_attempts = no_verdict_attempts.max(1);
                 attempt.no_verdict_attempts = no_verdict_attempts;
                 if !attempt.descendants_gone() || attempt.recorded().iter().any(|p| p.alive()) {
-                    outcome = Admission::Skipped("held by exited attempts");
+                    outcome = Admission::Held { why: "review processes still running".into(), retained: false };
                     return Ok(Action::Skip(format!("unfinished review processes still hold this head; inspect before `aida review watch --release {key}`")));
                 }
                 // WAITING may depend on evidence other than CI; use a bounded backoff.
@@ -2070,17 +2124,17 @@ fn select_with_probes(
                         if history.contains(&change.head) { review_publication::WAITING_RETRY_SECS }
                         else { 60 * i64::from(no_verdict_attempts) }));
                 if let Some(reason) = no_verdict_blocker(attempt) {
-                    outcome = Admission::Skipped("held by exited attempts");
+                    outcome = Admission::Held { why: "three reviews without a verdict".into(), retained: false };
                     return Ok(Action::Skip(reason));
                 }
                 if chrono::Utc::now() < retry_at {
-                    outcome = Admission::Skipped("held by exited attempts");
+                    outcome = Admission::Held { why: format!("no-verdict backoff until {retry_at}"), retained: false };
                     return Ok(Action::Skip(format!("review ended without a conclusive verdict; retry after {retry_at}")));
                 }
                 no_verdict_attempts += 1;
                 no_verdict_ready = true;
             } else if !attempt.retryable_fetch && (attempt.phase == Phase::Exited || (attempt.phase == Phase::Failed && attempt.setup_retry && attempt.diagnostic.is_some())) {
-                outcome = Admission::Skipped("held by exited attempts");
+                outcome = Admission::Held { why: format!("setup exited: {}", held_why(attempt.diagnostic.as_deref().unwrap_or("no diagnostic"))), retained: false };
                 return Ok(Action::Skip(format!("review setup exited without completing ({}); retry with `aida review watch --release {key}`", attempt.diagnostic.as_deref().unwrap_or("no diagnostic"))));
             }
         }
@@ -2118,7 +2172,7 @@ fn select_with_probes(
         // Preflight and spawn failures preserve the inherited review budget.
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
-        let setup_retry = pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
+        let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
         let attempt = Attempt { pickup_retries, pickup_retry_at: None, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
@@ -2344,6 +2398,44 @@ pub(crate) fn held_slots(root: &Path) -> Vec<(String, String)> {
                 .iter()
                 .filter(|a| a.phase == Phase::Superseding)
                 .map(move |a| (key.clone(), hold_cause(key, a)))
+        })
+        .collect()
+}
+
+/// Where the watcher stands on a change's latest attempt (landing-drought).
+// trace:STORY-3131 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReviewWatch {
+    /// Reserved, running, owned by a peer hub, or being superseded by a
+    /// newer head: the review is coming.
+    InFlight,
+    /// Failed, exited or completed without a verdict: the watcher will not
+    /// review this head again until an operator releases it.
+    Held,
+}
+
+/// Each (change key, head, state) by its latest attempt, read without
+/// changing watcher state. A superseded attempt confirmed gone is omitted:
+/// the change's new head is merely waiting for capacity.
+// trace:STORY-3131 | ai:claude
+pub(crate) fn review_heads(root: &Path) -> Vec<(String, String, ReviewWatch)> {
+    read_only_state(root).map_or_else(Vec::new, |state| latest_watch(&state))
+}
+
+fn latest_watch(state: &State) -> Vec<(String, String, ReviewWatch)> {
+    state
+        .entries
+        .iter()
+        .filter_map(|(key, entry)| {
+            let attempt = entry.attempts.last()?;
+            let watch = match attempt.phase {
+                Phase::RemoteHeld | Phase::Reserved | Phase::Running | Phase::Superseding => {
+                    ReviewWatch::InFlight
+                }
+                Phase::Failed | Phase::Exited | Phase::Completed => ReviewWatch::Held,
+                Phase::Superseded => return None,
+            };
+            Some((key.clone(), attempt.head.clone(), watch))
         })
         .collect()
 }
@@ -2713,9 +2805,9 @@ fn child_with_program(
             admission::require_pinned(root, &attempt.admission_hub)?;
             let checked = (|| {
                 let mut current = repo.change(root, id)?;
-                repo.probe(root, &mut current)?;
+                let base_tip = repo.probe(root, &mut current)?;
                 if current.head == attempt.head && refused_fast_conflict(root, &current)? {
-                    crate::review_launch::route_rework(root, id, &current.head)?;
+                    crate::review_launch::route_rework(root, id, &current.head, &base_tip)?;
                     return Err(crate::gate::review_freshness::NeedsRework.into());
                 }
                 anyhow::ensure!(
@@ -2937,7 +3029,8 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
     }
     let repository = forge::Repository::load(root)?;
     let mut current = repository.change(root, id)?;
-    if let Err(error) = repository.probe(root, &mut current) {
+    let probed = repository.probe(root, &mut current);
+    if let Err(error) = &probed {
         if error.downcast_ref::<forge::FetchUnavailable>().is_some() {
             let store = Store::open(root, &repository.identity)?;
             let me = Identity::current()?;
@@ -2960,10 +3053,10 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
                 Ok(())
             })?;
         }
-        return Err(error);
     }
+    let base_tip = probed?;
     if current.head == head && refused_fast_conflict(root, &current)? {
-        crate::review_launch::route_rework(root, id, head)?;
+        crate::review_launch::route_rework(root, id, head, &base_tip)?;
         return Err(crate::gate::review_freshness::NeedsRework.into());
     }
     anyhow::ensure!(
@@ -3202,13 +3295,18 @@ pub(crate) fn run_with_program(
             idle_yielding(&root, &store, args.interval, &mut admission)?;
             continue;
         }
-        sweep_on_first_claim(&root, admission.is_some(), &mut swept);
+        // Synchronization, discovery and every per-change forge read run
+        // without the claim; it is retaken only for each dispatch decision.
+        // trace:BUG-2765 | ai:claude
+        let mut claim = PassClaim::new(&root, &mut admission);
+        sweep_on_first_claim(&root, claim.claim.is_some(), &mut swept);
+        claim.release("pass setup");
         // trace:STORY-2492 | ai:codex
         if !sync_pass(&root, args.once)? {
             idle_yielding(&root, &store, args.interval, &mut admission)?;
             continue;
         }
-        let changes = match observe_pass_input(&root, "discovery", repo.discover(&root)) {
+        let changes = match observe_pass_input(&root, "discovery", repo.discover_for_watch(&root)) {
             Ok(changes) => changes,
             Err(error) if !args.once => {
                 eprintln!("review-watch discovery refused: {error:#}");
@@ -3224,6 +3322,7 @@ pub(crate) fn run_with_program(
             }
             Err(error) => return Err(error),
         };
+        claim.observed = std::time::Instant::now();
         let open: BTreeSet<String> = changes.iter().map(forge::Change::key).collect();
         match store.prune(&open) {
             Ok(_) => {}
@@ -3255,52 +3354,33 @@ pub(crate) fn run_with_program(
             ..Default::default()
         };
         let mut watched = Watched::default();
-        let result = watch_changes_into(&store, reviewable, &mut watched, |change| {
-            // A pass can contain many bounded forge probes. Reap between
-            // changes as well as between passes so finished children do not
-            // sit as zombies throughout a large discovery batch.
-            // trace:BUG-2640 | ai:codex
-            for outcome in reap_dispatchers(&store, &mut children) {
-                service::controller_dispatch(&root, outcome.as_deref(), outcome.is_none())?;
-            }
-            let result = admit_change(
-                &root,
-                &repo,
-                &store,
-                args,
-                &mut children,
-                &authors,
-                change.clone(),
-                program,
-            );
-            let result = match result {
-                Ok(Admission::Admitted) => {
-                    pass.dispatched += 1;
-                    Ok(())
+        let result = watch_pass(
+            &store,
+            &mut claim,
+            reviewable,
+            &mut pass,
+            &mut watched,
+            |change, claim| {
+                // A pass can contain many bounded forge probes. Reap between
+                // changes as well as between passes so finished children do not
+                // sit as zombies throughout a large discovery batch.
+                // trace:BUG-2640 | ai:codex
+                for outcome in reap_dispatchers(&store, &mut children) {
+                    service::controller_dispatch(&root, outcome.as_deref(), outcome.is_none())?;
                 }
-                Ok(Admission::Unadmitted(cause)) => {
-                    pass.unadmitted.push(service::Unadmitted {
-                        key: change.key(),
-                        head: change.head.clone(),
-                        cause,
-                    });
-                    Ok(())
-                }
-                Ok(outcome) => {
-                    let category = match outcome {
-                        Admission::Skipped(category) => category,
-                        _ => "skipped",
-                    };
-                    pass.skipped
-                        .entry(category.to_string())
-                        .or_default()
-                        .push(change.key());
-                    Ok(())
-                }
-                Err(error) => Err(error),
-            };
-            observe_dispatch_result(&root, result)
-        });
+                admit_change(
+                    &root,
+                    &repo,
+                    &store,
+                    args,
+                    &mut children,
+                    &authors,
+                    change,
+                    program,
+                    Some(claim),
+                )
+            },
+        );
         // Every pass leaves a timestamped report, including one stopped by a
         // whole-watcher failure, so status can tell an idle healthy watcher
         // from one that refuses work or no longer completes passes.
@@ -3313,6 +3393,9 @@ pub(crate) fn run_with_program(
         if args.once {
             return Ok(children.into_iter().map(|d| d.child).collect());
         }
+        // Idle holds the claim as before: it yields within a second of any
+        // waiting land, ship or drain. trace:BUG-2765 | ai:claude
+        hold_admission(&root, &mut admission, false)?;
         idle_yielding(&root, &store, args.interval, &mut admission)?;
     }
 }
@@ -3415,6 +3498,172 @@ fn hold_admission(
         }
     }
     Ok(None)
+}
+
+/// A claim held longer than this within a pass is logged with its phase.
+// trace:BUG-2765 | ai:claude
+const HOLD_WARN: std::time::Duration = std::time::Duration::from_secs(30);
+/// A forge snapshot older than this is re-read, without the claim, before
+/// a dispatch decision rests on it.
+const SNAPSHOT_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The watcher's shared claim within one pass. Forge reads (synchronization,
+/// discovery, each change's head re-read, base probe and readiness report)
+/// run without it; it is retaken only for a dispatch decision and released
+/// after, so a slow forge never keeps a land, ship or train waiting.
+// trace:BUG-2765 | ai:claude
+struct PassClaim<'a> {
+    root: &'a Path,
+    claim: &'a mut Option<crate::admission_owner::Claim>,
+    since: Option<std::time::Instant>,
+    /// When the pass's discovery snapshot was read.
+    observed: std::time::Instant,
+}
+
+impl<'a> PassClaim<'a> {
+    fn new(root: &'a Path, claim: &'a mut Option<crate::admission_owner::Claim>) -> Self {
+        let now = std::time::Instant::now();
+        let since = claim.is_some().then_some(now);
+        Self {
+            root,
+            claim,
+            since,
+            observed: now,
+        }
+    }
+
+    /// Take the claim unless held. `Some(reason)` when admission yielded to a
+    /// waiting land, ship or drain: the caller defers, never fails, so a
+    /// `--once` pass yields mid-pass instead of erroring.
+    // trace:BUG-2765 | ai:claude
+    fn acquire(&mut self) -> Result<Option<String>> {
+        if self.claim.is_none() {
+            if let Some(reason) = hold_admission(self.root, self.claim, false)? {
+                return Ok(Some(format!(
+                    "admission yielded: {reason}; retrying next pass"
+                )));
+            }
+            self.since = Some(std::time::Instant::now());
+        }
+        Ok(None)
+    }
+
+    /// Give the claim up. A hold longer than [`HOLD_WARN`] is logged naming
+    /// `phase`, and returned.
+    fn release(&mut self, phase: &str) -> Option<String> {
+        let since = self.since.take();
+        self.claim.take()?;
+        let held = since?.elapsed();
+        (held > HOLD_WARN).then(|| {
+            let warning = format!(
+                "review-watch: admission held {}s during {phase} (warning bound {}s)",
+                held.as_secs(),
+                HOLD_WARN.as_secs()
+            );
+            eprintln!("{warning}");
+            warning
+        })
+    }
+
+    /// Take the claim for a decision on `change`. Under it, recheck that the
+    /// snapshot is current; a stale one is re-read with the claim released,
+    /// then the claim is retaken. `Some(reason)` means decide nothing now.
+    fn decide(
+        &mut self,
+        change: &forge::Change,
+        reread: impl FnOnce() -> Result<forge::Change>,
+    ) -> Result<Option<String>> {
+        let mut reread = Some(reread);
+        let mut observed = self.observed;
+        loop {
+            if let Some(reason) = self.acquire()? {
+                return Ok(Some(reason));
+            }
+            if observed.elapsed() <= SNAPSHOT_TTL {
+                return Ok(None);
+            }
+            let Some(reread) = reread.take() else {
+                return Ok(Some("forge snapshot went stale; retrying next pass".into()));
+            };
+            self.release(&format!("staleness recheck for {}", change.key()));
+            match reread() {
+                Ok(current) if current.head == change.head && current.base == change.base => {
+                    observed = std::time::Instant::now();
+                }
+                Ok(_) => {
+                    return Ok(Some(
+                        "change moved during the forge scan; retrying next pass".into(),
+                    ))
+                }
+                Err(error) => {
+                    return Ok(Some(format!(
+                        "forge re-read refused: {error:#}; retrying next pass"
+                    )))
+                }
+            }
+        }
+    }
+}
+
+/// One pass over the discovered changes. `admit` reads the forge without
+/// the claim and takes it through [`PassClaim::decide`]; the claim is given
+/// up after every change.
+// trace:BUG-2765 | ai:claude
+fn watch_pass(
+    store: &Store,
+    claim: &mut PassClaim<'_>,
+    changes: Vec<forge::Change>,
+    pass: &mut service::PassCounts,
+    watched: &mut Watched,
+    mut admit: impl FnMut(forge::Change, &mut PassClaim<'_>) -> Result<Admission>,
+) -> Result<()> {
+    watch_changes_into(store, changes, watched, |change| {
+        let key = change.key();
+        let result = admit(change.clone(), claim);
+        claim.release(&format!("dispatch decision for {key}"));
+        let result = match result {
+            Ok(Admission::Admitted) => {
+                pass.dispatched += 1;
+                Ok(())
+            }
+            Ok(Admission::Unadmitted(cause)) => {
+                pass.unadmitted.push(service::Unadmitted {
+                    key,
+                    head: change.head.clone(),
+                    cause,
+                });
+                Ok(())
+            }
+            Ok(Admission::Held { why, retained }) => {
+                // trace:BUG-2776 | ai:claude
+                if retained {
+                    pass.retained.push(service::Unadmitted {
+                        key: key.clone(),
+                        head: change.head.clone(),
+                        cause: why.clone(),
+                    });
+                }
+                pass.skipped
+                    .entry("held by exited attempts".into())
+                    .or_default()
+                    .push(format!("{key}: {why}"));
+                Ok(())
+            }
+            Ok(outcome) => {
+                let category = match outcome {
+                    Admission::Skipped(category) => category,
+                    _ => "skipped",
+                };
+                pass.skipped
+                    .entry(category.to_string())
+                    .or_default()
+                    .push(key);
+                Ok(())
+            }
+            Err(error) => Err(error),
+        };
+        observe_dispatch_result(claim.root, result)
+    })
 }
 
 /// How often an idle watcher settles prior attempts, whatever its discovery
@@ -3747,6 +3996,13 @@ pub(crate) enum Admission {
     Admitted,
     Unadmitted(String),
     Skipped(&'static str),
+    /// Held by an exited attempt, with why (dirty, live pid N, merge-hold,
+    /// lock, backoff, ...); `retained` when a leftover review checkout was
+    /// found and kept. trace:BUG-2776 | ai:claude
+    Held {
+        why: String,
+        retained: bool,
+    },
 }
 
 /// The skip reason `probe_unneeded` gives a head the admission hub refused
@@ -3783,7 +4039,10 @@ fn watch_change(
     change: forge::Change,
     program: Option<&Path>,
 ) -> Result<()> {
-    admit_change(root, repo, store, args, children, authors, change, program).map(|_| ())
+    admit_change(
+        root, repo, store, args, children, authors, change, program, None,
+    )
+    .map(|_| ())
 }
 
 /// What the newest relevant CI run at a reviewed head says.
@@ -4481,6 +4740,7 @@ fn admit_change(
     authors: &update::AuthorLiveness,
     mut change: forge::Change,
     program: Option<&Path>,
+    claim: Option<&mut PassClaim<'_>>,
 ) -> Result<Admission> {
     service::check_controller(root)?;
     service::validate_controller_delegation(root)?;
@@ -4522,18 +4782,26 @@ fn admit_change(
             return report(root, store, &change, &ready::Live { root, repo })
                 .map(|_| skipped_admission(store, &reason));
         }
-        if crate::gate::review_freshness::decision_exists(
-            root,
-            change.id,
-            &change.head,
-            "rework-routed",
-        )? {
-            record_skip(
-                store,
-                &change,
-                Some("textual conflict routed to implementer rework"),
-            )?;
-            return Ok(Admission::Settled);
+        // A routed head is re-probed: a moved base may have resolved its
+        // conflict, which retires the receipt. trace:BUG-2566 | ai:claude
+        if crate::gate::review_freshness::rework_receipt(root, change.id, &change.head)?.is_some() {
+            let (id, head) = (change.id, change.head.clone());
+            if crate::review_launch::reprobe_rework(
+                root,
+                id,
+                &head,
+                &mut change,
+                // Path syntax: the same base probe, not a new process decision.
+                |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
+                |c| refused_fast_conflict(root, c),
+            )? {
+                record_skip(
+                    store,
+                    &change,
+                    Some("textual conflict routed to implementer rework"),
+                )?;
+                return Ok(Admission::Settled);
+            }
         }
         // The shared base probe below supplies the synthetic-merge evidence.
         // A fast change skips the branch update, so a conflict is still
@@ -4548,20 +4816,36 @@ fn admit_change(
     // Which heads this covers follows the project's `[review] stale_base`
     // policy (see `stale_follow_up`), fast freshness or not.
     // trace:STORY-2821 | ai:claude
-    let follow_up = |change: &forge::Change, probed: bool| {
-        stale_follow_up(
+    // Its branch update is a forge write, so the follow-up runs under the
+    // claim, given up before the report reads the forge. trace:BUG-2765 | ai:claude
+    let claim = std::cell::RefCell::new(claim);
+    let follow_up = |change: &forge::Change, probed: bool| -> Result<Option<Admission>> {
+        let mut held = claim.borrow_mut();
+        let yielded = held.as_deref_mut().map(PassClaim::acquire).transpose()?;
+        if let Some(reason) = yielded.flatten() {
+            eprintln!("{key}: {reason}");
+            return Ok(Some(Admission::Skipped("deferred")));
+        }
+        let reason = stale_follow_up(
             root,
             store,
             change,
             probed,
             &|c| authors.author_live(root, c),
             &|c| update::forge_update(root, repo, c),
-        )
-    };
-    if let Some(reason) = follow_up(&change, false)? {
+        );
+        if let Some(held) = held.as_deref_mut() {
+            held.release(&format!("stale follow-up for {key}"));
+        }
+        let Some(reason) = reason? else {
+            return Ok(None);
+        };
         eprintln!("{key}: {reason}");
-        record_skip(store, &change, Some(&reason))?;
-        return report(root, store, &change, &live).map(|_| Admission::Settled);
+        record_skip(store, change, Some(&reason))?;
+        report(root, store, change, &live).map(|_| Some(Admission::Settled))
+    };
+    if let Some(admission) = follow_up(&change, false)? {
+        return Ok(admission);
     }
     // trace:TASK-1955 | ai:claude (TASK-2064, TASK-1-411)
     if let Some(reason) = probe_unneeded(store, &change)? {
@@ -4569,13 +4853,14 @@ fn admit_change(
         record_skip(store, &change, Some(&reason))?;
         return report(root, store, &change, &live).map(|_| skipped_admission(store, &reason));
     }
-    repo.probe(root, &mut change)
+    let base_tip = repo
+        .probe(root, &mut change)
         .context("base evidence refused")?;
     // trace:STORY-2763 | ai:claude — a fast head the policy refuses for a
     // textual conflict is routed to implementer rework instead of being
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
-        crate::review_launch::route_rework(root, change.id, &change.head)?;
+        crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
             store,
             &change,
@@ -4583,12 +4868,20 @@ fn admit_change(
         )?;
         return Ok(Admission::Settled);
     }
-    if let Some(reason) = follow_up(&change, true)? {
-        eprintln!("{key}: {reason}");
-        record_skip(store, &change, Some(&reason))?;
-        return report(root, store, &change, &live).map(|_| Admission::Settled);
+    if let Some(admission) = follow_up(&change, true)? {
+        return Ok(admission);
     }
     crate::gate::seat_authority::validate_child_delegation(root, "reviewer")?;
+    // Every forge read above ran without the claim; only the decision, the
+    // reservation and the launch below run under it. trace:BUG-2765 | ai:claude
+    let mut claim = claim.into_inner();
+    if let Some(claim) = claim.as_deref_mut() {
+        let id = change.id;
+        if let Some(reason) = claim.decide(&change, || repo.change(root, id))? {
+            eprintln!("{key}: {reason}");
+            return Ok(Admission::Skipped("deferred"));
+        }
+    }
     let (action, outcome) = select_with_coverage(
         store,
         &change,
@@ -4605,6 +4898,13 @@ fn admit_change(
             _ => None,
         },
     )?;
+    // Only a launch needs the claim past the decision: the readiness report
+    // below reads the forge. trace:BUG-2765 | ai:claude
+    if !matches!(action, Action::Dispatch(_)) {
+        if let Some(claim) = claim {
+            claim.release(&format!("dispatch decision for {key}"));
+        }
+    }
     match action {
         Action::Skip(reason) => {
             eprintln!("{key}: {reason}");
@@ -4894,7 +5194,11 @@ fn report(
             None,
         ),
     };
-    let line = bounded_diagnostic(&readiness.line(change));
+    let mut line = readiness.line(change);
+    if let Some(info) = approval.as_ref().and_then(|a| a.ci_info.as_deref()) {
+        line.push_str(&format!("; {info}"));
+    }
+    let line = bounded_diagnostic(&line);
     eprintln!("{key} at {}: {line}", &change.head[..12]);
     let wake = store.transaction(&key, |state| {
         let repository = state.repository.clone();

@@ -130,6 +130,63 @@ impl From<&RepairEntry> for ReleasedMerge {
         }
     }
 }
+/// What one dispatch attempt reserved: the entry exactly as written, and the
+/// ProvenDead entry it replaced, if any. Only that attempt holds it.
+// trace:BUG-2761 | ai:claude
+#[derive(Debug, Clone)]
+pub(crate) struct AttemptReservation {
+    entry: RepairEntry,
+    replaced: Option<RepairEntry>,
+}
+
+use crate::forge::ChangeState;
+
+/// The outside evidence an unattested release needs.
+// trace:TASK-3891 | ai:claude
+pub(crate) trait DeadReservationProbe {
+    /// The forge's settled PR state; `None` when unknown or unreachable.
+    fn pr_state(&mut self, main: &Path, pr: u64) -> Option<ChangeState>;
+    /// Save the tree's uncommitted work and unique commits; the saved path.
+    fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf>;
+}
+
+/// The only forge reading that may release a reservation: a settled status.
+/// A refusal (`Known(Err)`), an unsettled read or an unreachable forge is
+/// `None`, which keeps the reservation.
+// trace:TASK-3891 | ai:claude
+pub(crate) fn settled_pr_state(
+    observed: crate::forge_observed::Observed<
+        std::result::Result<crate::forge::ChangeStatus, String>,
+    >,
+) -> Option<ChangeState> {
+    match observed {
+        crate::forge_observed::Observed::Known(Ok(status)) => Some(status.state),
+        crate::forge_observed::Observed::Known(Err(_))
+        | crate::forge_observed::Observed::Pending(_)
+        | crate::forge_observed::Observed::Transient(_) => None,
+    }
+}
+
+/// The forge and the complete clone salvage (patch plus a bundle of every
+/// commit origin lacks).
+// trace:TASK-3891 | ai:claude
+pub(crate) struct ForgeProbe;
+impl DeadReservationProbe for ForgeProbe {
+    fn pr_state(&mut self, main: &Path, pr: u64) -> Option<ChangeState> {
+        let change = crate::forge::ChangeRef {
+            id: pr,
+            url: String::new(),
+            branch: String::new(),
+            base: String::new(),
+            title: None,
+        };
+        settled_pr_state(crate::forge::forge_for(main).observe_change_status(&change))
+    }
+    fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf> {
+        crate::seat_clone::salvage_complete(main, tree)
+    }
+}
+
 pub(crate) struct RepairGuard {
     _lock: File,
     path: PathBuf,
@@ -294,13 +351,26 @@ impl RepairGuard {
             .filter(|e| e.spawn != SpawnOutcome::ProvenDead)
             .map(|e| {
                 let id = reservation_id(e);
-                let summary = format!(
+                let mut summary = format!(
                     "reserved lane {}, tree {}",
                     e.lane_id,
                     e.tree_path.display()
                 );
-                let action =
+                let attested =
                     format!("aida doctor heal repair-reservations --id {id} --attest '<reason>'");
+                // A dead lane is the local half of the unattested sweep's
+                // proof; the forge half (CLOSED or MERGED) is read at heal.
+                // trace:TASK-3891 | ai:claude
+                let action = if reservation_lease(e).is_ok() {
+                    summary.push_str(&format!(
+                        "; lane dead: `aida doctor heal repair-reservations` releases it \
+                         if PR #{} is CLOSED or MERGED, otherwise run `{attested}`",
+                        e.key.pr
+                    ));
+                    "aida doctor heal repair-reservations".to_owned()
+                } else {
+                    attested
+                };
                 crate::DoctorFinding {
                     category: "repair-reservations".into(),
                     action,
@@ -367,6 +437,96 @@ impl RepairGuard {
         guard.save()
     }
 
+    /// Release, without a per-ID attestation, every reservation whose PR the
+    /// forge reports CLOSED or MERGED and whose lane the lease registry shows
+    /// dead, after salvaging a tree that is still there. Anything else (OPEN,
+    /// unknown or unreachable forge state, a live or unverified lane, a failed
+    /// salvage) is kept for the attested path. One line per reservation.
+    // trace:TASK-3891 | ai:claude
+    pub(crate) fn release_dead_reservations(
+        main: &Path,
+        probe: &mut dyn DeadReservationProbe,
+    ) -> Result<Vec<String>> {
+        let snapshot = Self::read(main, &main.join(".aida/repair-journal.json"))?;
+        let mut lines = Vec::new();
+        for entry in snapshot
+            .entries
+            .iter()
+            .filter(|e| e.spawn != SpawnOutcome::ProvenDead)
+        {
+            let id = reservation_id(entry);
+            let pr = entry.key.pr;
+            let keep = |why: String| {
+                format!("kept {id}: {why}; release it with --id {id} --attest '<reason>'")
+            };
+            let state = match probe.pr_state(main, pr) {
+                Some(state @ (ChangeState::Closed | ChangeState::Merged)) => state,
+                Some(ChangeState::Open) => {
+                    lines.push(keep(format!("PR #{pr} is OPEN")));
+                    continue;
+                }
+                None => {
+                    lines.push(keep(format!("PR #{pr} state is unknown")));
+                    continue;
+                }
+            };
+            let state = if state == ChangeState::Merged {
+                "MERGED"
+            } else {
+                "CLOSED"
+            };
+            let lease = match reservation_lease(entry) {
+                Ok(lease) => lease,
+                Err(error) => {
+                    lines.push(keep(format!("lane not proven dead: {error:#}")));
+                    continue;
+                }
+            };
+            let absent = match path_absent(&entry.tree_path) {
+                Ok(absent) => absent,
+                Err(error) => {
+                    lines.push(keep(format!("tree unreadable: {error:#}")));
+                    continue;
+                }
+            };
+            let salvage = if absent {
+                "nothing to salvage".to_owned()
+            } else {
+                match probe.salvage(main, &entry.tree_path) {
+                    Ok(path) => format!("salvage {}", path.display()),
+                    Err(error) => {
+                        lines.push(keep(format!("salvage failed: {error:#}")));
+                        continue;
+                    }
+                }
+            };
+            // Forge reads and salvage ran unlocked; re-prove under the lock.
+            let mut guard = Self::lock(main)?;
+            let unchanged = guard.journal.reservation(&id).ok() == Some(entry)
+                && reservation_lease(entry).ok() == Some(lease)
+                && path_absent(&entry.tree_path).ok() == Some(absent);
+            if !unchanged {
+                lines.push(keep("reservation, lease or tree changed".into()));
+                continue;
+            }
+            let merge = ReleasedMerge::from(entry);
+            let held = guard.entry_mut(&entry.key)?;
+            held.validation = None;
+            held.spawn = SpawnOutcome::ProvenDead;
+            let audit = format!("PR #{pr} {state}, lane dead (lease {lease}), {salvage}");
+            guard.journal.releases.push(ReservationRelease {
+                merge: Some(merge),
+                id: id.clone(),
+                uid: unsafe { libc::geteuid() },
+                at: chrono::Utc::now().to_rfc3339(),
+                reason: audit.clone(),
+            });
+            guard.save()?;
+            lines.push(format!("released {id}: {audit}"));
+        }
+        Ok(lines)
+    }
+
     fn entry_mut(&mut self, key: &RepairKey) -> Result<&mut RepairEntry> {
         self.journal
             .entries
@@ -375,8 +535,48 @@ impl RepairGuard {
             .context("missing repair reservation")
     }
 
-    pub fn reserve(&mut self, mut entry: RepairEntry) -> Result<()> {
-        if let Some(previous) = self.journal.entries.iter().find(|e| e.key == entry.key) {
+    /// Retire exactly the reservation this attempt wrote, after its pre-agent
+    /// rollback removed the tree. Another attempt's entry, a recorded spawn or
+    /// attestation, or a surviving tree keeps it (`false`). A ProvenDead entry
+    /// the attempt replaced is restored unchanged. No schema change.
+    // trace:BUG-2761 | ai:claude
+    pub fn roll_back_attempt(&mut self, attempt: &AttemptReservation) -> Result<bool> {
+        let ours = &attempt.entry;
+        let Some(i) = self.journal.entries.iter().position(|e| e.key == ours.key) else {
+            return Ok(false);
+        };
+        let current = &self.journal.entries[i];
+        let identity = |e: &RepairEntry| {
+            (
+                reservation_id(e),
+                e.tree_path.clone(),
+                e.reserved_at.clone(),
+            )
+        };
+        if current.spawn != SpawnOutcome::Unknown
+            || identity(current) != identity(ours)
+            || !path_absent(&current.tree_path)?
+        {
+            return Ok(false);
+        }
+        match attempt.replaced.clone() {
+            Some(previous) => self.journal.entries[i] = previous,
+            None => {
+                self.journal.entries.remove(i);
+            }
+        }
+        self.save()?;
+        Ok(true)
+    }
+
+    pub fn reserve(&mut self, mut entry: RepairEntry) -> Result<AttemptReservation> {
+        let replaced = self
+            .journal
+            .entries
+            .iter()
+            .find(|e| e.key == entry.key)
+            .cloned();
+        if let Some(previous) = replaced.as_ref() {
             anyhow::ensure!(previous.spawn == SpawnOutcome::ProvenDead, "repair head already reserved; unknown spawn outcomes require proof that the prior lane is dead");
             // Upgrade releases written before merge inputs were included in the audit.
             for release in self
@@ -395,8 +595,9 @@ impl RepairGuard {
             entry.refusal_notice = previous.refusal_notice.clone();
         }
         self.journal.entries.retain(|e| e.key != entry.key);
-        self.journal.entries.push(entry);
-        self.save()
+        self.journal.entries.push(entry.clone());
+        self.save()?;
+        Ok(AttemptReservation { entry, replaced })
     }
 
     // `command` is the trusted project policy that ran, or empty when none was
@@ -845,6 +1046,65 @@ mod tests {
         assert!(check(&journal).is_err());
     }
 
+    // T2: a failure between reserve and worker start retires exactly that
+    // attempt's entry; a prior ProvenDead entry it replaced is restored, and
+    // another attempt's entry or a surviving tree is never touched.
+    // trace:BUG-2761 | ai:claude
+    #[test]
+    fn bug_2761_attempt_rollback_retires_only_its_own_reservation() {
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path();
+        let entry = |pr: u64, lane: &str, tree: &str, spawn: SpawnOutcome| RepairEntry {
+            key: RepairKey {
+                repository: main.into(),
+                pr,
+                original_head: "b".repeat(40),
+            },
+            dispatched_by: "direct-rework".into(),
+            reserved_at: format!("{lane}-at"),
+            lane_id: lane.into(),
+            tree_path: main.join(tree),
+            branch: "pr".into(),
+            base: "c".repeat(40),
+            spawn,
+            original_conflict_paths: vec!["src/lib.rs".into()],
+            regeneration_success: None,
+            regenerated_tree: None,
+            snapshot_deferred: None,
+            preparation_success: None,
+            validation: None,
+            refusal_notice: None,
+        };
+        let entries = || RepairGuard::lock(main).unwrap().journal.entries;
+        let reserve = |e| RepairGuard::lock(main).unwrap().reserve(e).unwrap();
+        let roll_back = |a| {
+            RepairGuard::lock(main)
+                .unwrap()
+                .roll_back_attempt(a)
+                .unwrap()
+        };
+        let other = entry(1, "other-lane", "other-seat", SpawnOutcome::Unknown);
+        let dead = entry(2, "old-lane", "old-seat", SpawnOutcome::ProvenDead);
+        reserve(other.clone());
+        reserve(dead.clone());
+        let ours = reserve(entry(2, "new-lane", "gone-seat", SpawnOutcome::Unknown));
+        let fresh = reserve(entry(3, "new-lane", "gone-seat-3", SpawnOutcome::Unknown));
+        // Preparation evidence recorded after reserve does not change identity.
+        let mut guard = RepairGuard::lock(main).unwrap();
+        guard.record_preparation(&ours.entry.key, true).unwrap();
+        drop(guard);
+        assert!(roll_back(&ours) && roll_back(&fresh));
+        assert_eq!(entries(), vec![other, dead]);
+        // Already retired, or replaced by another attempt: nothing changes.
+        assert!(!roll_back(&fresh));
+        let replaced = reserve(entry(2, "third-lane", "gone-seat", SpawnOutcome::Unknown));
+        assert!(!roll_back(&ours));
+        // A tree the rollback did not remove keeps its reservation.
+        std::fs::create_dir(main.join("gone-seat")).unwrap();
+        assert!(!roll_back(&replaced));
+        assert_eq!(entries()[1], replaced.entry);
+    }
+
     // trace:TASK-3804 | ai:codex
     #[test]
     fn task_3804_repair_refusal_sends_once_per_pr_head() {
@@ -1015,6 +1275,290 @@ mod tests {
             journal.entry_mut(&other).unwrap().spawn,
             SpawnOutcome::Started
         );
+    }
+
+    // trace:TASK-3891 | ai:claude
+    struct FakeProbe {
+        states: std::collections::HashMap<u64, Option<ChangeState>>,
+        failing_tree: Option<PathBuf>,
+        salvaged: Vec<PathBuf>,
+    }
+    impl DeadReservationProbe for FakeProbe {
+        fn pr_state(&mut self, _: &Path, pr: u64) -> Option<ChangeState> {
+            self.states.get(&pr).copied().flatten()
+        }
+        fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf> {
+            self.salvaged.push(tree.to_owned());
+            anyhow::ensure!(self.failing_tree.as_deref() != Some(tree), "disk full");
+            Ok(main.join("salvage").join(tree.file_name().unwrap()))
+        }
+    }
+
+    fn reserve_pr(main: &Path, pr: u64) -> RepairEntry {
+        let mut guard = RepairGuard::lock(main).unwrap();
+        let entry = RepairEntry {
+            key: RepairKey {
+                repository: main.into(),
+                pr,
+                original_head: "a".repeat(40),
+            },
+            dispatched_by: "direct-rework".into(),
+            reserved_at: "now".into(),
+            lane_id: format!("lane-{pr}"),
+            tree_path: main.join(format!("seat-{pr}")),
+            branch: format!("pr-{pr}"),
+            base: "c".repeat(40),
+            spawn: SpawnOutcome::Started,
+            original_conflict_paths: vec!["src/lib.rs".into()],
+            regeneration_success: None,
+            snapshot_deferred: None,
+            regenerated_tree: None,
+            preparation_success: None,
+            validation: None,
+            refusal_notice: None,
+        };
+        guard.reserve(entry.clone()).unwrap();
+        entry
+    }
+
+    fn spawn_of(main: &Path, entry: &RepairEntry) -> SpawnOutcome {
+        RepairGuard::lock(main)
+            .unwrap()
+            .entry_mut(&entry.key)
+            .unwrap()
+            .spawn
+            .clone()
+    }
+
+    // AC1 + AC2: CLOSED and MERGED PRs with dead lanes release without an
+    // attestation, a present tree only after its salvage, each with an audit
+    // record. A failed salvage keeps the reservation.
+    // trace:TASK-3891 | ai:claude
+    #[test]
+    fn task_3891_releases_closed_and_merged_dead_lanes_after_salvage() {
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path();
+        let gone = reserve_pr(main, 1);
+        let present = reserve_pr(main, 2);
+        let unsalvageable = reserve_pr(main, 3);
+        std::fs::create_dir(&present.tree_path).unwrap();
+        std::fs::create_dir(&unsalvageable.tree_path).unwrap();
+        let mut probe = FakeProbe {
+            states: [
+                (1, Some(ChangeState::Closed)),
+                (2, Some(ChangeState::Merged)),
+                (3, Some(ChangeState::Merged)),
+            ]
+            .into(),
+            failing_tree: Some(unsalvageable.tree_path.clone()),
+            salvaged: vec![],
+        };
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        let (gone_id, present_id) = (reservation_id(&gone), reservation_id(&present));
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert_eq!(
+            lines[0],
+            format!(
+                "released {gone_id}: PR #1 CLOSED, lane dead (lease absent), nothing to salvage"
+            )
+        );
+        let salvage = main.join("salvage/seat-2");
+        assert_eq!(
+            lines[1],
+            format!(
+                "released {present_id}: PR #2 MERGED, lane dead (lease absent), salvage {}",
+                salvage.display()
+            )
+        );
+        assert!(lines[2].starts_with(&format!(
+            "kept {}: salvage failed: disk full",
+            reservation_id(&unsalvageable)
+        )));
+        assert!(lines[2].contains("--attest"), "{}", lines[2]);
+        assert_eq!(
+            probe.salvaged,
+            [present.tree_path.clone(), unsalvageable.tree_path.clone()]
+        );
+        assert_eq!(spawn_of(main, &gone), SpawnOutcome::ProvenDead);
+        assert_eq!(spawn_of(main, &present), SpawnOutcome::ProvenDead);
+        assert_eq!(spawn_of(main, &unsalvageable), SpawnOutcome::Started);
+        let journal = RepairGuard::lock(main).unwrap().journal;
+        let releases: Vec<_> = journal
+            .releases
+            .iter()
+            .map(|r| (&r.id, &r.reason))
+            .collect();
+        assert_eq!(releases.len(), 2);
+        assert_eq!(releases[0].0, &gone_id);
+        assert!(
+            releases[0].1.contains("PR #1 CLOSED") && releases[0].1.contains("nothing to salvage")
+        );
+        assert_eq!(releases[1].0, &present_id);
+        assert!(releases[1].1.contains(&salvage.display().to_string()));
+        // A second pass leaves released entries alone.
+        let again = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        assert_eq!(again.len(), 1, "{again:?}");
+        assert!(again[0].starts_with("kept "));
+    }
+
+    // AC3: an OPEN PR, an unknown or unreachable forge state and a live lane
+    // are never released here; each names the attested path. Nothing is
+    // salvaged for them.
+    // trace:TASK-3891 | ai:claude
+    #[test]
+    fn task_3891_open_unknown_or_live_keeps_attested_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path();
+        let open = reserve_pr(main, 4);
+        let unknown = reserve_pr(main, 5);
+        let live = reserve_pr(main, 6);
+        for entry in [&open, &unknown, &live] {
+            std::fs::create_dir(&entry.tree_path).unwrap();
+        }
+        std::fs::create_dir_all(crate::leases::leases_dir(main)).unwrap();
+        let lease = serde_json::json!({"id":live.lane_id,"scope":"BUG-2669","slug":"bug-2669","owner":"implementer","worktree_path":live.tree_path,"branch":live.branch,"started_at":"2026-01-01T00:00:00Z","hostname":"host","pid_namespace":aida_core::pid_observer::PidObserver::current().namespace,"active_pid":std::process::id()});
+        std::fs::write(
+            crate::leases::lease_path(main, &live.lane_id),
+            toml::to_string(&lease).unwrap(),
+        )
+        .unwrap();
+        let mut probe = FakeProbe {
+            states: [
+                (4, Some(ChangeState::Open)),
+                (5, None),
+                (6, Some(ChangeState::Closed)),
+            ]
+            .into(),
+            failing_tree: None,
+            salvaged: vec![],
+        };
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[0].contains("PR #4 is OPEN"), "{}", lines[0]);
+        assert!(lines[1].contains("PR #5 state is unknown"), "{}", lines[1]);
+        assert!(lines[2].contains("lane not proven dead"), "{}", lines[2]);
+        assert!(lines[2].contains("live or unverified"), "{}", lines[2]);
+        for (line, entry) in lines.iter().zip([&open, &unknown, &live]) {
+            let id = reservation_id(entry);
+            assert!(line.starts_with(&format!("kept {id}: ")), "{line}");
+            assert!(
+                line.ends_with(&format!("--id {id} --attest '<reason>'")),
+                "{line}"
+            );
+            assert_eq!(spawn_of(main, entry), SpawnOutcome::Started);
+        }
+        assert!(probe.salvaged.is_empty());
+        assert!(RepairGuard::lock(main).unwrap().journal.releases.is_empty());
+    }
+
+    type StatusRead =
+        crate::forge_observed::Observed<std::result::Result<crate::forge::ChangeStatus, String>>;
+
+    fn status_read(state: ChangeState) -> StatusRead {
+        crate::forge_observed::Observed::Known(Ok(crate::forge::ChangeStatus {
+            state,
+            mergeable: crate::forge_observed::Observed::Known(true),
+            review: crate::forge::ReviewDecision::None,
+            head_sha: "a".repeat(40),
+        }))
+    }
+
+    fn unsettled_reads() -> [StatusRead; 3] {
+        use crate::forge_observed::Observed;
+        [
+            Observed::Known(Err("not found".into())),
+            Observed::Pending("not settled".into()),
+            Observed::Transient("timeout".into()),
+        ]
+    }
+
+    // The production mapping ForgeProbe uses: only a settled status names a
+    // PR state; a refusal, an unsettled read or an unreachable forge is None.
+    // trace:TASK-3891 | ai:claude
+    #[test]
+    fn task_3891_settled_pr_state_maps_only_known_status() {
+        for state in [ChangeState::Open, ChangeState::Closed, ChangeState::Merged] {
+            assert_eq!(settled_pr_state(status_read(state)), Some(state));
+        }
+        for read in unsettled_reads() {
+            assert_eq!(settled_pr_state(read.clone()), None, "{read:?}");
+        }
+    }
+
+    /// A probe whose PR state goes through the production mapping.
+    // trace:TASK-3891 | ai:claude
+    struct ObservedProbe {
+        reads: std::collections::HashMap<u64, StatusRead>,
+    }
+    impl DeadReservationProbe for ObservedProbe {
+        fn pr_state(&mut self, _: &Path, pr: u64) -> Option<ChangeState> {
+            settled_pr_state(self.reads[&pr].clone())
+        }
+        fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf> {
+            Ok(main.join("salvage").join(tree.file_name().unwrap()))
+        }
+    }
+
+    // Invariant: an Unknown forge state (refused, pending or unreachable)
+    // always keeps the reservation; a settled CLOSED read releases it.
+    // trace:TASK-3891 | ai:claude
+    #[test]
+    fn task_3891_unsettled_forge_reads_keep_the_reservation() {
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path();
+        let mut reads: std::collections::HashMap<u64, StatusRead> =
+            [(10, status_read(ChangeState::Closed))].into();
+        let released = reserve_pr(main, 10);
+        let mut kept = vec![];
+        for (pr, read) in (11..).zip(unsettled_reads()) {
+            kept.push(reserve_pr(main, pr));
+            reads.insert(pr, read);
+        }
+        let lines =
+            RepairGuard::release_dead_reservations(main, &mut ObservedProbe { reads }).unwrap();
+        assert_eq!(lines.len(), 4, "{lines:?}");
+        assert!(lines[0].starts_with("released "), "{}", lines[0]);
+        assert_eq!(spawn_of(main, &released), SpawnOutcome::ProvenDead);
+        for (line, entry) in lines[1..].iter().zip(&kept) {
+            assert!(line.contains("state is unknown"), "{line}");
+            assert_eq!(spawn_of(main, entry), SpawnOutcome::Started);
+        }
+        assert_eq!(RepairGuard::lock(main).unwrap().journal.releases.len(), 1);
+    }
+
+    // The doctor finding points a dead lane at the bare sweep and a live
+    // one at the attested path.
+    // trace:TASK-3891 | ai:claude
+    #[test]
+    fn task_3891_finding_advertises_bare_sweep_for_dead_lanes() {
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path();
+        let dead = reserve_pr(main, 20);
+        let live = reserve_pr(main, 21);
+        std::fs::create_dir(&live.tree_path).unwrap();
+        std::fs::create_dir_all(crate::leases::leases_dir(main)).unwrap();
+        let lease = serde_json::json!({"id":live.lane_id,"scope":"BUG-2669","slug":"bug-2669","owner":"implementer","worktree_path":live.tree_path,"branch":live.branch,"started_at":"2026-01-01T00:00:00Z","hostname":"host","pid_namespace":aida_core::pid_observer::PidObserver::current().namespace,"active_pid":std::process::id()});
+        std::fs::write(
+            crate::leases::lease_path(main, &live.lane_id),
+            toml::to_string(&lease).unwrap(),
+        )
+        .unwrap();
+        let findings = RepairGuard::lock(main).unwrap().repair_findings();
+        assert_eq!(findings.len(), 2);
+        assert_eq!(findings[0].id, reservation_id(&dead));
+        assert_eq!(findings[0].action, "aida doctor heal repair-reservations");
+        assert!(
+            findings[0].summary.contains("PR #20 is CLOSED or MERGED")
+                && findings[0].summary.contains("--attest"),
+            "{}",
+            findings[0].summary
+        );
+        let live_id = reservation_id(&live);
+        assert_eq!(
+            findings[1].action,
+            format!("aida doctor heal repair-reservations --id {live_id} --attest '<reason>'")
+        );
+        assert!(!findings[1].summary.contains("lane dead"));
     }
 
     fn reserved(main: &Path, head: &str) -> RepairKey {

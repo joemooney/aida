@@ -247,6 +247,305 @@ fn build_drops_a_member_whose_diff_changes_when_stacked_even_without_a_conflict(
         "{:?}",
         built.dropped
     );
+    // The routing keys on this prefix. trace:BUG-2777 | ai:claude
+    assert!(built.dropped[0].reason.starts_with(STACKED_DRIFT));
+}
+
+/// A scripted [`DriftRouter`]: authority holds for the first `grants` checks.
+// trace:BUG-2777 | ai:claude
+#[derive(Default)]
+struct FakeRouter {
+    grants: usize,
+    checks: usize,
+    updates: Vec<(u64, String)>,
+    requeued: Vec<u64>,
+    induced: Option<String>,
+}
+
+impl DriftRouter for FakeRouter {
+    fn member_induced(&mut self, _: &str) -> Option<String> {
+        self.induced.clone()
+    }
+    fn authority(&mut self) -> std::result::Result<(), String> {
+        self.checks += 1;
+        if self.checks > self.grants {
+            return Err("the dispatch lease expired".into());
+        }
+        Ok(())
+    }
+    fn update_branch(&mut self, pr: u64, head: &str) -> Result<()> {
+        self.updates.push((pr, head.to_string()));
+        Ok(())
+    }
+    fn requeue_review(&mut self, pr: u64) -> String {
+        self.requeued.push(pr);
+        "review story filed".into()
+    }
+    fn escalate(&mut self, _: u64, _: &str, _: &str, _: &str) -> Result<()> {
+        panic!("a clean update never escalates")
+    }
+}
+
+/// BUG-2777 AC1(a): the train's drift ejection, as `build` reports it, is
+/// routed under authority and recorded as a typed row at the ejected head;
+/// each PR once across sub-trains; without authority the forge is never
+/// touched but the hold is still written.
+// trace:BUG-2777 | ai:claude
+#[test]
+fn bug2777_train_routes_and_records_a_drift_ejection_only_under_authority() {
+    let tmp = repo();
+    let r = tmp.path();
+    let a = pr_branch(r, "a", |r| set_line(r, "f.txt", 5, "a's line 5"));
+    let b = pr_branch(r, "b", |r| set_line(r, "f.txt", 7, "b's line 7"));
+    let members = [member(1, &a, "a"), member(2, &b, "b")];
+    let built = build(r, "main", &members).unwrap();
+    let heads: Vec<(u64, String)> = members.iter().map(|m| (m.pr, m.head.clone())).collect();
+    // Two sub-trains both ejected #2, and one ejection is not drift.
+    let mut ejected = built.dropped.clone();
+    ejected.extend(built.dropped.clone());
+    ejected.push(Ejected {
+        pr: 1,
+        reason: "CI is red with this PR alone on top of main (x)".into(),
+    });
+    let state = tempfile::tempdir().unwrap();
+    let mut router = FakeRouter {
+        grants: 1,
+        ..FakeRouter::default()
+    };
+    let mut warnings = Vec::new();
+    route_drift_ejections(state.path(), &ejected, &heads, &mut router, &mut warnings);
+    assert_eq!(
+        router.updates,
+        vec![(2, b.clone())],
+        "routed once, at the ejected head"
+    );
+    assert_eq!(router.requeued, vec![2]);
+    assert_eq!(router.checks, 1, "deduped before the authority check");
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let why = culprit::drift_hold(state.path(), 2, &b).expect("typed drift row at the head");
+    assert!(why.contains("routed: branch update"), "{why}");
+    assert_eq!(
+        culprit::drift(state.path(), 1, &a),
+        None,
+        "a red is not routed"
+    );
+
+    // Authority lost: the branch update is refused, the hold still written.
+    let state = tempfile::tempdir().unwrap();
+    let mut router = FakeRouter::default();
+    let mut warnings = Vec::new();
+    route_drift_ejections(state.path(), &ejected, &heads, &mut router, &mut warnings);
+    assert!(
+        router.updates.is_empty(),
+        "no forge mutation without authority"
+    );
+    assert!(router.requeued.is_empty());
+    assert_eq!(warnings, ["#2 not routed: the dispatch lease expired"]);
+    let why = culprit::drift_hold(state.path(), 2, &b).expect("held without authority");
+    assert!(
+        why.contains("routed: not routed: the dispatch lease expired"),
+        "{why}"
+    );
+}
+
+/// BUG-2777 (advisor ruling 2): drift from an earlier train member, the branch
+/// already containing main, is re-queued for the next train: no branch update,
+/// no re-review, no escalation, no hold. A branch behind main is not.
+// trace:BUG-2777 | ai:claude
+#[test]
+fn bug2777_member_induced_drift_requeues_without_update_review_or_hold() {
+    let tmp = repo();
+    let r = tmp.path();
+    let main = git(r, &["rev-parse", "main"]);
+    let a = pr_branch(r, "a", |r| set_line(r, "f.txt", 5, "a's line 5"));
+    let b = pr_branch(r, "b", |r| set_line(r, "f.txt", 7, "b's line 7"));
+    let members = [member(1, &a, "a"), member(2, &b, "b")];
+    let built = build(r, "main", &members).unwrap();
+    assert!(built.dropped[0].reason.starts_with(STACKED_DRIFT));
+    let own = crate::gate::review_carryover::patch_id(r, &main, &b).unwrap();
+    assert_eq!(member_induced_drift(r, &main, &b), Some(own.clone()));
+    write(r, "g.txt", "main moved\n");
+    let moved = commit(r, "main moves");
+    assert_eq!(member_induced_drift(r, &moved, &b), None, "behind main");
+
+    let heads: Vec<(u64, String)> = members.iter().map(|m| (m.pr, m.head.clone())).collect();
+    let state = tempfile::tempdir().unwrap();
+    let mut router = FakeRouter {
+        grants: 1,
+        induced: Some(own),
+        ..FakeRouter::default()
+    };
+    let mut warnings = Vec::new();
+    route_drift_ejections(
+        state.path(),
+        &built.dropped,
+        &heads,
+        &mut router,
+        &mut warnings,
+    );
+    assert!(router.updates.is_empty(), "update-branch is a no-op here");
+    assert!(
+        router.requeued.is_empty(),
+        "own diff unchanged: no re-review"
+    );
+    assert_eq!(
+        router.checks, 0,
+        "no forge mutation, so no authority needed"
+    );
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(
+        culprit::drift_hold(state.path(), 2, &b),
+        None,
+        "re-queued for the next train"
+    );
+}
+
+/// BUG-2777 r2: the live router refuses once the train lost its dispatch
+/// authority: the hold names the reason and the forge is never called, for
+/// every PR in the loop (the abort is cached). trace:BUG-2777 | ai:claude
+#[test]
+fn bug2777_live_router_holds_without_dispatch_authority() {
+    let tmp = repo();
+    let r = tmp.path();
+    let b = pr_branch(r, "b", |r| set_line(r, "f.txt", 7, "b's line 7"));
+    let c = pr_branch(r, "c", |r| set_line(r, "f.txt", 9, "c's line 9"));
+    write(r, "g.txt", "main moved\n");
+    let main = commit(r, "main moves");
+    let bin = tempfile::tempdir().unwrap();
+    let gh = bin.path().join("gh");
+    crate::test_exec::write_executable(&gh, "#!/bin/sh\ntouch \"$0.called\"\nexit 1\n");
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())]);
+    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
+    let mut ports = LiveTrainForge {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge: forge.as_ref(),
+        named: true,
+        dispatch_ctx: None,
+        dispatch_abort: None,
+    };
+    let mut abort = Some("lease expired".to_string());
+    let mut router = LiveDriftRouter {
+        ports: &mut ports,
+        abort: &mut abort,
+        main: &main,
+    };
+    let drift = |pr| Ejected {
+        pr,
+        reason: format!("{STACKED_DRIFT} on main"),
+    };
+    let heads = [(2, b.clone()), (3, c.clone())];
+    let state = tempfile::tempdir().unwrap();
+    let mut warnings = Vec::new();
+    route_drift_ejections(
+        state.path(),
+        &[drift(2), drift(3)],
+        &heads,
+        &mut router,
+        &mut warnings,
+    );
+    assert!(!bin.path().join("gh.called").exists(), "no branch update");
+    assert_eq!(
+        warnings,
+        [
+            "#2 not routed: lease expired",
+            "#3 not routed: lease expired"
+        ]
+    );
+    for (pr, head) in &heads {
+        let why = culprit::drift_hold(state.path(), *pr, head).expect("held");
+        assert!(why.contains("routed: not routed: lease expired"), "{why}");
+    }
+    assert_eq!(abort.as_deref(), Some("lease expired"));
+}
+
+/// BUG-2777 AC2: a drifted head is refused even when named, with the route;
+/// a new head rides.
+// trace:BUG-2777 | ai:claude
+#[test]
+fn bug2777_a_drifted_head_is_refused_even_when_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    culprit::record_drift(root, 4464, "aaaa1111", None, "conflict repair").unwrap();
+    for (prs, all_ready) in [(&[4464u64][..], false), (&[][..], true)] {
+        let opts = TrainOptions {
+            prs,
+            all_ready,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        };
+        let why = culprit_admission(root, &opts, &member(4464, "aaaa1111", "s"))
+            .unwrap()
+            .expect("the drifted head is refused");
+        assert!(
+            why.contains("stacked-diff drift") && why.ends_with("routed: conflict repair"),
+            "{why}"
+        );
+        let moved = culprit_admission(root, &opts, &member(4464, "bbbb2222", "s")).unwrap();
+        assert_eq!(moved, None, "a new head is admitted");
+    }
+    assert!(
+        culprit::drift_hold(root, 4464, "aaaa1111").is_some(),
+        "naming cleared nothing"
+    );
+}
+
+/// BUG-2777 AC1: a mergeable drifted PR is updated and re-queued for review;
+/// a conflicting one is routed to conflict repair through the advisor.
+// trace:BUG-2777 | ai:claude
+#[test]
+fn bug2777_drift_routes_to_update_and_review_or_conflict_repair() {
+    let mut queued = false;
+    let route = route_drift(
+        4464,
+        "aaaa1111bbbb",
+        || Ok(()),
+        || {
+            queued = true;
+            "review story filed".into()
+        },
+        |_, _| panic!("a clean update never escalates"),
+    );
+    assert!(queued, "re-review queued in the same pass");
+    assert!(
+        route.contains("review story filed")
+            && route.contains("patch-id-identical approval carries"),
+        "{route}"
+    );
+    let mut asked = None;
+    let route = route_drift(
+        4464,
+        "aaaa1111bbbb",
+        || anyhow::bail!("merge conflict"),
+        || panic!("a refused update queues no review"),
+        |subject, body| {
+            asked = Some((subject.to_string(), body.to_string()));
+            Ok(())
+        },
+    );
+    assert!(
+        route.contains("conflict repair") && route.ends_with("the advisor was asked"),
+        "{route}"
+    );
+    let (subject, body) = asked.expect("conflict repair is escalated");
+    assert!(
+        subject.contains("#4464") && body.contains("will not retry this head"),
+        "{body}"
+    );
+    let failed = route_drift(
+        4464,
+        "aaaa1111bbbb",
+        || anyhow::bail!("x"),
+        String::new,
+        |_, _| anyhow::bail!("mailbox down"),
+    );
+    assert!(
+        failed.contains("asking the advisor failed (mailbox down)"),
+        "{failed}"
+    );
 }
 
 #[test]
@@ -290,11 +589,13 @@ fn members_line_round_trips_and_malformed_lines_fail_closed() {
             member: member(2599, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
         Car {
             member: member(2597, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "y"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
     ];
     let line = members_line(&cars);
@@ -338,6 +639,13 @@ struct Script {
     tested: Vec<Vec<u64>>,
     landed: Vec<Vec<u64>>,
     told: Vec<u64>,
+    /// A drain is active once this many trains have been tested.
+    drain_after: Option<usize>,
+    /// (PR, new head): the PR's live head once any train has been tested.
+    // trace:TASK-3913 | ai:claude
+    moved: Vec<(u64, String)>,
+    /// Every built train, as `test` saw it (train bodies render from it).
+    built: Vec<Built>,
 }
 
 fn prs(ms: &[Member]) -> Vec<u64> {
@@ -358,9 +666,12 @@ impl Rails for Script {
                     member: m.clone(),
                     commit: format!("c{}", m.pr),
                     patch_id: String::new(),
+                    row_merged: Vec::new(),
                 })
                 .collect(),
             dropped: Vec::new(),
+            regen: None,
+            regen_refused: None,
         })
     }
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
@@ -369,6 +680,7 @@ impl Rails for Script {
             .map(|t| {
                 let ids = prs(&t.members());
                 self.tested.push(ids.clone());
+                self.built.push(t.clone());
                 if self.infra_runs > 0 {
                     self.infra_runs -= 1;
                     return CiVerdict::InfraRed(
@@ -414,6 +726,137 @@ impl Rails for Script {
     fn ejected(&mut self, e: &Ejected) {
         self.told.push(e.pr);
     }
+    fn drained(&mut self) -> Option<String> {
+        let drained = self.drain_after.is_some_and(|n| self.tested.len() >= n);
+        drained.then(|| "advisor loops drained by joe".into())
+    }
+    fn train_id(&self, train: &Built) -> Option<u64> {
+        Some(9000 + train.cars.len() as u64)
+    }
+    fn member_head(&mut self, pr: u64) -> Option<String> {
+        let moved = self.moved.iter().find(|(p, _)| *p == pr);
+        let now = moved
+            .filter(|_| !self.tested.is_empty())
+            .map(|(_, h)| h.clone());
+        now.or_else(|| Some(ms(&[pr])[0].head.clone()))
+    }
+}
+
+/// TASK-3913 AC1-AC3: a member whose head moved after the parent train was
+/// built is dropped from the bisect half as superseded, named in the half's
+/// train body, and never tested; the remaining members are still tested.
+// trace:TASK-3913 | ai:claude
+#[test]
+fn task3913_a_bisect_half_drops_a_member_whose_head_moved() {
+    let new_head = "cd340a59".repeat(5);
+    let mut rails = Script {
+        bad: vec![2],
+        moved: vec![(2, new_head.clone())],
+        ..Script::default()
+    };
+    let out = drive(&mut rails, ms(&[1, 2, 3, 4])).unwrap();
+    assert_eq!(rails.tested[0], vec![1, 2, 3, 4]);
+    assert!(
+        rails.tested[1..].iter().all(|t| !t.contains(&2)),
+        "the superseded head is never re-tested: {:?}",
+        rails.tested
+    );
+    // [1] lands first, so [3, 4] goes stale once and is rebuilt.
+    assert_eq!(rails.tested[1..3], [vec![1], vec![3, 4]]);
+    assert_eq!(rails.landed, vec![vec![1], vec![3, 4]]);
+    assert!(out.culprits.is_empty(), "not a culprit: {:?}", out.culprits);
+    assert_eq!(prs_of(&out.ejected), vec![2]);
+    let old = short(&ms(&[2])[0].head).to_string();
+    let reason = &out.ejected[0].reason;
+    let named = format!("superseded: head moved {old} → {}", short(&new_head));
+    assert!(reason.starts_with(&named), "{reason}");
+    assert!(reason.contains("normal admission"), "{reason}");
+    assert_eq!(rails.told, vec![2]);
+    let half = rails
+        .built
+        .iter()
+        .find(|b| prs(&b.members()) == [1])
+        .unwrap();
+    let body = train_pr_body(half);
+    assert!(body.contains(&format!("#2 {named}")), "{body}");
+    // The members line stays last, naming only the tested member.
+    assert!(body.ends_with(&format!("\n{}\n", members_line(&half.cars))));
+}
+
+/// BUG-2767 AC2: a drain that starts after a red train's CI finished
+/// starts neither bisect half; its members wait for a later train.
+// trace:BUG-2767 | ai:claude
+#[test]
+fn bug2767_a_drain_blocks_the_bisect_follow_up_trains() {
+    let mut rails = Script {
+        bad: vec![2],
+        drain_after: Some(1),
+        ..Script::default()
+    };
+    let out = drive(&mut rails, ms(&[1, 2, 3, 4])).unwrap();
+    assert_eq!(
+        rails.tested,
+        vec![vec![1, 2, 3, 4]],
+        "no bisect train started"
+    );
+    assert!(out.landed.is_empty() && out.culprits.is_empty() && out.error.is_none());
+    assert_eq!(prs_of(&out.ejected), vec![1, 2, 3, 4]);
+    assert!(out.ejected[0]
+        .reason
+        .contains("no new train starts while advisor loops drained"));
+    // With no drain the same red bisects to its culprit, recorded at its head.
+    let mut rails = Script {
+        bad: vec![2],
+        ..Script::default()
+    };
+    let out = drive(&mut rails, ms(&[1, 2, 3, 4])).unwrap();
+    assert!(rails.tested.len() > 1, "bisected");
+    assert_eq!(out.culprits.len(), 1, "{:?}", out.culprits);
+    let (pr, head, train) = &out.culprits[0];
+    assert_eq!((*pr, *train), (2, Some(9001)));
+    assert_eq!(head, &ms(&[2])[0].head);
+}
+
+/// BUG-2767 AC1: a swept-in culprit is refused at the red head and admitted
+/// at a new one; naming it is the operator's recorded clearance.
+// trace:BUG-2767 | ai:claude
+#[test]
+fn bug2767_a_culprit_is_not_readmitted_at_the_same_head() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    culprit::record(root, 4482, "aaaa1111", Some(4609)).unwrap();
+    let opts = |prs: &'static [u64], all_ready| TrainOptions {
+        prs,
+        all_ready,
+        dry_run: false,
+        local_ci: None,
+        max: 10,
+        no_pull: true,
+    };
+    let swept = opts(&[], true);
+    let why = culprit_admission(root, &swept, &member(4482, "aaaa1111", "s"))
+        .unwrap()
+        .expect("same head is refused");
+    assert!(
+        why.starts_with("held: culprit of train #4609 at aaaa111"),
+        "{why}"
+    );
+    let moved = culprit_admission(root, &swept, &member(4482, "bbbb2222", "s")).unwrap();
+    assert_eq!(moved, None, "a new head is re-admitted");
+    let named = opts(&[4482], false);
+    let cleared = culprit_admission(root, &named, &member(4482, "aaaa1111", "s")).unwrap();
+    assert_eq!(cleared, None, "naming the PR clears the hold");
+    assert_eq!(
+        culprit::hold(root, 4482, "aaaa1111"),
+        None,
+        "clearance recorded"
+    );
+}
+
+fn prs_of(ejected: &[Ejected]) -> Vec<u64> {
+    let mut prs: Vec<u64> = ejected.iter().map(|e| e.pr).collect();
+    prs.sort_unstable();
+    prs
 }
 
 fn ms(ids: &[u64]) -> Vec<Member> {
@@ -1372,6 +1815,7 @@ fn live_gate_lands_a_project_default_drain_spec_only_off_protected_paths() {
     let defaulted = || EffectiveMode {
         mode: Some(aida_core::ExecutionMode::Drain),
         source: ModeSource::ProjectDefault {
+            safe_paths: None,
             req_type: "bug".into(),
             protected: crate::gate::mandate_gates::ProtectedPaths::floor(),
         },
@@ -1722,6 +2166,7 @@ fn train_of(base: &str, members: &[Member]) -> Built {
             member: m.clone(),
             commit: format!("car{}", m.pr),
             patch_id: format!("pid{}", m.pr),
+            row_merged: Vec::new(),
         })
         .collect();
     Built {
@@ -1729,6 +2174,8 @@ fn train_of(base: &str, members: &[Member]) -> Built {
         tip: cars.last().map(|c| c.commit.clone()).unwrap_or_default(),
         cars,
         dropped: Vec::new(),
+        regen: None,
+        regen_refused: None,
     }
 }
 
@@ -2229,6 +2676,7 @@ fn bug_2214_train_ci_tolerates_only_a_covered_hold_gate_red() {
         member: m.clone(),
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let covered = vec![car(&covered_member(7))];
     let plain = vec![car(&member(7, "head7", "s"))];
@@ -3114,6 +3562,8 @@ esac
         tip: tip.clone(),
         cars: vec![],
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
     };
     assert!(matches!(
         host.wait_ci(&change, &train).unwrap(),
@@ -3559,6 +4009,7 @@ esac
         member: m,
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let held_labels =
         |_: u64| -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String> {
@@ -4292,10 +4743,13 @@ fn story_2401_live_preland_gate_refusal_retains_unconfirmed_close() {
         base: base.clone(),
         tip,
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
         cars: vec![Car {
             member: member(42, "approved-head", "member"),
             commit: base.clone(),
             patch_id: "patch".into(),
+            row_merged: Vec::new(),
         }],
     };
     let change = crate::forge::ChangeRef {
@@ -4728,6 +5182,41 @@ fn pr_train_journal_recovery_consents_only_for_the_named_train() {
     assert!(out.ejected.is_empty() && out.landed.is_empty());
     drop(rails);
     assert!(forge.merged.is_empty());
+}
+
+// A driver killed after the open checkpoint left `Open` with the PR number;
+// the rerun adopts that PR instead of opening a second one.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_resume_adopts_the_train_pr_journaled_at_open() {
+    let dir = tempfile::tempdir().unwrap();
+    journal::activate(
+        dir.path(),
+        journal::Entry::new(train_of("main", &fms(&[1])), "train/killed-1".into()),
+    )
+    .unwrap();
+    journal::opened(901).unwrap();
+    journal::clear();
+    let saved = journal::entries(dir.path()).unwrap();
+    assert_eq!(
+        (saved[0].step.label(), saved[0].change_id),
+        ("Open", Some(901))
+    );
+    let mut forge = FakeForge::mains(&["main"]);
+    forge.ci_states = Some(VecDeque::from([
+        TrainCiReadiness::Green,
+        TrainCiReadiness::Green,
+    ]));
+    let mut rails = ForgeRails::new(&mut forge, "resume".into()).with_journal(dir.path());
+    let out = rails.resume_for(Some(&[1])).unwrap();
+    assert_eq!(out.ci_runs, 1);
+    drop(rails);
+    assert_eq!(
+        forge.opened, 0,
+        "the journaled train PR is adopted, not reopened"
+    );
+    assert_eq!(forge.merged.len(), 1);
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
 }
 
 // trace:STORY-2401 | ai:codex
@@ -6635,4 +7124,184 @@ fn bug2723_train_replaces_cancelled_fast_only_with_verified_full() {
     })
     .unwrap_err();
     assert!(err.to_string().contains("checkpoint failure"));
+}
+
+/// TASK-3917 AC1: the one member predicate the pass and the auto-train
+/// pre-scan share refuses a PR already riding a live train before any gate
+/// read; the legacy automatic eligibility gate alone could not see that.
+// trace:TASK-3917 | ai:claude
+#[test]
+fn task3917_member_predicate_refuses_a_rider_before_any_gate_read() {
+    let root = repo();
+    let mut checks = FakeChecks::new();
+    let opts = TrainOptions {
+        prs: &[],
+        all_ready: true,
+        dry_run: true,
+        local_ci: None,
+        max: 10,
+        no_pull: true,
+    };
+    let open = vec![(12, Some(vec![(9, "abc1234".to_string())]))];
+    let verdict = admit_member(
+        &mut checks,
+        root.path(),
+        "main",
+        9,
+        &opts,
+        (&open, &[]),
+        |_| false,
+    )
+    .unwrap();
+    assert!(
+        matches!(&verdict, Err(MemberGateError::Refused(why)) if why.contains("riding live train PR #12")),
+        "{verdict:?}"
+    );
+    assert!(checks.calls.is_empty(), "{:?}", checks.calls);
+}
+
+/// TASK-3912 AC2: with `max_prs_per_train = 3` and six ready PRs, the
+/// automatic train admits the first three and the next pass the next three.
+// trace:TASK-3912 | ai:claude
+#[test]
+fn max_prs_per_train_admits_three_now_and_the_next_three_next_pass() {
+    let policy = crate::landing_policy::from_body(Some("[landing]\nmax_prs_per_train = 3\n"));
+    let max = policy.auto_train_max();
+    let mut first: Vec<u64> = vec![11, 12, 13, 14, 15, 16];
+    let waiting = split_bounded_train(&mut first, max);
+    assert_eq!(first, [11, 12, 13]);
+    assert_eq!(waiting, [14, 15, 16]);
+    let mut second = waiting;
+    assert!(split_bounded_train(&mut second, max).is_empty());
+    assert_eq!(second, [14, 15, 16]);
+    // Unset keeps today's cap: all six ride one train.
+    let mut all: Vec<u64> = (1..=6).collect();
+    let default_max = crate::landing_policy::from_body(Some("[landing]\n")).auto_train_max();
+    assert!(split_bounded_train(&mut all, default_max).is_empty());
+    assert_eq!(all.len(), 6);
+    // A zero max still admits one, as `--max` always has.
+    let mut one = vec![1u64, 2];
+    assert_eq!(split_bounded_train(&mut one, 0), [2]);
+}
+
+// A low budget backs the automatic train off; it must not widen recovery to a
+// stale retained journal whose member set the pass never requested.
+// trace:BUG-2735 | ai:claude
+#[test]
+fn bug2735_low_budget_backoff_never_resumes_a_stale_retained_journal() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut entry = journal::Entry::new(train_of("main", &fms(&[3902])), "train/stale-1".into());
+    entry.step = journal::Step::Open;
+    journal::activate(dir.path(), entry).unwrap();
+    journal::clear();
+    assert!(journal::recovery_needed(dir.path()).unwrap());
+    // Backed off: recovery is skipped outright.
+    assert_eq!(recovery_request(true, &[]), None);
+    assert_eq!(recovery_request(true, &[3902]), None);
+    // Not backed off: the BUG-2547 set match still decides, and an empty or
+    // different request resumes nothing.
+    for requested in [&[][..], &[3887][..]] {
+        let asked = recovery_request(false, requested).expect("recovery runs");
+        let mut forge = FakeForge::mains(&["main"]);
+        let mut rails = ForgeRails::new(&mut forge, "fresh".into()).with_journal(dir.path());
+        let out = rails.resume_for(Some(asked)).unwrap();
+        assert!(out.landed.is_empty() && out.ejected.is_empty());
+        drop(rails);
+        assert!(forge.merged.is_empty());
+    }
+    assert_eq!(journal::entries(dir.path()).unwrap().len(), 1);
+}
+
+// The same back-off, through the handler: the automatic train below 20% core
+// budget skips recovery, so a stale retained journal is never resumed.
+// trace:TASK-3930 | ai:claude
+#[test]
+fn task3930_low_budget_handler_never_resumes_a_stale_retained_journal() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("auto-train: skipping candidate discovery: backing off"),
+            "{stderr}"
+        );
+        // Recovery ran nowhere: it would report skipping the stale journal.
+        assert!(
+            !stderr.contains("Skipping retained train journal"),
+            "{stderr}"
+        );
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let origin = root.join("origin.git");
+    crate::test_git::commit_fixture(root);
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+    };
+    git(&[
+        "init",
+        "-q",
+        "--bare",
+        "-b",
+        "main",
+        origin.to_str().unwrap(),
+    ]);
+    git(&["remote", "add", "origin", origin.to_str().unwrap()]);
+    git(&["push", "-q", "origin", "main"]);
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    // A forge with 1/5000 core budget left; any other call is recorded.
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        "#!/bin/sh\n[ \"$1\" = --version ] && { echo 'gh version 2.60.0'; exit 0; }\necho \"$*\" >> \"$(dirname \"$0\")/gh-calls\"\ncase \"$*\" in\n  'api rate_limit --cache 60s') echo '{\"resources\":{\"core\":{\"limit\":5000,\"remaining\":1}}}' ;;\n  *) exit 1 ;;\nesac\n",
+    );
+    let journal_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&journal_dir).unwrap();
+    let mut entry = journal::Entry::new(train_of("main", &fms(&[3902])), "train/stale-1".into());
+    entry.step = journal::Step::Open;
+    journal::activate(&journal_dir, entry).unwrap();
+    journal::clear();
+    assert!(journal::recovery_needed(&journal_dir).unwrap());
+    let _env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[
+            ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
+            ("GH_REPO", Some("github.com/org/repo")),
+        ],
+    );
+    ADVISOR_LOOP.with(|v| v.set(true));
+    let result = pr_train_handler_with_dispatch_ctx(
+        &TrainOptions {
+            prs: &[],
+            all_ready: true,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        },
+        None,
+    );
+    ADVISOR_LOOP.with(|v| v.set(false));
+    result.unwrap();
+    // Recovery never took the run lock or touched the retained journal.
+    assert!(!journal_dir.join("run.lock").exists());
+    let entries = journal::entries(&journal_dir).unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].branch, "train/stale-1");
+    assert_eq!(entries[0].step, journal::Step::Open);
+    let calls = std::fs::read_to_string(root.join("gh-calls")).unwrap();
+    assert!(
+        calls.lines().all(|l| l == "api rate_limit --cache 60s"),
+        "{calls}"
+    );
 }

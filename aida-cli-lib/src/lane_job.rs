@@ -1785,7 +1785,7 @@ fn run_one_authorized(
         Ok(job) => job,
         Err(why) => return refuse(&why),
     };
-    let env = lane.job_env(&job);
+    let mut env = lane.job_env(&job);
     let Some(cargo) = resolve_program(
         if fast_gate_job(&job) {
             &job.argv[0]
@@ -1887,6 +1887,26 @@ fn run_one_authorized(
         #[cfg(test)]
         Sandbox::TestUnwrapped => (job_program, args, "unwrapped (test fixture)"),
     };
+    // Host compile admission at job start, not only at lane launch: a cap
+    // on concurrent lane compiles, a memory floor, and CARGO_BUILD_JOBS.
+    // Held until this job ends. trace:TASK-3911 | ai:claude
+    // The fast gate builds nothing, so it takes no compile slot.
+    // trace:TASK-3537 | ai:claude
+    let mut queued = false;
+    let compiles = !fast_gate_job(&job);
+    let admission = match crate::lane_admission::admit_lane_job(compiles, stop, |why| {
+        if !queued {
+            queued = true;
+            lane.log(&format!("{id} queued: {why}"));
+        }
+    }) {
+        Ok(Some(admission)) => admission,
+        Ok(None) => return refuse("the lane ended while the job was queued"),
+        Err(e) => return refuse(&format!("host lane-job admission: {e:#}")),
+    };
+    if let Some(jobs) = admission.cargo_build_jobs {
+        env.insert("CARGO_BUILD_JOBS".into(), jobs.to_string());
+    }
     let mut out = match std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -1971,9 +1991,15 @@ fn run_one_authorized(
             let _ = writeln!(f, "\nlane job {how} after {}s", started.elapsed().as_secs());
         }
     }
+    // BUG-2781 AC3: the job's end line names its wall time and whether its
+    // target overlay went stale, so a slow or killed gate shows its cause.
+    // trace:BUG-2781 | ai:claude
+    #[allow(unused_mut)]
+    let mut overlay_stale = None;
     #[cfg(unix)]
     if let Some(overlay) = &seed.overlay {
-        if crate::seat_target_overlay::stale(&overlay.lower) {
+        overlay_stale = Some(crate::seat_target_overlay::stale(&overlay.lower));
+        if overlay_stale == Some(true) {
             use std::io::Write;
             let line = format!(
                 "seed: overlay-stale (the primary rewrote a file of generation {} in place; \
@@ -1987,9 +2013,12 @@ fn run_one_authorized(
         }
     }
     finish(lane, id, rc);
-    lane.log(&format!(
-        "{id} {how} rc={rc} after {}s",
-        started.elapsed().as_secs()
+    lane.log(&end_line(
+        id,
+        how,
+        rc,
+        started.elapsed().as_secs(),
+        overlay_stale,
     ));
     // `cargo check` emits no code, so the lane's first test build is still cold.
     let built = !fast_gate_job(&job)
@@ -1998,6 +2027,24 @@ fn run_one_authorized(
             .map(|f| cargo_built(std::io::BufReader::new(f)))
             .unwrap_or(false);
     ((how == "exited").then_some(rc), built)
+}
+
+/// A lane job's end line: how it ended, its wall time and, for a job on a
+/// target overlay, whether that overlay went stale (BUG-2781 AC3).
+// trace:BUG-2781 | ai:claude
+pub(crate) fn end_line(
+    id: &str,
+    how: &str,
+    rc: i32,
+    secs: u64,
+    overlay_stale: Option<bool>,
+) -> String {
+    let target = match overlay_stale {
+        Some(true) => "; target overlay-stale",
+        Some(false) => "; target overlay fresh",
+        None => "",
+    };
+    format!("{id} {how} rc={rc} after {secs}s{target}")
 }
 
 /// Whether a cargo job's output shows its build ran to the end: cargo's

@@ -1,3 +1,4 @@
+// mandate-gate
 //! Cooperative admission exclusion. Kernel flock is the exclusion authority.
 //! Review controllers and cooperative trains share a mode; land excludes both.
 // trace:STORY-2857 | ai:codex
@@ -540,13 +541,237 @@ pub(crate) fn ship_admission(root: &Path) -> Result<Option<Claim>> {
 /// to the configured bound while the auto-train yields between its passes.
 /// The auto-train's own trains never wait: they run on their own claim.
 // trace:BUG-2703 | ai:claude
-pub(crate) fn manual_train_admission(root: &Path, automatic: bool) -> Result<Option<Claim>> {
-    let bound = if automatic {
-        Duration::ZERO
-    } else {
-        wait_bound(root)?
+pub(crate) fn manual_train_admission(
+    root: &Path,
+    automatic: bool,
+    prs: &[u64],
+) -> Result<Option<Claim>> {
+    if automatic {
+        return train_mode(root, true, Mode::CooperativeTrain, Duration::ZERO);
+    }
+    queued_train_admission(root, prs, retrier(), || {
+        train_mode(root, false, Mode::CooperativeTrain, wait_bound(root)?)
+    })
+}
+
+/// The process that retries this manual train; its waiter lives as long as
+/// it does. The train itself exits when it gives up, so it cannot be its own
+/// owner. Inside an agent session the retrier is the agent client (each of
+/// its shell calls is a fresh, short-lived parent that would release the
+/// waiter at once); otherwise it is the parent (the operator's retry loop or
+/// shell). None when unknown or orphaned (TTL only).
+// trace:TASK-3924 trace:TASK-3541 | ai:claude
+fn retrier() -> Option<ProcIdentity> {
+    let agent = crate::agent_registry::session_start_agent_pid(
+        std::process::id(),
+        &crate::agent_registry::detect_agent_type(),
+    );
+    retrier_identity(unsafe { libc::getppid() } as u32, agent)
+}
+
+/// [`retrier`] over a known parent and agent-client ancestor: the agent
+/// client when there is one, else the parent. trace:TASK-3541 | ai:claude
+fn retrier_identity(parent: u32, agent: Option<u32>) -> Option<ProcIdentity> {
+    let pid = agent.unwrap_or(parent);
+    (pid > 1).then(|| ProcIdentity::capture(pid).ok()).flatten()
+}
+
+/// A manual train's admission in FIFO order among waiting manual trains: one
+/// queued behind an earlier live waiter refuses and keeps its place; one that
+/// gives up waiting enqueues (or refreshes) itself; admitted, it removes only
+/// its own waiter. A waiter's identity is its PR set (order and duplicates
+/// ignored), so a retry of the same set from any process adopts the live
+/// waiter: its place in line, with this retrier as owner.
+/// trace:TASK-3924 trace:BUG-2771 trace:TASK-3925 | ai:claude
+fn queued_train_admission(
+    root: &Path,
+    prs: &[u64],
+    owner: Option<ProcIdentity>,
+    admit: impl FnOnce() -> Result<Option<Claim>>,
+) -> Result<Option<Claim>> {
+    let set = pr_set(prs);
+    let mine = |w: &ManualWaiter| pr_set(&w.prs) == set;
+    let started = Utc::now();
+    let result = match manual_waiters(root).into_iter().next() {
+        Some(head) if !mine(&head) => {
+            Err(AdmissionBusy(format!("queued behind the {}", head.describe())).into())
+        }
+        _ => admit(),
     };
-    train_mode(root, automatic, Mode::CooperativeTrain, bound)
+    let update = match &result {
+        Ok(_) => update_waiters(root, |rows| rows.retain(|w| !mine(w))),
+        Err(error) if error.downcast_ref::<AdmissionBusy>().is_some() => {
+            update_waiters(root, |rows| {
+                let expires_at = Utc::now() + chrono::Duration::seconds(WAITER_TTL_SECS);
+                match rows.iter_mut().find(|w| mine(w)) {
+                    // Adopt: keep id, `since` and position; this retrier owns it.
+                    Some(row) => {
+                        row.prs = set.clone();
+                        row.owner = owner.clone();
+                        row.expires_at = expires_at;
+                    }
+                    None => rows.push(ManualWaiter {
+                        id: uuid::Uuid::new_v4().simple().to_string()[..8].to_string(),
+                        prs: set.clone(),
+                        since: started,
+                        expires_at,
+                        owner: owner.clone(),
+                    }),
+                }
+            })
+        }
+        Err(_) => Ok(()),
+    };
+    if let Err(why) = update {
+        eprintln!("admission: could not update the waiting manual trains: {why:#}");
+    }
+    result
+}
+
+/// A manual train's PR set: sorted and deduplicated. trace:TASK-3925 | ai:claude
+fn pr_set(prs: &[u64]) -> Vec<u64> {
+    let mut set = prs.to_vec();
+    set.sort_unstable();
+    set.dedup();
+    set
+}
+
+/// How long a manual train that gave up waiting stays recorded after its
+/// last attempt: longer than an operator's retry interval, so the auto-train
+/// yields its next train to the retry. trace:BUG-2771 | ai:claude
+const WAITER_TTL_SECS: i64 = 15 * 60;
+
+/// A manual train that waited for admission and gave up. It grants nothing:
+/// while in effect the auto-train does not start another train.
+// trace:BUG-2771 | ai:claude
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct ManualWaiter {
+    /// Short handle for `aida advisor loops release-waiter`. trace:TASK-3924 | ai:claude
+    pub(crate) id: String,
+    pub(crate) prs: Vec<u64>,
+    pub(crate) since: DateTime<Utc>,
+    pub(crate) expires_at: DateTime<Utc>,
+    /// The process retrying this train; its exit (or PID reuse) releases it.
+    pub(crate) owner: Option<ProcIdentity>,
+}
+impl ManualWaiter {
+    /// Unexpired (and not forged far ahead), and its retrier not gone.
+    // trace:TASK-3924 | ai:claude
+    fn live(&self, now: DateTime<Utc>) -> bool {
+        let remaining = self.expires_at.signed_duration_since(now);
+        remaining > chrono::Duration::zero()
+            && remaining <= chrono::Duration::seconds(WAITER_TTL_SECS)
+            && !self.owner.as_ref().is_some_and(|owner| {
+                matches!(
+                    aida_core::proc_identity::observe(owner, true),
+                    Verdict::Dead(_)
+                )
+            })
+    }
+    /// The status line: [`Self::describe`] plus its id, record file, expiry
+    /// and release command. trace:TASK-3924 | ai:claude
+    pub(crate) fn status_line(&self, root: &Path) -> String {
+        format!(
+            "{} (waiter {} in {}, expires {}; release: aida advisor loops release-waiter {})",
+            self.describe(),
+            self.id,
+            waiter_file(root).display(),
+            self.expires_at
+                .with_timezone(&chrono::Local)
+                .format("%H:%M"),
+            self.id
+        )
+    }
+    /// `operator train for #N waiting since HH:MM; auto-train yields next`.
+    pub(crate) fn describe(&self) -> String {
+        let prs = if self.prs.is_empty() {
+            "all ready PRs".to_string()
+        } else {
+            self.prs
+                .iter()
+                .map(|pr| format!("#{pr}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        format!(
+            "operator train for {prs} waiting since {}; auto-train yields next",
+            self.since.with_timezone(&chrono::Local).format("%H:%M")
+        )
+    }
+}
+
+fn waiter_file(root: &Path) -> PathBuf {
+    directory(root).join("manual-train.waiters")
+}
+
+/// Every recorded waiter, in queue order. An unreadable record is an empty
+/// queue: waiters grant nothing, so losing them only ends a yield.
+// trace:TASK-3924 | ai:claude
+fn read_waiters(root: &Path) -> Vec<ManualWaiter> {
+    std::fs::read_to_string(waiter_file(root))
+        .ok()
+        .and_then(|body| serde_json::from_str(&body).ok())
+        .unwrap_or_default()
+}
+
+/// Read-modify-write the queue under the receipt serializer, dropping
+/// waiters no longer live. trace:TASK-3924 | ai:claude
+fn update_waiters(root: &Path, change: impl FnOnce(&mut Vec<ManualWaiter>)) -> Result<()> {
+    let dir = directory(root);
+    std::fs::create_dir_all(&dir)?;
+    let _serial = lock_serial(&dir, std::time::Instant::now() + SERIAL_GRACE)?;
+    let now = Utc::now();
+    let mut rows = read_waiters(root);
+    rows.retain(|w| w.live(now));
+    change(&mut rows);
+    write_atomic(&waiter_file(root), &serde_json::to_vec(&rows)?)
+}
+
+/// The live waiting manual trains, first in line first.
+// trace:BUG-2771 trace:TASK-3924 | ai:claude
+pub(crate) fn manual_waiters(root: &Path) -> Vec<ManualWaiter> {
+    let now = Utc::now();
+    let mut rows = read_waiters(root);
+    rows.retain(|w| w.live(now));
+    rows
+}
+
+/// One [`ManualWaiter::status_line`] per live waiter, in queue order.
+// trace:TASK-3924 | ai:claude
+pub(crate) fn waiter_lines(root: &Path) -> Vec<String> {
+    manual_waiters(root)
+        .iter()
+        .map(|w| w.status_line(root))
+        .collect()
+}
+
+/// Queue a manual train that gave up, retried by this (live) process; its id.
+// trace:TASK-3924 | ai:claude
+#[cfg(test)]
+pub(crate) fn record_test_waiter(root: &Path, prs: &[u64]) -> String {
+    let owner = ProcIdentity::capture(std::process::id()).ok();
+    let busy = || Err(AdmissionBusy("held".into()).into());
+    assert!(queued_train_admission(root, prs, owner.clone(), busy).is_err());
+    let rows = manual_waiters(root);
+    rows.iter()
+        .find(|w| w.prs == pr_set(prs))
+        .unwrap()
+        .id
+        .clone()
+}
+
+/// Release one waiter by id (`aida advisor loops release-waiter`).
+// trace:TASK-3924 | ai:claude
+pub(crate) fn release_waiter(root: &Path, id: &str) -> Result<()> {
+    let mut found = false;
+    update_waiters(root, |rows| {
+        let before = rows.len();
+        rows.retain(|w| w.id != id);
+        found = rows.len() != before;
+    })?;
+    anyhow::ensure!(found, "no waiting manual train has id {id}");
+    println!("Released waiting manual train {id}.");
+    Ok(())
 }
 
 /// `aida land run`'s exclusive admission, waiting up to the configured bound.
@@ -952,10 +1177,19 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
         // Bounded: a stalled serializer holder makes the controller yield
         // (fail closed), never hang between passes. trace:BUG-2703 | ai:claude
         let _serial = lock_serial(&dir, std::time::Instant::now() + SERIAL_GRACE)?;
-        Ok(intents(&dir, Utc::now())?
+        if let Some(intent) = intents(&dir, Utc::now())?
             .iter()
             .find(|intent| yields_to(Mode::Legacy, purpose, intent.kind))
-            .map(Intent::describe))
+        {
+            return Ok(Some(intent.describe()));
+        }
+        // A manual train that gave up waiting goes before the auto-train's
+        // next train; review controllers coexist with it. trace:BUG-2771 | ai:claude
+        // Any live queued waiter: the head is named. trace:TASK-3924 | ai:claude
+        Ok((purpose == "legacy auto-train")
+            .then(|| manual_waiters(root).into_iter().next())
+            .flatten()
+            .map(|waiter| waiter.describe()))
     };
     match inner() {
         Ok(reason) => reason,
@@ -1273,7 +1507,7 @@ mod tests {
     fn bug2732_manual_train_releases_stale_legacy_receipts() {
         let temp = zero_wait_train_fixture();
         let stale = stale_legacy_receipts(temp.path());
-        let _claim = manual_train_admission(temp.path(), false)
+        let _claim = manual_train_admission(temp.path(), false, &[])
             .unwrap()
             .expect("first attempt should acquire its own claim");
         for receipt in stale {
@@ -1287,14 +1521,16 @@ mod tests {
         let temp = zero_wait_train_fixture();
         let live = acquire(temp.path(), "legacy auto-train", true).unwrap();
         let stale = stale_legacy_receipts(temp.path());
-        let error = manual_train_admission(temp.path(), false).err().unwrap();
+        let error = manual_train_admission(temp.path(), false, &[])
+            .err()
+            .unwrap();
         assert!(error.downcast_ref::<AdmissionBusy>().is_some(), "{error}");
         assert!(live.receipt.is_file());
         for receipt in stale {
             assert!(!receipt.try_exists().unwrap());
         }
         drop(live);
-        assert!(manual_train_admission(temp.path(), false)
+        assert!(manual_train_admission(temp.path(), false, &[])
             .unwrap()
             .is_some());
     }
@@ -2179,5 +2415,238 @@ mod tests {
                 .status()
                 .unwrap();
         assert!(status.success());
+    }
+
+    fn exited_child() -> ProcIdentity {
+        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let identity = ProcIdentity::capture_child(&child).unwrap();
+        child.wait().unwrap();
+        identity
+    }
+
+    fn busy() -> Result<Option<Claim>> {
+        Err(AdmissionBusy("held by train A".into()).into())
+    }
+
+    /// TASK-3924 AC1: a waiter whose retrying process has exited (or whose
+    /// PID was reused) is released: not queued, and the auto-train does not
+    /// yield to it. trace:TASK-3924 trace:TASK-3924.AC1 | ai:claude
+    #[test]
+    fn task3924_waiter_released_when_its_retrier_exits() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        assert!(queued_train_admission(root, &[1], Some(exited_child()), busy).is_err());
+        assert!(
+            manual_waiters(root).is_empty(),
+            "a dead retrier releases its waiter"
+        );
+        assert_eq!(yield_reason(root, "legacy auto-train"), None);
+        record_test_waiter(root, &[2]);
+        let reason = yield_reason(root, "legacy auto-train").expect("a live waiter is yielded to");
+        assert!(
+            reason.starts_with("operator train for #2 waiting since "),
+            "{reason}"
+        );
+    }
+
+    /// TASK-3924 AC2: two manual trains that give up are both queued; the
+    /// later one is refused (and kept) while the earlier is live; each
+    /// admission removes only the waiter it admits, in FIFO order.
+    // trace:TASK-3924 trace:TASK-3924.AC2 trace:TASK-3924.AC3 | ai:claude
+    #[test]
+    fn task3924_two_waiters_kept_and_admitted_in_order() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let me = ProcIdentity::capture(std::process::id()).ok();
+        let (a, b) = (&[10_u64][..], &[20_u64][..]);
+        assert!(queued_train_admission(root, a, me.clone(), busy).is_err());
+        assert!(queued_train_admission(root, b, me.clone(), busy).is_err());
+        let queued = |root: &Path| {
+            manual_waiters(root)
+                .into_iter()
+                .map(|w| w.prs)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            queued(root),
+            [a.to_vec(), b.to_vec()],
+            "both waiters are kept"
+        );
+        let admit = || cooperative_train(root, false);
+        let error = queued_train_admission(root, b, me.clone(), admit)
+            .err()
+            .unwrap();
+        assert!(format!("{error}").contains("queued behind the operator train for #10"));
+        assert_eq!(queued(root), [a.to_vec(), b.to_vec()], "B keeps its place");
+        let claim = queued_train_admission(root, a, me.clone(), || cooperative_train(root, false))
+            .unwrap()
+            .expect("A, first in line, is admitted");
+        assert_eq!(queued(root), [b.to_vec()], "admitting A clears only A");
+        drop(claim);
+        let claim = queued_train_admission(root, b, me.clone(), || cooperative_train(root, false))
+            .unwrap()
+            .expect("B is admitted next");
+        assert!(queued(root).is_empty());
+        drop(claim);
+    }
+
+    /// `(id, prs, since, owner)` of each live waiter, in queue order.
+    fn waiter_rows(root: &Path) -> Vec<(String, Vec<u64>, DateTime<Utc>, Option<ProcIdentity>)> {
+        manual_waiters(root)
+            .into_iter()
+            .map(|w| (w.id, w.prs, w.since, w.owner))
+            .collect()
+    }
+
+    /// TASK-3925 AC1/AC3: the same PR set in another order (with a duplicate)
+    /// adopts the live waiter in place; a different set queues FIFO behind it.
+    // trace:TASK-3925 trace:TASK-3925.AC1 trace:TASK-3925.AC3 | ai:claude
+    #[test]
+    fn task3925_same_set_in_another_order_adopts_its_waiter() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let me = ProcIdentity::capture(std::process::id()).ok();
+        assert!(queued_train_admission(root, &[10], me.clone(), busy).is_err());
+        assert!(queued_train_admission(root, &[2, 1], me.clone(), busy).is_err());
+        let before = waiter_rows(root);
+        assert_eq!(before[1].1, [1, 2], "stored as the sorted set");
+        assert!(queued_train_admission(root, &[1, 2, 1], me.clone(), busy).is_err());
+        assert_eq!(waiter_rows(root), before, "adopted in place, no new row");
+        assert!(queued_train_admission(root, &[30], me.clone(), busy).is_err());
+        let order: Vec<_> = waiter_rows(root).into_iter().map(|r| r.1).collect();
+        assert_eq!(
+            order,
+            [vec![10], vec![1, 2], vec![30]],
+            "a different set queues FIFO"
+        );
+        let admit = || cooperative_train(root, false);
+        drop(queued_train_admission(root, &[10], me.clone(), admit).unwrap());
+        let claim = queued_train_admission(root, &[2, 1, 2], me.clone(), || {
+            cooperative_train(root, false)
+        })
+        .unwrap()
+        .expect("the reordered set is admitted as the head waiter");
+        let order: Vec<_> = waiter_rows(root).into_iter().map(|r| r.1).collect();
+        assert_eq!(order, [vec![30]], "admission removed the adopted waiter");
+        drop(claim);
+    }
+
+    /// TASK-3925 AC2/AC3: a retry of the same set from another (live) parent
+    /// adopts the waiter: same id, `since` and position, owner refreshed.
+    // trace:TASK-3925 trace:TASK-3925.AC2 trace:TASK-3925.AC3 | ai:claude
+    #[test]
+    fn task3925_same_set_from_another_parent_adopts_its_waiter() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let mut other = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let first = ProcIdentity::capture_child(&other).ok();
+        let me = ProcIdentity::capture(std::process::id()).ok();
+        assert_ne!(first, me);
+        assert!(queued_train_admission(root, &[7, 8], first.clone(), busy).is_err());
+        assert!(queued_train_admission(root, &[9], first.clone(), busy).is_err());
+        let before = waiter_rows(root);
+        assert_eq!(before[0].3, first);
+        assert!(queued_train_admission(root, &[8, 7], me.clone(), busy).is_err());
+        let after = waiter_rows(root);
+        assert_eq!(after.len(), 2, "adopted, not queued behind itself");
+        assert_eq!(after[0].0, before[0].0, "keeps its id");
+        assert_eq!(after[0].2, before[0].2, "keeps its place");
+        assert_eq!(after[0].3, me, "the retrier now owns it");
+        other.kill().unwrap();
+        other.wait().unwrap();
+        let order: Vec<_> = waiter_rows(root).into_iter().map(|r| r.1).collect();
+        assert_eq!(
+            order,
+            [vec![7, 8]],
+            "the old parent's exit no longer releases it"
+        );
+    }
+
+    /// TASK-3925 AC3: a recycled pid (same pid, another start time) is a dead
+    /// retrier: its waiter is released and not yielded to.
+    // trace:TASK-3925 trace:TASK-3925.AC3 | ai:claude
+    #[test]
+    fn task3925_recycled_pid_is_dead_and_released() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let me = ProcIdentity::capture(std::process::id()).unwrap();
+        let recycled = ProcIdentity {
+            starttime: me.starttime + 1,
+            ..me
+        };
+        assert!(queued_train_admission(root, &[5], Some(recycled), busy).is_err());
+        assert!(
+            manual_waiters(root).is_empty(),
+            "a recycled pid releases its waiter"
+        );
+        assert_eq!(yield_reason(root, "legacy auto-train"), None);
+    }
+
+    /// A train in a fake tree `train -> shell -> client`, where `shell` is a
+    /// live short-lived child and `client` is this test process with `cmd`
+    /// as its command line; returns the shell and the retrier it resolves.
+    fn train_under(cmd: &'static str) -> (std::process::Child, Option<ProcIdentity>) {
+        let shell = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let (train, shell_pid, me) = (u32::MAX - 1, shell.id(), std::process::id());
+        let agent = crate::agent_registry::session_start_agent_pid_in(
+            train,
+            "claude",
+            |pid| {
+                (pid == train)
+                    .then_some(shell_pid)
+                    .or((pid == shell_pid).then_some(me))
+            },
+            |pid| match pid {
+                p if p == shell_pid => Some("bash -c claude-code: aida pr train 1".into()),
+                p if p == me => Some(cmd.into()),
+                _ => None,
+            },
+        );
+        (shell, retrier_identity(shell_pid, agent))
+    }
+
+    /// TASK-3541: inside an agent session the waiter belongs to the agent
+    /// client, so the exit of the one-off shell that ran the train does not
+    /// release it and the auto-train still yields to the retry.
+    // trace:TASK-3541 | ai:claude
+    #[test]
+    fn task3541_agent_session_waiter_outlives_its_short_lived_shell() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let (mut shell, owner) = train_under("/usr/local/bin/claude --resume");
+        assert_eq!(owner, ProcIdentity::capture(std::process::id()).ok());
+        assert!(queued_train_admission(root, &[3541], owner, busy).is_err());
+        shell.kill().unwrap();
+        shell.wait().unwrap();
+        let order: Vec<_> = waiter_rows(root).into_iter().map(|r| r.1).collect();
+        assert_eq!(order, [vec![3541]], "the shell's exit keeps the waiter");
+        let reason = yield_reason(root, "legacy auto-train").expect("yielded to");
+        assert!(reason.starts_with("operator train for #3541 "), "{reason}");
+    }
+
+    /// TASK-3541: with no agent client above it (a `-c` shell that merely
+    /// mentions one does not count) the parent owns the waiter, and its exit
+    /// releases it. trace:TASK-3541 | ai:claude
+    #[test]
+    fn task3541_without_an_agent_session_the_parent_owns_the_waiter() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let (mut shell, owner) = train_under("/bin/bash -l");
+        assert_eq!(owner, ProcIdentity::capture(shell.id()).ok());
+        assert!(queued_train_admission(root, &[3541], owner, busy).is_err());
+        assert_eq!(waiter_rows(root).len(), 1, "queued while the parent lives");
+        shell.kill().unwrap();
+        shell.wait().unwrap();
+        assert!(
+            manual_waiters(root).is_empty(),
+            "the parent's exit releases it"
+        );
+        assert_eq!(yield_reason(root, "legacy auto-train"), None);
     }
 }

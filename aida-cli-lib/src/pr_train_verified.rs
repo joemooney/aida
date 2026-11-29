@@ -293,7 +293,11 @@ fn collect(
         live.fetch_main()? == train.base,
         "train main moved; rebuild and retest"
     );
-    let cars = verify_structure(&live.main_worktree, train)?;
+    let cars = verify_structure(
+        &live.main_worktree,
+        train,
+        super::regen::ledger_gate(&live.project_root),
+    )?;
     drop(phase);
     let phase = FinalGatePhase::start(format!("{pass}: train PR state"));
     let meta = live
@@ -379,7 +383,8 @@ fn collect(
                 "train release mandate expired, was revoked, or was narrowed by a renewal"
             );
         }
-        let phase = FinalGatePhase::start(format!("{pass}: member #{} gate", car.member.pr));
+        let phase =
+            FinalGatePhase::start_member_gate(format!("{pass}: member #{} gate", car.member.pr));
         // trace:BUG-2666 | ai:codex
         let released_member = car
             .member
@@ -535,6 +540,7 @@ fn collect(
                 .map_err(anyhow::Error::msg)?;
         let mut originals: Bodies = Vec::new();
         let mut superseded_here = Vec::new();
+        let mut authority = AuthorityAnswers::default();
         for (key, record, verdict) in verdicts {
             if verdict.is_closed() {
                 continue;
@@ -569,20 +575,21 @@ fn collect(
                 verdict.kind.approves(),
                 "train source has a refusing review"
             );
-            let policy = approval::ship_approval_policy(
-                &live.main_worktree,
-                &ids,
-                Some(&source.head_ref),
-                std::slice::from_ref(&verdict),
-            );
-            anyhow::ensure!(
+            // trace:BUG-2584 | ai:claude
+            let refused = authority.refused(&verdict, || {
+                let policy = approval::ship_approval_policy(
+                    &live.main_worktree,
+                    &ids,
+                    Some(&source.head_ref),
+                    std::slice::from_ref(&verdict),
+                );
                 crate::gate::ship::approval_authority_refusal(
                     std::slice::from_ref(&verdict),
-                    &policy
+                    &policy,
                 )
-                .is_none(),
-                "train original review authority refused"
-            );
+                .is_some()
+            });
+            anyhow::ensure!(!refused, "train original review authority refused");
             originals.push((key.clone(), record.clone()));
             if !mapped.contains(&(key.clone(), record.clone())) {
                 mapped.push((key.clone(), record.clone()));
@@ -644,6 +651,31 @@ fn collect(
         "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?}),
         mapped,
     ))
+}
+
+/// One car's approval-authority answers in one evidence pass, by verdict.
+///
+/// A member's ledger history expands into one body per prior verdict event,
+/// and every expanded body parses to the same top-level verdict. The policy
+/// re-reads the authorship ledger, every lease and session manifest, and the
+/// reviewed commit's date (fetching it when absent) for each body, so a
+/// 110-event history cost 226 policy reads per member per pass. The policy's
+/// inputs are fixed for the car within the pass (its spec ids, branch and
+/// checkout), so an equal verdict gets an equal answer: it is asked once.
+/// A refusal is remembered too, and the next pass asks afresh.
+// trace:BUG-2584 | ai:claude
+#[derive(Default)]
+struct AuthorityAnswers(Vec<(rv::RecordedVerdict, bool)>);
+
+impl AuthorityAnswers {
+    fn refused(&mut self, verdict: &rv::RecordedVerdict, ask: impl FnOnce() -> bool) -> bool {
+        if let Some((_, refused)) = self.0.iter().find(|(seen, _)| seen == verdict) {
+            return *refused;
+        }
+        let refused = ask();
+        self.0.push((verdict.clone(), refused));
+        refused
+    }
 }
 
 // trace:BUG-2538 | ai:codex
@@ -719,7 +751,12 @@ pub(super) fn preflight(live: &LiveTrainForge<'_>, train: &Built, branch: &str) 
         return Ok(());
     }
     let mut bytes = 1024 * 1024;
-    bytes += serde_json::to_vec(&verify_structure(&live.main_worktree, train)?)?.len() as u64;
+    bytes += serde_json::to_vec(&verify_structure(
+        &live.main_worktree,
+        train,
+        super::regen::ledger_gate(&live.project_root),
+    )?)?
+    .len() as u64;
     bytes += serde_json::to_vec(&(
         branch,
         &live.base,
@@ -856,7 +893,12 @@ fn wait_exact_tip_ci(
 
 /// Verify the existing objects, without rebuilding timestamped commits. Exact
 /// parent/message/tree and patch checks reject hand-edited Built/Car manifests.
-fn verify_structure(repo: &Path, train: &Built) -> Result<Vec<Value>> {
+/// `ledger` is the keyed-ledger entry the train may still row-merge (E2).
+pub(crate) fn verify_structure(
+    repo: &Path,
+    train: &Built,
+    ledger: Option<&crate::gate::train_generated::TrainEntry>,
+) -> Result<Vec<Value>> {
     anyhow::ensure!(!train.cars.is_empty(), "empty train proof");
     let mut parent = train.base.clone();
     let mut seen = std::collections::HashSet::new();
@@ -880,34 +922,74 @@ fn verify_structure(repo: &Path, train: &Built) -> Result<Vec<Value>> {
         let fork =
             crate::gate::review_carryover::single_merge_base(repo, &train.base, &car.member.head)
                 .map_err(|e| anyhow::anyhow!(e.reason()))?;
-        let source_patch = crate::gate::review_carryover::patch_id(repo, &fork, &car.member.head)
-            .map_err(|e| anyhow::anyhow!(e.reason()))?;
-        let car_patch = crate::gate::review_carryover::patch_id(repo, &parent, &car.commit)
-            .map_err(|e| anyhow::anyhow!(e.reason()))?;
+        // A row-merged car (E2) is proved by its patch-id without the ledger
+        // and by rebuilding its row merge. trace:TASK-3966 | ai:claude
+        let exclude: Vec<&str> = car.row_merged.iter().map(String::as_str).collect();
+        if !exclude.is_empty() {
+            let paths =
+                super::regen::touched(repo, &fork, &car.member.head).map_err(anyhow::Error::msg)?;
+            anyhow::ensure!(
+                exclude == [crate::gate::train_generated::LEDGER]
+                    && ledger
+                        .is_some_and(|e| crate::gate::train_generated::ledger_member(e, &paths)),
+                "train car row merge is not allowed"
+            );
+        }
+        let patch = |from: &str, to: &str| {
+            crate::gate::review_carryover::patch_id_excluding(repo, from, to, &exclude)
+                .map_err(|e| anyhow::anyhow!(e.reason()))
+        };
+        let source_patch = patch(&fork, &car.member.head)?;
+        let car_patch = patch(&parent, &car.commit)?;
         anyhow::ensure!(
             source_patch == car_patch && car_patch == car.patch_id,
             "train patch proof changed"
         );
-        let tree = git(
-            repo,
-            &[
-                "merge-tree",
-                "--write-tree",
-                "--no-messages",
-                "--merge-base",
-                &fork,
-                &parent,
-                &car.member.head,
-            ],
-        )?;
+        let tree = if exclude.is_empty() {
+            git(
+                repo,
+                &[
+                    "merge-tree",
+                    "--write-tree",
+                    "--no-messages",
+                    "--merge-base",
+                    &fork,
+                    &parent,
+                    &car.member.head,
+                ],
+            )?
+        } else {
+            super::regen::ledger_car_tree(repo, &fork, &parent, &car.member.head)
+                .map_err(anyhow::Error::msg)?
+        };
         anyhow::ensure!(
             tree.trim() == git(repo, &["rev-parse", &format!("{}^{{tree}}", car.commit)])?,
             "train car tree changed"
         );
         proof.push(json!({"pr": car.member.pr, "source": car.member.head, "fork": fork,
-            "parent": parent, "commit": car.commit, "patch_id": car_patch, "message": message, "tree": tree,
+            "parent": parent, "commit": car.commit, "patch_id": car_patch, "message": message, "tree": tree, "row_merged": car.row_merged,
             "release_cover": car.member.release.as_ref().map(|cover| json!({"id":cover.id,"principal":cover.principal}))}));
         parent = car.commit.clone();
+    }
+    // At most one regeneration commit, last, on the last car. trace:TASK-3963 | ai:claude
+    if let Some(regen) = &train.regen {
+        let ancestry = git(repo, &["rev-list", "--parents", "-n", "1", &regen.commit])?;
+        anyhow::ensure!(
+            ancestry == format!("{} {}", regen.commit, parent),
+            "train regeneration commit parent changed"
+        );
+        let message = git(repo, &["show", "-s", "--format=%B", &regen.commit])?;
+        let touched =
+            super::regen::touched(repo, &parent, &regen.commit).map_err(anyhow::Error::msg)?;
+        crate::gate::train_generated::verify_regen(&message, &touched, regen)
+            .map_err(anyhow::Error::msg)?;
+        super::regen::ledger_check(repo, &parent, &regen.commit, &touched)
+            .map_err(anyhow::Error::msg)?;
+        proof.push(
+            json!({"regen": regen.commit, "parent": parent, "message": message,
+            "touched": touched, "report": regen.report}),
+        );
+        parent = regen.commit.clone();
     }
     anyhow::ensure!(parent == train.tip, "train tip or car count changed");
     Ok(proof)

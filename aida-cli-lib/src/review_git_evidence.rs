@@ -211,9 +211,10 @@ fn fetch_origin_branch(project_root: &std::path::Path, branch: &str) {
 /// `origin/<head>` it has may predate the lane's latest push. In that case
 /// both ends are re-fetched from origin (a stale `origin/<base>` would pull
 /// already-merged trailers into the range) and the range is
-/// `origin/<base>..origin/<head>`. Leaves the names untouched when `head`
-/// resolves locally or nothing on origin does, so the caller's `git log`
-/// error names the range.
+/// `origin/<base>..origin/<head>`. When `head` resolves locally, `base` is
+/// swapped for `origin/<base>` only if the local branch trails it (see
+/// [`fresher_base`]). Leaves the names untouched when nothing on origin
+/// resolves, so the caller's `git log` error names the range.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-035 | ai:claude
 pub(crate) fn resolve_log_range(
     project_root: &std::path::Path,
@@ -221,7 +222,7 @@ pub(crate) fn resolve_log_range(
     head: &str,
 ) -> (String, String) {
     if git_rev_resolves(project_root, head) {
-        return (base.to_string(), head.to_string());
+        return (fresher_base(project_root, base), head.to_string());
     }
     fetch_origin_branch(project_root, head);
     let remote_head = format!("origin/{head}");
@@ -236,6 +237,45 @@ pub(crate) fn resolve_log_range(
         base.to_string()
     };
     (base, remote_head)
+}
+
+/// `origin/<base>` when the local `<base>` is strictly behind it, else `base`.
+/// `aida ship` rebases a seat clone's branch onto `origin/<base>` but never
+/// advances the clone's local `<base>`, so `<base>..<head>` would carry the
+/// trailers of commits that already landed and the review story would link
+/// specs this PR never touched. A local `<base>` that is level with, ahead
+/// of or diverged from `origin/<base>` is kept: it may hold commits the
+/// remote lacks, and dropping it could pull those into the range instead.
+// trace:TASK-3518 | ai:claude
+fn fresher_base(project_root: &std::path::Path, base: &str) -> String {
+    let remote = format!("origin/{base}");
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args([
+        "rev-list",
+        "--left-right",
+        "--count",
+        git_arg_guard::END_OF_OPTIONS,
+    ])
+    .arg(format!("{base}...{remote}"))
+    .arg("--");
+    let counts = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let behind = counts
+        .as_deref()
+        .and_then(|c| c.split_once('\t'))
+        .and_then(
+            |(ahead, behind)| match (ahead.parse::<u64>(), behind.parse::<u64>()) {
+                (Ok(0), Ok(n)) => Some(n),
+                _ => None,
+            },
+        );
+    if behind.is_some_and(|n| n > 0) {
+        remote
+    } else {
+        base.to_string()
+    }
 }
 
 /// Exclude an integration prefix whose exact tree already landed through a
@@ -440,6 +480,9 @@ pub(crate) fn promotion_merge_subjects(
     let mut subjects = Vec::new();
     let mut tree_cut = None;
     let mut ambiguous_tree = false;
+    // A linear promotion (main plus cherry-picked squashes) has no merges:
+    // each single-parent `(#N)` squash is a constituent. trace:BUG-2733 | ai:claude
+    let mut linear = Some(Vec::new());
     for (index, row) in history.lines().enumerate() {
         let mut fields = row.splitn(4, '\x1f');
         let (Some(sha), Some(tree), Some(parents), Some(subject)) =
@@ -456,8 +499,17 @@ pub(crate) fn promotion_merge_subjects(
         if landed_heads.contains(sha) {
             return Ok(subjects);
         }
-        let constituent = parents.split_whitespace().count() == 2
-            && crate::integration_cmd::review::merged_pr(subject).is_some();
+        let parent_count = parents.split_whitespace().count();
+        let constituent =
+            parent_count == 2 && crate::integration_cmd::review::merged_pr(subject).is_some();
+        if parent_count != 1
+            || crate::pr_lookup::extract_pr_number_from_commit_subject(subject).is_none()
+        {
+            linear = None;
+        }
+        if let Some(linear) = &mut linear {
+            linear.push((sha.to_owned(), subject.to_owned()));
+        }
         if landed_trees.contains(tree) {
             // An exact receipt can resolve a run of equal trees. A tree match
             // alone cannot tell which merges in that run were promoted.
@@ -478,6 +530,10 @@ pub(crate) fn promotion_merge_subjects(
         );
         subjects.truncate(len);
         return Ok(subjects);
+    }
+    if let Some(mut linear) = linear.filter(|l| !l.is_empty()) {
+        crate::base_patch_equivalents::retain_new(repo, &base, head, &mut linear, |(sha, _)| sha);
+        return Ok(linear.into_iter().map(|(_, subject)| subject).collect());
     }
     anyhow::ensure!(
         history.is_empty() || first_promotion && history.lines().count() <= LIMIT,

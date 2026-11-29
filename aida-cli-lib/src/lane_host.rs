@@ -117,6 +117,34 @@ fn binary_check(
     }
 }
 
+/// Advisory row: how far the live binary is behind origin/main and why the
+/// autobuild is skipping. None when it is not behind or that is unknown.
+// trace:BUG-2787 | ai:claude
+fn autobuild_check(root: &Path, built: &str, now: i64, log: Option<&Path>) -> Option<Check> {
+    use crate::dev_fresh::{check as fresh, FreshLimits, Freshness};
+    let any = FreshLimits {
+        max_behind: u32::MAX,
+        max_hours: u32::MAX,
+    };
+    let (Freshness::Fresh { behind, hours } | Freshness::Stale { behind, hours }) =
+        fresh(root, built, now, any)
+    else {
+        return None;
+    };
+    if behind == 0 {
+        return None;
+    }
+    let note = crate::dev_fresh::autobuild_note(log, root);
+    let detail = crate::dev_fresh::behind_line(behind, hours, note.as_ref().map(|n| n.0.as_str()));
+    Some(advisory(check(
+        "autobuild",
+        note.is_none(),
+        false,
+        detail,
+        note.as_ref().map_or("", |n| n.1.as_str()),
+    )))
+}
+
 fn wrap_check(explicit: Option<bool>) -> Check {
     check(
         "os-wrap",
@@ -307,6 +335,8 @@ pub(crate) fn needs_preflight(
 }
 
 pub(crate) fn preflight(root: &Path, vendor: &str, sandbox: bool) -> Result<()> {
+    // A vendor past its usage limit is refused before any lease. trace:STORY-3134 | ai:claude
+    crate::vendor_outage::refuse_launch(root, vendor)?;
     crate::session::aida_contained_env()?;
     preflight_with(crate::session::process_contained(), || {
         containment_checks(root, vendor, sandbox)
@@ -393,6 +423,12 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
         }
         checks.extend(vendor_checks);
     }
+    // trace:STORY-3202 | ai:claude
+    let names: Vec<_> = vendors.iter().map(|v| v.as_str()).collect();
+    // `live_store` is false only for `report` (aida init): no outward agy call.
+    let probe =
+        crate::vendors::host_diagnostics::agy_lane_probe(&names, &env, home.as_deref(), live_store);
+    checks.extend(probe);
     if vendors.is_empty() {
         checks.push(check(
             "enabled-agents",
@@ -425,6 +461,14 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
         crate::upgrade_release::build_git_dirty(),
         main.as_deref(),
     );
+    // A behind dev binary also says why the autobuild is not promoting.
+    // trace:BUG-2787 | ai:claude
+    let behind = (dev_build && same_project && !binary.pass)
+        .then(|| {
+            let log = crate::dev_fresh::autobuild_log_path();
+            autobuild_check(root, built, chrono::Utc::now().timestamp(), log.as_deref())
+        })
+        .flatten();
     checks.push(if dev_build || !live_store {
         binary
     } else {
@@ -434,6 +478,7 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
             crate::upgrade_release::build_git_dirty(),
         )
     });
+    checks.extend(behind);
     let store = root.join(".aida-store");
     let head = git(&store, &["rev-parse", "HEAD"]);
     let remote = live_store
@@ -514,8 +559,24 @@ fn fix_cargo_cache(home: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn report(root: &Path) {
-    render(&inspect(root, false));
+/// `aida init`'s one-line readiness summary. A first run never asked for
+/// unattended agent runs, so their unmet checks are not failures here; the
+/// full list stays behind `aida doctor --lane-host`.
+// trace:TASK-3961 | ai:claude
+pub(crate) fn first_run_summary(checks: &[Check]) -> String {
+    let unmet = checks.iter().filter(|c| c.required && !c.pass).count();
+    if unmet == 0 {
+        "Unattended agent runs: ready (details: `aida doctor --lane-host`)".into()
+    } else {
+        format!(
+            "Optional: unattended agent runs need setup ({unmet} item{}); see `aida doctor --lane-host` when you want them",
+            if unmet == 1 { "" } else { "s" }
+        )
+    }
+}
+
+pub(crate) fn report_summary(root: &Path) {
+    println!("  {}", first_run_summary(&inspect(root, false)));
 }
 
 pub(crate) fn run(root: &Path, fix: bool, json: bool) -> Result<()> {
@@ -555,6 +616,31 @@ pub(crate) fn run(root: &Path, fix: bool, json: bool) -> Result<()> {
 mod tests {
     use super::*;
     use crate::vendors::host_diagnostics::{auth_check, codex_config_check};
+
+    // trace:TASK-3961 | ai:claude
+    #[test]
+    fn task3961_first_run_summary_is_one_line_without_fail() {
+        let unmet = [
+            check("claude:bubblewrap", false, true, "blocked", "fix"),
+            check("build-cache", false, false, "no sccache", "fix"),
+            advisory(check("binary", false, false, "unverified", "fix")),
+            check("claude:os-wrap", true, true, "ok", "fix"),
+        ];
+        let line = first_run_summary(&unmet);
+        assert_eq!(line.lines().count(), 1);
+        assert!(!line.contains("FAIL"), "{line}");
+        assert!(line.starts_with("Optional:"), "{line}");
+        assert!(
+            line.contains("(2 items)"),
+            "advisory checks are not counted: {line}"
+        );
+        assert!(line.contains("aida doctor --lane-host"), "{line}");
+        let one = first_run_summary(&unmet[..1]);
+        assert!(one.contains("(1 item)"), "{one}");
+        let ready = first_run_summary(&unmet[2..]);
+        assert!(ready.starts_with("Unattended agent runs: ready"), "{ready}");
+    }
+
     #[test]
     // The host applies this reviewed FAQ-151 text from the PR body to the store.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-565.acbeedc3 | ai:codex
@@ -1199,5 +1285,96 @@ mod tests {
                 );
             }
         }
+    }
+
+    // trace:BUG-2787 | ai:claude
+    #[test]
+    fn behind_binary_row_names_autobuild_skip_streak_and_hint() {
+        fn git(repo: &Path, args: &[&str], date: Option<&str>) -> String {
+            let mut cmd = crate::test_git::git_command();
+            cmd.arg("-C")
+                .arg(repo)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .args(args)
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_WORK_TREE")
+                .env_remove("GIT_INDEX_FILE");
+            if let Some(date) = date {
+                cmd.env("GIT_AUTHOR_DATE", date)
+                    .env("GIT_COMMITTER_DATE", date);
+            }
+            let out = cmd.output().expect("git runs");
+            assert!(
+                out.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        }
+        let commit = |repo: &Path, secs: i64| {
+            let date = format!("@{secs} +0000");
+            let args = ["commit", "-q", "--allow-empty", "--no-verify", "-m", "c"];
+            git(repo, &args, Some(&date));
+            git(repo, &["rev-parse", "--short", "HEAD"], None)
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        git(repo, &["init", "-q", "-b", "main"], None);
+        let t0 = 1_700_000_000;
+        let built = commit(repo, t0);
+        let now = t0 + 12 * 3600;
+        for age in [9, 2] {
+            commit(repo, now - age * 3600);
+        }
+        git(
+            repo,
+            &["update-ref", "refs/remotes/origin/main", "HEAD"],
+            None,
+        );
+        let dirty = "skip: primary checkout must be on main with no visible tracked changes or other hidden entries";
+        let log = repo.join("fake-autobuild.log");
+        std::fs::write(
+            &log,
+            format!(
+                "2026-11-27 01:00:01 promoted and verified: abc\n\
+                 2026-11-27 02:00:01 {dirty}\n\
+                 2026-11-27 02:30:01 {dirty}\n\
+                 2026-11-27 03:00:01 {dirty}\n"
+            ),
+        )
+        .unwrap();
+
+        let row = autobuild_check(repo, &built, now, Some(&log)).expect("behind");
+        assert_eq!(row.id, "autobuild");
+        assert!(!row.required, "the autobuild row is advisory");
+        assert!(!row.pass, "a skip streak is reported as a failing advisory");
+        assert_eq!(
+            row.detail,
+            "live binary 9h / 2 change(s) behind main; autobuild skipping since \
+             2026-11-27 02:00:01 (last 2026-11-27 03:00:01): primary checkout must be \
+             on main with no visible tracked changes or other hidden entries"
+        );
+        assert!(
+            row.fix
+                .contains(&format!("git -C {} status", repo.display())),
+            "{}",
+            row.fix
+        );
+        assert!(row.fix.contains("scripts/aida-autobuild.sh"), "{}", row.fix);
+
+        // A streak ended by a promotion: the row still says how far behind, with no skip note.
+        std::fs::write(
+            &log,
+            format!(
+                "2026-11-27 02:00:01 {dirty}\n2026-11-27 03:00:01 promoted and verified: abc\n"
+            ),
+        )
+        .unwrap();
+        let row = autobuild_check(repo, &built, now, Some(&log)).expect("behind");
+        assert!(row.pass, "{}", row.detail);
+        assert_eq!(row.detail, "live binary 9h / 2 change(s) behind main");
+        // Not behind: no row.
+        let head = git(repo, &["rev-parse", "--short", "HEAD"], None);
+        assert!(autobuild_check(repo, &head, now, Some(&log)).is_none());
     }
 }

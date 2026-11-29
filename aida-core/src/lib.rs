@@ -294,7 +294,8 @@ pub use dispenser::{Dispenser, DispenserState, IdMode, MemoryDispenser};
 #[cfg(feature = "native")]
 pub use dispenser::{FileDispenser, SqliteDispenser};
 pub use fs_atomic::{
-    read_atomic, write_atomic, write_atomic_mode, write_config_atomic, OWNER_WRITABLE_MODE,
+    read_atomic, write_atomic, write_atomic_mode, write_atomic_mode_owner, write_config_atomic,
+    OWNER_WRITABLE_MODE,
 };
 pub use import::{
     create_backup, execute_import, validate_import_content, validate_import_file, ImportConfig,

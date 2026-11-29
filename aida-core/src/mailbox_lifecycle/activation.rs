@@ -177,13 +177,8 @@ pub fn classify(
         hosts.push(WriterHost {
             pid: p.pid,
             exe: exe.clone(),
-            command: p
-                .cmdline
-                .iter()
-                .take(3)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" "),
+            // trace:TASK-3922 | ai:claude
+            command: redacted_command(&p.cmdline, 3),
             verdict,
         });
     }
@@ -204,8 +199,22 @@ pub fn classify(
 }
 
 /// Scan this machine's processes and report, read-only. `project_root`
-/// selects the anchor whose recorded activation is shown.
-pub fn dry_run_report(project_root: &Path) -> ActivationReport {
+/// selects the anchor whose recorded activation is shown. Mailbox leftovers
+/// are judged by `leftovers`, the same owner-scoped scan `aida agent gc`
+/// runs, so a live owner's leftovers are held, never reported as reapable.
+// trace:TASK-3918 | ai:claude
+pub fn dry_run_report(
+    project_root: &Path,
+    leftovers: &super::leftovers::Scope<'_>,
+) -> ActivationReport {
+    dry_run_report_at(project_root, leftovers, std::time::SystemTime::now())
+}
+
+pub(crate) fn dry_run_report_at(
+    project_root: &Path,
+    leftovers: &super::leftovers::Scope<'_>,
+    now: std::time::SystemTime,
+) -> ActivationReport {
     let me = std::fs::metadata("/proc/self/exe")
         .ok()
         .map(|m| BuildIdentity {
@@ -231,7 +240,8 @@ pub fn dry_run_report(project_root: &Path) -> ActivationReport {
     if let Some(super::ActivationState::OtherBuild { recorded, .. }) = state {
         report.recorded_by_other_build = Some(recorded.unwrap_or_else(|| "unnamed".into()));
     }
-    report.leftovers = super::leftovers::scan(project_root, false); // trace:TASK-b6b1278890774ef993d2ebc327862470-052 | ai:claude
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-052 trace:TASK-3918 | ai:claude
+    report.leftovers = super::leftovers::scan_scoped_at(project_root, false, now, leftovers);
     report
 }
 
@@ -241,19 +251,20 @@ pub fn dry_run_report(project_root: &Path) -> ActivationReport {
 /// Compatible permit markers admit older/replaced writers (BUG-2437).
 /// Unit tests use [`FRESH_SCAN`] so they never depend on the host's processes.
 // trace:TASK-3420 | ai:codex
-pub(crate) fn fresh_scan_admits() -> bool {
+pub(crate) fn fresh_scan() -> Result<(), AdmissionGap> {
+    let unnamed = |ok: bool| ok.then_some(()).ok_or_else(AdmissionGap::default);
     #[cfg(all(feature = "mailbox-test-support", not(test)))]
     if let Some(admitting) = TEST_WRITER_SCAN.with(|f| f.get()) {
-        return admitting;
+        return unnamed(admitting);
     }
     #[cfg(test)]
     {
-        FRESH_SCAN.with(|f| f.get())
+        unnamed(FRESH_SCAN.with(|f| f.get()))
     }
     #[cfg(not(test))]
     {
         let Ok(meta) = std::fs::metadata("/proc/self/exe") else {
-            return false;
+            return unnamed(false);
         };
         let me = BuildIdentity {
             exe_id: (meta.dev(), meta.ino()),
@@ -263,13 +274,194 @@ pub(crate) fn fresh_scan_admits() -> bool {
         let proc = Path::new("/proc");
         let (mut processes, incomplete) = scan_proc(proc, std::process::id());
         let me = fill_digests(proc, &mut processes, me, &proc.join("self/exe"));
-        classify(&processes, Some(&me), std::process::id(), incomplete, false).would_record
+        admission_gap(&processes, Some(&me), std::process::id(), incomplete).map_or(Ok(()), Err)
     }
+}
+
+/// The writers a fresh scan could not verify, each named by pid, command,
+/// executable and digest. `transient` holds only when every one runs a
+/// deleted binary, or a stale one (its path now holds another file): the
+/// processes left over from a binary switch, which the retry waits out and
+/// the final refusal names with a stop/restart command for each. A
+/// writer on a present binary of another build, an unreadable one, or an
+/// incomplete scan is a live unknown writer and is never transient.
+// trace:BUG-2778 | ai:claude
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct AdmissionGap {
+    pub writers: Vec<String>,
+    pub transient: bool,
+}
+
+/// `None` when the scan verifies every writer, as [`classify`] decides.
+// trace:BUG-2778 | ai:claude
+pub(crate) fn admission_gap(
+    processes: &[ProcessView],
+    me: Option<&BuildIdentity>,
+    self_pid: u32,
+    incomplete: Option<String>,
+) -> Option<AdmissionGap> {
+    let report = classify(processes, me, self_pid, incomplete.clone(), false);
+    if report.would_record {
+        return None;
+    }
+    let mut gap = AdmissionGap {
+        writers: Vec::new(),
+        transient: incomplete.is_none() && me.is_some(),
+    };
+    for host in report
+        .hosts
+        .iter()
+        .filter(|h| h.verdict != HostVerdict::Admitting)
+    {
+        let view = processes.iter().find(|p| p.pid == host.pid);
+        let path = host.exe.trim_end_matches(" (deleted)");
+        let comm = Path::new(path).file_name().map(|n| n.to_string_lossy());
+        let sha = view
+            .and_then(|p| p.exe_digest.as_deref())
+            .map_or("sha unknown".to_string(), |d| {
+                format!("sha {}", &d[..d.len().min(12)])
+            });
+        let on_disk = std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
+        let kind = if host.exe.ends_with(" (deleted)") {
+            "on a deleted binary".to_string()
+        } else if view.is_some_and(|p| p.exe_id.is_some() && p.exe_id != on_disk) {
+            "on a stale binary (its path now holds another file)".to_string()
+        } else {
+            gap.transient = false;
+            match &host.verdict {
+                HostVerdict::Unverified { why } => format!("live: {why}"),
+                HostVerdict::Admitting => unreachable!(),
+            }
+        };
+        let comm = comm.unwrap_or_default();
+        let step = restart_step(
+            host.pid,
+            &comm,
+            view.map_or(&[][..], |p| p.cmdline.as_slice()),
+        );
+        gap.writers.push(format!(
+            "pid {} ({comm}, {}, {sha}, {kind}): {step}",
+            host.pid, host.exe
+        ));
+    }
+    if let Some(why) = incomplete {
+        gap.writers
+            .push(format!("the process scan is incomplete: {why}"));
+    }
+    if me.is_none() {
+        gap.writers
+            .push("this build could not identify itself".into());
+    }
+    Some(gap)
+}
+
+/// The stop and restart command for one unverified writer. The hint is built
+/// only from an allowlist: the writer subcommands AIDA recognises and their
+/// non-secret flags. The raw command line is never echoed, so a credential
+/// passed as an argument cannot reach a refusal or a log; an unrecognised
+/// writer is named by its executable alone.
+// trace:TASK-3922 | ai:claude
+fn restart_step(pid: u32, comm: &str, cmdline: &[String]) -> String {
+    let args = cmdline.get(1..).unwrap_or_default();
+    let words = subcommand_words(args);
+    let has = |seq: &[&str]| words.windows(seq.len()).any(|w| w == seq);
+    let restart = if has(&["mcp-serve"]) || has(&["mcp"]) {
+        "reconnect it from its MCP client (`/mcp` in Claude Code)".to_string()
+    } else if has(&["deputy", "shell", "run"]) {
+        format!("rerun `{comm} deputy shell run{}`", allowed_flags(args))
+    } else if has(&["deputy", "run"]) {
+        format!("rerun `{comm} deputy run{}`", allowed_flags(args))
+    } else {
+        format!("start `{comm}` again as it was started")
+    };
+    format!("stop it with `kill {pid}`, then {restart}")
+}
+
+/// Whether an argument or flag name names a credential: grant, token,
+/// secret, key, password or session, in any case.
+// trace:TASK-3922 | ai:claude
+fn names_secret(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    ["grant", "token", "secret", "key", "password", "session"]
+        .iter()
+        .any(|s| name.contains(s))
+}
+
+/// The bare words of a command line that can be subcommand names: no flag,
+/// no `key=value`, and not the value following a credential flag.
+// trace:TASK-3922 | ai:claude
+fn subcommand_words(args: &[String]) -> Vec<&str> {
+    let mut words = Vec::new();
+    let mut skip = false;
+    for a in args {
+        if std::mem::take(&mut skip) {
+            continue;
+        }
+        if let Some(flag) = a.strip_prefix('-') {
+            skip = !flag.contains('=') && names_secret(flag);
+        } else if !a.contains('=') {
+            words.push(a.as_str());
+        }
+    }
+    words
+}
+
+/// The recognised non-secret deputy flags, `--name` (when its value is a
+/// plain name) and `--loop`, rendered for a restart hint.
+// trace:TASK-3922 | ai:claude
+fn allowed_flags(args: &[String]) -> String {
+    let plain = |v: &str| {
+        !v.is_empty()
+            && v.len() <= 64
+            && v.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+    };
+    let mut out = String::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let name = match a.strip_prefix("--name=") {
+            Some(v) => Some(v),
+            None if a == "--name" => it.next().map(String::as_str),
+            None => None,
+        };
+        match name {
+            Some(v) if plain(v) => out.push_str(&format!(" --name {v}")),
+            Some(_) => out.push_str(" --name <name>"),
+            None if a == "--loop" => out.push_str(" --loop"),
+            None => {}
+        }
+    }
+    out
+}
+
+/// A command line for a listing, with every credential value replaced: the
+/// value after a credential flag, and the value of a credential `--flag=v`
+/// or `key=v` argument.
+// trace:TASK-3922 | ai:claude
+pub(crate) fn redacted_command(cmdline: &[String], take: usize) -> String {
+    let mut out = Vec::new();
+    let mut hide = false;
+    for a in cmdline.iter().take(take) {
+        if std::mem::take(&mut hide) {
+            out.push("<redacted>".to_string());
+            continue;
+        }
+        let shown = match a.split_once('=') {
+            Some((k, _)) if names_secret(k) => format!("{k}=<redacted>"),
+            Some(_) => a.clone(),
+            None => {
+                hide = a.starts_with('-') && names_secret(a);
+                a.clone()
+            }
+        };
+        out.push(shown);
+    }
+    out.join(" ")
 }
 
 #[cfg(test)]
 thread_local! {
-    /// What [`fresh_scan_admits`] answers in this test thread.
+    /// What [`fresh_scan`] answers in this test thread.
     // trace:BUG-2411 | ai:claude
     pub(crate) static FRESH_SCAN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static PROMOTION_PROC_ROOT: std::cell::RefCell<Option<PathBuf>> = const {
@@ -318,8 +510,11 @@ pub fn test_writer_scan(admitting: bool) -> TestWriterScan {
 /// with a complete scan; the returned report says which (`recorded`). The
 /// caller has established that a human operator asked for this.
 // trace:STORY-1843 | ai:claude
-pub fn record(project_root: &Path) -> super::Result<ActivationReport> {
-    let report = dry_run_report(project_root);
+pub fn record(
+    project_root: &Path,
+    leftovers: &super::leftovers::Scope<'_>,
+) -> super::Result<ActivationReport> {
+    let report = dry_run_report(project_root, leftovers);
     let source = super::resolve_source(project_root)?.ok_or_else(|| {
         super::LifecycleError::Io(std::io::Error::other(
             "this checkout has no mail anchor, so no activation can be recorded",

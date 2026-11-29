@@ -2570,12 +2570,13 @@ Supervised advisor services (review-watch and auto-train)
 Usage: aida advisor loops [OPTIONS] <COMMAND>
 
 Commands:
-  status        Show review-watch's persisted binding and controller receipt
-  rebind        Bind review-watch and auto-train to this advisor grant through the deputy
-  train-status  Show the supervised train service and any repeated-failure alert
-  drain         Drain both loops' admission claims for a bounded, audited time
-  resume        End an active drain; the loops take their admission claims again
-  help          Print this message or the help of the given subcommand(s)
+  status          Show review-watch's persisted binding and controller receipt
+  rebind          Bind review-watch and auto-train to this advisor grant through the deputy
+  train-status    Show the supervised train service and any repeated-failure alert
+  drain           Drain both loops' admission claims for a bounded, audited time
+  resume          End an active drain; the loops take their admission claims again
+  release-waiter  Release a waiting manual train, so the auto-train stops yielding to it
+  help            Print this message or the help of the given subcommand(s)
 
 Options:
       --format <FORMAT>
@@ -2707,6 +2708,35 @@ Options:
 End an active drain; the loops take their admission claims again
 
 Usage: aida advisor loops resume [OPTIONS]
+
+Options:
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida advisor loops release-waiter
+Release a waiting manual train, so the auto-train stops yielding to it.
+
+`aida advisor loops train-status` lists each waiting manual train with its id. A waiter is also
+released when the process that retries it exits, or 15 minutes after its last attempt.
+
+Usage: aida advisor loops release-waiter [OPTIONS] <ID>
+
+Arguments:
+  <ID>
+          The waiter id shown by `train-status`
 
 Options:
       --format <FORMAT>
@@ -12584,6 +12614,10 @@ Commands:
   rollback     Swap the previous live binaries (`live/prev/`) back in, in one step. Running it again
                rolls forward. Refuses while a live drain wave is pinned to the live binary unless
                --after-wave or --force
+  provisional  Outage use only: build and smoke-test a PR's or branch's head in a fresh worktree,
+               then promote it as the live binary before it lands, marked PROVISIONAL (the previous
+               build stays in `live/prev/`; `aida dev rollback` restores it). Operator only: run it
+               from a terminal or an operator deputy job
   deactivate   Emit shell code that undoes a previous `aida dev activate`. Use as: `eval "$(aida dev
                deactivate)"`
   serve        Run aida-server (REST/gRPC) and the React dev server (vite) in the foreground. Ctrl+C
@@ -12743,6 +12777,41 @@ Options:
 
       --force
           Swap even while a live drain wave is pinned to the live binary
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida dev provisional
+Outage use only: build and smoke-test a PR's or branch's head in a fresh worktree, then promote it
+as the live binary before it lands, marked PROVISIONAL (the previous build stays in `live/prev/`;
+`aida dev rollback` restores it). Operator only: run it from a terminal or an operator deputy job
+
+Usage: aida dev provisional [OPTIONS] --reason <REASON> <TARGET>
+
+Arguments:
+  <TARGET>
+          PR number (`4615` or `#4615`) or branch name on `origin`
+
+Options:
+      --reason <REASON>
+          Why this head runs live before review (recorded in the marker)
+
+      --expect-head <EXPECT_HEAD>
+          The full 40-hex SHA you reviewed; refused unless the fetched head is exactly it. Required
+          for a PR
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -13456,7 +13525,8 @@ Options:
           Heal only this exact finding ID (as shown by doctor check)
 
       --attest <ATTEST>
-          Operator's reason for releasing one conflict repair reservation
+          Operator's reason for releasing a repair reservation or salvaging an unverified stale
+          clone
 
   -y, --yes
           Skip confirmation prompts
@@ -17159,7 +17229,7 @@ with its head, the step and the time spent in it, a CI summary, and the PID driv
 while a live process drives the train, 40 when there is no train, and 41 when a journal remains but
 nothing drives it.
 
-Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open>
+Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open|--sweep>
 
 Arguments:
   [N]...
@@ -17175,6 +17245,10 @@ Options:
       --abandon <JOURNAL>
           Discard a local journal by filename; leave forge PRs and branches unchanged
 
+      --sweep
+          Retire local journals whose members have all landed or closed; with --dry-run, only list
+          them
+
       --all-ready
           Train every open PR on the default branch that passes the gates, oldest first
 
@@ -17184,12 +17258,6 @@ Options:
       --local-ci <CMD>
           With --dry-run: run CMD in a checkout of each train tip as the CI, and simulate the full
           land / bisect run locally
-
-      --max <N>
-          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
-          more PRs than this is refused
-          
-          [default: 10]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -17201,12 +17269,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-pull
-          Skip the `aida pull` after a train lands
+      --max <N>
+          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
+          more PRs than this is refused
+          
+          [default: 10]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-pull
+          Skip the `aida pull` after a train lands
 
       --check
           Report whether each PR would ride a train right now, and why not; build and land nothing
@@ -22322,9 +22396,7 @@ Commands:
                   criteria. Specs come either from an explicit `--specs` list (CSV) or from the
                   commit-range of a PR/MR (parsed `(REQ-ID)` trailers in commit messages)
   assemble        Assemble active review fragments into a root REVIEW.md file
-  prepare         Deterministically classify diff inventory, match path-scoped review playbooks,
-                  bundle token-budgeted review batches, verify 100% file coverage ledgers, and
-                  anchor quoted code snippets to exact 1-based line numbers
+  prepare         Review a change with an AI agent and get line-anchored findings
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -22781,40 +22853,51 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review prepare
-Deterministically classify diff inventory, match path-scoped review playbooks, bundle token-budgeted
-review batches, verify 100% file coverage ledgers, and anchor quoted code snippets to exact 1-based
-line numbers
+Review a change with an AI agent and get line-anchored findings.
+
+Common uses:
+  aida review prepare --run-review --pr 42
+      Review a pull request.
+  aida review prepare --run-review --from v1.2 --to v1.3
+      Review the commits between two refs.
+  aida review prepare --run-review --from main
+      Review the commits on your branch (commit your work first).
+
+Add --agent codex to choose the reviewer, or --sarif review.sarif to save the
+findings for code-scanning tools. Without --run-review, it lists the files to
+review and how they are grouped, without running an agent.
+
+Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
+match; 4 the --adversarial challenger was unavailable; 5 nothing to review
+(no changed files), which is not a pass.
 
 Usage: aida review prepare [OPTIONS]
 
 Options:
-      --specs <SPEC-IDS>
-          Comma-separated list of AIDA spec IDs whose `## Acceptance` criteria should be injected
-          into the review preparation bundle
+      --run-review
+          Run an AI agent over the change and report its findings with line numbers. Needs --pr or
+          --from. Review settings are read from the base branch, so the change under review cannot
+          alter them
+
+      --agent <AGENT>
+          Which agent reviews with --run-review: `claude`, `codex`, `agy`, `opencode` or `pi` (or
+          set AIDA_REVIEW_RUNNER_CMD to run your own command)
 
       --pr <N>
-          Pull spec IDs and base/head refs from PR/MR number N
+          Review pull request N (its base and head, and any specs it names)
 
       --from <REF>
-          Base Git revision for range comparison (e.g. `main`)
+          Review the commits since this ref (for example `main`)
 
       --to <REF>
-          Target Git revision for range comparison (defaults to `HEAD` when `--from` is set)
+          End of the range for --from (default: `HEAD`)
 
   -c, --commit <SHA>
-          Single commit SHA to inspect against its parent
+          Review a single commit against its parent
 
       --scan
-          Full-file scan mode (`aida review prepare --scan [--path <DIR_OR_FILE>...]`). Inventories
-          tracked files under the specified paths (or the entire repo if `--path` is omitted)
-          instead of computing a Git diff
-
-      --path <PATH>
-          Target file or directory path(s) to scope `--scan` (or filter diff entries). Repeatable
-          (`--path aida-core/src --path aida-cli-lib/src`)
-
-      --exclude <GLOBS>
-          Additional comma-separated glob patterns to exclude from review
+          Review whole files instead of a change: every tracked file under --path, or the whole
+          repository when --path is omitted
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -22826,32 +22909,80 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --path <PATH>
+          Only review files under this path. Repeatable (`--path src --path docs`)
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
 
-      --verify-coverage <LEDGER_JSON>
-          Verify a reviewer coverage ledger JSON file against the classified inventory. Exits
-          non-zero if any reviewable file is unaccounted for or skipped without a reason
+      --exclude <GLOBS>
+          Skip files matching these comma-separated glob patterns
 
-      --anchor-findings <FINDINGS_JSON>
-          Deterministically anchor quoted `existing_code` snippets in a findings JSON file to exact
-          1-based `(start_line, end_line)` spans on the target revision
+      --adversarial
+          Have a second agent try to reproduce each finding. Findings it refutes are listed
+          separately and marked suppressed in SARIF, but still count for --fail-on. It prefers an
+          agent that did not write the change
 
       --sarif <PATH>
-          Write a SARIF 2.1.0 report inside the repository
+          Save the findings as a SARIF 2.1.0 file inside the repository
 
       --fail-on <SEVERITY>
-          Exit with an error when any finding meets or exceeds this severity
+          Exit with an error when any finding is at or above this severity
+
+      --post-comment
+          Post the report as a comment on the --pr pull request. Agent text in the comment is
+          code-fenced so it renders inert
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Advanced:
+      --effort <LEVEL>
+          Reasoning effort for --run-review: low, medium, high, xhigh (claude: max)
+
+      --model <MODEL>
+          Model for --run-review
+
+      --challenger-effort <LEVEL>
+          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
+          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
+
+      --challenger-agent <AGENT>
+          Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
+          Overrides the automatic pick, which commit `[AI:<tool>]` tags steer and which never
+          chooses an unverified vendor
+
+      --specs <SPEC-IDS>
+          Comma-separated spec IDs whose acceptance criteria are added to the review bundle
+
+      --verify-coverage <LEDGER_JSON>
+          Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any
+          reviewable file is missing or skipped without a reason
+
+      --anchor-findings <FINDINGS_JSON>
+          Pin the quoted `existing_code` snippets in a findings JSON file to exact line ranges in
+          the reviewed revision
+
+      --record-telemetry
+          Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0
+          archive
+
+      --ab-arm <ARM>
+          Tag the review with an A/B experiment arm (`single-pass`, `adversarial`, or `auto`)
+
+      --telemetry-report
+          Aggregate `.aida/review-telemetry/reviews.jsonl` and print the A/B telemetry comparison
+          report
+
+      --no-codegraph
+          Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
 
       --json
           Emit machine-readable JSON output
 
       --write <PATH>
           Write output inside the repository (relative paths start at the project root)
-
-  -h, --help
-          Print help (see a summary with '-h')
 ===== aida review record
 Record a review verdict for a spec as first-class state.
 
@@ -22883,6 +23014,9 @@ Options:
       --summary <TEXT>
           One-line rationale stored with the verdict and shown wherever the verdict surfaces
 
+      --needs <KIND:DETAIL>
+          Dependency for this verdict. Repeat for multiple dependencies
+
       --finding <TEXT>
           Concrete review finding to hand to the rework implementer. Repeat for multiple findings;
           omitted findings preserve any existing findings[] in the verdict record. Pass --finding ""
@@ -22906,12 +23040,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --pr <PR>
-          Change number. Must match the reviewer lease; otherwise the review stays spec-only
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --pr <PR>
+          Change number. Must match the reviewer lease; otherwise the review stays spec-only
 
   -h, --help
           Print help (see a summary with '-h')
@@ -23306,6 +23440,7 @@ Usage: aida report [OPTIONS] [COMMAND]
 Commands:
   bug             Compose and optionally file an upstream AIDA bug report
   idea            Compose and optionally file an upstream AIDA idea report
+  backlog         Classify open specs and rank areas by hotness (read-only)
   ai-integration  Generate AI integration report
   help            Print this message or the help of the given subcommand(s)
 
@@ -23380,6 +23515,44 @@ Options:
 
       --no-file
           Do not file a local upstream:aida spec after printing
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida report backlog
+Classify open specs and rank areas by hotness (read-only)
+
+Each open spec gets an area, a size (S/M/L/XL), its priority and status, and a noise flag for
+review-finding specs. Areas are ranked by a weighted blend of open and high-priority specs, change
+requests in the last 7 days, open PRs and 14-day file churn. A flow section shows landings per day,
+open-to-landed time, change-request rounds, rework sinks and stale claims; recommendations list
+commands to run, and the report runs none. The area map, weights, `stale_days`, `flow_days` and
+`opened_lookback_days` live under `[report.backlog]` in `.aida/config.toml`.
+
+Usage: aida report backlog [OPTIONS]
+
+Options:
+      --json
+          Emit JSON (same as the global `--format json`)
+
+  -f, --report-format <FORMAT>
+          Report format: table, json, or html (a self-contained page)
+          
+          [default: table]
+          [possible values: table, json, html]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -23600,12 +23773,11 @@ Options:
           instead of bailing. At a TTY this is offered interactively; in scripts pass this flag to
           opt into creating the repo (otherwise non-interactive init keeps the safe bail)
 
-      --commit-scaffold
-          When bootstrapping a clone of an already-initialized AIDA project, commit the
-          locally-written scaffold files to the code branch. The safe default leaves them
-          uncommitted so a clone never pushes a scaffold dump to the shared default branch; pass
-          this to opt into a deliberate scaffold commit. No effect on a genuinely-new first init,
-          which always commits its own scaffolding
+      --commit
+          Commit the files init writes to your current branch, as "chore: scaffold AIDA". By default
+          init lists what it wrote and leaves it uncommitted for you to review; at a terminal it
+          asks first (default no). Scripts and CI that rely on init's commit must pass --commit.
+          `--commit-scaffold` is the older spelling
 
       --node-name <NAME>
           Friendly name for this node, recorded alongside the node id in the shared roster (`aida
@@ -23616,6 +23788,16 @@ Options:
           Zero-pad the number in new spec IDs to N digits (TASK-0001 with 4), for legacy and
           node-local IDs alike. IDs that differ only by leading zeros are the same ID, so changing
           this later renames nothing. Written to `[ids]` in .aida/config.toml
+
+      --report-allowlists
+          Report the sandbox allowlist and permission entries init would set for each enabled agent
+          (from `--agent` or PATH detection), using the forge hosts your git remotes name. Writes
+          nothing unless you pass `--write` or confirm when asked. Honors the global `--format json`
+
+      --write
+          With `--report-allowlists`, add the reported entries to each file after showing them.
+          Additive: entries already there are kept, and a second run changes nothing. Without it, an
+          interactive run asks first
 
   -h, --help
           Print help (see a summary with '-h')
@@ -26903,13 +27085,10 @@ Options:
           Record an advisor ruling on the spec. The next pickup prompt leads with the latest ruling,
           so a relaunched lane works from it rather than from the description alone
 
-      --resume
-          Chain `aida queue work --resume` to resume a prior claude session for this spec instead of
-          cold-launching. Implies `--work`
-
-      --force
-          Bypass the terminal-status guard (Completed/Rejected) and the "already in progress" guard.
-          Mirrors `queue add --force`
+      --despite-approval <REASON>
+          Rework although the spec's open PR is already approved at its current head. Without it
+          such a rework is refused, because its push would void the approval. The reason is recorded
+          on the spec
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -26921,9 +27100,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --resume
+          Chain `aida queue work --resume` to resume a prior claude session for this spec instead of
+          cold-launching. Implies `--work`
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --force
+          Bypass the terminal-status guard (Completed/Rejected) and the "already in progress" guard.
+          Mirrors `queue add --force`
 
       --steal
           Retired. Refuses explicitly when chaining `--work`; ownership handles proven-dead reclaim
@@ -27606,11 +27793,9 @@ Options:
       --ruling <TEXT>
           Record an advisor ruling the next pickup prompt leads with
 
-      --resume
-          Chain `aida queue work --resume`
-
-      --force
-          Bypass terminal-status / already-in-progress guards
+      --despite-approval <REASON>
+          Rework although the open PR is already approved at its current head. The reason is
+          recorded on the spec
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -27622,9 +27807,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --resume
+          Chain `aida queue work --resume`
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --force
+          Bypass terminal-status / already-in-progress guards
 
       --steal
           Retired. Refuses explicitly; ownership handles proven-dead reclaim automatically
@@ -35665,6 +35856,33 @@ Working on aida itself
       "resume"
     ],
     "about": "End an active drain; the loops take their admission claims again",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "advisor",
+      "loops",
+      "release-waiter"
+    ],
+    "about": "Release a waiting manual train, so the auto-train stops yielding to it",
     "flags": [
       {
         "name": "canonical-ids",
@@ -45902,6 +46120,42 @@ Working on aida itself
     "path": [
       "aida",
       "dev",
+      "provisional"
+    ],
+    "about": "Outage use only: build and smoke-test a PR's or branch's head in a fresh worktree, then promote it as the live binary before it lands, marked PROVISIONAL (the previous build stays in `live/prev/`; `aida dev rollback` restores it). Operator only: run it from a terminal or an operator deputy job",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "expect-head",
+        "takes_value": true,
+        "help": "The full 40-hex SHA you reviewed; refused unless the fetched head is exactly it. Required for a PR"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "reason",
+        "takes_value": true,
+        "help": "Why this head runs live before review (recorded in the marker)"
+      }
+    ],
+    "hidden": true
+  },
+  {
+    "path": [
+      "aida",
+      "dev",
       "build-guard"
     ],
     "about": "Internal pre-build safety gate used by `make build-fast`",
@@ -46641,7 +46895,7 @@ Working on aida itself
       {
         "name": "attest",
         "takes_value": true,
-        "help": "Operator's reason for releasing one conflict repair reservation"
+        "help": "Operator's reason for releasing a repair reservation or salvaging an unverified stale clone"
       },
       {
         "name": "canonical-ids",
@@ -50392,6 +50646,11 @@ Working on aida itself
         "name": "status",
         "takes_value": false,
         "help": "Show what the train is doing now; read-only"
+      },
+      {
+        "name": "sweep",
+        "takes_value": false,
+        "help": "Retire local journals whose members have all landed or closed; with --dry-run, only list them"
       },
       {
         "name": "timeout",
@@ -56228,12 +56487,27 @@ Working on aida itself
       "review",
       "prepare"
     ],
-    "about": "Deterministically classify diff inventory, match path-scoped review playbooks, bundle token-budgeted review batches, verify 100% file coverage ledgers, and anchor quoted code snippets to exact 1-based line numbers",
+    "about": "Review a change with an AI agent and get line-anchored findings",
     "flags": [
+      {
+        "name": "ab-arm",
+        "takes_value": true,
+        "help": "Tag the review with an A/B experiment arm (`single-pass`, `adversarial`, or `auto`)"
+      },
+      {
+        "name": "adversarial",
+        "takes_value": false,
+        "help": "Have a second agent try to reproduce each finding. Findings it refutes are listed separately and marked suppressed in SARIF, but still count for --fail-on. It prefers an agent that did not write the change"
+      },
+      {
+        "name": "agent",
+        "takes_value": true,
+        "help": "Which agent reviews with --run-review: `claude`, `codex`, `agy`, `opencode` or `pi` (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+      },
       {
         "name": "anchor-findings",
         "takes_value": true,
-        "help": "Deterministically anchor quoted `existing_code` snippets in a findings JSON file to exact 1-based `(start_line, end_line)` spans on the target revision"
+        "help": "Pin the quoted `existing_code` snippets in a findings JSON file to exact line ranges in the reviewed revision"
       },
       {
         "name": "canonical-ids",
@@ -56241,19 +56515,34 @@ Working on aida itself
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
       },
       {
+        "name": "challenger-agent",
+        "takes_value": true,
+        "help": "Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`. Overrides the automatic pick, which commit `[AI:<tool>]` tags steer and which never chooses an unverified vendor"
+      },
+      {
+        "name": "challenger-effort",
+        "takes_value": true,
+        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
+      },
+      {
         "name": "commit",
         "takes_value": true,
-        "help": "Single commit SHA to inspect against its parent"
+        "help": "Review a single commit against its parent"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Reasoning effort for --run-review: low, medium, high, xhigh (claude: max)"
       },
       {
         "name": "exclude",
         "takes_value": true,
-        "help": "Additional comma-separated glob patterns to exclude from review"
+        "help": "Skip files matching these comma-separated glob patterns"
       },
       {
         "name": "fail-on",
         "takes_value": true,
-        "help": "Exit with an error when any finding meets or exceeds this severity"
+        "help": "Exit with an error when any finding is at or above this severity"
       },
       {
         "name": "format",
@@ -56263,7 +56552,7 @@ Working on aida itself
       {
         "name": "from",
         "takes_value": true,
-        "help": "Base Git revision for range comparison (e.g. `main`)"
+        "help": "Review the commits since this ref (for example `main`)"
       },
       {
         "name": "help",
@@ -56276,39 +56565,69 @@ Working on aida itself
         "help": "Emit machine-readable JSON output"
       },
       {
+        "name": "model",
+        "takes_value": true,
+        "help": "Model for --run-review"
+      },
+      {
+        "name": "no-codegraph",
+        "takes_value": false,
+        "help": "Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment"
+      },
+      {
         "name": "path",
         "takes_value": true,
-        "help": "Target file or directory path(s) to scope `--scan` (or filter diff entries). Repeatable (`--path aida-core/src --path aida-cli-lib/src`)"
+        "help": "Only review files under this path. Repeatable (`--path src --path docs`)"
+      },
+      {
+        "name": "post-comment",
+        "takes_value": false,
+        "help": "Post the report as a comment on the --pr pull request. Agent text in the comment is code-fenced so it renders inert"
       },
       {
         "name": "pr",
         "takes_value": true,
-        "help": "Pull spec IDs and base/head refs from PR/MR number N"
+        "help": "Review pull request N (its base and head, and any specs it names)"
+      },
+      {
+        "name": "record-telemetry",
+        "takes_value": false,
+        "help": "Persist review telemetry (`.aida/review-telemetry/reviews.jsonl`) and a SARIF 2.1.0 archive"
+      },
+      {
+        "name": "run-review",
+        "takes_value": false,
+        "help": "Run an AI agent over the change and report its findings with line numbers. Needs --pr or --from. Review settings are read from the base branch, so the change under review cannot alter them"
       },
       {
         "name": "sarif",
         "takes_value": true,
-        "help": "Write a SARIF 2.1.0 report inside the repository"
+        "help": "Save the findings as a SARIF 2.1.0 file inside the repository"
       },
       {
         "name": "scan",
         "takes_value": false,
-        "help": "Full-file scan mode (`aida review prepare --scan [--path <DIR_OR_FILE>...]`). Inventories tracked files under the specified paths (or the entire repo if `--path` is omitted) instead of computing a Git diff"
+        "help": "Review whole files instead of a change: every tracked file under --path, or the whole repository when --path is omitted"
       },
       {
         "name": "specs",
         "takes_value": true,
-        "help": "Comma-separated list of AIDA spec IDs whose `## Acceptance` criteria should be injected into the review preparation bundle"
+        "help": "Comma-separated spec IDs whose acceptance criteria are added to the review bundle"
+      },
+      {
+        "name": "telemetry-report",
+        "takes_value": false,
+        "help": "Aggregate `.aida/review-telemetry/reviews.jsonl` and print the A/B telemetry comparison report"
       },
       {
         "name": "to",
         "takes_value": true,
-        "help": "Target Git revision for range comparison (defaults to `HEAD` when `--from` is set)"
+        "help": "End of the range for --from (default: `HEAD`)"
       },
       {
         "name": "verify-coverage",
         "takes_value": true,
-        "help": "Verify a reviewer coverage ledger JSON file against the classified inventory. Exits non-zero if any reviewable file is unaccounted for or skipped without a reason"
+        "help": "Check a reviewer coverage ledger (JSON) against the file list. Exits non-zero if any reviewable file is missing or skipped without a reason"
       },
       {
         "name": "write",
@@ -56355,6 +56674,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "needs",
+        "takes_value": true,
+        "help": "Dependency for this verdict. Repeat for multiple dependencies"
       },
       {
         "name": "no-carry",
@@ -56905,6 +57229,42 @@ Working on aida itself
     "path": [
       "aida",
       "report",
+      "backlog"
+    ],
+    "about": "Classify open specs and rank areas by hotness (read-only)",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit JSON (same as the global `--format json`)"
+      },
+      {
+        "name": "report-format",
+        "takes_value": true,
+        "help": "Report format: table, json, or html (a self-contained page)"
+      }
+    ],
+    "hidden": true
+  },
+  {
+    "path": [
+      "aida",
+      "report",
       "ai-integration"
     ],
     "about": "Generate AI integration report",
@@ -56975,9 +57335,9 @@ Working on aida itself
         "help": "Initialize in legacy centralized mode (SQLite-canonical, single requirements.db). Deprecated — git-canonical is now the default"
       },
       {
-        "name": "commit-scaffold",
+        "name": "commit",
         "takes_value": false,
-        "help": "When bootstrapping a clone of an already-initialized AIDA project, commit the locally-written scaffold files to the code branch. The safe default leaves them uncommitted so a clone never pushes a scaffold dump to the shared default branch; pass this to opt into a deliberate scaffold commit. No effect on a genuinely-new first init, which always commits its own scaffolding"
+        "help": "Commit the files init writes to your current branch, as \"chore: scaffold AIDA\". By default init lists what it wrote and leaves it uncommitted for you to review; at a terminal it asks first (default no). Scripts and CI that rely on init's commit must pass --commit. `--commit-scaffold` is the older spelling"
       },
       {
         "name": "distributed",
@@ -57115,6 +57475,11 @@ Working on aida itself
         "help": "Bring-your-own remote URL for a new DIR: set origin and push both legs. Covers GitLab and any host with push-to-create"
       },
       {
+        "name": "report-allowlists",
+        "takes_value": false,
+        "help": "Report the sandbox allowlist and permission entries init would set for each enabled agent (from `--agent` or PATH detection), using the forge hosts your git remotes name. Writes nothing unless you pass `--write` or confirm when asked. Honors the global `--format json`"
+      },
+      {
         "name": "sibling",
         "takes_value": false,
         "help": "Use a sibling repo instead of an orphan branch for the store. Recommended for multi-repo workspaces where multiple code repos share one store. Implies distributed mode"
@@ -57138,6 +57503,11 @@ Working on aida itself
         "name": "with-memories",
         "takes_value": false,
         "help": "Also write the starter memory pack — generic AIDA-using discipline as Claude Code project memories. Opt-in; off by default so first-time projects start with an empty memory dir"
+      },
+      {
+        "name": "write",
+        "takes_value": false,
+        "help": "With `--report-allowlists`, add the reported entries to each file after showing them. Additive: entries already there are kept, and a second run changes nothing. Without it, an interactive run asks first"
       }
     ],
     "hidden": false
@@ -60349,6 +60719,11 @@ Working on aida itself
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
       },
       {
+        "name": "despite-approval",
+        "takes_value": true,
+        "help": "Rework although the spec's open PR is already approved at its current head. Without it such a rework is refused, because its push would void the approval. The reason is recorded on the spec"
+      },
+      {
         "name": "for",
         "takes_value": true,
         "help": "Override the routing role. Default: existing queue route, falling back to implementer"
@@ -61064,6 +61439,11 @@ Working on aida itself
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "despite-approval",
+        "takes_value": true,
+        "help": "Rework although the open PR is already approved at its current head. The reason is recorded on the spec"
       },
       {
         "name": "for",

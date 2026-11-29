@@ -26,18 +26,38 @@
 #[path = "pr_train_check.rs"]
 mod check;
 pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextActor};
+// trace:BUG-2767 | ai:claude
+#[path = "pr_train_culprit.rs"]
+pub(crate) mod culprit;
 #[path = "pr_train_journal.rs"]
 mod journal;
+// trace:TASK-3963 | ai:claude
+#[path = "pr_train_regen.rs"]
+pub(crate) mod regen;
 pub(crate) use journal::TrainJournalBusy;
+/// Holds the train run lock in `dir` until dropped (tests only).
+#[cfg(test)]
+pub(crate) fn hold_run_lock_for_test(dir: &std::path::Path) -> Result<impl Drop> {
+    journal::lock(dir)
+}
 #[path = "pr_train_overlap.rs"]
 mod overlap;
 // trace:STORY-2823 | ai:claude
 #[path = "pr_train_status.rs"]
 mod status;
-pub(crate) use status::{train_status, TrainStatusExit, NO_TRAIN_EXIT_CODE, ORPHANED_EXIT_CODE};
+pub(crate) use status::{
+    lock_driver, train_ci_live, train_status, LockEvidence, TrainStatusExit, NO_TRAIN_EXIT_CODE,
+    ORPHANED_EXIT_CODE,
+};
+// trace:BUG-2750 | ai:codex
+#[path = "pr_train_store_refresh.rs"]
+mod store_refresh;
 #[path = "pr_train_verified.rs"]
 mod verified;
 pub(crate) use verified::VerifiedTrainMerge;
+// trace:TASK-3963 | ai:claude
+#[cfg(test)]
+pub(crate) use verified::verify_structure;
 
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
@@ -77,6 +97,9 @@ struct FinalGatePhase {
     label: String,
     started: std::time::Instant,
     store: (u64, std::time::Duration),
+    /// The phase runs one member gate: name its slow steps too.
+    // trace:BUG-2584 | ai:claude
+    member_gate: bool,
 }
 
 impl FinalGatePhase {
@@ -85,7 +108,17 @@ impl FinalGatePhase {
             label: label.into(),
             started: std::time::Instant::now(),
             store: crate::gate::dispatch_deps::store_load_totals(),
+            member_gate: false,
         }
+    }
+
+    /// A phase that runs one member gate.
+    // trace:BUG-2584 | ai:claude
+    fn start_member_gate(label: impl Into<String>) -> Self {
+        reset_gate_steps();
+        let mut phase = Self::start(label);
+        phase.member_gate = true;
+        phase
     }
 }
 
@@ -101,7 +134,31 @@ impl Drop for FinalGatePhase {
                 load_time.saturating_sub(self.store.1),
             )
         );
+        if let Some(line) = self
+            .member_gate
+            .then(|| member_gate_steps_line(&self.label))
+            .flatten()
+        {
+            println!("{line}");
+        }
     }
+}
+
+/// The slow steps of the member gate that just ran on this thread, as one
+/// progress line; `None` when no step took a second.
+// trace:BUG-2584 | ai:claude
+fn member_gate_steps_line(label: &str) -> Option<String> {
+    let slow: Vec<String> = gate_step_times()
+        .into_iter()
+        .filter(|(_, took)| took.as_secs_f64() >= 1.0)
+        .map(|(gate, took)| format!("{gate:?} {:.1}s", took.as_secs_f64()))
+        .collect();
+    (!slow.is_empty()).then(|| {
+        train_progress(format_args!(
+            "final gate: {label} slow steps: {}",
+            slow.join(", ")
+        ))
+    })
 }
 
 /// Run one final-gate phase and print its line when it ends.
@@ -198,6 +255,10 @@ pub(crate) struct Car {
     pub member: Member,
     pub commit: String,
     pub patch_id: String,
+    /// The keyed-ledger paths this car row-merged (E2): its patch-id leaves
+    /// them out and its row delta covers them. trace:TASK-3966 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub row_merged: Vec<String>,
 }
 
 /// A train built on `base`: `tip` is `base` plus one commit per car.
@@ -207,6 +268,13 @@ pub(crate) struct Built {
     pub tip: String,
     pub cars: Vec<Car>,
     pub dropped: Vec<Ejected>,
+    /// The tip's regeneration commit on top of the last car. trace:TASK-3963 | ai:claude
+    #[serde(default)]
+    pub regen: Option<crate::gate::train_generated::RegenCommit>,
+    /// Why the train did not regenerate (journaled with the train and named
+    /// in its PR body). trace:TASK-3963 | ai:claude
+    #[serde(default)]
+    pub regen_refused: Option<String>,
 }
 
 impl Built {
@@ -295,12 +363,31 @@ pub(crate) fn car_message(m: &Member) -> String {
 /// a patch-id that changes when stacked drops the member with its reason.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
+    build_with(repo, base, members, None)
+}
+
+/// [`build`], where a member that stacking ejects may still land through
+/// `ledger`'s row merge (E2). trace:TASK-3966 | ai:claude
+pub(crate) fn build_with(
+    repo: &Path,
+    base: &str,
+    members: &[Member],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> Result<Built> {
     let base = rev_parse(repo, base).with_context(|| format!("train base `{base}`"))?;
     let mut tip = base.clone();
     let mut cars = Vec::new();
     let mut dropped = Vec::new();
     for m in members {
-        match add_car(repo, &base, &tip, m) {
+        let car = match (add_car(repo, &base, &tip, m), ledger) {
+            (Err(why), Some(entry)) => add_ledger_car(repo, &base, &tip, m, entry).map_err(|e2| {
+                e2.map_or(why.clone(), |e2| {
+                    format!("{why} (store-writers row merge: {e2})")
+                })
+            }),
+            (car, _) => car,
+        };
+        match car {
             Ok(car) => {
                 tip = car.commit.clone();
                 cars.push(car);
@@ -313,6 +400,8 @@ pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built
         tip,
         cars,
         dropped,
+        regen: None,
+        regen_refused: None,
     })
 }
 
@@ -379,7 +468,7 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         .map_err(|e| format!("its car has no patch-id: {}", e.reason()))?;
     if got != want {
         return Err(format!(
-            "its diff changes when stacked on main and the earlier members (patch-id {} \
+            "{STACKED_DRIFT} on main and the earlier members (patch-id {} \
              approved, {} in the train), so the approval does not cover what would land; \
              merge main into the PR and re-train",
             short(&want),
@@ -390,7 +479,240 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         member: m.clone(),
         commit,
         patch_id: got,
+        row_merged: Vec::new(),
     })
+}
+
+/// E2: the car of a member that stacking ejected, when its only overlap is
+/// the store-writers rows. `Err(None)`: the member is not eligible, so the
+/// strict reason stands. trace:TASK-3966 | ai:claude
+fn add_ledger_car(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    entry: &crate::gate::train_generated::TrainEntry,
+) -> std::result::Result<Car, Option<String>> {
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base};
+    let head = rev_parse(repo, &m.head).map_err(|_| None)?;
+    let fork = single_merge_base(repo, base, &head).map_err(|_| None)?;
+    let paths = regen::touched(repo, &fork, &head).map_err(|_| None)?;
+    if !crate::gate::train_generated::ledger_member(entry, &paths) {
+        return Err(None);
+    }
+    let tree = regen::ledger_car_tree(repo, &fork, tip, &head)?;
+    let commit = commit_tree(repo, &tree, tip, &car_message(m)).map_err(|e| format!("{e:#}"))?;
+    let exclude = [crate::gate::train_generated::LEDGER];
+    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(|e| e.reason())?;
+    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(|e| e.reason())?;
+    if got != want {
+        return Err(Some(
+            "its diff outside the store-writers rows changes too".to_string(),
+        ));
+    }
+    Ok(Car {
+        member: m.clone(),
+        commit,
+        patch_id: got,
+        row_merged: vec![exclude[0].to_string()],
+    })
+}
+
+/// Reason prefix of a stacked-diff-drift ejection. trace:BUG-2777 | ai:claude
+pub(crate) const STACKED_DRIFT: &str = "its diff changes when stacked";
+
+/// BUG-2777: route a member ejected for stacked-diff drift in the same pass,
+/// so the next train does not retry the same head. `update` asks the forge to
+/// merge main into the branch, pinned to the ejected head; on success
+/// `requeue` queues a review of the new head (the review-carryover gate
+/// decides whether the old approval carries). On refusal `escalate` files the
+/// conflict-repair request. Returns the route, recorded on the hold and printed.
+// trace:BUG-2777 | ai:claude
+pub(crate) fn route_drift(
+    pr: u64,
+    head: &str,
+    update: impl FnOnce() -> Result<()>,
+    requeue: impl FnOnce() -> String,
+    escalate: impl FnOnce(&str, &str) -> Result<()>,
+) -> String {
+    match update() {
+        Ok(()) => format!(
+            "branch update from {} requested; {}; a re-review is needed if the patch \
+             changed; a patch-id-identical approval carries",
+            short(head),
+            requeue(),
+        ),
+        Err(e) => {
+            let why = format!("{e:#}");
+            let route = format!(
+                "the branch does not update cleanly ({why}); conflict repair: merge main into \
+                 PR #{pr} resolving by hand, or cut a fresh slice, then review the new head"
+            );
+            let body = format!(
+                "PR #{pr} at {head} was ejected by the merge train: {STACKED_DRIFT} on main, so \
+                 its approval does not cover what would land. The train will not retry this head. \
+                 Route: {route}."
+            );
+            match escalate(
+                &format!("PR #{pr}: stacked-diff drift needs conflict repair"),
+                &body,
+            ) {
+                Ok(()) => format!("{route}; the advisor was asked"),
+                Err(e) => format!("{route}; asking the advisor failed ({e:#})"),
+            }
+        }
+    }
+}
+
+/// Member-induced drift: `head` already contains `main`, so a branch update is
+/// a no-op and the drift came from an earlier member of the train. Returns the
+/// head's patch-id vs `main`, which is its own (approved) diff, unchanged.
+// trace:BUG-2777 | ai:claude
+pub(crate) fn member_induced_drift(repo: &Path, main: &str, head: &str) -> Option<String> {
+    let contains = git_raw(repo, &["merge-base", "--is-ancestor", main, head]).ok()?;
+    if !contains.status.success() {
+        return None;
+    }
+    crate::gate::review_carryover::patch_id(repo, main, head).ok()
+}
+
+/// What routing a drift ejection touches: the train's dispatch authority, the
+/// forge branch update, the review queue and the advisor. trace:BUG-2777 | ai:claude
+pub(crate) trait DriftRouter {
+    /// `Some(patch-id)` when the drift is member-induced ([`member_induced_drift`]).
+    fn member_induced(&mut self, head: &str) -> Option<String>;
+    /// `Err(why)` once the train no longer holds its dispatch authority.
+    fn authority(&mut self) -> std::result::Result<(), String>;
+    fn update_branch(&mut self, pr: u64, head: &str) -> Result<()>;
+    fn requeue_review(&mut self, pr: u64) -> String;
+    fn escalate(&mut self, pr: u64, head: &str, subject: &str, body: &str) -> Result<()>;
+}
+
+/// Route and record every stacked-diff-drift ejection, each PR once however
+/// many sub-trains ejected it. The forge is touched only under dispatch
+/// authority; the hold is a local record and is written either way, so the
+/// next train never re-admits the same head. trace:BUG-2777 | ai:claude
+pub(crate) fn route_drift_ejections(
+    root: &Path,
+    ejected: &[Ejected],
+    heads: &[(u64, String)],
+    router: &mut impl DriftRouter,
+    warnings: &mut Vec<String>,
+) {
+    let mut routed = std::collections::BTreeSet::new();
+    for e in ejected
+        .iter()
+        .filter(|e| e.reason.starts_with(STACKED_DRIFT))
+    {
+        let Some((_, head)) = heads.iter().find(|(pr, _)| *pr == e.pr) else {
+            continue;
+        };
+        if !routed.insert(e.pr) {
+            continue;
+        }
+        // Not a conflict: no branch update, no re-review, no escalation and
+        // no hold, so the next train re-admits the head. trace:BUG-2777 | ai:claude
+        if let Some(patch) = router.member_induced(head) {
+            println!(
+                "  routed #{}: member-induced drift: the branch already contains main and its \
+                 own diff (patch-id {}) is unchanged, so its approval carries; re-queued for \
+                 the next train, alone or behind the earlier member",
+                e.pr,
+                short(&patch)
+            );
+            continue;
+        }
+        let route = match router.authority() {
+            Err(why) => {
+                warnings.push(format!("#{} not routed: {why}", e.pr));
+                format!(
+                    "not routed: {why}; merge main into PR #{} and review the new head",
+                    e.pr
+                )
+            }
+            Ok(()) => {
+                let cell = std::cell::RefCell::new(&mut *router);
+                route_drift(
+                    e.pr,
+                    head,
+                    || cell.borrow_mut().update_branch(e.pr, head),
+                    || cell.borrow_mut().requeue_review(e.pr),
+                    |subject, body| cell.borrow_mut().escalate(e.pr, head, subject, body),
+                )
+            }
+        };
+        println!("  routed #{}: {route}", e.pr);
+        if let Err(err) = culprit::record_drift(root, e.pr, head, None, &route) {
+            warnings.push(format!(
+                "could not record #{}'s stacked-diff drift: {err:#}",
+                e.pr
+            ));
+        }
+    }
+}
+
+/// The live train's [`DriftRouter`]. trace:BUG-2777 | ai:claude
+struct LiveDriftRouter<'p, 'a> {
+    ports: &'p mut LiveTrainForge<'a>,
+    abort: &'p mut Option<String>,
+    /// The main tip the train was built on.
+    main: &'p str,
+}
+
+impl DriftRouter for LiveDriftRouter<'_, '_> {
+    fn member_induced(&mut self, head: &str) -> Option<String> {
+        member_induced_drift(&self.ports.main_worktree, self.main, head)
+    }
+
+    fn authority(&mut self) -> std::result::Result<(), String> {
+        if let Some(why) = self.abort.as_ref() {
+            return Err(why.clone());
+        }
+        self.ports.dispatch_check().map_err(|e| {
+            let why = self
+                .ports
+                .dispatch_abort
+                .take()
+                .unwrap_or_else(|| format!("{e:#}"));
+            *self.abort = Some(why.clone());
+            why
+        })
+    }
+
+    fn update_branch(&mut self, pr: u64, head: &str) -> Result<()> {
+        self.ports.forge.update_change_branch(pr, head)
+    }
+
+    fn requeue_review(&mut self, pr: u64) -> String {
+        match self
+            .ports
+            .forge
+            .change_metadata(pr, &mut crate::network_retry::NoopSink)
+        {
+            Ok(meta) => {
+                crate::try_auto_queue_pr_review(
+                    &self.ports.main_worktree,
+                    &meta.head_ref,
+                    "(train)",
+                    crate::AutoQueueOrigin::PrSkill,
+                )
+                .summary
+            }
+            Err(e) => {
+                format!("review not queued ({e:#}); the review watcher picks the new head up")
+            }
+        }
+    }
+
+    fn escalate(&mut self, pr: u64, head: &str, subject: &str, body: &str) -> Result<()> {
+        let thread = format!("train-drift-{pr}-{}", short(head));
+        crate::ship_from_seat::advisor_request_on_thread(
+            &self.ports.main_worktree,
+            subject,
+            body,
+            Some(&thread),
+        )
+    }
 }
 
 /// A train's CI result.
@@ -437,7 +759,49 @@ pub(crate) trait Rails {
     fn reconciled_landed(&self) -> Vec<(u64, String)> {
         Vec::new()
     }
+    /// Why no further train may start now (an active drain), checked
+    /// between waves only, so in-flight CI is never cut short.
+    // trace:BUG-2767 | ai:claude
+    fn drained(&mut self) -> Option<String> {
+        None
+    }
+    /// The train PR number `train` was tested as, when known.
+    fn train_id(&self, _train: &Built) -> Option<u64> {
+        None
+    }
+    /// `pr`'s live head, when a read confirms it; `None` when unknown.
+    // trace:TASK-3913 | ai:claude
+    fn member_head(&mut self, _pr: u64) -> Option<String> {
+        None
+    }
 }
+
+/// Split off the members whose live head moved since the parent train was
+/// built: a follow-up train never re-tests a superseded head. The dropped
+/// member re-enters at its new head through normal admission.
+// trace:TASK-3913 | ai:claude
+fn drop_superseded(rails: &mut dyn Rails, group: Vec<Member>) -> (Vec<Member>, Vec<Ejected>) {
+    let mut kept = Vec::new();
+    let mut superseded = Vec::new();
+    for m in group {
+        match rails.member_head(m.pr) {
+            Some(now) if now != m.head => {
+                let reason = format!(
+                    "{SUPERSEDED} head moved {} → {}; not tested here, it re-enters at its new head through normal admission",
+                    short(&m.head),
+                    short(&now)
+                );
+                eprintln!("  #{} {reason}", m.pr);
+                superseded.push(Ejected { pr: m.pr, reason });
+            }
+            _ => kept.push(m),
+        }
+    }
+    (kept, superseded)
+}
+
+/// Reason prefix of a member dropped from a follow-up train. trace:TASK-3913 | ai:claude
+const SUPERSEDED: &str = "superseded:";
 
 /// The result of a train run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -450,6 +814,9 @@ pub(crate) struct Outcome {
     /// The error that stopped the run early. CI-unavailable stops retain
     /// in-flight members without ejecting them.
     pub error: Option<String>,
+    /// (PR, head, train PR) of each member red alone on top of main.
+    // trace:BUG-2767 | ai:claude
+    pub culprits: Vec<(u64, String, Option<u64>)>,
 }
 
 /// Drive `members` to main through `rails`: build on the current main, test,
@@ -517,7 +884,21 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
     let mut pending: VecDeque<(Vec<Member>, bool)> = VecDeque::from([(members.to_vec(), false)]);
     // A main that keeps moving under the train must not spin it forever.
     let mut waves_left = 4 * members.len() + 8;
+    // The first composition was just admitted at its live heads; every later
+    // train re-reads them. trace:TASK-3913 | ai:claude
+    let mut follow_up = false;
     while !pending.is_empty() {
+        // A drain starts no further train, bisect halves included; the
+        // waiting members ride a later train. trace:BUG-2767 | ai:claude
+        if let Some(why) = rails.drained() {
+            for (group, _) in pending.drain(..) {
+                out.ejected.extend(group.into_iter().map(|m| Ejected {
+                    pr: m.pr,
+                    reason: format!("no new train starts while {why}; re-train"),
+                }));
+            }
+            break;
+        }
         if waves_left == 0 {
             for (group, _) in pending.drain(..) {
                 for m in group {
@@ -535,7 +916,17 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
         let base = rails.main_tip()?;
         let mut built: Vec<(Built, bool)> = Vec::new();
         for (group, infra_rerun_spent) in wave {
-            let b = rails.build(&base, &group)?;
+            let (group, superseded) = if follow_up {
+                drop_superseded(rails, group)
+            } else {
+                (group, Vec::new())
+            };
+            if group.is_empty() {
+                out.ejected.extend(superseded);
+                continue;
+            }
+            let mut b = rails.build(&base, &group)?;
+            b.dropped.extend(superseded);
             out.ejected.extend(b.dropped.iter().cloned());
             if !b.cars.is_empty() {
                 // A build that dropped a member is a new composition.
@@ -543,6 +934,7 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
                 built.push((b, spent));
             }
         }
+        follow_up = true;
         if built.is_empty() {
             continue;
         }
@@ -595,6 +987,12 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
                 // this arm. trace:BUG-2577 | ai:claude
                 CiVerdict::InfraRed(detail) | CiVerdict::Red(detail) => {
                     if members.len() == 1 {
+                        // trace:BUG-2767 | ai:claude
+                        out.culprits.push((
+                            members[0].pr,
+                            members[0].head.clone(),
+                            rails.train_id(&train),
+                        ));
                         out.ejected.push(Ejected {
                             pr: members[0].pr,
                             reason: format!(
@@ -1331,8 +1729,18 @@ fn rev_parse(repo: &Path, rev: &str) -> Result<String> {
     )
 }
 
+/// The largest car message passed on argv; Linux caps one argument at 128 KiB.
+const ARGV_MESSAGE_MAX: usize = 64 * 1024;
+
 fn commit_tree(repo: &Path, tree: &str, parent: &str, message: &str) -> Result<String> {
     use std::io::Write;
+    // On argv the spawn runs under a scoped `--check` deadline like every
+    // other git call (the bounded runner has no stdin). `-m` writes the same
+    // bytes: git ends it with one newline, and car_message already does.
+    // trace:TASK-3964 | ai:claude
+    if message.len() <= ARGV_MESSAGE_MAX && !message.contains('\0') {
+        return git(repo, &["commit-tree", tree, "-p", parent, "-m", message]);
+    }
     let mut child = std::process::Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -1665,6 +2073,45 @@ thread_local! { static LAST_GATE: std::cell::Cell<Gate> = const { std::cell::Cel
 // trace:STORY-2824 | ai:claude
 fn at_gate(gate: Gate) {
     LAST_GATE.with(|g| g.set(gate));
+    GATE_STEPS.with(|s| {
+        let mut s = s.borrow_mut();
+        let now = std::time::Instant::now();
+        if let Some((prev, since)) = s.0.replace((gate, now)) {
+            s.1.push((prev, now - since));
+        }
+    });
+}
+
+thread_local! {
+    /// The member gate run on this thread: the step it is in, since when,
+    /// and how long each finished step took. trace:BUG-2584 | ai:claude
+    static GATE_STEPS: std::cell::RefCell<(Option<(Gate, std::time::Instant)>, Vec<(Gate, std::time::Duration)>)> =
+        const { std::cell::RefCell::new((None, Vec::new())) };
+}
+
+/// Forget the step times of an earlier member gate run on this thread.
+// trace:BUG-2584 | ai:claude
+fn reset_gate_steps() {
+    GATE_STEPS.with(|s| *s.borrow_mut() = (None, Vec::new()));
+}
+
+/// How long each step of the last member gate run on this thread took,
+/// summed per step, slowest first; the step it ended in counts to now.
+// trace:BUG-2584 | ai:claude
+pub(crate) fn gate_step_times() -> Vec<(Gate, std::time::Duration)> {
+    let mut out: Vec<(Gate, std::time::Duration)> = Vec::new();
+    GATE_STEPS.with(|s| {
+        let s = s.borrow();
+        let open = s.0.map(|(gate, since)| (gate, since.elapsed()));
+        for (gate, took) in s.1.iter().copied().chain(open) {
+            match out.iter_mut().find(|(g, _)| *g == gate) {
+                Some((_, total)) => *total += took,
+                None => out.push((gate, took)),
+            }
+        }
+    });
+    out.sort_by(|a, b| b.1.cmp(&a.1));
+    out
 }
 
 /// The step the member gate on this thread last entered: after a refusal,
@@ -1872,6 +2319,7 @@ fn typed_gate_member_with(
 ) -> std::result::Result<Member, MemberGateError> {
     // trace:BUG-2584 | ai:codex
     let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
+    reset_gate_steps();
     at_gate(Gate::PrState);
     let meta = checks.metadata(pr).map_err(MemberGateError::Unavailable)?;
     if let Some(why) = member_metadata_refusal(&meta, base) {
@@ -2067,6 +2515,14 @@ fn typed_gate_member_with(
         release,
         cover,
     })
+}
+
+/// Why the automatic train refuses a supervised PR, read from the default
+/// branch's committed `[landing]` only (never a worktree edit). An
+/// unreadable policy is the default: off, so it refuses.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn auto_train_supervised_refusal(main_worktree: &Path) -> Option<String> {
+    crate::landing_policy::load(main_worktree).auto_train_supervised_refusal()
 }
 
 /// [`MemberChecks`] against the project's forge, store and main clone.
@@ -2353,6 +2809,16 @@ impl MemberChecks for LiveChecks<'_> {
         head_ref: &str,
         head: &str,
     ) -> std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>> {
+        // The automatic pass (and its read-only pre-scan) lands no supervised
+        // PR unless the default branch's `[landing]` allows it; the refusal
+        // comes before any mandate read. Manual trains are unchanged.
+        // trace:STORY-3181 | ai:claude
+        if ADVISOR_LOOP.with(std::cell::Cell::get) {
+            if let Some(why) = auto_train_supervised_refusal(self.main_worktree) {
+                at_gate(Gate::Mandate);
+                return Err(Some(MemberGateError::Refused(why)));
+            }
+        }
         // trace:STORY-2824 | ai:claude
         if self.read_only {
             if !self.mandate_active() {
@@ -2547,6 +3013,13 @@ fn automatic_idle(all_ready: bool, candidates: &[u64]) -> bool {
     all_ready && candidates.is_empty() && ADVISOR_LOOP.with(std::cell::Cell::get)
 }
 
+/// The PR set retained journals must match to resume (BUG-2547), or `None`
+/// when the automatic train backed off and recovery is skipped outright.
+// trace:BUG-2735 | ai:claude
+pub(crate) fn recovery_request(backed_off: bool, candidates: &[u64]) -> Option<&[u64]> {
+    (!backed_off).then_some(candidates)
+}
+
 // Recovery can close the last open rider before discovery. Report those
 // outcomes even though this automatic pass has no new train to run.
 // trace:STORY-2691 | ai:codex
@@ -2623,7 +3096,15 @@ fn ownership_rider_refusal(
     dry_run: bool,
     forge: &dyn crate::forge::Forge,
 ) -> Result<Option<String>> {
-    ownership_rider_refusal_with(root, pr, dry_run, |train| {
+    ownership_rider_refusal_with(root, pr, dry_run, train_closed(root, forge))
+}
+
+/// Whether the forge confirms a train PR closed or merged.
+fn train_closed<'a>(
+    root: &'a Path,
+    forge: &'a dyn crate::forge::Forge,
+) -> impl FnOnce(u64) -> bool + 'a {
+    move |train| {
         let terminal = |m: &crate::forge::ChangeMetadata| {
             matches!(
                 m.state,
@@ -2633,6 +3114,38 @@ fn ownership_rider_refusal(
         matches!(crate::forge_confirmation::metadata_for(root, forge, train,
             &mut crate::network_retry::NoopSink, terminal),
             crate::forge_observed::Observed::Known(m) if terminal(&m))
+    }
+}
+
+type Riders = [(u64, Option<Vec<(u64, String)>>)];
+
+/// The member predicate a train pass applies, and the auto-train pre-scan
+/// with it (read-only), so the two cannot disagree: a PR already riding a
+/// train refuses, then the member gate (under the advisor loop it also
+/// applies the automatic approval rule), then a culprit hold.
+// trace:TASK-3917 | ai:claude
+fn admit_member(
+    checks: &mut dyn MemberChecks,
+    main_worktree: &Path,
+    base: &str,
+    pr: u64,
+    opts: &TrainOptions<'_>,
+    (open, leased): (&Riders, &Riders),
+    closed: impl FnOnce(u64) -> bool,
+) -> Result<std::result::Result<Member, MemberGateError>> {
+    let rider = ownership_rider_refusal_with(main_worktree, pr, opts.dry_run, closed)?
+        .or_else(|| train_rider_refusal(pr, open, leased));
+    if let Some(reason) = rider {
+        return Ok(Err(MemberGateError::Refused(reason)));
+    }
+    let member = match typed_gate_member_with(checks, base, pr) {
+        Ok(member) => member,
+        Err(error) => return Ok(Err(error)),
+    };
+    // trace:BUG-2767 | ai:claude
+    Ok(match culprit_admission(main_worktree, opts, &member)? {
+        Some(reason) => Err(MemberGateError::Refused(reason)),
+        None => Ok(member),
     })
 }
 
@@ -3015,7 +3528,7 @@ pub(crate) fn gate_member(
 /// when the project allowlists emails), carrying every constituent trailer
 /// for admission and merge policy, or the PR's non-completing marker.
 // trace:BUG-2635 | ai:codex
-fn member_body(
+pub(crate) fn member_body(
     project_root: &Path,
     base: &str,
     head: &str,
@@ -3065,6 +3578,23 @@ pub(crate) fn train_pr_body(train: &Built) -> String {
         ));
     }
     s.push('\n');
+    // trace:TASK-3913 | ai:claude
+    for d in train
+        .dropped
+        .iter()
+        .filter(|d| d.reason.starts_with(SUPERSEDED))
+    {
+        s.push_str(&format!("Not in this train: #{} {}\n\n", d.pr, d.reason));
+    }
+    if let Some(regen) = &train.regen {
+        s.push_str(&crate::gate::train_generated::pr_body_block(regen));
+        s.push('\n');
+    }
+    if let Some(why) = &train.regen_refused {
+        // A code span: generator output never renders as markup or a mention.
+        let why = why.replace('`', "'");
+        s.push_str(&format!("aida-train-regeneration-refused: `{why}`\n\n"));
+    }
     s.push_str(&members_line(&train.cars));
     s.push('\n');
     s
@@ -3190,6 +3720,11 @@ pub(crate) trait TrainForge {
     // trace:STORY-2401 | ai:codex
     fn confirm_member_head(&mut self, _pr: u64, _head: &str) -> bool {
         false
+    }
+    /// `pr`'s live head from a confirmed read; `None` when unknown.
+    // trace:TASK-3913 | ai:claude
+    fn member_head(&mut self, _pr: u64) -> Option<String> {
+        None
     }
     /// Push `train`'s tip to `branch` and open its train PR.
     fn open(&mut self, train: &Built, branch: &str) -> Result<crate::forge::ChangeRef>;
@@ -3558,11 +4093,12 @@ impl TrainForge for LiveTrainForge<'_> {
     fn build(&mut self, base: &str, members: &[Member]) -> Result<Built> {
         self.dispatch_check()?;
         // trace:BUG-2538 | ai:codex
+        let ledger = regen::ledger_gate(&self.project_root); // trace:TASK-3966 | ai:claude
         let mut accepted = Vec::new();
         let mut dropped = Vec::new();
         for member in members {
             accepted.push(member.clone());
-            let candidate = build(&self.main_worktree, base, &accepted)?;
+            let candidate = build_with(&self.main_worktree, base, &accepted, ledger)?;
             if let Err(error) = verified::preflight(self, &candidate, "train/preflight") {
                 if error.downcast_ref::<verified::EvidenceTooLarge>().is_none() {
                     return Err(error);
@@ -3574,8 +4110,9 @@ impl TrainForge for LiveTrainForge<'_> {
                 });
             }
         }
-        let mut train = build(&self.main_worktree, base, &accepted)?;
+        let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);
+        regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
         Ok(train)
     }
 
@@ -3634,6 +4171,19 @@ impl TrainForge for LiveTrainForge<'_> {
         ), crate::forge_observed::Observed::Known(m) if m.head_sha == head)
     }
 
+    // trace:TASK-3913 | ai:claude
+    fn member_head(&mut self, pr: u64) -> Option<String> {
+        match crate::forge_confirmation::metadata(
+            &self.main_worktree,
+            self.forge,
+            pr,
+            &mut crate::network_retry::NoopSink,
+        ) {
+            crate::forge_observed::Observed::Known(m) => Some(m.head_sha),
+            _ => None,
+        }
+    }
+
     fn open(&mut self, train: &Built, branch: &str) -> Result<crate::forge::ChangeRef> {
         self.dispatch_check()?;
         // trace:BUG-2538 | ai:codex — refresh the budget before any publication.
@@ -3674,6 +4224,9 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &specs,
             &train.cars.iter().map(|c| c.member.pr).collect::<Vec<_>>(),
+            // The number is durable before the binding calls reach the forge,
+            // so a killed driver leaves `train PR #N open`. trace:BUG-2789 | ai:claude
+            &mut |change| journal::opened(change.id),
         )
         .inspect(|change| {
             // Dual-write: each rider's change record names the train. // trace:STORY-2325 | ai:claude
@@ -4494,6 +5047,11 @@ impl Rails for ForgeRails<'_> {
         self.ports.build(base, members)
     }
 
+    // trace:TASK-3913 | ai:claude
+    fn member_head(&mut self, pr: u64) -> Option<String> {
+        self.ports.member_head(pr)
+    }
+
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
         let mut changes = Vec::new();
         for t in trains {
@@ -4664,7 +5222,8 @@ impl Rails for ForgeRails<'_> {
         let mut fresh: Vec<Member> = Vec::new();
         for car in &train.cars {
             let pr = car.member.pr;
-            let gate = final_gate_phase(&format!("re-gate member #{pr}"), || {
+            let gate = {
+                let _phase = FinalGatePhase::start_member_gate(format!("re-gate member #{pr}"));
                 let first = self.ports.observe_gate(pr);
                 if matches!(&first, crate::forge_observed::Observed::Known(Ok(m)) if m.head == car.member.head)
                 {
@@ -4678,7 +5237,7 @@ impl Rails for ForgeRails<'_> {
                         || std::thread::sleep(backoff),
                     )
                 }
-            });
+            };
             match gate {
                 crate::forge_observed::Observed::Known(Ok(m)) if m.head == car.member.head => {
                     // The audit is already baked into the tested car commit.
@@ -4897,6 +5456,23 @@ impl Rails for ForgeRails<'_> {
         self.finish_landed(&change, &checked)
     }
 
+    // trace:BUG-2767 | ai:claude
+    fn drained(&mut self) -> Option<String> {
+        if !ADVISOR_LOOP.with(std::cell::Cell::get) {
+            return None;
+        }
+        let root = self.journal_dir.as_deref()?.parent()?.parent()?;
+        match crate::admission_drain::active(root) {
+            Ok(drain) => drain.map(|d| d.to_string()),
+            Err(e) => Some(format!("the drain record is unreadable ({e:#})")),
+        }
+    }
+
+    fn train_id(&self, train: &Built) -> Option<u64> {
+        let found = self.opened.iter().rev().find(|(tip, _)| *tip == train.tip);
+        found.map(|(_, change)| change.id)
+    }
+
     fn ejected(&mut self, e: &Ejected) {
         self.ports.comment(
             e.pr,
@@ -5066,6 +5642,37 @@ pub(crate) fn explicit_over_max_refusal(
     })
 }
 
+/// Keep the first `max` (at least one) of the ordered `members` for this
+/// train and return the rest, in order, to wait for the next one.
+// trace:TASK-3912 | ai:claude
+pub(crate) fn split_bounded_train<T>(members: &mut Vec<T>, max: usize) -> Vec<T> {
+    members.split_off(max.max(1).min(members.len()))
+}
+
+/// Put `members` in the order the train stacks them on `main`: the fewest
+/// files disturbed in the rest first ([`overlap::order`]). `--check` stacks in
+/// the same order. trace:STORY-2693 | ai:codex
+// trace:TASK-3964 | ai:claude
+fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<()> {
+    let mut files = std::collections::BTreeMap::new();
+    for member in members.iter() {
+        let range = format!("{main}...{}", member.head);
+        let args = ["diff", "--no-renames", "--name-only", "-z", &range, "--"];
+        let changed = git_raw(repo, &args)?;
+        anyhow::ensure!(
+            changed.status.success(),
+            "could not read changed files for PR #{}: {}",
+            member.pr,
+            String::from_utf8_lossy(&changed.stderr)
+        );
+        let paths = changed.stdout.split(|b| *b == 0).filter(|p| !p.is_empty());
+        files.insert(member.pr, paths.map(<[u8]>::to_vec).collect());
+    }
+    let order = overlap::order(&files);
+    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
+    Ok(())
+}
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5122,18 +5729,31 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         crate::admission_owner::manual_train_admission(
             &main_worktree,
             ADVISOR_LOOP.with(std::cell::Cell::get),
+            opts.prs, // trace:BUG-2771 | ai:claude
         )?
     };
     let kind = crate::forge::resolve_forge_kind(&project_root);
     if let Some(why) = forge_refusal(kind) {
         anyhow::bail!(why);
     }
+    // trace:BUG-2750 | ai:codex
+    if !opts.dry_run {
+        store_refresh::pre_pass(&main_worktree);
+    }
     let forge = crate::forge::forge_for(&project_root);
     let base = crate::gate::review_carryover::protected_base(&main_worktree)
         .map_err(|e| anyhow::anyhow!("could not read origin's default branch: {}", e.reason()))?;
     let journal_dir = main_worktree.join(".aida/train");
     // Resolve the requested set before journal recovery. trace:BUG-2547 | ai:codex
-    let mut candidates: Vec<u64> = if opts.all_ready {
+    let backoff = if opts.all_ready && ADVISOR_LOOP.with(std::cell::Cell::get) {
+        crate::forge::watcher_backoff(&project_root, kind, None)
+    } else {
+        None
+    };
+    let mut candidates: Vec<u64> = if let Some(reason) = &backoff {
+        eprintln!("auto-train: skipping candidate discovery: {reason}");
+        Vec::new()
+    } else if opts.all_ready {
         let mut ids: Vec<u64> = forge
             .list_changes(crate::forge::ChangeFilter {
                 base: Some(base.clone()),
@@ -5148,16 +5768,19 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     } else {
         opts.prs.to_vec()
     };
+    // A low-budget back-off never widens recovery: it skips it, so no stale
+    // journal resumes and no forge call is spent. trace:BUG-2735 | ai:claude
+    let requested = recovery_request(backoff.is_some(), &candidates);
     let recovered = if opts.dry_run || !journal::recovery_needed(&journal_dir)? {
         Outcome::default()
-    } else {
+    } else if let Some(requested) = requested {
         // Recovery mutates the journal; discovery and eligibility never hold it.
         let _recovery_lock = journal::lock(&journal_dir)?;
         // Recovery may publish the retained train before fresh selection.
         // trace:BUG-2650 | ai:codex
         let recovery_members: Vec<u64> = journal::entries(&journal_dir)?
             .into_iter()
-            .filter(|entry| entry.step != journal::Step::Done && entry.matches(&candidates))
+            .filter(|entry| entry.step != journal::Step::Done && entry.matches(requested))
             .flat_map(|entry| entry.train.cars.into_iter().map(|car| car.member.pr))
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
@@ -5186,7 +5809,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         .for_recovery(opts);
         ForgeRails::new(&mut ports, uuid::Uuid::new_v4().to_string())
             .with_journal(&journal_dir)
-            .resume_for(Some(&candidates))?
+            .resume_for(Some(requested))?
+    } else {
+        Outcome::default()
     };
     if report_automatic_idle(
         opts.all_ready,
@@ -5220,30 +5845,27 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     let mut refused = Vec::new();
     for pr in candidates {
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
-        let ownership_refusal =
-            ownership_rider_refusal(&main_worktree, pr, opts.dry_run, forge.as_ref())?;
-        if let Some(reason) =
-            ownership_refusal.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains))
-        {
-            println!("  ✗ #{pr} not eligible: {reason}");
-            refused.push(Ejected { pr, reason });
-            continue;
-        }
-        match typed_gate_member_with(
-            &mut LiveChecks {
-                project_root: &project_root,
-                main_worktree: &main_worktree,
-                forge: forge.as_ref(),
-                base: &base,
-                named: prs_named_on_command_line(opts),
-                read_only: false,
-                actor_probe: None,
-                request_full: !opts.dry_run,
-                released_member: None,
-            },
+        let mut checks = LiveChecks {
+            project_root: &project_root,
+            main_worktree: &main_worktree,
+            forge: forge.as_ref(),
+            base: &base,
+            named: prs_named_on_command_line(opts),
+            read_only: false,
+            actor_probe: None,
+            request_full: !opts.dry_run,
+            released_member: None,
+        };
+        // trace:TASK-3917 | ai:claude
+        match admit_member(
+            &mut checks,
+            &main_worktree,
             &base,
             pr,
-        ) {
+            opts,
+            (&open_trains, &leased_trains),
+            train_closed(&main_worktree, forge.as_ref()),
+        )? {
             Ok(m) => {
                 println!("  ✓ #{pr} ready at {}: {}", short(&m.head), m.subject);
                 members.push(m);
@@ -5282,39 +5904,11 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
     let main = fetch_base(&main_worktree, &base)?;
-    let mut files = std::collections::BTreeMap::new();
-    for member in &members {
-        let changed = git_raw(
-            &main_worktree,
-            &[
-                "diff",
-                "--no-renames",
-                "--name-only",
-                "-z",
-                &format!("{main}...{}", member.head),
-                "--",
-            ],
-        )?;
-        anyhow::ensure!(
-            changed.status.success(),
-            "could not read changed files for PR #{}: {}",
-            member.pr,
-            String::from_utf8_lossy(&changed.stderr)
-        );
-        files.insert(
-            member.pr,
-            changed
-                .stdout
-                .split(|b| *b == 0)
-                .filter(|p| !p.is_empty())
-                .map(|p| p.to_vec())
-                .collect(),
-        );
-    }
-    let order = overlap::order(&files);
-    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
-    let waiting: Vec<u64> = members.iter().skip(opts.max.max(1)).map(|m| m.pr).collect();
-    members.truncate(opts.max.max(1));
+    sort_for_stacking(&main_worktree, &main, &mut members)?;
+    let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
+        .iter()
+        .map(|m| m.pr)
+        .collect();
     member_reviews.retain(|(pr, _)| members.iter().any(|m| m.pr == *pr));
     if !waiting.is_empty() {
         let list: Vec<String> = waiting.iter().map(|p| format!("#{p}")).collect();
@@ -5389,14 +5983,36 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
                 .into_iter()
                 .map(|(pr, reason)| Ejected { pr, reason }),
         );
+        let heads: Vec<(u64, String)> = members.iter().map(|m| (m.pr, m.head.clone())).collect();
         let mut rails = ForgeRails::new(&mut ports, uuid::Uuid::new_v4().to_string())
             .with_journal(&journal_dir);
         let outcome = drive(&mut rails, members)?;
         drop(car_claims);
         warnings = std::mem::take(&mut rails.warnings);
         dispatch_abort = ports.dispatch_abort.take();
+        // Routed after the rails release the forge ports. trace:BUG-2777 | ai:claude
+        let mut router = LiveDriftRouter {
+            ports: &mut ports,
+            abort: &mut dispatch_abort,
+            main: &main,
+        };
+        route_drift_ejections(
+            &main_worktree,
+            &outcome.ejected,
+            &heads,
+            &mut router,
+            &mut warnings,
+        );
         outcome
     };
+    // trace:BUG-2767 | ai:claude
+    if !opts.dry_run {
+        for (pr, head, train) in outcome.culprits.iter().chain(&recovered.culprits) {
+            if let Err(e) = culprit::record(&main_worktree, *pr, head, *train) {
+                warnings.push(format!("could not record #{pr} as a train culprit: {e:#}"));
+            }
+        }
+    }
     outcome.ejected.extend(review_ejected);
     outcome.ejected.extend(claim_ejected);
     outcome.landed.extend(recovered.landed);
@@ -5417,6 +6033,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     }
     for w in &warnings {
         println!("  warning: {w}");
+    }
+    if !opts.dry_run && !outcome.landed.is_empty() {
+        complete_landed_specs(&main_worktree, &outcome.landed);
     }
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
         let status = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe())
@@ -5454,9 +6073,70 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     Ok(())
 }
 
+/// STORY-3006: complete the landed commits' trailer specs at merge, through
+/// the scanner `aida pull` runs; the advisor-loop train never pulls. A failure
+/// warns, and the next `aida pull` scans the same commits.
+// trace:STORY-3006 | ai:claude
+pub(crate) fn complete_landed_specs(main_worktree: &Path, landed: &[(u64, String)]) {
+    if !crate::db_reconcile::auto_bump_enabled() {
+        return;
+    }
+    let shas: Vec<String> = landed.iter().map(|(_, sha)| sha.clone()).collect();
+    let store_path = main_worktree.join(".aida-store");
+    let storage = crate::Storage::new(&store_path);
+    match crate::db_reconcile::complete_landed_commits(main_worktree, &store_path, &storage, &shas)
+    {
+        Ok((flips, _)) => {
+            for flip in &flips {
+                println!(
+                    "  completed {} at merge ({})",
+                    flip.spec_id,
+                    short(&flip.sha)
+                );
+            }
+        }
+        Err(e) => eprintln!(
+            "  warning: could not complete the landed specs ({e:#}); the next `aida pull` will"
+        ),
+    }
+}
+
+/// A culprit hold refuses a swept-in PR at the head that was red; naming the
+/// PR on the command line is the operator's recorded clearance.
+// trace:BUG-2767 | ai:claude
+fn culprit_admission(root: &Path, opts: &TrainOptions, m: &Member) -> Result<Option<String>> {
+    // Naming a drifted head does not clear it: print the route. trace:BUG-2777 | ai:claude
+    if let Some(why) = culprit::drift_hold(root, m.pr, &m.head) {
+        return Ok(Some(why));
+    }
+    if !prs_named_on_command_line(opts) {
+        return Ok(culprit::hold(root, m.pr, &m.head));
+    }
+    if opts.dry_run {
+        return Ok(None);
+    }
+    let by = format!(
+        "{} (named on `aida pr train`)",
+        crate::kernel::current_user_id(None)
+    );
+    if culprit::clear(root, m.pr, &m.head, &by)? {
+        println!(
+            "  #{} culprit hold cleared at {} by {by}",
+            m.pr,
+            short(&m.head)
+        );
+    }
+    Ok(None)
+}
+
 #[cfg(test)]
 #[path = "tests/story_1690_train_tests.rs"]
 mod tests;
+
+// trace:STORY-3006 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_3006_complete_at_merge_tests.rs"]
+mod story_3006_complete_at_merge_tests;
 
 // Automatic services use a stricter member contract than explicit trains:
 // authoritative approval coverage and no mandate hold release. Protected fast
@@ -5473,12 +6153,16 @@ pub(crate) fn advisor_train_handler() -> Result<()> {
     }
     ADVISOR_LOOP.with(|v| v.set(true));
     let _reset = Reset;
+    // `[landing] max_prs_per_train` bounds the automatic train only; an
+    // explicit `aida pr train` keeps its own --max. trace:TASK-3912 | ai:claude
+    let main_worktree = crate::main_worktree_root_from(&crate::find_project_root()?);
+    let max = crate::landing_policy::load_reporting(&main_worktree).auto_train_max();
     pr_train_handler(&TrainOptions {
         prs: &[],
         all_ready: true,
         dry_run: false,
         local_ci: None,
-        max: 10,
+        max,
         no_pull: true,
     })
 }
@@ -5493,6 +6177,35 @@ pub(crate) fn abandon_journal(name: &str) -> Result<()> {
     let root = crate::find_project_root()?;
     let main = crate::main_worktree_root_from(&root);
     journal::abandon(&main.join(".aida/train"), name)
+}
+
+/// `aida pr train --sweep [--dry-run]`.
+// trace:BUG-2789 | ai:claude
+pub(crate) fn sweep_journals(dry_run: bool) -> Result<()> {
+    let root = crate::find_project_root()?;
+    let main = crate::main_worktree_root_from(&root);
+    let forge = crate::forge::forge_for(&root);
+    let swept = journal::sweep(&main.join(".aida/train"), dry_run, &|pr| {
+        match crate::forge_confirmation::metadata_for(
+            &main,
+            forge.as_ref(),
+            pr,
+            &mut crate::network_retry::NoopSink,
+            |_| false,
+        ) {
+            crate::forge_observed::Observed::Known(m) => Some(m.state),
+            _ => None,
+        }
+    })?;
+    if swept.is_empty() {
+        println!("No train journal to retire.");
+    } else if dry_run {
+        println!(
+            "Dry run: rerun without --dry-run to retire {} journal(s).",
+            swept.len()
+        );
+    }
+    Ok(())
 }
 
 // trace:BUG-2618 | ai:codex
@@ -5532,7 +6245,105 @@ pub(crate) fn admission_train_running(root: &Path) -> Result<bool> {
     journal::lock_held(&root.join(".aida/train"))
 }
 
+/// Whether a journaled train awaits recovery: the auto-train's unclaimed
+/// pre-scan must then run its pass. trace:BUG-2769 | ai:claude
+pub(crate) fn automatic_recovery_needed(root: &Path) -> Result<bool> {
+    journal::recovery_needed(&root.join(".aida/train"))
+}
+
+/// The auto-train pre-scan's judge: [`admit_member`] exactly as the
+/// automatic pass applies it, read-only (no ledger answer, no ownership
+/// write, no culprit clearance). Loading it reads the live trains once.
+// trace:TASK-3917 | ai:claude
+pub(crate) struct AutomaticPrescan {
+    project_root: PathBuf,
+    main_worktree: PathBuf,
+    base: String,
+    forge: Box<dyn crate::forge::Forge>,
+    open: Vec<(u64, Option<Vec<(u64, String)>>)>,
+    leased: Vec<(u64, Option<Vec<(u64, String)>>)>,
+    /// Abandoned trains the pass would close, freeing their riders.
+    pub abandoned: bool,
+}
+impl AutomaticPrescan {
+    /// `None` where no automatic train runs: the forge is not supported.
+    pub(crate) fn load(project_root: &Path) -> Result<Option<Self>> {
+        if forge_refusal(crate::forge::resolve_forge_kind(project_root)).is_some() {
+            return Ok(None);
+        }
+        let main_worktree = crate::main_worktree_root_from(project_root);
+        let base = crate::gate::review_carryover::protected_base(&main_worktree).map_err(|e| {
+            anyhow::anyhow!("could not read origin's default branch: {}", e.reason())
+        })?;
+        let (open, leased, abandoned) = live_trains(&main_worktree)?;
+        Ok(Some(Self {
+            forge: crate::forge::forge_for(project_root),
+            project_root: project_root.to_path_buf(),
+            main_worktree,
+            base,
+            open,
+            leased,
+            abandoned: !abandoned.is_empty(),
+        }))
+    }
+
+    pub(crate) fn base(&self) -> &str {
+        &self.base
+    }
+
+    pub(crate) fn admits(&self, pr: u64) -> std::result::Result<(), MemberGateError> {
+        struct Restore(bool);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                ADVISOR_LOOP.with(|v| v.set(self.0));
+            }
+        }
+        let _restore = Restore(ADVISOR_LOOP.with(|v| v.replace(true)));
+        let opts = TrainOptions {
+            prs: &[],
+            all_ready: true,
+            dry_run: true,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        };
+        let mut checks = LiveChecks {
+            project_root: &self.project_root,
+            main_worktree: &self.main_worktree,
+            forge: self.forge.as_ref(),
+            base: &self.base,
+            named: false,
+            read_only: true,
+            actor_probe: None,
+            request_full: false,
+            released_member: None,
+        };
+        admit_member(
+            &mut checks,
+            &self.main_worktree,
+            &self.base,
+            pr,
+            &opts,
+            (&self.open, &self.leased),
+            train_closed(&self.main_worktree, self.forge.as_ref()),
+        )
+        .map_err(|e| MemberGateError::Unavailable(format!("{e:#}")))?
+        .map(|_| ())
+    }
+}
+
+// trace:STORY-3181 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_3181_auto_train_knob_tests.rs"]
+mod story_3181_auto_train_knob_tests;
+
 // trace:STORY-2905 | ai:claude
 #[cfg(test)]
 #[path = "tests/story_2905_train_pin_claim_tests.rs"]
 mod story_2905_train_pin_claim_tests;
+
+// BUG-2745: the train's mandate cover reads a verdict auto-release as a
+// recorded clearance. trace:BUG-2745 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2745_verdict_release_tests.rs"]
+mod bug_2745_verdict_release_tests;

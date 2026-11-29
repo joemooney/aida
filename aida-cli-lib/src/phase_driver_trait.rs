@@ -1597,6 +1597,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 &change,
                 std::time::Duration::from_secs(60),
                 std::time::Duration::from_secs(10),
+                ci_gate::seat_budget(&self.project_root, self.lifecycle_forge),
             )
             .map_err(|error| {
                 auto_complete::PhaseFailure::of(
@@ -1692,6 +1693,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                         hold_label_present,
                         std::time::Duration::from_secs(20 * 60),
                         ci_red_refine_poll_interval(),
+                        ci_gate::seat_budget(&self.project_root, self.lifecycle_forge),
                     ) {
                         Ok(r) if !r.is_real() && !r.has_pending() => {
                             if !self.json {
@@ -1739,6 +1741,12 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                                 ),
                             )
                             .with_hint_override(hint));
+                        }
+                        Err(error) if error.is::<ci_gate::WatcherThrottled>() => {
+                            return Err(auto_complete::PhaseFailure::of(
+                                auto_complete::FailureKind::CiTimeout,
+                                error.to_string(),
+                            ));
                         }
                         Err(error) if hold_present || hold_label_present => {
                             self.ci_run_id = latest_run_id_for_branch(&branch);
@@ -3876,6 +3884,39 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         } else {
             failure.reason.clone()
         };
+        // TASK-3501: the BUG-2738 landed guard. A refusing verdict on a spec
+        // that already landed (Completed, or its PR merged) is noted on the
+        // spec, not shelved; `None` tells the drain nothing was parked. An
+        // unreadable PR state counts as not merged, so the shelve runs as
+        // before. trace:TASK-3501 | ai:claude
+        let refusal = match failure.kind {
+            auto_complete::FailureKind::VerdictRequestChanges => {
+                Some(crate::gate::review_verdict::VerdictKind::RequestChanges)
+            }
+            auto_complete::FailureKind::VerdictReject => {
+                Some(crate::gate::review_verdict::VerdictKind::Rejected)
+            }
+            _ => None,
+        };
+        if let Some(refusal) = refusal {
+            let pr_merged = self
+                .pr_number
+                .or(self.phase_done_pr)
+                .is_some_and(|n| crate::refused_change_merged(&self.project_root, u64::from(n)));
+            if let Some(reason) = crate::leases::record_refusal_on_landed_spec(
+                &self.project_root,
+                spec,
+                pr_merged,
+                aida_core::conflict::ORCHESTRATOR_SHELVE_AUTHOR,
+                refusal.label(),
+            )? {
+                eprintln!(
+                    "  {} {spec} not shelved: {reason}; the verdict is noted on the spec.",
+                    "Note:".dimmed(),
+                );
+                return Ok(None);
+            }
+        }
         shelve_spec_on_failure(
             &self.project_root,
             spec,

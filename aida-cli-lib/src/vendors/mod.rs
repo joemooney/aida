@@ -1,6 +1,8 @@
 //! Vendor-facing rendering and effectful launch adapters over the core registry.
 // trace:STORY-2539 | ai:codex
 pub(crate) mod profile;
+pub(crate) mod review_runner;
+pub(crate) mod usage_limit; // trace:STORY-3134 | ai:claude
 
 use aida_core::vendors::{Background, SkillSyntax, VendorProfile};
 
@@ -387,6 +389,8 @@ mod tests {
 }
 
 pub(crate) mod headless;
+
+pub(crate) mod init_allowlists; // trace:STORY-2838 | ai:claude
 
 // trace:BUG-2486 | ai:codex
 pub(crate) mod codex_auth_hints;

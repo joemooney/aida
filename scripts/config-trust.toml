@@ -111,7 +111,7 @@ sites = 1
 # names them in prose, and routes edits through the registered writers.
 [readers."aida-cli-lib/src/config_cmd.rs"]
 channels = ["worktree", "home", "write", "other-file", "prose"]
-sites = 33
+sites = 34 # Includes the approved-small menu guidance. trace:STORY-3038 | ai:codex
 
 # Settles a config edit by staging and committing exactly `.aida/config.toml`;
 # it reads no keys from the file. trace:BUG-1938 | ai:claude
@@ -991,6 +991,7 @@ smoke_check = "command" # accepted alternate section spelling
 
 [keys.trusted.agents]
 confirm_bypass = "policy" # can only tighten; malformed means "on"
+"*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 
 [keys.trusted.review]
 # trace:TASK-3815 | ai:codex — shared trusted reader; optional prompt/report policy.
@@ -1097,6 +1098,13 @@ codex_min_grant_secs = "policy"
 channels = ["write"]
 sites = 1
 
+# Reviewer-seat [agents] tuning from the reviewed change's BASE blob (git
+# cat-file); a change that edits the file is refused, the worktree never read.
+# trace:STORY-3120 | ai:claude
+[readers."aida-cli-lib/src/launch/review_tuning.rs"]
+channels = ["trusted"]
+sites = 1
+
 # STORY-2641: host Cargo config selects the lane wrapper; never seat config.
 [readers."aida-cli-lib/src/lane_job.rs"]
 channels = ["other-file"]
@@ -1106,6 +1114,16 @@ sites = 1
 [readers."aida-cli-lib/src/lane_host.rs"]
 channels = ["home", "write"]
 sites = 2
+
+# BUG-2783: names the OPERATOR's own codex config ($CODEX_HOME or ~/.codex,
+# user-owned) as a read-only bubblewrap bind source for the confined review
+# runner; AIDA never reads it, and a source resolving inside the checkout is
+# refused (launch/review_runner.rs
+# bug2783_confined_auth_source_never_lies_inside_the_checkout).
+# trace:BUG-2783 | ai:claude
+[readers."aida-cli-lib/src/vendors/review_runner.rs"]
+channels = ["other-file"]
+sites = 1
 
 [readers."aida-cli-lib/src/vendors/host_diagnostics.rs"]
 channels = ["home"]
@@ -1128,6 +1146,13 @@ queued_timeout_secs = "policy"
 
 # TASK-3119: operator opt-in, never project enablement.
 [readers."aida-cli-lib/src/gate/relay_parent.rs"]
+channels = ["home"]
+sites = 1
+
+# STORY-3120: operator's trusted CodeGraph SQLite path from ~/.aida/config.toml ([codegraph] db),
+# never from the checkout under review.
+# trace:STORY-3120 | ai:antigravity
+[readers."aida-cli-lib/src/review_prepare.rs"]
 channels = ["home"]
 sites = 1
 

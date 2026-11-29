@@ -340,6 +340,65 @@ fn reap_enumerates_orphan_pins_and_releases_only_those_whose_clone_is_gone() {
     assert!(scan.orphan_pins[0].clone_exists);
 }
 
+/// BUG-2772: a pin that outlived its clone (no directory, no lease) no longer
+/// blocks a fresh clone at that path; it is replaced by the new base pin.
+// trace:BUG-2772 | ai:claude
+#[test]
+fn bug_2772_a_stale_pin_with_no_clone_or_lease_is_replaced() {
+    let fx = fixture();
+    let dest = fx.root.join(format!("{CLONE_DIR_PREFIX}aida-relaunch"));
+    let first = create(&fx.main, &dest, "feat", "origin/main").unwrap();
+    std::fs::remove_dir_all(&dest).unwrap();
+    let pin = pin_ref(&dest).unwrap();
+    // Point the leftover pin somewhere else, as an older launch would have.
+    git_ok(
+        &fx.main,
+        &["update-ref", &pin, &format!("{}^{{tree}}", first.base_sha)],
+    );
+    let again = create(&fx.main, &dest, "feat", "origin/main").unwrap();
+    assert!(dest.join(".git").is_dir());
+    assert_eq!(
+        git_ok(&fx.main, &["rev-parse", &pin]).trim(),
+        again.base_sha
+    );
+}
+
+/// BUG-2772 negatives: a pin a clone lease still names, or whose clone
+/// directory still exists, is never touched and the launch refuses.
+// trace:BUG-2772 | ai:claude
+#[test]
+fn bug_2772_a_pin_held_by_a_lease_or_a_live_clone_refuses() {
+    let fx = fixture();
+    let leased = fx.root.join(format!("{CLONE_DIR_PREFIX}aida-held"));
+    create(&fx.main, &leased, "feat", "origin/main").unwrap();
+    write_clone_lease(&fx.main, &leased, "c0ffee002772");
+    std::fs::remove_dir_all(&leased).unwrap();
+    let pin = pin_ref(&leased).unwrap();
+    let before = git_ok(&fx.main, &["rev-parse", &pin]);
+    let msg = format!(
+        "{:#}",
+        create(&fx.main, &leased, "feat", "origin/main").unwrap_err()
+    );
+    assert!(
+        msg.contains("still held") && msg.contains("never falls back"),
+        "{msg}"
+    );
+    assert!(!leased.exists());
+    assert_eq!(git_ok(&fx.main, &["rev-parse", &pin]), before);
+
+    let live = fx.root.join(format!("{CLONE_DIR_PREFIX}aida-live"));
+    create(&fx.main, &live, "feat", "origin/main").unwrap();
+    let pin = pin_ref(&live).unwrap();
+    let before = git_ok(&fx.main, &["rev-parse", &pin]);
+    let msg = format!(
+        "{:#}",
+        create(&fx.main, &live, "feat", "origin/main").unwrap_err()
+    );
+    assert!(msg.contains("already exists"), "{msg}");
+    assert!(live.join(".git").is_dir());
+    assert_eq!(git_ok(&fx.main, &["rev-parse", &pin]), before);
+}
+
 /// T6, stale-lock variant: a leftover lock on the base pin makes clone
 /// creation refuse loudly, before any directory exists. There is never a
 /// worktree in its place.
@@ -481,6 +540,36 @@ fn task_2053_bwrap_destroy_salvages_then_removes_clone_target_and_pin() {
     assert!(!target.exists());
     assert!(!ref_exists(&fx.main, &pin));
     assert!(fx.main.join("README.md").exists());
+}
+
+/// TASK-3922 AC1: repeated teardowns of an unchanged clone (the transient
+/// writer-admission retries) reuse one salvage; a new change writes another.
+// trace:TASK-3922 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_task_3922_repeated_teardown_writes_one_salvage() {
+    if !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let clone = seat(&fx, "again", "c0ffee003922");
+    seat_commit(&clone, "committed.txt");
+    let teardown = || match destroy(&fx.main, &clone, DestroyMode::KeepUnshipped, None).unwrap() {
+        Destroyed::Kept {
+            salvage: Some(patch),
+            ..
+        } => patch,
+        other => panic!("reap mode keeps unshipped work: {other:?}"),
+    };
+    let first = teardown();
+    assert_eq!(teardown(), first, "an unchanged clone reuses its salvage");
+    let dir = first.parent().unwrap().to_path_buf();
+    let count = || std::fs::read_dir(&dir).unwrap().count();
+    assert_eq!(count(), 2, "one patch and its bundle");
+    std::fs::write(clone.join("later.txt"), "later\n").unwrap();
+    assert_ne!(teardown(), first, "a changed clone gets a new salvage");
+    assert_eq!(count(), 4);
 }
 
 /// T7: the seat plants a `core.fsmonitor`, a clean filter and hooks in its
@@ -1926,6 +2015,83 @@ fn task_2053_bwrap_bug_023_an_orphaned_clone_lease_with_only_ignored_state_reads
         entries,
         vec!["1 commit(s) that origin does not have".to_string()]
     );
+}
+
+/// TASK-3882: the clone probe reads raw `-z` status, so a refusal quotes each
+/// path once whatever the seat's `core.quotePath`: a tab and trailing space,
+/// distinct non-UTF-8 names, and both endpoints of a rename.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1369.AC1 trace:TASK-3882 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn task_3882_bwrap_clone_refusal_quotes_each_path_once() {
+    use std::os::unix::ffi::OsStrExt;
+    if !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "quote", "c0ffee003882");
+    seat_commit(&clone, "old  ");
+    git_ok(&clone, &["mv", "--", "old  ", "new "]);
+    git_ok(&clone, &["config", "core.quotePath", "false"]);
+    for name in [b"a\t ".as_slice(), b"\xfe ", b"\xff "] {
+        std::fs::write(clone.join(std::ffi::OsStr::from_bytes(name)), "x").unwrap();
+    }
+    let items = unshipped_items(&known(probe(&fx.main, &clone)));
+    for expected in [
+        r#"renamed (R.): "old  " -> "new ""#,
+        r#"untracked: "a\t ""#,
+        r#"untracked: "\376 ""#,
+        r#"untracked: "\377 ""#,
+    ] {
+        assert!(items.iter().any(|i| i == expected), "{expected}: {items:?}");
+    }
+}
+
+/// TASK-3882: a worktree refusal lists each file of an untracked directory,
+/// quoted once (trailing space, tab, distinct non-UTF-8 names) under
+/// `core.quotePath=false`, and keeps the tree and lease.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1369.AC1 trace:TASK-3882 | ai:claude
+#[cfg(unix)]
+#[test]
+fn task_3882_worktree_refusal_quotes_each_path_once() {
+    use std::os::unix::ffi::OsStrExt;
+    let fx = fixture();
+    let tree = fx.root.join("worktree-3882");
+    git_ok(
+        &fx.main,
+        &["worktree", "add", "-b", "feat", tree.to_str().unwrap()],
+    );
+    let id = "c0ffee013882";
+    let lease = crate::lease_path(&fx.main, id);
+    std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+    std::fs::write(
+        &lease,
+        format!(
+            "id = \"{id}\"\nscope = \"TASK-3882\"\nslug = \"task-3882\"\nowner = \"test\"\n\
+             worktree_path = {}\nbranch = \"feat\"\nstarted_at = \"2026-11-25T00:00:00Z\"\n\
+             hostname = \"h\"\n",
+            aida_core::toml_quote::toml_string(&tree.display().to_string())
+        ),
+    )
+    .unwrap();
+    git_ok(&tree, &["config", "core.quotePath", "false"]);
+    std::fs::create_dir(tree.join("notes")).unwrap();
+    std::fs::write(tree.join("notes/todo "), "pending").unwrap();
+    for name in [b"a\t ".as_slice(), b"\xfe ", b"\xff "] {
+        std::fs::write(tree.join(std::ffi::OsStr::from_bytes(name)), "x").unwrap();
+    }
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+    let msg = format!("{:#}", end_session(id, false).unwrap_err());
+    for expected in [
+        r#"  ?? "notes/todo ""#,
+        r#"  ?? "a\t ""#,
+        r#"  ?? "\376 ""#,
+        r#"  ?? "\377 ""#,
+    ] {
+        assert!(msg.lines().any(|l| l == expected), "{expected}: {msg}");
+    }
+    assert!(!msg.contains("?? notes/"), "{msg}");
+    assert!(tree.exists() && lease.exists());
 }
 
 /// BUG-051: every probe `git status` entry is named by its path, and a set
