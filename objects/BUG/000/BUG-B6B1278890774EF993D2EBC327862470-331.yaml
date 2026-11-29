@@ -3,15 +3,13 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-331
 agreed_id: BUG-2566
 title: 'Review freshness: rework-routed conflict receipt never re-probes after the base changes'
 description: 'From PR-3956 review (STORY-2763) P2: review_watch.rs:2960-2973 and gate/review_freshness.rs:347-368 key the rework-routed receipt by PR/head only, so if main later resolves the conflict the unchanged PR head stays skipped forever. Acceptance: the receipt records the base tip; a changed base re-probes; regression test.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T21:43:19.156273375Z
-modified_at: 2026-11-29T13:37:06.166896857Z
+modified_at: 2026-11-29T16:50:09.115682680Z
 req_type: Bug
-tags:
-- track:dell1
 relationships:
 - rel_type:
     custom: implemented-by
@@ -123,6 +121,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T13:37:08.454931586Z
   changes: []
+- id: 01a22836-ca14-77d1-9486-a3e0ceba7d12
+  author: aida-auto-bump
+  timestamp: 2026-11-29T16:50:09.044967043Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22836-ca5b-7fb0-8848-a132975446ec
+  timestamp: 2026-11-29T16:50:09.115679167Z
+  agent: aida
+  commit_sha: 892ea381a7b52618db26dae8574c567b614ea033
+  summary: 'BUG-2566 is satisfied. AC ''receipt records the base tip'': verified. Repository::probe/overlap now return the rev-parse''d base tip (review_watch_forge.rs:471), and all three route_rework call sites store {subjects, base} (review_launch.rs:419). AC ''a changed base re-probes'': verified. admit_change re-probes heads holding a live receipt via reprobe_rework (review_watch.rs:4538). A persisting conflict re-records the receipt at the new tip without a second dispatch, and a cleared conflict records rework-cleared, which rework_receipt treats as retiring (review_freshness.rs:217). AC ''regression test'': verified by bug2566_moved_base_reprobes_rework_receipt, plus the updated AC2 tests. Legacy receipts without a base field are re-recorded, not re-dispatched. reviewer_launch_context keeps its error semantics, including the FetchUnavailable branch. The 2 base commits touch unrelated files (config_commit/init_cmd/docs), so no finding depends on them. Full CI is green at the head (cli/lib/gates/contracts/rest), and merge-hold-gate passes. Three non-blocking follow-ups (p3 efficiency, test-gap outside gate code, p3 stale rework task).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 97d2f9fda0856183dee299b29760f3004c5db881
@@ -133,3 +145,7 @@ filed_at:
   vendor: claude
   session: 01a1d684-8599-70e0-a01c-714f54d2f8de
   harness_version: 2.1.323 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T16:50:09.044953824Z
+  completion_sha: 892ea381a7b52618db26dae8574c567b614ea033
