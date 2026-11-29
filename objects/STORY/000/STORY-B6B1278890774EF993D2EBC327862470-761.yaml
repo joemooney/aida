@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T08:10:17.963099572Z
+modified_at: 2026-11-29T09:20:15.826581453Z
 req_type: Story
 tags:
 - containment
@@ -509,6 +509,13 @@ comments:
     A reference merge (commit 774ee3a33c9c, `(Refs STORY-2838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-29T08:10:17.963093915Z
   modified_at: 2026-11-29T08:10:17.963093915Z
+- id: 01a2269b-2fdb-7b10-aefc-f104c9c97672
+  author: joe
+  content: 'INTEGRATION: S3b landed on main as p59 c9ecbb6f7c3 (patch-id 09883e2a1834 = the #4839 squash). Integration re-synced as 81a0ee63d01, equal to main. On main now: S1, S2, S3a, S3b (p56-p59). Remaining: S4 (fold --write into first-run init) and the p3 deferral (the Bypass arm honours with_codex).'
+  created_at: 2026-11-29T09:20:15.826581453Z
+  modified_at: 2026-11-29T09:20:15.826581453Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
