@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3ec0cbc920ef1ded84799704064ae102e2f45329
 
   scripts/check-ratchets.py crate_tests: `#[cfg_attr(<pred>, ignore)]` is not recognised as ignoring a test (only literal `#[ignore...]` prefixes are), so such a test is counted as run and reported as an unlisted drift. Evaluate cfg_attr(…, ignore) with _cfg.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:00:36.556862297Z
-modified_at: 2026-11-28T04:00:36.556862297Z
+modified_at: 2026-11-29T12:21:34.413717421Z
 req_type: Task
 tags:
 - carried-from:TASK-3937
@@ -27,6 +27,13 @@ history:
   author: joe
   timestamp: 2026-11-28T04:43:24.001195468Z
   changes: []
+- id: 01a22740-e64d-7b12-a4ee-e723e041103a
+  author: joe
+  timestamp: 2026-11-29T12:21:34.413715364Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 3ec0cbc920ef1ded84799704064ae102e2f45329
   branch: pr-4783
