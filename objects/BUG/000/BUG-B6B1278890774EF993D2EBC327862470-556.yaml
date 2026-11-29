@@ -9,12 +9,12 @@ description: |-
   - AC1: the train releases its run lock / admission BEFORE any post-landing pull or local refresh; the next train can start immediately after the merge is confirmed.
   - AC2: the post-landing pull (if kept) runs after release, best-effort and bounded, and its failure never marks the landed train as failed.
   - AC3: a test: with a slow fake pull, a second train acquires the lock before the first's pull finishes.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-29T21:14:00.578804380Z
+modified_at: 2026-11-29T21:24:19.235648537Z
 req_type: Bug
 comments:
 - id: 01a22914-c1e7-7470-afec-99469f04badf
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-11-29T21:14:00.578804380Z
   session_id: 01a229115147
   harness_version: codex-cli 0.167.0
+- id: 01a22931-cca3-7343-9fe0-9ed558b51470
+  author: aida-publication-done
+  content: Implementer push dacea2566c8d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T21:24:19.235647937Z
+  modified_at: 2026-11-29T21:24:19.235647937Z
+  session_id: 01a229115147
 history:
 - id: 01a22911-9095-71a2-a557-a1dca92d5b75
   author: aida-session-start
@@ -51,6 +57,14 @@ history:
   session_id: 01a229115147
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22931-cca3-7343-9fe0-9ec1aaec6ffc
+  author: aida-publication-done
+  timestamp: 2026-11-29T21:24:19.235645872Z
+  session_id: 01a229115147
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
