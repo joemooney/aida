@@ -158,6 +158,31 @@ impl ReviewVendor {
         )
     }
 
+    /// The plain line `--run-review` starts with. `named` is true for
+    /// `--agent`; `configured` for a vendor from the user's agent settings.
+    // trace:TASK-3670 | ai:claude
+    pub(crate) fn start_line(&self, named: bool, configured: bool) -> String {
+        let others: Vec<_> = (REVIEW_VENDORS.iter())
+            .filter(|v| v.program != self.program && v.confinement_verified)
+            .map(|v| format!("--agent {} to use {}", v.program, v.display))
+            .collect();
+        match (named, configured) {
+            (true, _) => format!("Reviewing with {}.", self.display),
+            (false, true) => format!(
+                "Reviewing with {}, set in your agent settings (pass {}).",
+                self.display,
+                others.join(" or ")
+            ),
+            (false, false) => {
+                format!(
+                    "Reviewing with {} (pass {}).",
+                    self.display,
+                    others.join(" or ")
+                )
+            }
+        }
+    }
+
     /// Whether `output` carries one of this vendor's not-signed-in messages.
     pub(crate) fn auth_failed(&self, output: &[u8]) -> bool {
         let lower = String::from_utf8_lossy(output).to_ascii_lowercase();

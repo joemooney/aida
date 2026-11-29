@@ -63,6 +63,8 @@ const CONFINED_CWD: &str = "/review";
 const STDERR_TAIL: usize = 600;
 /// How long the pipe threads may outlive the killed group before the run fails.
 const JOIN_GRACE: Duration = Duration::from_secs(5);
+/// How often the sandbox check polls its probe. trace:TASK-3670 | ai:claude
+const POLL: Duration = Duration::from_millis(20);
 /// One runner invocation. `parent_env` is the operator's environment: the only
 /// source of `AIDA_REVIEW_RUNNER_CMD` and of every variable the runner sees.
 pub(crate) struct RunnerCall<'a> {
@@ -126,7 +128,12 @@ impl RunnerCall<'_> {
     /// and `CONFINED_SYSTEM`: no repo, no dotfiles, no other files under
     /// /home. Refused (fail closed) when bwrap is not on PATH.
     // trace:BUG-2783 | ai:claude
-    fn confined(&self, auth: &ConfinedAuth, program: &Path) -> Result<Command> {
+    fn confined(
+        &self,
+        auth: Option<&ConfinedAuth>,
+        program: &Path,
+        executable: &Path,
+    ) -> Result<Command> {
         let label = self.label();
         let bwrap = self.find_on_path("bwrap").with_context(|| {
             format!(
@@ -145,35 +152,13 @@ impl RunnerCall<'_> {
             .with_context(|| {
                 format!("the confined {label} review runner needs an absolute HOME")
             })?;
-        let source = match auth.dir_env.and_then(|key| self.var(key)) {
-            Some(dir) => PathBuf::from(dir),
-            None => home.join(auth.dir),
-        };
-        // The auth source is the operator's own vendor config ($CODEX_HOME or
-        // ~/<dir>), never a repo-controlled path: a checkout-resident one
-        // (directly, or through a symlinked file) is refused, so the change
-        // under review cannot supply the vendor's config.toml.
-        // trace:BUG-2783 | ai:claude
-        // No `..`: under a missing ancestor it would escape `resolved`.
-        let plain = !(source.components()).any(|c| c == std::path::Component::ParentDir);
-        ensure!(
-            source.is_absolute() && plain,
-            "the confined {label} review runner needs an absolute {} directory without `..`",
-            auth.dir_env.unwrap_or(auth.dir)
-        );
-        let sources =
-            std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
-        for path in sources {
-            ensure!(
-                !resolved(&path).starts_with(&checkout),
-                "the {label} review runner's auth source {} lies inside the checkout under \
-                 review; it must be your own vendor config outside the repository",
-                path.display()
-            );
-        }
-        let target = home.join(auth.dir);
         let mut cmd = Command::new(bwrap);
-        cmd.args(["--die-with-parent", "--unshare-all", "--share-net"]);
+        cmd.args(["--die-with-parent", "--unshare-all"]);
+        cmd.arg(if auth.is_some() {
+            "--share-net"
+        } else {
+            "--unshare-net"
+        });
         for path in CONFINED_SYSTEM {
             cmd.args(["--ro-bind-try", path, path]);
         }
@@ -182,18 +167,47 @@ impl RunnerCall<'_> {
         ])
         .arg(&home)
         .args(["--dir", CONFINED_CWD, "--chdir", CONFINED_CWD]);
-        for file in auth.files {
-            cmd.arg("--ro-bind-try")
-                .arg(source.join(file))
-                .arg(target.join(file));
-        }
-        if let Some(key) = auth.dir_env {
-            cmd.args(["--setenv", key]).arg(&target);
+        if let Some(auth) = auth {
+            let source = match auth.dir_env.and_then(|key| self.var(key)) {
+                Some(dir) => PathBuf::from(dir),
+                None => home.join(auth.dir),
+            };
+            // The auth source is the operator's own vendor config ($CODEX_HOME or
+            // ~/<dir>), never a repo-controlled path: a checkout-resident one
+            // (directly, or through a symlinked file) is refused, so the change
+            // under review cannot supply the vendor's config.toml.
+            // trace:BUG-2783 | ai:claude
+            // No `..`: under a missing ancestor it would escape `resolved`.
+            let plain = !(source.components()).any(|c| c == std::path::Component::ParentDir);
+            ensure!(
+                source.is_absolute() && plain,
+                "the confined {label} review runner needs an absolute {} directory without `..`",
+                auth.dir_env.unwrap_or(auth.dir)
+            );
+            let sources =
+                std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
+            for path in sources {
+                ensure!(
+                    !resolved(&path).starts_with(&checkout),
+                    "the {label} review runner's auth source {} lies inside the checkout under \
+                 review; it must be your own vendor config outside the repository",
+                    path.display()
+                );
+            }
+            let target = home.join(auth.dir);
+            for file in auth.files {
+                cmd.arg("--ro-bind-try")
+                    .arg(source.join(file))
+                    .arg(target.join(file));
+            }
+            if let Some(key) = auth.dir_env {
+                cmd.args(["--setenv", key]).arg(&target);
+            }
         }
         cmd.arg("--ro-bind")
-            .args([program, program])
+            .args([program, executable])
             .arg("--")
-            .arg(program);
+            .arg(executable);
         Ok(cmd)
     }
 
@@ -237,6 +251,71 @@ impl RunnerCall<'_> {
         }
     }
 
+    /// Refuse, before any review work, a confined vendor whose bubblewrap
+    /// sandbox cannot start here: `true` is run through the very `confined`
+    /// command the review would use. Only the message changes; the sandbox is
+    /// never skipped, so a failed check refuses the review. Vendors that run
+    /// unconfined and `AIDA_REVIEW_RUNNER_CMD` pass.
+    // trace:TASK-3670 | ai:claude
+    pub(crate) fn sandbox_check(&self, limit: Duration) -> Result<()> {
+        let Some(agent) = self.vendor().filter(|v| v.confined_auth.is_some()) else {
+            return Ok(());
+        };
+        let path = ["/usr/bin/true", "/bin/true"]
+            .iter()
+            .map(Path::new)
+            .find(|p| p.exists())
+            .context("the sandbox check needs /usr/bin/true or /bin/true")?;
+        let probe = self.checked_program(path)?;
+        // Both the target and its directories must belong to the system.
+        // trace:TASK-3670 | ai:codex
+        use std::os::unix::fs::MetadataExt;
+        ensure!(
+            probe.starts_with("/usr") || probe.starts_with("/bin"),
+            "the sandbox check needs a probe in the system installation"
+        );
+        // A user namespace can map the system owner to an overflow uid.
+        let system_owner = Path::new("/").metadata()?.uid();
+        for ancestor in probe.ancestors() {
+            let metadata = ancestor.metadata()?;
+            ensure!(
+                metadata.uid() == system_owner && metadata.mode() & 0o022 == 0,
+                "the sandbox check needs a system-owned probe outside writable directories"
+            );
+        }
+        let mut cmd = self.confined(None, &probe, path)?;
+        cmd.env_clear()
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let refused = |cause: &str| {
+            anyhow!(
+                "reviewing with {} runs it in a bubblewrap sandbox, which {cause}: run \
+                 `aida doctor --fix-sandbox` for the steps",
+                agent.display
+            )
+        };
+        let Ok(mut child) = cmd.spawn() else {
+            return Err(refused("could not start on this system"));
+        };
+        let started = Instant::now();
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if started.elapsed() < limit => std::thread::sleep(POLL),
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(refused("did not start in time on this system"));
+                }
+            }
+        };
+        if status.success() {
+            return Ok(());
+        }
+        Err(refused("could not start on this system (check whether unprivileged user namespaces are turned off)"))
+    }
+
     /// Absolute runner path; refused when relative, missing, not a regular
     /// file, or inside the checkout under review.
     fn program(&self) -> Result<PathBuf> {
@@ -248,6 +327,10 @@ impl RunnerCall<'_> {
             (None, None) => bail!("--run-review needs --agent <claude|codex|agy> or {RUNNER_CMD}"),
         };
         ensure!(path.is_absolute(), "{RUNNER_CMD} must be an absolute path");
+        self.checked_program(&path)
+    }
+
+    fn checked_program(&self, path: &Path) -> Result<PathBuf> {
         let real = path.canonicalize().context("review runner not found")?;
         ensure!(real.is_file(), "review runner must be a regular file");
         let inside = real.starts_with(self.checkout.canonicalize()?);
@@ -264,7 +347,7 @@ impl RunnerCall<'_> {
         let vendor = self.vendor();
         let workdir = tempfile::tempdir()?;
         let mut cmd = match vendor.and_then(|agent| agent.confined_auth.as_ref()) {
-            Some(auth) => self.confined(auth, &program)?,
+            Some(auth) => self.confined(Some(auth), &program, &program)?,
             None => Command::new(&program),
         };
         cmd.env_clear().current_dir(workdir.path());
@@ -786,6 +869,68 @@ mod tests {
             assert!(err.contains("needs an absolute HOME"), "{home}: {err}");
         }
         assert!(!ran.exists(), "codex ran unconfined");
+    }
+
+    /// The sandbox check runs a fixed system `true` through the confined
+    /// command, never a `true` from PATH, and passes when it starts; claude
+    /// (unconfined) is not probed. A failing bwrap refuses without its stderr.
+    // trace:TASK-3670 | ai:claude
+    #[test]
+    fn task3670_sandbox_check_probes_a_fixed_true_through_bwrap() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let planted = bin.path().join("planted");
+        script(
+            checkout.path(),
+            "true",
+            &format!("#!/bin/sh\ntouch {}\n", planted.display()),
+        );
+        passthrough_bwrap(bin.path());
+        let path = format!(
+            "{}:{}:/usr/bin:/bin",
+            checkout.path().display(),
+            bin.path().display()
+        );
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        let check = |name: &str| {
+            let runner = RunnerCall {
+                agent: vendor(name),
+                ..call(checkout.path(), &env)
+            };
+            runner.sandbox_check(Duration::from_secs(10))
+        };
+        check("codex").unwrap();
+        let argv = std::fs::read_to_string(bin.path().join("bwrap.argv")).unwrap();
+        assert!(argv.contains("--unshare-all"), "{argv}");
+        assert!(argv.lines().any(|arg| arg == "--unshare-net"));
+        assert!(
+            !argv.contains("--share-net") && !argv.contains(".codex") && !argv.contains("--setenv"),
+            "{argv}"
+        );
+        let system = Path::new("/usr/bin/true").canonicalize().unwrap();
+        let refused = RunnerCall {
+            agent: vendor("codex"),
+            ..call(system.parent().unwrap(), &env)
+        };
+        assert!(refused
+            .sandbox_check(Duration::from_secs(1))
+            .unwrap_err()
+            .to_string()
+            .contains("outside the checkout"));
+        assert!(!planted.exists(), "a PATH `true` ran in the sandbox");
+        std::fs::remove_file(bin.path().join("bwrap.argv")).unwrap();
+        check("claude").unwrap();
+        assert!(!bin.path().join("bwrap.argv").exists(), "claude was probed");
+        script(
+            bin.path(),
+            "bwrap",
+            "#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2\nexit 1\n",
+        );
+        let err = format!("{:#}", check("codex").unwrap_err());
+        assert!(err.contains("aida doctor --fix-sandbox"), "{err}");
+        assert!(
+            err.contains("user namespaces") && !err.contains("uid map"),
+            "{err}"
+        );
     }
 
     /// The codex config.toml a confined run binds is the operator's own
