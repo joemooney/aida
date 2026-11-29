@@ -632,6 +632,33 @@ class TrainRegenerationTests(unittest.TestCase):
         self.assertNotEqual(entry['outputs'][0]['before'], entry['outputs'][0]['after'])
         self.assertEqual(status, ' M scripts/store-writers.toml\n')
 
+    # trace:TASK-3966 | ai:claude
+    def test_the_ledger_check_covers_every_table_deletions_and_the_version(self):
+        op = '{ id = "o", sites = ["s"], disposition = "blocked", lock = "l" }'
+        route = '{ operation = "o", scope = "x" }'
+
+        def inv(writer=self.ROW, ops=op, routes=route, version=2):
+            text = f'version = {version}\nwriter = [\n  {writer},\n]\n'
+            text += f'\noperation = [\n  {ops},\n]\n' if ops else ''
+            return (text + (f'\nmediated_route = [\n  {routes},\n]\n' if routes else '')).encode()
+        self.assertIsNone(driver.ledger_violation(inv(), inv()))
+        # The generator re-derives an operation's sites; that is not review.
+        self.assertIsNone(driver.ledger_violation(inv(), inv(ops=op.replace('"s"', '"t"'))))
+        cases = {
+            'deleted reviewed writer row': inv(writer='{ id = "z", disposition = "blocked" }'),
+            'deleted reviewed operation row': inv(ops=''),
+            'deleted reviewed mediated_route row': inv(routes=''),
+            "row 'o' (operation)": inv(ops=op.replace('"l"', '"edited"')),
+            "row 'o' (mediated_route)": inv(routes=route.replace('"x"', '"y"')),
+            "non-blocked store-writers row 'p' (operation)":
+                inv(ops=op + ', { id = "p", disposition = "s2_typed" }'),
+            "row 'p' (mediated_route)": inv(routes=route + ', { operation = "p" }'),
+            'header (version)': inv(version=3),
+        }
+        for reason, after in cases.items():
+            with self.subTest(reason):
+                self.assertIn(reason, driver.ledger_violation(inv(), after) or '')
+
 
 if __name__ == '__main__':
     unittest.main()
