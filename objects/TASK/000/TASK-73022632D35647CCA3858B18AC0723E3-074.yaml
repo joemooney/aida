@@ -14,12 +14,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T09:02:14.909395137Z
-modified_at: 2026-11-29T12:26:55.108063780Z
+modified_at: 2026-11-29T12:26:57.598785883Z
 req_type: Task
 tags:
 - from-implementer:TASK-3963
 - kind:design-choice
 - severity:minor
+relationships:
+- rel_type: SupersededBy
+  target_id: 01a1ec19-04a5-7a73-b69c-876cd6cd48e4
+  created_at: 2026-11-29T12:26:57.598736149Z
+  created_by: joe
 history:
 - id: 01a221e8-648f-74b1-abd2-55cb23c7fcf8
   author: joe
@@ -34,6 +39,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Superseded
+- id: 01a22745-dbb1-7bc3-980c-80ce50c1b722
+  author: joe
+  timestamp: 2026-11-29T12:26:59.377604057Z
+  changes: []
 filed_at:
   code_sha: 1df06dd6599bc217b4f072c85c494af648c96fbf
   branch: task-3963-train-regen-s1
