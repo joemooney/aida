@@ -95,6 +95,11 @@ comments:
   created_at: 2026-11-29T03:07:21.068577409Z
   modified_at: 2026-11-29T03:07:21.068577409Z
   session_id: 01a225419c2e
+- id: 01a22546-8f0a-7d21-9945-c1066f98d23d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3966 (STORY-2894 S2) review at 1da91729. AC1 verified by task_3966::two_disjoint_row_additions_land_in_one_train (strict build ejects, build_with lands both, verify_structure passes; a protected config or a forged row_merged refuses) and a_same_id_conflict_or_a_hand_written_conflict_ejects. AC2 verified by the Rust the_ledger_check_covers_every_table_deletions_and_the_version and its Python twin in tests/test_repair_generated.py: writer, operation policy fields, mediated_route, version, plus the deletion fold-in. AC3 verified by a_tampered_before_sha_refuses: stage() compares output.before with the sha256 of the tip blob. AC4 is partial. S1 tests change only in signatures (select gains a third argument, verify_structure gains a ledger argument), and base_trusted and the fail-closed code are unchanged. ledger_gate fails closed on an unreadable protected config, and verify_structure re-checks eligibility and rebuilds the row-merge tree. Two defects remain. (1) Blocking: add_ledger_car''s refusal when the diff outside the ledger changes on stacking has no test, and this is the E2 coverage-identity refusal in train landing code. (2) p2: the row merge re-renders mediated_route in key order, but the generator keeps file order and the real ledger is unsorted. Every E2 car therefore lands an unreviewed reorder that the order-blind delta check misses. CI was pending at review time: fast gates, cli-0/1, contracts and rest are green; lib-0/1, gates and fast compile are still running.. No triage reason was given.'
+  created_at: 2026-11-29T03:08:30.858674338Z
+  modified_at: 2026-11-29T03:08:30.858674338Z
 history:
 - id: 01a22250-a0f1-7dc2-a0c2-e52e1b1056fe
   author: joe
@@ -134,6 +139,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22546-8f0a-7d21-9945-c0f1081a471f
+  author: joe
+  timestamp: 2026-11-29T03:08:30.858653027Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 117d2c3cd3aebd1db20d5f0acd81394eadb84e60
   branch: main
