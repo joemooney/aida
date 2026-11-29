@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T22:23:06.366822385Z
-modified_at: 2026-11-29T11:51:33.886657600Z
+modified_at: 2026-11-29T12:07:24.052869107Z
 req_type: Bug
 tags:
 - carry-over
@@ -84,6 +84,23 @@ comments:
     - Does the 11-27 ruling ("otherwise a fresh review is required") retire AC2's merge-scoped review? I read it as yes.
   created_at: 2026-11-29T11:51:33.886657600Z
   modified_at: 2026-11-29T11:51:33.886657600Z
+  session_id: 01a2272300a1
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22733-ec94-79d0-85c7-e4499c852a84
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b77dea3a6163369f220cdf3b5c38a21acc052269 (git diff origin/main...HEAD: two test files, +103/-2, no production change).
+
+    Acceptance evidence:
+    - AC1 (amended 11-27) [evidence: behavioral-test]: behavior already on main since STORY-2694 (#3744, 11-09): review_watch.rs dispatch_carried_approval feeds probe_unneeded_with_coverage and select_with_coverage. New test bug2719_clean_update_branch_carries_unless_the_pr_diff_changed (task_1945_review_watch_ready_tests.rs) proves the merge-only head with an unchanged own diff Skips with the carried reason, and no attempt is reserved.
+    - AC3 [evidence: behavioral-test]: the same test, both ways. From approved A, a main edit inside the hunk context gives merge-only head C (rev-list --no-merges --first-parent A..C = 0). The proof refuses PatchChanged and the watcher Dispatches a review of C. Lane job: 1 passed.
+    - AC2: not implemented. The 11-27 ruling says a refused carry needs a fresh review, so there is no merge-scoped review mode. The PR body flags this for the reviewer.
+
+    Probes: (1) the description in the Skip reason holds the full approved SHA (merge_hold_core.rs:1053), so the contains check is exact. (3) It tests both outcomes. It does not cover N>1 approvals. (4) The context-line edit is the PR #4382 shape (the punt evidence). (5) No authority path changed, no test was weakened, and the refusal path is tested.
+    Residual risk: the test stubs the forge identity read (consumer_coverage instead of live_carried_approval), like the existing STORY-2694/2763 tests. CI: aida-ci-guards --lib 51 passed; make check-ci-fast 48 gates passed.
+  created_at: 2026-11-29T12:07:24.052869107Z
+  modified_at: 2026-11-29T12:07:24.052869107Z
   session_id: 01a2272300a1
   harness_version: 2.1.319 (Claude Code)
 history:
