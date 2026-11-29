@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-11-27T23:52:29.711678183Z
+modified_at: 2026-11-29T12:17:39.382498744Z
 req_type: Story
 tags:
 - agents
@@ -25,6 +25,10 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-25T16:38:56.901508293Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a21f6e-d88c-7240-a691-60a42024883f
+  created_at: 2026-11-29T12:17:39.382416534Z
   created_by: joe
 comments:
 - id: 01a2139a-3687-7893-8168-4c0669d5b828
@@ -307,6 +311,10 @@ history:
   timestamp: 2026-11-26T22:04:03.292159410Z
   session_id: 01a219e0aa68
   harness_version: 2.1.319 (Claude Code)
+  changes: []
+- id: 01a2273d-591b-7183-9865-88f2e993ca85
+  author: joe
+  timestamp: 2026-11-29T12:17:41.659380056Z
   changes: []
 execution_mode: drain
 filed_at:
