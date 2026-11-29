@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:20:34.056562901Z
-modified_at: 2026-11-28T09:20:34.056562901Z
+modified_at: 2026-11-29T12:35:37.858996162Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-28T09:20:52.532630368Z
+comments:
+- id: 01a2274d-c503-7680-a948-fa12609b8381
+  author: joe
+  content: 'SUPERSEDED by TASK-3969 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: TASK-3969 (completed, #4846) git-ignores telemetry in the user''s repo (review_prepare.rs:2703 REVIEW_TELEMETRY_EXCLUDE).'
+  created_at: 2026-11-29T12:35:37.858996162Z
+  modified_at: 2026-11-29T12:35:37.858996162Z
 history:
 - id: 01a221ec-338e-7511-a366-6f0522609de0
   author: joe
