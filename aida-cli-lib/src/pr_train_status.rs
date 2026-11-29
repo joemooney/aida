@@ -402,6 +402,16 @@ pub(super) fn render(status: &TrainStatus) -> String {
             (None, None) => out.push("  CI: none, the train PR is not open".into()),
         }
         if status.state == State::Orphaned {
+            // trace:BUG-2789 | ai:claude
+            let open = match train.train_pr {
+                Some(n) => format!("with PR #{n} open"),
+                None => "before its train PR opened".into(),
+            };
+            let gone = train
+                .last_checkpoint_secs
+                .map(|s| format!(" (driver gone since {} ago)", span(s)))
+                .unwrap_or_default();
+            out.push(format!("  orphaned at {} {open}{gone}", train.step));
             let members: Vec<_> = train.members.iter().map(|m| m.pr.to_string()).collect();
             out.push(format!(
                 "  resume with `aida pr train {}`, or discard with `aida pr train --abandon {}`",

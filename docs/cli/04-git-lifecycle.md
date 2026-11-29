@@ -678,6 +678,25 @@ acquires the train run lock and leaves forge PRs, branches and members unchanged
 It also accepts malformed journals so they can be cleared after inspection.
 <!-- trace:BUG-2547 | ai:codex -->
 
+`aida pr train --sweep --dry-run` lists the journals whose members have all
+landed or closed on the forge; `aida pr train --sweep` retires them under the
+run lock. A member that is still open, or whose state cannot be read, keeps
+its journal. Train PRs are left as they are.
+
+**A killed driver.** The journal records the train PR number as soon as the
+forge creates it, before any further GitHub call, so a driver killed at any
+point after opening leaves `orphaned at Open with PR #N open (driver gone
+since …)` in `--status`. On SIGTERM or SIGINT the driver re-saves its journal
+naming the signal, releases the run lock and exits (143 or 130). Rerunning
+`aida pr train` with the same members adopts the open train PR instead of
+opening another.
+
+Do not wrap seat train loops in an outer `timeout`. A train can wait in the
+admission queue and then on train CI for longer than an hour; the driver
+bounds its own waits by the CI ceiling. If a wrapper is unavoidable, make it
+longer than admission plus the train CI ceiling.
+<!-- trace:BUG-2789 | ai:claude -->
+
 For manual inspection from the main worktree, open an
 operator shell holding the same permanent lock as train recovery:
 

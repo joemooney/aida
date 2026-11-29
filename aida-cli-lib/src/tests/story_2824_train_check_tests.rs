@@ -430,6 +430,7 @@ fn check_dispatch_carries_full_ci_override_without_writes() {
         crate::pr_cmd::handle_pr_command(&crate::pr_cmd::PrCommand::Train {
             status: false,
             abandon: None,
+            sweep: false,
             prs: vec![41],
             all_ready: false,
             dry_run: false,

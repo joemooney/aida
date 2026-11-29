@@ -17229,7 +17229,7 @@ with its head, the step and the time spent in it, a CI summary, and the PID driv
 while a live process drives the train, 40 when there is no train, and 41 when a journal remains but
 nothing drives it.
 
-Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open>
+Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all-open|--sweep>
 
 Arguments:
   [N]...
@@ -17245,6 +17245,10 @@ Options:
       --abandon <JOURNAL>
           Discard a local journal by filename; leave forge PRs and branches unchanged
 
+      --sweep
+          Retire local journals whose members have all landed or closed; with --dry-run, only list
+          them
+
       --all-ready
           Train every open PR on the default branch that passes the gates, oldest first
 
@@ -17254,12 +17258,6 @@ Options:
       --local-ci <CMD>
           With --dry-run: run CMD in a checkout of each train tip as the CI, and simulate the full
           land / bisect run locally
-
-      --max <N>
-          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
-          more PRs than this is refused
-          
-          [default: 10]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -17271,12 +17269,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-pull
-          Skip the `aida pull` after a train lands
+      --max <N>
+          At most this many PRs per train. With --all-ready the rest wait for the next train; naming
+          more PRs than this is refused
+          
+          [default: 10]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-pull
+          Skip the `aida pull` after a train lands
 
       --check
           Report whether each PR would ride a train right now, and why not; build and land nothing
@@ -50642,6 +50646,11 @@ Working on aida itself
         "name": "status",
         "takes_value": false,
         "help": "Show what the train is doing now; read-only"
+      },
+      {
+        "name": "sweep",
+        "takes_value": false,
+        "help": "Retire local journals whose members have all landed or closed; with --dry-run, only list them"
       },
       {
         "name": "timeout",
