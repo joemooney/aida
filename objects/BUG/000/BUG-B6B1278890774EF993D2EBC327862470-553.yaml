@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T04:05:33.549289048Z
+modified_at: 2026-11-29T05:22:39.904195669Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -141,6 +141,11 @@ comments:
   created_at: 2026-11-29T04:05:33.549283445Z
   modified_at: 2026-11-29T04:05:33.549283445Z
   session_id: 01a2256bc608
+- id: 01a225c1-60a0-7611-8803-0649a17ff455
+  author: joe
+  content: 'DEFERRED (#4852 approved @91c7c4b2; product-15): The gate''s no-recompile guard cannot fire: ci.yml sets CARGO_TERM_COLOR=always at workflow level, so cargo writes its status lines into the teed log as ''\x1b[1m\x1b[92m   Compiling\x1b[0m aida-core v...''. The anchored regex ''^ *Compiling aida-(core|cli-lib) '' in the ''Live bwrap OS-wrap confinement gate'' step (.github/workflows/ci.yml, the grep after the two watchdog calls) never matches a colored line. A drift that makes the gate rebuild would pass silently. Fix: strip ANSI before the grep (sed ''s/\x1b\[[0-9;]*m//g''), drop the ^ anchor, or set CARGO_TERM_COLOR=never for this step. The structural test only checks that the regex text is present. This guard goes beyond the amended ACs, so the OOM fix itself is unaffected.'
+  created_at: 2026-11-29T05:22:39.904195669Z
+  modified_at: 2026-11-29T05:22:39.904195669Z
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
