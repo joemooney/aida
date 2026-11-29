@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   git_add_hint_paths (init_cmd.rs:528-540) replaces the precise per-skill paths from portable_pack_commit_paths with the glob '.agents/skills/aida-*'. That glob also stages user-authored aida-* skills AIDA does not ship, which BUG-1639's invariant at init_cmd.rs:387-391 explicitly excludes. Running the printed hint could commit a user's private skill. Follow-up: list the shipped skill names, or document the glob's reach in the hint.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:37:50.076795902Z
-modified_at: 2026-11-29T12:22:01.987064590Z
+modified_at: 2026-11-29T12:22:04.100526137Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -33,6 +33,14 @@ history:
   author: joe
   timestamp: 2026-11-28T04:43:24.128192791Z
   changes: []
+- id: 01a22741-5a44-7502-8a1b-52315e821f6d
+  author: joe
+  timestamp: 2026-11-29T12:22:04.100523291Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
   branch: pr-4791
