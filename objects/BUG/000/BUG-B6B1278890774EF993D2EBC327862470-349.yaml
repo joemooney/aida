@@ -15,12 +15,12 @@ description: |-
   Wanted: (1) find what the CPU is spent on (a profile or timing log around the final gate) and make the green-to-merge step take seconds; (2) print one line per phase of the final gate so progress is visible.
 
   Acceptance: on a 3-member train, time from 'train PR is green' to the merge call is under 30 seconds, and each final-gate phase logs a line with its duration.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-29T23:30:31.870412276Z
+modified_at: 2026-11-29T23:32:19.526678512Z
 req_type: Bug
 tags:
 - landing
@@ -455,6 +455,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a229a6-ff97-70a3-b769-32b86c99d131
+  author: dirtlab
+  timestamp: 2026-11-29T23:32:19.991360459Z
+  session_id: 01a229a4ffc5
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 5ea861d7358b33c4422c965a8e2285fd41b2ba6e
@@ -464,3 +473,8 @@ filed_at:
   aida_build_sha: f5128d18cf1
   vendor: claude
   session: fc28c702-2f6e-419e-b882-6ddfeb9134ff
+attention_reason:
+  category: missing-context
+  detail: 'Slice 3 requires post-S2 phase timings before choosing a fix. GitHub Build completion to merge was 408s for three-member #4881 and 391s for three-member #4883. Neither PR has transcript comments. The primary auto-train service log, train journal, and deputy transcripts are absent from this seat. Please attach the lines from ''train PR is green'' through ''verify and merge'' for either train, including per-member gate steps and store-read times. The November 25 profile predates S2.'
+  raised_by: implementer
+  raised_at: 2026-11-29T23:32:19.526678512Z
