@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:24:58.703993536Z
-modified_at: 2026-11-29T12:26:32.904451375Z
+modified_at: 2026-11-29T12:26:42.011642828Z
 req_type: Task
 tags:
 - leases
@@ -33,6 +33,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a22088-62b8-7bb3-b3fa-a797c0efb168
   created_at: 2026-11-29T12:26:15.331191491Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a22088-dce1-78e3-9d69-4e5007cd408d
+  created_at: 2026-11-29T12:26:42.011586805Z
   created_by: joe
 comments:
 - id: 01a2201a-17b4-7903-ace1-2e9978fc3262
@@ -242,6 +246,10 @@ history:
 - id: 01a22745-36cc-79f1-a26a-95961c97fd4c
   author: joe
   timestamp: 2026-11-29T12:26:17.164462799Z
+  changes: []
+- id: 01a22745-9f20-7ee2-98d3-f3a59d90c7a9
+  author: joe
+  timestamp: 2026-11-29T12:26:43.872612746Z
   changes: []
 processing_record:
 - id: 01a222e7-c43f-7490-a21d-5a92655851a9
