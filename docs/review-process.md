@@ -358,9 +358,9 @@ The `--write` report, the SARIF file and any permitted `--post-comment` are stil
 | 3 | Not used by `aida review prepare`. It is the `--auto-complete` drive's hard failure. |
 | 4 | Partial review: the challenger was unavailable. The finder report and SARIF are still written. |
 | 5 | Nothing to review: no files changed in the range, commit or working tree, so no file was reviewed and no agent was started. The report says so, and SARIF marks the run as not successful with zero files reviewed. |
-| 6 | Not a pass: some changed files could not be reviewed, because they are too large for one batch, binary, or not a regular file. The error, the report (a NOT REVIEWED section), `--json` (`coverage_verification.passed: false`, with each file in `not_reviewable_by_batch`) and SARIF (`executionSuccessful: false`, one error notification per file) all name each file and why. These files count in the coverage denominator. Files excluded by policy (generated files, lockfiles, vendored code, your exclude patterns, secret paths, deletions) need no review and do not cause exit 6. |
+| 6 | Not a pass: some changed files could not be reviewed, because they are too large for one batch, binary, or not a regular file. The error, the report (a NOT REVIEWED section), `--json` (`coverage_verification.passed: false`, with each file in `not_reviewable_by_batch`) and SARIF (`executionSuccessful: false`, one error notification per file) all name each file and why. These files count in the coverage denominator. SARIF encodes each path as the findings' locations are (percent-encoded, relative to `%SRCROOT%`). Without `--run-review` or `--verify-coverage`, a listing exits 6 only when no changed file can be reviewed at all; a listing that still has files to batch exits 0 and marks the rest NOT REVIEWED. Files excluded by policy (generated files, lockfiles, vendored code, your exclude patterns, secret paths, deletions) need no review and do not cause exit 6. |
 
-When `--fail-on` matches and the challenger was also unavailable, exit code 1 wins. No other `aida review prepare` path exits 4.
+When more than one applies, exit code 1 wins, then 6, then 4: a `--fail-on` match beats unreviewed files, and unreviewed files beat an unavailable challenger. No other `aida review prepare` path exits 4.
 
 ### Output paths and scan paths
 

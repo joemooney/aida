@@ -1620,6 +1620,29 @@ pub fn infer_doc_or_omission_anchor(
     None
 }
 
+/// The SARIF `artifactLocation.uri` for a repo-relative path, relative to
+/// `%SRCROOT%`: every byte but `[A-Za-z0-9/-._~]` is percent-encoded, so a
+/// space, `#`, `%`, `\` or a non-ASCII byte stays part of the filename.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_artifact_uri(path: &str) -> String {
+    let mut uri = String::new();
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            uri.push(char::from(byte));
+        } else {
+            use std::fmt::Write;
+            write!(uri, "%{byte:02X}").unwrap();
+        }
+    }
+    uri
+}
+
+/// SARIF 2.1 §3.11.5: literal braces in a message string are doubled.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_message_text(text: &str) -> String {
+    text.replace('{', "{{").replace('}', "}}")
+}
+
 /// Convert anchored review findings into a SARIF 2.1.0 JSON document suitable for
 /// GitHub Code Scanning (`github/codeql-action/upload-sarif`).
 // trace:STORY-3120 | ai:codex
@@ -1670,16 +1693,7 @@ pub fn findings_to_sarif_json_with_suppressed(
         let start_line = start.max(1);
         let end_line = end.max(start_line);
 
-        // Encode path bytes so reserved characters remain part of the filename.
-        let mut uri = String::new();
-        for byte in f.path.bytes() {
-            if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
-                uri.push(char::from(byte));
-            } else {
-                use std::fmt::Write;
-                write!(uri, "%{byte:02X}").unwrap();
-            }
-        }
+        let uri = sarif_artifact_uri(&f.path);
 
         let mut message_text = f.message.clone();
         if let Some(suggestion) = f.suggestion_code.as_deref() {
@@ -1689,8 +1703,7 @@ pub fn findings_to_sarif_json_with_suppressed(
             }
         }
 
-        // SARIF 2.1 §3.11.5 requires doubling literal braces in message strings.
-        let message_text = message_text.replace('{', "{{").replace('}', "}}");
+        let message_text = sarif_message_text(&message_text);
         let mut result = serde_json::json!({
             "ruleId": rule_id,
             "level": level,

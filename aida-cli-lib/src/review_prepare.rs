@@ -57,7 +57,9 @@ review and how they are grouped, without running an agent.
 Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
 match; 4 the --adversarial challenger was unavailable; 5 nothing to review
 (no changed files), which is not a pass; 6 some changed files could not be
-reviewed (too large, binary, or not a regular file), which is not a pass.";
+reviewed (too large, binary, or not a regular file), which is not a pass.
+Without --run-review, 6 means no changed file can be reviewed at all. When
+more than one applies, 1 wins, then 6, then 4.";
 
 /// Clap arguments for `aida review prepare`. Everyday flags come first;
 /// tuning and tooling flags sit under the Advanced heading.
@@ -767,20 +769,23 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             }]);
             report["runs"][0]["properties"] = serde_json::json!({ "filesReviewed": 0 });
         }
-        // Zero results for a file nobody reviewed would read as clean.
+        // Zero results for a file nobody reviewed would read as clean. The
+        // uri and text are encoded as the findings' locations are.
         // trace:BUG-2793 | ai:claude
         if !unreviewed.is_empty() {
+            use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
             let notes: Vec<_> = (unreviewed.iter())
                 .map(|f| {
+                    let text =
+                        format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
                     serde_json::json!({
                         "level": "error",
-                        "message": { "text": format!(
-                            "NOT REVIEWED: {}: {}",
-                            f.path,
-                            unreviewed_reason(&f.reason)
-                        ) },
+                        "message": { "text": sarif_message_text(&text) },
                         "locations": [{
-                            "physicalLocation": { "artifactLocation": { "uri": f.path } },
+                            "physicalLocation": { "artifactLocation": {
+                                "uri": sarif_artifact_uri(&f.path),
+                                "uriBaseId": "%SRCROOT%",
+                            } },
                         }],
                     })
                 })
@@ -835,6 +840,10 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             let why = unreviewed_message(&cov.not_reviewable_by_batch);
             return Err(UnreviewedFilesExit(why).into());
         }
+    } else if bundle.batches.is_empty() && !unreviewed.is_empty() {
+        // A listing whose changed files are all unreviewable has nothing for
+        // anyone to review: exit 6, never 0. trace:BUG-2793 | ai:claude
+        return Err(UnreviewedFilesExit(unreviewed_message(&unreviewed)).into());
     }
     // After every gate above, so `--fail-on` (exit 1) wins. trace:STORY-3120 | ai:claude
     if let Some(cause) = bundle.adversarial.and_then(|a| a.challenger_unavailable) {
@@ -4257,6 +4266,82 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             ..Default::default()
         })
         .unwrap();
+    }
+
+    /// A plain listing (no --run-review) whose only changed files cannot be
+    /// reviewed exits 6 naming them, never 0; one that still has a file to
+    /// batch exits 0. SARIF percent-encodes the path as findings' locations
+    /// do and doubles braces in the text.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("small.rs"), "// base\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        let odd = "my logo #1%é{x}.bin";
+        std::fs::write(root.join(odd), b"\x00\x01binary\x00").unwrap();
+        std::fs::write(root.join("Cargo.lock"), "# lock\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let err = handle_review_prepare(
+            &ReviewPrepareArgs {
+                from: Some(base.clone()),
+                write: Some("out.md".into()),
+                sarif: Some("out.sarif".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        let msg = err.to_string();
+        assert!(msg.contains("1 changed file was NOT REVIEWED"), "{msg}");
+        assert!(msg.contains(&format!("{odd}: binary file")), "{msg}");
+        assert!(!msg.contains("Cargo.lock"), "{msg}");
+
+        let sarif: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("out.sarif")).unwrap())
+                .unwrap();
+        let run = &sarif["runs"][0];
+        let note = &run["invocations"][0]["toolExecutionNotifications"][0];
+        let loc = &note["locations"][0]["physicalLocation"]["artifactLocation"];
+        assert_eq!(
+            loc["uri"], "my%20logo%20%231%25%C3%A9%7Bx%7D.bin",
+            "{sarif}"
+        );
+        assert_eq!(
+            loc["uri"],
+            aida_core::review_engine::sarif_artifact_uri(odd).as_str()
+        );
+        let base_id = loc["uriBaseId"].as_str().unwrap();
+        assert!(run["originalUriBaseIds"][base_id].is_object(), "{sarif}");
+        assert_eq!(
+            note["message"]["text"],
+            "NOT REVIEWED: my logo #1%é{{x}}.bin: binary file"
+        );
+
+        // A listing with something left to batch is a plan, so it exits 0.
+        std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
+        git_text(&root, &["add", "small.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                from: Some(base),
+                write: Some("out.md".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        let md = std::fs::read_to_string(root.join("out.md")).unwrap();
+        assert!(md.contains("## NOT REVIEWED"), "{md}");
     }
 
     /// `--run-review` on uncommitted work says what to do next.
