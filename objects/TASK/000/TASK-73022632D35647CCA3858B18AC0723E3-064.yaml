@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-27T23:50:57.843816750Z
-modified_at: 2026-11-27T23:50:57.843816750Z
+modified_at: 2026-11-29T12:20:39.763019143Z
 req_type: Task
 tags:
 - from-implementer:TASK-3936
 - kind:deviation
 - severity:cosmetic
+comments:
+- id: 01a22740-10d3-7303-a5a1-acd4fbf4d513
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Cosmetic deviation, disclosed in #4772 and merged.'
+  created_at: 2026-11-29T12:20:39.763019143Z
+  modified_at: 2026-11-29T12:20:39.763019143Z
 history:
 - id: 01a21fa2-2ff2-7cc1-a3ef-1aa15af15c27
   author: joe
