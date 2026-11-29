@@ -3,8 +3,50 @@
 //! every change ledger in the store.
 // trace:BUG-2629 | ai:claude
 
-use super::*;
-use checked::discovery_work_tests::{LOSSY_READ_BYTES, READ_BYTES};
+use crate::gate::ledger::checked::discovery_work_tests::{LOSSY_READ_BYTES, READ_BYTES};
+use crate::gate::ledger::{event, ledger_dir, project, store, ChangeKey, GateSpec};
+use crate::gate::review_verdict::{JsonObj, RecorderAttestation, ATTESTATION_KEY};
+use std::path::{Path, PathBuf};
+
+const HEAD: &str = "1111111111111111111111111111111111111111";
+
+fn root() -> (tempfile::TempDir, PathBuf) {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    (tmp, root)
+}
+
+fn uncontained() -> crate::test_env::EnvVarsGuard {
+    crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)])
+}
+
+fn ts(secs: i64) -> String {
+    (chrono::Utc::now() + chrono::Duration::seconds(secs)).to_rfc3339()
+}
+
+/// A reviewer's recorded verdict, as the ledger's own tests build one.
+fn record(verdict: &str, at: &str) -> JsonObj {
+    let mut obj = JsonObj::new();
+    for (k, v) in [
+        ("verdict", verdict),
+        ("reviewed_sha", HEAD),
+        ("recorded_by", "reviewer"),
+        ("recorded_at", at),
+    ] {
+        obj.insert(k.to_string(), serde_json::Value::String(v.to_string()));
+    }
+    let actor = RecorderAttestation {
+        sha: HEAD.to_string(),
+        seat: Some("reviewer".to_string()),
+        grant_id: Some("g-1".to_string()),
+        ..Default::default()
+    };
+    obj.insert(
+        ATTESTATION_KEY.to_string(),
+        serde_json::to_value(actor).unwrap(),
+    );
+    obj
+}
 
 const TARGET: &str = "BUG-9000";
 const TARGET_PR: u64 = 5000;
@@ -27,7 +69,7 @@ fn fixture(root: &Path) {
         let spec = GateSpec::with_key(&format!("STORY-{}", 100 + k), None);
         for n in [2 * k + 1, 2 * k + 2] {
             for (i, verdict) in ["request_changes", "approved"].into_iter().enumerate() {
-                let mut rec = record(verdict, &ts(i as i64), Some(&attestation("reviewer")));
+                let mut rec = record(verdict, &ts(i as i64));
                 rec.insert("findings".into(), serde_json::json!([pad.clone()]));
                 store::append_one(
                     root,
@@ -38,7 +80,7 @@ fn fixture(root: &Path) {
         }
     }
     let spec = GateSpec::with_key(TARGET, None);
-    let mut rec = record("request_changes", &ts(5), Some(&attestation("reviewer")));
+    let mut rec = record("request_changes", &ts(5));
     rec.insert(
         "findings".into(),
         serde_json::json!(["the target's own finding"]),
@@ -121,7 +163,7 @@ fn bug_2629_lost_binding_still_names_the_change() {
     let (_tmp, root) = root();
     let _env = uncontained();
     let spec = GateSpec::with_key(TARGET, None);
-    let rec = record("request_changes", &ts(1), Some(&attestation("reviewer")));
+    let rec = record("request_changes", &ts(1));
     store::append_one(
         &root,
         event::verdict_event(&root, ChangeKey::pr(TARGET_PR), &rec, Some(&spec)),
