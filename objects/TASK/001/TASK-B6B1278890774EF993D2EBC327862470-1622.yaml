@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:37:50.076795902Z
-modified_at: 2026-11-28T04:37:50.076795902Z
+modified_at: 2026-11-29T12:22:01.987064590Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a22031-10d7-7210-8479-73832a41a87f
   created_at: 2026-11-28T04:38:08.129215558Z
+comments:
+- id: 01a22741-5203-7a61-90fa-0ac73fe47595
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: The printed hint can commit a user''s private skill (BUG-1639 invariant, init_cmd.rs:393/528). AC: the hint lists shipped skill paths only, plus a test.'
+  created_at: 2026-11-29T12:22:01.987064590Z
+  modified_at: 2026-11-29T12:22:01.987064590Z
 history:
 - id: 01a22077-1260-7d80-a09e-c21f57d4a0c7
   author: joe
