@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working TASK-3958.
   Branch: task-3958-review-error-next-steps  ·  Commit: 657cb6ce4f  ·  PR #4796
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T05:23:53.295387490Z
-modified_at: 2026-11-29T14:17:53.224802268Z
+modified_at: 2026-11-29T16:50:15.107214406Z
 req_type: Task
 tags:
 - from-implementer:TASK-3958
@@ -99,6 +99,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T14:18:00.933444307Z
   changes: []
+- id: 01a22836-e17d-76f2-aab2-70301e98eb20
+  author: aida-auto-bump
+  timestamp: 2026-11-29T16:50:15.037461377Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22836-e1c3-7f51-807d-4b57bee6894d
+  timestamp: 2026-11-29T16:50:15.107211068Z
+  agent: aida
+  commit_sha: 03c6f2a94636e1582ac50396110881513ba24757
+  summary: 'TASK-3592 (no formal AC list; two gaps in the description plus superseded TASK-3594). Gap 1 verified: a forced --challenger-agent whose CLI is missing is refused in challenger_call (review_challenger.rs:129), which runs at review_prepare.rs:542 before any batch. It now uses the same plain missing_message wording as the finder, with the flag set to --challenger-agent (review_runner.rs:146). The test at review_challenger.rs:533 asserts the prefix and suffix and checks that no pass/batch wording appears. Gap 2 verified: the default notice is now ''run review: using claude (the default reviewer)'' (review_prepare.rs:1337-1342), and the story3202 count test is updated (line 4074). No other source or test asserts the old string; it remains only in dated docs/plans walkthrough records. TASK-3594 verified: runner_failure unwraps AuthRequired for every pass, and a vendor challenger keeps the --challenger-agent hint. This is tested at review_prepare.rs:4335-4353 for the finder and the challenger. The finder''s ensure_agent_installed output is unchanged (--agent). Deep pass: the unverified-vendor branch merge loses nothing user-facing, because the unverified warning is printed separately. No defects found. Full CI is green at the head (cli, lib, gates, contracts, rest, merge-hold-gate).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 657cb6ce4fd5ba03ba98bf30ccc299d54d46b85e
@@ -113,3 +127,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T14:05:59.064057398Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T16:50:15.037454428Z
+  completion_sha: 03c6f2a94636e1582ac50396110881513ba24757
