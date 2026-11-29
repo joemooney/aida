@@ -2,6 +2,6 @@ job: stalled-reviews-route
 due_since: 2026-11-25T02:52:27.535383706Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-11-29T12:43:57.935883114Z
+  trip_id: stalled-reviews@2026-11-29T17:22:58.929336720Z
   job: stalled-reviews
   error: 'exit 1: '
