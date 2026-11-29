@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-29T22:55:44.917092704Z
+modified_at: 2026-11-29T22:57:08.301484913Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -109,6 +109,12 @@ comments:
   content: Implementer push 5cd353504763 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T22:55:44.917092152Z
   modified_at: 2026-11-29T22:55:44.917092152Z
+  session_id: 01a22943766c
+- id: 01a22986-c6cd-7ca0-815a-61e4fef066d8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2796-train-release-before-pull` at head `5cd3535047630ccb6fef84539c433cd308fd4a17`.'
+  created_at: 2026-11-29T22:57:08.301480668Z
+  modified_at: 2026-11-29T22:57:08.301480668Z
   session_id: 01a22943766c
 history:
 - id: 01a22911-9095-71a2-a557-a1dca92d5b75
