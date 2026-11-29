@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:16:11.992915555Z
-modified_at: 2026-11-29T17:16:28.342757568Z
+modified_at: 2026-11-29T17:22:20.654757111Z
 req_type: Task
 tags:
 - first-run
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-11-29T17:16:28.342757568Z
   session_id: 01a228391dd0
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22854-436e-7cd0-9bd9-6fa39cde948c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `firstrun-087-no-ecosystem-ledger` at head `unavailable`.'
+  created_at: 2026-11-29T17:22:20.654751894Z
+  modified_at: 2026-11-29T17:22:20.654751894Z
+  session_id: 01a228391dd0
 history:
 - id: 01a2273c-16d4-74b0-bc9b-adb4167db058
   author: dirtlab
