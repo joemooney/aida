@@ -14,12 +14,32 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T11:48:22.462360401Z
-modified_at: 2026-11-29T12:09:00.408815773Z
+modified_at: 2026-11-29T12:10:02.168284338Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
   created_at: 2026-11-29T11:48:48.280489313Z
+comments:
+- id: 01a22736-5638-7e63-9caa-72d9a1615608
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (manual-inspection):** fresh git repo + HOME=$(mktemp -d) under env -i; follow docs/getting-started.md literally (install via the documented installer, offline --archive fallback if network blocked) through aida add/list/show and `aida review prepare --run-review --from main`. Transcript in docs/plans/2026-11-29-fresh-user-rewalkthrough.md. No credentials copied; signed-out agent noted as blocked.
+    - **AC2 (documentation-inspection):** F1-F15 table fixed/regressed/partial with an evidence line from the transcript.
+    - **AC3 (manual-inspection):** each new friction filed as one Draft child of STORY-3253 with repro + expected; IDs in a closing TASK-3974 comment.
+
+    ### Expected files
+    - docs/plans/2026-11-29-fresh-user-rewalkthrough.md (only)
+
+    ### Ambiguities / conflicts as questions
+    - .aida/tmp/brief-TASK-3951.md is absent from this seat; the method section of the 2026-11-27 doc is used instead.
+  created_at: 2026-11-29T12:10:02.168284338Z
+  modified_at: 2026-11-29T12:10:02.168284338Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22722-ed47-7110-91a6-4fee6bb57724
   author: joe
