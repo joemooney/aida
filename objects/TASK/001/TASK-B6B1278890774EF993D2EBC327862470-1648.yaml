@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:20:15.647269993Z
-modified_at: 2026-11-29T13:41:09.886527902Z
+modified_at: 2026-11-29T13:43:26.560081370Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -28,6 +28,23 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: User-visible correctness of posted review comments (the community-use surface). AC: infer anchors only for doc paths or real matches, otherwise leave the line unset; tests for both.'
   created_at: 2026-11-29T12:35:12.416114547Z
   modified_at: 2026-11-29T12:35:12.416114547Z
+- id: 01a2278b-da60-7491-b5f4-ba99d0f3fb16
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **Unit:** new `review_engine` tests: (a) code path (`src/*.rs`) finding with no snippet and no matching token keeps `start_line`/`end_line` unset and `anchor_status = no_snippet` (no `#[derive]`/first-line fabrication); (b) code path with a real backticked-token match still anchors; (c) doc path with no token match falls back to its first markdown heading; existing `s7_s8_...` doc test keeps passing.
+
+    ### Expected files
+    - `aida-core/src/review_engine.rs`
+
+    ### Ambiguities / conflicts as questions
+    - Reading "doc paths or real matches" as: real `#NNN`/backtick matches anchor in any file; the heading fallback is allowed only for doc paths (.md/.mdx/.rst/.adoc/.txt); the first-non-empty-line fallback is removed everywhere.
+  created_at: 2026-11-29T13:43:26.560081370Z
+  modified_at: 2026-11-29T13:43:26.560081370Z
+  session_id: 01a22789457e
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a221eb-a859-79d1-a586-3aa065a1b59e
   author: joe
