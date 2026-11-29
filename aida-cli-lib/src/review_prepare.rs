@@ -536,8 +536,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                     log_rev,
                 ]
             };
-            let authors =
-                challenger::detect_ai_authors(&git_text(&project_root, log).unwrap_or_default());
+            let authors = change_authors(&project_root, log)?;
             let effort = args.challenger_effort.as_deref();
             let (pass, summary) =
                 challenger::challenger_call(&call, &authors, forced, effort, trusted)?;
@@ -1236,12 +1235,17 @@ fn batch_prompt_enriched(
 // trace:STORY-3120 | ai:claude
 fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyhow::Error {
     let (who, pass) = (call.label(), call.pass);
-    // A signed-out finder already names its fix; the pass and batch are
-    // internal detail. trace:TASK-3958 | ai:claude
-    if pass == "finder" && e.is::<AuthRequired>() {
-        return e;
+    let vendor_challenger = pass == "challenger" && call.vendor().is_some();
+    // A signed-out runner already names its fix; the pass and batch are
+    // internal detail. A challenger keeps its way out.
+    // trace:TASK-3958 TASK-3592 | ai:claude
+    if e.is::<AuthRequired>() {
+        return match vendor_challenger {
+            true => anyhow::anyhow!("{e:#}; or pick another with --challenger-agent"),
+            false => e,
+        };
     }
-    let hint = if pass == "challenger" && call.vendor().is_some() {
+    let hint = if vendor_challenger {
         "; if it is not signed in or is rate-limited, pick another with --challenger-agent"
     } else {
         ""
@@ -1253,7 +1257,7 @@ fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyho
 // trace:TASK-3958 | ai:claude
 fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
     match call.vendor().filter(|a| call.on_path(a).is_none()) {
-        Some(agent) => anyhow::bail!(agent.missing_message()),
+        Some(agent) => anyhow::bail!(agent.missing_message("--agent")),
         None => Ok(()),
     }
 }
@@ -1338,15 +1342,12 @@ fn run_review_agent(
         .transpose()
         .context("[agents] vendor")?
         .filter(|v| v.confinement_verified);
+    // The default needs no config term to explain it. trace:TASK-3592 | ai:claude
     let (vendor, from) = match resolved {
-        Some(vendor) => (vendor, "[agents] vendor"),
-        None if unverified.is_some() => (DEFAULT_REVIEW_VENDOR, "the built-in default"),
-        None => (
-            DEFAULT_REVIEW_VENDOR,
-            "the built-in default (no [agents] vendor)",
-        ),
+        Some(vendor) => (vendor, "from [agents] vendor"),
+        None => (DEFAULT_REVIEW_VENDOR, "(the default reviewer)"),
     };
-    eprintln!("run review: using {} from {from}", vendor.program);
+    eprintln!("run review: using {} {from}", vendor.program);
     Ok(Some(vendor))
 }
 
@@ -1735,6 +1736,39 @@ fn git_text(root: &Path, args: &[&str]) -> Result<String> {
 /// `git_text` with raw-byte arguments and output, for repository paths that
 /// need not be UTF-8. trace:TASK-3869 | ai:claude
 fn git_bytes(root: &Path, args: &[&OsStr]) -> Result<Vec<u8>> {
+    let sub = args[0].to_string_lossy();
+    let out = git_command(root, args)
+        .output()
+        .with_context(|| format!("run git {sub}"))?;
+    anyhow::ensure!(
+        out.status.success(),
+        "git {sub} failed: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(out.stdout)
+}
+
+/// The git argument a path's `encode_path` text form names.
+// trace:TASK-3869 | ai:claude
+fn path_arg(text: &str) -> std::ffi::OsString {
+    use std::os::unix::ffi::OsStringExt;
+    std::ffi::OsString::from_vec(decode_path(text))
+}
+
+/// The AI agents that wrote the change, from its commit messages. A failed
+/// git read refuses the run: an empty set would let the automatic challenger
+/// pick the agent that wrote the change.
+// trace:TASK-3646 | ai:claude
+fn change_authors(root: &Path, log: &[&str]) -> Result<std::collections::BTreeSet<&'static str>> {
+    let messages =
+        git_text(root, log).context("read the change's commit messages to pick a challenger")?;
+    Ok(challenger::detect_ai_authors(&messages))
+}
+
+/// The confined git command behind [`git_text`], for callers that read the
+/// exit status themselves.
+// trace:STORY-3120 trace:TASK-3969 | ai:claude
+fn git_command(root: &Path, args: &[&OsStr]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     // The builder's own pins survive the clear; inherited variables do not.
     let pins: Vec<_> = cmd
@@ -1750,10 +1784,14 @@ fn git_bytes(root: &Path, args: &[&OsStr]) -> Result<Vec<u8>> {
         )
         .envs(pins)
         .env("GIT_NO_REPLACE_OBJECTS", "1")
-        .current_dir(root)
-        // Repo-controlled paths (`.e*`, `a[b]`, a rename's old path) are never
-        // globs or magic. trace:STORY-3120 | ai:claude
-        .arg("--literal-pathspecs");
+        .current_dir(root);
+    // Repo-controlled paths (`.e*`, `a[b]`, a rename's old path) are never
+    // globs or magic. trace:STORY-3120 | ai:claude
+    // `check-ignore` takes plain pathnames and refuses any pathspec magic,
+    // `literal` included. trace:TASK-3969 | ai:claude
+    if args.first() != Some(&OsStr::new("check-ignore")) {
+        cmd.arg("--literal-pathspecs");
+    }
     // No textconv driver from the reviewed tree's attributes ever runs.
     match args.split_first() {
         Some((sub, rest)) if ["diff", "show", "log"].map(OsStr::new).contains(sub) => {
@@ -1761,21 +1799,7 @@ fn git_bytes(root: &Path, args: &[&OsStr]) -> Result<Vec<u8>> {
         }
         _ => cmd.args(args),
     };
-    let sub = args[0].to_string_lossy();
-    let out = cmd.output().with_context(|| format!("run git {sub}"))?;
-    anyhow::ensure!(
-        out.status.success(),
-        "git {sub} failed: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    Ok(out.stdout)
-}
-
-/// The git argument a path's `encode_path` text form names.
-// trace:TASK-3869 | ai:claude
-fn path_arg(text: &str) -> std::ffi::OsString {
-    use std::os::unix::ffi::OsStringExt;
-    std::ffi::OsString::from_vec(decode_path(text))
+    cmd
 }
 
 fn path_matches_any_scope(candidate: &str, scopes: &[String]) -> bool {
@@ -1894,32 +1918,55 @@ fn read_review_source(
     path: &str,
     excludes: &[(&str, CompiledGlob)],
 ) -> Result<Option<String>> {
-    let raw = decode_path(path);
-    let forms = [
-        path.to_owned(),
-        encode_path(&raw),
-        String::from_utf8_lossy(&raw).into_owned(),
-    ];
-    if forms.iter().any(|t| {
-        aida_core::review_engine::is_credential_path(t)
-            || aida_core::review_engine::classify_path_exclusion(t, excludes).is_some()
-    }) {
+    if review_path_excluded(path, excludes) {
         return Ok(None);
     }
-    read_file_at_revision(root, rev, &raw)
+    read_file_at_revision(root, rev, &decode_path(path), excludes)
 }
 
-/// A file a telemetry SARIF archive cites; its paths are inventory text forms.
-// trace:TASK-3869 | ai:claude
-fn read_cited_file(root: &Path, rel_path: &str) -> Option<String> {
-    read_review_source(root, None, rel_path, &[]).ok().flatten()
+fn review_path_excluded(path: &str, excludes: &[(&str, CompiledGlob)]) -> bool {
+    aida_core::review_engine::is_credential_path(path)
+        || aida_core::review_engine::classify_path_exclusion(path, excludes).is_some()
+}
+
+fn raw_review_path_excluded(path: &[u8], excludes: &[(&str, CompiledGlob)]) -> bool {
+    path.split(|&b| b == b'/')
+        .any(|part| part.is_empty() || part == b"." || part == b"..")
+        || path.contains(&0)
+        || review_path_excluded(&encode_path(path), excludes)
+        || review_path_excluded(&String::from_utf8_lossy(path), excludes)
+}
+
+/// SARIF artifact locations contain percent-encoded raw path bytes.
+// trace:TASK-3869 | ai:codex
+fn read_cited_file(root: &Path, uri: &str) -> Option<String> {
+    let mut path = Vec::with_capacity(uri.len());
+    let mut bytes = uri.bytes();
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' {
+            let high = char::from(bytes.next()?).to_digit(16)?;
+            let low = char::from(bytes.next()?).to_digit(16)?;
+            path.push((high * 16 + low) as u8);
+        } else {
+            path.push(byte);
+        }
+    }
+    read_file_at_revision(root, None, &path, &[]).ok().flatten()
 }
 
 /// `path` is raw bytes, opened as given: no escape is decoded here. Reviewed
 /// content goes through `read_review_source`. trace:TASK-3869 | ai:claude
-fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &[u8]) -> Result<Option<String>> {
+fn read_file_at_revision(
+    root: &Path,
+    rev: Option<&str>,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<String>> {
     use std::os::unix::ffi::OsStrExt;
     if let Some(rev) = rev {
+        if raw_review_path_excluded(path, excludes) {
+            return Ok(None);
+        }
         let mut spec = std::ffi::OsString::from(format!("{rev}:"));
         spec.push(OsStr::from_bytes(path));
         let args = [
@@ -1930,12 +1977,19 @@ fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &[u8]) -> Result<
         ];
         return Ok(Some(String::from_utf8(git_bytes(root, &args)?)?));
     }
-    Ok(read_workspace_file(root, path)?.and_then(|bytes| String::from_utf8(bytes).ok()))
+    Ok(read_workspace_file(root, path, excludes)?.and_then(|bytes| String::from_utf8(bytes).ok()))
 }
 
 /// `path` is raw bytes, opened confined as given. trace:TASK-3869 | ai:claude
-fn read_workspace_file(root: &Path, path: &[u8]) -> Result<Option<Vec<u8>>> {
+fn read_workspace_file(
+    root: &Path,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<Vec<u8>>> {
     use std::io::Read;
+    if raw_review_path_excluded(path, excludes) {
+        return Ok(None);
+    }
     let Confined::File(mut file) = open_confined(root, path)? else {
         return Ok(None);
     };
@@ -2288,7 +2342,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                     code_span(&spec.title),
                     code_span(&spec.status),
                     // Spec text is fenced, as agent text is. trace:STORY-3120 | ai:claude
-                    fenced(&spec.acceptance_markdown)
+                    acceptance_block(&spec.acceptance_markdown)
                 ),
                 0,
             );
@@ -2533,7 +2587,24 @@ fn code_span(text: &str) -> String {
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
     let ticks = "`".repeat(longest_run(&flat, '`') + 1);
-    format!("{ticks} {flat} {ticks}")
+    // Pad only where CommonMark needs it, so ordinary spans read `x`, not
+    // ` x `. trace:TASK-3961 | ai:claude
+    let pad = flat.trim().is_empty()
+        || flat.starts_with('`')
+        || flat.ends_with('`')
+        || (flat.starts_with(' ') && flat.ends_with(' '));
+    let sp = if pad { " " } else { "" };
+    format!("{ticks}{sp}{flat}{sp}{ticks}")
+}
+
+/// A linked spec's acceptance, fenced; a visible note when it has none.
+// trace:TASK-3961 | ai:claude
+fn acceptance_block(acceptance: &str) -> String {
+    if acceptance.trim().is_empty() {
+        "_No acceptance criteria; the review checks only general quality._\n".into()
+    } else {
+        fenced(acceptance)
+    }
 }
 
 /// `text` as an indented fenced code block whose fence outruns any backtick
@@ -2739,16 +2810,70 @@ fn persist_review_telemetry_and_sarif(
         telemetry.review_id
     );
     telemetry.sarif_archive_path = Some(sarif_rel.clone());
+    let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
+    ensure_review_telemetry_ignored(project_root, &[&sarif_rel, jsonl_rel])?;
 
     let sarif_doc = findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
     write_output(project_root, Path::new(&sarif_rel), &sarif_str)?;
 
-    let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let line = serde_json::to_string(telemetry)?;
     append_output_line(project_root, Path::new(jsonl_rel), &line)?;
 
     Ok(sarif_rel)
+}
+
+/// Ignore rule added to the repository's own `info/exclude` when the review
+/// telemetry output is not already git-ignored. Anchored at the work-tree
+/// root so it can never hide a user's file elsewhere.
+const REVIEW_TELEMETRY_EXCLUDE: &str = "/.aida/review-telemetry/";
+
+/// Make sure every telemetry/SARIF output path is git-ignored before the
+/// first write, so a user cannot commit them by accident. A repository that
+/// already ignores them (AIDA's `.aida/*` rule, or the user's own rule) is
+/// left untouched; otherwise one line goes into `<git-common-dir>/info/exclude`,
+/// never into the user's `.gitignore`. Idempotent; never stages anything.
+// trace:TASK-3969 | ai:claude
+fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> {
+    use std::io::Write;
+    let ignored = |path: &str| {
+        git_command(
+            root,
+            &["check-ignore", "-q", "--no-index", "--", path].map(OsStr::new),
+        )
+        .output()
+        .is_ok_and(|out| out.status.success())
+    };
+    if outputs.iter().all(|path| ignored(path)) {
+        return Ok(());
+    }
+    let common = git_text(
+        root,
+        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    )?;
+    let exclude = Path::new(common.trim_end_matches('\n')).join("info/exclude");
+    let existing = std::fs::read_to_string(&exclude).unwrap_or_default();
+    if !existing
+        .lines()
+        .any(|l| l.trim() == REVIEW_TELEMETRY_EXCLUDE)
+    {
+        std::fs::create_dir_all(exclude.parent().context("invalid info/exclude path")?)?;
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&exclude)
+            .with_context(|| format!("open {}", exclude.display()))?;
+        // A leading newline keeps the rule off an unterminated last line.
+        let note = "# AIDA review telemetry and SARIF archives (local only)";
+        writeln!(file, "\n{note}\n{REVIEW_TELEMETRY_EXCLUDE}")?;
+    }
+    if !outputs.iter().all(|path| ignored(path)) {
+        eprintln!(
+            "warning: review telemetry under .aida/review-telemetry/ is not git-ignored \
+             (a .gitignore rule re-includes it); do not commit it"
+        );
+    }
+    Ok(())
 }
 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
@@ -2758,7 +2883,7 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let mut records: Vec<ReviewTelemetryRecord> = Vec::new();
     let mut malformed_rows = 0usize;
-    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel.as_bytes())? {
+    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel.as_bytes(), &[])? {
         let raw = String::from_utf8_lossy(&bytes);
         for line in raw.lines() {
             let trimmed = line.trim();
@@ -2771,7 +2896,7 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
             };
             if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
                 if let Ok(Some(sarif_bytes)) =
-                    read_workspace_file(project_root, sarif_rel.as_bytes())
+                    read_workspace_file(project_root, sarif_rel.as_bytes(), &[])
                 {
                     if let Ok(sarif_val) = serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
                     {
@@ -2897,10 +3022,10 @@ fn build_codegraph_review_context(
     .ok()?;
     let _ = conn.busy_timeout(std::time::Duration::from_millis(250));
 
-    let diff_files: BTreeSet<&str> = inventory
+    let diff_files: BTreeSet<Vec<u8>> = inventory
         .reviewable_files
         .iter()
-        .map(|f| f.path.as_str())
+        .map(|f| decode_path(&f.path))
         .collect();
     let range_arg = match (mode, merge_base, head_ref) {
         ("commit" | "range", Some(mb), Some(head)) => Some(format!("{mb}..{head}")),
@@ -2917,7 +3042,7 @@ fn build_codegraph_review_context(
              FROM edges e
              JOIN nodes target ON e.target = target.id
              JOIN nodes caller ON e.source = caller.id
-             WHERE target.file_path = ?1 AND caller.file_path != ?1",
+             WHERE target.file_path = CAST(?1 AS TEXT) AND caller.file_path != CAST(?1 AS TEXT)",
         )
         .ok()?;
 
@@ -2925,7 +3050,7 @@ fn build_codegraph_review_context(
         .prepare(
             "SELECT id, kind, name, start_line, end_line, signature
              FROM nodes
-             WHERE file_path = ?1
+             WHERE file_path = CAST(?1 AS TEXT)
                AND kind IN ('function', 'method', 'struct', 'trait', 'enum', 'interface', 'class')
              ORDER BY start_line ASC",
         )
@@ -2933,11 +3058,11 @@ fn build_codegraph_review_context(
 
     let mut callers_stmt = conn
         .prepare(
-            "SELECT caller.file_path, caller.name, caller.kind, COALESCE(e.line, caller.start_line), caller.signature, caller.start_line, caller.end_line
+            "SELECT CAST(caller.file_path AS BLOB), caller.name, caller.kind, COALESCE(e.line, caller.start_line), caller.signature, caller.start_line, caller.end_line
              FROM edges e
              JOIN nodes caller ON e.source = caller.id
              WHERE e.target = ?1
-               AND caller.file_path != ?2
+               AND caller.file_path != CAST(?2 AS TEXT)
                AND e.kind IN ('calls', 'references', 'instantiates', 'implements')
              ORDER BY caller.file_path ASC, e.line ASC",
         )
@@ -2945,11 +3070,11 @@ fn build_codegraph_review_context(
 
     let mut callees_stmt = conn
         .prepare(
-            "SELECT target.file_path, target.name, target.kind, COALESCE(e.line, target.start_line), target.signature, target.start_line, target.end_line
+            "SELECT CAST(target.file_path AS BLOB), target.name, target.kind, COALESCE(e.line, target.start_line), target.signature, target.start_line, target.end_line
              FROM edges e
              JOIN nodes target ON e.target = target.id
              WHERE e.source = ?1
-               AND target.file_path != ?2
+               AND target.file_path != CAST(?2 AS TEXT)
                AND e.kind = 'calls'
                AND target.kind IN ('function', 'method')
              ORDER BY target.file_path ASC, target.start_line ASC
@@ -2959,7 +3084,8 @@ fn build_codegraph_review_context(
 
     for rf in &inventory.reviewable_files {
         let path = rf.path.as_str();
-        if let Ok((distinct_files, inbound_edges)) = fan_in_stmt.query_row([path], |row| {
+        let raw = decode_path(path);
+        if let Ok((distinct_files, inbound_edges)) = fan_in_stmt.query_row([&raw], |row| {
             Ok((row.get::<_, usize>(0)?, row.get::<_, usize>(1)?))
         }) {
             if distinct_files > 0 {
@@ -2975,37 +3101,21 @@ fn build_codegraph_review_context(
         let hunk_ranges = if mode == "scan" {
             vec![(1usize, usize::MAX)]
         } else {
-            let patch = if let Some(r) = &range_arg {
-                git_text(
-                    project_root,
-                    &[
-                        "diff",
-                        "--unified=0",
-                        "--no-ext-diff",
-                        "--no-color",
-                        "--end-of-options",
-                        r,
-                        "--",
-                        path,
-                    ],
-                )
-                .unwrap_or_default()
-            } else {
-                git_text(
-                    project_root,
-                    &[
-                        "diff",
-                        "--unified=0",
-                        "--no-ext-diff",
-                        "--no-color",
-                        "HEAD",
-                        "--",
-                        path,
-                    ],
-                )
-                .unwrap_or_default()
-            };
-            let parsed = parse_unified_diff_new_line_ranges(&patch);
+            use std::os::unix::ffi::OsStrExt;
+            let args = [
+                "diff",
+                "--unified=0",
+                "--no-ext-diff",
+                "--no-color",
+                "--end-of-options",
+                range_arg.as_deref().unwrap_or("HEAD"),
+                "--",
+            ]
+            .map(OsStr::new);
+            let mut args = args.to_vec();
+            args.push(OsStr::from_bytes(&raw));
+            let patch = git_bytes(project_root, &args).unwrap_or_default();
+            let parsed = parse_unified_diff_new_line_ranges(&String::from_utf8_lossy(&patch));
             if parsed.is_empty() {
                 vec![(1usize, usize::MAX)]
             } else {
@@ -3013,7 +3123,7 @@ fn build_codegraph_review_context(
             }
         };
 
-        let Ok(rows) = symbols_stmt.query_map([path], |row| {
+        let Ok(rows) = symbols_stmt.query_map([&raw], |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
@@ -3044,9 +3154,9 @@ fn build_codegraph_review_context(
             let mut sample_callers = Vec::new();
             let mut seen_callers = BTreeSet::new();
 
-            if let Ok(caller_rows) = callers_stmt.query_map([node_id.as_str(), path], |r| {
+            if let Ok(caller_rows) = callers_stmt.query_map(rusqlite::params![node_id, raw], |r| {
                 Ok((
-                    r.get::<_, String>(0)?,
+                    r.get::<_, Vec<u8>>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, String>(2)?,
                     r.get::<_, isize>(3)?.max(1) as usize,
@@ -3057,12 +3167,12 @@ fn build_codegraph_review_context(
             }) {
                 for c in caller_rows.flatten() {
                     let (c_path, c_name, c_kind, c_line, c_sig, c_start, c_end) = c;
-                    let dedup_key = format!("{c_path}:{c_name}:{c_line}");
+                    let dedup_key = (c_path.clone(), c_name.clone(), c_line);
                     if !seen_callers.insert(dedup_key) {
                         continue;
                     }
                     total_external_callers += 1;
-                    let is_untouched = !diff_files.contains(c_path.as_str());
+                    let is_untouched = !diff_files.contains(c_path.as_slice());
                     if is_untouched {
                         untouched_external_callers += 1;
                     }
@@ -3081,7 +3191,7 @@ fn build_codegraph_review_context(
                             None
                         };
                         sample_callers.push(CodegraphCrossFileEdge {
-                            file_path: c_path,
+                            file_path: encode_path(&c_path),
                             symbol_name: c_name,
                             symbol_kind: c_kind,
                             line: c_line,
@@ -3095,9 +3205,9 @@ fn build_codegraph_review_context(
 
             let mut sample_callees = Vec::new();
             let mut seen_callees = BTreeSet::new();
-            if let Ok(callee_rows) = callees_stmt.query_map([node_id.as_str(), path], |r| {
+            if let Ok(callee_rows) = callees_stmt.query_map(rusqlite::params![node_id, raw], |r| {
                 Ok((
-                    r.get::<_, String>(0)?,
+                    r.get::<_, Vec<u8>>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, String>(2)?,
                     r.get::<_, isize>(3)?.max(1) as usize,
@@ -3108,12 +3218,12 @@ fn build_codegraph_review_context(
             }) {
                 for c in callee_rows.flatten() {
                     let (t_path, t_name, t_kind, t_line, t_sig, t_start, t_end) = c;
-                    let dedup_key = format!("{t_path}:{t_name}");
+                    let dedup_key = (t_path.clone(), t_name.clone());
                     if !seen_callees.insert(dedup_key) {
                         continue;
                     }
                     if sample_callees.len() < 5 {
-                        let is_untouched = !diff_files.contains(t_path.as_str());
+                        let is_untouched = !diff_files.contains(t_path.as_slice());
                         let body_snippet = if is_untouched && sample_callees.len() < 3 {
                             slice_external_symbol_body(
                                 project_root,
@@ -3128,7 +3238,7 @@ fn build_codegraph_review_context(
                             None
                         };
                         sample_callees.push(CodegraphCrossFileEdge {
-                            file_path: t_path,
+                            file_path: encode_path(&t_path),
                             symbol_name: t_name,
                             symbol_kind: t_kind,
                             line: t_line,
@@ -3188,7 +3298,7 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
 fn slice_external_symbol_body(
     project_root: &Path,
     target_rev: Option<&str>,
-    rel_path: &str,
+    rel_path: &[u8],
     excludes: &[(&str, CompiledGlob)],
     start_line: usize,
     end_line: usize,
@@ -3197,13 +3307,8 @@ fn slice_external_symbol_body(
     const MAX_SLICE_BYTES: usize = 4096;
     // `rel_path` is raw CodeGraph text: encode it so the screened and the
     // opened name are the same bytes. trace:TASK-3869 | ai:claude
-    let text = read_review_source(
-        project_root,
-        target_rev,
-        &encode_path(rel_path.as_bytes()),
-        excludes,
-    )
-    .ok()??;
+    let text =
+        read_review_source(project_root, target_rev, &encode_path(rel_path), excludes).ok()??;
     let lines: Vec<&str> = text.lines().collect();
     if lines.is_empty() || start_line == 0 || start_line > lines.len() {
         return None;
@@ -3289,6 +3394,28 @@ fn collect_batch_dependency_manifests(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ordinary spans are unpadded; padding stays where CommonMark needs it.
+    // trace:TASK-3961 | ai:claude
+    #[test]
+    fn task3961_code_spans_are_unpadded_unless_needed() {
+        assert_eq!(code_span("greet.py"), "`greet.py`");
+        assert_eq!(code_span("48f3c91"), "`48f3c91`");
+        assert_eq!(code_span("a`b"), "``a`b``");
+        assert_eq!(code_span("`tick"), "`` `tick ``");
+        assert_eq!(code_span(" both "), "`  both  `");
+        assert_eq!(code_span(""), "`  `");
+    }
+
+    /// A linked spec without acceptance says so instead of an empty fence.
+    // trace:TASK-3961 | ai:claude
+    #[test]
+    fn task3961_missing_acceptance_is_a_visible_note() {
+        let note = acceptance_block("  \n");
+        assert!(note.contains("No acceptance criteria"), "{note}");
+        assert!(!note.contains("```"), "{note}");
+        assert!(acceptance_block("- works").contains("```text"));
+    }
 
     /// A top-level failure keeps its cause even under a plain `Display`.
     // trace:BUG-2779 | ai:claude
@@ -3618,7 +3745,7 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].path, path);
         assert_eq!(
-            read_file_at_revision(root, head.as_deref(), path.as_bytes())
+            read_file_at_revision(root, head.as_deref(), path.as_bytes(), &[])
                 .unwrap()
                 .as_deref(),
             Some("fn main() {}\n")
@@ -3643,14 +3770,23 @@ mod tests {
         write("target/Cargo.toml", "SECRET = 1\n");
         write("\\x41.rs", "fn literal() {}\n");
         let escaped = "\\x2Eaws/creds.rs";
-        let slice = |rev, path| slice_external_symbol_body(root, rev, path, &[], 1, 1, 35);
+        let slice =
+            |rev, path: &str| slice_external_symbol_body(root, rev, path.as_bytes(), &[], 1, 1, 35);
         // CodeGraph: no literal file, so only the decoded credential exists.
         assert_eq!(slice(None, escaped), None);
+        assert_eq!(
+            read_workspace_file(root, b".aws/creds.rs", &[]).unwrap(),
+            None
+        );
+        assert_eq!(
+            read_workspace_file(root, b"./target/Cargo.toml", &[]).unwrap(),
+            None
+        );
         // Diff batch / SARIF reader: an inventory text decoding to a
         // credential or excluded path is refused.
         assert_eq!(read_review_source(root, None, escaped, &[]).unwrap(), None);
-        assert_eq!(read_cited_file(root, escaped), None);
-        assert_eq!(read_cited_file(root, "t\\x61rget/Cargo.toml"), None);
+        assert_eq!(read_cited_file(root, "%2Eaws/creds.rs"), None);
+        assert_eq!(read_cited_file(root, "t%61rget/Cargo.toml"), None);
         // Manifests: a batch dir decoding to `target/` reads no manifest.
         let manifests = |files: &[&str]| {
             let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
@@ -3671,7 +3807,7 @@ mod tests {
             Some("fn ok() {}\n")
         );
         assert_eq!(
-            read_cited_file(root, &encode_path(b"\\x41.rs")).as_deref(),
+            read_cited_file(root, "%5Cx41.rs").as_deref(),
             Some("fn literal() {}\n")
         );
         // Pinned to a revision, too.
@@ -4106,7 +4242,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
             assert!(!stderr.contains("agy (from [agents] vendor)"), "{stderr}");
-            let used = "using claude from the built-in default (no [agents] vendor)";
+            let used = "run review: using claude (the default reviewer)\n";
             assert_eq!(stderr.matches(used).count(), 2, "{stderr}");
             return;
         }
@@ -4261,6 +4397,35 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         // s5d_unavailable_challenger_keeps_finder_report_and_exits_partial.
     }
 
+    /// A git log failure while reading the change's authors refuses the run
+    /// instead of yielding no authors (which would let the automatic
+    /// challenger pick the agent that wrote the change).
+    // trace:TASK-3646 | ai:claude
+    #[test]
+    fn author_detection_refuses_when_git_log_fails() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let show = |rev| {
+            [
+                "show",
+                "-s",
+                "--no-color",
+                "--format=%B",
+                "--end-of-options",
+                rev,
+            ]
+        };
+        assert!(change_authors(&root, &show("HEAD")).is_ok());
+        let err = change_authors(&root, &show("no-such-rev")).unwrap_err();
+        assert!(format!("{err:#}").contains("pick a challenger"), "{err:#}");
+    }
+
     /// A rate-limited challenger keeps the finder's report: every finding is
     /// unchallenged in the bundle, Markdown and SARIF, the challenger is asked
     /// once, `--fail-on` gates (exit 1, winning), and otherwise exit 4.
@@ -4367,6 +4532,25 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let line = |pass| runner_failure(&call(pass), "b 1", anyhow::anyhow!("x")).to_string();
         assert!(line("challenger").ends_with("pick another with --challenger-agent"));
         assert_eq!(line("finder"), "codex finder pass, b 1: x");
+        // Signed out: the vendor's own fix, no pass or batch; a challenger
+        // also names --challenger-agent. trace:TASK-3592 | ai:claude
+        let auth = |pass| {
+            let e = anyhow::Error::new(AuthRequired {
+                vendor: "codex",
+                stderr: "Not logged in".into(),
+                sign_in: "run `codex login`",
+                confined: false,
+            });
+            runner_failure(&call(pass), "b 1", e).to_string()
+        };
+        let signed_in = "codex is not signed in: run `codex login`, then retry \
+            (codex said: Not logged in)";
+        assert_eq!(auth("finder"), signed_in);
+        let challenger = auth("challenger");
+        assert_eq!(
+            challenger,
+            format!("{signed_in}; or pick another with --challenger-agent")
+        );
     }
 
     /// A forced challenger of the finder's own vendor is labelled
@@ -4710,10 +4894,10 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             .iter()
             .all(|e| e.non_regular.is_none() || e.patch_bytes == 0));
         assert_eq!(
-            read_workspace_file(&root, b"dirlink/secret.rs").unwrap(),
+            read_workspace_file(&root, b"dirlink/secret.rs", &[]).unwrap(),
             None
         );
-        assert_eq!(read_workspace_file(&root, b"link.rs").unwrap(), None);
+        assert_eq!(read_workspace_file(&root, b"link.rs", &[]).unwrap(), None);
         assert_eq!(label(&entries[1]).as_deref(), Some("non_regular:other"));
     }
 
@@ -4801,7 +4985,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             // through, but never past the deadline.
             let mut i = 0usize;
             while (i < 3000 || inside == 0 || writes == 0) && live() {
-                match read_workspace_file(&root, b"d/f").unwrap().as_deref() {
+                match read_workspace_file(&root, b"d/f", &[]).unwrap().as_deref() {
                     Some(b"INSIDE") => inside += 1,
                     None => {}
                     other => panic!("read escaped the root: {other:?}"),
@@ -4981,7 +5165,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 "ls-files",
             ),
             (
-                read_file_at_revision(root, Some("HEAD"), b"missing").map(|_| ()),
+                read_file_at_revision(root, Some("HEAD"), b"missing", &[]).map(|_| ()),
                 "show",
             ),
         ] {
@@ -5274,7 +5458,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             "summary and findings first"
         );
         assert!(!body.contains("file_01499.rs"), "inventory trimmed first");
-        let note = "findings omitted; full report at ` report.md `";
+        let note = "findings omitted; full report at `report.md`";
         assert!(
             body.trim_end().ends_with(note),
             "{}",
@@ -5895,8 +6079,12 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         std::fs::create_dir_all(&primary).unwrap();
         let guard = crate::test_env::AmbientGuard::hermetic(&primary, None);
         git_text(&primary, &["init", "-q"]).unwrap();
-        std::fs::write(primary.join("src_a.rs"), "pub fn run() -> i32 { 1 }\n").unwrap();
-        git_text(&primary, &["add", "src_a.rs"]).unwrap();
+        std::fs::write(
+            primary.join("src\\x41.rs"),
+            "pub fn run() -> i32 { 1 }\nfn stable() {}\n",
+        )
+        .unwrap();
+        git_text(&primary, &["add", "src\\x41.rs"]).unwrap();
         let base = crate::test_git::commit_fixture(&primary);
 
         // Rule 1: A `.codegraph/codegraph.db` planted inside the checkout under review is NEVER read.
@@ -5913,7 +6101,8 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             conn.execute_batch(
                 "CREATE TABLE nodes (id TEXT PRIMARY KEY, kind TEXT, name TEXT, file_path TEXT, start_line INTEGER, end_line INTEGER, signature TEXT);
                  CREATE TABLE edges (source TEXT, target TEXT, kind TEXT, line INTEGER);
-                 INSERT INTO nodes VALUES ('n1', 'function', 'run', 'src_a.rs', 1, 1, 'pub fn run() -> i32');",
+                 INSERT INTO nodes VALUES ('n1', 'function', 'run', 'src\\x41.rs', 1, 1, 'pub fn run() -> i32');
+                 INSERT INTO nodes VALUES ('n2','function','stable','src\\x41.rs',2,2,NULL);",
             )
             .unwrap();
         }
@@ -5938,8 +6127,12 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             std::fs::canonicalize(primary.join(".codegraph/codegraph.db")).unwrap()
         );
 
-        std::fs::write(linked.join("src_a.rs"), "pub fn run() -> i32 { 2 }\n").unwrap();
-        git_text(&linked, &["add", "src_a.rs"]).unwrap();
+        std::fs::write(
+            linked.join("src\\x41.rs"),
+            "pub fn run() -> i32 { 2 }\nfn stable() {}\n",
+        )
+        .unwrap();
+        git_text(&linked, &["add", "src\\x41.rs"]).unwrap();
         crate::test_git::commit_fixture(&linked);
 
         drop(guard);
@@ -5956,6 +6149,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         handle_review_prepare(&args, &store).unwrap();
         let raw_bundle = std::fs::read_to_string(linked.join("bundle.json")).unwrap();
         let parsed: ReviewPreparationBundle = serde_json::from_str(&raw_bundle).unwrap();
+        let symbols = &parsed.codegraph_context.as_ref().unwrap().touched_symbols;
+        assert_eq!(symbols.len(), 1);
+        assert_eq!(symbols[0].name, "run");
         assert!(!parsed
             .codegraph_context
             .as_ref()
@@ -6069,5 +6265,89 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let _ = std::fs::remove_file(&global_agents);
         assert_eq!(default_vendor.as_deref(), Some("claude"));
         assert_eq!(named_vendors, vec!["claude".to_string()]);
+    }
+
+    /// Run `review prepare --record-telemetry` twice in a fresh repo whose
+    /// committed `.gitignore` is `gitignore` (none = a zero-init repo) and
+    /// return (porcelain status, `.gitignore`, `info/exclude`).
+    // trace:TASK-3969 | ai:claude
+    fn task3969_telemetry_run(gitignore: Option<&str>) -> (String, Option<String>, String) {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        if let Some(body) = gitignore {
+            std::fs::write(root.join(".gitignore"), body).unwrap();
+        }
+        git_text(root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(root);
+        std::fs::write(root.join("a.rs"), "fn a() { 1; }\n").unwrap();
+        git_text(root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let store = Storage::new(root.join(".aida-store"));
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            record_telemetry: true,
+            json: true,
+            write: Some("bundle.json".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        handle_review_prepare(&args, &store).unwrap();
+        let rows = std::fs::read_to_string(root.join(".aida/review-telemetry/reviews.jsonl"));
+        assert_eq!(rows.unwrap().lines().count(), 2);
+        let sarif = std::fs::read_dir(root.join(".aida/review-telemetry/sarif")).unwrap();
+        assert!(sarif.count() >= 1, "a SARIF archive is written");
+        let status = git_text(root, &["status", "--porcelain", "--untracked-files=all"]).unwrap();
+        let staged = git_text(root, &["diff", "--cached", "--name-only"]).unwrap();
+        assert!(staged.is_empty(), "nothing is staged: {staged}");
+        let exclude = std::fs::read_to_string(root.join(".git/info/exclude")).unwrap_or_default();
+        (
+            status,
+            std::fs::read_to_string(root.join(".gitignore")).ok(),
+            exclude,
+        )
+    }
+
+    /// Zero-init repo: the telemetry and SARIF are ignored through one
+    /// `info/exclude` line (never a `.gitignore`), not duplicated on rerun.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_zero_init_repo_never_shows_review_telemetry() {
+        let (status, gitignore, exclude) = task3969_telemetry_run(None);
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(status.trim(), "?? bundle.json", "{status}");
+        assert_eq!(gitignore, None, "no .gitignore is created");
+        let lines = exclude.lines().filter(|l| *l == REVIEW_TELEMETRY_EXCLUDE);
+        assert_eq!(lines.count(), 1, "{exclude}");
+    }
+
+    /// Initialised repo (AIDA's `.aida/*` rule): already ignored, so neither
+    /// the user's `.gitignore` nor `info/exclude` changes.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_initialised_repo_never_shows_review_telemetry() {
+        let body = "target/\n.aida/*\n!.aida/config.toml\n";
+        let (status, gitignore, exclude) = task3969_telemetry_run(Some(body));
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(
+            gitignore.as_deref(),
+            Some(body),
+            "user .gitignore untouched"
+        );
+        assert!(!exclude.contains(REVIEW_TELEMETRY_EXCLUDE), "{exclude}");
+    }
+
+    /// A user `.gitignore` that ignores something else: the user's lines stay
+    /// byte-identical and the exclude rule covers the telemetry.
+    // trace:TASK-3969 | ai:claude
+    #[test]
+    fn task3969_user_gitignore_lines_are_never_rewritten() {
+        let body = "node_modules\n# keep\n*.log";
+        let (status, gitignore, exclude) = task3969_telemetry_run(Some(body));
+        assert!(!status.contains("review-telemetry"), "{status}");
+        assert_eq!(gitignore.as_deref(), Some(body));
+        assert_eq!(exclude.matches(REVIEW_TELEMETRY_EXCLUDE).count(), 1);
     }
 }

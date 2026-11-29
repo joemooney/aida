@@ -140,11 +140,13 @@ impl ReviewVendor {
     }
 
     /// The "this CLI is missing" refusal, checked before any review starts.
-    // trace:TASK-3958 | ai:claude
-    pub(crate) fn missing_message(&self) -> String {
+    /// `flag` is the option that picks another vendor (`--agent` for the
+    /// finder, `--challenger-agent` for the challenger).
+    // trace:TASK-3958 TASK-3592 | ai:claude
+    pub(crate) fn missing_message(&self, flag: &str) -> String {
         let others: Vec<_> = (REVIEW_VENDORS.iter())
             .filter(|v| v.program != self.program && v.confinement_verified)
-            .map(|v| format!("--agent {}", v.program))
+            .map(|v| format!("{flag} {}", v.program))
             .collect();
         format!(
             "reviewing with {} needs the `{}` command, which is not on your PATH: install it \

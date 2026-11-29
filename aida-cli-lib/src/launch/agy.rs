@@ -476,6 +476,11 @@ mod tests {
             .denied_hosts
             .iter()
             .all(|host| !policy.auth_hosts.contains(host)));
+        // Avatar images are not needed. trace:TASK-3968 | ai:claude
+        assert!(policy
+            .denied_hosts
+            .iter()
+            .any(|host| host == "lh3.googleusercontent.com"));
         assert!(!policy.raw_git_writes && !policy.raw_store_writes);
         assert!(AGY
             .require_conformance()

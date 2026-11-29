@@ -396,4 +396,80 @@ fn write_keeps_the_settings_mode_and_creates_a_new_file_0600() {
     run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
     let mode = std::fs::metadata(&path).unwrap().mode();
     assert_eq!(mode & 0o7777, 0o600, "new settings file is owner-only");
+
+    // A set-id original keeps its permission bits only. trace:STORY-2838 | ai:claude
+    for (before, after) in [(0o4755, 0o755), (0o2644, 0o644)] {
+        std::fs::write(&path, USER_SETTINGS).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(before)).unwrap();
+        run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().mode();
+        assert_eq!(
+            mode & 0o7777,
+            after,
+            "no set-id bit after rewriting {before:o}"
+        );
+    }
+}
+
+/// A wrong-shaped value in a later file is found while planning, before the
+/// earlier file is touched. trace:STORY-2838 | ai:claude
+#[test]
+fn a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written() {
+    for (cfg, at) in [
+        ("[contained]\nallowed_hosts = \"crates.io\"\n", "a list"),
+        ("contained = 3\n", "a table"),
+        ("[contained]\nvendors = \"native\"\n", "a table"),
+    ] {
+        let dir = seeded_repo();
+        let root = dir.path();
+        std::fs::write(root.join(".aida/config.toml"), cfg).unwrap();
+        let err = run_report_allowlists(root, Some("claude,codex"), false, true).unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains(at) && msg.contains("nothing was written"),
+            "{msg}"
+        );
+        assert!(!has_spec_id(&msg), "internal ID in user text: {msg}");
+        assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
+        assert_eq!(read(root, ".aida/config.toml"), cfg);
+    }
+    let dir = seeded_repo();
+    let root = dir.path();
+    std::fs::write(root.join(".claude/settings.json"), "{\"sandbox\": []}\n").unwrap();
+    let err = run_report_allowlists(root, Some("claude"), false, true).unwrap_err();
+    assert!(format!("{err:#}").contains("a table"), "{err:#}");
+    assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
+}
+
+/// Without --write, the [y/N] answer decides: yes writes, no (the default)
+/// writes nothing, and JSON output never asks. trace:STORY-2838 | ai:claude
+#[test]
+fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
+    let dir = seeded_repo();
+    let root = dir.path();
+    let mut asked = 0;
+    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
+        asked += 1;
+        Ok(false)
+    })
+    .unwrap();
+    assert_eq!(asked, 1, "a terminal run asks once");
+    assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
+    assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
+
+    run_report_allowlists_with(root, Some("claude"), true, false, &mut || {
+        panic!("JSON output never prompts")
+    })
+    .unwrap();
+    assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
+
+    run_report_allowlists_with(root, Some("claude"), false, false, &mut || Ok(true)).unwrap();
+    assert!(read(root, ".claude/settings.json").contains("api.github.com"));
+    assert!(read(root, ".aida/config.toml").contains("api.github.com"));
+
+    // Nothing left to add: no question is asked.
+    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
+        panic!("nothing to write, so no prompt")
+    })
+    .unwrap();
 }
