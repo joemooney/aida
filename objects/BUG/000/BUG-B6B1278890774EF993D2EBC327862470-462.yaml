@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:01:08.400632766Z
-modified_at: 2026-11-29T13:25:33.044616558Z
+modified_at: 2026-11-29T13:33:02.935283728Z
 req_type: Bug
 tags:
 - track:integration
@@ -113,6 +113,12 @@ comments:
   modified_at: 2026-11-29T13:25:08.202548887Z
   session_id: 01a22768bed3
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22782-5657-77b2-bba0-ff25ed12360e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2698-pickup-refusal-names-lease` at head `b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2`.'
+  created_at: 2026-11-29T13:33:02.935279907Z
+  modified_at: 2026-11-29T13:33:02.935279907Z
+  session_id: 01a22768bed3
 history:
 - id: 01a20885-7dbc-7893-863c-34ed6a75a6ce
   author: joe
