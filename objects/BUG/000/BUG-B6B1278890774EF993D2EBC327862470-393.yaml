@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T12:57:52.407278052Z
+modified_at: 2026-11-29T12:59:04.699913495Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1125,6 +1125,12 @@ comments:
   modified_at: 2026-11-29T12:41:02.874155327Z
   session_id: 01a2272809e0
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22763-3c7b-72a0-93c0-38af989a6840
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2629-rework-cpu-spin` at head `0e6e30baa7195ee97063ecc7fb636b2861c880d2`.'
+  created_at: 2026-11-29T12:59:04.699909889Z
+  modified_at: 2026-11-29T12:59:04.699909889Z
+  session_id: 01a2272809e0
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe
