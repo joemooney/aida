@@ -11,12 +11,12 @@ description: |
   3. A host-memory precheck: skip (and log) the repack when available RAM is below a configurable floor.
   4. A concurrency guard: at most one store repack per host (lock), and none while the host is over its lane cap.
   5. Tests: the threshold no longer triggers from a lane-context sync; resource flags are passed; the low-memory skip.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T18:46:48.267866605Z
+modified_at: 2026-11-29T18:53:56.502865109Z
 req_type: Bug
 tags:
 - dell1
@@ -234,6 +234,11 @@ comments:
   created_at: 2026-11-29T18:46:48.479728707Z
   modified_at: 2026-11-29T18:46:48.479728707Z
   session_id: 01a2289de323
+- id: 01a228a8-1f96-7452-8c53-c3b46dcb3aff
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2686 review at 6f473198 (landed tree fcf73bfc on main 00d914b8; CI pending at review time). The change is sound and mostly well tested. It removes the pack-count aggressive GC from every sync chokepoint (store_sync, store_push_pull, db_cmd now call store_cmd::maybe_run_store_maintenance, which runs only a bounded gc --auto). It adds maintenance.auto=false to store-tree git commands, bounds every AIDA repack (pack.window=10, pack.windowMemory, pack.threads, nice 19 and the idle I/O class via pre_exec), adds a host repack lock (~/.aida/store-repack.lock, inherited by Git''s detached gc daemon), an over-lane-cap skip, a MemAvailable floor (default 4096 MiB) and a daily store-compaction schedule job that only loads on the primary checkout with store-local scheduled_compaction=true. One claimed criterion is unmet, so this is request-changes. AC1 [evidence: behavioral-test]: verified by bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc (50 packs, AIDA_HEADLESS_LANE, AIDA_STORE_GC_AGGRESSIVE_PACKS=50, the trace has no gc --aggressive) and by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the job is absent without the owner opt-in). AC2: partial and unmet as written. The resource bounds exist and the git -c flags are verified by the fifty-pack test, but the limits come from host env vars, not project settings, and nice/ionice is untested. AC3: verified by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the skip is logged to .aida/schedule.log, no gc --aggressive). AC4: verified by bug_2686_gc_compaction_skips_a_busy_host (lock held, then over the cap) and by gc_runs_after_the_store_window (the repack lock is inherited by Git). AC5: the threshold, git flag and low-memory tests are present; the nice/ionice flags are untested. Type protocol BUG-2686 ''the PR touches at least one test file'': met (aida-cli/tests/task_1717_store_writer_lock.rs and others).. No triage reason was given.'
+  created_at: 2026-11-29T18:53:56.502863532Z
+  modified_at: 2026-11-29T18:53:56.502863532Z
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
@@ -298,6 +303,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a228a8-1f96-7452-8c53-c3a94ebf0f47
+  author: joe
+  timestamp: 2026-11-29T18:53:56.502851620Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
@@ -308,11 +320,3 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2686 review at 6f473198 (landed tree fcf73bfc on main 00d914b8; CI pending at review time). The change is sound and mostly well tested. It removes the pack-count aggressive GC from every sync chokepoint (store_sync, store_push_pull, db_cmd now call store_cmd::maybe_run_store_maintenance, which runs only a bounded gc --auto). It adds maintenance.auto=false to store-tree git commands, bounds every AIDA repack (pack.window=10, pack.windowMemory, pack.threads, nice 19 and the idle I/O class via pre_exec), adds a host repack lock (~/.aida/store-repack.lock, inherited by Git''s detached gc daemon), an over-lane-cap skip, a MemAvailable floor (default 4096 MiB) and a daily store-compaction schedule job that only loads on the primary checkout with store-local scheduled_compaction=true. One claimed criterion is unmet, so this is request-changes. AC1 [evidence: behavioral-test]: verified by bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc (50 packs, AIDA_HEADLESS_LANE, AIDA_STORE_GC_AGGRESSIVE_PACKS=50, the trace has no gc --aggressive) and by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the job is absent without the owner opt-in). AC2: partial and unmet as written. The resource bounds exist and the git -c flags are verified by the fifty-pack test, but the limits come from host env vars, not project settings, and nice/ionice is untested. AC3: verified by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the skip is logged to .aida/schedule.log, no gc --aggressive). AC4: verified by bug_2686_gc_compaction_skips_a_busy_host (lock held, then over the cap) and by gc_runs_after_the_store_window (the repack lock is inherited by Git). AC5: the threshold, git flag and low-memory tests are present; the nice/ionice flags are untested. Type protocol BUG-2686 ''the PR touches at least one test file'': met (aida-cli/tests/task_1717_store_writer_lock.rs and others).'
-  recovery_hint: address the review findings, move BUG-2686 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T18:46:48.267866605Z
