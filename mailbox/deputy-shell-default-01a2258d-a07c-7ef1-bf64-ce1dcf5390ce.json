@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a2258d-a07c-7ef1-bf64-ce1dcf5390ce",
+  "thread_id": "deputy-01a2258d-a07c-7ef1-bf64-ce1dcf5390ce",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1795926384854,
+  "body": "Script deputy \"default\" finished script job 01a2258d-a07c-7ef1-bf64-ce1dcf5390ce: rc 0 (ok).\nScript: cd ~/ai/aida && aida comment add STORY-3283 \"ADVISOR DISPOSITION 2026-11-28 21:35: APPROVED (community-facing review-prepare output, on Joe's priority vector). #4854 (+1349 in review_prepare.rs) can stay ONE PR as a narrow exception to the 300-line rule, on these MUST-FIX conditions: (1) move the rendering (sanitize_terminal_text, escape_html_text, the card/pill/wrap helpers, render_bundle_human_cards, render_bundle_html) into a NEW module, e.g. aida-cli-lib/src/review_report.rs; review_prepare.rs is already 250 KB, so add no more to it. (2) TESTS (the PR has 1 #[test] in 1349 lines): HTML escaping of finding text, titles, file paths and rule ids, including a <script> and quote-breaking payload; ANSI/OSC/CSI injection in finding text stripped from the terminal cards; the HTML report has no remote assets (no http(s) URLs, no external script, link or font); golden render tests for one small bundle in both formats; the stdout-mode resolution (tty, pipe, --format). (3) The HTML embeds all CSS inline and sets a restrictive CSP meta tag (default-src none; style-src unsafe-inline). (4) The PR title ends (STORY-3283) only if it completes the story. Independent review required.\" && aida edit STORY-3283 --status approved\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a2258d-a07c-7ef1-bf64-ce1dcf5390ce/transcript.log\nRead it with `aida deputy shell log 01a2258d-a07c-7ef1-bf64-ce1dcf5390ce --name default`.\n",
+  "subject": "deputy script job 01a2258d done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
