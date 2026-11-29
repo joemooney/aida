@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-25T22:31:03.740099376Z
-modified_at: 2026-11-29T12:19:06.035689203Z
+modified_at: 2026-11-29T12:19:08.377964365Z
 req_type: Task
 tags:
 - carried-from:BUG-2765
@@ -30,6 +30,11 @@ comments:
   content: 'NEEDS SKETCH before approval (grooming 2026-11-27 (product-15; advisor aida-d3 signoff 17:45)): Admission/claim semantics: forge writes in admit_change now run outside the claim (check-then-act); needs design signoff.'
   created_at: 2026-11-28T00:23:19.366493992Z
   modified_at: 2026-11-28T00:23:19.366493992Z
+- id: 01a2273e-abda-7dd3-992c-2fd631ba4aa7
+  author: joe
+  content: '[Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)] Kept DRAFT: a real authority race (check-then-act in admission). It needs a signed sketch before approval; not rejected.'
+  created_at: 2026-11-29T12:19:08.377964365Z
+  modified_at: 2026-11-29T12:19:08.377964365Z
 history:
 - id: 01a21532-a58f-7d73-9162-f385aa818c8b
   author: joe
