@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T03:26:56.215965481Z
-modified_at: 2026-11-29T12:23:27.100429147Z
+modified_at: 2026-11-29T12:23:40.403814106Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -32,6 +32,10 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a22072-8915-76c0-9feb-5b623d090daf
   created_at: 2026-11-29T12:23:22.960770833Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a22072-404e-7b41-82f9-9106d9431c8f
+  created_at: 2026-11-29T12:23:40.403745066Z
   created_by: joe
 comments:
 - id: 01a2203d-04b5-74c1-afe0-541f39a97c32
@@ -286,6 +290,10 @@ history:
 - id: 01a22742-953f-7651-85f1-888735d5c54f
   author: joe
   timestamp: 2026-11-29T12:23:24.735662401Z
+  changes: []
+- id: 01a22742-d95e-7f13-9e49-19c8239cad3d
+  author: joe
+  timestamp: 2026-11-29T12:23:42.174217648Z
   changes: []
 processing_record:
 - id: 01a22401-9ddb-7b83-99f3-a90ce01c14a1
