@@ -1,0 +1,31 @@
+id: 01a228f6-1858-7f70-b0d3-6fd2de4c3d5a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1739
+title: 'Review follow-up: Suppressing billed API keys whenever a subscription credential file merely exists and is n'
+description: |-
+  From TASK-3972
+  Reviewed sha: 0d6c4b6264e01dd86fc30b4c26c33c518da513dd
+
+  Suppressing billed API keys whenever a subscription credential file merely exists and is non-empty (~/.codex/auth.json, ~/.claude/.credentials.json, the agy token) silently overrides an explicitly exported OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY. An operator with an expired or stale subscription file can no longer fall back to an API key, and nothing tells them the key was dropped. No TASK-3972 acceptance criterion asks for this behaviour (AC1-AC3 cover binary resolution, attestation and shim refusal). Per the project's process-policy convention it should be a per-project knob or an explicit flag, or at minimum emit a one-line note when a set key is dropped, and be split into its own spec.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T20:19:06.456683323Z
+modified_at: 2026-11-29T20:19:06.456683323Z
+req_type: Task
+tags:
+- carried-from:TASK-3972
+- finding-hash:e13cedce
+- from-review:TASK-3972
+relationships:
+- rel_type: References
+  target_id: 01a22604-1ea4-7191-9956-e10883aedbc2
+  created_at: 2026-11-29T20:19:26.820861574Z
+filed_at:
+  code_sha: 0d6c4b6264e01dd86fc30b4c26c33c518da513dd
+  branch: pr-4870
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 5a73f251151
+  vendor: claude
+  session: 01a228f28b26
