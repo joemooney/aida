@@ -406,14 +406,12 @@ fn write_settings_keeping_mode(path: &Path, body: String) -> Result<()> {
                 m.uid()
             );
         }
-        let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o7777);
-        aida_core::write_atomic_mode(path, body, mode)
-            .with_context(|| format!("failed to write {}", path.display()))?;
-        if let Some(m) = old {
-            std::os::unix::fs::chown(path, Some(m.uid()), Some(m.gid()))
-                .with_context(|| format!("failed to restore the owner of {}", path.display()))?;
-        }
-        Ok(())
+        let mode = old.as_ref().map_or(0o600, |m| m.mode() & 0o777);
+        // The owner is set on the staged copy before the rename, so the file
+        // never exists with another owner and a refusal leaves it untouched.
+        let owner = old.as_ref().map(|m| (m.uid(), m.gid()));
+        aida_core::write_atomic_mode_owner(path, body, mode, owner)
+            .with_context(|| format!("failed to write {} (nothing was written)", path.display()))
     }
     #[cfg(not(unix))]
     {
