@@ -15,6 +15,15 @@ feature: Uncategorized
 created_at: 2026-11-29T05:23:56.541747653Z
 modified_at: 2026-11-29T05:23:56.541747653Z
 req_type: Task
+relationships:
+- rel_type: Child
+  target_id: 01a22544-cd89-7ea3-84f8-630859a1b8b2
+  created_at: 2026-11-29T05:24:15.352262662Z
+history:
+- id: 01a225c2-dcb7-7d10-8eed-6c22f6c92f2d
+  author: joe
+  timestamp: 2026-11-29T05:24:17.207904584Z
+  changes: []
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
