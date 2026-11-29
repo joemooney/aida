@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:13:51.268955491Z
-modified_at: 2026-11-29T14:08:35.094552449Z
+modified_at: 2026-11-29T14:25:46.094550881Z
 req_type: Task
 tags:
 - first-run
@@ -42,6 +42,13 @@ comments:
   content: 'ADVISOR 2026-11-29 06:05: APPROVED, standard, drain (a small first-run fix from the TASK-3974 re-walkthrough). Keep it under 300 lines, and add a test or golden.'
   created_at: 2026-11-29T12:58:54.908526410Z
   modified_at: 2026-11-29T12:58:54.908526410Z
+- id: 01a227b2-9a6e-7a60-90a6-d689a8538a07
+  author: dirtlab
+  content: Commit f56f2adf93 references this requirement
+  created_at: 2026-11-29T14:25:46.094550881Z
+  modified_at: 2026-11-29T14:25:46.094550881Z
+  session_id: 01a227a13399
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2273a-0bdd-7f23-9265-0d8faf9a876d
   author: dirtlab
