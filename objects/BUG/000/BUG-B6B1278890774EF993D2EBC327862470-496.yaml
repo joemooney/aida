@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T22:12:11.073407530Z
-modified_at: 2026-11-29T12:21:57.691088854Z
+modified_at: 2026-11-29T12:23:06.962542372Z
 req_type: Bug
 tags:
 - forge
@@ -346,6 +346,12 @@ comments:
   content: Implementer push 3922166d3550 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-29T12:21:57.691083862Z
   modified_at: 2026-11-29T12:21:57.691083862Z
+  session_id: 01a2272200a8
+- id: 01a22742-4fd2-7d12-af41-9ecfa7bc943c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2735-poller-attribution` at head `3922166d3550a85b792cc8c4bc28eaef6de2d6ef`.'
+  created_at: 2026-11-29T12:23:06.962536165Z
+  modified_at: 2026-11-29T12:23:06.962536165Z
   session_id: 01a2272200a8
 history:
 - id: 01a20a78-bbf7-76a2-852d-7c265ff5570e
