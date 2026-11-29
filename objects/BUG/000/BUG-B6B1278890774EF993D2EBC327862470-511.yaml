@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:40:12.092419324Z
-modified_at: 2026-11-29T20:35:14.262279676Z
+modified_at: 2026-11-29T20:48:45.592932686Z
 req_type: Bug
 tags:
 - store
@@ -378,6 +378,17 @@ comments:
     A reference merge (commit 506c22c9f16e, `(Refs BUG-2750)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-26T05:10:36.094613266Z
   modified_at: 2026-11-26T05:10:36.094613266Z
+- id: 01a22911-4016-7471-847f-a59a53623734
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff plus native working diff. origin/main...HEAD empty. One tracked file changed and no untracked additions.
+    AC1: [evidence: behavioral-test] pr_train_store_refresh.rs:7 starts the deadline before discovery. store_hooks.rs:647 refuses an expired version probe before containment lookup. The older-Git fallback runs on the bounded worker and retains its containment refusal. Updated the timeout diagnostic and exercised a real stalled version subprocess. Fetched evidence admission belongs to BUG-2753.
+    AC2: [evidence: behavioral-test] pr_train_store_refresh.rs:162 verifies the version shim acquired the writer lock and the caller continued within 5.75s. Exact diagnostic checked across version, credential and transport stalls. Both focused tests passed in 15.06s. Probed empty version, repeated construction and late worker return. A genuinely stalled NSS lookup may outlive the caller on its worker. No real NSS outage was injected. All 51 CI guard tests, seven structural tests, fmt, ratchet registration and make check-ci-fast passed.
+  created_at: 2026-11-29T20:48:45.592932686Z
+  modified_at: 2026-11-29T20:48:45.592932686Z
+  session_id: 01a22904a091
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e00-88b0-7401-a517-93670366e9e6
   author: joe
