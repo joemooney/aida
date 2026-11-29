@@ -49,7 +49,10 @@ fn default_init_does_not_create_competitive_analysis_dir() {
         .expect("run aida init");
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(out.status.success(), "aida init failed:\n{stdout}\n{stderr}");
+    assert!(
+        out.status.success(),
+        "aida init failed:\n{stdout}\n{stderr}"
+    );
 
     assert!(
         repo.join(".aida/config.toml").is_file(),

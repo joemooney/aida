@@ -18,8 +18,8 @@ use crate::{
     config_cmd, config_commit, config_lookup, config_path_for_project, confirm_destructive_reset,
     count_requirements_in_sqlite, count_requirements_in_store, current_user_id,
     decide_init_push_plan, detect_distributed_store, dispatch, ensure_discipline_pack_scaffold,
-    ensure_project_manifest_scaffold, first_run, focus, forge,
-    git_init_decision, gitlab_project_create, glyph, handle_init_minimal, history, hostname,
+    ensure_project_manifest_scaffold, first_run, focus, forge, git_init_decision,
+    gitlab_project_create, glyph, handle_init_minimal, history, hostname,
     init_autopilot_config_section, init_bootstrap, init_capture_config_section, init_cmd,
     init_contained_config_section, init_intake_config_section, init_store_mirror_config_section,
     init_ultraplan_config_section, init_worktree_config_section, init_worktree_pool_config_section,
@@ -2042,8 +2042,8 @@ fn complete_init_scaffolding(
     // trace:STORY-829 | ai:codex
     let discipline_report = ensure_discipline_pack_scaffold(root, force).unwrap_or_default();
 
-    // No ecosystem-watch ledger here: that file is AIDA's own release
-    // process, and the ecosystem-scan skill creates it when a project opts in.
+    // No ecosystem-watch ledger here: that file belongs to AIDA's own release
+    // process. The ecosystem-scan skill only reads the ledger if a project has one.
     // trace:TASK-3669 | ai:claude
 
     // Scaffold the project manifest — the checked-in statement of what this
