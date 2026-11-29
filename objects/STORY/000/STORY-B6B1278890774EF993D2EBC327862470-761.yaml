@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T20:27:56.170298538Z
+modified_at: 2026-11-29T20:38:35.047524494Z
 req_type: Story
 tags:
 - containment
@@ -566,6 +566,12 @@ comments:
   modified_at: 2026-11-29T20:27:56.170298538Z
   session_id: 01a228f1c8f5
   harness_version: codex-cli 0.167.0
+- id: 01a22907-ed27-7cb0-9588-bad1f39794bc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2838-s4-first-run-init` at head `d694ec91260542af559b82b33f8f34e9ca7d2773`.'
+  created_at: 2026-11-29T20:38:35.047520516Z
+  modified_at: 2026-11-29T20:38:35.047520516Z
+  session_id: 01a228f1c8f5
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
