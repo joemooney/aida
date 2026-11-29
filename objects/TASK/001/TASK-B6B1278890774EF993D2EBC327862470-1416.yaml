@@ -17,7 +17,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T07:32:41.392412659Z
-modified_at: 2026-11-29T12:02:43.565209374Z
+modified_at: 2026-11-29T12:08:41.591703649Z
 req_type: Task
 tags:
 - review-debt
@@ -61,7 +61,11 @@ history:
   author: joe
   timestamp: 2026-11-29T12:02:43.700162082Z
   changes: []
-execution_mode: drain
+- id: 01a22735-1c03-7151-a195-fd17bb0d71a5
+  author: joe
+  timestamp: 2026-11-29T12:08:41.731222886Z
+  changes: []
+execution_mode: drive
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
