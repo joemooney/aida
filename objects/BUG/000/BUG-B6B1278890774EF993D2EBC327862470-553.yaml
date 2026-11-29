@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T03:58:12.147555471Z
+modified_at: 2026-11-29T04:05:33.549289048Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -135,6 +135,12 @@ comments:
   modified_at: 2026-11-29T03:53:26.557944020Z
   session_id: 01a2256bc608
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2257a-c8ed-7b42-a86b-8751c8caeba8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2792-live-bwrap-no-recompile` at head `91c7c4b25ee4ff52cfbe63035b28e7694c2d5e8a`.'
+  created_at: 2026-11-29T04:05:33.549283445Z
+  modified_at: 2026-11-29T04:05:33.549283445Z
+  session_id: 01a2256bc608
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
