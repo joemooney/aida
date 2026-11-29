@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T00:07:20.208196382Z
-modified_at: 2026-11-29T12:22:17.358833735Z
+modified_at: 2026-11-29T12:22:21.134950925Z
 req_type: Task
 relationships:
 - rel_type:
@@ -104,6 +104,11 @@ comments:
   content: 'FOLDED from TASK-3581 (check-ratchets inner #![cfg] ignored) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fail-closed noise.'
   created_at: 2026-11-29T12:22:06.237873164Z
   modified_at: 2026-11-29T12:22:06.237873164Z
+- id: 01a22741-9ccf-7a32-ad7d-f166fd1112fd
+  author: joe
+  content: 'FOLDED from TASK-3582 (check-ratchets [[test]] path override crashes) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fails closed. No such layout exists in the repo today.'
+  created_at: 2026-11-29T12:22:21.134950925Z
+  modified_at: 2026-11-29T12:22:21.134950925Z
 history:
 - id: 01a2200f-c274-7b13-9095-9db5a621a6dd
   author: aida-session-start
