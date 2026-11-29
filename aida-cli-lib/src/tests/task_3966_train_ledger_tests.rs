@@ -222,6 +222,109 @@ fn the_row_merge_applies_exactly_the_member_delta() {
     );
 }
 
+/// E2's coverage identity at build: an earlier member adds the same `y.rs`
+/// line, so git resolves `y.rs` cleanly and the later car's diff outside the
+/// ledger vanishes. The approval no longer covers the car, so it ejects.
+#[test]
+fn a_row_merge_whose_outside_diff_changes_ejects() {
+    let t = Train::new();
+    let members = [
+        t.member(1, &["a", "b", "z"], "y.rs", "L\n"),
+        t.member(2, &["a", "c", "z"], "y.rs", "L\n"),
+    ];
+    let train = t.build(&members);
+    assert_eq!(train.cars.len(), 1, "{:?}", train.cars);
+    assert_eq!(train.dropped.len(), 1);
+    assert!(
+        train.dropped[0]
+            .reason
+            .contains("its diff outside the store-writers rows changes too"),
+        "{:?}",
+        train.dropped
+    );
+}
+
+/// E2's coverage identity at landing: a hand-built row-merged car whose diff
+/// outside the ledger differs from its member's is refused, even with a
+/// self-consistent recorded patch-id; the honest car passes.
+#[test]
+fn a_row_merged_car_with_a_drifted_outside_diff_is_refused() {
+    let t = Train::new();
+    let members = [
+        t.member(1, &["a", "b", "z"], "y.rs", "y\n"),
+        t.member(2, &["a", "c", "z"], "w.rs", "w\n"),
+    ];
+    let train = t.build(&members);
+    assert_eq!(train.cars[1].row_merged, [LEDGER]);
+    verify_structure(&t.repo, &train, Some(store("store-writers"))).unwrap();
+    let (parent, car) = (&train.cars[0].commit, &train.cars[1]);
+    fixture_git(&t.repo, &["checkout", "-q", "--detach", &car.commit]);
+    std::fs::write(t.repo.join("extra.rs"), "unreviewed\n").unwrap();
+    fixture_git(&t.repo, &["add", "extra.rs"]);
+    let tree = fixture_git(&t.repo, &["write-tree"]);
+    let message = crate::pr_train::car_message(&car.member);
+    let commit = fixture_git(
+        &t.repo,
+        &["commit-tree", &tree, "-p", parent, "-m", &message],
+    );
+    let mut forged = train.clone();
+    forged.cars[1].patch_id =
+        crate::gate::review_carryover::patch_id_excluding(&t.repo, parent, &commit, &[LEDGER])
+            .unwrap();
+    forged.cars[1].commit = commit.clone();
+    forged.tip = commit;
+    let why = verify_structure(&t.repo, &forged, Some(store("store-writers"))).unwrap_err();
+    assert!(
+        format!("{why:#}").contains("train patch proof changed"),
+        "{why:#}"
+    );
+}
+
+/// A ledger whose mediated routes are `routes` (`operation` or
+/// `operation:scope`), in that order.
+fn routed(writers: &[&str], routes: &[&str]) -> String {
+    let rows: String = routes
+        .iter()
+        .map(|row| {
+            let (op, scope) = row.split_once(':').unwrap_or((row, "x"));
+            format!("  {{ operation = \"{op}\", scope = \"{scope}\" }},\n")
+        })
+        .collect();
+    format!("{}\nmediated_route = [\n{rows}]\n", ledger(writers))
+}
+
+/// The merge writes what the generator writes: writer and operation rows
+/// sorted by id, mediated routes in the tip's (unsorted) file order, a route
+/// the member adds after the route it follows in the member's file. An
+/// unsorted writer table (main's base has one) is sorted, as regeneration
+/// would.
+#[test]
+fn the_row_merge_keeps_the_generator_order() {
+    let f = routed(&["a", "z"], &["q", "edit", "p"]);
+    let t = routed(&["a", "b", "z"], &["q", "edit", "p"]);
+    let h = routed(&["a", "c", "z"], &["q", "edit", "r", "p:y"]);
+    assert_eq!(
+        ledger_merge(&f, &t, &h).unwrap(),
+        routed(&["a", "b", "c", "z"], &["q", "edit", "r", "p:y"])
+    );
+    // A route the member adds first, and a route the train already deleted
+    // as the one it follows.
+    let t = routed(&["a", "b", "z"], &["q", "p"]);
+    let h = routed(&["a", "c", "z"], &["n", "q", "edit", "s", "p"]);
+    assert_eq!(
+        ledger_merge(&f, &t, &h).unwrap(),
+        routed(&["a", "b", "c", "z"], &["n", "q", "s", "p"])
+    );
+    // An unsorted tip writer table comes out sorted.
+    let f = routed(&["a", "z", "m"], &["q", "p"]);
+    let t = routed(&["a", "z", "m", "b"], &["q", "p"]);
+    let h = routed(&["a", "z", "m", "c"], &["q", "p"]);
+    assert_eq!(
+        ledger_merge(&f, &t, &h).unwrap(),
+        routed(&["a", "b", "c", "m", "z"], &["q", "p"])
+    );
+}
+
 /// AC2 and the deletion fold-in, on the Rust side of the regen check.
 #[test]
 fn the_ledger_check_covers_every_table_deletions_and_the_version() {

@@ -175,7 +175,9 @@ longer eject each other. When git cannot stack a PR, or its diff changes
 when stacked, and the PR also changes code outside the generated files (but
 not the inventory's generator), the train merges the inventory row by row.
 It takes each row the PR changed (keyed by `id`, or `operation` for a
-mediated route) and keeps every other row from the train so far. The PR's
+mediated route) and keeps every other row from the train so far, in the
+order the generator writes them: writer and operation rows sorted by `id`,
+mediated routes in the train's order. The PR's
 approval then covers its row changes and its diff outside the inventory,
 and both must be unchanged when stacked. A row that an earlier PR or main
 also changed still ejects the PR, as does any other conflict. When the

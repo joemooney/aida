@@ -465,16 +465,36 @@ fn row_delta(from: &[(RowKey, String)], to: &[(RowKey, String)]) -> Delta {
         .collect()
 }
 
+/// Whether the generator sorts table `i` (the header is index 0): it sorts
+/// `writer` and `operation` rows by id, and writes `mediated_route` rows in
+/// the file order it read them in. trace:TASK-3966 | ai:claude
+fn generator_sorts(i: usize) -> bool {
+    LEDGER_TABLES
+        .get(i.wrapping_sub(1))
+        .is_some_and(|(table, _)| *table != "mediated_route")
+}
+
+/// The keys of the file-ordered (unsorted) tables, in file order.
+fn file_order<'a>(rows: &'a [(RowKey, String)]) -> Vec<&'a RowKey> {
+    rows.iter()
+        .map(|(k, _)| k)
+        .filter(|k| k.0 != 0 && !generator_sorts(k.0))
+        .collect()
+}
+
 /// E2's row-level 3-way merge of the ledger: each row (and the header) the
-/// member changed between `fork` and `head` is applied to `tip`, rows in key
-/// order. A row the train also changed is a hand-written conflict. The result
-/// must carry exactly the member's row delta. trace:TASK-3966 | ai:claude
+/// member changed between `fork` and `head` is applied to `tip`, in the
+/// generator's order: `writer` and `operation` rows sorted by id, and
+/// `mediated_route` rows kept in the tip's order, with a row the member added
+/// placed after the row it follows in the member's file. A row the train also
+/// changed is a hand-written conflict. The result must carry exactly the
+/// member's row delta and the tip's route order. trace:TASK-3966 | ai:claude
 pub(crate) fn ledger_merge(fork: &str, tip: &str, head: &str) -> Result<String, String> {
     let parse =
         |text| ledger_rows(text).ok_or("the store-writers inventory is not in generator form");
     let (f, t, h) = (parse(fork)?, parse(tip)?, parse(head)?);
     let tip_rows: std::collections::BTreeMap<RowKey, String> = t.iter().cloned().collect();
-    let mut merged = tip_rows.clone();
+    let mut merged = t.clone();
     for (key, before, after) in row_delta(&f, &h) {
         if tip_rows.get(&key) != before.as_ref() {
             return Err(format!(
@@ -482,17 +502,53 @@ pub(crate) fn ledger_merge(fork: &str, tip: &str, head: &str) -> Result<String, 
                 key.1
             ));
         }
-        match after {
-            Some(line) => merged.insert(key, line),
-            None => merged.remove(&key),
-        };
+        let at = merged.iter().position(|(k, _)| *k == key);
+        match (at, after) {
+            (Some(i), Some(line)) => merged[i].1 = line,
+            (Some(i), None) => {
+                merged.remove(i);
+            }
+            (None, Some(line)) => {
+                // After the nearest row that precedes it in the member's file
+                // and is still present; else first. The sort below groups
+                // tables and orders the sorted ones.
+                let pos = h
+                    .iter()
+                    .take_while(|(k, _)| *k != key)
+                    .filter_map(|(k, _)| merged.iter().position(|(m, _)| m == k))
+                    .last()
+                    .map_or(0, |i| i + 1);
+                merged.insert(pos, (key, line));
+            }
+            (None, None) => {}
+        }
     }
-    let out = render(merged.iter());
+    // Stable: rows of a file-ordered table keep their relative order.
+    merged.sort_by(|(a, _), (b, _)| {
+        a.0.cmp(&b.0).then_with(|| match generator_sorts(a.0) {
+            true => a.1.cmp(&b.1),
+            false => std::cmp::Ordering::Equal,
+        })
+    });
+    let out = render(merged.iter().map(|(k, l)| (k, l)));
     let c = parse(&out)?;
     if row_delta(&t, &c) != row_delta(&f, &h) {
         return Err(
             "the merged store-writers rows do not carry the member's row delta".to_string(),
         );
+    }
+    // The delta is order-blind; the generator keeps route order, so the merge
+    // must too.
+    let (kept, tip_order) = (file_order(&c), file_order(&t));
+    let both = |order: &[&RowKey], other: &[&RowKey]| -> Vec<RowKey> {
+        order
+            .iter()
+            .filter(|k| other.contains(k))
+            .map(|k| (*k).clone())
+            .collect()
+    };
+    if both(&kept, &tip_order) != both(&tip_order, &kept) {
+        return Err("the merged store-writers rows reorder mediated_route".to_string());
     }
     Ok(out)
 }
