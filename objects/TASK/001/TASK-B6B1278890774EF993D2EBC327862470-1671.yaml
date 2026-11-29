@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T02:12:50.883883423Z
+modified_at: 2026-11-29T02:33:16.178657346Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -44,6 +44,13 @@ comments:
     - `pr train` dry-run planning keeps the strict build (it has no project-root protected read). That is a possible follow-up.
   created_at: 2026-11-29T02:12:50.883883423Z
   modified_at: 2026-11-29T02:12:50.883883423Z
+  session_id: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22526-4a92-79f3-8a26-cd4c4a0b8670
+  author: dirtlab
+  content: Commit 833ab26c5c references this requirement
+  created_at: 2026-11-29T02:33:16.178657346Z
+  modified_at: 2026-11-29T02:33:16.178657346Z
   session_id: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
 history:
