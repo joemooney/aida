@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T20:14:45.633232617Z
+modified_at: 2026-11-29T20:21:53.665197367Z
 req_type: Story
 tags:
 - containment
@@ -547,6 +547,18 @@ comments:
   modified_at: 2026-11-29T20:08:05.899770660Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a228f8-a789-7181-af36-fd07590c179a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df plus the two native-seat working-tree edits. The origin/main merge-base diff was empty and there were no untracked additions.
+    AC1: [evidence: behavioral-test] init_allowlist_report.rs:501 handles a missing file only at open. Other open, content-read and metadata errors return their cause. init_allowlist_report_tests.rs:380 checks InvalidData and unchanged bytes even as root.
+    AC2: [evidence: behavioral-test] init_allowlist_report.rs:439 preserves mode and ownership using metadata from the same opened file. init_allowlist_report_tests.rs:400 covers owner, group, 0600 replacement and creation.
+    Reviewed JSON object/list preservation, multiple edits, invalid UTF-8, missing settings, and foreign-owner refusal. The writer still has no concurrent-edit lock. Filed BUG-73022632D35647CCA3858B18AC0723E3-005 for a separate existing staging-path collision risk in the shared helper. Formatting, git diff --check and ratchet manifest passed. Lane test and gate results pending.
+  created_at: 2026-11-29T20:21:53.665197367Z
+  modified_at: 2026-11-29T20:21:53.665197367Z
+  session_id: 01a228f1c8f5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe

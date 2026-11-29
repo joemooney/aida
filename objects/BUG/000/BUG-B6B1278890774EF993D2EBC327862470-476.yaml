@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-29T20:14:02.526825269Z
+modified_at: 2026-11-29T20:22:10.176064983Z
 req_type: Bug
 tags:
 - authority
@@ -288,6 +288,15 @@ comments:
     Checked original versus normalized admission, identity and generation binding, MCP versus session naming, mixed lock/session shape, zero/one/multiple candidates, symlinks, FIFO blocking and positive death before reclaim. Reclaim discovery and revalidation propagate errors. Other list_leases observers remain best effort. Same-session replacement during destructive teardown remains the separate historical race. The new patch makes no atomic teardown claim.
   created_at: 2026-11-29T20:14:02.526825269Z
   modified_at: 2026-11-29T20:14:02.526825269Z
+  session_id: 01a228e246a8
+  harness_version: codex-cli 0.167.0
+- id: 01a228f8-e7eb-7da1-82fd-c4ac21055504
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df84a425185f37c9917a8a5160103303 plus native working diff. This corrects the transcribed SHA in the preceding comment. AC1: [evidence: behavioral-test] queue_cmd/work.rs:4491 passed through branch preflight for a lone truncated record, dangling symlink and two writerless FIFO names. The missing/multiple lease retention regression also passed. AC2: [evidence: behavioral-test] ownership/reader.rs:775 passed for a running worker, then for the waited-for exit of that same worker. Invalid, oversized and missing-start evidence retained ownership. AC3: [evidence: behavioral-test] both final targeted launcher runs passed, including the quoted stat command for each refused candidate and the read-only session command for invalid holder evidence. Final make check-ci-fast exited 0 with all 48 gates passing. All 51 aida-ci-guards tests passed. The native host publication declaration was accepted.
+  created_at: 2026-11-29T20:22:10.176064983Z
+  modified_at: 2026-11-29T20:22:10.176064983Z
   session_id: 01a228e246a8
   harness_version: codex-cli 0.167.0
 history:
