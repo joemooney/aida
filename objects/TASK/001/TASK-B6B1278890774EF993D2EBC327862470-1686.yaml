@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T22:28:05.156456617Z
-modified_at: 2026-11-29T04:07:57.051583636Z
+modified_at: 2026-11-29T12:40:21.684909631Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -85,6 +85,11 @@ comments:
   content: 'Auto-completion warning: TASK-3968 was In Progress when merge 44d4bb84f8363afeaf79b79689b202b8983df4fd completed it; verify that no active round remains.'
   created_at: 2026-11-29T04:07:56.981275284Z
   modified_at: 2026-11-29T04:07:56.981275284Z
+- id: 01a22752-19b4-7442-bbd3-4fc994eb2391
+  author: joe
+  content: 'FOLDED from TASK-3648 (Reviewer agy wrapper may need writable ~/.gemini/config) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Speculative ("may"); no failing reviewer agy run is cited. Refile with evidence if one hits a read-only ~/.gemini/config.'
+  created_at: 2026-11-29T12:40:21.684909631Z
+  modified_at: 2026-11-29T12:40:21.684909631Z
 history:
 - id: 01a22446-2563-7f51-803b-19d942011e5c
   author: joe
