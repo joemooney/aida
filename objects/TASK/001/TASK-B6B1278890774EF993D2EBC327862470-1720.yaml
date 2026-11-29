@@ -1,0 +1,31 @@
+id: 01a22814-bc39-7781-90de-faaf820c2c7c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1720
+title: 'Review follow-up: The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease''s o'
+description: |-
+  From BUG-2698
+  Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
+
+  The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:12:57.273132665Z
+modified_at: 2026-11-29T16:12:57.273132665Z
+req_type: Task
+tags:
+- carried-from:BUG-2698
+- finding-hash:d438242c
+- from-review:BUG-2698
+relationships:
+- rel_type: References
+  target_id: 01a1f1c0-36b0-7730-be47-5859d37396e6
+  created_at: 2026-11-29T16:13:15.793564327Z
+filed_at:
+  code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
+  branch: pr-4867
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a22811b5a3
