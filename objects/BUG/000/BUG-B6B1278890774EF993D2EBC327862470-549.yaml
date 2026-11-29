@@ -18,12 +18,12 @@ description: |
   2. Each test in the live list has its own timeout, e.g. nextest `--slow-timeout` with `terminate-after`, or a per-test wrapper. A stalled test is killed and NAMED in the step output.
   3. On a stall, the step prints the currently running test(s) and the tail of the live-bwrap log BEFORE it fails, so the next occurrence identifies its culprit.
   4. A fixture or test proves a deliberately hanging live test is killed and named within the step timeout.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:26:37.477984708Z
-modified_at: 2026-11-28T21:51:24.158771011Z
+modified_at: 2026-11-29T00:06:30.830026688Z
 req_type: Bug
 tags:
 - ci
@@ -231,6 +231,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2249f-ee58-7353-b8ca-6c0449e6e172
+  author: aida-auto-bump
+  timestamp: 2026-11-29T00:06:30.744320353Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2249f-eeae-7da2-86a2-740d7e648269
+  timestamp: 2026-11-29T00:06:30.830022661Z
+  agent: aida
+  commit_sha: b2b1611db098b13e484c7d806c598dbb6a2dd53d
+  summary: 'BUG-2788 PASS at 31d86b5a643. AC1 [configuration]: the ''Live bwrap OS-wrap confinement gate'' step has timeout-minutes: 15 (ci.yml); WorkflowStepTest asserts it, asserts both watchdog invocations, and asserts that no bare ''cargo test -p'' remains. AC2 [behavioral]: scripts/ci-live-test-watchdog.py builds once, lists the matching non-ignored tests, and runs each with --exact in its own process group under a 120s per-test timeout, killing the group with SIGTERM then SIGKILL. A stalled test is named as ''::error::test <name> exceeded its Ns timeout; killed'' and recorded as ''timeout <name>''. AC3 [behavioral]: report_stall prints the running tests with their ages and the live-log tail, plus the stalled test''s own output, before the summary and the non-zero exit; the 480s overall deadline does the same for unstarted tests (notrun). AC4 [behavioral]: test_hanging_test_is_killed_and_named_within_its_timeout and test_overall_deadline_kills_running_and_names_the_unstarted use a fake libtest binary to prove the hang is killed (grandchild included) and named in under 15s; the CI gates step runs this file. Prior CR (c69eb59, the 2 bug_2383 real-cargo tests failing in 0.1s): bug_2383_bwrap_overlay_first_job_sees_a_prebuilt_dependency_as_fresh reads std::env::var_os("CARGO") and otherwise calls skip_live, which fails under AIDA_REQUIRE_BWRAP_LIVE. The watchdog now captures the binary, cwd and full environment cargo would use, by installing itself as cargo''s target runner for the single build. CargoEnvTest proves that CARGO, CARGO_MANIFEST_DIR, the [env] config, the package cwd and the caller''s env all reach each test. The root cause is addressed directly. Gate integrity (probe 5): fail-closed holds. Build and list errors raise; a zero-match selection fails; a runner capture with other than one executable fails; exit 0 without ''test result: ok. 1 passed;'' counts as failed; the downstream expected-vs-ran ^ok comparison and the SKIP grep on $log are unchanged; AIDA_REQUIRE_* is untouched and no test was removed or ignored. store-writers.toml rows inventory the new writes. CI at review time: fast gates green at this head and fast compile pending. The full-tier gates shard (the live bwrap step itself) has not run at this head; the train''s full CI is the landing evidence that both bug_2383 tests pass under the watchdog. The head is 1 commit behind main; no finding depends on the base change.'
+  punted:
+  - 'punted: Advisor fix-first on an approved head: the watchdog breaks 2 real-cargo bwrap tests.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: fb1f8edfbad86ac5eac7132125376d2f410757b7
@@ -245,3 +261,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-28T11:38:04.219900062Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T00:06:30.744312209Z
+  completion_sha: b2b1611db098b13e484c7d806c598dbb6a2dd53d
