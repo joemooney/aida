@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:01:08.400632766Z
-modified_at: 2026-11-29T13:05:21.767509832Z
+modified_at: 2026-11-29T13:07:11.038200425Z
 req_type: Bug
 tags:
 - track:integration
@@ -74,6 +74,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Standard-tier lane stops at ADR-76 lease/gate path. AC1 requires the actual file for each blocker. The canonical-branch ownership guard in queue_cmd/work.rs consumes list_leases_strict_all; leases.rs discards the enumerated path when collecting parsed SessionLease values. Reliable diagnostics require retaining file provenance in the strict lease scan. Route to a strict-tier lane.. No triage reason was given.'
   created_at: 2026-11-28T00:42:14.350541121Z
   modified_at: 2026-11-28T00:42:14.350541121Z
+- id: 01a2276a-a83e-71b2-93a7-b68fd47b3041
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **Unit:** a pure formatter test in queue_cmd/work.rs feeds one plain session lease and one mcp-claim lease on the branch and asserts both ids, both file paths, both kinds, hostname, started_at, holder pid (or `unknown`) and the `aida session end <id>` next command (AC1-3).
+    - **Unit:** leases.rs test that the path-retaining strict scan returns each lease with its own file path for both kinds (AC3), with the existing strict-scan behaviour unchanged.
+    - **Command-level:** the existing bug_2451 canonical-branch refusal test is extended to assert the id and path appear.
+
+    ### Expected files
+    - aida-cli-lib/src/leases.rs (strict scan keeps the enumerated path; same refusal/skip logic)
+    - aida-cli-lib/src/queue_cmd/work.rs (refusal text)
+    - aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs
+
+    ### Ambiguities / conflicts as questions
+    - Earlier comments routed this to strict tier because the path is discarded in the strict scan; the current brief classes it standard. I retain the path without changing which files are read, skipped or refused. `aida session end <id>` resolves both lease kinds (list_leases reads mcp-claim files), so it is the next command for both.
+  created_at: 2026-11-29T13:07:11.038200425Z
+  modified_at: 2026-11-29T13:07:11.038200425Z
+  session_id: 01a22768bed3
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20885-7dbc-7893-863c-34ed6a75a6ce
   author: joe
