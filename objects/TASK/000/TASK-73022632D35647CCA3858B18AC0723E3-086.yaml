@@ -23,12 +23,12 @@ description: |
 
   ## Acceptance
   - AC1: [evidence: behavioral-test] a first `aida init` prints exactly one `git commit` instruction and no `⚠ config changed` line.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:56.484963217Z
-modified_at: 2026-11-29T12:59:05.579395733Z
+modified_at: 2026-11-29T14:11:34.146094804Z
 req_type: Task
 tags:
 - first-run
@@ -62,6 +62,13 @@ history:
   author: joe
   timestamp: 2026-11-29T13:31:40.983357213Z
   changes: []
+- id: 01a227a5-9a82-74d1-92ed-4cac20e8dd31
+  author: aida-session-start
+  timestamp: 2026-11-29T14:11:34.146092423Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
