@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a228dd-7e5a-7e51-8e38-6aa3b5cf7627",
+  "thread_id": "deputy-01a228dd-7e5a-7e51-8e38-6aa3b5cf7627",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1795981963449,
+  "body": "Script deputy \"product\" finished script job 01a228dd-7e5a-7e51-8e38-6aa3b5cf7627: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida queue rework TASK-3671 --for implementer --despite-approval \"advisor aida-d3 13:12: full CI (contracts) red at 83791e2 from this PR (test_bug2017_bootstrap StopIteration on the changed add output)\" 2>&1 | tail -1\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a228dd-7e5a-7e51-8e38-6aa3b5cf7627/transcript.log\nRead it with `aida deputy shell log 01a228dd-7e5a-7e51-8e38-6aa3b5cf7627 --name product`.\n",
+  "subject": "deputy script job 01a228dd done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
