@@ -4542,7 +4542,8 @@ fn admit_change(
                 id,
                 &head,
                 &mut change,
-                |c| repo.probe(root, c).context("base evidence refused"),
+                // Path syntax: the same base probe, not a new process decision.
+                |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
                 |c| refused_fast_conflict(root, c),
             )? {
                 record_skip(
