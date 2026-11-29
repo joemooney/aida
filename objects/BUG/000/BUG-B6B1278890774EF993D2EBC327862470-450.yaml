@@ -336,6 +336,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a228ad-08c8-7992-bf23-089dca79a56a
+  author: aida-session-start
+  timestamp: 2026-11-29T18:59:18.344031574Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cca5773b3aec0e36e91af442a497ed49301a2ed3
