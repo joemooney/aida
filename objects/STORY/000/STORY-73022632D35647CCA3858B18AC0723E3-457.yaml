@@ -17,21 +17,38 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 4856` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T07:02:54.001247681Z
-modified_at: 2026-11-29T07:02:54.001247681Z
+modified_at: 2026-11-29T08:43:34.771715442Z
 req_type: Story
+comments:
+- id: 01a22679-51f3-7680-a9de-5801a84f1a1a
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #4856 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-11-29T08:43:34.771714230Z
+  modified_at: 2026-11-29T08:43:34.771714230Z
 history:
 - id: 01a22633-62ee-7ab0-a696-9283a2650dd4
   author: joe
   timestamp: 2026-11-29T07:27:11.598431726Z
   changes: []
+- id: 01a22679-51f3-7680-a9de-57fbf2849e41
+  author: aida-auto-bump
+  timestamp: 2026-11-29T08:43:34.771703181Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
   dirty: false
   aida_version: 0.16.0
   aida_build_sha: c582e32a65
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T08:43:34.771697903Z
+  completion_sha: e4fc014ff1d02a16ff24513d7ada156cfc3e22ca
