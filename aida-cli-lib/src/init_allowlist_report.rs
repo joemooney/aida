@@ -417,15 +417,14 @@ impl Serialize for Ordered {
 /// permission bits and owner; a new file is created 0600. A file owned by
 /// someone else is refused unless running as root (who can hand it back).
 // trace:STORY-2838 | ai:claude
-fn write_settings_keeping_mode(path: &Path, body: String) -> Result<()> {
+fn write_settings_keeping_mode(
+    path: &Path,
+    body: String,
+    old: Option<std::fs::Metadata>,
+) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt as _;
-        let old = match std::fs::metadata(path) {
-            Ok(m) => Some(m),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e).with_context(|| format!("failed to read {}", path.display())),
-        };
         // SAFETY: geteuid has no preconditions.
         let me = unsafe { libc::geteuid() };
         if let Some(m) = old.as_ref().filter(|m| m.uid() != me && me != 0) {
@@ -495,14 +494,21 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
             // Only a missing file starts empty: any other read error (an
             // unreadable file) aborts, so the user's settings are never
             // replaced by a file holding just our keys. trace:STORY-2838 | ai:claude
-            let mut doc: Ordered = match std::fs::read_to_string(&path) {
-                Ok(body) => serde_json::from_str(&body)?,
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ordered::Obj(Vec::new()),
-                Err(err) => {
-                    return Err(err).with_context(|| {
-                        format!("failed to read {} (nothing was written)", path.display())
-                    })
+            // Bind the preserved mode and ownership to the contents we merge.
+            // trace:STORY-2838 | ai:codex
+            use std::io::Read as _;
+            let read_error = || format!("failed to read {} (nothing was written)", path.display());
+            let (mut doc, old) = match std::fs::File::open(&path) {
+                Ok(mut file) => {
+                    let mut body = String::new();
+                    file.read_to_string(&mut body).with_context(read_error)?;
+                    let metadata = file.metadata().with_context(read_error)?;
+                    (serde_json::from_str(&body)?, Some(metadata))
                 }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    (Ordered::Obj(Vec::new()), None)
+                }
+                Err(err) => return Err(err).with_context(read_error),
             };
             let mut node = &mut doc;
             for t in &tables {
@@ -521,7 +527,7 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
             // sees a half-written settings file. The replacement keeps the
             // file's mode and owner (it can hold keys); a new file is 0600.
             // trace:STORY-2838 | ai:claude
-            write_settings_keeping_mode(&path, serde_json::to_string_pretty(&doc)? + "\n")?;
+            write_settings_keeping_mode(&path, serde_json::to_string_pretty(&doc)? + "\n", old)?;
         } else if e.scalar {
             crate::config_edit::set_nested(&path, &tables, key, e.add[0].as_str().into())?;
         } else {

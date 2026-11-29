@@ -376,6 +376,18 @@ fn write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched() {
     }
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     assert_eq!(read(dir.path(), ".claude/settings.json"), USER_SETTINGS);
+
+    // Invalid UTF-8 fails during the read even for a privileged test runner.
+    // trace:STORY-2838 | ai:codex
+    let invalid = b"{\"env\":\"\xff\"}";
+    std::fs::write(&path, invalid).unwrap();
+    let err = apply_allowlist_writes(dir.path(), &edits).unwrap_err();
+    assert_eq!(
+        err.downcast_ref::<std::io::Error>().unwrap().kind(),
+        std::io::ErrorKind::InvalidData
+    );
+    assert!(err.to_string().contains(path.to_str().unwrap()));
+    assert_eq!(std::fs::read(&path).unwrap(), invalid);
 }
 
 #[cfg(unix)]
@@ -385,12 +397,12 @@ fn write_keeps_the_settings_mode_and_creates_a_new_file_0600() {
     let dir = seeded_repo();
     let path = dir.path().join(".claude/settings.json");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let uid = std::fs::metadata(&path).unwrap().uid();
+    let original = std::fs::metadata(&path).unwrap();
     run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
     let meta = std::fs::metadata(&path).unwrap();
     assert!(read(dir.path(), ".claude/settings.json").contains("api.github.com"));
     assert_eq!(meta.mode() & 0o7777, 0o600, "0600 kept, not widened");
-    assert_eq!(meta.uid(), uid, "owner kept");
+    assert_eq!((meta.uid(), meta.gid()), (original.uid(), original.gid()));
 
     std::fs::remove_file(&path).unwrap();
     run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
