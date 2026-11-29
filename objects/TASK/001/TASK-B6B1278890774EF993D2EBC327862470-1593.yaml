@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T00:07:20.208196382Z
-modified_at: 2026-11-29T12:22:31.785366765Z
+modified_at: 2026-11-29T12:23:44.459178548Z
 req_type: Task
 relationships:
 - rel_type:
@@ -113,6 +113,11 @@ comments:
   content: 'FOLDED from TASK-3582 (check-ratchets [[test]] path override crashes) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Fails closed. No such layout exists in the repo today.'
   created_at: 2026-11-29T12:22:21.134950925Z
   modified_at: 2026-11-29T12:22:21.134950925Z
+- id: 01a22742-e24b-72d3-a708-96096a705057
+  author: joe
+  content: 'FOLDED from TASK-3587 (check-ratchets macro-test scan misses filter groups) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: The later CI "expected N executed" check still catches it.'
+  created_at: 2026-11-29T12:23:44.459178548Z
+  modified_at: 2026-11-29T12:23:44.459178548Z
 history:
 - id: 01a2200f-c274-7b13-9095-9db5a621a6dd
   author: aida-session-start
