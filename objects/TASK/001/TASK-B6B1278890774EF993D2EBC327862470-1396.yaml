@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-29T21:15:23.287658341Z
+modified_at: 2026-11-29T21:32:21.633357025Z
 req_type: Task
 tags:
 - containment
@@ -62,6 +62,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: STORY-3080 requires failed-spawn teardown under the existing caller-owned store lock. A recovery worker cannot confirm a new locked record before that caller releases the lock. Returning on timeout and leaving publication to a thread loses recovery on process exit. In-thread publication can stall on filesystem I/O. Which launch contract should own durable recovery before the helper exists: refuse launch unless a journal entry has already been committed, or require a separate durable host handoff? This changes admission on healthy launches when recovery storage is unavailable.. No triage reason was given.'
   created_at: 2026-11-29T21:09:31.077448573Z
   modified_at: 2026-11-29T21:09:31.077448573Z
+- id: 01a22939-2b47-7b71-aeaa-9101ab2d0c04
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff plus the native working diff in launch/contained.rs and store_mutation/mod.rs. Empty origin/main...HEAD and no untracked additions. Refs slice for mutation Session teardown only.
+    AC1: [evidence: behavioral-test] Partial. store_mutation/mod.rs:498 closes the shared socket, then waits for the guardian to finish its operation up to the supplied absolute deadline. The regression in the same module holds the guardian busy through the deadline with a real socket pair and duplicate descriptor. Lane job j20261129T211705338-2-0 executed the test successfully. Session Drop signals shutdown without waiting. launch/contained.rs:2350 preserves the existing 200 ms grace period. The wrapper wait and recursive TempDir cleanup still require a shared child close deadline.
+    AC2: [evidence: behavioral-test] Deferred. No durable receipt, store-lock transaction, or doctor/pull reconciliation is claimed. An in-flight operation may still finish after the Session timeout.
+    Deep-pass checked deadline expiry before and after notification, optional sessions, duplicated descriptors and worker disconnects. Disconnect returns an error. No external record is parsed and the changes grant no authority. No existing tests were weakened. The regression covers Session teardown only. The touched-file formatting, diff whitespace and 257-test ratchet set checks passed. Human merge remains required.
+  created_at: 2026-11-29T21:32:21.633357025Z
+  modified_at: 2026-11-29T21:32:21.633357025Z
+  session_id: 01a2292958e9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
