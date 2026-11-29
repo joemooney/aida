@@ -9,13 +9,13 @@ note: single 5152ms outlier vs 5000ms ceiling, 1.8% over budget (tol 10%); noted
 due_since: 2026-11-22T04:54:03.435113622Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-11-29T22:08:09.177530118Z
+  trip_id: performance-guard@2026-11-29T22:33:06.440199733Z
   performance:
   - command: show
     budget_ms: 2000
     over_budget: 4
-    denominator: 296
-    proportion_millipercent: 1351
+    denominator: 298
+    proportion_millipercent: 1342
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 19548
