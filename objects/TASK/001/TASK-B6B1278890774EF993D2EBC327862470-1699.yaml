@@ -1,0 +1,31 @@
+id: 01a2260d-8cb3-7ab3-a524-315e475041e1
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1699
+title: 'Review follow-up: Panic on non-ASCII refs: render_bundle_human_cards slices &s[..s.len().min(12)] by byte fo'
+description: |-
+  From STORY-3283
+  Reviewed sha: 22cf84dfa1032582f6471839b33c9db7e5fea4e3
+
+  Panic on non-ASCII refs: render_bundle_human_cards slices &s[..s.len().min(12)] by byte for merge_base and head_ref (and the inventory sha in both renderers). head_ref can be a branch name; a multibyte character straddling byte 12 panics on a char boundary. Use chars().take(12).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T06:45:51.923507887Z
+modified_at: 2026-11-29T06:45:51.923507887Z
+req_type: Task
+tags:
+- carried-from:STORY-3283
+- finding-hash:e5dd18c6
+- from-review:STORY-3283
+relationships:
+- rel_type: References
+  target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
+  created_at: 2026-11-29T06:46:09.949705136Z
+filed_at:
+  code_sha: 22cf84dfa1032582f6471839b33c9db7e5fea4e3
+  branch: pr-4854
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c582e32a653
+  vendor: claude
+  session: 01a2260b2730
