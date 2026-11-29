@@ -8,6 +8,6 @@ note: 'Reran landing-health. Its three-PR shared signature is the aggregate and 
 due_since: 2026-11-21T07:03:33.426507094Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-11-29T09:08:33.433600035Z
+  trip_id: landing-health-guard@2026-11-29T11:12:33.997659775Z
   job: landing-health-guard
-  error: 'exit 124: timed out: doctor check landing-health --fail-on-findings did not complete within 120s (killed)'
+  error: 'exit 1: landing-health: main tip age 126 minutes; 9 open PRs; #4854: merge hold; #4803: awaiting review; #4771: awaiting review; #4769: CI red: Build (ubuntu-latest); #4768: conflict; #4766: conflict; #4752: CI red: Build (ubuntu-latest); #4729: awaiting review; #4606: awaiting review'
