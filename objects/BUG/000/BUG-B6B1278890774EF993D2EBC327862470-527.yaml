@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T23:28:15.005813754Z
-modified_at: 2026-11-29T18:43:58.954964674Z
+modified_at: 2026-11-29T18:55:08.028354039Z
 req_type: Bug
 tags:
 - ci
@@ -138,6 +138,19 @@ comments:
     Rework requested although PR-4606 is approved at its current head (reviewer reviewer:c348e75c-eac3-4f6e-b0c6-7e587dbaa1bd, recorded 2026-11-26T14:51:54.445922117+00:00).
   created_at: 2026-11-29T17:35:41.533545785Z
   modified_at: 2026-11-29T17:35:41.533545785Z
+- id: 01a228a9-38e1-79c2-80a6-8ee26aa510b2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 11aca1f81e36d38eeb4ce5be2aca91dfc995000f plus native worktree diff. Compared origin/main...HEAD and git diff HEAD. No untracked additions.
+    AC1: [evidence: behavioral-test] review_watch.rs:4574 exercises older and newer overrides with a newer unattested sibling. Fixed selection to prefer attestation before RFC3339 timestamp.
+    AC2: [evidence: behavioral-test] review_watch.rs:4631 exercises a label-only run after FAST, and running and completed FULL runs.
+    AC3: [evidence: behavioral-test] review_watch.rs:4672 covers branch-only and title-only train identifiers, ordinary PR and contended receipt. Busy classification now checks WouldBlock; other errors propagate. Discovery requests title and the exact-field fixture matches.
+    AC4: [evidence: behavioral-test] 335 review_watch tests passed, 0 failed, including all three BUG-2766 cases and carried_approval_suppresses_both_dispatch_checks_but_not_ci_readiness. check-ratchets --only-set matched 257 tests. Compared clean-update carry dispatch against origin/main. The additional BUG-2719 test commit b77dea3a61 is on its own local remote-tracking branch. Independent review and exact published-head CI follow host publication.
+  created_at: 2026-11-29T18:55:08.028354039Z
+  modified_at: 2026-11-29T18:55:08.028354039Z
+  session_id: 01a2289dd3d0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2150a-c5ca-7f63-8878-e8a8add13a31
   author: joe
