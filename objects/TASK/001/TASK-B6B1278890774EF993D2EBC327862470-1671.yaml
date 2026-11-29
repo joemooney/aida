@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T02:51:33.860293871Z
+modified_at: 2026-11-29T02:59:23.579483839Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -78,6 +78,12 @@ comments:
   modified_at: 2026-11-29T02:51:06.049252345Z
   session_id: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2253e-353b-7481-84e5-4e349d69d94d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3966-train-regen-s2` at head `1da917295d629e4738f7bbaeafee718fb8f4be7d`.'
+  created_at: 2026-11-29T02:59:23.579480402Z
+  modified_at: 2026-11-29T02:59:23.579480402Z
+  session_id: 01a2250e8b2f
 history:
 - id: 01a22250-a0f1-7dc2-a0c2-e52e1b1056fe
   author: joe
