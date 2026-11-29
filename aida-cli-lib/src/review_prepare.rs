@@ -15,7 +15,8 @@ use crate::review_report::{
     ReviewPrepareStdoutMode,
 };
 use crate::vendors::review_runner::{
-    review_vendor, review_vendor_ext, AuthRequired, ReviewVendor, DEFAULT_REVIEW_VENDOR,
+    review_vendor, review_vendor_ext, AuthRequired, QuotaExceeded, ReviewVendor,
+    DEFAULT_REVIEW_VENDOR,
 };
 use crate::{detect_forge_from_origin, extract_acceptance_section, find_project_root, Storage};
 use aida_core::exec_context::Environment;
@@ -263,6 +264,10 @@ pub struct ReviewPreparationBundle {
     pub anchored_findings: Option<Vec<RawReviewFinding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub adversarial: Option<AdversarialSummary>,
+    /// Canonical resolved binary path executed for the finder pass (`--run-review`).
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_runner_program: Option<String>,
     /// Set when no file is in scope: why there was nothing to review.
     // trace:TASK-3953 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -521,6 +526,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let mut adversarial = None;
     let mut runner_metrics = RunnerExecutionMetrics::default();
     let mut finder_agent_name = None;
+    let mut finder_program_path = None;
     let mut finder_model_name = None;
     let mut finder_effort_name = None;
     // Producers of the findings that could read local files, by name: they
@@ -571,6 +577,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         let flags = (args.effort.as_deref(), args.model.as_deref());
         call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, trusted)?;
         finder_agent_name = Some(call.label().to_owned());
+        finder_program_path = Some(call.program()?.display().to_string());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
         let renames = rename_sources(&inventory, &excludes);
@@ -768,6 +775,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         coverage_verification,
         anchored_findings,
         adversarial,
+        resolved_runner_program: finder_program_path.clone(),
         nothing_to_review,
         telemetry: None,
     };
@@ -816,6 +824,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         &bundle.playbooks,
         &bundle.linked_specs,
         finder_agent_name.as_deref(),
+        finder_program_path.as_deref(),
         finder_model_name.as_deref(),
         finder_effort_name.as_deref(),
         bundle.adversarial.as_ref(),
@@ -1728,9 +1737,14 @@ fn batch_prompt_enriched(
 fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyhow::Error {
     let (who, pass) = (call.label(), call.pass);
     let vendor_challenger = pass == "challenger" && call.vendor().is_some();
-    // A signed-out runner already names its fix; the pass and batch are
-    // internal detail. A challenger keeps its way out.
+    // A signed-out or quota-exhausted runner already names its fix; the pass
+    // and batch are internal detail. QuotaExceeded's Display already names
+    // --challenger-agent for a challenger pass.
     // trace:TASK-3958 TASK-3592 | ai:claude
+    // trace:TASK-3972 | ai:antigravity
+    if e.is::<QuotaExceeded>() {
+        return e;
+    }
     if e.is::<AuthRequired>() {
         return match vendor_challenger {
             true => anyhow::anyhow!("{e:#}; or pick another with --challenger-agent"),
@@ -3078,6 +3092,9 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     if let Some(head) = &bundle.head_ref {
         out.push_str(&format!("- **Head**: {}\n", code_span(head)));
     }
+    if let Some(prog) = &bundle.resolved_runner_program {
+        out.push_str(&format!("- **Resolved runner**: {}\n", code_span(prog)));
+    }
     out.push_str(&format!(
         "- **Inventory SHA-256**: `{}`\n",
         bundle.inventory.inventory_sha256
@@ -3156,6 +3173,9 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         out.push_str(&format!(
             "## Adversarial Challenge\n\n- **Challenger**: {agent}\n"
         ));
+        if let Some(prog) = &adv.challenger_program {
+            out.push_str(&format!("- **Challenger binary**: {}\n", code_span(prog)));
+        }
         if let Some(note) = &adv.note {
             out.push_str(&format!("- **Note**: {}\n", code_span(note)));
         }
@@ -3482,6 +3502,7 @@ fn build_review_telemetry_record(
     playbooks: &[ResolvedPlaybook],
     linked_specs: &[LinkedSpecAcceptance],
     finder_agent: Option<&str>,
+    finder_program: Option<&str>,
     finder_model: Option<&str>,
     finder_effort: Option<&str>,
     adversarial: Option<&AdversarialSummary>,
@@ -3592,9 +3613,11 @@ fn build_review_telemetry_record(
         linked_specs: spec_ids,
         detected_author_agents,
         finder_agent: finder_agent.map(str::to_string),
+        finder_program: finder_program.map(str::to_string),
         finder_model: finder_model.map(str::to_string),
         finder_effort: finder_effort.map(str::to_string),
         challenger_agent: adversarial.and_then(|a| a.challenger_agent.clone()),
+        challenger_program: adversarial.and_then(|a| a.challenger_program.clone()),
         challenger_model: None,
         challenger_effort: adversarial.and_then(|a| a.challenger_effort.clone()),
         reviewable_files: inventory.reviewable_files.len(),
@@ -7333,6 +7356,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 note: Some("@note **bold**\n# heading".into()),
                 ..Default::default()
             }),
+            resolved_runner_program: None,
             nothing_to_review: None,
             telemetry: None,
         };
@@ -7431,6 +7455,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             coverage_verification: None,
             anchored_findings: Some((0..150).map(|i| finding(i, message(i))).collect()),
             adversarial: None,
+            resolved_runner_program: None,
             nothing_to_review: None,
             telemetry: None,
         };

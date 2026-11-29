@@ -36,6 +36,10 @@ pub(crate) struct RefutedFinding {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct AdversarialSummary {
     pub challenger_agent: Option<String>,
+    /// Canonical resolved binary path executed for the challenger pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_program: Option<String>,
     pub challenger_effort: Option<String>,
     pub ai_authors: Vec<String>,
     pub refuted: Vec<RefutedFinding>,
@@ -167,6 +171,7 @@ pub(crate) fn challenger_call<'a>(
     }
     let summary = AdversarialSummary {
         challenger_agent: agent.map(|v| v.program.to_owned()),
+        challenger_program: call.program().ok().map(|p| p.display().to_string()),
         challenger_effort: call.tuning.effort().map(str::to_owned),
         ai_authors: authors.iter().map(|a| (*a).to_owned()).collect(),
         note,
@@ -606,6 +611,7 @@ mod tests {
             "arg=--sandbox",
             "arg=--mode=plan",
             "arg=--settings={\"permissions\":{\"deny\":[\"read_file(*)\"",
+            "arg=--disable-slash-commands",
             "arg=max",
             "arg=--print-timeout=15s",
         ];

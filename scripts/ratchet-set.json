@@ -221,7 +221,8 @@
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
-        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
+        "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota"
       ],
       "scope": "module"
     },
