@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ContainedChild teardown is BOUNDED through an explicit close() (not Drop): the TempDir recursive cleanup and the optional mutation Session teardown run under one deadline; past it, a RECOVERY RECORD is written under the AIDA state dir (not env temp_dir) with a bounded write.
   - AC2: close() returns a TYPED ERROR when the recovery record cannot be written (and logs it); Drop only falls back to best-effort and never silently loses the recovery item. Test: a stuck child, the caller returns within the deadline and the recovery is recorded; an unwritable state dir gives the typed error.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:10:58.697650410Z
-modified_at: 2026-11-29T21:08:20.438241199Z
+modified_at: 2026-11-29T21:09:31.077452698Z
 req_type: Task
 tags:
 - containment
@@ -57,6 +57,11 @@ comments:
     TASK-3893 is unblocked under this design (STRICT, drive). TASK-3884's audit waits for TASK-3893.
   created_at: 2026-11-29T21:08:20.438241199Z
   modified_at: 2026-11-29T21:08:20.438241199Z
+- id: 01a22924-3f45-7133-a81e-b71d410cdf9d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: STORY-3080 requires failed-spawn teardown under the existing caller-owned store lock. A recovery worker cannot confirm a new locked record before that caller releases the lock. Returning on timeout and leaving publication to a thread loses recovery on process exit. In-thread publication can stall on filesystem I/O. Which launch contract should own durable recovery before the helper exists: refuse launch unless a journal entry has already been committed, or require a separate durable host handoff? This changes admission on healthy launches when recovery storage is unavailable.. No triage reason was given.'
+  created_at: 2026-11-29T21:09:31.077448573Z
+  modified_at: 2026-11-29T21:09:31.077448573Z
 history:
 - id: 01a210b0-68be-7570-8a0c-53870da9697f
   author: joe
@@ -84,6 +89,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22924-3f45-7133-a81e-b7080f3ea0db
+  author: joe
+  timestamp: 2026-11-29T21:09:31.077437891Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -92,9 +104,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5d24023de56
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: 'STORY-3080 requires failed-spawn teardown under the existing caller-owned store lock. A recovery worker cannot confirm a new locked record before that caller releases the lock. Returning on timeout and leaving publication to a thread loses recovery on process exit. In-thread publication can stall on filesystem I/O. Which launch contract should own durable recovery before the helper exists: refuse launch unless a journal entry has already been committed, or require a separate durable host handoff? This changes admission on healthy launches when recovery storage is unavailable.'
-  lean: Pre-arm a unique host recovery intent before entering the final store critical section. Refuse spawn if it cannot be persisted. Retain it through ambiguous teardown and clear it under lock only after child, guardian and scratch cleanup are confirmed.
-  raised_by: implementer
-  raised_at: 2026-11-29T20:59:08.578779254Z
