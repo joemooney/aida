@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T05:23:53.295387490Z
-modified_at: 2026-11-29T13:44:53.020204686Z
+modified_at: 2026-11-29T13:59:35.274039891Z
 req_type: Task
 tags:
 - from-implementer:TASK-3958
@@ -31,6 +31,25 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: First-run error quality for review prepare. AC: a missing challenger CLI fails before batch 1 with a plain message, the notice drops `[agents] vendor`, and the story3202 tests are updated. Absorbs TASK-3594.'
   created_at: 2026-11-29T12:24:14.905094823Z
   modified_at: 2026-11-29T12:24:14.905094823Z
+- id: 01a2279a-a26a-7fe1-985f-bf1b107ede52
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dd2510a3db
+
+    Acceptance evidence:
+    - Missing challenger CLI fails before batch 1 with plain text: challenger_call (launch/review_challenger.rs:126-129) runs before sign-in checks and review_batches; it now uses ReviewVendor::missing_message("--challenger-agent"). Test: forced-challenger test in review_challenger.rs asserts the install/pick-another text naming --challenger-agent claude, with no 'pass'/'batch'. (Note: a PATH check for a forced challenger already existed; only its wording was terse.)
+    - Signed-out challenger (absorbed TASK-3594): runner_failure (review_prepare.rs:1228) now unwraps AuthRequired for any pass; a vendor challenger appends '; or pick another with --challenger-agent'. Test asserts finder and challenger strings exactly.
+    - Notice drops [agents] vendor: default line is now 'run review: using claude (the default reviewer)'; story3202_pr_checkout_vendor_never_picks_the_finder counts the new line (still 2).
+
+    Probes: AuthRequired detection reuses the existing e.is::<AuthRequired>() so finder and challenger agree; custom-runner challengers (no vendor) keep the old shape (s5d test asserts no --challenger-agent hint). The 'from [agents] vendor' wording stays where the user actually configured that key. 0/1/N: the alternatives list comes from verified vendors other than self.
+
+    Tests: review_challenger + review_prepare filters: 55 passed, 1 failed (s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up, broken pipe in the fake runner, code not touched here); passed on a solo rerun, so flaky under load. aida-ci-guards --lib: 51 passed.
+    Residual risk: the opencode s9 test flakes under parallel load (pre-existing).
+  created_at: 2026-11-29T13:59:35.274039891Z
+  modified_at: 2026-11-29T13:59:35.274039891Z
+  session_id: 01a2278ce484
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a220fb-6f12-7973-85f5-658522c95d6b
   author: joe
