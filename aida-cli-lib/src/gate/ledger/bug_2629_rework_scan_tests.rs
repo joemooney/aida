@@ -1,0 +1,146 @@
+//! BUG-2629: `aida queue rework` spun for minutes on a 658-ledger store.
+//! Resolving one spec's rework review must read that spec's ledgers, not
+//! every change ledger in the store.
+// trace:BUG-2629 | ai:claude
+
+use super::*;
+use checked::discovery_work_tests::{LOSSY_READ_BYTES, READ_BYTES};
+
+const TARGET: &str = "BUG-9000";
+const TARGET_PR: u64 = 5000;
+const OTHER_SPECS: u64 = 600;
+
+fn bytes_read() -> u64 {
+    LOSSY_READ_BYTES.with(|n| n.get()) + READ_BYTES.with(|n| n.get())
+}
+
+fn reset_bytes() {
+    LOSSY_READ_BYTES.with(|n| n.set(0));
+    READ_BYTES.with(|n| n.set(0));
+}
+
+/// 1200 change ledgers bound to 600 unrelated specs, each holding padded
+/// reviews, and one change bound to [`TARGET`] holding its refusal.
+fn fixture(root: &Path) {
+    let pad = "x".repeat(2 * 1024);
+    for k in 0..OTHER_SPECS {
+        let spec = GateSpec::with_key(&format!("STORY-{}", 100 + k), None);
+        for n in [2 * k + 1, 2 * k + 2] {
+            for (i, verdict) in ["request_changes", "approved"].into_iter().enumerate() {
+                let mut rec = record(verdict, &ts(i as i64), Some(&attestation("reviewer")));
+                rec.insert("findings".into(), serde_json::json!([pad.clone()]));
+                store::append_one(
+                    root,
+                    event::verdict_event(root, ChangeKey::pr(n), &rec, Some(&spec)),
+                )
+                .unwrap();
+            }
+        }
+    }
+    let spec = GateSpec::with_key(TARGET, None);
+    let mut rec = record("request_changes", &ts(5), Some(&attestation("reviewer")));
+    rec.insert(
+        "findings".into(),
+        serde_json::json!(["the target's own finding"]),
+    );
+    store::append_one(
+        root,
+        event::verdict_event(root, ChangeKey::pr(TARGET_PR), &rec, Some(&spec)),
+    )
+    .unwrap();
+}
+
+/// AC3: a rework review resolution over a 1200-ledger store reads the
+/// target spec's ledger, not the store: bytes read stay a small multiple of
+/// the target's own ledger, independent of the other 1200.
+// trace:BUG-2629 | ai:claude
+#[test]
+fn bug_2629_rework_review_reads_only_the_specs_ledgers() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    fixture(&root);
+    let store_bytes: u64 = std::fs::read_dir(ledger_dir(&root))
+        .unwrap()
+        .flatten()
+        .filter_map(|e| e.metadata().ok())
+        .filter(|m| m.is_file())
+        .map(|m| m.len())
+        .sum();
+    let target_bytes = std::fs::metadata(store::ledger_file(&root, ChangeKey::pr(TARGET_PR)))
+        .unwrap()
+        .len();
+    reset_bytes();
+    let started = std::time::Instant::now();
+    let block = crate::queue_cmd::rework_findings_block_for_spec(&root, TARGET, TARGET);
+    let elapsed = started.elapsed();
+    let read = bytes_read();
+    eprintln!(
+        "BUG-2629: {read} bytes read of a {store_bytes}-byte store (target ledger {target_bytes}) in {elapsed:?}"
+    );
+    let block = block.expect("the target's refusal is the rework's findings");
+    assert!(block.contains("the target's own finding"), "{block}");
+    assert!(
+        read <= 64 * target_bytes + 64 * 1024,
+        "rework review read {read} bytes of a {store_bytes}-byte store for one spec"
+    );
+    assert!(
+        elapsed < std::time::Duration::from_secs(10),
+        "rework review took {elapsed:?}"
+    );
+
+    // The pre-fix hot loop: the binding test over every key in the store.
+    // It accepts exactly the target's change, which the candidate listing
+    // names, and costs a read of the whole store.
+    let labels = vec![TARGET.to_string()];
+    reset_bytes();
+    let started = std::time::Instant::now();
+    let bound: Vec<String> = crate::gate::review_verdict::verdict_keys(&root)
+        .into_iter()
+        .filter(|key| crate::queue_cmd::change_verdict_bound_to(&root, key, &labels))
+        .collect();
+    eprintln!(
+        "BUG-2629: store-wide binding test read {} bytes in {:?}",
+        bytes_read(),
+        started.elapsed()
+    );
+    assert_eq!(bound, [format!("PR-{TARGET_PR}")]);
+    assert!(bytes_read() >= store_bytes / 2);
+    let candidates = project::spec_change_keys(&root, TARGET).unwrap();
+    assert!(
+        bound.iter().all(|key| candidates.contains(key)),
+        "{candidates:?}"
+    );
+}
+
+/// A change whose binding and by-spec hint were deleted, leaving the
+/// bindings directory behind (the deletion's marker), is still found: the
+/// candidate listing falls back to a full read of the store.
+// trace:BUG-2629 | ai:claude
+#[test]
+fn bug_2629_lost_binding_still_names_the_change() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let spec = GateSpec::with_key(TARGET, None);
+    let rec = record("request_changes", &ts(1), Some(&attestation("reviewer")));
+    store::append_one(
+        &root,
+        event::verdict_event(&root, ChangeKey::pr(TARGET_PR), &rec, Some(&spec)),
+    )
+    .unwrap();
+    let bindings = ledger_dir(&root).join("bindings").join(TARGET);
+    {
+        for entry in std::fs::read_dir(&bindings).unwrap().flatten() {
+            std::fs::remove_file(entry.path()).unwrap();
+        }
+    }
+    let hint = ledger_dir(&root)
+        .join("by-spec")
+        .join(format!("{TARGET}.json"));
+    assert!(hint.is_file() && bindings.is_dir());
+    std::fs::remove_file(hint).unwrap();
+    let candidates = project::spec_change_keys(&root, TARGET).unwrap();
+    assert!(
+        candidates.contains(&format!("PR-{TARGET_PR}")),
+        "{candidates:?}"
+    );
+}
