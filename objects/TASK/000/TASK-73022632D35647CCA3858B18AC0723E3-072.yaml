@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T05:35:24.410129529Z
-modified_at: 2026-11-29T20:22:02.384679186Z
+modified_at: 2026-11-29T20:29:46.892142062Z
 req_type: Task
 tags:
 - from-implementer:TASK-3959
@@ -27,6 +27,12 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: F9 remainder on the top-priority review-prepare surface. AC: the group about text points at `review prepare`, plus a help golden update.'
   created_at: 2026-11-29T12:24:06.706156694Z
   modified_at: 2026-11-29T12:24:06.706156694Z
+- id: 01a228ff-de0c-7b40-b404-0c945da604af
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3590-p60` at head `f2fc3173df84a425185f37c9917a8a5160103303`.'
+  created_at: 2026-11-29T20:29:46.892138670Z
+  modified_at: 2026-11-29T20:29:46.892138670Z
+  session_id: 01a228f86bd4
 history:
 - id: 01a220fa-ce4c-71f2-9cf6-783c49f0f87c
   author: joe
