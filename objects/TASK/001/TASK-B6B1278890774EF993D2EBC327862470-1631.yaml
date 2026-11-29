@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9082645444672a4f7a21f619a8259089de36e018
 
   `review_vendor_token_rates_per_1m` (aida-core/src/vendors/mod.rs) hard-codes per-1M token prices by model-name substring (e.g. opus 15/75, 'mini'/'flash' 0.80/4, 'o3' 10/40). These values are stale, and the substring matching misclassifies (any model containing 'mini' matches, including 'gemini'). It only drives advisory telemetry cost estimates, so this is a follow-up: source the rates from config or label them as estimates.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:52:02.257723453Z
-modified_at: 2026-11-28T04:52:02.257723453Z
+modified_at: 2026-11-29T12:24:55.848597364Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22743-f928-7721-91b2-517318713d5a
+  author: joe
+  timestamp: 2026-11-29T12:24:55.848592455Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 9082645444672a4f7a21f619a8259089de36e018
   branch: pr-4779
