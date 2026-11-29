@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T11:48:22.462360401Z
-modified_at: 2026-11-29T12:28:15.502823139Z
+modified_at: 2026-11-29T12:37:24.927729136Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -78,6 +78,12 @@ comments:
   modified_at: 2026-11-29T12:27:50.523924247Z
   session_id: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2274f-673f-76d0-ad4b-539a32cdad76
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3974-rewalkthrough` at head `416060f770f13eaa776be2fde6ec20b1c73216f3`.'
+  created_at: 2026-11-29T12:37:24.927721615Z
+  modified_at: 2026-11-29T12:37:24.927721615Z
+  session_id: 01a2273528f5
 history:
 - id: 01a22722-ed47-7110-91a6-4fee6bb57724
   author: joe
