@@ -203,9 +203,11 @@ class WorkflowStepTest(unittest.TestCase):
             debug,
             "${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}",
         )
-        # Identical env in both steps, or the gate rebuilds.
-        self.assertEqual(prebuild.get("env"), {"CARGO_PROFILE_DEV_DEBUG": debug})
-        self.assertEqual(gate.get("env"), {"CARGO_PROFILE_DEV_DEBUG": debug})
+        # Identical env in both steps, or the gate rebuilds. Plain-text cargo
+        # output, or the no-recompile grep never matches. trace:TASK-3971 | ai:claude
+        env = {"CARGO_PROFILE_DEV_DEBUG": debug, "CARGO_TERM_COLOR": "never"}
+        self.assertEqual(prebuild.get("env"), env)
+        self.assertEqual(gate.get("env"), env)
         built = re.findall(r"^cargo test (.+) --no-run$", prebuild["run"], re.M)
         gated = re.findall(r"--cargo-test-args '([^']+)'", gate["run"])
         self.assertEqual(built, gated)
@@ -214,6 +216,27 @@ class WorkflowStepTest(unittest.TestCase):
         self.assertIn("free -m; df -h .", prebuild["run"])
         self.assertEqual(gate["run"].count('| tee'), 2)
         self.assertIn("Compiling aida-(core|cli-lib) ", gate["run"])
+
+    def test_live_bwrap_no_recompile_guard_matches_plain_but_not_colored_output(self):
+        # TASK-3971: the gate's own grep pattern trips on a plain cargo
+        # "Compiling" line and misses the ANSI-colored one, which is why the
+        # step sets CARGO_TERM_COLOR=never. trace:TASK-3971 | ai:claude
+        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+        steps = workflow["jobs"]["build"]["steps"]
+        gate = next(s for s in steps if s.get("name") == "Live bwrap OS-wrap confinement gate")
+        patterns = re.findall(r"""grep -nE '([^']+)' "\$cargo_log\"""", gate["run"])
+        self.assertEqual(len(patterns), 1, gate["run"])
+
+        def guard_fires(line):
+            return subprocess.run(
+                ["grep", "-nE", patterns[0]], input=line + "\n", text=True,
+                stdout=subprocess.DEVNULL,
+            ).returncode == 0
+
+        self.assertTrue(guard_fires("   Compiling aida-core v0.16.0 (/x)"))
+        self.assertTrue(guard_fires("   Compiling aida-cli-lib v0.16.0 (/x)"))
+        self.assertFalse(guard_fires("   Compiling aida-cli v0.16.0 (/x)"))
+        self.assertFalse(guard_fires("\x1b[1m\x1b[32m   Compiling\x1b[0m aida-core v0.16.0 (/x)"))
 
 
 if __name__ == "__main__":

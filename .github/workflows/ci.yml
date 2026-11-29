@@ -697,8 +697,10 @@ jobs:
       # trace:BUG-2792 | ai:claude
       - name: Build live bwrap test binaries
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        # Plain-text cargo output, the same as the gate's. trace:TASK-3971 | ai:claude
         env:
           CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
+          CARGO_TERM_COLOR: never
         run: |
           free -m; df -h .
           cargo test -p aida-cli-lib --lib --no-run
@@ -758,8 +760,12 @@ jobs:
         timeout-minutes: 15
         # Same value as the prebuild step, so the gate reuses its binaries.
         # trace:BUG-2792 | ai:claude
+        # The workflow-wide CARGO_TERM_COLOR=always puts ANSI codes before
+        # "Compiling", so the no-recompile grep below could never match.
+        # trace:TASK-3971 | ai:claude
         env:
           CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
+          CARGO_TERM_COLOR: never
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           # Memory and disk headroom, for a runner that dies here. trace:BUG-2792 | ai:claude
