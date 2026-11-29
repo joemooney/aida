@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-29T20:13:39.236309070Z
+modified_at: 2026-11-29T20:17:31.145342211Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -153,6 +153,11 @@ comments:
   created_at: 2026-11-29T20:13:39.236298453Z
   modified_at: 2026-11-29T20:13:39.236298453Z
   session_id: 01a228d793cd
+- id: 01a228f4-a409-7af3-977d-d0fdb816378b
+  author: joe
+  content: 'SLICE 2 PLAN (advisor aida-d3 13:38; recorded by product-15): target the completion scan (205.5 s of an idle pull). Persist a last-scanned <store sha, main sha> marker; on an exact match SKIP the scan; otherwise scan incrementally over only the new commits (full on a rewrite); never advance the marker on a failed scan. AC: idle pull < 10 s on the primary measured with #4889''s harness plus an IO budget pass. Brief: .aida/tmp/brief-BUG-2589-S2-codex.md; it launches after S1 lands.'
+  created_at: 2026-11-29T20:17:31.145342211Z
+  modified_at: 2026-11-29T20:17:31.145342211Z
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
