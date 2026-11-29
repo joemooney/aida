@@ -147,6 +147,21 @@ pub struct ExcludedFile {
     pub reason: String,
 }
 
+impl ExcludedFile {
+    /// True when the file is left out because it could not be reviewed
+    /// (too large for a batch, binary, or not a regular file), not because
+    /// a policy says it needs no review. Such a file counts as reviewable
+    /// but NOT REVIEWED: it keeps coverage below 100% and the result from
+    /// reading as a pass. Policy exclusions (generated, lockfile, substrate,
+    /// secret, user pattern, pure deletion) need no review.
+    // trace:BUG-2793 | ai:claude
+    pub fn is_unreviewed(&self) -> bool {
+        self.reason.starts_with("oversize: ")
+            || self.reason == ExclusionReason::BinaryFile.label()
+            || self.reason.starts_with("non_regular:")
+    }
+}
+
 /// Complete classified inventory of a diff or workspace change set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassifiedInventory {
@@ -1263,7 +1278,15 @@ pub fn verify_coverage_ledger(
         }
     }
 
-    let total_reviewable = inventory.reviewable_files.len();
+    // Files that could not be reviewed are reviewable files nobody reviewed:
+    // they sit in the denominator and fail the pass. trace:BUG-2793 | ai:claude
+    let not_reviewable_by_batch: Vec<ExcludedFile> = inventory
+        .excluded_files
+        .iter()
+        .filter(|f| f.is_unreviewed())
+        .cloned()
+        .collect();
+    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
     let accounted = reviewed_count + skipped_count.saturating_sub(skipped_without_reason.len());
     let coverage_rate_pct = if total_reviewable == 0 {
         100
@@ -1271,17 +1294,14 @@ pub fn verify_coverage_ledger(
         (accounted * 100) / total_reviewable
     };
 
-    let passed =
-        ambiguous.is_empty() && unaccounted_files.is_empty() && skipped_without_reason.is_empty();
+    let passed = ambiguous.is_empty()
+        && unaccounted_files.is_empty()
+        && skipped_without_reason.is_empty()
+        && not_reviewable_by_batch.is_empty();
 
     CoverageVerificationReport {
         passed,
-        not_reviewable_by_batch: inventory
-            .excluded_files
-            .iter()
-            .filter(|f| f.reason.starts_with("oversize: "))
-            .cloned()
-            .collect(),
+        not_reviewable_by_batch,
         total_reviewable,
         reviewed_count,
         skipped_count,
@@ -3283,6 +3303,60 @@ mod tests {
         let batches = bundle_review_batches(&inv.reviewable_files, 32, 2).unwrap();
         assert_eq!(batches.len(), 1);
         assert_eq!(batches[0].files, ["small.rs"]);
+    }
+
+    /// A file left out because it could not be reviewed (oversize, binary,
+    /// non-regular) is reviewable but NOT REVIEWED: it fails the pass and
+    /// counts in the coverage denominator. Policy exclusions do not.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not() {
+        let mut entries = diff_entries(
+            &[
+                "big.rs",
+                "small.rs",
+                "logo.png",
+                "link",
+                "Cargo.lock",
+                "gone.rs",
+            ],
+            false,
+        );
+        entries[0].additions = 3; // 36 tokens > cap 32
+        entries[2].is_binary = true;
+        entries[3].non_regular = Some(NonRegularKind::Symlink);
+        entries[5].kind = FileChangeKind::Deleted;
+        let inv =
+            classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.reviewable_files.len(), 1);
+        let reviewed = CoverageLedger {
+            files: vec![FileCoverageEntry {
+                path: "small.rs".into(),
+                status: FileCoverageStatus::Reviewed,
+                reason: None,
+            }],
+        };
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(!rep.passed);
+        let unreviewed: Vec<_> = rep
+            .not_reviewable_by_batch
+            .iter()
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(unreviewed, ["big.rs", "link", "logo.png"]);
+        assert_eq!(rep.total_reviewable, 4);
+        assert_eq!(rep.reviewed_count, 1);
+        assert_eq!(rep.coverage_rate_pct, 25);
+
+        // Policy exclusions alone keep today's pass.
+        let policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs"], false);
+        let inv =
+            classify_diff_inventory(&policy, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.excluded_files.len(), 2);
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(rep.passed, "{rep:?}");
+        assert!(rep.not_reviewable_by_batch.is_empty());
+        assert_eq!((rep.total_reviewable, rep.coverage_rate_pct), (1, 100));
     }
 
     #[test]
