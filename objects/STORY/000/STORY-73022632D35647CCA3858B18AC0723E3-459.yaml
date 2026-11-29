@@ -1,5 +1,6 @@
 id: 01a22745-4a3f-78a1-bf55-047716c1734f
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-459
+agreed_id: STORY-3287
 title: 'Review PR-4862: [AI:claude] fix(doctor): attribute GitHub core budget use to the poller that spent it (BUG-2735)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22722`) for branch `bug-2735-poller-attribution`.
@@ -33,6 +34,10 @@ history:
 - id: 01a22745-6eb9-79f1-ac37-bf486dc1c58f
   author: dirtlab
   timestamp: 2026-11-29T12:26:31.481954366Z
+  changes: []
+- id: 01a22781-1a2a-77d2-a674-40a6e274f3a2
+  author: joe
+  timestamp: 2026-11-29T13:31:41.994170503Z
   changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

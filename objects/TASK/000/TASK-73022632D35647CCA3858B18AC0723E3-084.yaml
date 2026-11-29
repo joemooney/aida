@@ -1,5 +1,6 @@
 id: 01a2273a-fe4e-76c1-b31a-d21163d2f808
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-084
+agreed_id: TASK-3671
 title: 'First-run: aida add/list/show use node-local, upstream and agreed-id jargon in a local-only project (F6 residue)'
 description: |
   Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6). Residue of F6 (TASK-3956 fixed only init's example ID).
@@ -58,6 +59,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22781-16d7-7261-badc-ed8d25a3fcec
+  author: joe
+  timestamp: 2026-11-29T13:31:41.143164532Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

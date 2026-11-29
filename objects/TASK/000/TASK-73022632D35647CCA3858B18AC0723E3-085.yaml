@@ -1,5 +1,6 @@
 id: 01a2273b-6726-7ec2-8120-b9eeee2bbb98
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-085
+agreed_id: TASK-3670
 title: 'First-run: --run-review fails late with raw bwrap stderr when the sandbox is unavailable, and its start line uses internal terms (F12/F14 residue)'
 description: |
   Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6). Residue of F12/F14 (TASK-3955, TASK-3958).
@@ -59,6 +60,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22781-16aa-7cd3-90b8-718c49e3bbb9
+  author: joe
+  timestamp: 2026-11-29T13:31:41.098418368Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

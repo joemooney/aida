@@ -1,5 +1,6 @@
 id: 01a2273b-fad8-7c31-844f-145b4dbd1fe1
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-087
+agreed_id: TASK-3669
 title: 'First-run: aida init copies AIDA''s own ecosystem-watch release ledger into the user''s project'
 description: |
   Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6).
@@ -50,6 +51,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22781-16a1-7452-84af-3515039be103
+  author: joe
+  timestamp: 2026-11-29T13:31:41.089783756Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

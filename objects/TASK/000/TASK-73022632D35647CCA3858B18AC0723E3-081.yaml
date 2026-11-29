@@ -1,5 +1,6 @@
 id: 01a22739-d524-7023-99e1-763d9ea0f4d0
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-081
+agreed_id: TASK-3667
 title: 'First-run: aida list shows no title at 80 columns for long node-local IDs'
 description: |
   Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6, clean HOME, new local-only repo).
@@ -55,6 +56,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22781-167d-7953-8365-106487d7fe11
+  author: joe
+  timestamp: 2026-11-29T13:31:41.053225099Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

@@ -1,5 +1,6 @@
 id: 01a2273f-defc-7533-9c5e-942f5ba3fee2
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-458
+agreed_id: STORY-3288
 title: 'Review PR-4861: [AI:claude] test(review-watch): a clean update-branch head carries the approval unless the PR''s own diff changed (BUG-2719)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22723`) for branch `bug-2719-carried-approval`.
@@ -33,6 +34,10 @@ history:
 - id: 01a22740-0455-7d22-9b16-2b020dd54b11
   author: dirtlab
   timestamp: 2026-11-29T12:20:36.565660784Z
+  changes: []
+- id: 01a22781-1a67-7ae3-b81d-4fbcfdfdc8bf
+  author: joe
+  timestamp: 2026-11-29T13:31:42.055986243Z
   changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d

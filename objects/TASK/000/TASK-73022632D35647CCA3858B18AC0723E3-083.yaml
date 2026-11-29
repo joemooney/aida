@@ -1,5 +1,6 @@
 id: 01a2273a-9095-7bf0-85ad-dea6b820bf2c
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-083
+agreed_id: TASK-3663
 title: 'First-run: aida init writes Claude, Codex and Antigravity surfaces with no agent on PATH, and does not name the skipped file (F5 residue)'
 description: |
   Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6). Residue of F5 (TASK-3952 fixed the auto-commit only).
@@ -58,6 +59,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a22781-1601-7a70-81f4-956f1a0f6ed1
+  author: joe
+  timestamp: 2026-11-29T13:31:40.929564521Z
+  changes: []
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
   branch: task-3974-rewalkthrough
