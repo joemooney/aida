@@ -9,12 +9,12 @@ description: |
   - AC1: When a PR's new head differs from an approved head only by a clean merge of the protected base (no conflict resolution, no non-merge commits), review-watch does not launch a fresh full review. The approval carries, per the project's carry-over policy.
   - AC2: If policy requires a review of such a head, its scope is limited to the merge itself (conflict-resolution hunks and base-induced CI failures), and the prior round's scope and cap state are passed to the reviewer.
   - AC3: A regression test approves head A, update-branches to merge-only head B, and asserts no full review dispatch (or a merge-scoped one).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T22:23:06.366822385Z
-modified_at: 2026-11-29T12:07:24.052869107Z
+modified_at: 2026-11-29T12:15:50.938210938Z
 req_type: Bug
 tags:
 - carry-over
@@ -103,6 +103,12 @@ comments:
   modified_at: 2026-11-29T12:07:24.052869107Z
   session_id: 01a2272300a1
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2273b-a89a-78c3-853d-9bf17f78ba47
+  author: aida-publication-done
+  content: Implementer push b77dea3a6163 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T12:15:50.938206735Z
+  modified_at: 2026-11-29T12:15:50.938206735Z
+  session_id: 01a2272300a1
 history:
 - id: 01a20686-2c33-7f80-990c-8c96d428e03c
   author: aida-session-start
@@ -144,6 +150,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2273b-a89a-78c3-853d-9be4ee4c16cb
+  author: aida-publication-done
+  timestamp: 2026-11-29T12:15:50.938203999Z
+  session_id: 01a2272300a1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 6be38166be85fb474a3c5ba8036c4b2eb853db5f
