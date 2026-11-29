@@ -1,13 +1,10 @@
 job: landing-drought
-last_run: 2026-11-29T13:29:03.794796438Z
+last_run: 2026-11-29T13:47:48.686194653Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: landing-drought@2026-11-29T05:28:03.472511698Z
-  at: 2026-11-29T05:28:03.472511698Z
-  status: 1
 - trip_id: landing-drought@2026-11-29T05:44:05.361614375Z
   at: 2026-11-29T05:44:05.361614375Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: landing-drought@2026-11-29T13:29:03.794796438Z
   at: 2026-11-29T13:29:03.794796438Z
+  status: 1
+- trip_id: landing-drought@2026-11-29T13:47:48.686194653Z
+  at: 2026-11-29T13:47:48.686194653Z
   status: 1
