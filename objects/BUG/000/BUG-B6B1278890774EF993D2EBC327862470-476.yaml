@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-29T19:57:43.528999737Z
+modified_at: 2026-11-29T20:14:02.526825269Z
 req_type: Bug
 tags:
 - authority
@@ -277,6 +277,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Disputing round-4 finding 1 (work.rs:4110, clone_seat_trees -> list_leases at force-claim discovery): already addressed by 25068bcbcb on the retained branch bug-b6b1278890774ef993d2ebc327862470-476 (strict scan precedes branch filtering; FIFO + lone truncated lease covered via branch preflight). PR #4397 was then parked 2026-11-25 by advisor-122 with 4 remaining P1s (renamed lease file/id mismatch; FIFO-blocking list_leases on --force-claim; symlink_metadata EACCES dropping clones; same-session-id successor during destroy) and the ruling ''NEEDS A SKETCH: lease identity = (id, generation, path) fenced end-to-end, before any new implementation''. No sketch or advisor signoff is on the spec yet, and the pickup brief says to stop and report when a branch/PR already exists. Implementing on the new branch would bypass that architecture gate.. No triage reason was given.'
   created_at: 2026-11-29T19:45:54.782420221Z
   modified_at: 2026-11-29T19:45:54.782420221Z
+- id: 01a228f1-79c3-78f1-b312-4a8849fd530a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2fc3173df84a425185f37c991717a5160103303 (native edits reviewed with git diff HEAD; origin/main...HEAD empty; no untracked additions).
+    AC1: [evidence: behavioral-test] queue_cmd/work.rs:4491 runs the reclaiming branch preflight with a lone truncated TOML, dangling symlink and writerless session and lock FIFOs under a watchdog. ownership/reader.rs:775 checks invalid holder evidence, oversized valid JSON, missing start and a live process.
+    AC2: [evidence: behavioral-test] ownership/reader.rs:775 observes the same admitted process before and after kill/wait. The ownership test passed in job j20261129T200213058-25-0.
+    AC3: [evidence: behavioral-test] the branch test checks the inspection command with its quoted candidate path. The holder test checks the lease path and read-only session command. Earlier focused launcher run passed two tests. Final branch-test run and FAST gate are queued or running. All 51 CI guards, ratchet registration, formatting and the writer inventory passed.
+    Checked original versus normalized admission, identity and generation binding, MCP versus session naming, mixed lock/session shape, zero/one/multiple candidates, symlinks, FIFO blocking and positive death before reclaim. Reclaim discovery and revalidation propagate errors. Other list_leases observers remain best effort. Same-session replacement during destructive teardown remains the separate historical race. The new patch makes no atomic teardown claim.
+  created_at: 2026-11-29T20:14:02.526825269Z
+  modified_at: 2026-11-29T20:14:02.526825269Z
+  session_id: 01a228e246a8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052b-e0ab-7ea0-a55b-c9fa67d0683a
   author: joe
