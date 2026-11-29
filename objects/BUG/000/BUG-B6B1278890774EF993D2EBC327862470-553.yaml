@@ -10,12 +10,12 @@ description: |-
   - AC2: step 36 prints free memory and free disk (free -m; df -h) at its start.
   - AC3: on a CI run, step 36's log shows no 'Compiling aida-core' (and no 'Compiling aida-cli-lib'); a ci-structural or gates check enforces that if cheap.
   Codex-ready; standard; independent review.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
-modified_at: 2026-11-29T05:22:39.904195669Z
+modified_at: 2026-11-29T11:43:54.564904205Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -207,6 +207,19 @@ history:
   author: joe
   timestamp: 2026-11-29T05:24:20.464754309Z
   changes: []
+- id: 01a2271e-6ab1-7532-8c5c-5e27075e493b
+  author: aida-auto-bump
+  timestamp: 2026-11-29T11:43:54.545272930Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2271e-6ac4-71f3-9b5c-b408b19bffe1
+  timestamp: 2026-11-29T11:43:54.564902560Z
+  agent: aida
+  commit_sha: 2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358
+  summary: Completed via merge 2a3ba97b
 filed_at:
   code_sha: 7fa860dea8953137f45c121e40989787add2b561
   branch: main
@@ -218,4 +231,6 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T03:58:12.147555471Z
   implemented_by: dirtlab
+  completed_at: 2026-11-29T11:43:54.545266712Z
+  completion_sha: 2a3ba97bb6b08e6fa2dab8c9c10634ed31c8c358
   reopened_at_sha: 043682d51683cf0296d63b8f843425e22328153d
