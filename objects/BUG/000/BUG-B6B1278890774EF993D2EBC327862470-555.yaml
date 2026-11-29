@@ -15,8 +15,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-11-29T13:32:38.147592564Z
+modified_at: 2026-11-29T14:25:11.862622230Z
 req_type: Bug
+comments:
+- id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
+  author: joe
+  content: 'ADVISOR 2026-11-29 07:30 (evidence): at uid 1000''s 201/200 kernel keys (maxkeys=200, maxbytes=20000), every reviewer launch on the iMac since ~05:14 died with EDQUOT (errno 122), leaving 13 PRs unreviewed. A lane launch (-087, 07:08) also left lease 01a227a4667d with ''holder state Unknown; launcher=unbound'', apparently created before the keyring failure, so the lease outlived a launch that never started. AC to add: a launch that fails creating its keyring must release any lease it already took (or take the lease only after the keyring exists).'
+  created_at: 2026-11-29T14:25:11.862622230Z
+  modified_at: 2026-11-29T14:25:11.862622230Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
   branch: main
