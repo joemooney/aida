@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-29T22:42:14.951150788Z
+modified_at: 2026-11-29T23:04:40.341354846Z
 req_type: Story
 tags:
 - containment
@@ -694,6 +694,15 @@ comments:
   modified_at: 2026-11-29T22:44:32.655638059Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a2298d-ae61-7d20-b429-a9d12e5a1fd0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b36cdc964710397f92f803315ac5ec9eda91a0c1 plus native working-tree edits for PR #4892, S4a only. Reviewed merge-base diff, local diff and untracked inventory. AC1: [evidence: behavioral-test] init_allowlist_report_tests.rs:523 checks refusal preserves inode, tightened mode and bytes. Private staging precedes the final metadata comparison at init_allowlist_report.rs:516. AC2: [evidence: behavioral-test] tests:545 collides after the missing-path check and verifies competing inode, bytes and cleanup. AC3: [evidence: behavioral-test] tests:572 exercises production ownership handling on Linux with an assignable second group, including EPERM and successful mode restoration. Early return on single-GID runners limits local evidence. AC4: [evidence: manual-inspection] writer:524-526 handles AlreadyExists with a path-bearing conflict even if diagnostic metadata lookup fails. Probed changed modes, replaced and missing targets, invalid input and owner mismatch. Existing-target validation and rename are separate syscalls. Targeted suite 19 passed, format and ratchet manifest passed. S4b is deferred.
+  created_at: 2026-11-29T23:04:40.341354846Z
+  modified_at: 2026-11-29T23:04:40.341354846Z
+  session_id: 01a229833516
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
