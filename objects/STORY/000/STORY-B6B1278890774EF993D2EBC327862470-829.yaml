@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:27:33.001549571Z
+modified_at: 2026-11-29T12:27:38.528288175Z
 req_type: Story
 tags:
 - integration
@@ -2063,6 +2063,11 @@ comments:
   content: 'FOLDED from TASK-3610 (format_forge_review_markdown has only a test caller) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Dead or duplicate renderer; drift risk only.'
   created_at: 2026-11-29T12:27:20.553723195Z
   modified_at: 2026-11-29T12:27:20.553723195Z
+- id: 01a22746-74a0-7fb3-a286-8ffe719f9b99
+  author: joe
+  content: 'FOLDED from TASK-3611 (JSON inner-quote repair: no ambiguity check) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Adds no authority; the coverage ledger is still enforced.'
+  created_at: 2026-11-29T12:27:38.528288175Z
+  modified_at: 2026-11-29T12:27:38.528288175Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
