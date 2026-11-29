@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-11-29T12:27:50.247534793Z
+modified_at: 2026-11-29T12:35:19.284957407Z
 req_type: Story
 tags:
 - integration
@@ -2072,6 +2072,11 @@ comments:
   content: 'FOLDED from TASK-3611 (JSON inner-quote repair: no ambiguity check) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Adds no authority; the coverage ledger is still enforced.'
   created_at: 2026-11-29T12:27:38.528288175Z
   modified_at: 2026-11-29T12:27:38.528288175Z
+- id: 01a2274d-7c75-76a0-995f-852e10946618
+  author: joe
+  content: 'FOLDED from TASK-3619 (opencode/pi runners never run live) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Already opt-in only and refused for --post-comment. No binaries are on the hosts.'
+  created_at: 2026-11-29T12:35:19.284957407Z
+  modified_at: 2026-11-29T12:35:19.284957407Z
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
