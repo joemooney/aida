@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4521f5d84a92d3f8535dd1b3031d463407a2dea5
 
   The PR body says the regeneration sandbox honours `[contained] read_allowlist`. pr_train_regen.rs toolchain()/sandbox_args bind only the fixed TOOLCHAIN list, the python3/git install prefix and the checkout; no read_allowlist is consulted. The behaviour is the stricter one, so only the PR description is inaccurate. Follow-up: correct the description, or wire the allowlist if it was intended.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T11:39:03.682592999Z
-modified_at: 2026-11-29T12:36:51.182905744Z
+modified_at: 2026-11-29T12:36:53.556213758Z
 req_type: Task
 tags:
 - carried-from:TASK-3963
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2274e-ecb4-7e30-8601-3e821782b1cc
+  author: joe
+  timestamp: 2026-11-29T12:36:53.556211812Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 4521f5d84a92d3f8535dd1b3031d463407a2dea5
   branch: pr-4808
