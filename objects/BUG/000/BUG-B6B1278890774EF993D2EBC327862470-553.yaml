@@ -23,6 +23,20 @@ comments:
   content: 'BINDING AMENDMENT (advisor aida-d3 20:35; root cause by integration-30, reproduced on dell1; relayed by product-15). SUPERSEDES AC1/AC3: step 36''s recompile is dev-dependency feature unification (aida-core mailbox-test-support, needed), so it''s inherent: KEEP it. The runner OOMs linking the 1.43 GB aida-cli-lib test binary with FULL debuginfo (BUG-2768 mode); step 36 never got the lib lanes'' CARGO_PROFILE_DEV_DEBUG=line-tables-only. NEW AC1: step 36 and the bug_1934 CLI invocation set CARGO_PROFILE_DEV_DEBUG=line-tables-only on hosted runners, exactly as the lib lanes do. AC2: free -m / df -h at step start. AC3 (optional): CARGO_BUILD_JOBS=2 only if needed. Credit integration-30''s analysis in the PR body.'
   created_at: 2026-11-29T03:14:48.863833926Z
   modified_at: 2026-11-29T03:14:48.863833926Z
+- id: 01a2254c-c3c0-7f23-907a-391b5420aa79
+  author: joe
+  content: |-
+    ROOT-CAUSE EVIDENCE (integration seat, dell1 repro on main, 2026-11-28 20:15 MST):
+    1. Step 36 ('Live bwrap OS-wrap confinement gate', gates shard) always does a SECOND full compile. Right after `cargo build --workspace` (2m44s, the equivalent of step 17), `cargo test -p aida-cli-lib --lib --no-run` recompiled exactly 6 crates (aida-core, aida-cmdkit, aida-term, aida-testkit, aida-tui, aida-cli-lib) in 3m59s.
+    2. Cause: dev-dependency feature unification, not an env var or the watchdog's `--config target.runner` (runner isn't part of the fingerprint). aida-cli-lib/Cargo.toml [dev-dependencies] has `aida-core = { path = "../aida-core", features = ["mailbox-test-support"] }`, so with resolver 2, aida-core and every dependent rebuild in test mode. That's needed for the mailbox tests, so keep it.
+    3. The output is the aida-cli-lib test binary: 1,430,685,624 bytes (1.43 GB) with full debuginfo.
+    4. ci.yml (around lines 480-490 and 551, BUG-2768) already documents that this binary OOMs the 16 GiB hosted VM ('a shutdown signal, or a thrashing stall to the job timeout'), and fixes it for the lib lanes with CARGO_PROFILE_DEV_DEBUG=line-tables-only. Step 36 never got that env var.
+    5. Matching signatures: p58 train #4850 died mid-compile in step 36 with exit 143 'runner has received a shutdown signal' and no test run. The earlier 45:00 stalls (p56 x2, a main run at 10:45Z, the S3a PR, p58 x2) are the thrash variant. On dell1 the selected tests themselves pass serially: 96/96 in 48.7 s.
+    FIX: (a) give step 36 `env: CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}`, and apply it to both watchdog invocations (the lib run and the bug_1934 CLI test); (b) print `free -m; df -h .` at step start; (c) add CARGO_BUILD_JOBS=2 for the step only if (a) is still tight.
+  created_at: 2026-11-29T03:14:51.494520606Z
+  modified_at: 2026-11-29T03:14:51.494520606Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
