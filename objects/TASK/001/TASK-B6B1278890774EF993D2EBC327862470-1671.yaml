@@ -10,12 +10,12 @@ description: |-
   - AC2 (S1 deferral 1): E2 compares not just the writer column but the operation / mediated_route / version tables too.
   - AC3 (S1 deferral 2): the recorded before-sha of each regenerated file is checked against the tip blob (today audit-only).
   - AC4: tests for AC1-AC3; the base-trusted generator and fail-closed invariants from S1 are unchanged. Touches gate/: human merge.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-28T13:20:15.929568329Z
+modified_at: 2026-11-29T02:07:34.392572307Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -26,6 +26,13 @@ history:
   author: joe
   timestamp: 2026-11-28T13:20:39.153244962Z
   changes: []
+- id: 01a2250e-c3f8-7d21-bf79-30ae786a2d1c
+  author: aida-session-start
+  timestamp: 2026-11-29T02:07:34.392571061Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 117d2c3cd3aebd1db20d5f0acd81394eadb84e60
   branch: main
