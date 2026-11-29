@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-29T12:42:31.128775565Z
+modified_at: 2026-11-29T12:42:35.799367417Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -63,6 +63,11 @@ comments:
   content: 'FOLDED from TASK-3658 (TTY default cards drop Markdown sections) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rework item for PR #4854.'
   created_at: 2026-11-29T12:42:21.005503174Z
   modified_at: 2026-11-29T12:42:21.005503174Z
+- id: 01a22754-2597-7760-8351-4c8bb172531c
+  author: joe
+  content: 'FOLDED from TASK-3659 (CI red at 22cf84df) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: PR #4854 Build and fast-compile are still failing. A rework item, not a spec.'
+  created_at: 2026-11-29T12:42:35.799367417Z
+  modified_at: 2026-11-29T12:42:35.799367417Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
