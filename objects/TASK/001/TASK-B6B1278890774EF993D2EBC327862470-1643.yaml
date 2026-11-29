@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T08:01:01.397202048Z
-modified_at: 2026-11-29T12:25:14.798338981Z
+modified_at: 2026-11-29T12:27:14.058742437Z
 req_type: Task
 tags:
 - carried-from:TASK-3960
@@ -26,6 +26,12 @@ relationships:
   target_id: 01a220b5-8a59-7d62-baf2-4109451a36dd
   created_at: 2026-11-29T12:25:14.798283170Z
   created_by: joe
+comments:
+- id: 01a22746-150a-7c72-b952-dab3d90fa4dc
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Confirmed on the public page: docs/showcase/getting-started.html:64; source docs/getting-started.md:92-93. A fasttrack fix. AC: a single-line comment (or a build.py fix), regenerate, and the fragment is gone.'
+  created_at: 2026-11-29T12:27:14.058742437Z
+  modified_at: 2026-11-29T12:27:14.058742437Z
 history:
 - id: 01a221e9-353b-7323-b1ad-8666b577c456
   author: joe
