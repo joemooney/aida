@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:13:51.268955491Z
-modified_at: 2026-11-29T14:25:46.094550881Z
+modified_at: 2026-11-29T14:40:35.672780387Z
 req_type: Task
 tags:
 - first-run
@@ -47,6 +47,19 @@ comments:
   content: Commit f56f2adf93 references this requirement
   created_at: 2026-11-29T14:25:46.094550881Z
   modified_at: 2026-11-29T14:25:46.094550881Z
+  session_id: 01a227a13399
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a227c0-2d58-7a31-a87c-ee0f38f977dd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f56f2adf93
+    - AC1 [behavioral-test]: list_title_width_tests::long_node_local_id_leaves_a_readable_title_at_80_columns (aida-cli-lib/src/git_backend_cmd.rs) — 80 columns, 41-char node-local ID, with and without the flow column: the row fits 80, shows 'Greet by name with a' (>=20 title chars, 24 columns kept), the ID keeps its type prefix and '-001', and the title lines up with the header. Passes, along with the 3 existing list-width tests; aida-ci-guards --lib 51/51; make check-ci-fast green.
+    - Fix: on a terminal the ID column shrinks (never below the old 14/12 columns) so the title keeps 24 columns; over-wide IDs are cut in the middle (TASK-10D80…-001). Piped output and --format json keep the full ID.
+    - Probe findings: the first gate run flagged an unclassified 'truncate' sink in the new helper, so it now clips by hand. Every ID is ASCII up to its last '-', so slicing at that byte is safe. An ID with no '-' gets a plain end-ellipsis.
+    - Residual risks: a shortened ID can't be copied and pasted from the table; use the --format output or a node label to get the full ID. With --tags at 80 columns the title gets about 20 columns, not 24, because the ID column has a 14-column minimum. The --show-origin Origin column still shows the full local ID at a fixed 14 columns (unchanged).
+  created_at: 2026-11-29T14:40:35.672780387Z
+  modified_at: 2026-11-29T14:40:35.672780387Z
   session_id: 01a227a13399
   harness_version: 2.1.319 (Claude Code)
 history:

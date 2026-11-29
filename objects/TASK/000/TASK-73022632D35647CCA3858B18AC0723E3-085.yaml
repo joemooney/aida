@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T14:18:05.302222966Z
+modified_at: 2026-11-29T14:40:01.800663670Z
 req_type: Task
 tags:
 - first-run
@@ -46,6 +46,21 @@ comments:
   content: 'ADVISOR 2026-11-29 06:05: APPROVED, supervised (mode drive), because it touches the review sandbox launch path. Add a sandbox preflight BEFORE any review work that fails with a plain message naming the fix (e.g. unprivileged user namespaces disabled), never raw bwrap stderr. It must NOT weaken or bypass confinement: if the sandbox cannot start, the review refuses. Plain start-line wording. Independent review.'
   created_at: 2026-11-29T12:59:15.943013759Z
   modified_at: 2026-11-29T12:59:15.943013759Z
+- id: 01a227bf-a908-7b51-8e39-d2c6d2a5b387
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7892942a59
+    Acceptance evidence:
+    - AC1 [behavioral-test]: review_prepare::tests::task3670_unstartable_sandbox_refuses_before_any_batch (fake bwrap prints the namespace error; codex finder refused before any batch or sign-in check, error names `aida doctor --fix-sandbox`, contains none of 'finder pass'/'review batch'/'No permissions'/'sign-in check'; codex never runs; codex challenger is unavailable with exit 4 and the same plain cause). Unit: launch::review_runner::tests::task3670_sandbox_check_probes_a_fixed_true_through_bwrap.
+    - AC2 [behavioral-test]: story3202_pr_checkout_vendor_never_picks_the_finder asserts the start line 'Reviewing with Claude Code (pass --agent codex to use the Codex CLI).' and no '[agents]' / 'built-in default'.
+    - AC3 [documentation-inspection]: docs/getting-started.md section 4 names bwrap + unprivileged user namespaces next to installed/PATH/signed in; docs/review-process.md describes the start line and the preflight.
+    Probe findings and fixes: (P5) the first draft found the probe `true` on the operator PATH, so a checkout-planted `true` could run inside the sandbox, where the vendor auth bind and network are visible. Fixed: only /usr/bin/true or /bin/true, canonical target must be outside the checkout, run by its own name (multicall coreutils). Fail-open check: every probe outcome other than exit 0 (spawn error, timeout, try_wait error, nonzero) refuses; confined()/run() are unchanged, so the sandbox is never skipped. Unconfined vendors (claude) and AIDA_REVIEW_RUNNER_CMD are not probed, same as before.
+    Residual risks: missing bwrap still refuses with confined()'s existing install hint (does not name doctor). Live bwrap path for the probe is exercised only by the CI live-bwrap gate. Tests: 22 targeted aida-cli-lib tests pass, aida-ci-guards --lib 51 pass; check-ci-fast pending at time of writing.
+  created_at: 2026-11-29T14:40:01.800663670Z
+  modified_at: 2026-11-29T14:40:01.800663670Z
+  session_id: 01a227a67462
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
