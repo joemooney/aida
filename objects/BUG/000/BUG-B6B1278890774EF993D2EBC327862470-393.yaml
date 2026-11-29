@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T08:14:06.473117Z
-modified_at: 2026-11-29T16:16:32.629225682Z
+modified_at: 2026-11-29T16:16:35.748812653Z
 req_type: Bug
 tags:
 - area:cli-friction
@@ -1172,6 +1172,16 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T16:16:32.451992861Z
   modified_at: 2026-11-29T16:16:32.451992861Z
+- id: 01a22818-11a4-7cb1-b91b-b7a9d651cd8a
+  author: joe
+  content: |-
+    DEFERRED (#4865 CR @0e6e30ba; recorded by product-15):
+    - AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and no
+    - `aida criteria BUG-2629` still reports all three acceptance criteria as untraced. The new tests carry only a bug-level `trace:BUG-2629`, not the criterion IDs (ac56b111, ac915e51), so AC1/AC3 evidence does not register (the same gap was filed before as TASK-3235). Add criterion-level traces to bug_2629_rework_scan_tests.rs.
+    - AC1 is evidenced only by a synthetic in-process timing of rework_findings_block_for_spec (about 9 ms over 1200 ledgers). The whole `aida queue rework` command, including the open-change forge lookup, reconcile_waiting_verdicts and active_verdicts_for, has not been timed on the real 658-ledger, 46 MB store. Bytes read are now bounded by the spec's own ledgers, which makes the proxy credible. Record one host measurement after landing.
+    - spec_change_keys (project.rs:183) uses the lossy spec_changes. It does not check the bindings-complete marker or the writer fence the strict discovery requires (checked.rs require_complete). On a store whose bindings were never bootstrapped, or with both a change's binding and its hint deleted (the residual risk the PR names), the new may_bind filter in work.rs drops a change that the old newest-event clause of change_verdict_bound_to would have bound. The spec-keyed selection still fails closed
+  created_at: 2026-11-29T16:16:35.748812653Z
+  modified_at: 2026-11-29T16:16:35.748812653Z
 history:
 - id: 01a1e480-054f-7f43-a2eb-7961f6a780ad
   author: joe
