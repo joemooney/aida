@@ -1,5 +1,6 @@
 id: 01a228b7-f72a-7172-8929-88164378103d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-478
+agreed_id: STORY-3309
 title: 'Review PR-4606: [AI:claude] fix(review): promote override approvals, ignore label-event runs, skip train PRs (BUG-2766)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2289d`) for branch `bug-2764-followup`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T19:11:37.927274211Z
   session_id: 01a2289dd3d0
+  changes: []
+- id: 01a228d6-542c-7c30-a5d7-1cc2527f640b
+  author: joe
+  timestamp: 2026-11-29T19:44:24.620242927Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5a73f251151b61dacd96c21c04e2722765440edb

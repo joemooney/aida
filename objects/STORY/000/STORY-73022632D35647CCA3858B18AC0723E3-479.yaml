@@ -1,5 +1,6 @@
 id: 01a228c1-0f7b-7923-9f2a-b6d24996ecb8
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-479
+agreed_id: STORY-3310
 title: 'Review PR-4887: [AI:codex] fix(review): --run-review checks its sandbox first, with a fixed system probe and no credentials or network (TASK-3670)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a228a6`) for branch `task-3670-sandbox-preflight`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T19:21:31.180216061Z
   session_id: 01a228a6afc1
+  changes: []
+- id: 01a228d6-a17b-73a1-b07a-6e0f276f2d8c
+  author: joe
+  timestamp: 2026-11-29T19:44:44.411828441Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5a73f251151b61dacd96c21c04e2722765440edb
