@@ -94,7 +94,67 @@ thread_local! {
     static ACTIVE: RefCell<Option<(PathBuf, Entry)>> = const { RefCell::new(None) };
 }
 
+/// The entry most recently made durable, and a duplicate of the run lock, for
+/// the signal checkpoint. Saves hold `LAST_SAVED`, so a signal never
+/// interleaves with a write and nothing is written after it.
+// trace:BUG-2789 | ai:claude
+type Saved = Option<(PathBuf, Entry)>;
+static LAST_SAVED: std::sync::Mutex<Saved> = std::sync::Mutex::new(None);
+static RUN_LOCK: std::sync::Mutex<Option<File>> = std::sync::Mutex::new(None);
+
 fn save(dir: &Path, entry: &Entry) -> Result<()> {
+    let mut last = LAST_SAVED.lock().unwrap_or_else(|p| p.into_inner());
+    let saved = write(dir, entry);
+    if saved.is_ok() {
+        *last = (entry.step != Step::Done).then(|| (dir.to_path_buf(), entry.clone()));
+    }
+    saved
+}
+
+/// Re-save the last durable entry naming the signal; the caller frees the
+/// run lock and exits. Returns the train PR the journal records, if any.
+// trace:BUG-2789 | ai:claude
+pub(super) fn checkpoint_interrupted(last: &mut Saved, signal: &str) -> Option<u64> {
+    last.as_mut().and_then(|(dir, entry)| {
+        // Never resurrect a journal that was retired or abandoned since.
+        if entry.path(dir).is_file() {
+            entry.call = format!("interrupted by {signal}; driver exited");
+            let _ = write(dir, entry);
+        }
+        entry.change_id
+    })
+}
+
+/// SIGTERM/SIGINT checkpoint the journal and exit cleanly instead of dying
+/// mid-call. Installed once by the first run lock of a real driver.
+// trace:BUG-2789 | ai:claude
+#[cfg(all(unix, not(test)))]
+fn install_signal_checkpoint() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        use signal_hook::consts::{SIGINT, SIGTERM};
+        let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGTERM, SIGINT]) else {
+            return;
+        };
+        std::thread::spawn(move || {
+            if let Some(sig) = signals.forever().next() {
+                let name = if sig == SIGINT { "SIGINT" } else { "SIGTERM" };
+                let mut last = LAST_SAVED.lock().unwrap_or_else(|p| p.into_inner());
+                match checkpoint_interrupted(&mut last, name) {
+                    Some(pr) => eprintln!("train interrupted by {name}: journal records train PR #{pr} open; rerun the same `aida pr train` to adopt it"),
+                    None => eprintln!("train interrupted by {name}; journal checkpointed"),
+                }
+                // A forked child may share the lock's description.
+                if let Some(lock) = RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()).take() {
+                    let _ = fs2::FileExt::unlock(&lock);
+                }
+                std::process::exit(128 + sig);
+            }
+        });
+    });
+}
+
+fn write(dir: &Path, entry: &Entry) -> Result<()> {
     entry.validate()?;
     let path = entry.path(dir);
     let temporary = dir.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
@@ -259,6 +319,14 @@ fn update(f: impl FnOnce(&mut Entry)) -> Result<()> {
 pub(super) fn before(call: &str) -> Result<()> {
     update(|entry| entry.call = call.into())
 }
+/// Record the train PR the open call just created, before any later call.
+// trace:BUG-2789 | ai:claude
+pub(super) fn opened(id: u64) -> Result<()> {
+    update(|entry| {
+        entry.change_id = entry.change_id.or(Some(id));
+        entry.call = "train PR opened".into();
+    })
+}
 pub(super) fn member_done(pr: u64) -> bool {
     ACTIVE.with(|a| {
         a.borrow()
@@ -340,6 +408,7 @@ impl Drop for RunLock {
         note_run(&self.1, self.2.elapsed().as_secs());
         // flock belongs to the open file description. Closing our descriptor
         // alone leaves it held when a forked child retains that description.
+        *RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()) = None;
         let _ = fs2::FileExt::unlock(&self.0);
     }
 }
@@ -362,6 +431,10 @@ pub(super) fn lock(dir: &Path) -> Result<RunLock> {
         return Err(err).context("could not lock train journal");
     }
     record_driver(&lock, record);
+    // trace:BUG-2789 | ai:claude
+    *RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()) = lock.try_clone().ok();
+    #[cfg(all(unix, not(test)))]
+    install_signal_checkpoint();
     Ok(RunLock(lock, dir.to_path_buf(), std::time::Instant::now()))
 }
 
@@ -663,6 +736,60 @@ pub(super) fn abandon(dir: &Path, name: &str) -> Result<()> {
         path.display()
     );
     Ok(())
+}
+
+/// Retire journals whose members have all merged or closed on the forge; a
+/// member whose state is unreadable keeps its journal. A dry run lists them.
+/// Returns the retired (or retirable) journal filenames.
+// trace:BUG-2789 | ai:claude
+pub(super) fn sweep(
+    dir: &Path,
+    dry_run: bool,
+    state_of: &dyn Fn(u64) -> Option<crate::forge::ChangeState>,
+) -> Result<Vec<String>> {
+    let _lock = if dry_run { None } else { Some(lock(dir)?) };
+    let mut swept = Vec::new();
+    for (path, entry) in peek(dir)? {
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let open: Vec<_> = entry
+            .train
+            .cars
+            .iter()
+            .map(|c| c.member.pr)
+            .filter(|pr| {
+                !entry.completed_members.contains(pr)
+                    && !matches!(
+                        state_of(*pr),
+                        Some(crate::forge::ChangeState::Merged | crate::forge::ChangeState::Closed)
+                    )
+            })
+            .collect();
+        if !open.is_empty() {
+            let open: Vec<_> = open.iter().map(|pr| format!("#{pr}")).collect();
+            println!("keep {name}: {} still open or unreadable", open.join(", "));
+            continue;
+        }
+        let train = entry
+            .change_id
+            .map(|n| format!(" (train PR #{n} left as is)"))
+            .unwrap_or_default();
+        if dry_run {
+            println!("would retire {name}: every member landed or closed{train}");
+        } else {
+            std::fs::remove_file(&path)?;
+            let _ = std::fs::remove_file(step_clock_path(&path));
+            println!("retired {name}: every member landed or closed{train}");
+        }
+        swept.push(name);
+    }
+    if !dry_run && !swept.is_empty() {
+        File::open(dir)?.sync_all()?;
+    }
+    Ok(swept)
 }
 
 // trace:BUG-2622 | ai:codex

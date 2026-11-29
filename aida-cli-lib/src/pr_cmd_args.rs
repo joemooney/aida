@@ -348,7 +348,7 @@ pub enum PrCommand {
     /// time spent in it, a CI summary, and the PID driving it. It exits 0
     /// while a live process drives the train, 40 when there is no train,
     /// and 41 when a journal remains but nothing drives it.
-    #[clap(group(ArgGroup::new("train_members").required(true).args(["prs", "all_ready", "abandon", "status", "all_open"])))]
+    #[clap(group(ArgGroup::new("train_members").required(true).args(["prs", "all_ready", "abandon", "status", "all_open", "sweep"])))]
     #[clap(group(ArgGroup::new("train_report").multiple(true).args(["status", "check"])))]
     Train {
         /// Show what the train is doing now; read-only.
@@ -363,6 +363,11 @@ pub enum PrCommand {
         // trace:BUG-2547 | ai:codex
         #[clap(long, value_name = "JOURNAL", conflicts_with_all = ["prs", "all_ready", "dry_run", "local_ci", "no_pull", "check"])]
         abandon: Option<String>,
+        /// Retire local journals whose members have all landed or closed;
+        /// with --dry-run, only list them.
+        // trace:BUG-2789 | ai:claude
+        #[clap(long, conflicts_with_all = ["prs", "all_ready", "abandon", "status", "local_ci", "no_pull", "check", "all_open"])]
+        sweep: bool,
         /// PR numbers to train, in landing order.
         #[clap(value_name = "N")]
         prs: Vec<u64>,

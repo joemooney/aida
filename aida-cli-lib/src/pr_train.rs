@@ -4139,6 +4139,9 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &specs,
             &train.cars.iter().map(|c| c.member.pr).collect::<Vec<_>>(),
+            // The number is durable before the binding calls reach the forge,
+            // so a killed driver leaves `train PR #N open`. trace:BUG-2789 | ai:claude
+            &mut |change| journal::opened(change.id),
         )
         .inspect(|change| {
             // Dual-write: each rider's change record names the train. // trace:STORY-2325 | ai:claude
@@ -6089,6 +6092,35 @@ pub(crate) fn abandon_journal(name: &str) -> Result<()> {
     let root = crate::find_project_root()?;
     let main = crate::main_worktree_root_from(&root);
     journal::abandon(&main.join(".aida/train"), name)
+}
+
+/// `aida pr train --sweep [--dry-run]`.
+// trace:BUG-2789 | ai:claude
+pub(crate) fn sweep_journals(dry_run: bool) -> Result<()> {
+    let root = crate::find_project_root()?;
+    let main = crate::main_worktree_root_from(&root);
+    let forge = crate::forge::forge_for(&root);
+    let swept = journal::sweep(&main.join(".aida/train"), dry_run, &|pr| {
+        match crate::forge_confirmation::metadata_for(
+            &main,
+            forge.as_ref(),
+            pr,
+            &mut crate::network_retry::NoopSink,
+            |_| false,
+        ) {
+            crate::forge_observed::Observed::Known(m) => Some(m.state),
+            _ => None,
+        }
+    })?;
+    if swept.is_empty() {
+        println!("No train journal to retire.");
+    } else if dry_run {
+        println!(
+            "Dry run: rerun without --dry-run to retire {} journal(s).",
+            swept.len()
+        );
+    }
+    Ok(())
 }
 
 // trace:BUG-2618 | ai:codex
