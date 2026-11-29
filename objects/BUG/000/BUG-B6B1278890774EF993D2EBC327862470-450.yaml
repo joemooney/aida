@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-29T18:53:56.502865109Z
+modified_at: 2026-11-29T18:54:22.910960307Z
 req_type: Bug
 tags:
 - dell1
@@ -239,6 +239,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2686 review at 6f473198 (landed tree fcf73bfc on main 00d914b8; CI pending at review time). The change is sound and mostly well tested. It removes the pack-count aggressive GC from every sync chokepoint (store_sync, store_push_pull, db_cmd now call store_cmd::maybe_run_store_maintenance, which runs only a bounded gc --auto). It adds maintenance.auto=false to store-tree git commands, bounds every AIDA repack (pack.window=10, pack.windowMemory, pack.threads, nice 19 and the idle I/O class via pre_exec), adds a host repack lock (~/.aida/store-repack.lock, inherited by Git''s detached gc daemon), an over-lane-cap skip, a MemAvailable floor (default 4096 MiB) and a daily store-compaction schedule job that only loads on the primary checkout with store-local scheduled_compaction=true. One claimed criterion is unmet, so this is request-changes. AC1 [evidence: behavioral-test]: verified by bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc (50 packs, AIDA_HEADLESS_LANE, AIDA_STORE_GC_AGGRESSIVE_PACKS=50, the trace has no gc --aggressive) and by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the job is absent without the owner opt-in). AC2: partial and unmet as written. The resource bounds exist and the git -c flags are verified by the fifty-pack test, but the limits come from host env vars, not project settings, and nice/ionice is untested. AC3: verified by bug_2686_gc_scheduled_compaction_logs_low_memory_skip (the skip is logged to .aida/schedule.log, no gc --aggressive). AC4: verified by bug_2686_gc_compaction_skips_a_busy_host (lock held, then over the cap) and by gc_runs_after_the_store_window (the repack lock is inherited by Git). AC5: the threshold, git flag and low-memory tests are present; the nice/ionice flags are untested. Type protocol BUG-2686 ''the PR touches at least one test file'': met (aida-cli/tests/task_1717_store_writer_lock.rs and others).. No triage reason was given.'
   created_at: 2026-11-29T18:53:56.502863532Z
   modified_at: 2026-11-29T18:53:56.502863532Z
+- id: 01a228a8-2bd6-7580-b82f-24cda9fc0178
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2686):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6f473198c966
+    Recorded: 2026-11-29T18:46:38.703013531+00:00
+    Findings:
+    1. [unmet-claimed-ac, blocking] BUG-2686 AC2 says pack.windowMemory and pack.threads are 'set from project settings (defaults 512m / 2)'. The implementation reads only host process env vars AIDA_STORE_GC_WINDOW_MIB and AIDA_STORE_GC_THREADS (aida-core/src/git_ops.rs store_gc and store_gc_limit). These are also in DROPPED_AIDA_KEYS, and there is no .aida/config.toml knob. So a project cannot configure the bound, and store_gc_limit silently ignores any value above the hard-coded default. Fix: add project config keys (e.g. a [store.gc] window_memory_mib / threads table, defaults 512 / 2) read from the project config, keep env only as an optional operator override, and add a test that a project setting reaches the git -c flags.
+    2. [test-gap, p3, follow-up] The nice/ionice part of AC2 and AC5 (aida-core/src/launch_policy.rs configure_store_gc_child: setpriority 19 and ioprio_set IDLE in pre_exec) has no test. The fifty-pack test asserts only the git -c flags. A Linux test could have the pre-auto-gc hook (or a GIT_TRACE child) record /proc/self/stat niceness and ioprio, so a removed or broken pre_exec is caught. The post-squash repack guard branch in store_compact_squash is also untested.
+    3. [p3, follow-up] The sync path is noisy on loaded hosts. maybe_run_store_maintenance calls store_memory_available, which runs eprintln 'Skipping store repack: N MiB available, below the 4096 MiB floor' on every pull or sync whenever MemAvailable is under the floor. That is the normal state of a full lane host, so every lane's pre-launch sync emits it even though gc --auto would usually be a no-op. Suggest a quiet variant for the latency-sensitive sync path and keep the message for store compact and the schedule log.
+    4. [p3, follow-up] The command-line '-c pack.windowMemory=…' and '-c pack.threads=…' in store_gc take precedence over repo-level git config. An operator who set a lower bound in the store repo (e.g. pack.threads=1, as with the dell1/imac stopgap) is overridden back up to 2 / 512m. Consider using min(repo config, configured limit), or documenting that the repo setting is ignored.
+    5. [p3, follow-up] HostStatus::over_capacity uses strict occupied > cap (aida-cli-lib/src/standalone_implementer.rs). A host exactly at its lane cap, like the 8/8 dell1 incident, still runs maintenance and relies only on the memory floor. This matches AC4's literal 'over its lane cap', but consider skipping at >= cap for the scheduled aggressive compaction.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T18:53:59.638393768Z
+  modified_at: 2026-11-29T18:53:59.638393768Z
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
