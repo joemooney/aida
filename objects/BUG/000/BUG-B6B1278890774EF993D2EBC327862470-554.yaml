@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T17:06:57.354874795Z
+modified_at: 2026-11-29T17:18:18.147814192Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -110,6 +110,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T17:03:44.476584710Z
   modified_at: 2026-11-29T17:03:44.476584710Z
+- id: 01a22850-9023-7b82-8a01-aae013a352b0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 80b9b67fb3 (round 2 on #4864)
+    Fixes: (1) listing mode (no --run-review/--verify-coverage) with only unreviewable changed files now exits 6 naming each file (was 0); a listing with files left to batch stays 0 and marks the rest NOT REVIEWED. Rule documented in --help and docs/review-process.md; precedence 1 > 6 > 4. (2) SARIF notifications reuse the findings writer's encoder, extracted as review_engine::sarif_artifact_uri (percent-encoded, %SRCROOT%-relative) plus sarif_message_text (brace doubling).
+    Evidence: bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif (path 'my logo #1%é{x}.bin' -> uri my%20logo%20%231%25%C3%A9%7Bx%7D.bin, braces doubled, exit 6; mixed listing exit 0); help golden updated by hand.
+    Probes: paths are String in ExcludedFile, so a non-UTF-8 name reaches the encoder in its already-decoded form; the encoder handles every byte of that. Residual: --scan listing of a tree holding only binaries now exits 6 (consistent with the rule). Binary-ordering finding deferred per brief.
+  created_at: 2026-11-29T17:18:18.147814192Z
+  modified_at: 2026-11-29T17:18:18.147814192Z
+  session_id: 01a22845ed1b
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
