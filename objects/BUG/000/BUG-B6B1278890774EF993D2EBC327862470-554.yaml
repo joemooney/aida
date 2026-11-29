@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T17:03:05.213664170Z
+modified_at: 2026-11-29T17:03:37.936570318Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -92,6 +92,11 @@ comments:
   modified_at: 2026-11-29T17:03:05.323943734Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22843-21d0-7981-8a87-73d6cd0ed1ea
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first over the provisional reviewer draft (all 4 findings deferred) at b3923d00: 2 of its deferrals belong to this PR''s scope (never a false green) and are cheap. The other 2 stay deferred: binary-before-deletion classification order; 6-vs-4 exit precedence, which should be documented in --help.. No triage reason was given.'
+  created_at: 2026-11-29T17:03:37.936563601Z
+  modified_at: 2026-11-29T17:03:37.936563601Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
@@ -117,6 +122,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22843-21d0-7981-8a87-73c29dfb85e4
+  author: joe
+  timestamp: 2026-11-29T17:03:37.936544435Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -125,11 +137,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Advisor fix-first over the provisional reviewer draft (all 4 findings deferred) at b3923d00: 2 of its deferrals belong to this PR''s scope (never a false green) and are cheap. The other 2 stay deferred: binary-before-deletion classification order; 6-vs-4 exit precedence, which should be documented in --help.'
-  recovery_hint: address the review findings, move BUG-2793 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T17:03:05.213664170Z
