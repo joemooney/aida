@@ -1,5 +1,6 @@
 id: 01a22897-51f1-7092-9fb7-029553cc8674
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-476
+agreed_id: STORY-3308
 title: 'Review PR-4766: [AI:claude] fix(review): review prepare keeps non-UTF-8 file names lossless from inventory to SARIF [AC4] (Refs TASK-3869)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2286a`) for branch `task-3869-ac4-non-utf8`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T18:35:45.680906659Z
   session_id: 01a2286a5151
+  changes: []
+- id: 01a228a4-c290-77a2-a261-ea582a65f14f
+  author: joe
+  timestamp: 2026-11-29T18:50:16.080878176Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 00d914b819c3c15de2750df9bf53e8cdffd59635

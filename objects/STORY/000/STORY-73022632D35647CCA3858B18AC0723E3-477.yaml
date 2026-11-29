@@ -1,5 +1,6 @@
 id: 01a2289d-20bb-7773-8043-f520c2eba3c1
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-477
+agreed_id: STORY-3306
 title: 'Review PR-4768: [AI:claude] feat(train): a parked recovery record withholds admission while a train waits on CI [slice 1] (Refs TASK-3920)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2286d`) for branch `task-3920-s1-parked`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-11-29T18:42:09.637786462Z
   session_id: 01a2286dcc28
+  changes: []
+- id: 01a228a4-1c28-7d10-9f62-5cb16dbd2dc9
+  author: joe
+  timestamp: 2026-11-29T18:49:33.480961545Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
   changes: []
 filed_at:
   code_sha: 00d914b819c3c15de2750df9bf53e8cdffd59635
