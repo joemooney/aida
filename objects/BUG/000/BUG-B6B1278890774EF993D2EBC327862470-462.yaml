@@ -9,12 +9,12 @@ description: |-
   1. The refusal names every blocking lease: id, file path, kind (session vs mcp-claim), hostname and started_at. Test: a fixture with one plain and one mcp-claim lease on the branch prints both.
   2. The refusal prints the exact next command for each (e.g. aida session end <id>, or the claim-release command).
   3. Unit test that the message includes the path for both lease kinds.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-19T03:01:08.400632766Z
-modified_at: 2026-11-29T13:07:11.038200425Z
+modified_at: 2026-11-29T13:25:33.044616558Z
 req_type: Bug
 tags:
 - track:integration
@@ -95,6 +95,24 @@ comments:
   modified_at: 2026-11-29T13:07:11.038200425Z
   session_id: 01a22768bed3
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2277b-17ea-78f1-8c08-0de22d3fb442
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b8ffb951ff (diff origin/main...HEAD, 6 files).
+
+    Acceptance evidence:
+    - AC1: bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command (one session lease + one mcp-claim on the branch, plus an unrelated lease) asserts both ids, kinds, files, host, pid/unknown, owner, role, started_at; the unrelated lease is absent.
+    - AC2: same test asserts `next: aida session end <id>` for each; `aida session end` resolves both kinds by id (list_leases reads mcp-claim files).
+    - AC3: bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds; bug_2549_canonical_branch_with_foreign_lease_refuses now asserts the real file path and next command at command level.
+    - Results: 4/4 targeted pass; aida-ci-guards --lib 51 pass; ratchets --only-set OK; structural guards OK; make check-ci-fast 48 gates pass.
+
+    Probes: (1) kind detection uses the same `mcp-claim.` prefix as is_session_lease_file. (3) 0 blockers -> no refusal; 1 -> singular; N -> each listed. (5) Refusal condition unchanged (`blockers.is_empty()` == `!any(branch==)`); strict scan reads/skips/refuses the same files, list_leases_strict and _all return identical leases (asserted). No test weakened.
+    Residual: the pid shown is the recorded one and may belong to another pid namespace; empty scope renders as `()`.
+  created_at: 2026-11-29T13:25:08.202548887Z
+  modified_at: 2026-11-29T13:25:08.202548887Z
+  session_id: 01a22768bed3
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20885-7dbc-7893-863c-34ed6a75a6ce
   author: joe
@@ -144,6 +162,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2277b-7930-72d1-b9ff-b101f5925fff
+  author: dirtlab
+  timestamp: 2026-11-29T13:25:33.104371291Z
+  session_id: 01a22768bed3
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9f2f93cc432277dadb7781e7ddefe397bdc65b81
   branch: main
@@ -153,3 +180,7 @@ filed_at:
   vendor: claude
   session: 01a1efc7-0101-7c11-afbb-7d68c01dc5c3
   harness_version: 2.1.327 (Claude Code)
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T13:25:33.044616558Z
+  implemented_by: dirtlab
