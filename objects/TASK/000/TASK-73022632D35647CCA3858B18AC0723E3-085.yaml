@@ -1,0 +1,57 @@
+id: 01a2273b-6726-7ec2-8120-b9eeee2bbb98
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-085
+title: 'First-run: --run-review fails late with raw bwrap stderr when the sandbox is unavailable, and its start line uses internal terms (F12/F14 residue)'
+description: |
+  Found by the TASK-3974 fresh-user re-walkthrough (main c9ecbb6). Residue of F12/F14 (TASK-3955, TASK-3958).
+
+  ## Repro
+  1. `aida review prepare --run-review --from main` (with or without `claude` on PATH). The first line is always:
+     `run review: using claude from the built-in default (no [agents] vendor)`
+  2. With Codex installed and signed out, on a host where bubblewrap cannot create a user namespace (here: inside an outer bwrap sandbox; also AppArmor-restricted hosts):
+  ```text
+  run review: using codex from --agent
+  run review: codex sign-in check was inconclusive (review runner failed (exit status: 1); stderr: bwrap: No permissions to create new namespace, likely because the kernel does not allow non-privileged user namespaces. ...); continuing
+  error: "codex finder pass, review batch 1: review runner failed (exit status: 1); stderr: bwrap: No permissions to create new namespace, ..."
+  ```
+  The review runner runs the agent inside bubblewrap (review_runner.rs `confined`), but getting started does not say so, there is no check before the review starts, and the error uses the internal terms "finder pass" and "review batch". `aida doctor --fix-sandbox` knows the fix, but nothing points to it.
+
+  ## Expected
+  - The start line is plain: `Reviewing with Claude Code (pass --agent codex to use Codex).`
+  - Before the review starts, a sandbox check fails with plain text: "The review runs the agent in a bubblewrap sandbox, which this system does not allow: run `aida doctor --fix-sandbox` for the steps." It does not report an inconclusive sign-in check and continue.
+  - Getting started section 4 names the bubblewrap requirement next to "installed, on your PATH and signed in".
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] when bwrap cannot create a namespace, `--run-review` exits before the first batch with a message naming `aida doctor --fix-sandbox` and without "finder pass".
+  - AC2: [evidence: behavioral-test] the run-review start line contains no `[agents]` or "built-in default".
+  - AC3: [evidence: documentation-inspection] docs/getting-started.md names the bubblewrap requirement for `--run-review`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T12:15:34.182585096Z
+modified_at: 2026-11-29T12:15:34.182585096Z
+req_type: Task
+tags:
+- first-run
+- from-implementer:TASK-3974
+- kind:bug-spotted
+relationships:
+- rel_type: Child
+  target_id: 01a22014-1672-7093-9f8f-09bbbefcbf09
+  created_at: 2026-11-29T12:15:41.677711216Z
+history:
+- id: 01a2273b-8d98-70c2-b6e2-6298f977f154
+  author: dirtlab
+  timestamp: 2026-11-29T12:15:44.024453003Z
+  session_id: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
+  branch: task-3974-rewalkthrough
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c9ecbb6f7c
+  vendor: claude
+  session: 01a2273528f5
+  harness_version: 2.1.319 (Claude Code)
