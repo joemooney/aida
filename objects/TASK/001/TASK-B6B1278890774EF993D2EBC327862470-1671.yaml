@@ -15,12 +15,37 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T02:07:34.392572307Z
+modified_at: 2026-11-29T02:12:50.883883423Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a1ec19-04a5-7a73-b69c-876cd6cd48e4
   created_at: 2026-11-28T13:20:37.352650969Z
+comments:
+- id: 01a22513-9843-7451-809e-3052a323689b
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 [behavioral-test, fixture]:** `add_car` keeps today's strict path first. Only when that path ejects (merge-tree conflict or STACKED_DRIFT) and the member is E2-eligible does it build the car as a row-level 3-way merge of scripts/store-writers.toml. A member is eligible when the ledger is a regular 100644 blob in F, T and H, no protected match (fail-closed config read), the member does not change the generator, and the member has a non-empty diff outside G. The car tree is merge-tree(F, T, H with F's ledger) plus the merged ledger. Coverage = patch-id excluding the ledger (`patch_id_excluding`) and the keyed row delta F→H == T→C. `Car.row_merged` records it. `verify_structure` rebuilds the same tree and re-checks both identities. Tests (real git): two members adding disjoint rows both land in one build and pass verify_structure; the same id changed by both ejects; a forged row_merged car refuses verify.
+    - **AC2 [behavioral-test, unit]:** the regen post-condition `ledger_violation` (Rust + Python twin) covers writer (whole row), operation (reviewed policy fields; the generator re-derives entrypoints/sites/resolution_note), mediated_route (verbatim), and every other top-level key (version). FOLD-IN: a reviewed row absent after regeneration is a violation. Tests on both sides.
+    - **AC3 [behavioral-test, fixture]:** stage() refuses when a changed output's reported `before` is not the sha256 of the tip blob. Test: stub launcher with a forged before.
+    - **AC4 [behavioral-test]:** S1 tests unchanged; existing base-trusted / fail-closed tests still run. Mutation-check of the E2 delta comparison by hand.
+
+    ### Expected files
+    - aida-cli-lib/src/gate/train_generated.rs, gate/review_carryover.rs (patch_id_excluding)
+    - aida-cli-lib/src/pr_train.rs (add_car, Car.row_merged, build_with), pr_train_regen.rs (ledger car tree, before-sha, selection), pr_train_verified.rs
+    - scripts/repair-generated.py, tests/test_repair_generated.py
+    - new aida-cli-lib/src/tests/task_3966_train_ledger_tests.rs; Car literal fixups in existing tests
+
+    ### Ambiguities / conflicts as questions
+    - For operation rows, should "reviewed" mean only the policy fields (lock/gate/proposed_operation/evidence_tests/blocker/disposition)? I'm going with yes, because the generator recomputes the derived fields from code, so comparing whole rows would refuse legitimate regenerations.
+    - `pr train` dry-run planning keeps the strict build (it has no project-root protected read). That is a possible follow-up.
+  created_at: 2026-11-29T02:12:50.883883423Z
+  modified_at: 2026-11-29T02:12:50.883883423Z
+  session_id: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22250-a0f1-7dc2-a0c2-e52e1b1056fe
   author: joe
@@ -33,6 +58,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2250f-3ecf-7772-b5ff-f1c11d50a10b
+  author: dirtlab
+  timestamp: 2026-11-29T02:08:05.839698511Z
+  session_id: 01a2250e8b2f
+  harness_version: 2.1.319 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 117d2c3cd3aebd1db20d5f0acd81394eadb84e60
   branch: main
