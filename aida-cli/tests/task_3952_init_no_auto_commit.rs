@@ -82,6 +82,15 @@ fn default_init_in_a_fresh_repo_creates_no_commit() {
     assert!(stdout.contains("AIDA wrote these files"), "{stdout}");
     assert!(stdout.contains(" lines)"), "line counts shown: {stdout}");
     assert!(stdout.contains("They are not committed"), "{stdout}");
+    // TASK-3664 AC1: one commit instruction, no second "config changed" one.
+    // trace:TASK-3664 | ai:claude
+    let combined = format!("{stdout}{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(
+        combined.matches("git commit").count(),
+        1,
+        "exactly one commit instruction: {combined}"
+    );
+    assert!(!combined.contains("config changed"), "{combined}");
     assert!(
         !git(&repo, &["status", "--porcelain"]).is_empty(),
         "init's files are left in the working tree for review"
