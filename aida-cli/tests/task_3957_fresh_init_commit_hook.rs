@@ -57,8 +57,9 @@ fn git(root: &Path, repo: &Path, args: &[&str]) -> Output {
         .expect("run git")
 }
 
-#[test]
-fn an_ordinary_commit_after_init_shows_no_hook_failure() {
+/// Runs `aida init` in a fresh repo, stages a file, commits with `subject`
+/// and returns the commit output.
+fn commit_after_init(subject: &str) -> Output {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     let repo = root.join("repo");
@@ -92,22 +93,27 @@ fn an_ordinary_commit_after_init_shows_no_hook_failure() {
     std::fs::write(repo.join("greeting.txt"), "hello\n").unwrap();
     let add = git(&root, &repo, &["add", "greeting.txt"]);
     assert!(add.status.success(), "git add\n{}", text(&add));
-    let commit = git(&root, &repo, &["commit", "-m", "Configurable greeting"]);
-    let report = text(&commit);
+    git(&root, &repo, &["commit", "-m", subject])
+}
 
+/// The commit succeeds and the hook printed exactly one plain `hint:` line:
+/// no failure wording, no warning block, no colour codes (output is a pipe).
+fn assert_single_plain_hint(commit: &Output) -> String {
+    let report = text(commit);
     assert!(commit.status.success(), "the commit must succeed\n{report}");
     // Hook output reaches the user on stderr.
-    let stderr = String::from_utf8_lossy(&commit.stderr);
+    let stderr = String::from_utf8_lossy(&commit.stderr).into_owned();
     let lowered = stderr.to_lowercase();
-    for alarming in ["failed", "fail", "error", "rejected", "✗"] {
+    for alarming in ["failed", "fail", "error", "rejected", "✗", "warning", "⚠"] {
         assert!(
             !lowered.contains(alarming),
             "no failure wording ({alarming:?}) on an ordinary commit\n{report}"
         );
     }
+    // trace:TASK-3666 | ai:claude
     assert!(
-        !stderr.contains("\x1b[0;31m"),
-        "no red output on an ordinary commit\n{report}"
+        !stderr.contains('\x1b'),
+        "no ANSI escape codes when output is not a terminal\n{report}"
     );
     // Exactly the one hint: its presence proves the installed hook ran (so the
     // checks above saw its output), and nothing else was printed.
@@ -116,4 +122,20 @@ fn an_ordinary_commit_after_init_shows_no_hook_failure() {
         lines.len() == 1 && lines[0].starts_with("hint: "),
         "a single neutral hint line\n{report}"
     );
+    stderr
+}
+
+#[test]
+fn an_ordinary_commit_after_init_shows_no_hook_failure() {
+    assert_single_plain_hint(&commit_after_init("Configurable greeting"));
+}
+
+/// Getting started's own example, `feat: configurable greeting`, has a type
+/// but no spec ID: one hint line that says "spec", not a warning block.
+// trace:TASK-3666 | ai:claude
+#[test]
+fn a_feat_commit_without_a_spec_id_gets_one_plain_hint() {
+    let stderr = assert_single_plain_hint(&commit_after_init("feat: configurable greeting"));
+    assert!(stderr.contains("spec"), "the hint names the spec\n{stderr}");
+    assert!(!stderr.contains("REQ-ID"), "no internal jargon\n{stderr}");
 }
