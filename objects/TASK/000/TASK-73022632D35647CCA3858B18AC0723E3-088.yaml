@@ -1,0 +1,30 @@
+id: 01a2275d-9799-7e70-87d9-126aab512181
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-088
+title: 'review prepare: symlink and submodule (gitlink) changes now exit 6 under --run-review; confirm they should not be policy exclusions'
+description: |
+  BUG-2793 slice 1 treats every non-policy exclusion as NOT REVIEWED. Following the advisor's "any non-policy reason" scope, that is oversize, binary_file and non_regular:* (symlink, gitlink, other). So a PR that only bumps a submodule pointer or retargets a symlink now gets exit 6 and Passed=false from `aida review prepare --run-review`, where before it got a pass.
+
+  If submodule bumps should count as policy (nothing to review), make the change in ExcludedFile::is_unreviewed (aida-core/src/review_engine.rs), drop the `non_regular:` arm or just its gitlink case, and update the test bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not.
+
+  Raised by the implementer while working BUG-2793.
+  Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T12:52:54.809973965Z
+modified_at: 2026-11-29T12:52:54.809973965Z
+req_type: Task
+tags:
+- from-implementer:BUG-2793
+- kind:design-choice
+- severity:minor
+filed_at:
+  code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
+  branch: bug-2793-review-prepare-oversize
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c9ecbb6f7c
+  vendor: claude
+  session: 01a22744075c
+  harness_version: 2.1.319 (Claude Code)

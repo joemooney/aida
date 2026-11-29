@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T12:27:14.823599491Z
+modified_at: 2026-11-29T12:52:24.543170551Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -49,6 +49,34 @@ comments:
     - Plain `review prepare` without --run-review/--verify-coverage makes no pass claim: I keep its exit 0 but label the files NOT REVIEWED. Exit 6 applies whenever coverage is verified.
   created_at: 2026-11-29T12:27:14.823599491Z
   modified_at: 2026-11-29T12:27:14.823599491Z
+  session_id: 01a22744075c
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a2275d-215f-7bb1-aa13-a695c1b6ccd8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b3923d00d7 (git diff origin/main...HEAD, 6 files). Slice 1 only (Refs BUG-2793); AC1 (hunk chunking) and the chunking half of AC4 are deferred to S2. AC5 not touched.
+
+    ### Acceptance evidence
+    - AC2 [behavioral-test]: review_prepare::tests::bug2793_unreviewed_files_are_never_a_pass_in_any_output, which uses a fake AIDA_REVIEW_RUNNER_CMD. It covers a big.rs over the 12k cap and a binary logo.bin: exit 6; the terminal error names each file and why; --json has coverage_verification.passed=false, total_reviewable=3, 33%, not_reviewable_by_batch=[big.rs, logo.bin]; SARIF has executionSuccessful=false and one error notification per file with an artifactLocation; Markdown has a NOT REVIEWED section, Passed: false (33% of 3) and NOT REVIEWED tags in Excluded Files; the runner prompt never contains big.rs. A scope holding only the oversize file exits 6 (not 5) and starts no runner. --help documents exit 6 (golden updated; help_surface_matches_golden_snapshot ok); EXIT_CODES has a row for it.
+    - AC3 [behavioral-test]: review_engine::tests::bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not. Oversize, binary and symlink files count in the denominator and fail the pass. A lockfile, vendor/ and a deletion stay policy exclusions and still pass at 100%.
+    - AC4 [partial]: covers unreviewable → NOT REVIEWED, non-zero exit and Passed false, and policy exclusions unchanged. The test that a 20k-token file is chunked is S2.
+
+    ### Probe findings
+    - P1: is_unreviewed and unreviewed_reason both key off ExclusionReason labels; a user_excluded:<glob> label cannot collide with them.
+    - P3: tested with 0 (policy only), 1 (oversize only) and N=2 unreviewed files.
+    - P4, fixed: the terminal error printed raw paths, so a path containing a newline could forge a line. It now Debug-quotes control characters (test bug2793_unreviewed_message_escapes_control_characters). Markdown already code-spans paths; SARIF output is JSON-escaped.
+    - P5: the change only adds refusals. Exit order is: --fail-on 1, then ledger failure 1, then unreviewed 6, then partial 4. No test was weakened.
+
+    ### Residual risks / design choices
+    - Symlink and gitlink (submodule) changes are non_regular, so they now fail --run-review with exit 6 too. Advisor scope said any non-policy reason. If submodule bumps should count as policy, that is a one-line change in ExcludedFile::is_unreviewed.
+    - A --verify-coverage ledger cannot vouch for an unreviewed file. This is strict on purpose.
+    - Plain prepare (no --run-review or --verify-coverage) makes no pass claim. It labels the files NOT REVIEWED and keeps exit 0.
+    - The JSON field name not_reviewable_by_batch is kept for compatibility; it now also lists binary and non-regular files.
+
+    Tests: aida-core review_engine 40/40; aida-cli-lib review_prepare|exit_code|help golden 68 passed, 1 failed: bug2187_failed_headless_reviewer_keeps_exit_code_and_draft. That is an unrelated process fixture matched by the exit_code filter; it needs a prebuilt aida binary in the lane target. make check-ci-fast passed: 48 gates, rc=0.
+  created_at: 2026-11-29T12:52:24.543170551Z
+  modified_at: 2026-11-29T12:52:24.543170551Z
   session_id: 01a22744075c
   harness_version: 2.1.319 (Claude Code)
 history:
