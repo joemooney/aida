@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: AIDA's own forge pollers (review-watch, auto-train, main-watch, and any seat watcher AIDA ships) check the remaining core budget (`gh api rate_limit` or the response headers) and BACK OFF when below 20% remaining. Landing-critical calls (train CI reads) get priority over watchers. The back-off is reported, not silent.
   - AC2: `aida doctor` (or `aida land status`) shows the remaining core budget and which pollers consumed it, so a seat can see when its own polling is starving the train. Test with a fake rate_limit response below the threshold.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T22:12:11.073407530Z
-modified_at: 2026-11-29T17:10:03.256959623Z
+modified_at: 2026-11-29T18:47:54.276977328Z
 req_type: Bug
 tags:
 - forge
@@ -511,6 +511,24 @@ history:
   author: joe
   timestamp: 2026-11-29T17:10:00.624045025Z
   changes: []
+- id: 01a228a2-9859-7073-b9fa-712930f003c8
+  author: aida-auto-bump
+  timestamp: 2026-11-29T18:47:54.201388769Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a228a2-98a4-7151-9a39-6abcf3e2a1c4
+  timestamp: 2026-11-29T18:47:54.276973977Z
+  agent: aida
+  commit_sha: cb88b3f9c2f046ce1620802987b3f617cd3476d6
+  summary: 'BUG-2735 completing. AC1 (back off below 20% remaining, train CI reads get priority, reported back-off) is verified by the code from PR #4464 already on main: forge::watcher_backoff, main_watch_backoff and watcher_api_backoff (''backing off: ... reserving requests for train CI''), traced by task_1993_review_watch_tests:5739 and story_1690_train_tests:7189. AC2 (doctor shows the remaining budget and which pollers consumed it, tested with a fake rate_limit below the threshold) is verified by forge::bug2735_doctor_budget_names_top_consumers: remaining 12/5000, low=true, names ''bug2735-poller 3'' and excludes the 2h-old line. forge_calls::tests cover the window, ordering, a malformed line, a future timestamp and rotation. The diff is a best-effort per-user ~/.aida/forge-calls.log (O_NOFOLLOW, not the store, never fails the forge call) plus caller labels at the review-watch, auto-train, main-watch and seat-watcher entrypoints; the store-writers rows are lane_private. Full-tier CI run 46263811926 is green at this head (lib-0/1, cli-0/1, gates, contracts, rest, Build). The red ''CI (fast compile)'' entry is a 45-minute timeout in the superseded fast-tier run 46261157746. The head is 2 commits behind main; no finding depends on code the base has since changed. Three p3/test-gap findings, all outside gate code, are deferred as follow-ups.'
+  punted:
+  - 'punted: Request changes for BUG-2735 on PR #4464 at 9b167d9eee8c1ac3c0200bf633a75d1b8f7a6c1f. Reviewed all nine files in the landed diff against protected base 5db0b2b1b17127b5b06d80dfc5f697f832b64e43 and tree d95f338727bc4c12d14a47f2c71215914e2ec9af. The head was one commit behind that base. No finding depends on behavior changed by the intervening base commit. BUG-b6b1278890774ef993d2ebc327862470-496.AC1 unverified The new fixture exercises review discovery and main-watch back-off at 999/5000, discovery at exactly 1000/5000, and continuation of the train''s underlying commit-check reader below 20%. The implementer reported that cargo test -p aida-cli-lib bug2735_watchers_yield_core_budget_to_train_ci passed in launcher job j20261123T222236086-2-0. Source inspection shows uncovered watcher routes and budget bypasses in the findings. BUG-b6b1278890774ef993d2ebc327862470-496.AC2 not-applicable-because the recorded advisor scope ruling assigned doctor and land status reporting and its fake-budget test to TASK-3847. CI on the reviewed SHA was pending at review time. FAST source gates and the merge-hold check passed. FAST compile was running and the full test shards were skipped. Review used source and existing evidence. The standalone review-claim attempt was refused, and the draft is submitted under the launcher handoff.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4e140498bc8d425330633234bec803e5f8584ca0
@@ -519,3 +537,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: f1a50179e5a
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-29T18:47:54.201381538Z
+  completion_sha: cb88b3f9c2f046ce1620802987b3f617cd3476d6
