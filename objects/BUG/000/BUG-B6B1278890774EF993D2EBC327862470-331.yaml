@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-331
 agreed_id: BUG-2566
 title: 'Review freshness: rework-routed conflict receipt never re-probes after the base changes'
 description: 'From PR-3956 review (STORY-2763) P2: review_watch.rs:2960-2973 and gate/review_freshness.rs:347-368 key the rework-routed receipt by PR/head only, so if main later resolves the conflict the unchanged PR head stays skipped forever. Acceptance: the receipt records the base tip; a changed base re-probes; regression test.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T21:43:19.156273375Z
-modified_at: 2026-11-29T13:25:55.549996806Z
+modified_at: 2026-11-29T13:32:38.938995339Z
 req_type: Bug
 tags:
 - track:dell1
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-11-29T13:25:55.549996806Z
   session_id: 01a22763a665
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22781-f89a-72d0-9ad9-f61d65f65ec3
+  author: aida-publication-done
+  content: Implementer push 7c36fc11dfd0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T13:32:38.938993669Z
+  modified_at: 2026-11-29T13:32:38.938993669Z
+  session_id: 01a22763a665
 history:
 - id: 01a1d8cb-97e9-73a1-b380-fc9a5da1a32e
   author: joe
@@ -93,6 +99,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22781-f89a-72d0-9ad9-f606b2ba0f53
+  author: aida-publication-done
+  timestamp: 2026-11-29T13:32:38.938990873Z
+  session_id: 01a22763a665
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 97d2f9fda0856183dee299b29760f3004c5db881
