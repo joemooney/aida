@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:44:06.920515745Z
-modified_at: 2026-11-29T21:22:15.638106675Z
+modified_at: 2026-11-29T21:31:04.127794498Z
 req_type: Task
 tags:
 - from-implementer:TASK-3965
@@ -30,6 +30,12 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Confirmed on main: init_cmd.rs:2100-2110 plain `.output()` with no timeout, so init can hang. AC: route both through the bounded helper with stdin=/dev/null, plus a sleeping-CLI test. Absorbs TASK-3613.'
   created_at: 2026-11-29T12:26:46.474014487Z
   modified_at: 2026-11-29T12:26:46.474014487Z
+- id: 01a22937-fa3f-7412-842b-c419136e6bd0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3604-p60` at head `7d375ce2d704f6e306e65d2b6e1f011ad118ecff`.'
+  created_at: 2026-11-29T21:31:04.127790878Z
+  modified_at: 2026-11-29T21:31:04.127790878Z
+  session_id: 01a2292f7ace
 history:
 - id: 01a221e8-1df8-7d42-a901-0c19b754b633
   author: joe
