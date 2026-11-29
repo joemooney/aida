@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:34.182585096Z
-modified_at: 2026-11-29T17:49:07.384412122Z
+modified_at: 2026-11-29T17:51:03.908872012Z
 req_type: Task
 tags:
 - first-run
@@ -115,6 +115,12 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T16:12:38.623116370Z
   modified_at: 2026-11-29T16:12:38.623116370Z
+- id: 01a2286e-8ee4-7202-b546-d95cf3fa993e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `firstrun-085-review-sandbox-preflight` at head `dce3451b79c5ac10238b9a487c36c2a6ecf07086`.'
+  created_at: 2026-11-29T17:51:03.908866660Z
+  modified_at: 2026-11-29T17:51:03.908866660Z
+  session_id: 01a2286b9b6b
 history:
 - id: 01a2273b-8d98-70c2-b6e2-6298f977f154
   author: dirtlab
