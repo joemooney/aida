@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-29T21:38:42.897456652Z
+modified_at: 2026-11-29T21:38:45.986443650Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2796 (origin BUG-b6b1278890774ef993d2ebc327862470-556) — FAIL. Reviewed both files in the pinned landing diff and the production admission, journal and subprocess paths.. No triage reason was given.'
   created_at: 2026-11-29T21:38:42.897454149Z
   modified_at: 2026-11-29T21:38:42.897454149Z
+- id: 01a2293f-05bf-7b10-a9ac-11ba49208652
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2796):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dacea2566c8d
+    Recorded: 2026-11-29T21:37:31.532446784+00:00
+    Findings:
+    1. BUG-2796 AC1 and AC2: pr_train.rs:5724 and :6017 retain the cooperative `_admission` claim until the handler returns. `after_train_run` drops only the journal lock, so `admission_owner.rs:417` still rejects another manual or automatic train before it reaches `run.lock`. This holds across `complete_landed_specs` (including store publication) and the bounded pull, so even `--no-pull` retains admission during completion. Release the owned admission claim and journal lock after journaled landing work and before both refresh paths. Verify that another train gets past the real admission boundary while the first is refreshing.
+    2. BUG-2796 AC3, and coverage for AC1/AC2: story_1690_train_tests.rs:7312 directly calls `after_train_run` and `journal::lock` from two threads. The test passes while production still rejects a second train at cooperative admission, and while the production handler's result handling is broken, because it calls a unit-returning pull helper rather than the handler path. Exercise a second real admission and journal acquisition while the first is inside a slow fake pull, and verify the landed result survives both a nonzero pull exit and a pull that actually reaches its deadline. The existing fake exits on request and never tests the deadline.
+    3. pr_train.rs:6043 and :6085 run a plain `aida pull` with inherited stdin in a new background process group and capture prompt output until the child exits. On a job-controlled terminal, the normal pull can enter the stacked-branch prompt (`store_push_pull.rs:3674`). Its terminal read receives SIGTTIN and stops the child, while the user cannot see the prompt. The train then waits for the 600-second timeout. Use a noninteractive pull (null stdin, without auto-consenting to rebases) or preserve a foreground prompt path.
+    4. pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
+    5. story_1690_train_tests.rs:7321–7326 are aligned with the opening closure instead of its body. Format the test before rerunning FULL CI, whose gates shard checks Rust formatting.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-29T21:38:45.823201690Z
+  modified_at: 2026-11-29T21:38:45.823201690Z
 history:
 - id: 01a22911-9095-71a2-a557-a1dca92d5b75
   author: aida-session-start
