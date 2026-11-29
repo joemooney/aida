@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T19:22:13.005269Z
-modified_at: 2026-11-29T12:01:49.648095513Z
+modified_at: 2026-11-29T12:07:21.192008210Z
 req_type: Bug
 tags:
 - mass-change
@@ -462,7 +462,11 @@ history:
   author: joe
   timestamp: 2026-11-29T12:01:49.787925214Z
   changes: []
-execution_mode: drain
+- id: 01a22733-e1c3-75a0-bd0d-af8f3a57b8be
+  author: joe
+  timestamp: 2026-11-29T12:07:21.283696926Z
+  changes: []
+execution_mode: drive
 filed_at:
   code_sha: aa567732958f669b69ec5848863ea0b13c800db5
   branch: main
