@@ -24,12 +24,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] in a project without an upstream, `aida add` output contains neither "node-local" nor "upstream".
   - AC2: [evidence: behavioral-test] the `next` commands after `aida add`/`aida show` use the ID exactly as `Added:` printed it.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T21:48:10.093582321Z
+modified_at: 2026-11-29T22:04:42.685784175Z
 req_type: Task
 tags:
 - first-run
@@ -87,6 +87,12 @@ comments:
   modified_at: 2026-11-29T21:48:10.093582321Z
   session_id: 01a229352025
   harness_version: codex-cli 0.167.0
+- id: 01a22956-c73d-75e0-bfdf-4db3a87aee49
+  author: aida-publication-done
+  content: Implementer push 1b82ea121b11 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-29T22:04:42.685783093Z
+  modified_at: 2026-11-29T22:04:42.685783093Z
+  session_id: 01a229352025
 history:
 - id: 01a2273b-5423-7253-b6f5-fb4147e9e77e
   author: dirtlab
@@ -144,6 +150,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22956-c73d-75e0-bfdf-4da788867ea3
+  author: aida-publication-done
+  timestamp: 2026-11-29T22:04:42.685779949Z
+  session_id: 01a229352025
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
