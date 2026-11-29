@@ -1,0 +1,26 @@
+id: 01a22544-cd89-7ea3-84f8-630859a1b8b2
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-553
+agreed_id: BUG-2792
+title: CI's live-bwrap step (step 36) recompiles the whole workspace and the hosted runner dies mid-build; it must reuse the earlier compile
+description: |-
+  Advisor aida-d3 2026-11-28 20:16 (filed by product-15). Promotion p58's train #4850 went red on step 36 (the live bwrap confinement step) AGAIN, but the BUG-2788 watchdog log shows the runner died (exit 143, 'runner has received a shutdown signal') DURING A FULL RECOMPILE that step 36 triggers: no test ran. So the likely root cause of the earlier 'hangs' (p56, p58 twice) is an extra whole-workspace build in step 36 on a memory-tight hosted runner, not a hanging test. integration-30 is reproducing it on dell1. CI-only.
+
+  ## Acceptance
+  - AC1: step 36 reuses the earlier step's compile: the same env, RUSTFLAGS, profile and features. Find whatever invalidates the cache (likely a build-script-tracked env var such as AIDA_REQUIRE_BWRAP_LIVE / AIDA_REQUIRE_CODEX_CONTAINMENT_LIVE via rerun-if-env-changed or a cfg, or a feature/profile difference) and remove the cause, or build the step's test binaries in the shared compile step.
+  - AC2: step 36 prints free memory and free disk (free -m; df -h) at its start.
+  - AC3: on a CI run, step 36's log shows no 'Compiling aida-core' (and no 'Compiling aida-cli-lib'); a ci-structural or gates check enforces that if cheap.
+  Codex-ready; standard; independent review.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T03:06:35.785202832Z
+modified_at: 2026-11-29T03:06:35.785202832Z
+req_type: Bug
+filed_at:
+  code_sha: 7fa860dea8953137f45c121e40989787add2b561
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea89
+  vendor: claude
