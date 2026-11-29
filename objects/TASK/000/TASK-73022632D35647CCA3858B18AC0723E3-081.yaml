@@ -20,12 +20,12 @@ description: |
 
   ## Acceptance
   - AC1: [evidence: behavioral-test] at 80 columns, a list row for a long node-local ID shows at least 20 characters of the title.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T12:13:51.268955491Z
-modified_at: 2026-11-29T12:13:51.268955491Z
+modified_at: 2026-11-29T12:58:36.780354654Z
 req_type: Task
 tags:
 - first-run
@@ -42,6 +42,14 @@ history:
   session_id: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a22762-cf6c-7030-be0d-6b3925f3fd8c
+  author: joe
+  timestamp: 2026-11-29T12:58:36.780346404Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
   branch: task-3974-rewalkthrough
