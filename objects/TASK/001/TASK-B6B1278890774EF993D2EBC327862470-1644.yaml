@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T08:02:04.627639557Z
-modified_at: 2026-11-28T08:02:04.627639557Z
+modified_at: 2026-11-29T12:27:54.646860122Z
 req_type: Task
 tags:
 - carried-from:TASK-3960
@@ -22,6 +22,12 @@ relationships:
 - rel_type: References
   target_id: 01a2207e-6843-7553-b394-841b7a1925e1
   created_at: 2026-11-28T08:02:49.384456734Z
+comments:
+- id: 01a22746-b396-7480-9413-9d1a46a97e9c
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: PR-body hygiene; landed.'
+  created_at: 2026-11-29T12:27:54.646860122Z
+  modified_at: 2026-11-29T12:27:54.646860122Z
 history:
 - id: 01a221ea-0703-7d93-9f4a-c0947b473d73
   author: joe
