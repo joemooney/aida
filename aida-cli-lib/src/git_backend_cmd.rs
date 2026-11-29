@@ -375,12 +375,15 @@ fn shorten_id_cell(id: &str, width: usize) -> String {
     if id.chars().count() <= width {
         return id.to_string();
     }
-    let tail = id.rfind('-').map_or("", |at| &id[at..]);
-    let tail_len = tail.chars().count();
-    if width < tail_len + 2 {
-        return truncate(id, width);
+    let mut tail = id.rfind('-').map_or("", |at| &id[at..]);
+    if width < tail.chars().count() + 2 {
+        tail = "";
     }
-    let head: String = id.chars().take(width - tail_len - 1).collect();
+    let tail_len = tail.chars().count();
+    let head: String = id
+        .chars()
+        .take(width.saturating_sub(tail_len + 1))
+        .collect();
     format!("{head}…{tail}")
 }
 
