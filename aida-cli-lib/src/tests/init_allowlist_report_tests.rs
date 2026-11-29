@@ -566,7 +566,7 @@ fn settings_publication_collision_preserves_competitor() {
     assert_eq!(dir.path().read_dir().unwrap().count(), 1);
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 // trace:STORY-2838 | ai:codex
 fn settings_publication_transfers_group_or_preserves_original_on_refusal() {

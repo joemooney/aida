@@ -484,7 +484,11 @@ fn stage_and_publish_settings(
     }
     let parent = path.parent().context("missing settings directory")?;
     let directory = std::fs::File::open(parent)?;
-    let mut staged = tempfile::NamedTempFile::new_in(parent)?;
+    // A restored group/world-readable mode must stay inaccessible until publication.
+    let staging = tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent)?;
+    let mut staged = tempfile::NamedTempFile::new_in(staging.path())?;
     staged.write_all(body.as_bytes())?;
     let identity = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.uid(), m.gid(), m.mode());
     let changed = |metadata: Option<std::fs::Metadata>| {
@@ -496,24 +500,25 @@ fn stage_and_publish_settings(
             path.display()
         )
     };
+    let mode = if let Some(m) = old {
+        let created = staged.as_file().metadata()?;
+        if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
+            set_owner(staged.as_file(), m.uid(), m.gid())?;
+        }
+        m.mode() & 0o777
+    } else {
+        0o600
+    };
+    staged
+        .as_file()
+        .set_permissions(std::fs::Permissions::from_mode(mode))?;
+    staged.as_file().sync_all()?;
     match std::fs::symlink_metadata(path) {
         Ok(m) if old.map(identity) == Some(identity(&m)) => {
-            let created = staged.as_file().metadata()?;
-            if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
-                set_owner(staged.as_file(), m.uid(), m.gid())?;
-            }
-            staged
-                .as_file()
-                .set_permissions(std::fs::Permissions::from_mode(m.mode() & 0o777))?;
-            staged.as_file().sync_all()?;
             staged.persist(path)?;
         }
         Ok(m) => return Err(changed(Some(m))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && old.is_none() => {
-            staged
-                .as_file()
-                .set_permissions(std::fs::Permissions::from_mode(0o600))?;
-            staged.as_file().sync_all()?;
             before_create();
             // Linux uses RENAME_NOREPLACE, with a no-clobber hard-link fallback.
             if let Err(err) = staged.persist_noclobber(path) {
