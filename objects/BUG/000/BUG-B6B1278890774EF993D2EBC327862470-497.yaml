@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T23:05:21.609004102Z
-modified_at: 2026-11-28T01:01:46.110348747Z
+modified_at: 2026-11-29T12:18:51.905916690Z
 req_type: Bug
 tags:
 - integration
@@ -220,6 +220,11 @@ comments:
   content: 'DEFERRED FINDING (recorded from TASK-3456): Deferred (round-1 F2, carried): the shelve regression test (aida-cli-lib/src/tests/real_phase_driver_wiring_tests.rs:1790-1850) covers NeedsAttention→(race)InProgress→NeedsAttention but not the incident''s Done→NeedsAttention refusal, and it makes no... [Joe sign-off 2026-11-27 17:58, STORY-3118 AC3; applied by product-15]'
   created_at: 2026-11-28T01:01:34.169630891Z
   modified_at: 2026-11-28T01:01:34.169630891Z
+- id: 01a2273e-6b81-7c60-a3f9-95e2df78aa71
+  author: joe
+  content: 'FOLDED from TASK-3442 (BUG-2736 ACs describe the old scope) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Spec hygiene on a completed spec; the advisor edits the ACs directly. This is not lane work.'
+  created_at: 2026-11-29T12:18:51.905916690Z
+  modified_at: 2026-11-29T12:18:51.905916690Z
 history:
 - id: 01a20aaf-b3fa-7001-9e7c-eb3d65ad567c
   author: joe
