@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T06:42:06.973969419Z
-modified_at: 2026-11-28T00:42:34.879296586Z
+modified_at: 2026-11-29T21:07:04.544507828Z
 req_type: Story
 tags:
 - admission
@@ -364,6 +364,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: I dispute signed step 2''s assumption that existing worker binding can run inside the ten-second total writer deadline. session/lease_lock.rs:55 and gate/seat_authority.rs:189 both take blocking exclusive locks; contained.rs:2312 synchronously waits during error unwinding. Even a timely helper receipt can therefore strand a competing store writer. Splitting marker turnover leaves these waits in slice 1. May we stage the inert helper and worker bindings outside the store guard, after live WIP discovery, and redesign the final authority check plus release around a shared deadline, or split deadline-aware lock, store-read and cleanup primitives into a prerequisite?. No triage reason was given.'
   created_at: 2026-11-28T00:42:34.879292932Z
   modified_at: 2026-11-28T00:42:34.879292932Z
+- id: 01a22922-02e0-7b10-bcc4-59269ee044cb
+  author: joe
+  content: |-
+    ADVISOR SKETCH AMENDMENT + SIGNOFF (2026-11-29 14:10, resolving the TASK-3893 design punt): WRITE-AHEAD RECOVERY INTENT, OUTSIDE THE STORE LOCK.
+    Problem (from TASK-3893's punt): signed step 2 unwinds inside the store-writer section, so a separate recovery writer cannot take that same lock while the caller waits, and a timeout followed by process exit can lose the item. Separately, ContainedChild teardown waits synchronously in Drop (launch/contained.rs:2343).
+    Ruling:
+    (1) BEFORE entering the store-writer section for a contained mutation, the caller writes a recovery-intent record: an atomic write plus fsync of one small JSON file under .aida/recovery/<session-id>.json (NOT the store, NOT under the store lock), naming the item, the mutation, the child identity and the deadline.
+    (2) Inside the section, the unwind runs as today. On success, the SAME holder (still under the lock) deletes the intent record as its last step. No second writer ever needs the lock.
+    (3) On deadline or timeout, the holder stops waiting, leaves the intent file, releases the lock and returns a typed TimedOut. On process exit the file survives.
+    (4) Reconciliation: aida doctor (stale-recovery category) and the next aida pull take the store lock normally and fold any leftover intent into the store (re-run or abandon the unwind, idempotently), then delete the file. A lost item becomes impossible: it is either applied, or still in a durable intent file.
+    (5) TASK-3893 AC1: replace the blocking Drop wait with an explicit close(deadline) -> Result. Drop becomes non-blocking and best-effort: it logs and leaves the intent file, and never waits.
+    (6) TASK-3893 AC2: the intent file IS the durable recovery receipt.
+    Tests: a deadline crossed mid-unwind leaves the intent file and no partial store write; reconciliation applies it exactly once; a crash between intent and lock (simulated) is reconciled; Drop never blocks (timed test).
+    TASK-3893 is unblocked under this design (STRICT, drive). TASK-3884's audit waits for TASK-3893.
+  created_at: 2026-11-29T21:07:04.544507828Z
+  modified_at: 2026-11-29T21:07:04.544507828Z
 history:
 - id: 01a20c4a-e76c-7271-bf1a-1df105411cdc
   author: joe
