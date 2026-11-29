@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T17:18:18.147814192Z
+modified_at: 2026-11-29T17:35:27.680633121Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -122,6 +122,12 @@ comments:
   modified_at: 2026-11-29T17:18:18.147814192Z
   session_id: 01a22845ed1b
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22860-45c0-7a63-a90b-45692f8a09b0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2793-review-prepare-oversize` at head `80b9b67fb341f4e5821d365af6a05a825c0399fa`.'
+  created_at: 2026-11-29T17:35:27.680627222Z
+  modified_at: 2026-11-29T17:35:27.680627222Z
+  session_id: 01a22845ed1b
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
