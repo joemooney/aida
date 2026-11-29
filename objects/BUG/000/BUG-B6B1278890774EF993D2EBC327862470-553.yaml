@@ -17,6 +17,12 @@ feature: Uncategorized
 created_at: 2026-11-29T03:06:35.785202832Z
 modified_at: 2026-11-29T03:13:02.535372402Z
 req_type: Bug
+comments:
+- id: 01a2254c-53a0-7db3-94b0-b766ee9762a6
+  author: joe
+  content: 'BINDING AMENDMENT (advisor aida-d3 20:35; root cause by integration-30, reproduced on dell1; relayed by product-15). SUPERSEDES AC1/AC3: step 36''s recompile is dev-dependency feature unification (aida-core mailbox-test-support, needed), so it''s inherent: KEEP it. The runner OOMs linking the 1.43 GB aida-cli-lib test binary with FULL debuginfo (BUG-2768 mode); step 36 never got the lib lanes'' CARGO_PROFILE_DEV_DEBUG=line-tables-only. NEW AC1: step 36 and the bug_1934 CLI invocation set CARGO_PROFILE_DEV_DEBUG=line-tables-only on hosted runners, exactly as the lib lanes do. AC2: free -m / df -h at step start. AC3 (optional): CARGO_BUILD_JOBS=2 only if needed. Credit integration-30''s analysis in the PR body.'
+  created_at: 2026-11-29T03:14:48.863833926Z
+  modified_at: 2026-11-29T03:14:48.863833926Z
 history:
 - id: 01a2254a-b447-7473-8c8e-a2d13e4b3fd1
   author: aida-session-start
