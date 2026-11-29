@@ -1,0 +1,31 @@
+id: 01a22821-3118-7713-9428-e690ce9477b8
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1726
+title: 'Review follow-up: forge_calls::append rotation is racy beyond the ''can drop a line'' the PR states: two proce'
+description: |-
+  From BUG-2735
+  Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
+
+  forge_calls::append rotation is racy beyond the 'can drop a line' the PR states: two processes that both see the log over ROTATE_BYTES each rename path→path.log.1; the second rename moves the fresh (one-line) log over .log.1, discarding the whole rotated file, i.e. up to an hour of attribution, and a second rename that finds no source returns Err so that call is not recorded. Diagnostic data only (aida-cli-lib/src/forge_calls.rs append). Follow-up: rotate under an advisory lock or via rename-if-unchanged (compare inode/size).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:26:33.624408258Z
+modified_at: 2026-11-29T16:26:33.624408258Z
+req_type: Task
+tags:
+- carried-from:BUG-2735
+- finding-hash:d5e65681
+- from-review:BUG-2735
+relationships:
+- rel_type: References
+  target_id: 01a20a77-76c1-7890-aba9-3ea04973958e
+  created_at: 2026-11-29T16:26:52.208898179Z
+filed_at:
+  code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
+  branch: pr-4862
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a2281ee41a

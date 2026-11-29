@@ -1,0 +1,31 @@
+id: 01a22821-7b6d-7be0-a328-5b4c88d439db
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1727
+title: 'Review follow-up: Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution '
+description: |-
+  From BUG-2735
+  Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
+
+  Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:26:52.653610293Z
+modified_at: 2026-11-29T16:26:52.653610293Z
+req_type: Task
+tags:
+- carried-from:BUG-2735
+- finding-hash:94a40b7a
+- from-review:BUG-2735
+relationships:
+- rel_type: References
+  target_id: 01a20a77-76c1-7890-aba9-3ea04973958e
+  created_at: 2026-11-29T16:27:10.836376121Z
+filed_at:
+  code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
+  branch: pr-4862
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a2281ee41a
