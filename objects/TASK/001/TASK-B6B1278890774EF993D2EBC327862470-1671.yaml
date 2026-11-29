@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-29T03:34:51.828312998Z
+modified_at: 2026-11-29T03:37:22.925358647Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -118,6 +118,18 @@ comments:
   content: Commit fe700fcf4b references this requirement
   created_at: 2026-11-29T03:34:51.828312998Z
   modified_at: 2026-11-29T03:34:51.828312998Z
+  session_id: 01a2254bc60f
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22560-fced-79c1-b34c-e795d90355ae
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fe700fcf4b (round 2 of CR @1da91729).
+    Fixes: (1) E2 coverage-identity refusals now tested: a_row_merge_whose_outside_diff_changes_ejects reaches add_ledger_car's got != want ('changes too') through an earlier member adding the same y.rs line (the later member keeps a w.rs change so the diff is non-empty; with only the shared line the empty-diff refusal fires first). a_row_merged_car_with_a_drifted_outside_diff_is_refused hand-builds a row_merged car with an extra file and a self-consistent recorded patch-id; verify_structure refuses with 'train patch proof changed'; the honest car passes. (2) ledger_merge renders in the generator's order: writer and operation sorted by id, mediated_route in tip file order, a new route placed after its predecessor in the member's file; an explicit order check refuses any route reorder (the keyed delta is order-blind). the_row_merge_keeps_the_generator_order covers unsorted routes, a route the tip deleted, a route added first, and an unsorted writer table (sorted, as regenerate does). landing.md updated.
+    Probes: generator writes writer/operation via Python sorted() on str ids (code-point order == Rust String byte order for UTF-8). Residual: an unsorted writer table on the tip is normalised by the car's ledger, not just by regen; that matches generator output and the regen step would make the same change. No real-generator run in the Rust test (the expected text is hand-built to the generator's layout).
+    Validation: task_3966+task_3963+story_1888 63 passed; aida-ci-guards --lib 51 passed; check-ci-fast first run failed only on the git-maintenance ratchet (new commit-tree without -c flags), fixed in fe700fcf4b; rerun pending at time of comment.
+  created_at: 2026-11-29T03:37:22.925358647Z
+  modified_at: 2026-11-29T03:37:22.925358647Z
   session_id: 01a2254bc60f
   harness_version: 2.1.319 (Claude Code)
 history:
