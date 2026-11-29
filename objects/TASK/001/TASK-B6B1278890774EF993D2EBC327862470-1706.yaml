@@ -14,12 +14,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-29T19:49:34.866283531Z
+modified_at: 2026-11-29T19:58:40.216422425Z
 req_type: Task
 relationships:
 - rel_type: Child
   target_id: 01a1eaa9-ac38-71b2-9fa2-43c1105fe5c5
   created_at: 2026-11-29T12:11:15.173910817Z
+comments:
+- id: 01a228e3-6258-7d73-b763-2aa1f656adc2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3976-explicit-drain-floor` at head `f2fc3173df84a425185f37c9917a8a5160103303`.'
+  created_at: 2026-11-29T19:58:40.216418858Z
+  modified_at: 2026-11-29T19:58:40.216418858Z
+  session_id: 01a228dac3c6
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
