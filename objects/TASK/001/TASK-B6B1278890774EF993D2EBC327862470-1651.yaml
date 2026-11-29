@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   format_forge_review_markdown/_with_adversarial (aida-core/src/review_engine.rs:2194-2330) has only a test caller. --post-comment still posts the existing post_review_comment/report_pieces renderer, so the two renderers can drift, and this one lists linked specs by id/title, not their acceptance criteria. The AC is met by a pure, unit-tested function, but either route --post-comment through it or fold it into the live renderer.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T09:21:10.819232311Z
-modified_at: 2026-11-28T09:21:10.819232311Z
+modified_at: 2026-11-29T12:27:26.289651960Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -29,6 +29,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22746-44d1-79b0-bc41-6ac54b91e162
+  author: joe
+  timestamp: 2026-11-29T12:27:26.289649939Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
   branch: pr-4779
