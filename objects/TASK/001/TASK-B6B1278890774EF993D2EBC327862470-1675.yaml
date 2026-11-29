@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
 
   Test gap (tests/test_lane_autobuild.py): no test asserts that the autobuild's git invocations disable auto gc/maintenance. That gap is how the fetch bypass above went unnoticed. Add a regression test that inspects the actual git argv/config for fetch and the fast-forward calls.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T18:58:58.575461174Z
-modified_at: 2026-11-29T12:38:31.434735297Z
+modified_at: 2026-11-29T12:38:34.611983334Z
 req_type: Task
 tags:
 - carried-from:BUG-2791
@@ -33,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-28T19:04:06.193818826Z
   changes: []
+- id: 01a22750-7773-7732-91ff-6ed3b910758e
+  author: joe
+  timestamp: 2026-11-29T12:38:34.611977357Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: dfc4ae3f757b0eaadc9c6090120fb5c53f88c66d
   branch: pr-4829
