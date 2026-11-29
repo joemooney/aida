@@ -1,0 +1,31 @@
+id: 01a22562-0526-7a51-8ff5-f6f69ed5c465
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-456
+title: 'Review PR-4852: [AI:claude] fix(ci): the live bwrap step reuses the earlier compile instead of rebuilding the workspace (BUG-2792)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2254a`) for branch `bug-2792-live-bwrap-no-recompile`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4852>
+  - Branch: `bug-2792-live-bwrap-no-recompile` → `main`
+
+  ## Covers
+
+  - BUG-2792
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4852` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-29T03:38:30.566231904Z
+modified_at: 2026-11-29T03:38:30.566231904Z
+req_type: Story
+filed_at:
+  code_sha: 7fa860dea8953137f45c121e40989787add2b561
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 7fa860dea8
