@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0e08e12c1ac7f2d131d347326bb797453944daff
 
   docs/showcase/getting-started.html (regenerated from docs/getting-started.md:83-84) leaks part of the new multi-line HTML comment into the public page as a visible paragraph: '<p>     tests/test_getting_started_commands.py. Keep them working as written. --&gt;</p>'. The showcase renderer drops only the first line of a multi-line <!-- --> comment. Fix: collapse the doc-test note to a single-line HTML comment in docs/getting-started.md (or fix the renderer to handle multi-line comments) and regenerate the showcase.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T05:51:38.073107997Z
-modified_at: 2026-11-29T12:25:07.738089310Z
+modified_at: 2026-11-29T12:25:09.734882721Z
 req_type: Task
 tags:
 - carried-from:TASK-3960
@@ -35,6 +35,13 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a22744-2f66-7563-81ae-c5716a48932a
+  author: joe
+  timestamp: 2026-11-29T12:25:09.734880475Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: 0e08e12c1ac7f2d131d347326bb797453944daff
   branch: pr-4798
