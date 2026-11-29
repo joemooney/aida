@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-29T23:33:58.814487473Z
+modified_at: 2026-11-29T23:36:32.282989843Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -33,6 +33,15 @@ comments:
   created_at: 2026-11-29T19:58:55.691263248Z
   modified_at: 2026-11-29T19:58:55.691263248Z
   session_id: 01a228dac3c6
+- id: 01a229aa-ddf4-7ec2-bcc4-e32f1b22719a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 and native working diff. Merge-base diff empty; no untracked additions. AC1: [evidence: behavioral-test] gate/unset_mode.rs:571 applies protected_path_reason using the committed and operator floor for explicit drains. AC2: [evidence: behavioral-test] tests/story_2824_train_check_tests.rs:51 includes a non-floor strict-tier path that remains eligible. AC3: [evidence: behavioral-test] the same test compares train check rows with admission refusals and checks the path and supervision label. Probe findings: reused path normalization and NUL-delimited diff; one path read across modes; missing diff, malformed configuration and unreadable operator protection refuse. Corrected moved-head diagnostic for both drain sources. Supervised terminal and existing mandate authorization follow the established gates. Ratchet manifest and seven structural tests passed. Launcher validation in progress; no published PR head yet.
+  created_at: 2026-11-29T23:36:32.282989843Z
+  modified_at: 2026-11-29T23:36:32.282989843Z
+  session_id: 01a229a7e038
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
