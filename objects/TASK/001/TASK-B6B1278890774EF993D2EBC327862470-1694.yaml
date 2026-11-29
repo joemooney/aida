@@ -1,5 +1,6 @@
 id: 01a22597-6efb-78e1-acd1-a359db8a3654
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1694
+agreed_id: TASK-3662
 title: 'Review follow-up: Refuted rows ignore start_line/end_line when resolved_span is None, in both the terminal '''
 description: |-
   From STORY-3283
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
   created_at: 2026-11-29T04:37:11.293352540Z
+history:
+- id: 01a2260f-74ce-7d72-93fa-4099e21e7a18
+  author: joe
+  timestamp: 2026-11-29T06:47:56.878385653Z
+  changes: []
 filed_at:
   code_sha: 0a45469169645260d50a6b0c7835baf479686931
   branch: pr-4854
