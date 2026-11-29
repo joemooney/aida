@@ -1319,3 +1319,11 @@ blocks:
   range_end: 700
   next: 601
   allocated_at: 2026-10-31T22:53:56.205124807Z
+- node_id: b6b1278890774ef993d2ebc327862470
+  owner: redacted@node.invalid
+  hostname: imac
+  type_prefix: STORY
+  range_start: 3283
+  range_end: 3382
+  next: 3283
+  allocated_at: 2026-11-29T02:58:16.538205847Z
