@@ -1,0 +1,31 @@
+id: 01a22816-6b8e-74e2-9f35-279ada3d2f8e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1724
+title: 'Review follow-up: AC1 is evidenced only by a synthetic in-process timing of rework_findings_block_for_spec ('
+description: |-
+  From BUG-2629
+  Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
+
+  AC1 is evidenced only by a synthetic in-process timing of rework_findings_block_for_spec (about 9 ms over 1200 ledgers). The whole `aida queue rework` command, including the open-change forge lookup, reconcile_waiting_verdicts and active_verdicts_for, has not been timed on the real 658-ledger, 46 MB store. Bytes read are now bounded by the spec's own ledgers, which makes the proxy credible. Record one host measurement after landing.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:14:47.694427163Z
+modified_at: 2026-11-29T16:14:47.694427163Z
+req_type: Task
+tags:
+- carried-from:BUG-2629
+- finding-hash:7688c8f1
+- from-review:BUG-2629
+relationships:
+- rel_type: References
+  target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
+  created_at: 2026-11-29T16:15:06.215998929Z
+filed_at:
+  code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
+  branch: pr-4865
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a22811b4ef

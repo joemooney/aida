@@ -1,0 +1,31 @@
+id: 01a22815-d8ea-7162-885c-b7a14e15e447
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1722
+title: 'Review follow-up: AC2 (BUG-2629.aca2b718, ''a track refusal (other-track) is decided before any gate-ledger s'
+description: |-
+  From BUG-2629
+  Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
+
+  AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and nothing in handle_queue_rework touches the gate ledger earlier. The behaviour holds; a behavioural test is missing. Add an other-track rework test that asserts zero ledger bytes read (READ_BYTES/LOSSY_READ_BYTES == 0) before the refusal.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-29T16:14:10.154448174Z
+modified_at: 2026-11-29T16:14:10.154448174Z
+req_type: Task
+tags:
+- carried-from:BUG-2629
+- finding-hash:152d9c90
+- from-review:BUG-2629
+relationships:
+- rel_type: References
+  target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
+  created_at: 2026-11-29T16:14:28.528037908Z
+filed_at:
+  code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
+  branch: pr-4865
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6f96ff21bed
+  vendor: claude
+  session: 01a22811b4ef
