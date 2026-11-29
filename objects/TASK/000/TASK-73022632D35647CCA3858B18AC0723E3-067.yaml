@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T03:21:51.857671243Z
-modified_at: 2026-11-28T03:21:51.857671243Z
+modified_at: 2026-11-29T12:20:44.410705032Z
 req_type: Task
 tags:
 - from-implementer:TASK-3891
 - kind:deviation
 - severity:minor
+comments:
+- id: 01a22740-22fa-71a2-ae39-babaab561f82
+  author: joe
+  content: 'REJECTED [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: AC wording only. The real path is in the audit line and docs/cli/07-project-setup.md.'
+  created_at: 2026-11-29T12:20:44.410705032Z
+  modified_at: 2026-11-29T12:20:44.410705032Z
 history:
 - id: 01a22077-1065-7981-9c39-3e3e9fbdccf6
   author: joe
