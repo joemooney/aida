@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-27T23:13:36.959619976Z
-modified_at: 2026-11-28T00:39:57.570388773Z
+modified_at: 2026-11-29T12:17:13.360630946Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,12 @@ relationships:
   target_id: 01a21f40-5cd3-72f2-b255-6f7d793fbb4c
   created_at: 2026-11-28T00:39:57.570334594Z
   created_by: joe
+comments:
+- id: 01a2273c-ea90-7373-93d0-f7dcb01501a1
+  author: joe
+  content: 'SUPERSEDED by TASK-3869 [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Auto-filed review tracker; TASK-3869 (approved) owns it. PR #4766 is CONFLICTING.'
+  created_at: 2026-11-29T12:17:13.360630946Z
+  modified_at: 2026-11-29T12:17:13.360630946Z
 history:
 - id: 01a21f49-4b25-7d92-9366-d677d12ec3e6
   author: dirtlab
