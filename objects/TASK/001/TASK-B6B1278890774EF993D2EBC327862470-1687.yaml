@@ -9,12 +9,12 @@ description: |-
   - AC1: in any repo (AIDA-initialised or zero-init), the telemetry/SARIF output paths are git-ignored before the first write: either write them under a path the repo already ignores, or have review prepare add a minimal ignore rule (prefer .git/info/exclude for zero-init repos so the user's .gitignore is untouched; for initialised repos the managed .aida/.gitignore).
   - AC2: never stage or commit anything; never rewrite the user's existing .gitignore lines.
   - AC3: tests: a zero-init repo and an initialised repo, after a telemetry run, `git status --porcelain` shows no telemetry/SARIF files.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T23:26:19.013393581Z
-modified_at: 2026-11-28T23:56:46.561454510Z
+modified_at: 2026-11-29T00:06:19.638709578Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -62,6 +62,13 @@ comments:
   modified_at: 2026-11-28T23:56:46.561454510Z
   session_id: 01a2247f6475
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2249f-a954-7291-a6cd-df9c22e7b838
+  author: dirtlab
+  content: 'Self-review addendum: the final HEAD 47e27db116 adds the store-writer inventory rows. Results at that HEAD: aida-ci-guards --lib 51/51 pass; make check-ci-fast exit 0. PR #4846.'
+  created_at: 2026-11-29T00:06:13.076476318Z
+  modified_at: 2026-11-29T00:06:13.076476318Z
+  session_id: 01a2247f6475
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a2247b-4af9-7542-a7b1-3e19612438f3
   author: joe
@@ -78,6 +85,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2249f-c329-7f60-85ed-93a3ac2734a9
+  author: dirtlab
+  timestamp: 2026-11-29T00:06:19.689912149Z
+  session_id: 01a2247f6475
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: cef3c39c6cfdb66d24732332ee2790d3f09bf2a4
@@ -86,3 +102,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 6c2bf5bde91
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-29T00:06:19.638709578Z
+  implemented_by: dirtlab
