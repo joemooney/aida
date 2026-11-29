@@ -12,12 +12,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T18:52:26.199529456Z
-modified_at: 2026-11-28T18:52:26.199529456Z
+modified_at: 2026-11-29T12:38:22.282846497Z
 req_type: Task
 tags:
 - from-implementer:BUG-2789
 - kind:followup-suggestion
 - severity:minor
+comments:
+- id: 01a22750-474a-7b72-a7fc-8032d02d29ca
+  author: joe
+  content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Train-journal reliability (the orphaned green train #4813 class). Test-only. AC: a subprocess SIGTERM after the open checkpoint asserts journal text, a free run lock and exit 143. Absorbs TASK-3639.'
+  created_at: 2026-11-29T12:38:22.282846497Z
+  modified_at: 2026-11-29T12:38:22.282846497Z
 history:
 - id: 01a2238b-0f06-7a80-ae90-1de580dd08e5
   author: joe
