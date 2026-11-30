@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T22:50:29.721218829Z
+modified_at: 2026-11-30T22:50:45.133949526Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -92,6 +92,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes on BUG-2802. The full pinned landing diff was reviewed against the generated completing-spec worksheet.. No triage reason was given.'
   created_at: 2026-11-30T22:50:29.721217381Z
   modified_at: 2026-11-30T22:50:29.721217381Z
+- id: 01a22ea7-1a74-7911-a8da-b27b9fad442c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2802):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eacc044300cc
+    Recorded: 2026-11-30T22:40:01.935517270+00:00
+    Findings:
+    1. BUG-2802 AC1 — Checkout confinement still fails after the pinned directory is moved outside the repository. replace_output, append_output_at, open_child_dir and open_confined_leaf in aida-cli-lib/src/review_prepare.rs (lines 1045, 1113, 2563 and 2666) preserve directory identity, but the dirfd continues to permit reads, replacement, append and child creation in the relocated directory. This retains the outcome the bug was filed to prevent. Keep the descriptor-relative operations and enforce the checkout boundary through use or refuse the affected operations where that guarantee is unavailable. The implementer notes cite a pickup brief permitting moved-inode access. If that policy is intended, reconcile it with the canonical acceptance criteria before claiming completion.
+    2. BUG-2802 AC2 — The new regression in aida-cli-lib/src/review_prepare.rs:6116 moves the pinned directory outside the repository, then requires a successful outside read, modified report and newly created outside directory. Its untouched in-repository decoy only proves handle identity. Make the regression require confinement or refusal after the outside move, verify the outside contents and directory entries remain unchanged, and add criterion-level traces to the tests that substantiate AC1 and AC2. The supplied untraced-criteria list remains accurate for both criteria.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T22:50:32.948870272Z
+  modified_at: 2026-11-30T22:50:32.948870272Z
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
