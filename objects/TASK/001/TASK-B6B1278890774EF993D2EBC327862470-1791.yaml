@@ -1,0 +1,31 @@
+id: 01a22bd3-f026-7d42-a505-3eaaa0328840
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1791
+title: 'Review follow-up: The encoded-path collision check in collect_git_diff_entries (ensure !stats.contains_key(u'
+description: |-
+  From BUG-2793
+  Reviewed sha: 1095660d43aa271c0031645922f96d656989b044
+
+  The encoded-path collision check in collect_git_diff_entries (ensure !stats.contains_key(uri)) runs only against tracked numstat paths, before workspace-mode untracked entries are appended. Take an untracked UTF-8 file literally named like the encoded form of a tracked non-UTF-8 path (e.g. 'raw%20%23%FF.bin'). It shares an identity with that path in inventory, coverage and SARIF. Highly contrived. Fix: run the collision check after untracked entries are appended (round-3 finding 8, second half).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T09:40:39.590014087Z
+modified_at: 2026-11-30T09:40:39.590014087Z
+req_type: Task
+tags:
+- carried-from:BUG-2793
+- finding-hash:c760684e
+- from-review:BUG-2793
+relationships:
+- rel_type: References
+  target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
+  created_at: 2026-11-30T09:41:01.566347414Z
+filed_at:
+  code_sha: 1095660d43aa271c0031645922f96d656989b044
+  branch: pr-4940
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: eb128a27e2c
+  vendor: claude
+  session: 01a22bd040a2

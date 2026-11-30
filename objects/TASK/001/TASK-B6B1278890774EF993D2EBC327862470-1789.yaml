@@ -1,0 +1,31 @@
+id: 01a22bd3-46e9-7690-ad3c-448a3e0674d6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1789
+title: 'Review follow-up: Scope filtering uses the percent-encoded display form as file identity (aida-cli-lib/src/r'
+description: |-
+  From BUG-2793
+  Reviewed sha: 1095660d43aa271c0031645922f96d656989b044
+
+  Scope filtering uses the percent-encoded display form as file identity (aida-cli-lib/src/review_prepare.rs:348 path_matches_any_scope on e.path; encoding added in collect_git_diff_entries ~2042-2053). Suppose a non-UTF-8 filename sits under a directory whose name has bytes outside [A-Za-z0-9/-._~], such as café/ or 'my dir/'. Its path is stored as caf%C3%A9/%FF.bin, so `--path café` drops it. The run then passes on the neighbouring files, a narrow false green. Before this PR such a run aborted on the UTF-8 error (fail-closed). Fix: match scope on raw bytes (or the lossy-decoded path) and keep the encoded form only for display and SARIF. Add a scoped fixture. This is round-3 finding 8, still open; it is narrow (it needs a non-UTF-8 filename plus a non-ASCII or special-character scoped directory).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T09:39:56.265236688Z
+modified_at: 2026-11-30T09:39:56.265236688Z
+req_type: Task
+tags:
+- carried-from:BUG-2793
+- finding-hash:d32af10e
+- from-review:BUG-2793
+relationships:
+- rel_type: References
+  target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
+  created_at: 2026-11-30T09:40:17.877935126Z
+filed_at:
+  code_sha: 1095660d43aa271c0031645922f96d656989b044
+  branch: pr-4940
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: eb128a27e2c
+  vendor: claude
+  session: 01a22bd040a2
