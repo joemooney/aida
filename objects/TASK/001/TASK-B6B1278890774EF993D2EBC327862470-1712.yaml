@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0ad58a50a101125edb305757499f678a33a6ccc2
 
   The HTML report says 'SARIF §3.35 Archived' (KPI badge) and 'archived in SARIF §3.35 suppressions' (refuted drawer) even when --sarif is not given and no SARIF file is written (review_report.rs render_bundle_html). Show these only when a SARIF file was written, or reword them.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:33:06.250955996Z
-modified_at: 2026-11-30T16:23:47.148705793Z
+modified_at: 2026-11-30T17:50:05.216786717Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -98,6 +98,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-30T16:23:55.561306699Z
   changes: []
+- id: 01a22d94-0559-7142-a8f4-2c3345504fcb
+  author: aida-auto-bump
+  timestamp: 2026-11-30T17:50:05.145276939Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22d94-05a0-7970-a40d-26dcdc6bb7bb
+  timestamp: 2026-11-30T17:50:05.216783085Z
+  agent: aida
+  commit_sha: 0c452dcacff8d2eca67c73fb2f5079d2de071d8d
+  summary: TASK-3679 PASS. The generated worksheet has no formal acceptance list, so the two report surfaces named in the requirement were checked separately. - KPI badge — verified by source inspection of review_report.rs:970–981 and review_prepare.rs:831–849, 871–927, 3280–3301. HTML without written SARIF uses Challenger review. Explicit SARIF and telemetry archival write before HTML rendering. The badge names the result.suppressions property in OASIS SARIF 2.1.0 §3.27.23. Both renderer branches are asserted in the source of cargo test -p aida-cli-lib report_preserves_optional_context_and_reports_written_sarif. - Refuted drawer — verified by source inspection of review_report.rs:991–1029. Its wording describes the challenger's filtering and makes no SARIF archival claim. The same test source exercises a nonempty drawer and asserts the absence of SARIF text when no SARIF was written. Reviewed the entire pinned landed diff against protected main e69bda9877c653526f4f1e8cef6d8df5025afcb5. The head was one commit behind; the intervening commit did not touch the relevant report or prepare code. No actionable findings. CI pending at review time, with no failed checks observed. No local tests were run.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
@@ -107,3 +121,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a227ece72b
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T17:50:05.145268846Z
+  completion_sha: 0c452dcacff8d2eca67c73fb2f5079d2de071d8d
