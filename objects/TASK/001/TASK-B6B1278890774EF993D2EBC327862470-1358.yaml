@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T16:13:02.479347444Z
+modified_at: 2026-11-30T16:13:05.342302587Z
 req_type: Task
 tags:
 - integration
@@ -455,6 +455,26 @@ comments:
   content: 'DEFERRED, S1b (advisor aida-d3 2026-11-30 09:20 split ruling; recorded by product-15): #4964 (+459/-59, 12 files, over the cap) splits. S1a = #4964 shrunk to LOCAL risk-evidence isolation (review_risk.rs LocalRepo, gate/ledger event+tests, gate/review_carryover.rs). S1b = FORGE-resolution bounding, moved off #4949: aida-cli-lib/src/kernel.rs (resolver), aida-cli-lib/src/forge.rs, aida-cli-lib/src/pr_lookup.rs, aida-core/src/review_env.rs (+ aida-core/src/git_ops/remote_credentials.rs if it belongs to the lookup). Its pre-split code is preserved on origin branch salvage/task-3874-s1b-base (= #4964 head 6f3244e6). S1b fixes: (B1) executable lookup under the deadline (worker or a pre-resolved path); (B3) pass the OBSERVED origin URL to ls-remote, never the name origin; (4) the network lookup env; (5) a byte cap on child output. DRIVE; a NEW branch after S1a lands; independent review. Also deferred on TASK-3874: (6) submodule flags; (9) per-verdict budget.'
   created_at: 2026-11-30T16:12:46.189707153Z
   modified_at: 2026-11-30T16:12:46.189707153Z
+- id: 01a22d3b-36ee-7031-8d22-4169f287f2a5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4964):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6f3244e6f6ea
+    Recorded: 2026-11-30T16:10:27.813235975+00:00
+    Findings:
+    1. 1. aida-cli-lib/src/kernel.rs:356–373 and aida-cli-lib/src/review_risk.rs:39–62,203–206. The claimed 15-second deadline cannot interrupt executable metadata lookup in the resolver. is_executable uses synchronous fs::metadata, so a stalled PATH mount can hold verdict delivery before the version process ever starts. The same gap remains around repository canonicalization, seat lease discovery and alternates metadata in the verdict evidence path. The pack scan alone moved behind a timed wait. Bound filesystem discovery as well as subprocess execution and exercise a stalled discovery operation through verdict_event.
+    2. 2. aida-cli-lib/src/review_risk.rs:39–56,103,145–170. LocalRepo binds a checkout path but never verifies the resolved Git directory or common directory against the seat and store trust boundary. A linked Git directory outside the checkout can supply the config while the seat/store checks see only the checkout path. protected_base then re-enables Git transports and accepts that config for a host-side remote operation. Bind and validate the effective Git and common directories before allowing transport, or remove transport from this path and omit identity when trusted evidence is unavailable.
+    3. 3. aida-cli-lib/src/review_risk.rs:145–171. Credentials are derived from an observed origin URL, but ls-remote receives the name origin and independently re-resolves it from mutable config. A concurrent URL change can leave an HTTPS URL's userinfo outside the applied credential rewrite and expose it in Git's transport arguments. The existing comparison to the configured URL is another observation and cannot bind the later child. Pass the pinned credential-free URL through the credential gate, or omit identity when that guarantee cannot be made.
+    4. 4. aida-cli-lib/src/review_risk.rs:157–171 and aida-core/src/review_env.rs:7–16. The network HEAD lookup now inherits the local-only builder's empty environment and disabled global/system Git config. The credential bridge handles inline credentials only. A private origin configured with an ordinary clean HTTPS URL and a global credential helper, or SSH relying on SSH_AUTH_SOCK, can now lose the protected base and all patch identity fields on every verdict. Use a separately authorized, bounded remote observation with the required operator auth context, or explicitly define and test the supported fallback for deriving the identity.
+    5. 5. aida-cli-lib/src/review_risk.rs:121–130,183–187,228–245 and aida-cli-lib/src/forge.rs:7413. The changed evidence path bounds elapsed time but buffers child output with no byte ceiling. Large PR trees and binary patches can exhaust the recorder before it appends the verdict, and assess retains three complete diff buffers at once. Cap the captured streams and treat overflow as missing evidence, with STRICT classification and no patch ID for truncated input.
+    6. 6. aida-cli-lib/src/review_risk.rs:121–130,228–253 and aida-cli-lib/src/gate/review_carryover.rs:885. The verdict patch-ID diff omits the risk diff's explicit submodule flags. Local diff.ignoreSubmodules or diff.submodule settings can omit or reformat gitlink changes in the patch being fingerprinted. The risk oracle scan also remains subject to repository-local info/attributes, which is independent of the global attributes file and the tree selected by GIT_ATTR_SOURCE. Binary classification can hide the assertion deletions the text scan is meant to catch. Pin evidence-affecting diff options and fail closed when attributes cannot be isolated.
+    7. 7. aida-cli-lib/src/gate/ledger/tests.rs:3136–3242. The refusal matrix adds markers to a complete, ordinary clone and only observes entry into patch identity, SSH transport and the gh resolver. It does not exercise the production probe in a blobless linked worktree where config or submodule discovery can read an absent object before those observations. Add the real linked-worktree case from the accepted S1 plan with missing objects and an observed transport boundary. Keep a positive transport control so a future pre-probe object read is detectable.
+    8. 8. aida-core/src/review_env.rs:42–60 and aida-cli-lib/src/gate/ledger/tests.rs:3173–3242. No committed regression checks the environment reaching the version probe and the pinned forge lookup. The new fixture only touches a marker and stalls, so removing the GIT_* sanitization or GH_REPO removal would survive it. Extend the production-entry fixture to observe the projected environment on both subprocesses, including preservation of a fixture credential and removal of hostile routing inputs.
+    9. 9. aida-cli-lib/src/gate/ledger/event.rs:274 and aida-cli-lib/src/gate/ledger/mod.rs:479–485,533–536. The budget is restarted per ledger projection, not per delivered verdict. A collected verdict with spec records repeats the same local and forge observation for the same head, and deferred-finding delivery repeats it again for pending and final projections. A stalled probe can delay even a one-spec verdict by several multiples of the risk budget. Share one evidence result or deadline across projections of the same reviewed head within each delivery.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T16:13:05.134268580Z
+  modified_at: 2026-11-30T16:13:05.134268580Z
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
