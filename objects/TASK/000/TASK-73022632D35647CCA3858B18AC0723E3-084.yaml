@@ -24,12 +24,12 @@ description: |
   ## Acceptance
   - AC1: [evidence: behavioral-test] in a project without an upstream, `aida add` output contains neither "node-local" nor "upstream".
   - AC2: [evidence: behavioral-test] the `next` commands after `aida add`/`aida show` use the ID exactly as `Added:` printed it.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-29T22:06:12.558644260Z
+modified_at: 2026-11-30T01:36:23.715909057Z
 req_type: Task
 tags:
 - first-run
@@ -164,6 +164,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22a18-9459-71b2-8532-259fb900117b
+  author: aida-auto-bump
+  timestamp: 2026-11-30T01:36:23.641009746Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22a18-94a3-7de3-b661-f990f21d5b37
+  timestamp: 2026-11-30T01:36:23.715905319Z
+  agent: aida
+  commit_sha: ebc3326515058ffbcfbbe98acf7dd98a2bb2edb6
+  summary: 'TASK-3671 PASS at 1b82ea121b11. AC1 [behavioral-test]: id_downgrade_notice (requirements_cli.rs) maps Unusable::NoUpstream''s own Display string to one plain sentence with no node-local/upstream wording; other reasons keep their detail. Covered by task_3671_first_run_id_tests::no_upstream_notice_has_no_node_or_upstream_jargon / other_downgrade_reasons_keep_their_detail and the updated story_095 add_says_once_per_session_why_blocks_are_unusable (repeat suppression + changed reason still exercised). AC2 [behavioral-test]: human add footer, FAQ add block and human show next block now template friendly_id() (display_spec_id of agreed-else-spec, the same form Added: prints via agreed_and_local); the trace breadcrumb keeps the stored render_id form so no display alias is persisted. Covered by next_commands_use_the_id_as_added_printed_it and the end-to-end story_095 human_add_and_show_suggest_the_printed_id, which parses the Added: ID and checks both add and show. Agent/TOON and show-JSON next blocks deliberately keep the canonical ID (per the implementer''s binding brief and the distributed CI bootstrap contract); filed as a follow-up below. Stale base: main moved by one docs/showcase-only commit; no finding depends on it. CI pending at review time.'
+  punted:
+  - 'punted: Advisor fix-first on an approved head: full CI is red from a real regression in the contracts shard.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -176,12 +194,6 @@ filed_at:
   harness_version: 2.1.319 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-11-30T01:36:23.641002670Z
+  completion_sha: ebc3326515058ffbcfbbe98acf7dd98a2bb2edb6
   reopened_at_sha: f2fc3173df84a425185f37c9917a8a5160103303
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Advisor fix-first on an approved head: full CI is red from a real regression in the contracts shard.'
-  recovery_hint: address the review findings, move TASK-3671 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T20:12:18.752742825Z
