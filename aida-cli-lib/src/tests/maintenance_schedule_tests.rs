@@ -1189,6 +1189,24 @@ fn watch_host_requires_agreement_and_a_known_node() {
         assert!(lines.contains(&"skipped: watch_host is B".into()));
     }
     std::fs::write(config, original).unwrap();
+    git(
+        root,
+        &[
+            "update-ref",
+            "refs/tags/refs/remotes/origin/main",
+            "refs/heads/main",
+        ],
+    );
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert!(agreed_watch_host(root).is_none());
+    check(root, None);
+    let seen = Rc::default();
+    run_now(root, Some("renamed-watch"), ok_exec(Rc::clone(&seen))).unwrap();
+    assert_eq!(*seen.borrow(), ["land watch"]);
+    git(
+        root,
+        &["update-ref", "refs/remotes/origin/main", "refs/heads/main"],
+    );
     let identity = store_root(root).join(".aida/node.toml");
     std::fs::remove_file(&identity).unwrap();
     check(root, None);

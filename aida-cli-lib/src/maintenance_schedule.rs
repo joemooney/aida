@@ -949,7 +949,12 @@ fn agreed_watch_host(root: &Path) -> Option<String> {
         let body = read(&["show", &format!("{reference}:.aida/config.toml")])?;
         crate::landing_policy::from_body(Some(&body)).watch_host
     };
-    let host = designation(remote)?;
+    let sha = read(&["show-ref", "--verify", "--hash", remote])?;
+    let sha = sha.trim_end();
+    if sha.is_empty() {
+        return None;
+    }
+    let host = designation(sha)?;
     (designation(&format!("refs/heads/{branch}"))? == host).then_some(host)
 }
 
