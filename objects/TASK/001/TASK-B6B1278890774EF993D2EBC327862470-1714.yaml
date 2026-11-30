@@ -10,12 +10,12 @@ description: |-
   - AC2: the SARIF wording appears only when a SARIF file is actually written.
   - AC3: `--write <file.md>` writes Markdown even under a global `--format json` (the explicit .md target wins); stdout keeps following --format.
   - AC4: tests for each; no change to escaping/CSP.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:40:20.195818021Z
-modified_at: 2026-11-30T01:03:57.246558182Z
+modified_at: 2026-11-30T05:06:22.095276950Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -84,6 +84,20 @@ history:
   timestamp: 2026-11-30T01:02:54.257629838Z
   session_id: 01a229d845bf
   changes: []
+- id: 01a22ad8-d0c8-77a0-b510-deaf4efcefd4
+  author: aida-auto-bump
+  timestamp: 2026-11-30T05:06:22.024552331Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22ad8-d10f-7510-ba6b-f41781f6a777
+  timestamp: 2026-11-30T05:06:22.095272804Z
+  agent: aida
+  commit_sha: f7d696336a0eae2a794b31b8aa3c77130fe6f7a6
+  summary: 'TASK-3977 completing spec, all four ACs verified; no defects found; CI pending at review time. AC1 verified by report_preserves_optional_context_and_reports_written_sarif (review_report.rs): terminal cards render the challenger note (terminal-sanitized) and the codegraph_context section via format_codegraph_batch_context_markdown; the HTML renders both as escaped cards. AC2 verified by the same test: with no SARIF the HTML has no SARIF wording (drawer text no longer claims a SARIF archive, KPI badge reads ''Challenger review''), and the badge appears with --sarif; telemetry-archived SARIF (sarif_archive_path, set only when persist_review_telemetry_and_sarif writes it) also counts. HTML rendering moved after the SARIF write so the flag reflects a file that was actually written. AC3 verified by markdown_target_overrides_global_json: write_json_report returns false for a .md/.MD target under global --format json, explicit --json still wins, and stdout mode resolution is unchanged. AC4: escaping still goes through escape_html_text/sanitize_terminal_text, the CSP meta assertion is in the new test, existing STORY-3283 escaping/CSP tests only gained the new argument. New tests are registered in scripts/ratchet-set.json. Stale base (1 commit behind): the two-dot diff''s deletion of scripts/benchmark_idle_pull.py and its store-writers.toml entry comes from main and is not in the merge-base diff; no finding depends on base changes.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
@@ -92,3 +106,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 6f96ff21bed
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T05:06:22.024540788Z
+  completion_sha: f7d696336a0eae2a794b31b8aa3c77130fe6f7a6
