@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-b5921c86e4780092779a8ff3418767b9dd4797adf08163b53597783c5784b5de",
+  "thread_id": "review-watch-b5921c86e4780092779a8ff3418767b9dd4797adf08163b53597783c5784b5de",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1795998845393,
+  "body": "PR-4905 at 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca: the review by reviewer:6862e47f-560e-41d5-8fde-7e9210d0e219 recorded `request-changes` with 2 finding(s), round 1 of 4. The findings are in `.aida/gate-ledger/PR-4905.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-4905: review requested changes (round 1 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
