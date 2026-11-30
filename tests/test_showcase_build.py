@@ -315,14 +315,51 @@ class ShowcaseBuildTests(unittest.TestCase):
         library = (self.site / 'library.html').read_text()
         self.assertIn('Reference <span class="nav-caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="library.html" aria-current="page">Library</a></div>', library)
 
-    # trace:STORY-2839 | ai:claude
-    def test_theme_preference_only_honours_the_dark_value(self):
-        template = (REPO / 'docs/showcase/page-template.html').read_text()
-        self.assertIn("if(localStorage.getItem('aida-theme')==='dark')document.documentElement.setAttribute('data-theme','terminal')", template)
-        script = (REPO / 'docs/showcase/app.js').read_text()
-        self.assertEqual(script.count("localStorage.setItem('aida-theme', next)"), 1)
-        self.assertIn("const next = isDark() ? 'light' : 'dark';", script)
-        self.assertNotIn('innerHTML', script)
+    # trace:TASK-HOME-1742 | ai:codex
+    @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
+    def test_system_theme_survives_navigation_and_reload(self):
+        script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const read = name => fs.readFileSync(name, 'utf8');
+const store = new Map();
+const localStorage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
+function load(page, dark) {
+  const html = read(page);
+  const picks = ['light', 'dark', 'system'].map(pref => ({
+    getAttribute: () => pref, setAttribute(k, v) { this[k] = v; },
+    addEventListener(k, fn) { this[k] = fn; }
+  }));
+  const root = {setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; }};
+  const media = {matches: dark, addEventListener(k, fn) { this[k] = fn; }};
+  const document = {documentElement: root, getElementById: () => null, addEventListener() {},
+    querySelectorAll: q => q === '[data-theme-pick]' ? picks : []};
+  const ctx = vm.createContext({document, localStorage, window: {matchMedia: () => media}});
+  if (html.includes('src="app.js"')) {
+    assert.ok(html.split('</head>')[0].includes('<script src="theme.js"></script>'));
+    vm.runInContext(read('theme.js'), ctx);
+    if (store.get('aida-theme') === 'system' && dark) assert.equal(root['data-theme'], 'terminal');
+    vm.runInContext(read('app.js'), ctx);
+  } else {
+    const start = html.indexOf('const themePicks');
+    const end = html.indexOf('\n  }', html.indexOf("mql.addEventListener('change'", start));
+    vm.runInContext(html.slice(start, end + 4), ctx);
+  }
+  return {picks, root, media};
+}
+for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
+  store.clear();
+  load(page + '.html', true).picks[2].click();
+  const {picks, root, media} = load('workflow.html', true);
+  assert.equal(picks[2]['aria-pressed'], 'true');
+  media.matches = false; media.change();
+  assert.equal(root['data-theme'], 'paper');
+  picks[0].click(); picks[2].click();
+  assert.equal(store.get('aida-theme'), 'system');
+  assert.equal(load(page + '.html', true).root['data-theme'], 'terminal');
+}
+"""
+        subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
+        self.assertNotIn('innerHTML', (REPO / 'docs/showcase/app.js').read_text())
 
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_term_cards_show_only_for_a_search(self):
