@@ -1,0 +1,40 @@
+id: 01a22ae6-7350-72b1-9370-faf6b4227c9e
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-508
+title: 'Review PR-4934: [AI:codex] test(repair): verify pickup preserves the remote PR head (TASK-3904)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ac4`) for branch `task-3904-p63`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4934>
+  - Branch: `task-3904-p63` → `integration`
+
+  ## Covers
+
+  - TASK-3904
+  - TASK-3623
+  - TASK-3896
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3131
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4934` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T05:21:15.600373241Z
+modified_at: 2026-11-30T05:21:15.600373241Z
+req_type: Story
+filed_at:
+  code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ff
+  session: 01a22ac486c3
