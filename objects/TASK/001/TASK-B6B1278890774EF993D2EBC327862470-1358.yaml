@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T13:43:09.341402321Z
+modified_at: 2026-11-30T14:01:20.580771845Z
 req_type: Task
 tags:
 - integration
@@ -395,6 +395,15 @@ comments:
     Probes covered scoped deadline propagation, absent and multiple merge bases, exact full hexadecimal input, repository routing and the local protocol allowlist. The shared core environment policy is used only for risk. The clean-repository carryover path retains its separate existing transport behavior. The test matrix uses marker fixtures and does not exercise a real blobless linked worktree. No PR-head CI exists before host publication. The advisor S1 slice is 295 changed lines, exceeding the generic 200-line pickup target. S3 migration remains separate.
   created_at: 2026-11-30T13:43:09.341402321Z
   modified_at: 2026-11-30T13:43:09.341402321Z
+  session_id: 01a22c97c975
+  harness_version: codex-cli 0.167.0
+- id: 01a22cc2-9bd2-7fd0-875c-3aede74dbb7a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b472d3da32 plus the one-line native fast-gate fix in aida-core/src/review_env.rs:43. The earlier branch check missed the new source file while it was untracked. With that file now tracked, pin_forge reads Environment::capture() through the existing snapshot API. All 19 ExecContext ratchet tests passed, and the full sandboxed make check-ci-fast passed in job j20261130T135417644-2-0. A child-process probe verified removal of GIT_SSH_COMMAND, a non-Unicode GIT_* key and GH_REPO, preservation of a fixture GH_TOKEN, and all four pinned GH values. The scope remains Refs-only S1.
+  created_at: 2026-11-30T14:01:20.580771845Z
+  modified_at: 2026-11-30T14:01:20.580771845Z
   session_id: 01a22c97c975
   harness_version: codex-cli 0.167.0
 history:

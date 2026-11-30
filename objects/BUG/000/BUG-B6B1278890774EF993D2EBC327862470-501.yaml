@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T13:34:36.256531966Z
+modified_at: 2026-11-30T14:05:54.203216982Z
 req_type: Bug
 tags:
 - admission
@@ -449,6 +449,24 @@ comments:
   modified_at: 2026-11-30T13:34:36.256531966Z
   session_id: 01a22c98c3cb
   harness_version: codex-cli 0.167.0
+- id: 01a22cbc-8c01-7133-852a-2a807880ee23
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85fcffa56f869a57bf16b81719148e20a41c68f3 plus the final nine-file native diff. No untracked additions.
+    AC1: [evidence: behavioral-test] All five queue-work integration tests passed, including the real concurrent db sync --pull (story_1662_queue_work_wiring.rs:409). All seven focused BUG-2740 tests passed on rerun, including full-pool occupancy, post-wait model resolution, claim refusal and waiter termination.
+    AC2: [evidence: behavioral-test] All 11 lane-admission tests passed including the foreign process PID and argument check. The missed-scan and namespace-hidden fallback regression passed. All 51 store-mutation tests passed including the real bounded timeout and host diagnostic assertion (store_mutation/mod.rs:749).
+    Final checks: 51 CI-guard tests passed, all 48 FAST gates passed, format and git diff --check passed, the 274-test ratchet manifest and 3963-site writer inventory reconciled. Both worksheet criteria report traced. Full PR CI is pending host publication.
+  created_at: 2026-11-30T13:54:43.315556970Z
+  modified_at: 2026-11-30T13:54:43.315556970Z
+  session_id: 01a22c98c3cb
+  harness_version: codex-cli 0.167.0
+- id: 01a22cc6-c69b-7732-9146-ba7ca602a724
+  author: aida-publication-done
+  content: Implementer push be46ed4927eb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T14:05:54.203216430Z
+  modified_at: 2026-11-30T14:05:54.203216430Z
+  session_id: 01a22c98c3cb
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -670,6 +688,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22cc6-c69b-7732-9146-ba60137ebce1
+  author: aida-publication-done
+  timestamp: 2026-11-30T14:05:54.203214464Z
+  session_id: 01a22c98c3cb
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
