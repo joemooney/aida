@@ -1181,13 +1181,20 @@ fn init_empty_detection_preserves_existing_selection() {
 #[test]
 fn init_empty_detection_replaces_malformed_storage_config() {
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
-        assert!(String::from_utf8_lossy(&output.stderr).contains("config.toml"));
+        assert_eq!(
+            String::from_utf8_lossy(&output.stderr)
+                .matches("config.toml (")
+                .count(),
+            2
+        );
         return;
     }
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("config.toml");
-    std::fs::write(&path, "[agents").unwrap();
     let generated = distributed_worktree_config_head(".aida-store", "aida-store");
-    write_init_storage_config(&path, generated.clone(), Some("")).unwrap();
-    assert_eq!(std::fs::read_to_string(path).unwrap(), generated);
+    for invalid in [b"[agents".as_slice(), &[0xff]] {
+        std::fs::write(&path, invalid).unwrap();
+        write_init_storage_config(&path, generated.clone(), Some("")).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), generated);
+    }
 }

@@ -25,7 +25,7 @@ def exercise(root, aida):
     def git(*args, cwd=repo):
         return subprocess.check_output(["git", *args], cwd=cwd, env=env, text=True)
 
-    def terminal(*args):
+    def terminal(*args, success=True):
         # script gives inline-grant issuance a controlling terminal.
         argv = ["timeout", "45", "script", "-qec", shlex.join([aida, *args]), "/dev/null"]
         with subprocess.Popen(argv, cwd=repo, env=env, stdin=subprocess.PIPE,
@@ -41,7 +41,8 @@ def exercise(root, aida):
                     child.stdin.write(answer + b"\n")
                     child.stdin.flush()
                     pending = b""
-            assert child.wait(timeout=5) == 0, output.decode(errors="replace")
+            status = child.wait(timeout=5)
+            assert status != 124 and (status == 0) == success, output.decode(errors="replace")
             return output.decode()
 
     git("init", "-qb", "main")
@@ -74,6 +75,19 @@ def exercise(root, aida):
     settings = tomllib.loads(git("show", f"{scaffold}:.aida/config.toml", cwd=fresh))["contained"]
     assert scaffold and settings["vendors"]["codex"] == "native" and "forge.example.org" in settings["allowed_hosts"]
     assert not (dirty := git("status", "--porcelain", cwd=fresh)), dirty
+    failed = root / "failed"
+    git("init", "-qb", "main", str(failed))
+    git("config", "user.name", "fixture", cwd=failed)
+    git("config", "user.email", "fixture@example.org", cwd=failed)
+    (failed / "README.md").write_text("# Fixture\n")
+    gh.write_text('#!/bin/sh\n[ "$1 $2" = "repo create" ] || exit 1\n'
+                  'git remote add mirror https://forge.example.org/acme/fixture\nexit 1\n')
+    result = terminal(*init, str(failed), "--github", success=False)
+    assert "Warning: remote setup failed" in result and "gh repo create" in result and "aida remote create" in result, result
+    scaffold = git("log", "-1", "--format=%H", "--grep=scaffold AIDA", cwd=failed).strip()
+    assert scaffold
+    settings = tomllib.loads(git("show", f"{scaffold}:.aida/config.toml", cwd=failed))["contained"]
+    assert settings["vendors"]["codex"] == "native" and "forge.example.org" in settings["allowed_hosts"]
     result = terminal(*init)
     assert explanation in result, result
     path = ".aida/config.toml"

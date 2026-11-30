@@ -1591,18 +1591,14 @@ fn write_init_storage_config(
     agent: Option<&str>,
 ) -> Result<()> {
     if agent == Some("") {
-        match std::fs::read_to_string(path) {
+        let old = match std::fs::read_to_string(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(aida_core::write_config_atomic(path, generated)?);
+            }
+            result => result.map_err(anyhow::Error::from),
+        };
+        match old.and_then(|text| Ok(text.parse::<toml_edit::DocumentMut>()?)) {
             Ok(old) => {
-                let old = match old.parse::<toml_edit::DocumentMut>() {
-                    Ok(doc) => doc,
-                    Err(error) => {
-                        eprintln!(
-                            "Warning: invalid {} ({error}); using generated config",
-                            path.display()
-                        );
-                        return Ok(aida_core::write_config_atomic(path, generated)?);
-                    }
-                };
                 if let Some(agents) = old.get("agents").filter(|a| a.get("enabled").is_some()) {
                     let mut agents = agents.clone();
                     if let Some(table) = agents.as_table_mut() {
@@ -1615,8 +1611,10 @@ fn write_init_storage_config(
                     return Ok(aida_core::write_config_atomic(path, new.to_string())?);
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
+            Err(error) => eprintln!(
+                "Warning: invalid {} ({error}); using generated config",
+                path.display()
+            ),
         }
     }
     Ok(aida_core::write_config_atomic(path, generated)?)
@@ -5642,6 +5640,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
     };
+    let remote_failure = std::cell::Cell::new(None);
     let first_run_offer = || {
         let native_consent = dedicated_native_offer
             && match config_cmd::init_native_default_branch(&init_root)
@@ -5662,7 +5661,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
         if let Some(plan) = pending_remote.take() {
-            init_bootstrap::finish_remote(plan)?;
+            if let Err(error) = init_bootstrap::finish_remote(plan) {
+                eprintln!("Warning: remote setup failed: {error:#}");
+                remote_failure.set(Some(error));
+            }
         }
         if let Some(selection) = init_selection {
             let json =
@@ -5731,6 +5733,9 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             node_name.as_deref(),
             Some(init_footprint),
         )?;
+    }
+    if let Some(error) = remote_failure.take() {
+        return Err(error.context("Retry remote setup with `aida remote create`"));
     }
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
