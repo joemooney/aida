@@ -683,4 +683,27 @@ fn init_replay_hint_names_the_target_dir() {
     assert!(read(&target, ".claude/settings.json").contains("api.github.com"));
     assert_eq!(read(parent.path(), ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(parent.path(), ".aida/config.toml"), USER_CONFIG);
+
+    // A relative DIR starting with a dash stays the positional after `--`.
+    // trace:STORY-2838 | ai:claude
+    let hint = apply_hint(selection, true, Some("-proj dir"));
+    assert!(hint.contains(" -- '-proj dir'"), "{hint}");
+    let argv = split_hint_command(&hint);
+    let args = crate::init_cmd::InitArgs::try_parse_from(&argv[1..]).unwrap();
+    assert_eq!(args.dir.as_deref(), Some("-proj dir"), "{hint}");
+    assert!(args.report_allowlists && args.write, "{hint}");
+}
+
+/// Headless first-run init with Codex selected and no opt-out flag prints a
+/// replay that never writes native settings. trace:STORY-2838 | ai:claude
+#[test]
+fn init_headless_codex_replay_hint_keeps_native_opt_in() {
+    use clap::Parser;
+    let selection = parse_agent_selection("codex").unwrap();
+    assert!(selection.codex);
+    let hint = headless_first_run_hint(selection, Some("proj")).unwrap();
+    assert!(hint.contains("--no-agent-config"), "{hint}");
+    let argv = split_hint_command(&hint);
+    let args = crate::init_cmd::InitArgs::try_parse_from(&argv[1..]).unwrap();
+    assert!(args.no_agent_config, "{hint}");
 }

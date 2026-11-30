@@ -602,9 +602,16 @@ fn apply_hint(selection: AgentSelection, skip_native: bool, replay_dir: Option<&
         ""
     };
     let dir = replay_dir.map_or_else(String::new, |d| {
-        format!(" {}", aida_core::work_binding::shell_quote(d))
+        // `--` keeps a dash-leading DIR positional. trace:STORY-2838 | ai:claude
+        format!(" -- {}", aida_core::work_binding::shell_quote(d))
     });
     format!("Sandbox allowlists: run `aida init --report-allowlists --write --agent {agents}{skip}{dir}` to apply")
+}
+
+// Headless init never takes native consent, so its replay stays opt-in:
+// the hint always carries --no-agent-config. trace:STORY-2838 | ai:claude
+fn headless_first_run_hint(selection: AgentSelection, replay_dir: Option<&str>) -> Option<String> {
+    (selection != AgentSelection::default()).then(|| apply_hint(selection, true, replay_dir))
 }
 
 // trace:STORY-2838 | ai:codex
@@ -617,8 +624,7 @@ pub(crate) fn offer_first_run_allowlists(
 ) -> Result<()> {
     use std::io::IsTerminal;
     if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        if selection != AgentSelection::default() {
-            let hint = apply_hint(selection, skip_native, replay_dir);
+        if let Some(hint) = headless_first_run_hint(selection, replay_dir) {
             if json {
                 eprintln!("{hint}");
             } else {

@@ -264,10 +264,16 @@ fn git_push_in(dir: &Path, remote: &str, args: &[&str]) -> Result<()> {
         .status_retrying_etxtbsy()
         .context("could not launch `git`")?;
     if !status.success() {
+        // Every argument is shell-quoted so a pasted retry treats a branch
+        // name as data. trace:STORY-2838 | ai:claude
+        let quoted: Vec<String> = args
+            .iter()
+            .map(|a| aida_core::work_binding::shell_quote(a))
+            .collect();
         bail!(
             "Push failed in {}. Retry with `git {}`",
             dir.display(),
-            args.join(" ")
+            quoted.join(" ")
         );
     }
     if let Some(branch) = upstream_branch {
@@ -388,7 +394,8 @@ pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
             "  {} local-only project — when you add a remote, push BOTH legs:",
             "Note:".dimmed()
         );
-        println!("      git push -u origin {branch}");
+        let quoted = aida_core::work_binding::shell_quote(&branch); // trace:STORY-2838 | ai:claude
+        println!("      git push -u origin {quoted}");
         println!("      git push -u origin aida-store");
         emit_enter_dir(&plan.dir);
         return Ok(());
@@ -607,6 +614,7 @@ fn origin_retry_hint(policy: &crate::store_local::PushHubs, branch: &str) -> Str
     } else {
         ""
     };
+    let branch = aida_core::work_binding::shell_quote(branch); // trace:STORY-2838 | ai:claude
     format!("Retry with `git push -u origin {branch}{store}`")
 }
 
@@ -636,6 +644,18 @@ mod store_leg_tests {
         let hint = origin_retry_hint(&PushHubs::Only(vec!["gitlab".into()]), "main");
         assert!(hint.contains("git push -u origin main"), "{hint}");
         assert!(!hint.contains("aida-store"), "{hint}");
+    }
+
+    // A valid branch carrying shell syntax appears only single-quoted in
+    // the pasteable retry. trace:STORY-2838 | ai:claude
+    #[test]
+    fn init_origin_retry_hint_shell_quotes_the_branch() {
+        let branch = "x$(id);y|z`w";
+        let hint = origin_retry_hint(&PushHubs::Unrestricted, branch);
+        let quoted = aida_core::work_binding::shell_quote(branch);
+        assert!(quoted.starts_with('\''), "{quoted}");
+        assert!(hint.contains(&format!("origin {quoted} &&")), "{hint}");
+        assert!(!hint.contains(&format!("origin {branch}")), "{hint}");
     }
 
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097.acb959c8 | ai:claude
