@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T04:33:32.738757547Z
+modified_at: 2026-11-30T04:36:45.036693109Z
 req_type: Story
 tags:
 - containment
@@ -907,24 +907,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: S4a r5 PR #4892 validation requires a runner whose canonical ancestors satisfy the advisor gate. The targeted lane suite executed 20 tests (9 passed, 11 failed), including a sticky-parent write refused at /. The native seat reports / UID 65534, euid 1000. Re-run on a conforming host before publication. No request to relax the owner check.. No triage reason was given.'
   created_at: 2026-11-30T03:53:58.937214012Z
   modified_at: 2026-11-30T03:53:58.937214012Z
-- id: 01a22aab-0f95-7591-9621-0404941fc1bb
-  author: dirtlab
-  content: |-
-    ## Implementer self-review
-    Reviewed HEAD: 137245eeaad725b85df213ada24807de5c1e7720 plus pending native-seat changes in the settings writer and tests. S4a r5c only.
-    AC1: [evidence: behavioral-test] init_allowlist_report.rs:485 and init_allowlist_report_tests.rs:679 accept an injected overflow owner and reject another uid. The kernel setting is trimmed and parsed once with fallback 65534.
-    AC2: [evidence: behavioral-test] init_allowlist_report_tests.rs:654 checks nonsticky parent and grandparent refusal, empty destination after refusal, and sticky parent success. The ancestor walk reaches root and staging closes before directory sync. The umask regression remains. All 21 filtered tests executed successfully inside bubblewrap. make check-ci-fast exited 0.
-    AC3: [evidence: documentation-inspection] Verified PR #4892 body retains ACL residual and records unmapped non-root host owners. Inspected owner/mode checks, parser fallback, multiple ancestors, linked project folders, preflight and staging paths. Same-user concurrency residuals remain as documented. No untracked additions.
-  created_at: 2026-11-30T04:16:22.886680733Z
-  modified_at: 2026-11-30T04:16:22.886680733Z
-  session_id: 01a22a99fa93
-  harness_version: codex-cli 0.167.0
-- id: 01a22aba-c442-7321-87b7-1c37ecaa2972
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `story-2838-s4-first-run-init` at head `7d93a5c228ee1eab0c1c854a5e1cccbd182f4396`.'
-  created_at: 2026-11-30T04:33:32.738753456Z
-  modified_at: 2026-11-30T04:33:32.738753456Z
-  session_id: 01a22a99fa93
+- id: 01a22abe-50f4-7501-b50e-9d7c1e0d5ea1
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4892 r5c @7d93a5c228e (security lens): PASS against brief-STORY-2838-S4a-r5b + r5c. The real diff vs integration is 3 files (+395/-32 over S4a in total). The 86-file stat was the salvage branch''s merge of integration 610004b636b. check_settings_directory walks the canonical parent''s ancestors to /, and each must be owned by {euid, 0, overflowuid} (from /proc/sys/kernel/overflowuid, default 65534) and not be g/o-writable unless sticky. It runs in stage_and_publish_settings before anything is created, and in apply_allowlist_writes on the nearest existing ancestor for .json targets, so directories init would create are covered too. r4''s path chmod is kept, and staging.close() comes before the final parent sync. Tests: a 0777 parent and a 0777 grandparent are refused with the dir left empty, a 1777 parent succeeds, and the owner predicate accepts the overflowuid and refuses a foreign uid. The PR body carries the ACL and userns residual lines. NEW (for the advisor, NOT blocking in my view): under user-private groups with umask 002 (the Fedora/RHEL default) project dirs are 0775, so --write refuses there. It fails closed and names the dir. Possible refinement: allow g+w when the dir''s gid == getegid(), the user''s own group. Residual: a shared group set as someone''s primary gid.'
+  created_at: 2026-11-30T04:36:45.036693109Z
+  modified_at: 2026-11-30T04:36:45.036693109Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
