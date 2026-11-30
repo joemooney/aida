@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T08:39:08.306837207Z
+modified_at: 2026-11-30T08:39:10.928759898Z
 req_type: Bug
 tags:
 - admission
@@ -242,6 +242,11 @@ comments:
   content: 'TRIAGE (product-15 per advisor aida-d3 ruling 2026-11-30 01:40): the punt was resolved by the advisor design ruling (release the store lock while queued; re-acquire and re-validate track/claim/lease/holds under one hold, then spawn; any change aborts). #4481 findings are do-not-address. Returned to Approved for a DRIVE codex round.'
   created_at: 2026-11-30T08:39:08.306837207Z
   modified_at: 2026-11-30T08:39:08.306837207Z
+- id: 01a22b9b-a750-7572-877f-271897f423ba
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Round 3 finding 1: I dispute that reapplying only track policy after the wait and pull is sufficient to release the writer safely on current main. A hold or claim can change after that read and before spawn. The shared pre-spawn revalidation prerequisite STORY-3080 remains Approved and is absent here. Reviewed f034f939cb86 is not an ancestor of eb128a27e2; PR 4481 closed unmerged. Findings 2 and 3 describe an early reservation absent on this branch: explicit queue persistence precedes late launch disk refusal, and admission checks memory after slot acquisition and audits overrides. Keep BUG-2740 parked pending the shared authority boundary.. No triage reason was given.'
+  created_at: 2026-11-30T08:39:10.928755942Z
+  modified_at: 2026-11-30T08:39:10.928755942Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -361,6 +366,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22b9b-a750-7572-877f-2702b2173038
+  author: joe
+  timestamp: 2026-11-30T08:39:10.928743550Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
@@ -372,8 +384,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
-attention_reason:
-  category: blocked-dependency
-  detail: 'Round 3 finding 1: I dispute that reapplying only track policy after the wait and pull is sufficient to release the writer safely on current main. A hold or claim can change after that read and before spawn. The shared pre-spawn revalidation prerequisite STORY-3080 remains Approved and is absent here. Reviewed f034f939cb86 is not an ancestor of eb128a27e2; PR 4481 closed unmerged. Findings 2 and 3 describe an early reservation absent on this branch: explicit queue persistence precedes late launch disk refusal, and admission checks memory after slot acquisition and audits overrides. Keep BUG-2740 parked pending the shared authority boundary.'
-  raised_by: implementer
-  raised_at: 2026-11-30T08:22:59.972701310Z
