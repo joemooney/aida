@@ -482,6 +482,25 @@ fn set_owner_if_changed(
 
 #[cfg(unix)]
 // trace:STORY-2838 | ai:codex
+fn check_settings_directory(parent: &Path) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    for dir in parent.canonicalize()?.ancestors() {
+        let m = std::fs::metadata(dir)?;
+        // SAFETY: geteuid has no preconditions.
+        if (m.uid() != 0 && m.uid() != unsafe { libc::geteuid() })
+            || (m.mode() & 0o022 != 0 && m.mode() & 0o1000 == 0)
+        {
+            anyhow::bail!(
+                "{} can be changed by other users; settings left untouched",
+                dir.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+// trace:STORY-2838 | ai:codex
 fn stage_and_publish_settings(
     path: &Path,
     body: String,
@@ -503,6 +522,7 @@ fn stage_and_publish_settings(
         );
     }
     let parent = path.parent().context("missing settings directory")?;
+    check_settings_directory(parent)?;
     let directory = std::fs::File::open(parent)?;
     // A restored group/world-readable mode must stay inaccessible until publication.
     let staging = tempfile::Builder::new()
@@ -548,6 +568,7 @@ fn stage_and_publish_settings(
         }
         Err(e) => return Err(e).with_context(|| format!("cannot publish {}", path.display())),
     }
+    staging.close()?;
     directory.sync_all().with_context(|| {
         format!(
             "published {} but failed to sync its directory",
@@ -578,6 +599,15 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
                     "{} is a linked folder or leads outside this project; edit the file by hand (nothing was written)",
                     dir.display()
                 );
+            }
+        }
+        #[cfg(unix)]
+        if e.file.ends_with(".json") {
+            for parent in path.ancestors().skip(1) {
+                if parent.try_exists()? {
+                    check_settings_directory(parent)?;
+                    break;
+                }
             }
         }
         let meta = std::fs::symlink_metadata(&path);

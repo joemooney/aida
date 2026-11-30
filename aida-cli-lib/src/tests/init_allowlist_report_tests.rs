@@ -647,3 +647,28 @@ fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
     );
     assert_eq!(std::fs::read(&path).unwrap(), b"new");
 }
+
+#[cfg(unix)]
+#[test]
+// trace:STORY-2838 | ai:codex
+fn settings_publication_checks_directory_ancestors() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let private = tempfile::tempdir_in(root.path()).unwrap();
+    let publish = |parent: &Path| {
+        write_settings_keeping_mode(&parent.join("settings.json"), "{}".into(), None)
+    };
+    let chmod =
+        |path, mode| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    chmod(private.path(), 0o700);
+    for unsafe_dir in [private.path(), root.path()] {
+        chmod(unsafe_dir, 0o777);
+        let error = publish(private.path()).unwrap_err().to_string();
+        assert!(error.contains(&format!("{} can be changed", unsafe_dir.display())));
+        assert_eq!(private.path().read_dir().unwrap().count(), 0);
+        chmod(unsafe_dir, 0o700);
+    }
+    chmod(private.path(), 0o1777);
+    publish(private.path()).unwrap();
+    assert_eq!(read(private.path(), "settings.json"), "{}");
+}
