@@ -22927,6 +22927,9 @@ Options:
       --sarif <PATH>
           Save the findings as a SARIF 2.1.0 file inside the repository
 
+      --html <PATH>
+          Save a self-contained interactive HTML report inside the repository
+
       --fail-on <SEVERITY>
           Exit with an error when any finding is at or above this severity
 
@@ -56558,6 +56561,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "html",
+        "takes_value": true,
+        "help": "Save a self-contained interactive HTML report inside the repository"
       },
       {
         "name": "json",
