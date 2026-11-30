@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-30T09:48:43.724108905Z
+modified_at: 2026-11-30T09:48:47.561507783Z
 req_type: Task
 tags:
 - admission
@@ -287,6 +287,24 @@ comments:
   content: 'DEFERRED, S1b (advisor aida-d3 2026-11-30 03:00 split ruling; recorded by product-15): S1 splits producer/consumer. S1a = #4768 shrunk to the park RECORD (pr_train_journal.rs + the pr_train.rs park call + store-writers/exec-context registration). S1b = the CONSUMER hunks moved off #4768: aida-cli-lib/src/admission_owner.rs, aida-cli-lib/src/pr_train_check.rs, aida-cli-lib/src/advisor_loop_service.rs. Their pre-split code is preserved on origin branch salvage/task-3920-s1b-base (= #4768 head 727b8a8c). S1b fixes review findings (2) stale v2 records expire on their deadline, (5) an AC3 test that fails without the manual waiter, (6) status shows the CI deadline. DRIVE; a NEW branch from main AFTER S1a lands; independent review.'
   created_at: 2026-11-30T09:48:26.931167297Z
   modified_at: 2026-11-30T09:48:26.931167297Z
+- id: 01a22bdb-6175-73b3-ae1d-958bb6c70eed
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4768):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 727b8a8c382d
+    Recorded: 2026-11-30T09:45:59.101028190+00:00
+    Findings:
+    1. TASK-3920 AC2/S1, pr_train_journal.rs:626–647. A regular parked file containing malformed UTF-8 never reaches the JSON/grace branch. The bounded string reader returns InvalidData on decoding, which parked() propagates on every attempt. This indefinitely refuses train, land and ship on malformed record contents that the signed sketch says to ignore immediately and prune after 30 seconds. Preserve the safe bounded regular-file checks, but handle decoding failures as malformed contents. Add before/after-grace coverage for non-UTF-8 bytes while retaining fail-closed handling of unsafe or unreadable files.
+    2. TASK-3920 AC2/S1, pr_train_journal.rs:633–655. A readable record with the v1 fields and version 2 is ignored but stays on disk until its owner dies or expires, even with an mtime older than 30 seconds. The PR body explicitly promises grace-based pruning for newer versions. Check the version before choosing the cleanup branch and exercise a schema-compatible unknown version, or obtain and document an explicit change to the stated compatibility contract.
+    3. TASK-3920 AC2/S1, pr_train_journal.rs:628, 667, 682–685. park() can successfully publish a serialized record over 16 KiB, which parked() then rejects as unreadable before considering death or expiration. The 64 KiB unpark reader also treats larger files as an absent/mismatched token. The format includes every car and the automatic train setting accepts any positive integer, so the producer and consumer have different valid ranges. Use one bound for publication, admission and token-checked removal, check size before replacing the slot, preserve genuine unpark read errors, and cover the boundary. A record reported successfully parked must stay readable through expiry and owner-death cleanup.
+    4. TASK-3920 AC2/S1, pr_train_journal.rs:650–656 and admission_owner.rs:428–432. The lifetime checks accept contradictory records because a negative expires_at minus parked_at satisfies the upper bound, and the fairness position is unchecked. A record with expiry one minute away and parked_at and position far in the future can be treated as live and supply a fairness cutoff later than the actual park, causing valid later waiters/intents to be treated as older than the recovery. Reject incoherent timestamp ordering before the record can withhold admission or supply a position, and cover inverted times and a position after the park.
+    5. TASK-3920 AC3/S1, admission_owner.rs:1257–1273, 2605–2636. The fixture creates a newer manual waiter via refused manual admission, but all its assertions that require yielding also have an active intent. Removing the manual-waiter branch from yield_reason_before leaves the test passing, and no assertion verifies an older waiter blocks a genuine ticket. Exercise yield_reason_before with no intent and with independently controlled newer and older waiter timestamps. Verify an ordinary or forged-ticket request still yields to the newer waiter, while the genuine ticket skips the newer waiter and yields to the older one. This covers S1's fairness predicate independently of S2's loop test.
+    6. TASK-3920 AC2/S1, pr_train_journal.rs:607–615. Both status outputs omit the CI deadline promised by the signed sketch and show only expires_at, which includes reacquisition grace. Operators cannot tell when CI waiting ends from either view. Render the deadline separately from expiry. Also qualify the unconditional 'holds no lock' text or verify that state before displaying it. The signed protocol publishes before dropping locks and keeps the slot through reacquisition, so read-only status can see it during either locked transition.
+    7. TASK-3920 S1 scope. The advisor's signoff sets a binding maximum of 300 changed lines per slice. The pinned diff has 478 additions and 12 deletions across seven files, and the PR body acknowledges the overage. Split the slice or record advisor approval for the larger review scope.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T09:48:47.349992347Z
+  modified_at: 2026-11-30T09:48:47.349992347Z
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
