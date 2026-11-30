@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T13:13:21.515243004Z
+modified_at: 2026-11-30T13:13:24.938457671Z
 req_type: Bug
 tags:
 - admission
@@ -419,6 +419,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740), completing scope. Full sweep of all eight files in landed tree 38d15aafa657881a9511cc2f958d11ff35879289 against pinned main 6e61a7e8c2c57413c48401e67a4225fd0b936d4c. The reviewed head is two commits behind. The intervening changes touch scaffold templates and an unrelated mailbox test. None of the findings depends on the intervening commits.. No triage reason was given.'
   created_at: 2026-11-30T13:13:21.515238270Z
   modified_at: 2026-11-30T13:13:21.515238270Z
+- id: 01a22c96-b81c-7b30-9fc6-a25d532ba8f2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5a487f0c8b5e
+    Recorded: 2026-11-30T13:11:12.636384599+00:00
+    Findings:
+    1. BUG-2740 AC2, aida-core/src/db/store_lock.rs:147–152. A continuing store writer can still get reported as `holder unavailable`. The new lookup gives up after one read of `/proc/locks`. The existing cache-lock diagnostic documents and mitigates the kernel seq_file behavior where concurrent unlocks shift the scan index and hide a still-held row (aida-core/src/db/cache_refresh.rs:218–230). A writer outside the reader's PID namespace is invisible to this lookup altogether. Make holder attribution robust to a missed scan and provide holder evidence for shared-store callers that cannot observe the holder in their procfs. Add coverage beyond a quiescent same-namespace child.
+    2. BUG-2740 AC2, aida-core/src/db/store_lock.rs:270 and aida-cli-lib/src/store_mutation/mod.rs:377–385. The production bounded writer path reduces the error to `error.to_string()` and transmits bare `Busy`. It neither reports nor logs the underlying PID and command, so the direct bounded-helper test's `{bounded:#}` assertion does not prove that a real timeout is diagnosable. Preserve the closed wire response and expose holder evidence through an appropriate host-side diagnostic, with coverage of the actual mediated timeout path.
+    3. aida-cli-lib/src/queue_cmd/work.rs:5540–5567. A standalone pickup targeting an already occupied explicit, rework or canonical-resume branch can wait indefinitely for cold-start capacity before reaching the read-only branch ownership refusal. The pinned base ran this refusal before cold-start admission. A saturated host therefore masks the branch owner and recovery command, including for a live private clone that `--force-claim` cannot reclaim. Run the read-only ownership check before waiting, retain the post-wait check, and cover an occupied branch with a full slot pool.
+    4. aida-cli-lib/src/queue_cmd/work.rs:5540 and :5606. A standalone implementer invocation carrying `--rereview` waits for a cold-start slot before the existing validation can reject the flag, even though the invocation can never become a launched reviewer pickup. Validate the flag's role and target before the wait, keeping the actual rereview admission at its existing authority boundary.
+    5. aida-cli-lib/src/queue_cmd/work.rs:5236–5245 and :7606–7609. The speculative pass exports its resolved model to `AIDA_AGENT_MODEL` before waiting. The second pass treats that variable as a caller override (aida-cli-lib/src/session/headless.rs:874–878), so a configuration change during the wait is ignored. If the enabled vendor changes, the new vendor can receive the old vendor's model string. Preserve genuine caller overrides and export a config-derived model only on the pass that will launch.
+    6. aida-cli-lib/src/queue_cmd/work.rs:5532–5536 and :5693–5701. The early disk refusal is carried through the pre-pickup pull and branch reconciliation and is then applied without measuring disk again. If space recovers while those steps run, pickup still exits with a stale disk deferral and annotates the queue. This early return also precedes the post-pull duplicate-claim check at :6489–6507, so a pull that shows the spec was claimed can be mislabeled as a disk deferral. Revalidate the refusal and current eligibility before annotating queued work.
+    7. aida-cli/tests/story_1662_queue_work_wiring.rs:406–409 and aida-cli-lib/src/lane_admission.rs:615–617. The new behavioral tests carry only the broad `trace:BUG-2740`. The criterion scanner matches explicit criterion IDs, so both entries in the supplied untraced list remain untraced despite the tests. Add criterion-level traces to the AC1 and AC2 tests using the IDs recognized by the worksheet.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T13:13:24.764741013Z
+  modified_at: 2026-11-30T13:13:24.764741013Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
