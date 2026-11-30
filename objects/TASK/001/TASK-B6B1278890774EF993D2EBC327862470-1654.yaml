@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
 
   consolidate_cross_batch_findings (aida-core/src/review_engine.rs:2964-2979) merges two code findings on the same path, category and start_line regardless of severity or message, and merges findings that share 3 or more backticked identifiers across files. A distinct, higher-severity defect can vanish from the reported list into suppressions. It is still gated, but compare severity and keep the higher one as primary.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-29T22:27:32.019084966Z
+modified_at: 2026-11-30T04:01:16.516063527Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -200,6 +200,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22a9d-3843-7b22-89df-f430dcf9ae6b
+  author: aida-auto-bump
+  timestamp: 2026-11-30T04:01:16.355946434Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22a9d-38e4-7061-829d-14fb0c61b211
+  timestamp: 2026-11-30T04:01:16.516059330Z
+  agent: aida
+  commit_sha: 88cd8a8e4b0148f80f3a1474a8eb2a4e81062587
+  summary: 'APPROVED with one deferred reporting follow-up. Reviewed the complete generated worksheet for completing spec TASK-3623 and the full diff from protected base cec5be7efb9a7790f249814abc4d423e0c96f109 to landed tree 8222c01702a550805e149ee4dcd007a2cd33d587. The original PR head is one commit behind the pinned base. The intervening TASK-3973 train-regeneration commit does not affect the reviewed code or the finding. Keep the higher severity as primary for same-location and shared-identifier merges — verified by the severity-first comparator and the cases in cargo test -p aida-core consolidate_keeps_higher_severity_primary_regardless_of_order, including fail-closed handling of unknown severity. Make consolidation order-independent — verified by the complete tie-break and frozen code identifier sets, the 720 permutations of the merged and suppressed sets, and the reversed pairs that assert complete anchored rows in cargo test -p aida-core consolidate_keeps_higher_severity_primary_regardless_of_order. Presentation retains original input order as specified by the worksheet. Add a regression test — verified by both new tests in the pinned diff and their registration in scripts/ratchet-set.json. The additional cargo test -p aida-cli-lib promoted_doc_severity_counts_once_in_fail_on_diagnostic covers the count after doc promotion. Bundle with TASK-3616 — not-applicable-because TASK-3616 landed separately in PR #4872 and is already present on the pinned base. The pre-consolidation gate counts each original finder row once across confirmed, refuted, and unchallenged partitions. Direct documentation counterparts lift the displayed severity while independent documentation rows remain reported. Source inspection and the implementer''s recorded regression results informed this review. CI pending at review time: fast gates passed at the exact reviewed head, and fast compile was still running. No local builds or tests were run by the reviewer.'
+  punted:
+  - 'punted: REQUEST CHANGES for completing spec TASK-3623. Reviewed the entire generated worksheet and pinned diff from protected base b2825078d76bc760c39d6b26dbaec23f02f53d47 to landed tree e5d012dcd607568b42f255fc864b3308278a4bbd. This draft attests the original head 61b7193bb0eb08adc83ecf919276f1cf155a99db. That head is one commit behind the pinned base. The intervening BUG-2698 commit touches pickup and lease handling. None of the findings depend on it. TASK-3623 acceptance criteria from the approval note and worksheet - Keep the higher-severity duplicate as primary — unverified. The named test covers recognized severities in same-location, shared-identifier, and documentation cases. The implementation demotes unrecognized severities that the existing gate treats as critical. - Make primary selection and suppression independent of input order — unverified. The named test covers all permutations of its six fixtures. Reversing an equal-rank pair that differs only in anchor metadata changes which row survives. - Add a regression test — verified by source inspection of the traced test and its ratchet registration. Focused command: cargo test -p aida-core --lib consolidate_keeps_higher_severity_primary_regardless_of_order. - Bundle with TASK-3616 — not-applicable-because the worksheet scopes this PR to TASK-3623 and TASK-3616 has already shipped separately in PR-4872. GitHub FAST gates and test compilation passed at the original head. The author reported a passing review_engine test run on an earlier head. I did not run local tests under reviewer policy.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 46c45d8538e1bbecd7b695f1f8c764a7dbb4c300
@@ -213,3 +229,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-29T13:30:00.536783542Z
   implemented_by: dirtlab
+  completed_at: 2026-11-30T04:01:16.355937359Z
+  completion_sha: 88cd8a8e4b0148f80f3a1474a8eb2a4e81062587
