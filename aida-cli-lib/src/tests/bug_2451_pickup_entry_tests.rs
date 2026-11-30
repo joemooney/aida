@@ -2090,11 +2090,7 @@ fn bug_2740_full_host_preserves_wip_and_cap_refusals() {
         let refusal = headless_pickup(storage).unwrap_err();
         assert!(format!("{refusal:#}").contains("--over-wip"), "{refusal:#}");
         story_2768_snapshot(&fx.main, 0);
-        let home = aida_core::exec_context::Environment::capture()
-            .var("HOME")
-            .unwrap()
-            .to_owned();
-        let state = Path::new(&home).join(".aida");
+        let state = crate::test_home::home_dir().unwrap().join(".aida");
         let slots = state.join("standalone-implementers");
         std::fs::create_dir_all(&slots).unwrap();
         std::fs::write(
