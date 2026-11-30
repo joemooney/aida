@@ -1,0 +1,31 @@
+id: 01a22d69-5d60-7bf2-a5ff-4df9481b7dc8
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1852
+title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:6139 and :7579: The two new behavioral fixtures carry o'
+description: |-
+  From BUG-2801
+  Reviewed sha: 509b36a456437259e79e80296df08fbc9ec4e884
+
+  aida-cli-lib/src/review_prepare.rs:6139 and :7579: The two new behavioral fixtures carry only a BUG-2801 trace. Both criteria listed in the launch remain untraced to the criteria scanner because the comments lack criterion-qualified IDs. Add the matching AC1 and AC2 trace to the respective test.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T17:03:29.632167260Z
+modified_at: 2026-11-30T17:03:29.632167260Z
+req_type: Task
+tags:
+- carried-from:BUG-2801
+- finding-hash:109fa5de
+- from-review:BUG-2801
+relationships:
+- rel_type: References
+  target_id: 01a22bca-4bf5-7c43-9497-e00a4c51ccc7
+  created_at: 2026-11-30T17:03:51.913054725Z
+filed_at:
+  code_sha: 509b36a456437259e79e80296df08fbc9ec4e884
+  branch: pr-4976
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f064c805bfa
+  vendor: claude
+  session: 01a22d64fe69
