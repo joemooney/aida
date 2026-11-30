@@ -12,12 +12,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T15:28:58.694156811Z
-modified_at: 2026-11-29T12:03:02.263179842Z
+modified_at: 2026-11-30T05:52:51.858481577Z
 req_type: Task
 tags:
 - codex-limit
 - config
 - due-2026-11-29
+- track:integration
 relationships:
 - rel_type: BlockedBy
   target_id: 01a21352-9a2c-7550-8d5c-bca18a7c5902
@@ -32,6 +33,13 @@ history:
   author: joe
   timestamp: 2026-11-29T12:03:02.396394825Z
   changes: []
+- id: 01a22b03-6292-7e20-9dd6-5d88d7e6fb34
+  author: joe
+  timestamp: 2026-11-30T05:52:51.858481005Z
+  changes:
+  - field_name: tags
+    old_value: codex-limit, config, due-2026-11-29
+    new_value: codex-limit, config, due-2026-11-29, track:integration
 execution_mode: drain
 filed_at:
   code_sha: 664f260222408056dbef136fe156d48f843f1329
