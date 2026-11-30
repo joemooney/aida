@@ -165,7 +165,7 @@ pub(crate) fn stamp_lease_active_pid_at(
     pid: u32,
 ) -> Result<()> {
     let holder = aida_core::proc_identity::HolderRecord::capture(pid);
-    stamp_lease_holder_at(project_root, lease_id, pid, &holder)
+    stamp_lease_holder_at(project_root, lease_id, pid, &holder, None)
 }
 
 // trace:STORY-2537 trace:BUG-2458 | ai:codex
@@ -174,21 +174,59 @@ pub(crate) fn stamp_lease_holder_at(
     lease_id: &str,
     pid: u32,
     holder: &aida_core::proc_identity::HolderRecord,
+    exited_child: Option<&aida_core::proc_identity::ProcIdentity>,
 ) -> Result<()> {
+    use aida_core::proc_identity::HolderRefusal;
     use toml_edit::{value, DocumentMut};
 
     let path = project_root
         .join(".aida")
         .join("sessions")
         .join(format!("{lease_id}.toml"));
-    let start_time = crate::process_probe::process_start_identity(pid);
+    let start_time = if exited_child.is_none() {
+        crate::process_probe::process_start_identity(pid)
+    } else {
+        None
+    };
     // trace:STORY-1662 | ai:claude
-    with_lease_write_lock(project_root, || {
+    let written = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc = body
             .parse::<DocumentMut>()
             .with_context(|| format!("parsing lease {}", path.display()))?;
+        // The first standalone stamp already recorded authorship and the
+        // worker coordinates. Keep it only if the retained, now reaped
+        // Child confirms that exact boot, namespace, PID and start time.
+        // An absent or mismatched stamp falls through to the refusal write.
+        // trace:TASK-3367 | ai:codex
+        if let Some(exited) = exited_child {
+            if let Ok(lease) = toml::from_str::<crate::SessionLease>(&body) {
+                let namespace = exited.pidns_inode.to_string();
+                let bound = lease
+                    .holder_record
+                    .as_deref()
+                    .and_then(|raw| crate::leases::bound_lease_holder(&lease, raw).ok());
+                if lease.active_pid == Some(exited.pid)
+                    && (lease.pid_namespace.is_some() || lease.active_pid_ns.is_some())
+                    && lease
+                        .pid_namespace
+                        .is_none_or(|ns| ns == exited.pidns_inode)
+                    && lease
+                        .active_pid_ns
+                        .as_deref()
+                        .is_none_or(|ns| ns == namespace)
+                    && lease.active_pid_start_time.as_deref()
+                        == Some(exited.legacy_ticks_start().as_str())
+                    && bound.is_some_and(|prior| {
+                        matches!(prior.refusal(), Some(HolderRefusal::EvidenceUnavailable(_)))
+                            && prior.launch_identity() == Some(exited)
+                    })
+                {
+                    return Ok(false);
+                }
+            }
+        }
         // trace:STORY-2537 trace:BUG-2458 | ai:codex
         let prior = doc
             .get("holder_record")
@@ -220,7 +258,7 @@ pub(crate) fn stamp_lease_holder_at(
         // trace:TASK-3367 | ai:codex
         let launch_identity = matches!(
             selected.refusal(),
-            Some(aida_core::proc_identity::HolderRefusal::EvidenceUnavailable(_))
+            Some(HolderRefusal::EvidenceUnavailable(_))
         )
         .then(|| aida_core::proc_identity::ProcIdentity::capture(pid).ok())
         .flatten()
@@ -255,8 +293,11 @@ pub(crate) fn stamp_lease_holder_at(
         if let Ok(lease) = toml::from_str::<crate::SessionLease>(&doc.to_string()) {
             crate::ownership::dual::lease_written(project_root, &lease);
         }
-        Ok(())
+        Ok(true)
     })?;
+    if !written {
+        return Ok(());
+    }
     // BUG-1918: the spawned worker — not the launcher that claimed — works
     // this lease; record its process as one of the lease's authors so the
     // ledger outlives the lease.

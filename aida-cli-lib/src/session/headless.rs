@@ -2873,7 +2873,19 @@ fn run_vendor_headless_child(
     }
     #[cfg(target_os = "linux")]
     if let Some(id) = lease_id {
+        use aida_core::proc_identity::{HolderRefusal, ProcIdentity};
+        // The standalone callback stamped this retained Child. Capture its
+        // generation while it still pins the PID, even if it has exited.
+        // Only a definite reap can corroborate the earlier stamp.
+        // trace:TASK-3367 | ai:codex
+        let captured = lease_root
+            .filter(|_| hooks.on_spawn.is_some())
+            .and_then(|_| ProcIdentity::capture_child(&child).ok());
         let holder = holder_capture.finish(&mut child);
+        let exited = captured.filter(|_| {
+            matches!(holder.refusal(), Some(HolderRefusal::IdentityChanged))
+                && matches!(child.try_wait(), Ok(Some(_)))
+        });
         // Resolve from the explicit launch context, never the launcher's cwd:
         // standalone/rework launches can run for another linked checkout.
         // trace:STORY-2537 trace:BUG-2458 | ai:codex
@@ -2887,7 +2899,9 @@ fn run_vendor_headless_child(
             .map(Ok)
             .unwrap_or_else(|| crate::find_project_root_from(&worker_cwd))
             .map(|root| crate::main_worktree_root_from(&root))
-            .and_then(|root| stamp_lease_holder_at(&root, id, child.id(), &holder));
+            .and_then(|root| {
+                stamp_lease_holder_at(&root, id, child.id(), &holder, exited.as_ref())
+            });
         if let Err(error) = stamped {
             // The retained Child pins this PID. A failed handoff must not
             // leave the just-spawned worker running without its lease stamp.

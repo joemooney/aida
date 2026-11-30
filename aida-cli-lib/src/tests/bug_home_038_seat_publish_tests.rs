@@ -1058,7 +1058,7 @@ fn task_2712_commit_pending_refusals_commit_nothing() {
     std::fs::write(&lease, &text).unwrap();
     let unavailable = HolderRecord::refused(HolderRefusal::EvidenceUnavailable("fixture".into()));
     crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
-        crate::session::stamp_lease_holder_at(&fx.main, "c0ffee271211", id.pid, &unavailable)
+        crate::session::stamp_lease_holder_at(&fx.main, "c0ffee271211", id.pid, &unavailable, None)
     })
     .unwrap();
     refused(&clone, "held by live process");
@@ -1090,6 +1090,27 @@ fn task_2712_commit_pending_refusals_commit_nothing() {
     }
     write_worker(id.pid, Some(namespace ^ 1), Some(&ns), Some(&exact), None);
     refused(&clone, "could not be verified");
+
+    // These compatibility records pass the stamp checks. The local control
+    // can publish for the exited worker, while the observer's foreign
+    // namespace and reboot verdicts must leave the commit callback untouched.
+    write_owner(Some(&exact), None);
+    assert!(preflight().is_ok());
+    let foreign_namespace = if namespace == 1 { 2 } else { namespace - 1 };
+    write_worker(
+        id.pid,
+        Some(foreign_namespace),
+        Some(&foreign_namespace.to_string()),
+        Some(&exact),
+        None,
+    );
+    refused(&clone, "could not be verified");
+
+    let mut other_boot = id.clone();
+    other_boot.boot_id = uuid::Uuid::new_v4().to_string();
+    write_owner(Some(&other_boot.legacy().start), None);
+    refused(&clone, "could not be verified");
+
     write_owner(Some(&raw_ticks), Some(&admitted));
     assert_eq!(preflight().is_ok(), local_node.is_some());
     let wrong_generation = reused.legacy_ticks_start();
@@ -1132,6 +1153,139 @@ fn task_2712_commit_pending_refusals_commit_nothing() {
     std::fs::remove_file(&lease).unwrap();
     refused(&clone, "not a seat clone this checkout recorded");
     assert!(!git_ok(&clone, &["status", "--porcelain"]).is_empty());
+}
+
+// trace:TASK-3367 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
+    use aida_core::proc_identity::{self, DeadReason, ProcIdentity, Verdict};
+
+    let fx = fixture();
+    let lane = "c0ffee003367";
+    let clone = seat_with_publication_pending(&fx, "fast-exit", lane, "fast-exit");
+    let lease = crate::lease_path(&fx.main, lane);
+    let unstamped = std::fs::read_to_string(&lease).unwrap();
+    let signal = fx.root.join("exit-worker");
+    let worker = fx.root.join("worker");
+    crate::test_exec::write_executable(
+        &worker,
+        concat!(
+            "#!/bin/sh\n",
+            "i=0\n",
+            "while [ ! -f \"$TASK_3367_EXIT\" ] && [ \"$i\" -lt 1000 ]; do\n",
+            "  i=$((i + 1))\n",
+            "  /bin/sleep 0.01\n",
+            "done\n",
+            "test -f \"$TASK_3367_EXIT\"\n",
+        ),
+    );
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        &fx.main,
+        None,
+        &[
+            ("AIDA_AGENT_CMD", worker.to_str()),
+            ("AIDA_OS_WRAP", Some("0")),
+            ("AIDA_CONTAINED", None),
+        ],
+    );
+    let _cwd = crate::session::contained_cwd_seam::pin(&fx.main);
+    let ns = ProcIdentity::capture(std::process::id())
+        .unwrap()
+        .pidns_inode
+        .to_string();
+    let grant = crate::gate::seat_authority::HeadlessChildGrant::Baseline {
+        cause: "fixture".into(),
+    };
+    let customize = |cmd: &mut std::process::Command| {
+        cmd.env("TASK_3367_EXIT", &signal);
+    };
+
+    for keep_stamp in [true, false] {
+        std::fs::write(&lease, &unstamped).unwrap();
+        let first_stamp = std::cell::RefCell::new(None);
+        let on_spawn = |pid| {
+            let id = ProcIdentity::capture(pid).unwrap();
+            crate::session::stamp_lease_active_pid_at(&fx.main, lane, pid).unwrap();
+            let mut stamped = std::fs::read_to_string(&lease)
+                .unwrap()
+                .parse::<toml_edit::DocumentMut>()
+                .unwrap();
+            let raw = stamped["holder_record"].as_str().unwrap();
+            let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
+            assert_eq!(holder.launch_identity(), Some(&id));
+            first_stamp.replace(Some(raw.to_owned()));
+            if !keep_stamp {
+                stamped.remove("holder_record");
+                std::fs::write(&lease, stamped.to_string()).unwrap();
+            }
+
+            std::fs::write(&signal, "").unwrap();
+            // Observe the zombie without reaping it. finish() in the launcher
+            // must reap this very Child before the second lease stamp.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while proc_identity::observe(&id, true) != Verdict::Dead(DeadReason::Exited) {
+                assert!(std::time::Instant::now() < deadline, "worker did not exit");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
+        let status = crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
+            crate::session::run_standalone_implementer_child(
+                &fx.main,
+                None,
+                crate::session::HeadlessVendor::Claude,
+                "prompt",
+                lane,
+                &fx.root.join("worker.log"),
+                &crate::headless_tee::TeeOptions::default(),
+                false,
+                lane,
+                &grant,
+                &crate::session::HeadlessChildHooks {
+                    customize: Some(&customize),
+                    on_spawn: Some(&on_spawn),
+                    ..Default::default()
+                },
+            )
+        })
+        .unwrap();
+        assert!(status.success(), "{status}");
+        std::fs::remove_file(&signal).unwrap();
+
+        let final_stamp: toml::Value =
+            toml::from_str(&std::fs::read_to_string(&lease).unwrap()).unwrap();
+        let raw = final_stamp["holder_record"].as_str().unwrap();
+        let message = "fix: pending (BUG-1)";
+        if keep_stamp {
+            assert_eq!(Some(raw), first_stamp.into_inner().as_deref());
+            let head = crate::ship_from_seat::commit_seat_pending(
+                &fx.main,
+                &clone,
+                Some("BUG-1"),
+                message,
+                &test_commit,
+            )
+            .unwrap();
+            assert!(head.is_some(), "the exited worker's edits can be committed");
+            std::fs::write(clone.join("retry.txt"), "pending\n").unwrap();
+        } else {
+            let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
+            assert_eq!(
+                holder.refusal(),
+                Some(&proc_identity::HolderRefusal::IdentityChanged)
+            );
+            assert!(holder.launch_identity().is_none());
+            let err = crate::ship_from_seat::commit_seat_pending(
+                &fx.main,
+                &clone,
+                Some("BUG-1"),
+                message,
+                &commit_never,
+            )
+            .unwrap_err();
+            assert!(err.to_string().contains("could not be verified"), "{err:#}");
+        }
+    }
 }
 
 /// Advisor F6: a clone path replaced (or swapped for a symbolic link) after
