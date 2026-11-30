@@ -2,22 +2,18 @@ id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1375
 agreed_id: TASK-3885
 title: Enforce completing vs Refs trailers in the ship path from the lane declared slice status (TASK-3876 slice 2)
-description: 'Follow-up from #4531 TASK-3876 (advisor-122 OVERRIDE->APPROVE as prompt-level slice 1, 2026-11-24 13:24; filed by product-15). LOW.
-
+description: |
+  Follow-up from #4531 TASK-3876 (advisor-122 OVERRIDE->APPROVE as prompt-level slice 1, 2026-11-24 13:24; filed by product-15). LOW.
 
   ## Acceptance
-
-  - AC1: ship_from_seat / native_publication take the lane''s declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
-
+  - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-
-  '
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-24 20:35:18.671247+00:00
-modified_at: 2026-11-30 23:11:58.594298+00:00
+created_at: 2026-11-24T20:35:18.671247Z
+modified_at: 2026-11-30T23:14:41.308171978Z
 req_type: Task
 tags:
 - lanes
@@ -26,663 +22,562 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a22c55-8538-7a53-90c0-d26228a1b27b
-  created_at: 2026-11-30 12:02:37.096862+00:00
+  created_at: 2026-11-30T12:02:37.096862Z
   created_by: dirtlab
 comments:
 - id: 01a22c3e-6176-7972-8573-9e54766bade2
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 924eec1638f2061bace8e03560b0f1c6c56dd6e0 plus the three native working-tree edits. Merge-base diff empty, no untracked additions.
-
     AC1: [evidence: behavioral-test] native_publication.rs:251 persists the trailer derived from declared status. The native ship handler test at bug_home_038_seat_publish_tests.rs:3106 checks the same input with and without --partial-slice.
-
     AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2669 checks the host commit, pushed subject, forge title and store status for both declarations and an interrupted exit. Targeted task_2902 suite executed 8 tests, all passed.
-
-    Checked cross-reader consistency, body handling, one-spec validation, conflicting trailers, child veto and lease scope. The stale/mismatched declaration and lease/veto refusal tests passed. No actionable findings. Existing callers that used a handwritten Refs subject to signal partial work must now pass --partial-slice, as documented in docs/cli/04-git-lifecycle.md:143. Forge creation is simulated in the fixture. Formatting and ratchet-set checks passed.'
-  created_at: 2026-11-30 11:36:54.461252+00:00
-  modified_at: 2026-11-30 11:36:54.461252+00:00
+    Checked cross-reader consistency, body handling, one-spec validation, conflicting trailers, child veto and lease scope. The stale/mismatched declaration and lease/veto refusal tests passed. No actionable findings. Existing callers that used a handwritten Refs subject to signal partial work must now pass --partial-slice, as documented in docs/cli/04-git-lifecycle.md:143. Forge creation is simulated in the fixture. Formatting and ratchet-set checks passed.
+  created_at: 2026-11-30T11:36:54.461252Z
+  modified_at: 2026-11-30T11:36:54.461252Z
   session_id: 01a22c31b1b1
   harness_version: codex-cli 0.167.0
 - id: 01a22c50-d8d8-78c3-abb7-1b867db19308
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `cd2952b154d1369e65ea2263353d26e2b829ae2b`.'
-  created_at: 2026-11-30 11:57:05.624225+00:00
-  modified_at: 2026-11-30 11:57:05.624225+00:00
+  created_at: 2026-11-30T11:57:05.624225Z
+  modified_at: 2026-11-30T11:57:05.624225Z
   session_id: 01a22c31b1b1
 - id: 01a22c51-2653-7792-9c72-97575ce96594
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-3885-trailer-enforcement` at head `cd2952b154d1369e65ea2263353d26e2b829ae2b`.'
-  created_at: 2026-11-30 11:57:25.459283+00:00
-  modified_at: 2026-11-30 11:57:25.459283+00:00
+  created_at: 2026-11-30T11:57:25.459283Z
+  modified_at: 2026-11-30T11:57:25.459283Z
   session_id: 01a22c31b1b1
 - id: 01a22c54-f65a-7190-b530-51664bdd4f4c
   author: aida-publication-done
   content: Implementer push cd2952b154d1 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 12:01:35.322486+00:00
-  modified_at: 2026-11-30 12:01:35.322486+00:00
+  created_at: 2026-11-30T12:01:35.322486Z
+  modified_at: 2026-11-30T12:01:35.322486Z
 - id: 01a22c5f-3648-73b3-ba4a-ad8c4a3e79a8
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 12:12:47.048502+00:00
-  modified_at: 2026-11-30 12:12:47.048502+00:00
+  created_at: 2026-11-30T12:12:47.048502Z
+  modified_at: 2026-11-30T12:12:47.048502Z
   session_id: 01a22c5c241e
 - id: 01a22c5f-c50a-71e3-b5b0-2cf57f0d3ea1
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-b6b1278890774ef993d2ebc327862470-1375 (TASK-3885) is claimed complete in the PR title.. No triage reason was given.'
-  created_at: 2026-11-30 12:13:23.594866+00:00
-  modified_at: 2026-11-30 12:13:23.594866+00:00
+  created_at: 2026-11-30T12:13:23.594866Z
+  modified_at: 2026-11-30T12:13:23.594866Z
 - id: 01a22c5f-d04a-74a1-a2e1-8e444f7cfb37
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3885):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: cd2952b154d1
-
     Recorded: 2026-11-30T12:12:38.500349248+00:00
-
     Findings:
-
-    1. TASK-3885 AC1 — The ship path still depends on the lane following the prompt to translate its brief or exit summary into --partial-slice. run_ship passes only that boolean to native_publication::declare (pr_cmd/mod.rs:3595–3607), which treats false as completing for a spec without outstanding children (native_publication.rs:248–257). A lane whose brief or exit summary declares a partial slice can omit the flag and send the previously supported `(Refs SPEC)` subject. This change rewrites that subject to `(SPEC)`, allowing the host to publish it as completing and mark the spec Done. If the lane sends no declaration, post_exit_commit_as falls back to forge/title and store evidence rather than the lane''s scope (ship_from_seat.rs:509–565), so a clean partial lane can get a completing trailer on a new branch and an all-AC rework can retain Refs on an existing Refs PR. Carry the scope declared in the brief or exit summary into the lease-bound publication decision and handle missing or conflicting
-    scope without inferring completion from flag omission. Retain the independent host vetoes.
-
-    2. TASK-3885 AC2 — The changed host publication fixture at bug_home_038_seat_publish_tests.rs:2669–2760 checks actual Git commit and push subjects, the simulated forge title, and Done status for both boolean values, but it calls native_publication::declare directly with a preselected partial bool. The separate command fixture at lines 3080–3128 checks CLI flag dispatch and stops before host publication. Both pass even if the lane''s declared scope is never handed to ship. Extend the publication fixture to start from the production lane scope handoff with an all-AC declaration and a declared partial slice, then assert the resulting host commit, push, PR title and spec status for both.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 12:13:26.474620+00:00
-  modified_at: 2026-11-30 12:13:26.474620+00:00
+    1. TASK-3885 AC1 — The ship path still depends on the lane following the prompt to translate its brief or exit summary into --partial-slice. run_ship passes only that boolean to native_publication::declare (pr_cmd/mod.rs:3595–3607), which treats false as completing for a spec without outstanding children (native_publication.rs:248–257). A lane whose brief or exit summary declares a partial slice can omit the flag and send the previously supported `(Refs SPEC)` subject. This change rewrites that subject to `(SPEC)`, allowing the host to publish it as completing and mark the spec Done. If the lane sends no declaration, post_exit_commit_as falls back to forge/title and store evidence rather than the lane's scope (ship_from_seat.rs:509–565), so a clean partial lane can get a completing trailer on a new branch and an all-AC rework can retain Refs on an existing Refs PR. Carry the scope declared in the brief or exit summary into the lease-bound publication decision and handle missing or conflicting scope without inferring completion from flag omission. Retain the independent host vetoes.
+    2. TASK-3885 AC2 — The changed host publication fixture at bug_home_038_seat_publish_tests.rs:2669–2760 checks actual Git commit and push subjects, the simulated forge title, and Done status for both boolean values, but it calls native_publication::declare directly with a preselected partial bool. The separate command fixture at lines 3080–3128 checks CLI flag dispatch and stops before host publication. Both pass even if the lane's declared scope is never handed to ship. Extend the publication fixture to start from the production lane scope handoff with an all-AC declaration and a declared partial slice, then assert the resulting host commit, push, PR title and spec status for both.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T12:13:26.474620Z
+  modified_at: 2026-11-30T12:13:26.474620Z
 - id: 01a22c81-1216-7c40-b18f-8933b1d40518
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 3aa3142b9871070aeed7f4a45eacd46029dd4c0c plus the native working-tree diff. No untracked additions.
-
     AC1: [evidence: behavioral-test] native_publication.rs:226 resolves the live lease and store-backed completion before declaration. publication_completion.rs:108 applies the same criteria and child checks to host reads and the locked Done write. The task_2902 tests for stale bindings, mismatched scope, vetoes, and unmet store criteria passed.
-
     AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2680 invokes the registered ship handler, inspects the saved declaration, then checks the actual commit and pushed ref, simulated forge title, and spec status. Open and completed children use the same command options. Explicit downgrade and interrupted exit are covered. First targeted run 9/9 passed.
-
-    Checked subject canonicalization, zero or multiple lease matches, malformed declarations, conflicting trailers and later host vetoes. Added Markdown parsing for fenced examples, mixed checklist markers, and the acceptance_criteria field during the deep pass. Formatting and the 274-test ratchet inventory passed. Final targeted rerun and fast gate in progress. Forge operations are simulated.'
-  created_at: 2026-11-30 12:49:45.391003+00:00
-  modified_at: 2026-11-30 12:49:45.391003+00:00
+    Checked subject canonicalization, zero or multiple lease matches, malformed declarations, conflicting trailers and later host vetoes. Added Markdown parsing for fenced examples, mixed checklist markers, and the acceptance_criteria field during the deep pass. Formatting and the 274-test ratchet inventory passed. Final targeted rerun and fast gate in progress. Forge operations are simulated.
+  created_at: 2026-11-30T12:49:45.391003Z
+  modified_at: 2026-11-30T12:49:45.391003Z
   session_id: 01a22c6fef06
   harness_version: codex-cli 0.167.0
 - id: 01a22c8f-46bb-7502-b467-24d4be5bfb16
   author: aida-publication-done
   content: Implementer push 0aa654a70e8f declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 13:05:16.987301+00:00
-  modified_at: 2026-11-30 13:05:16.987301+00:00
+  created_at: 2026-11-30T13:05:16.987301Z
+  modified_at: 2026-11-30T13:05:16.987301Z
   session_id: 01a22c6fef06
 - id: 01a22c90-6cb0-71d3-ac56-8855ee067932
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `0aa654a70e8f2faaaec1056f40ae99d257e70b5a`.'
-  created_at: 2026-11-30 13:06:32.240306+00:00
-  modified_at: 2026-11-30 13:06:32.240306+00:00
+  created_at: 2026-11-30T13:06:32.240306Z
+  modified_at: 2026-11-30T13:06:32.240306Z
   session_id: 01a22c6fef06
 - id: 01a22ca2-304b-77c2-a109-be4890ba93c4
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 13:25:56.427528+00:00
-  modified_at: 2026-11-30 13:25:56.427528+00:00
+  created_at: 2026-11-30T13:25:56.427528Z
+  modified_at: 2026-11-30T13:25:56.427528Z
   session_id: 01a22c9e49c8
 - id: 01a22ca4-36b3-7c72-9eef-f6fc256c5b6a
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the production ship path does not consume the brief or exit-summary slice declaration. AC2 is partial because the publication fixture reaches the CLI and host but preselects the flags and store state instead of exercising the production scope handoff. Reviewed the entire pinned landed diff on main at 6e61a7e8c2c57413c48401e67a4225fd0b936d4c (landed tree f8df97051042b779f40e89e3387460962a15bd1f). The head is one commit behind, and no finding depends on a surface changed by that base commit. Existing FAST compile and source gates passed at the reviewed head; merge-hold-gate was pending. Source review only, with no local builds or tests.. No triage reason was given.'
-  created_at: 2026-11-30 13:28:09.139916+00:00
-  modified_at: 2026-11-30 13:28:09.139916+00:00
+  created_at: 2026-11-30T13:28:09.139916Z
+  modified_at: 2026-11-30T13:28:09.139916Z
 - id: 01a22ca4-4218-7ae1-b235-cf24805442cc
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3885):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 0aa654a70e8f
-
     Recorded: 2026-11-30T13:24:52.132085212+00:00
-
     Findings:
-
-    1. TASK-3885 AC1 fails. run_ship (pr_cmd/mod.rs:3596–3607) supplies only --partial-slice to publication_scope (native_publication.rs:226–243), which treats the absence of that flag and store blockers as completion. A lane whose brief or exit summary explicitly says only a slice is done can omit the flag, and a clean run of ship -m ''fix: slice (Refs TASK-3885)'' on an otherwise unheld spec then records (TASK-3885) and can give Done credit. The existing native prompt still requires the lane to translate its scope into the flag. If no declaration is written, ship_from_seat.rs:509–558 still infers the trailer from forge and store state, so an observed absent PR can yield a completing trailer for a partial lane, while an existing Refs PR can keep Refs after an all-AC rework. Carry the brief or exit-summary declaration into the lease-bound ship decision and handle absent or conflicting scope explicitly while preserving the independent host vetoes.
-
+    1. TASK-3885 AC1 fails. run_ship (pr_cmd/mod.rs:3596–3607) supplies only --partial-slice to publication_scope (native_publication.rs:226–243), which treats the absence of that flag and store blockers as completion. A lane whose brief or exit summary explicitly says only a slice is done can omit the flag, and a clean run of ship -m 'fix: slice (Refs TASK-3885)' on an otherwise unheld spec then records (TASK-3885) and can give Done credit. The existing native prompt still requires the lane to translate its scope into the flag. If no declaration is written, ship_from_seat.rs:509–558 still infers the trailer from forge and store state, so an observed absent PR can yield a completing trailer for a partial lane, while an existing Refs PR can keep Refs after an all-AC rework. Carry the brief or exit-summary declaration into the lease-bound ship decision and handle absent or conflicting scope explicitly while preserving the independent host vetoes.
     2. TASK-3885 AC2 is partial. The fixture at bug_home_038_seat_publish_tests.rs:2706–2806 now invokes the registered ship handler and verifies the intent, host commit, pushed subject and simulated forge title. It selects open/closed children and sets --partial-slice itself, so it never exercises the production handoff from either an all-AC brief/exit summary or a declared partial brief/exit summary. The fixture passes with that handoff entirely absent. Start both cases from the production declaration input and retain the host and store assertions.
-
-    3. The new acceptance check can miss unchecked criteria that the project''s own criteria reader recognizes. For a description containing ''## Acceptance Criteria (required)'' followed by ''- [ ] Validate the result'', criteria.rs:269–288 recognizes the heading, but publication_completion.rs:79–105 requires an exact heading label and leaves section_level unset. With no other veto, the lane and host both credit a completing trailer and the Done write despite that unchecked item. Align the accepted section forms with the criteria reader and cover the variant.
-
+    3. The new acceptance check can miss unchecked criteria that the project's own criteria reader recognizes. For a description containing '## Acceptance Criteria (required)' followed by '- [ ] Validate the result', criteria.rs:269–288 recognizes the heading, but publication_completion.rs:79–105 requires an exact heading label and leaves section_level unset. With no other veto, the lane and host both credit a completing trailer and the Done write despite that unchecked item. Align the accepted section forms with the criteria reader and cover the variant.
     4. The new Closure veto at publication_completion.rs:108–115 changes the existing land-at-Done closure hold into a partial publication. For a finished native implementation with closure:pending and no open child, the old completing trailer could land at Done with a hold note and later complete when the tag was removed. The new path emits Refs and withholds Done, so an ordinary Refs landing leaves the spec open without the closure-hold note. Removing the tag then cannot release it through collect_released_closure_holds (db_reconcile.rs:1725–1746), which requires Done plus the recorded merge. Preserve completion evidence for the existing closure-release lifecycle or provide a compatible release path.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 13:28:12.056422+00:00
-  modified_at: 2026-11-30 13:28:12.056422+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T13:28:12.056422Z
+  modified_at: 2026-11-30T13:28:12.056422Z
 - id: 01a22cb1-73e1-7d33-91bd-b73a7f8f10ba
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 81c017858141a1926d59237895136af0d282b257 plus the native working-tree diff against HEAD and the branch merge-base diff. No untracked additions.
-
     AC1: [evidence: behavioral-test] native_publication.rs:148 binds explicit pickup scope at launch. The registered ship handler preserves Refs, including conflict with an all-AC brief. Host fallback uses bound scope when ship is absent. publication_completion.rs:520 exercises the shared Acceptance Criteria (required) reader; auto_bump_done_tests.rs:4264 checks closure:pending through Done, hold and release.
-
     AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2682 starts from an explicit pickup brief, renders the prompt, prepares the lease, dispatches ship and checks the intent, host commit, pushed ref, simulated forge title and stored status. Includes clean all-AC, partial brief without flag, explicit Refs, child veto and failed exit. The missing-message fixture covers conflicting and absent declarations.
-
-    Checked authority at host binding equality, store reload, hold/punt and failed exit. Checked zero/multiple declarations, casing and older binding compatibility. Scope uses explicit declaration lines. Legacy seats without an issued binding retain forge fallback. Formatting, git diff --check and ratchet-set (274 tests inventoried) passed. Launcher test jobs and fast gate pending.'
-  created_at: 2026-11-30 13:42:35.747836+00:00
-  modified_at: 2026-11-30 13:42:35.747836+00:00
+    Checked authority at host binding equality, store reload, hold/punt and failed exit. Checked zero/multiple declarations, casing and older binding compatibility. Scope uses explicit declaration lines. Legacy seats without an issued binding retain forge fallback. Formatting, git diff --check and ratchet-set (274 tests inventoried) passed. Launcher test jobs and fast gate pending.
+  created_at: 2026-11-30T13:42:35.747836Z
+  modified_at: 2026-11-30T13:42:35.747836Z
   session_id: 01a22ca6c015
   harness_version: codex-cli 0.167.0
 - id: 01a22cc2-a841-7831-a74d-bc77cb3b6402
   author: dirtlab
   content: 'Final validation on the reviewed native working tree: task_2902 10/10, criteria 96/96, closure:pending hold/release 1/1, aida-ci-guards 51/51. cargo fmt --all -- --check, check-ratchets.py --only-set (274 inventoried), git diff --check and make check-ci-fast passed. Broad ship filter: 723/725 passed. Two BUG-044 headless rework fixtures refused before child launch because the test filesystem had 31.3 GiB available against the 60 GiB minimum. Cleaned the generated registry fixture from the checkout. Host publication declaration recorded for TASK-3885.'
-  created_at: 2026-11-30 14:01:23.762165+00:00
-  modified_at: 2026-11-30 14:01:23.762165+00:00
+  created_at: 2026-11-30T14:01:23.762165Z
+  modified_at: 2026-11-30T14:01:23.762165Z
   session_id: 01a22ca6c015
   harness_version: codex-cli 0.167.0
 - id: 01a22ccb-e5f1-7ca2-bdd4-02b7929d8b50
   author: aida-publication-done
   content: Implementer push 63cd8baee8f7 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 14:11:29.905191+00:00
-  modified_at: 2026-11-30 14:11:29.905191+00:00
+  created_at: 2026-11-30T14:11:29.905191Z
+  modified_at: 2026-11-30T14:11:29.905191Z
   session_id: 01a22ca6c015
 - id: 01a22ccd-21bc-7b12-a038-866dbca2c68d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `63cd8baee8f78fef31433cc27bade65e47ca79ad`.'
-  created_at: 2026-11-30 14:12:50.748035+00:00
-  modified_at: 2026-11-30 14:12:50.748035+00:00
+  created_at: 2026-11-30T14:12:50.748035Z
+  modified_at: 2026-11-30T14:12:50.748035Z
   session_id: 01a22ca6c015
 - id: 01a22ce3-f2f1-7c53-815f-e1289f99e140
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 14:37:46.097509+00:00
-  modified_at: 2026-11-30 14:37:46.097509+00:00
+  created_at: 2026-11-30T14:37:46.097509Z
+  modified_at: 2026-11-30T14:37:46.097509Z
   session_id: 01a22ce07cf1
 - id: 01a22ce4-6649-7ef1-a79a-dc0d1f21b498
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the host can ignore the lane''s final exit summary or mistake a fenced example for a declaration. AC2 passes for both explicit pickup-brief scopes through native ship dispatch, host commit, Git push, simulated forge title, and store status. The exit-summary case is exercised only through the optional ship-body fixture. Reviewed the entire pinned landing diff for main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3, tree e44fca9b11c75d3f663570ae6bf3e58220587f3b. The PR is one commit behind and no finding depends on the trusted-config change in that base commit. FAST source gates and compile passed at the attested head. The merge-hold-gate status was pending. Source review with no local builds or tests.. No triage reason was given.'
-  created_at: 2026-11-30 14:38:15.625603+00:00
-  modified_at: 2026-11-30 14:38:15.625603+00:00
+  created_at: 2026-11-30T14:38:15.625603Z
+  modified_at: 2026-11-30T14:38:15.625603Z
 - id: 01a22ce4-71cf-7551-b011-e448b902e13a
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3885):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 63cd8baee8f7
-
     Recorded: 2026-11-30T14:37:01.927566600+00:00
-
     Findings:
-
-    1. TASK-3885 AC1 — The host never consumes the lane''s final exit summary. The native stop contract asks the lane for a final handoff and permits omitting --commit-body-file (standalone_implementer.rs:110–124). The only exit-summary check is on an optional ship message body (native_publication.rs:315–324, 387–393). If an all-AC pickup brief is followed by a final handoff saying `publication_scope: partial`, a clean lane without a ship message still gets a completing commit from the earlier brief (ship_from_seat.rs:509–562), and the push can accrue Done credit. A neutral brief followed by an all-AC final handoff without a ship message has the reverse failure and gets Refs. Give the host a machine-readable, lease-bound exit summary, or change the production handoff to require a scope declaration that the host consumes, and cover both outcomes through commit, push, PR title and spec status.
-
-    2. TASK-3885 AC1 — A Markdown example can become the lane''s declared scope. brief_completion scans all trimmed lines without recognizing code fences (native_publication.rs:148–173). A pickup brief with a genuine `publication_scope: all ACs` declaration and a fenced example containing `publication_scope: partial` binds partial to the lease and downgrades the commit, PR title and Done decision. The same issue applies to examples in the optional commit body. Parse a defined declaration field or ignore fenced examples and keep partial precedence for actual declarations.
-
+    1. TASK-3885 AC1 — The host never consumes the lane's final exit summary. The native stop contract asks the lane for a final handoff and permits omitting --commit-body-file (standalone_implementer.rs:110–124). The only exit-summary check is on an optional ship message body (native_publication.rs:315–324, 387–393). If an all-AC pickup brief is followed by a final handoff saying `publication_scope: partial`, a clean lane without a ship message still gets a completing commit from the earlier brief (ship_from_seat.rs:509–562), and the push can accrue Done credit. A neutral brief followed by an all-AC final handoff without a ship message has the reverse failure and gets Refs. Give the host a machine-readable, lease-bound exit summary, or change the production handoff to require a scope declaration that the host consumes, and cover both outcomes through commit, push, PR title and spec status.
+    2. TASK-3885 AC1 — A Markdown example can become the lane's declared scope. brief_completion scans all trimmed lines without recognizing code fences (native_publication.rs:148–173). A pickup brief with a genuine `publication_scope: all ACs` declaration and a fenced example containing `publication_scope: partial` binds partial to the lease and downgrades the commit, PR title and Done decision. The same issue applies to examples in the optional commit body. Parse a defined declaration field or ignore fenced examples and keep partial precedence for actual declarations.
     3. An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 14:38:18.575172+00:00
-  modified_at: 2026-11-30 14:38:18.575172+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:38:18.575172Z
+  modified_at: 2026-11-30T14:38:18.575172Z
 - id: 01a22cf4-f57b-7963-a78b-3ac1a3a4f931
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: d4e125125e64315e647b75da655c54173701417d plus the native working tree. Reviewed the branch merge-base diff and working-tree edits. No untracked additions.
-
     AC1: [evidence: behavioral-test] native_publication.rs:236 applies the current launch handoff on host reads with or without a ship message. The stale, malformed, and post-ship downgrade cases are in task_2902_final_handoff_checks_current_binding_after_ship. Scope declarations and publication criteria use the same fence-aware line filter. The mixed-length fence tests retain real partial declarations and unchecked criteria after the closing fence.
-
     AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2847 exercises host commit, pushed branch subject, simulated forge title, and stored status with no ship message. An all-AC final handoff cannot upgrade a neutral pickup, per the binding brief.
-
-    Reviewed marker widths, duplicate declarations, launch-token isolation, invalid input, failed exits, child veto, and the locked Done check. Formatting, diff whitespace and the 274-test ratchet inventory passed. Launcher jobs pending. The forge fixture simulates PR creation.'
-  created_at: 2026-11-30 14:56:19.405586+00:00
-  modified_at: 2026-11-30 14:56:19.405586+00:00
+    Reviewed marker widths, duplicate declarations, launch-token isolation, invalid input, failed exits, child veto, and the locked Done check. Formatting, diff whitespace and the 274-test ratchet inventory passed. Launcher jobs pending. The forge fixture simulates PR creation.
+  created_at: 2026-11-30T14:56:19.405586Z
+  modified_at: 2026-11-30T14:56:19.405586Z
   session_id: 01a22cecc95c
   harness_version: codex-cli 0.167.0
 - id: 01a22d0f-ca7a-7132-806c-e0cabf353da5
   author: dirtlab
   content: 'Final working-tree validation: publication regressions 12/12, native_publication 4/4, criteria 97/97, aida-ci-guards 51/51. Formatting, whitespace, ratchet inventory, and make check-ci-fast passed. Broad ship suite passed 723/726. Two BUG-044 fixtures refused preflight with 31.3 GiB available against the 60 GiB floor. The TASK-1951 default-branch lookup failed in the broad run and passed in isolation. No untracked additions. Completing host declaration recorded.'
-  created_at: 2026-11-30 15:25:38.779411+00:00
-  modified_at: 2026-11-30 15:25:38.779411+00:00
+  created_at: 2026-11-30T15:25:38.779411Z
+  modified_at: 2026-11-30T15:25:38.779411Z
   session_id: 01a22cecc95c
   harness_version: codex-cli 0.167.0
 - id: 01a22d19-3975-7ab1-be3e-83b3774055af
   author: aida-publication-done
   content: Implementer push 59fb49d44929 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 15:35:57.557643+00:00
-  modified_at: 2026-11-30 15:35:57.557643+00:00
+  created_at: 2026-11-30T15:35:57.557643Z
+  modified_at: 2026-11-30T15:35:57.557643Z
   session_id: 01a22cecc95c
 - id: 01a22d1a-6231-7881-9c38-80350d93d953
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `59fb49d449290dedb06f64bf54ab48f2249ec80e`.'
-  created_at: 2026-11-30 15:37:13.521420+00:00
-  modified_at: 2026-11-30 15:37:13.521420+00:00
+  created_at: 2026-11-30T15:37:13.521420Z
+  modified_at: 2026-11-30T15:37:13.521420Z
   session_id: 01a22cecc95c
 - id: 01a22d2c-60ff-7580-b323-9424c59bd774
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 15:56:52.863132+00:00
-  modified_at: 2026-11-30 15:56:52.863132+00:00
+  created_at: 2026-11-30T15:56:52.863132Z
+  modified_at: 2026-11-30T15:56:52.863132Z
   session_id: 01a22d26f47f
 - id: 01a22d2d-9e53-77d1-8973-f05aab1b0347
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-b6b1278890774ef993d2ebc327862470-1375 (TASK-3885). No triage reason was given.'
-  created_at: 2026-11-30 15:58:14.099485+00:00
-  modified_at: 2026-11-30 15:58:14.099485+00:00
+  created_at: 2026-11-30T15:58:14.099485Z
+  modified_at: 2026-11-30T15:58:14.099485Z
 - id: 01a22d2d-ad16-74f1-80b1-2d6dd3e6b9fd
   author: joe
-  content: "REVIEW FINDINGS TO ADDRESS (TASK-3885):\nVerdict: CHANGES REQUESTED\nReviewed commit: 59fb49d44929\nRecorded: 2026-11-30T15:55:28.307021456+00:00\nFindings:\n1. TASK-3885 AC1. A final handoff declaring \"all ACs\" cannot earn completion on its own. native_publication.rs:237–260 maps both an absent handoff and an explicit \"all ACs\" to true, then ANDs that with brief_complete.unwrap_or(false). With a neutral brief, no ship message, a clean exit and an otherwise eligible spec, ship_from_seat.rs:538–562 therefore supplies Refs and the host withholds Done. The new end-to-end fixture asserts that incorrect result at bug_home_038_seat_publish_tests.rs:2866. Preserve the distinction between missing, partial and all-AC declarations, let an explicit all-AC handoff resolve a neutral brief, and keep explicit partial and independent host vetoes dominant. Update the fixture to assert the completing commit, pushed subject, title and Done for this case.\n2. TASK-3885 AC1. Ship still has inconsistent\
-    \ behavior when both scope sources are absent. With a neutral brief and no final handoff, native_publication.rs:364–374 and 427–433 give a completing -m subject completion credit from the omission of --partial-slice. The same clean, eligible lane without -m gets Refs solely from absent scope at lines 251–260. Resolve missing scope consistently and require an explicit scope decision before issuing either trailer in this state. Cover missing scope in both host paths.\n3. TASK-3885 AC1. Only standalone_implementer.rs:1611–1621 delivers the launch-specific path to the child. The drain/headless path (session/headless.rs:2030–2031), resumed headless path (session/headless.rs:3381–3387), and foreground/background launch paths discard the path from preparation. A native lane on those paths can write a final summary as instructed, yet the host still acts on the pickup or ship subject because the lane never receives the handoff destination for its current token. Wire the same handoff to the host-published\
-    \ launch paths and exercise at least the production drain or resume delivery through publication.\n4. TASK-3885 AC1. Publication treats non-declaration text as scope. pickup_completion scans all text after the first matching heading, or the full prompt when the heading is absent. declared_completion trims each line after filtering only backtick and tilde fences (native_publication.rs:148–180, criteria.rs:279–300). For example, a real all-AC brief followed by a Markdown HTML comment containing a line \"publication_scope: partial\", or an indented code example with the same line, binds partial and publishes Refs. The same issue reaches the optional ship body. Read a defined declaration field from the actual brief or exit-summary payload and cover surrounding prompt text and Markdown examples.\n5. The publication scanner erases section boundaries honored by the criteria reader. criteria.rs:304–307 removes the entire fenced block before feeding the section parser, while the normal criteria\
-    \ reader stops at the fence (criteria.rs:367–387 and the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test). Change the existing \"- after fence\" fixture line to \"- [ ] after fence\" and the two paths disagree: criteria reporting excludes it, but publication emits Refs and withholds Done for it. Keep agreed Acceptance boundaries when excluding example contents. The same scanner recognizes only a literal \"[ ] \" marker, so a real Markdown item such as \"- [ ]\tValidate the result\" is parsed as a criterion but slips past the unchecked veto. Exercise both sides of the publication check.\n6. The new unchecked-item gate can require deployment evidence before allowing a completing publication. publication_completion.rs:61–69 and 110–114 treat every unchecked Acceptance item as outstanding, including \"- [ ] Measure the result after this ships\". The project explicitly classifies such criteria as advisory because their evidence cannot exist until after shipping\
-    \ (criteria.rs:171–185 and 215–234). A clean all-AC implementation gets Refs and loses its normal Done evidence when the only remaining checkbox is advisory. Preserve the advisory treatment or existing closure workflow for deployment-only evidence and cover it in a publication regression test.\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes."
-  created_at: 2026-11-30 15:58:17.878337+00:00
-  modified_at: 2026-11-30 15:58:17.878337+00:00
+  content: "REVIEW FINDINGS TO ADDRESS (TASK-3885):\nVerdict: CHANGES REQUESTED\nReviewed commit: 59fb49d44929\nRecorded: 2026-11-30T15:55:28.307021456+00:00\nFindings:\n1. TASK-3885 AC1. A final handoff declaring \"all ACs\" cannot earn completion on its own. native_publication.rs:237–260 maps both an absent handoff and an explicit \"all ACs\" to true, then ANDs that with brief_complete.unwrap_or(false). With a neutral brief, no ship message, a clean exit and an otherwise eligible spec, ship_from_seat.rs:538–562 therefore supplies Refs and the host withholds Done. The new end-to-end fixture asserts that incorrect result at bug_home_038_seat_publish_tests.rs:2866. Preserve the distinction between missing, partial and all-AC declarations, let an explicit all-AC handoff resolve a neutral brief, and keep explicit partial and independent host vetoes dominant. Update the fixture to assert the completing commit, pushed subject, title and Done for this case.\n2. TASK-3885 AC1. Ship still has inconsistent behavior when both scope sources are absent. With a neutral brief and no final handoff, native_publication.rs:364–374 and 427–433 give a completing -m subject completion credit from the omission of --partial-slice. The same clean, eligible lane without -m gets Refs solely from absent scope at lines 251–260. Resolve missing scope consistently and require an explicit scope decision before issuing either trailer in this state. Cover missing scope in both host paths.\n3. TASK-3885 AC1. Only standalone_implementer.rs:1611–1621 delivers the launch-specific path to the child. The drain/headless path (session/headless.rs:2030–2031), resumed headless path (session/headless.rs:3381–3387), and foreground/background launch paths discard the path from preparation. A native lane on those paths can write a final summary as instructed, yet the host still acts on the pickup or ship subject because the lane never receives the handoff destination for its current token. Wire the same handoff to the host-published launch paths and exercise at least the production drain or resume delivery through publication.\n4. TASK-3885 AC1. Publication treats non-declaration text as scope. pickup_completion scans all text after the first matching heading, or the full prompt when the heading is absent. declared_completion trims each line after filtering only backtick and tilde fences (native_publication.rs:148–180, criteria.rs:279–300). For example, a real all-AC brief followed by a Markdown HTML comment containing a line \"publication_scope: partial\", or an indented code example with the same line, binds partial and publishes Refs. The same issue reaches the optional ship body. Read a defined declaration field from the actual brief or exit-summary payload and cover surrounding prompt text and Markdown examples.\n5. The publication scanner erases section boundaries honored by the criteria reader. criteria.rs:304–307 removes the entire fenced block before feeding the section parser, while the normal criteria reader stops at the fence (criteria.rs:367–387 and the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test). Change the existing \"- after fence\" fixture line to \"- [ ] after fence\" and the two paths disagree: criteria reporting excludes it, but publication emits Refs and withholds Done for it. Keep agreed Acceptance boundaries when excluding example contents. The same scanner recognizes only a literal \"[ ] \" marker, so a real Markdown item such as \"- [ ]\tValidate the result\" is parsed as a criterion but slips past the unchecked veto. Exercise both sides of the publication check.\n6. The new unchecked-item gate can require deployment evidence before allowing a completing publication. publication_completion.rs:61–69 and 110–114 treat every unchecked Acceptance item as outstanding, including \"- [ ] Measure the result after this ships\". The project explicitly classifies such criteria as advisory because their evidence cannot exist until after shipping (criteria.rs:171–185 and 215–234). A clean all-AC implementation gets Refs and loses its normal Done evidence when the only remaining checkbox is advisory. Preserve the advisory treatment or existing closure workflow for deployment-only evidence and cover it in a publication regression test.\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes."
+  created_at: 2026-11-30T15:58:17.878337Z
+  modified_at: 2026-11-30T15:58:17.878337Z
 - id: 01a22d80-f543-7dc3-8a01-698363514bc3
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 6ae9d381fc8e041d6449c7443e7e0d06c82afa07, its merge-base diff from origin/main, and the native worktree changes. Applied the final pickup ruling that the store determines completion.
 
-
     AC1: [evidence: behavioral-test] The native ship and post-exit paths use the same live store gate. The tests cover neutral scope, an open child, both structured downgrades, an advisory checkbox, a required checkbox containing a tab, and the Acceptance boundary at both fence types. The direct host read rechecks the store when acceptance changes between declaration and exit. The drain fixture supplies a pickup brief containing publication_scope: partial and checks the host commit. Commit body text is also exercised independently.
-
 
     AC2: [evidence: behavioral-test] task_2902_declared_subject_survives_host_commit_and_pr_title and task_3885_store_governs_host_when_ship_message_is_missing assert the host commit, subject pushed to the fixture remote, PR title and Done or retained status.
 
-
     The probes covered case and spec matching, Markdown and subject boundaries, nested and multiple checklist items, a dangling binding link, stale and malformed declarations, and outstanding work at Done-write time. I aligned inline Refs matching with the Done reader and retained version-one declaration compatibility, including its conservative treatment of missing and null flags. The prepared native paths keep the lease, clean-exit, punt and hold checks. Both targeted runs passed the publication fixtures and vendor ratchet. Their sole failing prompt assertion was corrected to check the subject example and optional body instructions separately. The final rerun and CI guards are queued. The fast gate has passed its workspace formatting step and is still running.
-
-    '
-  created_at: 2026-11-30 17:29:15.260732+00:00
-  modified_at: 2026-11-30 17:29:15.260732+00:00
+  created_at: 2026-11-30T17:29:15.260732Z
+  modified_at: 2026-11-30T17:29:15.260732Z
   session_id: 01a22d698560
   harness_version: codex-cli 0.167.0
 - id: 01a22d93-7c96-75c2-94ac-f0e7295c9572
   author: aida-publication-done
   content: Implementer push af4d63d643f3 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 17:49:30.134586+00:00
-  modified_at: 2026-11-30 17:49:30.134586+00:00
+  created_at: 2026-11-30T17:49:30.134586Z
+  modified_at: 2026-11-30T17:49:30.134586Z
   session_id: 01a22d698560
 - id: 01a22d94-a545-7a92-8e2d-3762f363d28d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `af4d63d643f305e2e754cefa445076e8c3837d82`.'
-  created_at: 2026-11-30 17:50:46.085421+00:00
-  modified_at: 2026-11-30 17:50:46.085421+00:00
+  created_at: 2026-11-30T17:50:46.085421Z
+  modified_at: 2026-11-30T17:50:46.085421Z
   session_id: 01a22d698560
 - id: 01a22d9f-cef2-7820-856f-e1dc3bd5f56d
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 18:02:57.650421+00:00
-  modified_at: 2026-11-30 18:02:57.650421+00:00
+  created_at: 2026-11-30T18:02:57.650421Z
+  modified_at: 2026-11-30T18:02:57.650421Z
   session_id: 01a22d9c4641
 - id: 01a22da0-4cdc-7841-b621-789f55083257
   author: joe
-  content: 'ADVISOR AC AMENDMENT (2026-11-30 11:05, binding; supersedes AC1/AC2 wording about briefs, pickup text and final handoffs): Free-text scope sources were REMOVED by design (advisor ruling 09:05) because scanning briefs/handoffs proved unreliable (fences, comments, examples) and per-path handoff delivery was inconsistent. AC1 (amended): the host decides completing vs Refs from the STORE (no open children/slices, no unchecked non-advisory ACs); the ONLY downgrade inputs are --partial-slice and an explicit (Refs SPEC) ship -m subject; nothing upgrades; absent inputs are neutral on every path. A brief or final summary saying ''partial'' has NO effect, by design: a lane that ships a slice must pass --partial-slice or a Refs subject (the lane prompt says so). AC2 (amended): end-to-end tests through the real ship handler cover the store decision and both structured downgrades. Reviewers: findings that require brief/handoff text to drive the decision are against superseded wording and
-    are NOT blocking.'
-  created_at: 2026-11-30 18:03:09.083829+00:00
-  modified_at: 2026-11-30 18:03:09.083829+00:00
+  content: 'ADVISOR AC AMENDMENT (2026-11-30 11:05, binding; supersedes AC1/AC2 wording about briefs, pickup text and final handoffs): Free-text scope sources were REMOVED by design (advisor ruling 09:05) because scanning briefs/handoffs proved unreliable (fences, comments, examples) and per-path handoff delivery was inconsistent. AC1 (amended): the host decides completing vs Refs from the STORE (no open children/slices, no unchecked non-advisory ACs); the ONLY downgrade inputs are --partial-slice and an explicit (Refs SPEC) ship -m subject; nothing upgrades; absent inputs are neutral on every path. A brief or final summary saying ''partial'' has NO effect, by design: a lane that ships a slice must pass --partial-slice or a Refs subject (the lane prompt says so). AC2 (amended): end-to-end tests through the real ship handler cover the store decision and both structured downgrades. Reviewers: findings that require brief/handoff text to drive the decision are against superseded wording and are NOT blocking.'
+  created_at: 2026-11-30T18:03:09.083829Z
+  modified_at: 2026-11-30T18:03:09.083829Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22da0-bc6c-77d1-8f8d-4eb27ca00688
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 (completing claim) — FAIL. No triage reason was given.'
-  created_at: 2026-11-30 18:03:58.444342+00:00
-  modified_at: 2026-11-30 18:03:58.444342+00:00
+  created_at: 2026-11-30T18:03:58.444342Z
+  modified_at: 2026-11-30T18:03:58.444342Z
 - id: 01a22da0-c77b-73e2-81f5-96696b43416d
   author: joe
-  content: "REVIEW FINDINGS TO ADDRESS (TASK-3885):\nVerdict: CHANGES REQUESTED\nReviewed commit: af4d63d643f3\nRecorded: 2026-11-30T18:02:35.197085407+00:00\nFindings:\n1. TASK-3885 AC1. The native ship handler passes only the CLI partial flag to publication_scope (aida-cli-lib/src/pr_cmd/mod.rs:3598 and native_publication.rs:248–305). The host reads the supplied subject and live store, and a prepared lease with no ship message sets the completion candidate to true (ship_from_seat.rs:538–561). Thus a clean lane with a partial pickup brief or final summary, no explicit ship downgrade, and no store blocker gets a completing commit and can retitle an existing Refs PR and earn Done. A clean lane with no declaration is treated the same as one declaring all ACs. The v1 compatibility path also deserializes a host-bound brief_complete=false and ignores it. Carry the brief or final scope into both paths, define absent and conflicting declarations, and preserve punt, hold, failed-exit and applicable\
-    \ host vetoes. If store-only scope is the intended policy, reconcile the canonical spec and completing claim with that policy.\n2. TASK-3885 AC2. The real ship fixture invokes the registered handler, then checks the Git commit, pushed tip, simulated forge title and Done, but it supplies --partial-slice, a Refs subject, or child status directly (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2683–2835). The drain fixture passes publication_scope: partial in a real pickup brief, stops at the commit seam, and explicitly expects a completing trailer (lines 6693–6759). The commit-body test also expects partial scope text to have no effect (lines 3371–3389). Exercise both all-AC and partial cases from the production scope handoff through commit, push, title and status, and trace both criteria. Existing fixtures to extend: cargo test -p aida-cli-lib task_2902_declared_subject_survives_host_commit_and_pr_title and cargo test -p aida-cli-lib task_3885_drain_pickup_text_has_no_publication_scope.\n\
-    3. The new unchecked Acceptance gate disagrees across its Markdown inputs (aida-cli-lib/src/criteria.rs:305–350, 390–443). In a description, '## Acceptance' followed by a blank line and '    - [ ] example' is an indented code block, yet trimming promotes the sample to a required criterion and falsely withholds completion. Conversely '- [\t] Validate the result' with a literal tab inside the brackets is an unchecked task list item in the custom-field Markdown parser and escapes the description veto, allowing completion. Use consistent Markdown task-list detection with the existing Acceptance section boundaries, and cover both cases at publication.\n4. The new unchecked-criterion veto also applies to conventional non-seat ship because the common Done writer calls publication_outstanding (aida-cli-lib/src/publication_completion.rs:110, 260–267). The conventional ship caller ignores the completion decision and still creates or reuses a PR from the original completing subject (aida-cli-lib/src/pr_cmd/finish.rs:385–426).\
-    \ With an unchecked required item and a completing tip, this path now withholds Done but can still advertise completion in the PR. Scope the new veto to the host-published seat path or apply the same decision consistently to the conventional PR title and completion state.\n5. The CLI guide gives incompatible instructions (docs/cli/04-git-lifecycle.md:139–146 and 220–227). One section says briefs and final summaries are context, while the other promises a launch-specific final handoff JSON path, a partial veto and refusal of malformed handoffs. The current standalone prompt provides no such path and the host has no reader. Match both sections to the implemented scope contract.\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes."
-  created_at: 2026-11-30 18:04:01.275945+00:00
-  modified_at: 2026-11-30 18:04:01.275945+00:00
+  content: "REVIEW FINDINGS TO ADDRESS (TASK-3885):\nVerdict: CHANGES REQUESTED\nReviewed commit: af4d63d643f3\nRecorded: 2026-11-30T18:02:35.197085407+00:00\nFindings:\n1. TASK-3885 AC1. The native ship handler passes only the CLI partial flag to publication_scope (aida-cli-lib/src/pr_cmd/mod.rs:3598 and native_publication.rs:248–305). The host reads the supplied subject and live store, and a prepared lease with no ship message sets the completion candidate to true (ship_from_seat.rs:538–561). Thus a clean lane with a partial pickup brief or final summary, no explicit ship downgrade, and no store blocker gets a completing commit and can retitle an existing Refs PR and earn Done. A clean lane with no declaration is treated the same as one declaring all ACs. The v1 compatibility path also deserializes a host-bound brief_complete=false and ignores it. Carry the brief or final scope into both paths, define absent and conflicting declarations, and preserve punt, hold, failed-exit and applicable host vetoes. If store-only scope is the intended policy, reconcile the canonical spec and completing claim with that policy.\n2. TASK-3885 AC2. The real ship fixture invokes the registered handler, then checks the Git commit, pushed tip, simulated forge title and Done, but it supplies --partial-slice, a Refs subject, or child status directly (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2683–2835). The drain fixture passes publication_scope: partial in a real pickup brief, stops at the commit seam, and explicitly expects a completing trailer (lines 6693–6759). The commit-body test also expects partial scope text to have no effect (lines 3371–3389). Exercise both all-AC and partial cases from the production scope handoff through commit, push, title and status, and trace both criteria. Existing fixtures to extend: cargo test -p aida-cli-lib task_2902_declared_subject_survives_host_commit_and_pr_title and cargo test -p aida-cli-lib task_3885_drain_pickup_text_has_no_publication_scope.\n3. The new unchecked Acceptance gate disagrees across its Markdown inputs (aida-cli-lib/src/criteria.rs:305–350, 390–443). In a description, '## Acceptance' followed by a blank line and '    - [ ] example' is an indented code block, yet trimming promotes the sample to a required criterion and falsely withholds completion. Conversely '- [\t] Validate the result' with a literal tab inside the brackets is an unchecked task list item in the custom-field Markdown parser and escapes the description veto, allowing completion. Use consistent Markdown task-list detection with the existing Acceptance section boundaries, and cover both cases at publication.\n4. The new unchecked-criterion veto also applies to conventional non-seat ship because the common Done writer calls publication_outstanding (aida-cli-lib/src/publication_completion.rs:110, 260–267). The conventional ship caller ignores the completion decision and still creates or reuses a PR from the original completing subject (aida-cli-lib/src/pr_cmd/finish.rs:385–426). With an unchecked required item and a completing tip, this path now withholds Done but can still advertise completion in the PR. Scope the new veto to the host-published seat path or apply the same decision consistently to the conventional PR title and completion state.\n5. The CLI guide gives incompatible instructions (docs/cli/04-git-lifecycle.md:139–146 and 220–227). One section says briefs and final summaries are context, while the other promises a launch-specific final handoff JSON path, a partial veto and refusal of malformed handoffs. The current standalone prompt provides no such path and the host has no reader. Match both sections to the implemented scope contract.\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes."
+  created_at: 2026-11-30T18:04:01.275945Z
+  modified_at: 2026-11-30T18:04:01.275945Z
 - id: 01a22dbc-ca28-79c0-b32d-653b3b450dcd
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 38cbe16f3015dd8688f14f9b97e6008e41deb53d, its merge-base diff from origin/main, and native worktree patch d87d378f3da5f575fd7b31d1759e5ba84e7251e7. No untracked additions.
 
-
     AC1: [evidence: behavioral-test] Under the binding amendment, task_2902_declared_subject_survives_host_commit_and_pr_title (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2683) exercises a live store with open and closed children, both structured downgrades and an interrupted exit. task_3885_store_governs_host_when_ship_message_is_missing at line 2964 verifies the required Acceptance veto, advisory treatment and host defaults.
-
 
     AC2: [evidence: behavioral-test] The fixture at line 2683 invokes the registered ship handler and verifies the host commit, pushed tip, simulated forge title and store status. The drain fixture verifies that pickup prose supplies context only.
 
-
     D4: [evidence: behavioral-test] The conventional fixture at line 2842 uses the real ship handler and pushes to a local Git remote. It checks an unchecked required item, the completed item, and a reopened item across PR creation and reuse. The PR trailer and Done eligibility follow the same post-push decision in pr_cmd/finish.rs:440. Full ship also applies the decision when constructing the squash subject in pr_cmd/mod.rs:1457.
-
 
     D5 and lane prompt: [evidence: documentation-inspection] The lifecycle guide at lines 137 and 224, the standalone contract at line 119, and both pickup masters describe the store decision and explicit downgrade inputs. Template verification passed. The in-place portable sync hit the read-only .agents mount. The same renderer generated and verified the pickup pack in writable scratch space.
 
-
     Deep pass covered case and numeric ID matching, multi-spec titles, numbered suffixes, inline Refs on existing titles, missing scope, and status rechecks. Live forge branch and repository evidence gate title edits. Native refusal fixtures exercised stale bindings, mismatched scope, punt and hold. The executable forge is simulated in the publication tests.
 
-
-    Validation: 20 focused ship/native tests passed, 51 CI-guard tests passed, and all 48 fast source gates passed. Formatting, the 280-test ratchet inventory, and the documentation inventory passed. The broader ship filter reported 725 passes, two default-branch probe failures, and the original fixture''s nested guard failure. The corrected fixture passed the final focused run.
-
-    '
-  created_at: 2026-11-30 18:34:36.454923+00:00
-  modified_at: 2026-11-30 18:34:36.454923+00:00
+    Validation: 20 focused ship/native tests passed, 51 CI-guard tests passed, and all 48 fast source gates passed. Formatting, the 280-test ratchet inventory, and the documentation inventory passed. The broader ship filter reported 725 passes, two default-branch probe failures, and the original fixture's nested guard failure. The corrected fixture passed the final focused run.
+  created_at: 2026-11-30T18:34:36.454923Z
+  modified_at: 2026-11-30T18:34:36.454923Z
   session_id: 01a22da32777
   harness_version: codex-cli 0.167.0
 - id: 01a22dc8-f795-7832-b6c8-9597f7bdf889
   author: aida-publication-done
   content: Implementer push 4d561bc20c7b declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 18:47:55.029329+00:00
-  modified_at: 2026-11-30 18:47:55.029329+00:00
+  created_at: 2026-11-30T18:47:55.029329Z
+  modified_at: 2026-11-30T18:47:55.029329Z
   session_id: 01a22da32777
 - id: 01a22dca-3fca-75f3-a44f-18b880340551
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-trailer-enforcement` at head `4d561bc20c7b5157ebfb3989c358f035660660be`.'
-  created_at: 2026-11-30 18:49:19.050552+00:00
-  modified_at: 2026-11-30 18:49:19.050552+00:00
+  created_at: 2026-11-30T18:49:19.050552Z
+  modified_at: 2026-11-30T18:49:19.050552Z
   session_id: 01a22da32777
 - id: 01a22dcc-d241-7a52-9cd8-5dbc8c4d11b2
   author: joe
   content: 'ADVISOR RULING FOR THE #4958 r5 REVIEWER (head 4d561bc2; not a lane instruction): judge against the 11:05 AC AMENDMENT on this spec. Block ONLY on a regression introduced by r5 or a fail-open (a path where an incomplete spec could be published as completing). Findings that want brief/handoff text to drive the decision are against superseded wording; record them as deferred.'
-  created_at: 2026-11-30 18:51:45.551258+00:00
-  modified_at: 2026-11-30 18:51:45.551258+00:00
+  created_at: 2026-11-30T18:51:45.551258Z
+  modified_at: 2026-11-30T18:51:45.551258Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22dd7-5b5e-7b23-9232-0fe5f2590a2a
   author: joe
   content: 'ADVISOR AC AMENDMENT 2 (2026-11-30 12:10, binding): the unchecked-Acceptance-checkbox completion veto that the 09:05 ruling added is REMOVED from TASK-3885''s scope. It is a new feature beyond deriving trailers from declared slice status, and its Markdown-parsing edge cases (tab checkboxes, indented code, ''once deployed'' heuristics, Done-to-Completed reconcile) are generating unbounded review rounds. AC1 (final): completing iff the spec has no open children/declared slices in the store; downgrade inputs are --partial-slice or an explicit (Refs SPEC) subject; nothing upgrades; the decision is RE-EVALUATED at the point the title/squash subject is written, not cached from push time; title alignment rewrites only the vetoed ID''s group in a multi-spec title. The checkbox veto moves to a new spec (filed by the advisor) with its own design.'
-  created_at: 2026-11-30 19:03:15.394427+00:00
-  modified_at: 2026-11-30 19:03:15.394427+00:00
+  created_at: 2026-11-30T19:03:15.394427Z
+  modified_at: 2026-11-30T19:03:15.394427Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22dd8-bacd-7a20-a758-c3decf93de43
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3885):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 4d561bc20c7b
-
     Recorded: 2026-11-30T19:02:21.545462630+00:00
-
     Findings:
-
     1. TASK-3885 AC1. Description checkboxes disagree with the Markdown parser used for the acceptance_criteria field. At criteria.rs:420–443, a real unchecked item `- [\t] Validate the result` (literal tab inside brackets) misses the `[ ]` check, so a clean native ship can emit `(SPEC)` and mark Done with that item open. At lines 390–405 indentation is stripped before recognition, so `## Acceptance` followed by a blank line and a four-space indented `- [ ] example` incorrectly withholds completion for a code sample. Share Markdown task-list detection between the two inputs while preserving the supported section boundaries, and test both forms through publication.
-
     2. TASK-3885 AC1. The new publication gate uses the existing shallow post-deployment reporting heuristic as a completion exemption (criteria.rs:219–237, 305–307 and 342–345). Any occurrence of `once deployed` exempts the whole checkbox. An unchecked item such as `Add the regression test before merging and measure false positives once deployed` still has required work before publication, but both Acceptance inputs exempt it and ship can mark Done. Exempt an item only when its obligation is advisory, and add coverage for an item with both required and post-deployment work.
-
     3. TASK-3885 AC1. An existing native PR with a multi-spec completion title can retain a claim the host has just vetoed. For example, a rework push for BUG-1 with an unchecked required item correctly gets `(Refs BUG-1)` and the Done decision returns false. `finish_published` (lines 2624–2649) then calls `aligned_title` (lines 2711–2716), which declines `fix: work (BUG-1, TASK-2)` because it has two IDs. The PR still advertises BUG-1 as completing. Apply the downgrade to the owning ID while preserving sibling title evidence, and test a native reuse of an existing PR with a mixed-scope title.
-
     4. TASK-3885 AC1. Conventional full ship reuses a completion decision made just after push (pr_cmd/finish.rs:428–447) when writing the squash subject after review and CI (pr_cmd/mod.rs:1455–1466). If an Acceptance item is unchecked in the live store during that wait, the PR SHA can remain unchanged and the saved true decision still produces `(SPEC)`. The later squash derivation checks resolution, coverage and legacy closure holds, but does not reapply the Acceptance veto (pr_service.rs:933–948). Re-evaluate the current store for the gated head at the merge boundary and cover a checkbox reopened during the wait.
-
     5. TASK-3885 AC1. A publication correctly downgraded to Refs for a required Acceptance item can still complete a spec already marked Done. For example, a prior completing push marks BUG-1 Done, then an Acceptance box is unchecked while its status stays Done. The next ship writes a Refs PR title and leaves the status unchanged. On landing, `refs_landed` proposes a Done-to-Completed flip (db_reconcile.rs:2757–2777) and the outstanding-work filter checks only child slices (lines 2915–2935). A required item under Acceptance has no legacy Closure hold. Carry the Acceptance veto through landing and the locked status write, and cover the prior-Done case without changing ordinary eligible Refs landings.
-
     6. Conventional title alignment can silently discard a descriptive author title and rewrite sibling completion claims. At pr_ship.rs:858–865, aligning `fix: selected changes (Refs BUG-1) after verification (TASK-2)` with a completing tip `fix: follow-up (BUG-1, TASK-3)` replaces the entire existing title with the tip. It removes TASK-2 and adds TASK-3 as a potential completion claim. Rewrite only BUG-1’s reference in the existing title and verify sibling claims and title prose survive.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 19:05:08.045083+00:00
-  modified_at: 2026-11-30 19:05:08.045083+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T19:05:08.045083Z
+  modified_at: 2026-11-30T19:05:08.045083Z
 - id: 01a22dec-0d80-7922-9cc1-c9b2baee82de
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 12a0e03149c09cf70e4a18b5b1bef7a162946000, its merge-base diff from origin/main, and native worktree patch d90a70569a335c3270f7bb7c5f2771fef0f673e4. No untracked additions.
 
-
     AC1: [evidence: behavioral-test] The final amendment uses the live child graph and the explicit structured downgrades. publication_completion.rs:103 and :163 retain the locked Done check and re-read slice eligibility before publication. The native host-exit and reuse tests at bug_home_038_seat_publish_tests.rs:3045 and :3102 change a child after declaration and after push, respectively. The conventional squash test at task_140_squash_subject_tests.rs:20 reopens a child without moving the gated SHA and also moves the unrelated local ref. The merge path derives the conventional squash payload after the CI and merge-hold waits. The case at pr_ship_tests.rs:47 exercises sibling completion in the actual normalized squash subject.
-
 
     AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2683 drives the registered ship handler and host launcher path with open and closed children, the two explicit downgrades and an interrupted exit. It checks the commit, pushed ref, simulated forge title and Done status. The conventional no-merge fixture at :2842 and host-default fixture at :2973 exercise unchecked Acceptance text and the custom field with the final contract.
 
-
     Deep pass covered case and numeric ID identity, PR-number and promotion suffixes, mixed completion/reference groups, absent and unrelated IDs, and a reopened child while a push can already have marked the parent Done. Found and fixed two wiring issues: the merge-hold check can wait again after CI, and stripping the completion group left a trailing Refs group that prevented the squash formatter from restoring sibling completion. Branch and repository evidence still gate native title mutations, and the conventional merge pins the head used to read its subject. Forge interactions in the tests are simulated. Store reads and forge writes are separate operations.
 
-
     The first targeted run executed seven tests and passed all seven. Formatting, the 280-test ratchet inventory, docs inventory, and template command/hook checks passed. Expanded ship/native and CI-guard tests and the fast gate are running through the launcher for the final worktree.
-
-    '
-  created_at: 2026-11-30 19:26:13.489167+00:00
-  modified_at: 2026-11-30 19:26:13.489167+00:00
+  created_at: 2026-11-30T19:26:13.489167Z
+  modified_at: 2026-11-30T19:26:13.489167Z
   session_id: 01a22ddafee2
   harness_version: codex-cli 0.167.0
 - id: 01a22e08-8c93-7972-946e-bbe60356ca3d
   author: joe
   content: 'ADVISOR RULING FOR THE #4958 r6 REVIEWER (head 933f9dc0; not a lane instruction): judge against AMENDMENT 2 on this spec (12:10). The checkbox veto is out of scope (moved to STORY-3292). Block ONLY on a regression introduced by r6 or a fail-open (a path where a spec with open children or declared slices is published as completing, or a downgrade input is ignored).'
-  created_at: 2026-11-30 19:57:00.968295+00:00
-  modified_at: 2026-11-30 19:57:00.968295+00:00
+  created_at: 2026-11-30T19:57:00.968295Z
+  modified_at: 2026-11-30T19:57:00.968295Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22e12-7a7a-7d53-aede-1b029601db5c
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 20:08:12.666329+00:00
-  modified_at: 2026-11-30 20:08:12.666329+00:00
+  created_at: 2026-11-30T20:08:12.666329Z
+  modified_at: 2026-11-30T20:08:12.666329Z
   session_id: 01a22e0e4563
 - id: 01a22e15-a915-7482-a4b2-34e74f6e2645
   author: joe
-  content: 'ADVISOR SKETCH + SIGNOFF (2026-11-30 13:20, binding; supersedes the per-path approach of #4958 r1-r6)
-
+  content: |-
+    ADVISOR SKETCH + SIGNOFF (2026-11-30 13:20, binding; supersedes the per-path approach of #4958 r1-r6)
 
     Problem: six review rounds on #4958 show that making every title-writing path (train squash, numbered ship, native host, conventional ship, manual --from-seat, title alignment) agree with the store is cross-cutting; each round finds another path.
 
-
     Decision: enforce at ONE authoritative boundary, the landing derivation. Completion of a spec happens only when a PR lands, via the trailing completing group of the squash subject. The shared landing derivation (used by `aida pr train` and numbered `aida pr ship` when they write the squash subject) re-reads the live store AT THE WRITE BOUNDARY and, per claimed ID: if that spec has open children or declared open slices, or a structured downgrade was recorded for it (--partial-slice / an explicit (Refs ID)), it moves that ID from the completing group to Refs; all other IDs and the title prose are preserved. Nothing upgrades a Refs claim. This makes it impossible for a spec to reach Completed while open, whatever intermediate titles say.
 
+    Out of scope (a follow-up story): intermediate PR titles, native host title alignment, the host's interim Done status, and manual --from-seat recovery-commit subjects. These are cosmetic once the landing boundary is enforced.
 
-    Out of scope (a follow-up story): intermediate PR titles, native host title alignment, the host''s interim Done status, and manual --from-seat recovery-commit subjects. These are cosmetic once the landing boundary is enforced.
-
-
-    Slice plan: S1 (new branch, <=200 lines): the landing-boundary per-ID veto + tests (open child reopened while the PR waits -> Refs at squash; a sibling with open slices -> only its ID downgraded; closed-at-write -> completing; recorded downgrade honoured). #4958 is closed unmerged; its head is preserved on a salvage branch for reuse.'
-  created_at: 2026-11-30 20:11:19.947507+00:00
-  modified_at: 2026-11-30 20:11:19.947507+00:00
+    Slice plan: S1 (new branch, <=200 lines): the landing-boundary per-ID veto + tests (open child reopened while the PR waits -> Refs at squash; a sibling with open slices -> only its ID downgraded; closed-at-write -> completing; recorded downgrade honoured). #4958 is closed unmerged; its head is preserved on a salvage branch for reuse.
+  created_at: 2026-11-30T20:11:19.947507Z
+  modified_at: 2026-11-30T20:11:19.947507Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22e16-3bfa-74c0-b493-dc2b62f45db3
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 (completing claim), reviewed against the generated worksheet and Joe''s binding AIDA Amendment 2 plus the r6 ruling for 933f9dc0. Amendment 2 sets the live child-slice and structured downgrade contract. Brief/exit-summary prose and acceptance-checkbox gating are out of scope.. No triage reason was given.'
-  created_at: 2026-11-30 20:12:18.810399+00:00
-  modified_at: 2026-11-30 20:12:18.810399+00:00
+  created_at: 2026-11-30T20:12:18.810399Z
+  modified_at: 2026-11-30T20:12:18.810399Z
 - id: 01a22e32-d72b-7563-a9fc-c527ef3e81c3
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 5c3e141ef8aee3349bed12b9c0fe1ee6f76220e4. Reviewed the merge-base diff from origin/main and native worktree patch 204ecaff91e40f561137dc505ce8cb2c0858af7e. No untracked additions. The patch changes 200 lines.
-
 
     S1: [evidence: behavioral-test] task_3885_ship_and_train_recheck_squash_claims_at_write in aida-cli-lib/src/tests/auto_bump_done_tests.rs:5915 exercises a child reopened while the admitted subject waits, per-ID sibling retention, closed-at-write completion, and the recorded Refs subject from the gated head. It also checks the landed completion parser. The first run exposed a fixture whose branch claimed only one spec. The corrected fixture allows both claims under the existing coverage policy and uses a canonical test store.
 
-
     Cross-checked claim and reference parsing, the numbered suffix, zero/one/multiple claims, and store resolution. Numbered ship reads the pinned head after the hold-gate wait and narrows the body claims with the resulting subject. The train checks the store at car build and revalidates the tested subjects before merge. Changed eligibility after car build requires rebuilding and retesting. The fixture suites exercise local landing derivation and fake forge workflows.
 
-
-    Validation passed: 105 targeted landing tests (8 + 3 + 94), 51 aida-ci-guards tests, all 48 fast gates, cargo fmt --all -- --check, git diff --check, and the 280-test ratchet inventory.'
-  created_at: 2026-11-30 20:43:33.053703+00:00
-  modified_at: 2026-11-30 20:43:33.053703+00:00
+    Validation passed: 105 targeted landing tests (8 + 3 + 94), 51 aida-ci-guards tests, all 48 fast gates, cargo fmt --all -- --check, git diff --check, and the 280-test ratchet inventory.
+  created_at: 2026-11-30T20:43:33.053703Z
+  modified_at: 2026-11-30T20:43:33.053703Z
   session_id: 01a22e19f148
   harness_version: codex-cli 0.167.0
 - id: 01a22e3d-cf53-7581-a8c7-7c0b2f235e97
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-s1-landing-veto` at head `cca91a349092085d7deb07238fc0ca8d26fbf90b`.'
-  created_at: 2026-11-30 20:55:32.435447+00:00
-  modified_at: 2026-11-30 20:55:32.435447+00:00
+  created_at: 2026-11-30T20:55:32.435447Z
+  modified_at: 2026-11-30T20:55:32.435447Z
   session_id: 01a22e19f148
 - id: 01a22e4e-b904-7563-ba9b-4cdf12a45a12
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #4987):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4987):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: cca91a349092
-
     Recorded: 2026-11-30T21:11:51.051023759+00:00
-
     Findings:
-
     1. Numbered ship can send a stale completing squash subject after a retry. pr_cmd/mod.rs:2018–2054 derives the payload once before entering gate/landing_merge.rs:105–159. GitHub builds its argv once and reuses it across retries (forge.rs:2281–2311). GitLab can also wait on readiness before issuing its guarded REST request (forge.rs:4523–4617). If a slice child reopens or is added in one of those waits, a later attempt still sends the old completing trailer at the same pinned SHA. Refresh the payload at the per-attempt write boundary or refuse when its eligibility changes. Exercise a reopen between transport attempts.
-
     2. The final ship metadata read can honor a new non-completing marker in the subject but drop it from the landed commit body. pr_cmd/mod.rs:2022–2026 derives from fresh PR metadata while :2047–2050 still uses the earlier declares_non_completing from :1462. If a PR adds aida: no-complete during the hold-gate wait, the subject can become plain prose and the old body is merely stripped of its trailers. The pull-side review-story implements fallback can still credit a covered spec because no non-completing marker, slice subject or Refs ID was landed (db_reconcile.rs:2625–2633, 2815–2861). Derive subject and body together from the same metadata or refuse the changed declaration.
-
     3. The veto misses completing IDs in supported consecutive trailer groups. pr_service.rs:950–979 only vetoes IDs from the normalized final group, and :1005–1013 also reads only that group for train cars. Reconciliation walks every consecutive group (pr_lookup.rs:2353–2420). For fix: change (STORY-9107) (TASK-9109) (#42), with STORY-9107 open and TASK-9109 eligible, both landing paths leave STORY-9107 in a completing group. The converse also breaks sibling retention: when the final group is vetoed or split off as a pure Refs group, the parser stops at Refs and can lose the earlier eligible sibling. Use the landed subject grammar for both enumeration and rewriting and test both placements.
-
     4. The landing rewrite leaves the original completing group in a promoted subject and appends a duplicate group. extract_trailing_spec_ids_from_subject recognizes [promotion N], but without_spec_trailer at pr_ship.rs:758–779 only peels (#N). For fix: change (STORY-9107 TASK-9109) [promotion 9] (#42), vetoing STORY-9107 leaves the original bare STORY-9107 and duplicates TASK-9109 in the appended group. The Refs filter can keep STORY-9107 from receiving credit, but the subject still carries the bare claim the veto was meant to move. Teach the rewriter to preserve the supported promotion and PR suffixes while replacing the actual claim group.
-
     5. The new regression test at auto_bump_done_tests.rs:5915–5962 calls the two derivation helpers directly. It passes if direct ship never puts the refreshed subject/body in MergeOptions or if the train drops the new post-CI recheck. Exercise the production ship seam with a same-head change during a wait and inspect the outgoing squash subject and body. Exercise the production train build and final recheck so a changed child graph prevents merging the already-tested car.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 21:14:00.836635+00:00
-  modified_at: 2026-11-30 21:14:00.836635+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T21:14:00.836635Z
+  modified_at: 2026-11-30T21:14:00.836635Z
 - id: 01a22e63-f129-79b2-92a3-6d652cf54995
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
     Reviewed HEAD: 1f51a9f702ec9358f5a577a0634edb01ce530069 plus native working-tree patch e43863fa4e71d3ea1fd10028c147d7884e3a7a78. Reviewed the merge-base diff and working-tree changes. No untracked additions.
 
-
-    AC1: [evidence: behavioral-test] The numbered ship fixture task_3885_ship_refreshes_subject_and_body_on_same_head_retries records actual outgoing GitHub argv. The merge guard refreshes both fields from one forge metadata read and the live store while retaining the head pin. GitLab builds the REST message after its guard. The train fixture task_3885_train_refuses_car_when_child_appears_after_ci uses the real train build, CI proof and verified GitHub consumer. It checks refusal before a merge is sent after a child is added and the rebuilt car''s Refs subject.
-
+    AC1: [evidence: behavioral-test] The numbered ship fixture task_3885_ship_refreshes_subject_and_body_on_same_head_retries records actual outgoing GitHub argv. The merge guard refreshes both fields from one forge metadata read and the live store while retaining the head pin. GitLab builds the REST message after its guard. The train fixture task_3885_train_refuses_car_when_child_appears_after_ci uses the real train build, CI proof and verified GitHub consumer. It checks refusal before a merge is sent after a child is added and the rebuilt car's Refs subject.
 
     AC2: [evidence: behavioral-test] task_3885_veto_replaces_consecutive_and_promoted_trailers checks both claim positions, a pure Refs group, promotion and PR annotations, a pinned-head downgrade, and the actual completion reader. The retry fixture additionally checks sibling retention and a late no-complete marker in the outgoing body.
 
-
     Checked matching grammar between landing and reconciliation, suffix and Refs parsing, multiple claim groups, title and body coherence, and head-pin and refusal paths. The store and forge are independent, so the last store read and remote write are separate operations. The resulting PR diff has 634 changed lines, above the requested cap of 200. The native seat recorded a Refs-only publication declaration. Git commit and push belong to the launcher.
 
-
     Validation so far: 664 ship, train, landing-gate and reconciliation tests passed, including the three Round 8 regressions in their first form. All 51 CI-guard tests passed. Formatting, git diff --check and the 280-test ratchet inventory passed. The fast gate and rerun with the strengthened assertions are running through the lane launcher.
-
-    '
-  created_at: 2026-11-30 21:37:10.956357+00:00
-  modified_at: 2026-11-30 21:37:10.956357+00:00
+  created_at: 2026-11-30T21:37:10.956357Z
+  modified_at: 2026-11-30T21:37:10.956357Z
   session_id: 01a22e501d36
   harness_version: codex-cli 0.167.0
 - id: 01a22e69-d8fd-7fc2-9775-24946fe910d6
   author: dirtlab
   content: Final Round 8 validation for working-tree patch e43863fa4e71d3ea1fd10028c147d7884e3a7a78. The rerun passed all 664 tests, including the outgoing same-head squash payload with sibling retention, the late no-complete marker, and the train refusal and rebuilt car. All 51 CI-guard tests and 48 fast gates passed. Formatting, git diff --check and the 280-test ratchet inventory passed.
-  created_at: 2026-11-30 21:43:37.961526+00:00
-  modified_at: 2026-11-30 21:43:37.961526+00:00
+  created_at: 2026-11-30T21:43:37.961526Z
+  modified_at: 2026-11-30T21:43:37.961526Z
   session_id: 01a22e501d36
   harness_version: codex-cli 0.167.0
 - id: 01a22e76-e2e7-7610-9b64-2fc0538e3ab9
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-s1-landing-veto` at head `12ad970361221db292816ad1e73cffae4dd4a77f`.'
-  created_at: 2026-11-30 21:57:52.999133+00:00
-  modified_at: 2026-11-30 21:57:52.999133+00:00
+  created_at: 2026-11-30T21:57:52.999133Z
+  modified_at: 2026-11-30T21:57:52.999133Z
   session_id: 01a22e501d36
 - id: 01a22e89-7c6d-7ce1-bc38-c1fd31be8a93
   author: joe
-  content: 'ADVISOR SKETCH v2 + SIGNOFF (2026-11-30 15:20, binding; supersedes the 13:20 landing-derivation sketch)
-
+  content: |-
+    ADVISOR SKETCH v2 + SIGNOFF (2026-11-30 15:20, binding; supersedes the 13:20 landing-derivation sketch)
 
     Lesson: #4958 (r1-r6) and #4987 (r1) both tried to keep TITLES/squash subjects truthful; the landing code has many trailer readers and writers, so every review finds another path (#4987 r1 grew to 636 lines).
 
-
-    Decision: do not police titles at all. Enforce where completion actually HAPPENS: the reconciler''s status flip. When db_reconcile sees a landed commit whose completing group names a spec, it already decides whether to flip that spec to Done/Completed (with held completions from BUG-2797). Add ONE veto there: if the live store shows the spec has open children or declared open slices, or a structured downgrade (--partial-slice / an explicit Refs) was recorded for that PR, then do NOT complete it. Record the landing as a Refs landing for that spec, with a spec comment "completion withheld: open children/slices <ids>" (or "downgrade recorded"). It is re-evaluated when the last child closes (the existing held-completion path).
-
+    Decision: do not police titles at all. Enforce where completion actually HAPPENS: the reconciler's status flip. When db_reconcile sees a landed commit whose completing group names a spec, it already decides whether to flip that spec to Done/Completed (with held completions from BUG-2797). Add ONE veto there: if the live store shows the spec has open children or declared open slices, or a structured downgrade (--partial-slice / an explicit Refs) was recorded for that PR, then do NOT complete it. Record the landing as a Refs landing for that spec, with a spec comment "completion withheld: open children/slices <ids>" (or "downgrade recorded"). It is re-evaluated when the last child closes (the existing held-completion path).
 
     Effects: titles may still say (SPEC), but a spec can never reach Completed while open. The train, numbered ship, native and conventional paths need NO changes. Cosmetic title accuracy becomes a separate low-priority follow-up.
 
-
-    Slice: TASK-3885 S1v2 on a NEW branch, <=150 lines, DRIVE (reconcile = landing authority). Tests: a landed (SPEC) with an open child → stays open + comment; the child closes → completion fires via the held path; a recorded downgrade → no completion; a clean spec → completes as before. #4987 is closed unmerged (salvaged).'
-  created_at: 2026-11-30 22:17:50.953976+00:00
-  modified_at: 2026-11-30 22:17:50.953976+00:00
+    Slice: TASK-3885 S1v2 on a NEW branch, <=150 lines, DRIVE (reconcile = landing authority). Tests: a landed (SPEC) with an open child → stays open + comment; the child closes → completion fires via the held path; a recorded downgrade → no completion; a clean spec → completes as before. #4987 is closed unmerged (salvaged).
+  created_at: 2026-11-30T22:17:50.953976Z
+  modified_at: 2026-11-30T22:17:50.953976Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22e91-26a8-71c0-aeff-ec144db7e500
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-s1v2-reconcile-veto` at head `c0249497a19212ca68554e94e79a7ef670cd7d54`.'
-  created_at: 2026-11-30 22:26:34.280565+00:00
-  modified_at: 2026-11-30 22:26:34.280565+00:00
+  created_at: 2026-11-30T22:26:34.280565Z
+  modified_at: 2026-11-30T22:26:34.280565Z
   session_id: 01a22e8c69cd
 - id: 01a22e91-5c6c-77e2-96ea-3aea2044e0e1
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-3885-s1v2-reconcile-veto` at head `c0249497a19212ca68554e94e79a7ef670cd7d54`.'
-  created_at: 2026-11-30 22:26:48.044343+00:00
-  modified_at: 2026-11-30 22:26:48.044343+00:00
+  created_at: 2026-11-30T22:26:48.044343Z
+  modified_at: 2026-11-30T22:26:48.044343Z
   session_id: 01a22e8c69cd
 - id: 01a22e98-18d0-7cf0-9df5-0d19590d968e
   author: joe
-  content: 'ADVISOR RULING on the S1v2 design fork (2026-11-30 15:40, binding; refines SKETCH v2): option (b).
-
+  content: |-
+    ADVISOR RULING on the S1v2 design fork (2026-11-30 15:40, binding; refines SKETCH v2): option (b).
     A Refs trailer (from --partial-slice, an explicit (Refs SPEC), or an open-children downgrade) is NEVER a completion candidate: it is a plain reference landing, as today. There is therefore no explicit-vs-temporary distinction to preserve and no publication change is needed.
-
-    The veto applies ONLY to a COMPLETING (SPEC) landing: if at reconcile time the spec has open children/declared open slices, do not complete; record a held completion (BUG-2797''s held path) with a "completion withheld: open children <ids>" comment; it releases automatically when the last child closes. A clean spec completes as before.
-
-    Tests: completing landing + open child → held + comment; the child closes → completes; a Refs landing never completes; a clean completing landing completes.'
-  created_at: 2026-11-30 22:33:48.162180+00:00
-  modified_at: 2026-11-30 22:33:48.162180+00:00
+    The veto applies ONLY to a COMPLETING (SPEC) landing: if at reconcile time the spec has open children/declared open slices, do not complete; record a held completion (BUG-2797's held path) with a "completion withheld: open children <ids>" comment; it releases automatically when the last child closes. A clean spec completes as before.
+    Tests: completing landing + open child → held + comment; the child closes → completes; a Refs landing never completes; a clean completing landing completes.
+  created_at: 2026-11-30T22:33:48.162180Z
+  modified_at: 2026-11-30T22:33:48.162180Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22e98-2310-7e51-98d2-373902028b73
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: S1v2 scope blocker on c0249497a1: db_reconcile has no durable PR/head-bound explicit downgrade record to read. native_publication::declare stores only completes_spec after combining --partial-slice, explicit Refs, and the live child graph; native_publication::read and ship_from_seat flatten those and failed-exit salvage to the same Refs publication. A completing landing with an earlier Refs therefore cannot distinguish a permanent explicit downgrade from a temporary child hold that must release. The lease-local declaration is unavailable as general landing evidence. Resolving this needs either an approved durable publication record or a ruling that any surviving Refs on the PR/head counts as a permanent downgrade. The signed brief says to stop if changes outside db_reconcile and tests are required.. No triage reason was given.'
-  created_at: 2026-11-30 22:34:12.112090+00:00
-  modified_at: 2026-11-30 22:34:12.112090+00:00
+  created_at: 2026-11-30T22:34:12.112090Z
+  modified_at: 2026-11-30T22:34:12.112090Z
 - id: 01a22eac-3491-74a1-8dcc-a924bafaf6b2
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: c0249497a19212ca68554e94e79a7ef670cd7d54 plus native worktree patch 7d4b6f380acd9490498e9774313c134dba54b7a3. HEAD equals the local origin/main ref and the worktree has three modified files.
 
-
     AC1: [evidence: behavioral-test] auto_bump_done_tests.rs:5914 records the held completing SHA and checks the withheld comment. The retry excludes both original landings and completes after the last child closes. The canonical race tests exercise children reopened or added after the scan.
-
     AC2: [evidence: behavioral-test] auto_bump_done_tests.rs:5789 checks a clean completing landing and a Done spec with a Refs landing in the same scan. The Refs spec stays Done with no retry record. bug_2203_refs_subject_tests.rs checks the same distinction with conflicting groups and a separate completing control. The BUG-2797 fixture exercises legacy Refs evidence.
-
 
     The locked write in db_reconcile.rs:1364 retains child-held completions and deduplicates the note by merge SHA and child IDs. Child status, archived children, plan followups, unresolved child IDs, and retry freshness were checked against the existing policies. The separate manual db reconcile-status write seam still has no slice check. The patch is limited to reconciliation and its tests, but the 242 changed lines exceed the binding 150-line cap, so this is a partial result.
 
-
-    Validation passed: 135 reconciliation and landed-completion tests, 51 CI guard tests, 48 fast gates, formatting, git diff --check, and the 282-test ratchet inventory.'
-  created_at: 2026-11-30 22:56:06.818824+00:00
-  modified_at: 2026-11-30 22:56:06.818824+00:00
+    Validation passed: 135 reconciliation and landed-completion tests, 51 CI guard tests, 48 fast gates, formatting, git diff --check, and the 282-test ratchet inventory.
+  created_at: 2026-11-30T22:56:06.818824Z
+  modified_at: 2026-11-30T22:56:06.818824Z
   session_id: 01a22e9ae0c6
   harness_version: codex-cli 0.167.0
 - id: 01a22eb5-124a-7dc0-b2c8-56fedf7a6474
   author: joe
   content: 'DEFERRED, S2 (advisor aida-d3 2026-11-30 16:10; recorded by product-15): aida db reconcile-status (the separate command) still lacks the open-child check that S1v2 adds to automatic reconciliation. Add the same held-completion veto there in S2.'
-  created_at: 2026-11-30 23:05:48.362072+00:00
-  modified_at: 2026-11-30 23:05:48.362072+00:00
+  created_at: 2026-11-30T23:05:48.362072Z
+  modified_at: 2026-11-30T23:05:48.362072Z
 - id: 01a22eb9-adc1-7ae1-ac6d-45dbd4e51b59
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3885-s1v2-reconcile-veto` at head `b87c39879c36e88812417509ae9ef9d544006625`.'
-  created_at: 2026-11-30 23:10:50.305412+00:00
-  modified_at: 2026-11-30 23:10:50.305412+00:00
+  created_at: 2026-11-30T23:10:50.305412Z
+  modified_at: 2026-11-30T23:10:50.305412Z
 - id: 01a22eb9-f2b9-7890-99a0-1f22e1956433
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-3885-s1v2-reconcile-veto` at head `b87c39879c36e88812417509ae9ef9d544006625`.'
-  created_at: 2026-11-30 23:11:07.961385+00:00
-  modified_at: 2026-11-30 23:11:07.961385+00:00
+  created_at: 2026-11-30T23:11:07.961385Z
+  modified_at: 2026-11-30T23:11:07.961385Z
 - id: 01a22eba-b882-7e73-a944-0ff06b156f11
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: S1v2 publication is blocked by the binding 150-line cap. The validated patch is 242 changed lines across db_reconcile and its tests. The automatic scan holds completing landings and releases them after child closure. The separate manual reconcile-status write seam still lacks the slice check. The native worktree retains the patch and the spec has the validation evidence.. No triage reason was given.'
-  created_at: 2026-11-30 23:11:58.594294+00:00
-  modified_at: 2026-11-30 23:11:58.594294+00:00
+  created_at: 2026-11-30T23:11:58.594294Z
+  modified_at: 2026-11-30T23:11:58.594294Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
-  timestamp: 2026-11-24 20:35:51.592018+00:00
+  timestamp: 2026-11-24T20:35:51.592018Z
   changes: []
 - id: 01a22c31-f910-7461-912f-7c2f24e7d405
   author: aida-session-start
-  timestamp: 2026-11-30 11:23:22.256201+00:00
+  timestamp: 2026-11-30T11:23:22.256201Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22c32-8af3-7fe3-b8f1-6ec4bee27ff3
   author: dirtlab
-  timestamp: 2026-11-30 11:23:59.603646+00:00
+  timestamp: 2026-11-30T11:23:59.603646Z
   session_id: 01a22c31b1b1
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a22c54-f65a-7190-b530-5154efe42081
   author: aida-publication-done
-  timestamp: 2026-11-30 12:01:35.322484+00:00
+  timestamp: 2026-11-30T12:01:35.322484Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Done
 - id: 01a22c55-f44b-70f3-a61c-d91fca77e1b4
   author: dirtlab
-  timestamp: 2026-11-30 12:02:40.331605+00:00
+  timestamp: 2026-11-30T12:02:40.331605Z
   changes: []
 - id: 01a22c5f-3648-73b3-ba4a-ad7433f36b9a
   author: aida-orchestrator
-  timestamp: 2026-11-30 12:12:47.048499+00:00
+  timestamp: 2026-11-30T12:12:47.048499Z
   session_id: 01a22c5c241e
   changes:
   - field_name: status
@@ -690,21 +585,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22c5f-c50a-71e3-b5b0-2ce059ce3af1
   author: joe
-  timestamp: 2026-11-30 12:13:23.594854+00:00
+  timestamp: 2026-11-30T12:13:23.594854Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22c70-3675-7960-8cf7-7c4709be9a58
   author: aida-session-start
-  timestamp: 2026-11-30 12:31:21.205453+00:00
+  timestamp: 2026-11-30T12:31:21.205453Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22c8f-46bb-7502-b467-24cfe7152300
   author: aida-publication-done
-  timestamp: 2026-11-30 13:05:16.987297+00:00
+  timestamp: 2026-11-30T13:05:16.987297Z
   session_id: 01a22c6fef06
   changes:
   - field_name: status
@@ -712,7 +607,7 @@ history:
     new_value: Done
 - id: 01a22ca2-304b-77c2-a109-be33798eeb75
   author: aida-orchestrator
-  timestamp: 2026-11-30 13:25:56.427521+00:00
+  timestamp: 2026-11-30T13:25:56.427521Z
   session_id: 01a22c9e49c8
   changes:
   - field_name: status
@@ -720,21 +615,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22ca4-36b3-7c72-9eef-f6ee95c52d74
   author: joe
-  timestamp: 2026-11-30 13:28:09.139899+00:00
+  timestamp: 2026-11-30T13:28:09.139899Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22ca7-2281-7100-8d64-181387cc94b4
   author: aida-session-start
-  timestamp: 2026-11-30 13:31:20.577658+00:00
+  timestamp: 2026-11-30T13:31:20.577658Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22ccb-e5f1-7ca2-bdd4-02a3c75a814b
   author: aida-publication-done
-  timestamp: 2026-11-30 14:11:29.905189+00:00
+  timestamp: 2026-11-30T14:11:29.905189Z
   session_id: 01a22ca6c015
   changes:
   - field_name: status
@@ -742,7 +637,7 @@ history:
     new_value: Done
 - id: 01a22ce3-f2f1-7c53-815f-e111af6f8a89
   author: aida-orchestrator
-  timestamp: 2026-11-30 14:37:46.097504+00:00
+  timestamp: 2026-11-30T14:37:46.097504Z
   session_id: 01a22ce07cf1
   changes:
   - field_name: status
@@ -750,21 +645,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22ce4-6649-7ef1-a79a-dbff1752a42b
   author: joe
-  timestamp: 2026-11-30 14:38:15.625587+00:00
+  timestamp: 2026-11-30T14:38:15.625587Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22ced-1302-72d3-8f31-20a091da7ce6
   author: aida-session-start
-  timestamp: 2026-11-30 14:47:44.130871+00:00
+  timestamp: 2026-11-30T14:47:44.130871Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22d19-3975-7ab1-be3e-83ab9f6d8fe2
   author: aida-publication-done
-  timestamp: 2026-11-30 15:35:57.557639+00:00
+  timestamp: 2026-11-30T15:35:57.557639Z
   session_id: 01a22cecc95c
   changes:
   - field_name: status
@@ -772,7 +667,7 @@ history:
     new_value: Done
 - id: 01a22d2c-60ff-7580-b323-94198fbf9628
   author: aida-orchestrator
-  timestamp: 2026-11-30 15:56:52.863126+00:00
+  timestamp: 2026-11-30T15:56:52.863126Z
   session_id: 01a22d26f47f
   changes:
   - field_name: status
@@ -780,21 +675,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22d2d-9e53-77d1-8973-f04c49c763b8
   author: joe
-  timestamp: 2026-11-30 15:58:14.099472+00:00
+  timestamp: 2026-11-30T15:58:14.099472Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22d69-ca22-7f32-b703-ce0e4761e922
   author: aida-session-start
-  timestamp: 2026-11-30 17:03:57.474183+00:00
+  timestamp: 2026-11-30T17:03:57.474183Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22d93-7c96-75c2-94ac-f0d13df66b17
   author: aida-publication-done
-  timestamp: 2026-11-30 17:49:30.134584+00:00
+  timestamp: 2026-11-30T17:49:30.134584Z
   session_id: 01a22d698560
   changes:
   - field_name: status
@@ -802,7 +697,7 @@ history:
     new_value: Done
 - id: 01a22d9f-cef2-7820-856f-e1c29350ba79
   author: aida-orchestrator
-  timestamp: 2026-11-30 18:02:57.650420+00:00
+  timestamp: 2026-11-30T18:02:57.650420Z
   session_id: 01a22d9c4641
   changes:
   - field_name: status
@@ -810,21 +705,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22da0-bc6c-77d1-8f8d-4ea79e34c4d0
   author: joe
-  timestamp: 2026-11-30 18:03:58.444332+00:00
+  timestamp: 2026-11-30T18:03:58.444332Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22da3-87dd-70f3-8766-0f8a23c62f7d
   author: aida-session-start
-  timestamp: 2026-11-30 18:07:01.597286+00:00
+  timestamp: 2026-11-30T18:07:01.597286Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22dc8-f795-7832-b6c8-958ebee7fb64
   author: aida-publication-done
-  timestamp: 2026-11-30 18:47:55.029327+00:00
+  timestamp: 2026-11-30T18:47:55.029327Z
   session_id: 01a22da32777
   changes:
   - field_name: status
@@ -832,21 +727,21 @@ history:
     new_value: Done
 - id: 01a22dd8-b0a9-7b43-b0a3-32a739c392f5
   author: joe
-  timestamp: 2026-11-30 19:05:05.449831+00:00
+  timestamp: 2026-11-30T19:05:05.449831Z
   changes:
   - field_name: status
     old_value: Done
     new_value: Approved
 - id: 01a22ddb-540b-7353-804f-bde8e98b3844
   author: aida-session-start
-  timestamp: 2026-11-30 19:07:58.347151+00:00
+  timestamp: 2026-11-30T19:07:58.347151Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22e12-7a7a-7d53-aede-1af82f843855
   author: aida-orchestrator
-  timestamp: 2026-11-30 20:08:12.666323+00:00
+  timestamp: 2026-11-30T20:08:12.666323Z
   session_id: 01a22e0e4563
   changes:
   - field_name: status
@@ -854,53 +749,53 @@ history:
     new_value: NeedsAttention
 - id: 01a22e16-3bfa-74c0-b493-dc1e1d22af6d
   author: joe
-  timestamp: 2026-11-30 20:12:18.810393+00:00
+  timestamp: 2026-11-30T20:12:18.810393Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22e1a-4e9d-79f0-bcbb-809979583999
   author: aida-session-start
-  timestamp: 2026-11-30 20:16:45.725621+00:00
+  timestamp: 2026-11-30T20:16:45.725621Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22e3f-7018-7d91-98de-3ed8dfcf4d52
   author: joe
-  timestamp: 2026-11-30 20:57:19.128723+00:00
+  timestamp: 2026-11-30T20:57:19.128723Z
   changes: []
 - id: 01a22e4e-af5d-7961-9e59-c2276b96b17c
   author: joe
-  timestamp: 2026-11-30 21:13:58.365469+00:00
+  timestamp: 2026-11-30T21:13:58.365469Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a22e50-632e-7e43-8a1c-ba4e036d9e5a
   author: aida-session-start
-  timestamp: 2026-11-30 21:15:49.934237+00:00
+  timestamp: 2026-11-30T21:15:49.934237Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22e89-f13b-73d3-b006-7d5ff074e435
   author: joe
-  timestamp: 2026-11-30 22:18:41.851952+00:00
+  timestamp: 2026-11-30T22:18:41.851952Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a22e8c-c42d-7a93-bce5-3e80d279bedb
   author: aida-session-start
-  timestamp: 2026-11-30 22:21:46.925796+00:00
+  timestamp: 2026-11-30T22:21:46.925796Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22e90-9de1-7710-9076-a7b70014f8d5
   author: dirtlab
-  timestamp: 2026-11-30 22:25:59.265662+00:00
+  timestamp: 2026-11-30T22:25:59.265662Z
   session_id: 01a22e8c69cd
   harness_version: codex-cli 0.167.0
   changes:
@@ -909,21 +804,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22e98-2310-7e51-98d2-372378edffb6
   author: joe
-  timestamp: 2026-11-30 22:34:12.112081+00:00
+  timestamp: 2026-11-30T22:34:12.112081Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22e9b-2161-7c72-8314-947a55096ed3
   author: aida-session-start
-  timestamp: 2026-11-30 22:37:28.289804+00:00
+  timestamp: 2026-11-30T22:37:28.289804Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22eac-5144-7652-bba5-7bb8c47ec01a
   author: dirtlab
-  timestamp: 2026-11-30 22:56:14.660160+00:00
+  timestamp: 2026-11-30T22:56:14.660160Z
   session_id: 01a22e9ae0c6
   harness_version: codex-cli 0.167.0
   changes:
@@ -932,11 +827,18 @@ history:
     new_value: NeedsAttention
 - id: 01a22eba-b882-7e73-a944-0fe26a698217
   author: joe
-  timestamp: 2026-11-30 23:11:58.594285+00:00
+  timestamp: 2026-11-30T23:11:58.594285Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22ebd-341c-7062-ab84-e888e0aadf56
+  author: aida-session-start
+  timestamp: 2026-11-30T23:14:41.308169331Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -952,4 +854,4 @@ attention_reason:
   category: other
   detail: S1v2 publication is blocked by the binding 150-line cap. The validated patch is 242 changed lines across db_reconcile and its tests. The automatic scan holds completing landings and releases them after child closure. The separate manual reconcile-status write seam still lacks the slice check. The native worktree retains the patch and the spec has the validation evidence.
   raised_by: implementer
-  raised_at: 2026-11-30 22:56:14.187765+00:00
+  raised_at: 2026-11-30T22:56:14.187765Z
