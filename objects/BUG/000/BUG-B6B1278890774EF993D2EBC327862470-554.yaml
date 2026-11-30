@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T09:40:55.537358585Z
+modified_at: 2026-11-30T11:42:15.717215751Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -449,6 +449,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22c43-4440-73f1-8e8e-121579a27e97
+  author: aida-auto-bump
+  timestamp: 2026-11-30T11:42:15.616305610Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22c43-44a5-77c2-b003-275c29e517c0
+  timestamp: 2026-11-30T11:42:15.717211116Z
+  agent: aida
+  commit_sha: aa09b6f77aabe35ece17f13fb868c5d5a945f9ae
+  summary: 'BUG-2793 (completing) PASS at 1095660d43aa. Reviewed the full landing diff from protected base 2bdfd21906 to tree 0cbb742a6d. The head is 2 commits behind main, and none of the findings depends on base changes. AC1 [behavioral-test]: over-cap textual patches are measured from the real per-file patch for tracked ranges in both preparation and verification. split_review_patch splits them into bounded target-line windows, packs whole hunks where they fit and budgets backtick fence growth. The windows run as their own batches, and findings are anchored per contiguous target span with location hints (window_anchor). Tests: bug2793_unreviewed_files_are_never_a_pass_in_any_output (a 1,701-line file in 3 windows each <=12k tokens, a finding anchored at line 1700, plan equal to verify, the untracked workspace plan) and bug2793_packs_whole_hunks_then_splits_large_hunks. AC2 [behavioral-test]: unsplittable, unreadable (non-UTF-8 patch or path), binary and non-regular files, and windows lacking reviewed coverage, all land in not_reviewable_by_batch. The result is passed=false, exit 6, a NOT REVIEWED report section and SARIF executionSuccessful=false with a per-file notification, all asserted. AC3: the new inventory.unreviewed_files is kept separate from policy excluded_files, and the test asserts that excluded_files holds only Cargo.lock. AC4: the tests above use a fake runner, which checks per-call prompt size. AC5: an output path outside the repo gives a plain message. Round-3 findings 1-6 and 9 are addressed. Findings 7 and 8 remain open but are not in a blocking class, so they are recorded as deferred follow-ups. CI pending at review time: fast gates pass, fast compile pending, and merge-hold-gate awaits clearance.'
+  punted:
+  - 'punted: Advisor fix-first over the provisional reviewer draft (all 4 findings deferred) at b3923d00: 2 of its deferrals belong to this PR''s scope (never a false green) and are cheap. The other 2 stay deferred: binary-before-deletion classification order; 6-vs-4 exit precedence, which should be documented in --help.'
+  - 'punted: Advisor fix-first at 8a21718c: the sweep finalized the review as approved with 4 deferrals, but 2 are this slice''s core correctness/cost (label echo fails the run; per-hunk batching). r1 is queued with all 4.'
+  - 'punted: Request changes for BUG-2793 (BUG-b6b1278890774ef993d2ebc327862470-554). The generated worksheet and PR title identify a completing bug fix with no declared slice deferrals. Reviewed original head e4c3bef568f6d61febfd119c10e558452b7eb723 through the byte-matched full landing diff from protected base eb128a27e2c4d09177a5b06b446dff21de76b107 to tree ad56e2e5399f75ba9bdfd14ff0359615d04a4245. The head is two commits behind. Findings reference the landed tree. None depends on the intervening sandbox-check or ratchet changes. AC1 — unverified AC2 — unverified AC3 — unverified AC4 — verified by source inspection of `cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output` and `cargo test -p aida-cli-lib bug2793_packs_whole_hunks_then_splits_large_hunks`. The fake runner receives both windows of the 20,400-token fixture and the test asserts an anchored line 1700, exit 6 and Passed false for unsplittable input, and unchanged Cargo.lock exclusion. AC5 — verified by source inspection of `cargo test -p aida-cli-lib bug2779_top_level_error_keeps_its_cause`. It asserts the exact plain outside-repository SARIF error and that no file was created. Compared the supplied untraced-criteria list with the landed diff. The new AC4 and AC5 assertions are visible in source. The blocking findings name AC1–AC3 cases missing from the diff''s tests. Exact-head FAST gates, compilation and aggregate Build succeeded. Test shards were skipped and merge-hold-gate was pending. No local tests or builds were run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -459,4 +477,6 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
+  completed_at: 2026-11-30T11:42:15.616298975Z
+  completion_sha: aa09b6f77aabe35ece17f13fb868c5d5a945f9ae
   reopened_at_sha: ecc3b93701f0de11bfa44200f5d5c41b1f694c6c
