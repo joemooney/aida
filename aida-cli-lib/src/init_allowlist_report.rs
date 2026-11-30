@@ -482,6 +482,37 @@ fn set_owner_if_changed(
 
 #[cfg(unix)]
 // trace:STORY-2838 | ai:codex
+fn trusted_directory(uid: u32, mode: u32, euid: u32, overflowuid: u32) -> bool {
+    [euid, 0, overflowuid].contains(&uid) && (mode & 0o022 == 0 || mode & 0o1000 != 0)
+}
+
+#[cfg(unix)]
+// trace:STORY-2838 | ai:codex
+fn check_settings_directory(parent: &Path) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    static OVERFLOW_UID: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    let overflowuid = *OVERFLOW_UID.get_or_init(|| {
+        std::fs::read_to_string("/proc/sys/kernel/overflowuid")
+            .ok()
+            .and_then(|value| value.trim().parse().ok())
+            .unwrap_or(65534)
+    });
+    // SAFETY: geteuid has no preconditions.
+    let euid = unsafe { libc::geteuid() };
+    for dir in parent.canonicalize()?.ancestors() {
+        let m = std::fs::metadata(dir)?;
+        if !trusted_directory(m.uid(), m.mode(), euid, overflowuid) {
+            anyhow::bail!(
+                "{} can be changed by other users; settings left untouched",
+                dir.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+// trace:STORY-2838 | ai:codex
 fn stage_and_publish_settings(
     path: &Path,
     body: String,
@@ -503,6 +534,7 @@ fn stage_and_publish_settings(
         );
     }
     let parent = path.parent().context("missing settings directory")?;
+    check_settings_directory(parent)?;
     let directory = std::fs::File::open(parent)?;
     // A restored group/world-readable mode must stay inaccessible until publication.
     let staging = tempfile::Builder::new()
@@ -548,6 +580,7 @@ fn stage_and_publish_settings(
         }
         Err(e) => return Err(e).with_context(|| format!("cannot publish {}", path.display())),
     }
+    staging.close()?;
     directory.sync_all().with_context(|| {
         format!(
             "published {} but failed to sync its directory",
@@ -578,6 +611,15 @@ pub(crate) fn apply_allowlist_writes(root: &Path, edits: &[PlannedEdit]) -> Resu
                     "{} is a linked folder or leads outside this project; edit the file by hand (nothing was written)",
                     dir.display()
                 );
+            }
+        }
+        #[cfg(unix)]
+        if e.file.ends_with(".json") {
+            for parent in path.ancestors().skip(1) {
+                if parent.try_exists()? {
+                    check_settings_directory(parent)?;
+                    break;
+                }
             }
         }
         let meta = std::fs::symlink_metadata(&path);
