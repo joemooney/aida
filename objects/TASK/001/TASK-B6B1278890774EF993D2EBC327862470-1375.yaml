@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T14:56:19.405586299Z
+modified_at: 2026-11-30T15:25:38.779411550Z
 req_type: Task
 tags:
 - lanes
@@ -194,6 +194,13 @@ comments:
     Reviewed marker widths, duplicate declarations, launch-token isolation, invalid input, failed exits, child veto, and the locked Done check. Formatting, diff whitespace and the 274-test ratchet inventory passed. Launcher jobs pending. The forge fixture simulates PR creation.
   created_at: 2026-11-30T14:56:19.405586299Z
   modified_at: 2026-11-30T14:56:19.405586299Z
+  session_id: 01a22cecc95c
+  harness_version: codex-cli 0.167.0
+- id: 01a22d0f-ca7a-7132-806c-e0cabf353da5
+  author: dirtlab
+  content: 'Final working-tree validation: publication regressions 12/12, native_publication 4/4, criteria 97/97, aida-ci-guards 51/51. Formatting, whitespace, ratchet inventory, and make check-ci-fast passed. Broad ship suite passed 723/726. Two BUG-044 fixtures refused preflight with 31.3 GiB available against the 60 GiB floor. The TASK-1951 default-branch lookup failed in the broad run and passed in isolation. No untracked additions. Completing host declaration recorded.'
+  created_at: 2026-11-30T15:25:38.779411550Z
+  modified_at: 2026-11-30T15:25:38.779411550Z
   session_id: 01a22cecc95c
   harness_version: codex-cli 0.167.0
 history:

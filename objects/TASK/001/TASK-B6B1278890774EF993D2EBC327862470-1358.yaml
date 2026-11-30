@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T14:46:22.655405413Z
+modified_at: 2026-11-30T15:27:45.495531434Z
 req_type: Task
 tags:
 - integration
@@ -431,6 +431,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T14:34:21.769453375Z
   modified_at: 2026-11-30T14:34:21.769453375Z
+- id: 01a22d11-b991-7be3-b5c1-2ce52172b3cf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a5d77f9ac60e5bbb53f4fcdba95ea014c45bab7a and its native working diff. Reviewed origin/main...HEAD and checked for untracked additions.
+    AC1: Deferred to S2 under the existing Refs-only scope.
+    AC2: [evidence: behavioral-test] gate/ledger/tests.rs:3136 exercises verdict_event with a stalled resolver under the shared deadline. Lines 3196, 3208 and 3229 cover foreign Git routing, refusal before patch identity and the pack scan cap. The full-clone control obtains a real patch ID. The refusal matrix observes both patch-identity entry and transport.
+    Reviewed the Git subprocess chain, credential lookup, multi-base parsing, directory iteration errors, and seat and partial-clone refusal. Reused the pure protected-base parser to avoid an ambient check-ref-format subprocess. An in-flight filesystem syscall can outlive the caller deadline in the scanning thread. The regression exercises the cap and resolver timeout, without simulating a blocked filesystem.
+    Validation passed for review_risk (5), gate::ledger (115), forge:: (113), CI guards (51), formatting, diff hygiene, 274-test ratchet set, store-writer inventory and make check-ci-fast (j20261130T151810542-2-0). The broader forge substring filter also selected an unrelated headless launch fixture which refused at 31.3 GiB free against its 60 GiB floor. The runner reported a stale seed overlay at teardown. Host publication declared as a partial slice.
+  created_at: 2026-11-30T15:27:45.495531434Z
+  modified_at: 2026-11-30T15:27:45.495531434Z
+  session_id: 01a22ceb8e29
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
