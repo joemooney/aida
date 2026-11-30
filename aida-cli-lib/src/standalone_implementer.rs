@@ -2090,6 +2090,12 @@ fn run(
     let (_, mut code) = report(&outcome, status.code(), unshipped.as_ref());
     // trace:STORY-2690 | ai:codex
     let kind = attempt.finish_outcome(&outcome, status.success(), unshipped.is_some(), untested)?;
+    if matches!(outcome, Outcome::NoChange) && kind == crate::lane_result::Kind::NoChangeWithReason
+    {
+        if let Err(error) = attempt.alert_no_work(&main_root, &worktree, &run_log) {
+            eprintln!("could not deliver no-work alert: {error:#}");
+        }
+    }
     // trace:BUG-2705 | ai:claude
     persist_exit_notes(
         &attempt,

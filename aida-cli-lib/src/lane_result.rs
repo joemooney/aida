@@ -37,6 +37,10 @@ struct Receipt {
     detail: Option<String>,
     untested: bool,
     #[serde(default)]
+    dispatcher: Option<String>,
+    #[serde(default)]
+    briefs: Vec<PathBuf>,
+    #[serde(default)]
     cleanup_warning: Option<String>,
     #[serde(default)]
     retained_tree: Option<PathBuf>,
@@ -61,6 +65,12 @@ impl Attempt {
                 .join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
                 version: 1,
+                dispatcher: Some(
+                    crate::queue_misc::resolve_mail_sender_seat()
+                        .map(|s| format!("seat:{s}"))
+                        .unwrap_or_else(|| crate::resolve_mail_sender_identity(None).0),
+                ),
+                briefs: Vec::new(),
                 attempt: id,
                 spec: spec.into(),
                 branch: branch.map(str::to_owned),
@@ -84,6 +94,65 @@ impl Attempt {
         };
         attempt.persist()?;
         Ok(attempt)
+    }
+
+    // trace:TASK-3978 | ai:codex
+    pub(crate) fn set_briefs(&self, paths: Vec<PathBuf>) {
+        self.receipt.borrow_mut().briefs = paths;
+    }
+
+    pub(crate) fn alert_no_work(&self, main: &Path, worktree: &Path, log: &Path) -> Result<()> {
+        let rollout = std::fs::File::open(log)
+            .ok()
+            .and_then(|file| {
+                use std::io::Read;
+                let mut prefix = Vec::new();
+                file.take(65536).read_to_end(&mut prefix).ok()?;
+                crate::codex_resume::thread_id_from_stream(&String::from_utf8_lossy(&prefix))
+            })
+            .and_then(|id| {
+                let root = crate::vendor_activity::codex_sessions_root()?;
+                crate::codex_resume::find_rollout(&root, &id).filter(|r| {
+                    r.cwd.as_deref() == Some(worktree)
+                        && r.started
+                            .is_some_and(|at| at >= self.receipt.borrow().created_at)
+                })
+            });
+        let quote = rollout
+            .and_then(|r| last_message(&r.path))
+            .or_else(|| last_message(log))
+            .unwrap_or_else(|| "last agent message unavailable".into());
+        let mut r = self.receipt.borrow_mut();
+        let paths = r
+            .briefs
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>();
+        let brief = if paths.is_empty() {
+            "(none supplied)".into()
+        } else {
+            paths.join(", ")
+        };
+        let body = format!(
+            "{} produced no work. Brief: {brief}\nLast agent message: {quote}",
+            r.spec
+        );
+        let recipient = r.dispatcher.clone().context("missing dispatching seat")?;
+        r.detail = Some(body.clone());
+        drop(r);
+        self.persist()?;
+        let mut cmd = std::process::Command::new(crate::resolve_aida_exe());
+        cmd.current_dir(main)
+            .args(["mailbox", "send", "--to", &recipient])
+            .args(["--subject", "Lane produced no work", "--", &body]);
+        let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(20))
+            .context("mail delivery timed out")?;
+        anyhow::ensure!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Ok(())
     }
 
     fn persist(&self) -> Result<()> {
@@ -520,6 +589,46 @@ pub(crate) fn retained_work_line(line: String, tree: &Path) -> String {
 mod tests {
     use super::*;
 
+    // trace:TASK-3978 | ai:codex
+    #[test]
+    fn task_3978_no_work_mail_and_doctor_quote_the_terminal_message() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        use crate::standalone_implementer::Outcome;
+        let attempt = Attempt::begin(root, "TASK-3978", None).unwrap();
+        let brief = root.join("brief with spaces");
+        attempt.set_briefs(vec![brief.clone()]);
+        attempt.started(123);
+        attempt
+            .finish_outcome(&Outcome::NoChange, true, false, false)
+            .unwrap();
+        let log = root.join("events");
+        std::fs::write(&log, r#"{"type":"event_msg","payload":{"type":"task_complete","last_agent_message":"stopped at branch check"}}"#).unwrap();
+        assert_eq!(
+            last_message(&log).as_deref(),
+            Some("stopped at branch check")
+        );
+        std::fs::write(&log, r#"{"type":"assistant","message":{"content":[{"type":"text","text":"brief said stop"}]}}"#).unwrap();
+        let exe = root.join("aida");
+        crate::test_exec::write_executable(&exe, "#!/bin/sh\nprintf '%s\\n' \"$@\" > mail");
+        let _exe = crate::kernel::test_aida_exe::set(exe);
+        attempt.alert_no_work(root, root, &log).unwrap();
+        let mail = std::fs::read_to_string(root.join("mail")).unwrap();
+        let now = chrono::Utc::now();
+        let findings = recent_no_work(root, now).unwrap();
+        assert_eq!(findings.len(), 1);
+        let body = &findings[0].summary;
+        for expected in ["TASK-3978", brief.to_str().unwrap(), "brief said stop"] {
+            assert!(body.contains(expected), "{body}");
+        }
+        let recipient = attempt.receipt.borrow().dispatcher.clone().unwrap();
+        assert!(mail.contains(&format!("--to\n{recipient}\n")));
+        assert!(mail.contains(body));
+        assert!(recent_no_work(root, now + chrono::Duration::hours(3))
+            .unwrap()
+            .is_empty());
+    }
+
     // trace:TASK-3815 | ai:codex
     #[test]
     fn task_3815_pushed_receipt_reports_missing_current_comment_without_blocking() {
@@ -748,4 +857,73 @@ mod tests {
             assert_eq!(persisted.result, Some(expected));
         }
     }
+}
+
+// trace:TASK-3978 | ai:codex
+fn last_message(log: &Path) -> Option<String> {
+    let events = crate::vendor_outage::tail_events(log)?;
+    events.iter().rev().find_map(|v| {
+        let text = match v["type"].as_str()? {
+            "event_msg" if v["payload"]["type"] == "task_complete" => {
+                v["payload"]["last_agent_message"].as_str()?.to_owned()
+            }
+            "item.completed" if v["item"]["type"] == "agent_message" => {
+                v["item"]["text"].as_str()?.to_owned()
+            }
+            "assistant" => v["message"]["content"]
+                .as_array()?
+                .iter()
+                .filter(|b| b["type"] == "text")
+                .filter_map(|b| b["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => return None,
+        };
+        (!text.trim().is_empty()).then(|| text.chars().take(4000).collect())
+    })
+}
+
+pub(crate) fn recent_no_work(
+    root: &Path,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<Vec<crate::doctor_root::DoctorFinding>> {
+    use crate::gate::dispatch_io::read_bounded_regular_file;
+    let dir = crate::main_worktree_root_from(root).join(".aida/lane-results");
+    let entries = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries?,
+    };
+    let cutoff = now - chrono::Duration::hours(2);
+    let mut findings = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().is_none_or(|ext| ext != "json") {
+            continue;
+        }
+        let meta = match std::fs::symlink_metadata(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            meta => meta?,
+        };
+        if chrono::DateTime::<chrono::Utc>::from(meta.modified()?) < cutoff {
+            continue;
+        }
+        let data = match read_bounded_regular_file(&path, 1024 * 1024, false) {
+            Err(_) if !path.try_exists()? => continue, // discarded provisional receipt
+            data => data?,
+        };
+        let r: Receipt =
+            serde_json::from_slice(&data).with_context(|| format!("reading {}", path.display()))?;
+        if r.reason_code.as_deref() == Some("no-work-produced")
+            && r.finished_at.is_some_and(|at| at >= cutoff && at <= now)
+        {
+            findings.push(crate::doctor_root::DoctorFinding {
+                category: "no-work-produced".into(),
+                id: r.spec,
+                summary: r.detail.unwrap_or_default(),
+                action: "Review the dispatch brief".into(),
+                safe_heal: false,
+            });
+        }
+    }
+    Ok(findings)
 }
