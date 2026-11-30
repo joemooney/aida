@@ -322,7 +322,7 @@ Commands:
   schema        Introspect the storable substrate: object catalog, Requirement fields, and the
                 controlled-vocabulary tokens (status/type/priority/relationship)
   regen         Freeze requirements into a deterministic regeneration corpus
-  review        Drive human review of a held spec, or generate review prompts
+  review        Review changes with an AI agent. Start with `aida review prepare`
   init          Initialize AIDA in the current project
   memories      Starter-memory-pack drift discovery (`aida memories check`)
   tui           Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions
@@ -22376,7 +22376,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review
-Drive human review of a held spec, or generate review prompts.
+Review changes with an AI agent. Start with `aida review prepare`.
 
 `aida review <SPEC>` is the human-review counterpart to `aida queue work`: it locates the spec's
 review surface (an open draft PR, else the branch + commits, else "built locally, never pushed"),
@@ -22869,7 +22869,10 @@ review and how they are grouped, without running an agent.
 
 Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
 match; 4 the --adversarial challenger was unavailable; 5 nothing to review
-(no changed files), which is not a pass.
+(no changed files), which is not a pass; 6 some changed files could not be
+reviewed (too large, binary, or not a regular file), which is not a pass.
+Without --run-review, 6 means no changed file can be reviewed at all. When
+more than one applies, 1 wins, then 6, then 4.
 
 Usage: aida review prepare [OPTIONS]
 
@@ -22926,6 +22929,9 @@ Options:
 
       --sarif <PATH>
           Save the findings as a SARIF 2.1.0 file inside the repository
+
+      --html <PATH>
+          Save a self-contained interactive HTML report inside the repository
 
       --fail-on <SEVERITY>
           Exit with an error when any finding is at or above this severity
@@ -55991,7 +55997,7 @@ Working on aida itself
       "aida",
       "review"
     ],
-    "about": "Drive human review of a held spec, or generate review prompts",
+    "about": "Review changes with an AI agent. Start with `aida review prepare`",
     "flags": [
       {
         "name": "allow-stale-base",
@@ -56558,6 +56564,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "html",
+        "takes_value": true,
+        "help": "Save a self-contained interactive HTML report inside the repository"
       },
       {
         "name": "json",

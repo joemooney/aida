@@ -31,6 +31,10 @@ fn seed(repo: &std::path::Path) {
 
 #[test]
 fn task_1981_compact_squash_waits_and_includes_peer_commit() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")]);
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("store");
     seed(&repo);
@@ -83,6 +87,10 @@ fn task_1981_compact_squash_waits_and_includes_peer_commit() {
 
 #[test]
 fn task_1981_compact_gc_does_not_wait_for_store_writer() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")]);
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("store");
     seed(&repo);

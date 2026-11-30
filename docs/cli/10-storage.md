@@ -6,6 +6,38 @@ This is the chapter you can mostly *not read* and still use AIDA every day — w
 
 ---
 
+## Store compaction
+
+Store sync and pull paths use bounded, best-effort `git gc --auto` and never
+escalate based on pack count. The old `AIDA_STORE_GC_AGGRESSIVE_PACKS` setting
+has been retired.
+
+The project schedules `store-compaction` daily. The store operator enables
+it from the primary checkout on the chosen host by adding this setting to
+the machine-local `~/.aida/store-local.toml`, using the canonical checkout path.
+
+```toml
+[repo."/absolute/path/to/primary-checkout"]
+scheduled_compaction = true
+```
+
+Run `aida store compact` for on-demand maintenance. Compaction skips when the
+host repack lock is already held, lane occupancy exceeds the configured cap,
+or Linux `MemAvailable` is below the default 4096 MiB floor. Scheduled resource
+skips are recorded in `.aida/schedule.log`. Git runs at low CPU and I/O priority
+with these defaults in the project's `.aida/config.toml`.
+
+```toml
+[store.gc]
+window_memory_mib = 512
+threads = 2
+```
+
+Both settings take positive integers. Lower positive Git settings for
+`pack.windowMemory` and `pack.threads` take precedence. Host jobs can further
+reduce either limit or change the memory floor using the
+[store GC environment variables](../environment-variables.md).
+
 ## The storage model: where your specs actually live
 
 AIDA is **git-canonical by default**. The writer of record is an orphan branch called **`aida-store`** — a branch with no shared history with your code, holding **one YAML file per spec** under `objects/TYPE/000/SPEC-ID.yaml`. That file is the truth: every field, every relationship edge, and the spec's full transition `history:` array live inside it. The store lives on a branch (versioned, pushable, mergeable across machines) but checks out into a gitignored worktree at `.aida-store/`, so it's *alongside* your code without cluttering your working tree. When you `aida add` or `aida edit`, AIDA writes that YAML and commits it to the `aida-store` branch — git is the database.

@@ -2296,6 +2296,7 @@ pub(crate) fn list_leases_strict(
     spec_ids: &[&str],
 ) -> Result<Vec<SessionLease>, String> {
     list_leases_strict_inner(project_root, spec_ids, false)
+        .map(|leases| leases.into_iter().map(|(_, lease)| lease).collect())
 }
 
 /// Lease listing for a branch-ownership judgement: like
@@ -2306,6 +2307,16 @@ pub(crate) fn list_leases_strict(
 pub(crate) fn list_leases_strict_all(
     project_root: &std::path::Path,
 ) -> Result<Vec<SessionLease>, String> {
+    list_leases_strict_all_with_paths(project_root)
+        .map(|leases| leases.into_iter().map(|(_, lease)| lease).collect())
+}
+
+/// [`list_leases_strict_all`], keeping the file each lease was read from so a
+/// refusal can name it. Same files read, skipped and refused.
+// trace:BUG-2698 | ai:claude
+pub(crate) fn list_leases_strict_all_with_paths(
+    project_root: &std::path::Path,
+) -> Result<Vec<(std::path::PathBuf, SessionLease)>, String> {
     list_leases_strict_inner(project_root, &[], true)
 }
 
@@ -2313,7 +2324,7 @@ fn list_leases_strict_inner(
     project_root: &std::path::Path,
     spec_ids: &[&str],
     any_unparseable_is_unknown: bool,
-) -> Result<Vec<SessionLease>, String> {
+) -> Result<Vec<(std::path::PathBuf, SessionLease)>, String> {
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Ok(Vec::new());
@@ -2343,7 +2354,7 @@ fn list_leases_strict_inner(
         }
         let label = p.display().to_string();
         match read_lease_file_for_gate(&label, || std::fs::read_to_string(&p), spec_ids) {
-            LeaseFileRead::Lease(lease) => out.push(*lease),
+            LeaseFileRead::Lease(lease) => out.push((p.clone(), *lease)),
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
                 if !p.exists() {
@@ -2361,7 +2372,7 @@ fn list_leases_strict_inner(
             }
         }
     }
-    out.sort_by_key(|l| l.started_at);
+    out.sort_by_key(|(_, l)| l.started_at);
     Ok(out)
 }
 
