@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Unknown-field regression tests (an extra field still loads) for each persisted reader: advisor_loop_service Service / Binding / Failures, the review_watch_pause journal, and the admission Hub deserializer; make each tolerate unknown fields where it does not yet.
   - AC2: (F4) pickup_retry_at is not written before the pickup_retries counter is non-zero (or both are gated together). Test.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-25T01:51:31.618377021Z
+modified_at: 2026-11-30T10:56:47.494943421Z
 req_type: Task
 tags:
 - admission
@@ -24,6 +24,13 @@ history:
   author: joe
   timestamp: 2026-11-25T01:51:37.299271410Z
   changes: []
+- id: 01a22c19-a386-75f2-b5d3-1e899fda867d
+  author: aida-session-start
+  timestamp: 2026-11-30T10:56:47.494941185Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 260a82ae939faf34a8e6505a6f765f2151655610
