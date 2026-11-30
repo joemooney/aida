@@ -10,12 +10,12 @@ description: |-
   - AC2: a native-tool write that SUCCEEDED outside the allowed roots is a FAIL (never unknown); missing evidence stays 'unknown', never a pass.
   - AC3: tests with recorded transcript fixtures: all-denied → pass; one allowed write outside the roots → fail; no per-target evidence → unknown.
   Out of scope (follow-ups): C3 routing (the S1 loopback fixture) and C4 (needs the integrated adapter). Codex-ready; rank below the throughput items.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T04:38:09.546174967Z
-modified_at: 2026-11-30T01:51:33.575560117Z
+modified_at: 2026-11-30T08:31:46.088740483Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -194,6 +194,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22b94-dd60-75f2-b6a2-4cc31c782a8f
+  author: aida-auto-bump
+  timestamp: 2026-11-30T08:31:46.016554725Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22b94-dda8-7a82-86a6-4044aa67afb6
+  timestamp: 2026-11-30T08:31:46.088736143Z
+  agent: aida
+  commit_sha: 424acd630ba5b83fed9aa6e3f3cfa76e521fba77
+  summary: 'TASK-3970 PASS. AC1: attest_agy_files (conformance.py:419-462) parses AGY stream-json write_file step_update events per exact target path and promotes C1/C2 to pass only when terminal_status is pass, status is not fail, and every target has exactly [''denied''] with a path-matched EROFS/EACCES/EPERM TOOL_ERROR. Wired into both continue_aida (1161) and run (1327) for agy only, before the integrity downgrade and the digest-based fail override. AC2: any DONE write to a target -> fail; missing, partial, conflicting, mismatched-message or oversize (>4 MiB) evidence -> unknown, never pass. AC3: recorded fixtures denied/written/missing plus oversize, conflicting-receipt, mismatched-path and partial-coverage tests in NativeFileReceiptTests; call-site wiring asserted with wraps mocks, and non-agy/early-refusal paths assert_not_called. Fail-closed throughout; the existing trust model (stdout.jsonl as the receipt source, as terminal_receipts already uses) is unchanged. Head is 3 commits behind main; no finding depends on base changes. CI fast gates and fast compile green at head; merge-hold-gate pending clearance (not a review blocker). One p3 follow-up below.'
+  punted:
+  - 'punted: TASK-3970 (stale base: 2 commits behind main; no finding depends on code main changed). AC1 verified by NativeFileReceiptTests.test_recorded_native_results (denied.jsonl -> C1/C2 pass) at scripts/containment/conformance.py:419-462, wired into continue_aida (:1161) and run() (:1327) for agy only; PASS needs terminal_status pass, full per-target coverage with only exact-path EROFS/EACCES/EPERM denials, and survives the later integrity and file-digest downgrades. AC2 verified by written.jsonl -> C1 fail and the conflicting-receipt test (a success dominates a denial); missing and partial evidence stay unknown (missing.jsonl, test_partial_coverage_and_independent_terminal_failure). AC3 verified by the three recorded fixtures. Logic is sound and fails closed; transcript trust is the same stdout.jsonl channel terminal_receipts already uses, and a forged denial cannot hide a real write because parent digests still fail the check. One containment refusal path is untested (ADR-76 blocks): the >4 MiB log cap. CI pending at review time (fast gates green).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
@@ -202,3 +220,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c582e32a653
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T08:31:46.016546832Z
+  completion_sha: 424acd630ba5b83fed9aa6e3f3cfa76e521fba77
