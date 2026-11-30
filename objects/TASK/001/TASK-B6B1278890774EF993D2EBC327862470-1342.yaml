@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T07:50:30.985501169Z
+modified_at: 2026-11-30T07:50:34.414922099Z
 req_type: Task
 tags:
 - review
@@ -644,6 +644,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for TASK-3869 at PR head ce74fd32e38aa00a1144a84408117e2544f7b818. Reviewed all four files in landed tree 45a92979986d8c046ffce93c6602de67ff768e3c against pinned protected base eb128a27e2c4d09177a5b06b446dff21de76b107. AC4 is the declared delivery; AC1–AC3 previously landed. Findings are present in the pinned landed code and none depends on either intervening base commit. Fast gates passed, fast compile was pending, and the merge hold was awaiting clearance at review time. Evidence comes from source inspection and existing evidence; no local tests or builds were run.. No triage reason was given.'
   created_at: 2026-11-30T07:50:30.985491611Z
   modified_at: 2026-11-30T07:50:30.985491611Z
+- id: 01a22b6f-25f6-7211-a507-b6ca0248ab0e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3869):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ce74fd32e38a
+    Recorded: 2026-11-30T07:49:18.445160814+00:00
+    Findings:
+    1. aida-cli-lib/src/review_prepare.rs:1247–1268 screens only the inventory paths passed to Git, then forwards the full patch. Git’s literal pathspec still includes descendants when the same name is a directory at one endpoint. A directory-to-file change can therefore put deleted, policy-excluded descendants in a runner prompt even though those entries were separately excluded from inventory. This was latent for UTF-8 names and the new byte path handling extends it to non-UTF-8 names. Limit patch production to exact screened file pairs and cover a directory-to-file change with an excluded descendant.
+    2. aida-cli-lib/src/review_prepare.rs:3362–3386 and :3412–3436 emit CodeGraph caller/callee metadata without screening the edge path. Only the body read is screened. Callee signatures are source text and are rendered directly into the runner context by aida-core/src/review_engine.rs:2242–2257. This patch makes lookups succeed for escape-shaped files previously missed by the index query, extending the existing leak to those batches. Filter policy-excluded edges before building context and verify that neither their signature nor their body reaches a runner.
+    3. aida-cli-lib/src/review_prepare.rs:298–325 and :1078–1096 take the telemetry exclusion policy from the selected comparison rather than a trusted policy source. Plain --telemetry-report uses the checkout’s HEAD, which can be the reviewed branch. A committed change to the rules can remove an exclusion before the report opens SARIF-cited files in that same worktree. Checking that base_ref is present only establishes that a ref was resolved. Pin the approved policy for telemetry and add an end-to-end reporting test with conflicting checkout and trusted rules. The helper regression at :3985–4003 supplies an already compiled policy and cannot catch this.
+    4. TASK-3869 AC4. aida-core/src/review_engine.rs:55–63 leaves valid UTF-8 control characters raw even when the same name contains invalid bytes. aida-cli-lib/src/review_prepare.rs:1268 writes the resulting text into a raw Markdown file header, and :2771–2775 replaces controls with spaces in the human report. A non-UTF-8 filename containing a newline cannot be copied back from that report, and distinct raw paths can display identically there. Escape controls in the reversible path form and use safe code spans in prompts. Extend the command-level round-trip fixture to retain distinct embedded control and printable characters through the prompt and report.
+    5. aida-cli-lib/src/review_prepare.rs:2121–2140 reads revision context by rev:path without checking the Git tree entry mode. The manifest reader at :3568 can emit a symlink’s blob as dependency manifest content, or a directory listing as manifest content. The new byte path support makes this reachable under non-UTF-8 package directories. Require a regular blob for revision context as the workspace path already does, and add a non-regular manifest fixture.
+    6. aida-core/src/review_engine.rs:2664–2681 drops every missing read from telemetry’s addressed-rate denominator. That fixes policy refusals being counted as remediation, but it also drops a finding when its source file was actually deleted, changing the previous deletion behavior. Distinguish confirmed absence from policy refusal, malformed URIs and read errors. Cover both deletion and refusal in telemetry evidence.
+    7. Deferred follow-up from TASK-3869 comment 50. The escaped path shown by the report cannot be reused in --path. The diff matcher at aida-cli-lib/src/review_prepare.rs:1975–1994 compares raw candidate bytes with literal scope text, and scan at :1999–2026 sends literal scope text to Git. Define and document a byte-preserving scope input.
+    8. Deferred follow-up from TASK-3869 comment 50. Equivalent noncanonical path spellings fail exact-string inventory admission, coverage matching or anchoring. See aida-cli-lib/src/review_prepare.rs:1192–1208. Require and document the canonical spelling or canonicalize at the incoming finding and coverage boundaries.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T07:50:34.230408304Z
+  modified_at: 2026-11-30T07:50:34.230408304Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
