@@ -4359,7 +4359,7 @@ fn prepare_rework_merge_with(
     execute: &dyn Fn(&[&str]) -> Result<String>,
     branch: &str,
     resume: bool,
-    publish: impl FnOnce(&str) -> Result<()>,
+    merge: impl FnOnce(&str) -> Result<Vec<String>>,
     fetch_heads: impl FnOnce() -> Result<(String, String)>,
 ) -> Result<Vec<String>> {
     anyhow::ensure!(
@@ -4392,23 +4392,7 @@ fn prepare_rework_merge_with(
         )?;
         return Ok(Vec::new());
     }
-    let before = execute(&["rev-parse", "HEAD"])?;
-    let files = finish_rework_merge(execute, &base)?;
-    // Only publish the host-created merge of the fetched PR head and base.
-    // Existing local lane commits retain the post-exit trailer and punt/hold
-    // gates, including when this merge reports "Already up to date".
-    // trace:BUG-2456 | ai:codex
-    if files.is_empty() && before == pr_head {
-        let tip = execute(&["rev-parse", "HEAD"])?;
-        if tip != before {
-            let parents = execute(&["show", "-s", "--format=%P", &tip])?;
-            let parents: Vec<_> = parents.split_whitespace().collect();
-            if parents == [pr_head.as_str(), base.as_str()] {
-                publish(&tip)?;
-            }
-        }
-    }
-    Ok(files)
+    merge(&base)
 }
 
 // trace:STORY-2475 | ai:codex
@@ -4521,6 +4505,13 @@ mod rework_merge_tests {
         .unwrap();
         assert!(execute(&["merge-base", "--is-ancestor", &integration, "HEAD"]).is_ok());
         assert!(execute(&["merge-base", "--is-ancestor", &main, "HEAD"]).is_err());
+        // Pickup prepares the local merge while the PR retains its fetched head.
+        // trace:TASK-3904 | ai:codex
+        assert_ne!(execute(&["rev-parse", "HEAD"]).unwrap(), before);
+        assert_eq!(
+            tests::git_ok(&fx.origin, &["rev-parse", "refs/heads/rework"]),
+            before
+        );
         assert!(fx.main.join("integration-only").exists());
         assert!(!fx.main.join("main-only").exists());
         assert!(fetch_rework_heads(&fx.main, "missing-base", "rework").is_err());
@@ -5178,90 +5169,7 @@ mod rework_merge_tests {
 
     // trace:BUG-2456 | ai:codex
     #[test]
-    fn bug_2456_publication_failure_refuses_launch_and_current_head_skips_push() {
-        for current in [false, true] {
-            let merged = std::cell::Cell::new(false);
-            let execute = |args: &[&str]| -> Result<String> {
-                match args {
-                    ["symbolic-ref", "--short", "HEAD"] => Ok("rework".into()),
-                    ["rev-parse", "-q", "--verify", "MERGE_HEAD"] => anyhow::bail!("absent"),
-                    ["rev-parse", "HEAD"] => Ok(if current || merged.get() {
-                        "prepared"
-                    } else {
-                        "old"
-                    }
-                    .into()),
-                    ["show", "-s", "--format=%P", "prepared"] => Ok("old base".into()),
-                    ["merge", "--no-edit", "--no-verify", "base"] => {
-                        merged.set(true);
-                        Ok(String::new())
-                    }
-                    _ => Ok(String::new()),
-                }
-            };
-            let result = prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |tip| {
-                    assert!(!current, "an already published head needs no push");
-                    assert_eq!(tip, "prepared");
-                    anyhow::bail!("push rejected")
-                },
-                || {
-                    Ok((
-                        "base".into(),
-                        if current { "prepared" } else { "old" }.into(),
-                    ))
-                },
-            );
-            if current {
-                assert!(result.unwrap().is_empty());
-            } else {
-                assert_eq!(result.unwrap_err().to_string(), "push rejected");
-            }
-        }
-    }
-
-    // trace:BUG-2456 | ai:codex
-    #[test]
-    fn bug_2456_only_exact_host_merge_parents_publish() {
-        for parents in ["old base", "base old", "old", "old other", "old base third"] {
-            let merged = std::cell::Cell::new(false);
-            let published = std::cell::Cell::new(false);
-            let execute = |args: &[&str]| -> Result<String> {
-                match args {
-                    ["symbolic-ref", "--short", "HEAD"] => Ok("rework".into()),
-                    ["rev-parse", "-q", "--verify", "MERGE_HEAD"] => anyhow::bail!("absent"),
-                    ["rev-parse", "HEAD"] => {
-                        Ok(if merged.get() { "prepared" } else { "old" }.into())
-                    }
-                    ["show", "-s", "--format=%P", "prepared"] => Ok(parents.into()),
-                    ["merge", "--no-edit", "--no-verify", "base"] => {
-                        merged.set(true);
-                        Ok(String::new())
-                    }
-                    _ => Ok(String::new()),
-                }
-            };
-            prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |_| {
-                    published.set(true);
-                    Ok(())
-                },
-                || Ok(("base".into(), "old".into())),
-            )
-            .unwrap();
-            assert_eq!(published.get(), parents == "old base", "{parents}");
-        }
-    }
-
-    // trace:BUG-2456 | ai:codex
-    #[test]
-    fn bug_2456_local_commits_never_publish_before_resume() {
+    fn bug_2456_resume_preserves_local_commits() {
         for base_ahead in [false, true] {
             let fx = tests::fixture();
             let g = |args: &[&str]| tests::git_ok(&fx.main, args);
@@ -5288,7 +5196,7 @@ mod rework_merge_tests {
                 &execute,
                 "rework",
                 true,
-                |_| panic!("local lane commits must retain post-exit publication gates"),
+                |base| finish_rework_merge(&execute, base),
                 || Ok((base.clone(), pr_head.clone())),
             )
             .unwrap()
@@ -5321,11 +5229,11 @@ mod rework_merge_tests {
         assert!(remote.is_empty(), "guard refusal published {remote}");
     }
 
-    // No bwrap dependency: move the real remote after fetch, then exercise
-    // the production push and prove refusal stops the launch continuation.
+    // A concurrent update to the PR must survive pickup.
+    // trace:TASK-3904 | ai:codex
     // trace:BUG-2456 | ai:codex
     #[test]
-    fn bug_2456_real_remote_race_refuses_before_vendor_launch() {
+    fn rework_pickup_refuses_a_concurrent_remote_advance() {
         let fx = tests::fixture();
         let g = |args: &[&str]| tests::git_ok(&fx.main, args);
         g(&["checkout", "-qb", "rework"]);
@@ -5334,50 +5242,27 @@ mod rework_merge_tests {
         g(&["push", "-q", "origin", "rework"]);
         g(&["checkout", "main"]);
         g(&["commit", "--allow-empty", "-qm", "main advances"]);
-        let base = g(&["rev-parse", "HEAD"]);
         g(&["push", "-q", "origin", "main"]);
         g(&["checkout", "-qb", "racer", &pr_head]);
         g(&["commit", "--allow-empty", "-qm", "concurrent PR work"]);
         let raced = g(&["rev-parse", "HEAD"]);
         g(&["checkout", "rework"]);
-        record_test_publication_lease(&fx.main, &fx.main, "rework");
-        // This fixture uses main itself as the seat. Host coordination files
-        // must not turn the otherwise clean source checkout into pending work.
-        std::fs::write(fx.main.join(".git/info/exclude"), ".aida/sessions/\n").unwrap();
-        let execute = |args: &[&str]| -> Result<String> {
-            if args == ["rev-parse", "-q", "--verify", "MERGE_HEAD"] {
-                anyhow::bail!("absent");
-            }
-            // This happens after fetch but before publication. A real push
-            // advances origin while preparation retains its fetched PR SHA.
-            if args.first() == Some(&"merge") {
+        let why = prepare_rework_merge_with_base(
+            &fx.main,
+            &fx.main,
+            "rework",
+            false,
+            3904,
+            "integration-lane",
+            None,
+            || {
                 g(&["push", "-q", "origin", "racer:refs/heads/rework"]);
-            }
-            Ok(g(args))
-        };
-        let launched = std::cell::Cell::new(false);
-        let result = (|| -> Result<()> {
-            prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |tip| publish_rework_merge(&fx.main, &fx.main, "rework", tip),
-                || {
-                    g(&["fetch", "-q", "origin"]);
-                    assert_eq!(g(&["rev-parse", "origin/rework"]), pr_head);
-                    Ok((base.clone(), pr_head.clone()))
-                },
-            )?;
-            launched.set(true);
-            Ok(())
-        })();
-        let why = result.unwrap_err().to_string();
-        assert!(
-            why.contains("could not publish prepared rework merge"),
-            "{why}"
-        );
-        assert!(why.contains("rejected"), "{why}");
-        assert!(!launched.get());
+                Ok("main".into())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{why:#}").contains("behind the PR head"), "{why:#}");
+        assert_eq!(g(&["rev-parse", "HEAD"]), pr_head);
         assert_eq!(
             tests::git_ok(&fx.origin, &["rev-parse", "refs/heads/rework"]),
             raced
@@ -5408,7 +5293,7 @@ mod rework_merge_tests {
             &execute,
             "wrong",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             no_fetch,
         )
         .unwrap_err();
@@ -5418,7 +5303,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             no_fetch,
         )
         .unwrap_err();
@@ -5430,7 +5315,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((current.clone(), current.clone())),
         )
         .unwrap()
@@ -5446,7 +5331,7 @@ mod rework_merge_tests {
                 &execute,
                 "main",
                 resume,
-                |_| panic!("must not publish"),
+                |_| panic!("must not merge"),
                 no_fetch,
             )
             .unwrap_err();
@@ -5462,7 +5347,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((before.clone(), ahead)),
         )
         .unwrap_err();
@@ -5474,7 +5359,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || anyhow::bail!("fetch refused"),
         )
         .unwrap_err();
@@ -5511,7 +5396,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((base.clone(), head.clone())),
         )
         .expect("non-conflicting main advance admits pending work");
@@ -5520,7 +5405,7 @@ mod rework_merge_tests {
                 &execute,
                 "main",
                 true,
-                |_| panic!("must not publish"),
+                |_| panic!("must not merge"),
                 || Ok((head.clone(), base.clone())),
             )
             .unwrap_err();
@@ -5537,7 +5422,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || anyhow::bail!("fetch unavailable"),
         )
         .unwrap_err();
@@ -5551,7 +5436,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((base, pr_head.clone())),
         )
         .unwrap_err();

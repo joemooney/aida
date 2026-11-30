@@ -118,7 +118,8 @@
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
         "task3969_user_gitignore_lines_are_never_rewritten",
-        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes"
+        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes",
+        "task3670_unstartable_sandbox_refuses_before_any_batch"
       ],
       "scope": "module"
     },
@@ -178,7 +179,8 @@
         "s3b_runner_argv_carries_only_validated_tuning",
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
-        "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint"
+        "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
       ],
       "scope": "module"
     },
