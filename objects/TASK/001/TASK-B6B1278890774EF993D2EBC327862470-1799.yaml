@@ -1,0 +1,31 @@
+id: 01a22c3c-174f-78c2-b733-49b068556a25
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1799
+title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5131 and aida-cli-lib/src/standalone_implementer.rs:158'
+description: |-
+  From BUG-2740
+  Reviewed sha: d6f5aaed27934c75b0e96bf7e6e71a054051a428
+
+  aida-cli-lib/src/queue_cmd/work.rs:5131 and aida-cli-lib/src/standalone_implementer.rs:1584. With all cold-start slots occupied and disk headroom below the floor, a standalone pickup now waits for a slot before it can produce the existing typed disk refusal and queue deferral. Preserve the disk refusal and deferral before the unbounded cold-start wait, retain the launch-time recheck, and exercise both a full host slot and low disk in the regression. The existing low-disk test leaves the slot free.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:34:25.359619253Z
+modified_at: 2026-11-30T11:34:25.359619253Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:7d98b431
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-11-30T11:34:25.359673801Z
+filed_at:
+  code_sha: d6f5aaed27934c75b0e96bf7e6e71a054051a428
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2bdfd219062
+  vendor: claude
+  session: 01a22c371c28
