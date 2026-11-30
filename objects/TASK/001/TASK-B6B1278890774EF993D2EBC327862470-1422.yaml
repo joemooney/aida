@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:39:24.678821004Z
-modified_at: 2026-11-30T11:20:51.028528739Z
+modified_at: 2026-11-30T12:20:09.249899245Z
 req_type: Task
 tags:
 - review-debt
@@ -101,6 +101,22 @@ history:
   author: dirtlab
   timestamp: 2026-11-30T11:20:53.359541371Z
   changes: []
+- id: 01a22c65-f55a-7c60-a668-402e770b6894
+  author: aida-auto-bump
+  timestamp: 2026-11-30T12:20:09.178370479Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22c65-f5a1-7e22-afda-a210b7407767
+  timestamp: 2026-11-30T12:20:09.249895133Z
+  agent: aida
+  commit_sha: afab18dd4c9f31ddf320414e26ef33e0a35530c0
+  summary: TASK-b6b1278890774ef993d2ebc327862470-1422.AC1 verified by `cargo test -p aida-cli-lib bug_2749_missing_checkout_preserves_registered_index` and `cargo test -p aida-cli-lib bug_2749_compact_and_store_reattach_preserve_staged_registrations`, reviewed in source with passing runs reported in the TASK-3907 implementer self-review. TASK-3381 is covered by the new assertions that preview and apply both decline the exact removed checkout and preserve its staged or corrupt index byte for byte. Both modes use the shared registration eligibility check on the pinned base. TASK-3390 no longer applies to the pinned base. Commit 33a7b137a89 (#4537) is an ancestor of that base, and create_store_worktree retires only the target registration through the guarded check before reattaching. The existing regression covers clean reattachment, preservation of an unrelated staged index, and refusal of staged and corrupt store indexes. Reviewed the full landed diff. No actionable findings. CI pending at review time. No local tests run under reviewer policy.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -109,3 +125,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T12:20:09.178363030Z
+  completion_sha: afab18dd4c9f31ddf320414e26ef33e0a35530c0
