@@ -973,8 +973,9 @@ pub(crate) fn render_bundle_html(
             .telemetry
             .as_ref()
             .is_some_and(|t| t.sarif_archive_path.is_some());
+    // trace:TASK-3679 | ai:codex
     let refuted_badge = if sarif_written {
-        "SARIF §3.35 Archived"
+        "SARIF suppressions (§3.27.23)"
     } else {
         "Challenger review"
     };
@@ -1454,7 +1455,7 @@ mod tests {
         assert!(html.contains("Check &lt;owner&gt;") && html.contains("src/&lt;entry&gt;.rs"));
         assert!(html.contains(r#"<meta http-equiv="Content-Security-Policy""#));
         assert!(!html.contains("SARIF"));
-        assert!(render_bundle_html(&bundle, true).contains("SARIF §3.35 Archived"));
+        assert!(render_bundle_html(&bundle, true).contains("SARIF suppressions (§3.27.23)"));
     }
 
     // trace:STORY-3283 | ai:antigravity
