@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T17:42:58.083044220Z
+modified_at: 2026-11-30T18:20:35.190752282Z
 req_type: Task
 tags:
 - integration
@@ -491,6 +491,21 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3874-risk-merge-base` at head `79696c7b597c23731d4d161138ca922fccfb2c02`.'
   created_at: 2026-11-30T17:42:58.083038472Z
   modified_at: 2026-11-30T17:42:58.083038472Z
+- id: 01a22daf-f1f6-7533-a891-34cd8e4a6389
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f4073a0280 (PR #4964, S1a, Refs-only). I reviewed origin/main...HEAD; the forge half is byte-identical to main.
+    Scope: started from the codex salvage 79696c7b59. kernel.rs, forge.rs, pr_lookup.rs, git_ops.rs, remote_credentials.rs and lib.rs match origin/main. review_env.rs was new in this PR and is deleted. The diff is +291/-29 (320 lines) across 5 files. The salvage alone was 300 lines; the three mandated regressions are the overage.
+    B2: [evidence: behavioral-test] LocalRepo::probe (review_risk.rs) refuses unless .git is a real directory (not a gitfile or symlink), with a regular config file, no commondir, a real objects directory, no alternates, no promisor packs and no partial-clone config. Every child pins GIT_DIR and GIT_COMMON_DIR to <root>/.git. The ledger test refuses commondir, gitfile and symlink indirection through verdict_event.
+    B7: [evidence: behavioral-test] gate/ledger/tests.rs review_risk_refuses_blobless_linked_checkout_before_transport runs the production verdict_event over a real blobless linked worktree and its partial parent, with a missing .gitmodules blob and an SSH transport marker. Both give STRICT, with no base_ref, base_tip or patch_id, and no transport. A positive control shows a direct missing-blob read does reach the transport.
+    B8: [evidence: behavioral-test] the same test runs /usr/bin/env through review_risk::isolate under a hostile GIT_DIR, GIT_CONFIG_COUNT/KEY/VALUE, GIT_ALLOW_PROTOCOL=ssh and GIT_NO_LAZY_FETCH=0, and asserts the exact environment: ISOLATED_ENV plus GIT_DIR, GIT_COMMON_DIR and GIT_WORK_TREE.
+    Validation: review_risk 5/5; gate::ledger + review_risk 118 passed, 1 ignored (pre-existing); aida-ci-guards 51/51; cargo fmt --check; check-ratchets --only-set (280); store-writers regenerated and reconciled; make check-ci-fast passed, 48 gates (job j20261130T181228312-88-0). The first gate run caught the /bin/sh fixture in the portability ratchet; it is fixed with #[cfg(unix)].
+    Residual risks: (1) include.path in the checkout's own config can still read config files outside the checkout. Transports stay disabled (empty GIT_ALLOW_PROTOCOL, GIT_NO_LAZY_FETCH), so this affects local evidence only. (2) canonicalize, lstat and seat detection run synchronously before the deadline-bounded pack scan; that is B1, deferred to S1b. (3) B8 asserts the env produced by isolate(); local_git adds only -c arguments on top of it. Deferred per the brief: B1, B3, 4, 5 (S1b), 6 and 9.
+  created_at: 2026-11-30T18:20:35.190752282Z
+  modified_at: 2026-11-30T18:20:35.190752282Z
+  session_id: 01a22d91e6d1
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
