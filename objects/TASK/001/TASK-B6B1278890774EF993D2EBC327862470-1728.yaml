@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Test gap (reporting code, not gate code): no test covers the entrypoint label wiring (advisor_loop_service worker set_caller(NAME), review_watch::run, main_watch::live_pass scope, ci_watch::watch_ci_terminal scope) or that Repository::pin_command and forge::watcher_command record a line. A regression in the wiring would silently report everything as 'cli'. Follow-up: a unit test that runs a scoped call and asserts the label written to the hermetic log.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T20:20:40.509389250Z
+modified_at: 2026-11-30T22:12:14.364549763Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -185,6 +185,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22e84-0754-7d03-b071-53f1b4f6cc9f
+  author: aida-auto-bump
+  timestamp: 2026-11-30T22:12:14.292226860Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22e84-079c-7240-a681-858162678413
+  timestamp: 2026-11-30T22:12:14.364546337Z
+  agent: aida
+  commit_sha: f7042e2750a2e325ca982e6e9cf34110364fa5ea
+  summary: PASS — TASK-3684. The isolated tests exercise both advisor worker entrypoints and assert the exact cli-to-review-watch and cli-to-auto-train log transitions through Repository::pin_command. Separate tests call the standalone review-watch, main-watch and seat-watcher entrypoints and assert their emitted labels. The watcher_command test checks that invoking the returned closure adds its own log line after executable resolution. All four prior review gaps are covered. The implementer reported all six focused cases passing. Hosted FAST source gates passed and FAST compilation was pending at review time. The PR was one commit behind protected main at 5c3e141ef8aee3349bed12b9c0fe1ee6f76220e4. I reviewed the pinned landed diff and verified that the intervening store GC test does not affect the reviewed paths. No local tests were run in this review.
+  punted:
+  - 'punted: ❌ FAIL — TASK-3684 is marked Done and this head was published as completing it. The worksheet has no separate Acceptance or Verify section, so the following checklist comes from the requirement description. The implementer self-review identifies a worker-only scope, but the completion declaration and worksheet do not defer the other named paths. - Advisor review-watch worker label — verified by source inspection of the isolated regression `cargo test -p aida-cli-lib --lib task3684_worker_entrypoint_labels_forge_calls` and the implementer''s reported targeted pass. - Advisor auto-train worker label — verified by the same regression''s independent train-service inclusion and the implementer''s reported targeted pass. - `Repository::pin_command` appends a correctly labeled forge-call record — verified by the same regression''s exact two-line log assertion, including integer timestamps and labels before and after worker entry. - Standalone `review_watch::run` caller label — unverified - `main_watch::live_pass` scoped caller label — unverified - `ci_watch::watch_ci_terminal` scoped caller label — unverified - `forge::watcher_command` appends a forge-call record — unverified Reviewed the full diff against protected base 9d4159600c0df8c9093e3e94da8e0420ed4cadc5, one commit ahead of the PR''s base. None of the findings depends on the intervening base changes. Full CI was pending at review time. No local tests were run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -194,3 +210,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a2281ee41a
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T22:12:14.292219678Z
+  completion_sha: f7042e2750a2e325ca982e6e9cf34110364fa5ea
