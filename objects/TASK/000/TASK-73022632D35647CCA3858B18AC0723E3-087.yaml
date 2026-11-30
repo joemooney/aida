@@ -16,12 +16,12 @@ description: |
 
   ## Acceptance
   - AC1: [evidence: behavioral-test] a default `aida init` does not create `docs/competitive-analysis/`.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:16:11.992915555Z
-modified_at: 2026-11-29T17:44:43.750375333Z
+modified_at: 2026-11-30T02:45:56.652923621Z
 req_type: Task
 tags:
 - first-run
@@ -110,6 +110,25 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22a58-40e4-7f82-9498-757d9dc88d73
+  author: aida-auto-bump
+  timestamp: 2026-11-30T02:45:56.580501350Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a22a58-412c-7f43-a8dc-fbd2ca1058a3
+  timestamp: 2026-11-30T02:45:56.652919739Z
+  agent: aida
+  commit_sha: f89d8760f435e875762410795a8cfb23ccc7cdf3
+  summary: 'TASK-3669 AC1 [behavioral-test] is verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs. The test runs the real binary with a plain `aida init` in a fresh repo, then asserts that .aida/config.toml exists, that docs/competitive-analysis/ does not, and that the output mentions neither it nor release.sh. Init no longer calls the scaffold. The helper, the embedded template and its build.rs entry, the init candidate path, the store-writer rows, the inventory row and the stale doc-path exceptions are all removed, and rg finds no remaining callers. The prior round''s findings are resolved: the cargo fmt drift is fixed (CI fast gates and fast compile pass at f70371417be) and the four stale exceptions are gone. The base is 6 commits ahead, and scripts/store-writers.toml also changed there. The synthetic landed tree dfd7984 shows only this PR''s two-row removal, so the finding does not depend on the base change. CI at head: fast gates, fast compile and build pass. merge-hold-gate is pending clearance, which this approval does not release. Three non-blocking follow-ups are deferred: the skill and comment disagree about creating the ledger, plus two stale or ragged comments.'
+  punted:
+  - 'punted: TASK-3669 code change is correct: init no longer calls the ecosystem-watch scaffold, the helper/template/build.rs embed/store-writers rows/old unit test are removed consistently, and no remaining callers exist (rg). AC1 [behavioral-test] verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs (real binary, asserts no docs/competitive-analysis/ and no mention in output; CI cli shards green). Blocking: the required ''CI (fast gates)'' job is red at this head because the docs inventory still lists the deleted template; reproduced locally with `python3 docs/archive/2026-10-cleanup/inventory.py --check` -> ''FAIL inventory row is not a tracked file: aida-core/templates/docs/competitive-analysis/ecosystem-watch.md''. The PR body claims the docs inventory row was removed, but the diff does not touch inventory.tsv. Remove that row (docs/archive/2026-10-cleanup/inventory.tsv:263) and re-run the gate.'
+  - 'punted: TASK-3669 AC1 [behavioral-test] is verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs::default_init_does_not_create_competitive_analysis_dir. That test drives the real binary through a default `aida init` in a fresh repository. It asserts that docs/competitive-analysis/ is absent and that the init output never mentions competitive-analysis or release.sh. The removal itself is complete: the ensure_ecosystem_watch_scaffold function and its call site, the verbose notice, the init commit candidate path, the build.rs embed and manifest row, the template master, the unit test, the import lists and the store-writers inventory rows are all gone, with no remaining callers. tests/test_store_writer_inventory.py passes (59 tests) and scripts/check-doc-paths.py reports 0 invalid references. The PR still cannot land because CI (fast gates) is red at this head. The cause is the `cargo fmt --all -- --check` gate (ci.yml:1264): rustfmt --check reports diffs in three touched files. Two lesser issues are recorded as deferred follow-ups.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -120,11 +139,7 @@ filed_at:
   vendor: claude
   session: 01a2273528f5
   harness_version: 2.1.319 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-3669 AC1 [behavioral-test] is verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs::default_init_does_not_create_competitive_analysis_dir. That test drives the real binary through a default `aida init` in a fresh repository. It asserts that docs/competitive-analysis/ is absent and that the init output never mentions competitive-analysis or release.sh. The removal itself is complete: the ensure_ecosystem_watch_scaffold function and its call site, the verbose notice, the init commit candidate path, the build.rs embed and manifest row, the template master, the unit test, the import lists and the store-writers inventory rows are all gone, with no remaining callers. tests/test_store_writer_inventory.py passes (59 tests) and scripts/check-doc-paths.py reports 0 invalid references. The PR still cannot land because CI (fast gates) is red at this head. The cause is the `cargo fmt --all -- --check` gate (ci.yml:1264): rustfmt --check reports diffs in three touched files. Two lesser issues are recorded as deferred follow-ups.'
-  recovery_hint: address the review findings, move TASK-3669 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T17:44:43.750375333Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T02:45:56.580493693Z
+  completion_sha: f89d8760f435e875762410795a8cfb23ccc7cdf3
