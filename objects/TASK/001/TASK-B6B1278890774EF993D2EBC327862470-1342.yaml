@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T11:40:32.600375672Z
+modified_at: 2026-11-30T11:42:04.031070943Z
 req_type: Task
 tags:
 - review
@@ -772,6 +772,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.. It was punted on: design-fork: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics, needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.. No triage reason was given.'
   created_at: 2026-11-30T11:39:55.819219709Z
   modified_at: 2026-11-30T11:39:55.819219709Z
+- id: 01a22c43-745d-77d1-b539-6b47759b2251
+  author: joe
+  content: 'ADVISOR RULING FOR THE NEXT #4766 REVIEWER (post-merge head; not a lane instruction): review the merge of main (#4940''s chunked windows) plus B3/B4 (both-side mode classification; regular-blob check before auxiliary reads). OUT OF SCOPE, record as DEFERRED not blocking: (1) directory-to-file descendants in the runner patch and (2) the telemetry exclusion policy source; both are pre-existing on main and owned by BUG-2801. (3) The confined_dir race is BUG-2802. (4) The deferral list in the 04:37 advisor comment. Block only on a regression introduced by this PR, a fail-open in code this PR changed, or a merge that drops #4766''s checks from #4940''s windows.'
+  created_at: 2026-11-30T11:42:04.031070943Z
+  modified_at: 2026-11-30T11:42:04.031070943Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
