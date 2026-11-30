@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T03:13:19.072375303Z
+modified_at: 2026-11-30T05:39:54.358614051Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -199,6 +199,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a22af7-8576-7953-9513-dfecf17e8bb0
+  author: aida-session-start
+  timestamp: 2026-11-30T05:39:54.358610861Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
