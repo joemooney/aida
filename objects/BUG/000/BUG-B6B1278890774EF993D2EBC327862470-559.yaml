@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T09:01:49.949811439Z
+modified_at: 2026-11-30T09:01:54.409283214Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. Reviewed the entire pinned landed diff e842d7e9927b2b2313e8d31b665fec1609300ae7 against protected main aac174900b42ccb5f7c235825fb0aa4a804fbc13 and attest the original PR head 8251f631b5749b44c9840cae378189d8b2a2ba50. The PR is one commit behind the protected base. The intervening change touches containment conformance and its fixtures only. No finding depends on code changed by that commit.. No triage reason was given.'
   created_at: 2026-11-30T09:01:49.949808790Z
   modified_at: 2026-11-30T09:01:49.949808790Z
+- id: 01a22bb0-7480-7043-b84a-0fd22bbe8778
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2799):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8251f631b574
+    Recorded: 2026-11-30T09:00:48.118933368+00:00
+    Findings:
+    1. BUG-2799 AC1/AC2 — aida-cli-lib/src/rework_direction.rs:78–84,117–126 accepts merge scope and deferrals from ordinary spec comments and replies without validating who authorized the decision. Comment authorship is caller-supplied in aida-cli-lib/src/comment_cmd.rs:265–305. This gives a comment writer without dispatch or disposition authority control over which blocking findings a downstream implementer receives and can replace the pickup task. Persist scope through the authorized queue operation and require verifiable advisor/reviewer evidence for deferrals, with a regression proving ordinary comments and self-reported authorship cannot alter the handoff.
+    2. BUG-2799 AC1 — aida-cli-lib/src/rework_direction.rs:113–151 associates deferrals by a loose number search or finding-text prefix. An incidental parenthesized number anywhere in a deferral's explanation can remove a separate blocking item. Two findings sharing the same opening text can both match one text-only deferral. Also, an explicit head prefix can match distinct review sections on the same head. Require an unambiguous review and exact finding selector, parse selectors separately from explanatory prose, and leave other findings in the task.
+    3. BUG-2799 AC1 — aida-cli-lib/src/rework_direction.rs:112,117–119,200–210 and aida-cli-lib/src/queue_cmd/rework.rs:817–824 lose a valid deferral on a live legacy verdict with no Recorded timestamp. With an older durable findings comment and a subsequent deferral for one of two findings, rework first applies the deferral and writes a new filtered block. Pickup then starts from the live raw verdict and borrows the new block's creation time, which is after the deferral; it imports the deferred item again. Use a timestamp tied to the selected verdict and preserve its identity independently of handoff write time.
+    4. BUG-2799 AC1 — aida-cli-lib/src/rework_direction.rs:161–171,590–627 appends deferred items to the same string that aida-cli-lib/src/queue_cmd/work.rs:3050–3055 wraps in the authoritative 'ITEMS STILL OPEN' task. As a result the pickup still places deferred items under the authoritative heading, and a mixed block followed by another verdict also puts one verdict's deferrals before the next verdict's blockers. Render deferred context outside the authoritative task, or omit it. Keep surviving blocking items when removing an individual deferred survivor.
+    5. BUG-2799 AC2 — aida-cli-lib/src/rework_direction.rs:587–604 compares the scope marker with the first Recorded line in an aggregate and treats the marker as the brief regardless of newer advisor briefs. An aggregate with an older first section and a newer second CR can lose the newer blocking items, and a later advisor brief is discarded whenever the scope qualifies. Bind the override to the selected review/dispatch, respect later direction, and verify the combined-verdict and later-brief cases.
+    6. BUG-2799 AC2 — aida-cli-lib/src/rework_direction.rs:587–614 suppresses old findings when it sees a merge-only marker, but only Item-mode pickups get the marker’s instructions. The normal no-ID queue work path selects Head mode at aida-cli-lib/src/queue_cmd/work.rs:1575–1595, so with a live CR the queued lane gets the generic pickup after its findings were stripped. With unavailable live evidence, work.rs:5770–5792 skips loading the scope comments for Head mode altogether. Carry the resolved scope into the queue-head pickup and test the same queued entry with and without an explicit spec ID.
+    7. BUG-2799 AC2 — aida-cli-lib/src/phase_driver_trait.rs:145–203,277–297 still arms the drain's rework guard from the old blocking verdict independently of the new scope. It can still fail a valid merge-only publication when the branch tree is unchanged, for example after merging a new empty base commit, and report the old items as authoritative. Pass the resolved scope to the drain progress check and verify a published base integration without requiring changes to the old findings. Preserve the guard for ordinary rework.
+    8. BUG-2799 AC3 — aida-cli-lib/src/tests/rework_direction_tests.rs:751–772 inserts the merge-only comment directly and tests with an already rendered string, while the mixed persistence test at aida-cli-lib/src/tests/queue_rework_tests.rs:246–320 only calls rework with scope disabled and stops before pickup. The suite can pass if the new CLI value is dropped before the handler or the resulting handoff is ignored by the real pickup. Add a regression through argument parsing, rework and pickup for the two-deferred merge-only case and the mixed case, and add criterion-level traces for the three supplied untraced criteria.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T09:01:54.176161693Z
+  modified_at: 2026-11-30T09:01:54.176161693Z
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
