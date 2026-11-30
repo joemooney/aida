@@ -16,8 +16,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:40:40.808231748Z
-modified_at: 2026-11-30T08:55:16.818565907Z
+modified_at: 2026-11-30T09:27:41.384829602Z
 req_type: Bug
+comments:
+- id: 01a22bc8-1484-7583-9dee-bfda677f2b31
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: aac174900b42ccb5f7c235825fb0aa4a804fbc13 plus uncommitted native diff. Merge-base diff empty, no untracked additions.
+    AC1: [evidence: behavioral-test] trusted_config.rs:48 and :153 select an exact origin ref and peel its object. Local main/master are excluded so missing evidence returns None.
+    AC2: [evidence: behavioral-test] trusted_config.rs:269 checks both readers with divergent local config, with and without symbolic HEAD, then deletes the remote ref and verifies refusal.
+    AC3: [evidence: behavioral-test] existing default-branch, missing-file, landing policy and pr_rebase tests passed. Forge discovery precedes conventional fallback as before.
+    Probes covered exact namespace matching, nested branch names, symbolic target parsing, main/master order, missing refs and conflicting local commits. Fixed direct test environment writes flagged by fast CI and reran. No existing test weakened. Nine targeted tests and 51 CI guard tests passed, formatting passed, 273-test manifest matched, all 48 fast gates passed. Hosted PR CI awaits publication.
+  created_at: 2026-11-30T09:27:41.384829602Z
+  modified_at: 2026-11-30T09:27:41.384829602Z
+  session_id: 01a22ba93234
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22b9f-30be-7e42-a430-c966372b0b85
   author: joe
