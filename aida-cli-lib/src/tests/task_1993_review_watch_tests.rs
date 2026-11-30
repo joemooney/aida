@@ -1717,8 +1717,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                             worker: None,
                             reviewer_spawning: false,
                             setup_retry: false,
-                            pickup_retries: 0,
-                            pickup_retry_at: None,
+                            pickup: PickupRetry::default(),
                             retryable_fetch: false,
                             fetch_failures: 0,
                             no_verdict_attempts: 0,
@@ -5923,8 +5922,8 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
                 a.identity = Some(identity.clone());
-                a.pickup_retry_at = due.then(chrono::Utc::now);
-                a.pickup_retries = retries;
+                a.pickup.pickup_retry_at = due.then(chrono::Utc::now);
+                a.pickup.pickup_retries = retries;
                 Ok(())
             })
             .unwrap();
@@ -5970,7 +5969,7 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
     git(&["worktree", "remove", "raced"]);
     receipt(&dead, true, 0);
     let retry = dispatch(select(&store, &c, None, 1).unwrap());
-    assert_eq!(retry.pickup_retries, 1);
+    assert_eq!(retry.pickup.pickup_retries, 1);
     assert_eq!(retry.head, c.head);
 }
 
@@ -6024,7 +6023,7 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
                 a.identity = Some(dead.clone());
-                a.pickup_retry_at = Some(chrono::Utc::now());
+                a.pickup.pickup_retry_at = Some(chrono::Utc::now());
                 Ok(())
             })
             .unwrap()
@@ -6069,7 +6068,9 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
     let capped = |retries: u8| {
         store
             .transaction("PR-1", |state| {
-                state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retries = retries;
+                state.entries.get_mut("PR-1").unwrap().attempts[0]
+                    .pickup
+                    .pickup_retries = retries;
                 Ok(())
             })
             .unwrap()
@@ -6092,8 +6093,9 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
     capped(2);
     store
         .transaction("PR-1", |state| {
-            state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retry_at =
-                Some(chrono::Utc::now() + chrono::Duration::hours(1));
+            state.entries.get_mut("PR-1").unwrap().attempts[0]
+                .pickup
+                .pickup_retry_at = Some(chrono::Utc::now() + chrono::Duration::hours(1));
             Ok(())
         })
         .unwrap();
@@ -6105,7 +6107,7 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
         select_with_probes(&store, &c, None, 1, || None, reclaimed, probe).unwrap();
     let retry = dispatch(action);
     assert_eq!(retry.head, c.head);
-    assert_eq!(retry.pickup_retries, 0);
+    assert_eq!(retry.pickup.pickup_retries, 0);
     assert!(retry.setup_retry);
     assert_eq!(outcome, Admission::Settled);
 }
@@ -6139,9 +6141,9 @@ fn bug2720_lock_contention_preserves_same_head_retry() {
             .transaction("PR-1", |state| {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
-                assert_eq!(a.pickup_retries, 0);
+                assert_eq!(a.pickup.pickup_retries, 0);
                 a.identity = Some(dead.clone());
-                a.pickup_retry_at = Some(chrono::Utc::now());
+                a.pickup.pickup_retry_at = Some(chrono::Utc::now());
                 Ok(())
             })
             .unwrap()
@@ -6157,7 +6159,7 @@ fn bug2720_lock_contention_preserves_same_head_retry() {
     expire();
     let retry = dispatch(select(&store, &c, None, 1).unwrap());
     assert_eq!(retry.head, c.head);
-    assert_eq!(retry.pickup_retries, 1);
+    assert_eq!(retry.pickup.pickup_retries, 1);
 }
 
 // trace:BUG-2746 | ai:codex
@@ -6205,6 +6207,80 @@ fn bug2746_unrecorded_takeover_and_failed_record() {
     unknown();
 }
 
+// trace:TASK-3892 | ai:codex
+#[test]
+fn task3892_rollover_pause_and_admission_hub() {
+    let (_temp, store) = fixture();
+    let now = chrono::Utc::now();
+    pause::fixture_change(&store, &pause_for("cutover", "1h"), "advisor-a", now).unwrap();
+    let mut journal: serde_json::Value =
+        serde_json::from_slice(&store.dir.read("pause.json").unwrap().unwrap()).unwrap();
+    journal["future"] = true.into();
+    journal["events"][0]["pause"]["future"] = true.into();
+    store
+        .dir
+        .write("pause.json", &serde_json::to_vec(&journal).unwrap())
+        .unwrap();
+    assert_eq!(
+        pause::current(&store, now).unwrap().unwrap().reason,
+        "cutover"
+    );
+
+    let hub = serde_json::json!({
+        "repository": "org/repo", "url": "https://example.org/org/repo",
+        "reference": "refs/heads/admission"
+    });
+    let expected: admission::Hub = serde_json::from_value(hub.clone()).unwrap();
+    let mut future = hub;
+    future["future"] = true.into();
+    let change = change(1, 1, false);
+    pause::fixture_change(&store, &pause::Control::Resume, "advisor-a", now).unwrap();
+    dispatch(select(&store, &change, None, 1).unwrap());
+    let mut state: serde_json::Value =
+        serde_json::from_slice(&store.dir.read(STATE).unwrap().unwrap()).unwrap();
+    state["entries"][change.key()]["attempts"][0]["admission_hub"] = future;
+    store
+        .dir
+        .write(STATE, &serde_json::to_vec(&state).unwrap())
+        .unwrap();
+    assert_eq!(
+        store.load().unwrap().entries[&change.key()].attempts[0].admission_hub,
+        Some(expected)
+    );
+}
+
+// trace:TASK-3892 | ai:codex
+#[test]
+fn task3892_retry_deadline_and_counter_persist_together() {
+    let due = chrono::Utc::now();
+    let (_temp, store) = fixture();
+    let change = change(1, 1, false);
+    dispatch(select(&store, &change, None, 1).unwrap());
+    for (count, deadline) in [(0, None), (0, Some(due)), (1, None), (2, Some(due))] {
+        store
+            .transaction(&change.key(), |state| {
+                state.entries.get_mut(&change.key()).unwrap().attempts[0].pickup = PickupRetry {
+                    pickup_retries: count,
+                    pickup_retry_at: deadline,
+                };
+                Ok(())
+            })
+            .unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&store.dir.read(STATE).unwrap().unwrap()).unwrap();
+        let attempt = &json["entries"][change.key()]["attempts"][0];
+        let used = count != 0 || deadline.is_some();
+        assert_eq!(attempt.get("pickup_retries").is_some(), used);
+        assert_eq!(attempt.get("pickup_retry_at").is_some(), used);
+        let loaded = store.load().unwrap();
+        let pickup = &loaded.entries[&change.key()].attempts[0].pickup;
+        assert_eq!(
+            (pickup.pickup_retries, pickup.pickup_retry_at),
+            (count, deadline)
+        );
+    }
+}
+
 // trace:BUG-2758 | ai:codex
 #[test]
 fn bug2758_rollover_loads_additive_fields_and_omits_zero_retries() {
@@ -6224,18 +6300,24 @@ fn bug2758_rollover_loads_additive_fields_and_omits_zero_retries() {
         .write(STATE, &serde_json::to_vec(&json).unwrap())
         .unwrap();
     assert_eq!(
-        store.load().unwrap().entries[&c.key()].attempts[0].pickup_retries,
+        store.load().unwrap().entries[&c.key()].attempts[0]
+            .pickup
+            .pickup_retries,
         0
     );
 
     store
         .transaction(&c.key(), |state| {
-            state.entries.get_mut(&c.key()).unwrap().attempts[0].pickup_retries = 2;
+            state.entries.get_mut(&c.key()).unwrap().attempts[0]
+                .pickup
+                .pickup_retries = 2;
             Ok(())
         })
         .unwrap();
     assert_eq!(
-        store.load().unwrap().entries[&c.key()].attempts[0].pickup_retries,
+        store.load().unwrap().entries[&c.key()].attempts[0]
+            .pickup
+            .pickup_retries,
         2
     );
 }
@@ -6643,9 +6725,9 @@ fn task3883_capped_pickup_projection() {
     a.identity = Some(Identity::current().unwrap());
     a.phase = Phase::Exited;
     a.diagnostic = Some("review-watch lock busy: PR-1.lock".into());
-    a.pickup_retries = 2;
+    a.pickup.pickup_retries = 2;
     assert_eq!(projected_retries("PR-1", &a), (1, true, false));
-    a.pickup_retries = 3;
+    a.pickup.pickup_retries = 3;
     assert_eq!(projected_retries("PR-1", &a), (1, false, true));
     a.phase = Phase::Completed;
     assert_eq!(projected_retries("PR-1", &a), (1, true, false));

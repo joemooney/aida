@@ -325,8 +325,20 @@ struct Supersede {
 }
 
 // trace:BUG-2758 | ai:codex
-fn is_zero_retries(count: &u8) -> bool {
-    *count == 0
+// Persist the counter and deadline together once either carries retry state.
+// trace:TASK-3892 | ai:codex
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+struct PickupRetry {
+    #[serde(default)]
+    pickup_retries: u8,
+    #[serde(default)]
+    pickup_retry_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl PickupRetry {
+    fn unused(&self) -> bool {
+        self.pickup_retries == 0 && self.pickup_retry_at.is_none()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -368,10 +380,8 @@ struct Attempt {
     #[serde(default)]
     setup_retry: bool,
     // trace:BUG-2720 | ai:codex
-    #[serde(default, skip_serializing_if = "is_zero_retries")]
-    pickup_retries: u8,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pickup_retry_at: Option<chrono::DateTime<chrono::Utc>>,
+    #[serde(flatten, skip_serializing_if = "PickupRetry::unused")]
+    pickup: PickupRetry,
     // trace:STORY-2401 | ai:codex
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     retryable_fetch: bool,
@@ -1779,14 +1789,14 @@ fn pickup_retry(
     {
         return Some(Err(format!("process exit unconfirmed ({diagnostic}); inspect before `aida review watch --release {key}`")));
     }
-    if attempt.pickup_retries >= MAX_PICKUP_RETRIES {
+    if attempt.pickup.pickup_retries >= MAX_PICKUP_RETRIES {
         return Some(Err(format!(
             "{PICKUP_RETRY_CAP}; inspect before `aida review watch --release {key}`"
         )));
     }
     let now = chrono::Utc::now();
-    let delay = chrono::Duration::seconds(60 << attempt.pickup_retries);
-    let deadline = *attempt.pickup_retry_at.get_or_insert(now + delay);
+    let delay = chrono::Duration::seconds(60 << attempt.pickup.pickup_retries);
+    let deadline = *attempt.pickup.pickup_retry_at.get_or_insert(now + delay);
     if now < deadline {
         return Some(Err(format!("pickup backoff until {deadline}")));
     }
@@ -1819,7 +1829,7 @@ fn pickup_retry(
         }
     };
     if let Err(error) = available {
-        attempt.pickup_retry_at = Some(now + delay);
+        attempt.pickup.pickup_retry_at = Some(now + delay);
         return Some(Err(error.to_string()));
     }
     Some(Ok(()))
@@ -1982,7 +1992,7 @@ fn select_with_probes(
     // A paused or capped watcher never ends a checkout: both are read first.
     // trace:TASK-3921 | ai:claude
     let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
-    let capped = held.is_some_and(|a| a.pickup_retries >= MAX_PICKUP_RETRIES);
+    let capped = held.is_some_and(|a| a.pickup.pickup_retries >= MAX_PICKUP_RETRIES);
     let reclaim = held
         .filter(|_| paused.is_none() && !capped)
         .map(|_| reclaim_tree());
@@ -1993,8 +2003,11 @@ fn select_with_probes(
     };
     let tree_probe = held
         .filter(|a| {
-            a.pickup_retries < MAX_PICKUP_RETRIES
-                && (reclaimed || a.pickup_retry_at.is_some_and(|at| at <= chrono::Utc::now()))
+            a.pickup.pickup_retries < MAX_PICKUP_RETRIES
+                && (reclaimed
+                    || a.pickup
+                        .pickup_retry_at
+                        .is_some_and(|at| at <= chrono::Utc::now()))
         })
         .map(|a| {
             let result = WorktreeProbe::capture(&store.root, &branch).and_then(|probe| {
@@ -2096,10 +2109,10 @@ fn select_with_probes(
                 attempt.no_verdict_retry_at = None;
             }
             no_verdict_attempts = attempt.no_verdict_attempts;
-            pickup_retries = attempt.pickup_retries;
+            pickup_retries = attempt.pickup.pickup_retries;
             // A freed branch has nothing to back off from. trace:TASK-3921 | ai:claude
             if reclaimed {
-                attempt.pickup_retry_at = Some(chrono::Utc::now());
+                attempt.pickup.pickup_retry_at = Some(chrono::Utc::now());
             }
             if let Some(result) = pickup_retry(store, &key, attempt, history.conclusive(&change.head), tree_probe.as_ref()) {
                 if let Err(reason) = result {
@@ -2181,7 +2194,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup_retries, pickup_retry_at: None, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
+        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -5827,7 +5840,8 @@ fn projected_retries(key: &str, attempt: &Attempt) -> (u8, bool, bool) {
         count = count.max(1);
         backoff = true;
     }
-    if attempt.pickup_retries >= MAX_PICKUP_RETRIES && pickup_refusal(key, attempt).is_some() {
+    if attempt.pickup.pickup_retries >= MAX_PICKUP_RETRIES && pickup_refusal(key, attempt).is_some()
+    {
         return (count, false, true);
     }
     (count, backoff, no_verdict_blocker(attempt).is_some())
