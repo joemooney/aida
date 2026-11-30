@@ -30,6 +30,11 @@ relationships:
   created_at: 2026-11-30T19:21:35.765245116Z
   created_by: dirtlab
 comments:
+- id: 01a22e80-498f-7781-87da-b97e1ea5c424
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #4982 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-11-30T22:08:09.103625327Z
+  modified_at: 2026-11-30T22:08:09.103625327Z
 - id: 01a22e81-2ac1-7d61-81b7-0995c9dd90c4
   author: aida-auto-bump
   content: 'Auto-completed: PR #4982 is merged on the forge (its merge commit was outside the local scan window).'
@@ -41,6 +46,13 @@ history:
   timestamp: 2026-11-30T19:21:40.434537466Z
   session_id: 01a22dc3f30b
   changes: []
+- id: 01a22e80-498f-7781-87da-b98da4e8c4e1
+  author: aida-auto-bump
+  timestamp: 2026-11-30T22:08:09.103632746Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a22e81-2ac1-7d61-81b7-09ac998b892b
   author: aida-auto-bump
   timestamp: 2026-11-30T22:09:06.753579101Z
