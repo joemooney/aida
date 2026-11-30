@@ -8,7 +8,7 @@ use anyhow::Result;
 pub(crate) mod review_cmd_args;
 pub(crate) use review_cmd_args::*;
 
-/// Drive human review of a held spec, or generate review prompts.
+/// Review changes with an AI agent. Start with `aida review prepare`.
 ///
 /// `aida review <SPEC>` is the human-review counterpart to `aida queue
 /// work`: it locates the spec's review surface (an open draft PR, else
@@ -18,6 +18,7 @@ pub(crate) use review_cmd_args::*;
 /// changes, open the diff, or defer. It never auto-merges.
 ///
 /// The `prompt` / `assemble` subcommands are the review-prompt helpers.
+// trace:TASK-3590 | ai:codex
 // trace:STORY-67 | ai:claude
 // trace:STORY-553 | ai:claude
 #[derive(clap::Parser, Debug)]
