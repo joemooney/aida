@@ -79,7 +79,7 @@ Summarize completed requirements and commits by type for the operator:
 ## Release v{version} - {date}
 
 ### Features
-- FR-0123: User authentication system
+- TASK-123: User authentication system
 
 ### Bug Fixes
 - BUG-0045: Fixed login timeout issue
