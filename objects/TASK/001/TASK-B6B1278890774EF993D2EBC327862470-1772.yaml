@@ -1,0 +1,31 @@
+id: 01a22b2f-9713-7853-a653-9673b4f96c58
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1772
+title: 'Review follow-up: Chunk prompts render the header as ''### File: <path>: target lines A-B'' (batch_prompt chun'
+description: |-
+  From BUG-2793
+  Reviewed sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
+
+  Chunk prompts render the header as '### File: <path>: target lines A-B' (batch_prompt chunk branch). PROMPT_HEAD asks for path '<listed file>', so a runner may echo the whole label as the path; ensure_in_inventory then fails the entire run rather than one batch. Render the path and the line range on separate lines.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T06:41:08.883429437Z
+modified_at: 2026-11-30T06:41:08.883429437Z
+req_type: Task
+tags:
+- carried-from:BUG-2793
+- finding-hash:42547a87
+- from-review:BUG-2793
+relationships:
+- rel_type: References
+  target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
+  created_at: 2026-11-30T06:41:31.843819742Z
+filed_at:
+  code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
+  branch: pr-4940
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d0e5b60f4cd
+  vendor: claude
+  session: 01a22b2b99dd
