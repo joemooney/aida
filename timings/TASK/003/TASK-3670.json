@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3670",
+  "publishes": [
+    {
+      "at": "2026-11-30T07:12:59.095774568Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T15:26:53.274763450Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4878,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dd42438e4ccdbf0121986253eedbb5269b587c60"
+      }
+    },
+    {
+      "ts": "2026-11-29T15:27:08.077865708Z",
+      "spec": "TASK-3670",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3670 (origin TASK-73022632...-085). The code meets all three ACs. AC1 is verified by review_prepare::tests::task3670_unstartable_sandbox_refuses_before_any_batch: a fake bwrap gives the namespace error, the finder refuses with the `aida doctor --fix-sandbox` text and without 'finder pass', 'review batch', bwrap stderr or 'sign-in check', and codex never runs; a codex challenger is unavailable with exit 4 and the same cause. CI lib shards pass at this head. AC2 is verified by the updated default-vendor test, which asserts the plain start line and the absence of '[agents]' and 'built-in default'. AC3 is verified by inspecting docs/getting-started.md:132, which names bwrap and unprivileged user namespaces for --run-review and points to `aida doctor --fix-sandbox`; docs/review-process.md matches the code (codex and agy carry confined_auth). sandbox_check fails closed: every non-success path refuses, and the real run stays confined. Blocking: the PR's required CI is red because the new test is missing from scripts/ratchet-set.json. Running `python3 scripts/check-ratchets.py --only-set` (source only, no build) reproduces the failure: 1 drift. This explains CI (fast compile) 'Ratchet set' and very likely CI (fast gates) check-ci-source and CI (gates) 'test-touched planner tests' (discover-python-tests runs tests/test_ratchet_set.py). Those two job logs could not be fetched from this sandbox, so the implementer should confirm both go green after the fix.",
+        "recovery_hint": "address the review findings, move TASK-3670 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T15:28:09.213677811Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T15:55:57.778007552Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4878,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1c5f5af17af9140a2b33ced7549bf0ef393614aa"
+      }
+    },
+    {
+      "ts": "2026-11-29T15:56:22.613545064Z",
+      "spec": "TASK-3670",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3670: the code meets AC1-AC3, but the head cannot land because its own docs edit turns CI (fast gates) red. AC1 passes: RunnerCall::sandbox_check (launch/review_runner.rs) runs `true` through the same confined() bwrap command before any batch and before the sign-in check. It fails closed on a spawn error, a try_wait error, a timeout or a non-zero exit; the only Ok paths are unconfined vendors, AIDA_REVIEW_RUNNER_CMD, and a successful probe. The test task3670_unstartable_sandbox_refuses_before_any_batch proves the message names `aida doctor --fix-sandbox` and does not say 'finder pass', 'review batch' or 'sign-in check' or echo bwrap's stderr. It also proves codex never runs and that a codex challenger is unavailable (exit 4, cause recorded). The test is registered in ratchet-set.json. AC2 passes: ReviewVendor::start_line replaces the '[agents] vendor' and 'built-in default' wording, and the s3a2 test asserts neither phrase appears. AC3 passes: docs/getting-started.md names the bwrap and unprivileged-user-namespace requirement. Blocker: CI (fast gates) fails at this head. Running its source gates locally shows `python3 docs/showcase/build.py --check` exits 1 with 'Generated output drift: docs/showcase/getting-started.html' and 'docs/showcase/search-data.js'. This PR edited docs/getting-started.md but did not regenerate those files: neither contains the new bubblewrap sentence. Every other fast source gate I ran passes, and other PRs' fast-gates runs at the same time are green. Fix: run `python3 docs/showcase/build.py`, commit the two regenerated files, then re-review the new head.",
+        "recovery_hint": "address the review findings, move TASK-3670 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T16:11:46.597429275Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4878,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dce3451b79c5ac10238b9a487c36c2a6ecf07086"
+      }
+    },
+    {
+      "ts": "2026-11-29T16:12:11.858562860Z",
+      "spec": "TASK-3670",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3670: AC1 (task3670_unstartable_sandbox_refuses_before_any_batch: plain refusal naming `aida doctor --fix-sandbox`, no 'finder pass'/bwrap stderr, codex never runs, challenger unavailable exit 4), AC2 (plain start line asserted, no '[agents]'/'built-in default') and AC3 (docs/getting-started.md:132 names bwrap and unprivileged user namespaces) are met, and the prior round's ratchet-set drift is fixed (scripts/ratchet-set.json). sandbox_check fails closed on every non-success path and run()/confined() are unchanged. Blocking: the new sandbox probe runs the first `true` on the operator PATH without the outside-the-checkout guard every other executed program has, inside the sandbox that holds the vendor auth file and the network; the implementer's self-review claimed this was fixed with a test, but the fix and test are absent at this head. CI pending at review time. Head is 1 commit behind main; the finding does not depend on it.",
+        "recovery_hint": "address the review findings, move TASK-3670 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T19:42:02.069607362Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4887,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8adf266b963624f718adb7de18d62bcc00bf654d"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:07:18.284002378Z",
+      "spec": "TASK-3670",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4887
+      }
+    },
+    {
+      "ts": "2026-11-30T07:12:58.767760261Z",
+      "spec": "TASK-3670",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "0994aec65eb6092f0fed26f4a115f777f9ae9811",
+        "pr": 4887,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
