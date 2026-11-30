@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-30T01:14:32.246441209Z
+modified_at: 2026-11-30T01:32:23.116286479Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -94,6 +94,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T00:34:52.288195445Z
   modified_at: 2026-11-30T00:34:52.288195445Z
+- id: 01a22a14-ec51-7aa0-8275-a51ce3976ddb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d9ab288b15fcc759dcce30183edf9c7141ba7b6b plus the native worktree edits. Reviewed git diff origin/main...HEAD, git diff HEAD and the untracked inventory (empty).
+    AC1: [evidence: behavioral-test] story_2824_train_check_tests.rs:91 uses LiveChecks with trusted committed and operator policy and a real Git diff. An ignore-all gitlink disappears from the control diff yet admission reports the exact protected path. story_2884_unset_mode_tests.rs:282 exercises malformed policy with ordinary and built-in changes.
+    AC2: [evidence: behavioral-test] story_2824_train_check_tests.rs:91 checks separate commits touching the exact config and its trailing-space sibling with the unset-mode default off.
+    AC3: [evidence: behavioral-test] story_2824_train_check_tests.rs:51 compares the check row and admission refusal including the configured filename. aida criteria resolves all three criteria.
+    Probes covered literal path spelling, NUL delimiting, unknown and empty paths, multiple records sharing a path read, and fail-closed handling of unavailable policy. Checked the protected floor and ordinary drain paths, the mandate caller, the dependency inventory and the moved-head refusal. Explicit drain suite passed 5/5 and unset_mode passed 18/18. The fast gate caught a Git maintenance scanner finding in the new fixture. Added explicit maintenance flags and reproduced the passing scanner check. Final lane jobs are pending. Host publication and exact-head CI follow this native review.
+  created_at: 2026-11-30T01:32:23.116286479Z
+  modified_at: 2026-11-30T01:32:23.116286479Z
+  session_id: 01a22a044666
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
