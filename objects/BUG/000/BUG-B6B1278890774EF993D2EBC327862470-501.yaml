@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T13:34:36.256531966Z
+modified_at: 2026-11-30T13:54:43.315556970Z
 req_type: Bug
 tags:
 - admission
@@ -447,6 +447,18 @@ comments:
     Probes covered inode/device matching, waiter exclusion, empty and repeated observations, command escaping, sidecar link and file-type checks, and cleanup under the exclusive flock. The private fallback is last-recorded evidence if a writer was killed. It grants no authority. Both canonical criterion IDs are traced in aida criteria. The pickup brief defers rereview and post-pull disk remeasurement. Formatting, ratchet manifest and store-writer inventory passed.
   created_at: 2026-11-30T13:34:36.256531966Z
   modified_at: 2026-11-30T13:34:36.256531966Z
+  session_id: 01a22c98c3cb
+  harness_version: codex-cli 0.167.0
+- id: 01a22cbc-8c01-7133-852a-2a807880ee23
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85fcffa56f869a57bf16b81719148e20a41c68f3 plus the final nine-file native diff. No untracked additions.
+    AC1: [evidence: behavioral-test] All five queue-work integration tests passed, including the real concurrent db sync --pull (story_1662_queue_work_wiring.rs:409). All seven focused BUG-2740 tests passed on rerun, including full-pool occupancy, post-wait model resolution, claim refusal and waiter termination.
+    AC2: [evidence: behavioral-test] All 11 lane-admission tests passed including the foreign process PID and argument check. The missed-scan and namespace-hidden fallback regression passed. All 51 store-mutation tests passed including the real bounded timeout and host diagnostic assertion (store_mutation/mod.rs:749).
+    Final checks: 51 CI-guard tests passed, all 48 FAST gates passed, format and git diff --check passed, the 274-test ratchet manifest and 3963-site writer inventory reconciled. Both worksheet criteria report traced. Full PR CI is pending host publication.
+  created_at: 2026-11-30T13:54:43.315556970Z
+  modified_at: 2026-11-30T13:54:43.315556970Z
   session_id: 01a22c98c3cb
   harness_version: codex-cli 0.167.0
 history:
