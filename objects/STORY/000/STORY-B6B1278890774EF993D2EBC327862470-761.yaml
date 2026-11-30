@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T04:39:08.306356643Z
+modified_at: 2026-11-30T04:52:32.698202148Z
 req_type: Story
 tags:
 - containment
@@ -919,6 +919,17 @@ comments:
   content: 'DEFERRED (advisor 2026-11-29 21:45, from the #4892 r5c pre-check; findings-not-requirements): under user-private groups with umask 002 (the Fedora/RHEL default), project dirs are 0775, so the ancestor gate refuses --write there (fail-closed, the dir named). Refinement for S4b: accept group-write ONLY when the dir''s gid == getegid() AND that group is a true user-private group (getgrgid has no supplementary members and the group name equals the user''s name, or no other passwd entry has it as a primary gid). A plain ''gid == egid'' check is NOT enough, because a shared egid like ''developers'' would reopen the cross-user class. Until then, the refusal message should say how to fix it (chmod g-w the named dir) so Fedora users aren''t stuck.'
   created_at: 2026-11-30T04:39:08.306356643Z
   modified_at: 2026-11-30T04:39:08.306356643Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+- id: 01a22acc-af5d-7832-8f2d-1d3071f0eae5
+  author: joe
+  content: |-
+    ADVISOR FINAL RULING 2026-11-29 22:15: CLOSE #4892 S4a. This SUPERSEDES my 20:00 and 20:57 rulings for this PR. After 8 verdicts and 6 rounds, each round closes the cited holes and the reviewer finds the next layer (r5c: B1 overflowuid trusted in the initial user namespace, where 65534 is the real 'nobody'; B2 an explicit init dir resolved through an alias under another user's dir; B3 a g/o-writable or foreign settings file edited in place and then overwritten; B4 the chown success path untested on single-GID runners). Patching won't converge; the settings writer needs a design.
+    (1) Close #4892 with a comment pointing at its branch and this ruling. Nothing from it lands; main keeps the p58/p59 writer.
+    (2) File a STRICT, needs-sketch story: "Transactional settings writer: dirfd-relative and fully pinned". Starting point: #4892's branch and tests. Acceptance list: every r4 and r5c finding (B1-B4 and the deferrals), the cross-user content-injection class, the ancestor-ownership precondition (with userns detection through uid_map, not a bare overflowuid trust), user-private-group handling, and the refusal hints. An advisor-signed sketch before any lane.
+    (3) S4b proceeds WITHOUT touching the settings writer; brief item 7 moves to the new story.
+  created_at: 2026-11-30T04:52:32.698202148Z
+  modified_at: 2026-11-30T04:52:32.698202148Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 history:
