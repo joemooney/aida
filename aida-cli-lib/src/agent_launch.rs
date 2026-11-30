@@ -7063,7 +7063,11 @@ pub(crate) fn build_agent_new_bg_command(
     apply_agent_lease_identity(&mut command, plan.lease_id.as_deref());
     // trace:TASK-2902 | ai:codex
     if native_post_exit_spec(config, plan).is_some() {
-        crate::native_publication::prepare(&plan.project_root, &plan.launch_cwd)?;
+        crate::native_publication::prepare(
+            &plan.project_root,
+            &plan.launch_cwd,
+            prompt_args.last().map_or("", String::as_str),
+        )?;
     }
 
     if let Some(ctx) = launch_context {
@@ -7919,6 +7923,7 @@ pub(crate) fn run_agent_generation_with_io(
             &plan.project_root,
             &plan.launch_cwd,
             rotation.map(|rotation| rotation.generation),
+            prompt_args.last().map_or("", String::as_str),
         )?;
     }
 

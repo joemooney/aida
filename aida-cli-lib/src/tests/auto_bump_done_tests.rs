@@ -4268,6 +4268,12 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
         r.tags.insert("closure:pending".to_string());
     });
 
+    let snapshot = Storage::new(&store_path).load().unwrap();
+    assert!(crate::publication_completion::completes_spec(
+        Some(&snapshot),
+        "BUG-1288",
+        false
+    ));
     let (flips, _) = land_and_bump(&project_root, &store_path, "BUG-1288");
     assert!(!has_flip(&flips, "BUG-1288"));
     let storage = Storage::new(&store_path);
@@ -4278,6 +4284,7 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
         RequirementStatus::Done,
         "merged work lands at Done, not Completed"
     );
+    assert!(closure_hold_line(req, &store).is_some());
     assert!(collect_released_closure_holds(&store).is_empty());
 
     mutate_spec(&store_path, "BUG-1288", |r| {

@@ -11,6 +11,8 @@ struct Binding {
     lease: String,
     spec: String,
     token: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    brief_complete: Option<bool>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -113,9 +115,14 @@ fn lease_for_tree(main: &Path, tree: &Path) -> Result<Option<crate::SessionLease
 /// A rotation continues the same publication handshake. Only a new launch
 /// (non-rotating or generation one) may replace its binding and intent.
 // trace:TASK-2902 | ai:codex
-pub(crate) fn prepare_generation(main: &Path, tree: &Path, generation: Option<u64>) -> Result<()> {
+pub(crate) fn prepare_generation(
+    main: &Path,
+    tree: &Path,
+    generation: Option<u64>,
+    prompt: &str,
+) -> Result<()> {
     if generation.is_none_or(|generation| generation == 1) {
-        prepare(main, tree)?;
+        prepare(main, tree, prompt)?;
     }
     Ok(())
 }
@@ -135,10 +142,41 @@ pub(crate) fn release(main: &Path, lease: &str) {
     }
 }
 
+// Only standalone declarations count. Examples or instructions mentioning
+// slices in prose do not describe the scope of this launch.
+// trace:TASK-3885 | ai:codex
+fn brief_completion(prompt: &str) -> Option<bool> {
+    let brief = prompt
+        .split_once(crate::brief::PICKUP_BRIEF_HEADING)
+        .map_or(prompt, |(_, brief)| brief);
+    let mut complete = None;
+    for line in brief.lines() {
+        let line = line.trim().to_ascii_lowercase();
+        if let Some(scope) = line.strip_prefix("publication_scope:") {
+            let all = matches!(scope.trim(), "all acs" | "complete");
+            complete = Some(complete.unwrap_or(true) && all);
+        } else if matches!(
+            line.trim_end_matches('.'),
+            "partial slice"
+                | "slice only"
+                | "refs-only slice"
+                | "only a slice is done"
+                | "scope: partial"
+                | "scope: partial slice"
+                | "scope: slice"
+        ) {
+            complete = Some(false);
+        } else if matches!(line.trim_end_matches('.'), "all acs" | "scope: all acs") {
+            complete.get_or_insert(true);
+        }
+    }
+    complete
+}
+
 /// Clear the previous declaration and issue a fresh binding for each launch,
 /// including reuse of the same lease, but not rotation generations.
 /// No native write grants are added.
-pub(crate) fn prepare(main: &Path, tree: &Path) -> Result<()> {
+pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<()> {
     let main = crate::main_worktree_root_from(main);
     let Some(lease) = lease_for_tree(&main, tree)? else {
         return Ok(());
@@ -151,6 +189,7 @@ pub(crate) fn prepare(main: &Path, tree: &Path) -> Result<()> {
     }
     let binding = Binding {
         version: 1,
+        brief_complete: brief_completion(prompt),
         lease: lease.id.clone(),
         spec: lease.scope,
         token: uuid::Uuid::new_v4().to_string(),
@@ -169,6 +208,17 @@ fn binding(main: &Path, lease: &crate::SessionLease) -> Result<Binding> {
         lease.id
     );
     Ok(b)
+}
+
+/// Legacy seats without a handshake use the original forge lookup.
+pub(crate) fn fallback_completion(main: &Path, tree: &Path) -> Result<Option<bool>> {
+    let Some(lease) = lease_for_tree(main, tree)? else {
+        return Ok(None);
+    };
+    if !expected_path(main, &lease.id).try_exists()? {
+        return Ok(None);
+    }
+    Ok(Some(binding(main, &lease)?.brief_complete.unwrap_or(false)))
 }
 
 fn validate_subject(main: &Path, spec: &str, subject: &str) -> Result<()> {
@@ -268,6 +318,10 @@ pub(crate) fn declare(
         !body.unwrap_or("").contains('\0'),
         "commit body contains NUL"
     );
+    let completes = completes
+        && binding.brief_complete != Some(false)
+        && body.and_then(brief_completion) != Some(false)
+        && crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(subject).is_empty();
     let derived = crate::publication_completion::derive_trailer(subject, &spec, completes)?;
     let declaration = Declaration {
         binding,
@@ -331,7 +385,9 @@ pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String
     // seat owns this file, so nothing in it can lift the host's veto.
     // trace:BUG-2696 | ai:claude
     let store = crate::load_store_for_lookup(main);
-    let completing = d.completes_spec == Some(true)
+    let completing = d.binding.brief_complete != Some(false)
+        && d.completes_spec == Some(true)
+        && d.body.as_deref().and_then(brief_completion) != Some(false)
         && crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(&d.subject).is_empty()
         && !crate::pr_ship::extract_trailing_spec_ids_from_subject(&d.subject).is_empty()
         && crate::publication_completion::completes_spec(store.as_ref(), spec, false);

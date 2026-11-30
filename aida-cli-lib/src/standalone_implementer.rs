@@ -1597,7 +1597,7 @@ fn run(
     // outside its 60-second tool-call cap. trace:BUG-2383 | ai:claude
     // trace:TASK-2902 | ai:codex
     if launch.vendor == crate::session::HeadlessVendor::Codex {
-        crate::native_publication::prepare(&main_root, &worktree)?;
+        crate::native_publication::prepare(&main_root, &worktree, launch.prompt)?;
     }
     // A job runs seat-written code, so it runs only inside bubblewrap: with
     // os_wrap off the runner would refuse every job, so it is not offered and

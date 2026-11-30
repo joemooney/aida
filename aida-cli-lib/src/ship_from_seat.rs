@@ -535,15 +535,19 @@ pub(crate) fn post_exit_commit_as(
     }
     // Resolve against the host forge, never seat-controlled remote config.
     // trace:TASK-2879 | ai:codex
-    let completing = recorded_seat(&main, tree)
-        .and_then(|seat| lease_branch(&seat))
-        .ok()
-        .and_then(|(branch, _)| {
-            crate::forge::forge_for_open_change(&main)
-                .change_for_branch(&branch)
-                .ok()
-        })
-        .is_some_and(|lookup| post_exit_completion_allowed(&lookup));
+    let completing = match crate::native_publication::fallback_completion(&main, tree) {
+        Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
+        Ok(Some(all)) => all,
+        Ok(None) => recorded_seat(&main, tree)
+            .and_then(|seat| lease_branch(&seat))
+            .ok()
+            .and_then(|(branch, _)| {
+                crate::forge::forge_for_open_change(&main)
+                    .change_for_branch(&branch)
+                    .ok()
+            })
+            .is_some_and(|lookup| post_exit_completion_allowed(&lookup)),
+    };
     // Resolve the lease's origin ID against the host store before formatting.
     // trace:BUG-2459 | ai:codex
     let store = crate::load_store_for_lookup(&main);

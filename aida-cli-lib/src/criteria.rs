@@ -252,6 +252,18 @@ pub(crate) fn is_post_deployment_criterion(text: &str) -> bool {
 }
 
 pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Criterion> {
+    acceptance_bullets(description)
+        .map(|bullet| criterion_from_text(spec, &bullet.text))
+        .collect()
+}
+
+// trace:TASK-3885 | ai:codex
+struct AcceptanceBullet {
+    text: String,
+    unchecked: bool,
+}
+
+fn acceptance_bullets(description: &str) -> impl Iterator<Item = AcceptanceBullet> {
     // trace:BUG-1216 | ai:codex
     // trace:BUG-1219 | ai:codex
     // Parse both supported section forms. A malformed/migrating spec that has
@@ -262,11 +274,27 @@ pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Cr
     ]
     .into_iter()
     .flatten()
-    .map(|text| criterion_from_text(spec, &text))
-    .collect()
 }
 
-fn headed_acceptance_criteria(description: &str) -> Vec<String> {
+// trace:TASK-3885 | ai:codex
+pub(crate) fn has_unchecked_acceptance(description: &str, acceptance_field: bool) -> bool {
+    if !acceptance_field {
+        return acceptance_bullets(description).any(|bullet| bullet.unchecked);
+    }
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+    let mut quoted = 0;
+    for event in Parser::new_ext(description, Options::ENABLE_TASKLISTS) {
+        match event {
+            Event::Start(Tag::BlockQuote(_)) => quoted += 1,
+            Event::End(TagEnd::BlockQuote(_)) => quoted -= 1,
+            Event::TaskListMarker(false) if quoted == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn headed_acceptance_criteria(description: &str) -> Vec<AcceptanceBullet> {
     let mut in_section = false;
     let mut lines = Vec::new();
     for line in description.lines() {
@@ -292,7 +320,7 @@ fn headed_acceptance_criteria(description: &str) -> Vec<String> {
     collect_bulleted_criteria(lines)
 }
 
-fn inline_acceptance_criteria(description: &str) -> Vec<String> {
+fn inline_acceptance_criteria(description: &str) -> Vec<AcceptanceBullet> {
     let lines: Vec<_> = description.lines().collect();
     for (index, line) in lines.iter().enumerate() {
         if is_inline_acceptance_marker(line) {
@@ -311,8 +339,10 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let mut criteria: Vec<String> = Vec::new();
+fn collect_bulleted_criteria<'a>(
+    lines: impl IntoIterator<Item = &'a str>,
+) -> Vec<AcceptanceBullet> {
+    let mut criteria = Vec::new();
     let mut saw_blank = false;
     for line in lines {
         let trimmed = line.trim();
@@ -323,8 +353,8 @@ fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Ve
             saw_blank = true;
             continue;
         }
-        if let Some(text) = bullet_text(trimmed) {
-            criteria.push(text.to_string());
+        if let Some(bullet) = acceptance_bullet(trimmed) {
+            criteria.push(bullet);
             saw_blank = false;
             continue;
         }
@@ -333,27 +363,38 @@ fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Ve
         }
         if line.chars().next().is_some_and(char::is_whitespace) {
             if let Some(current) = criteria.last_mut() {
-                current.push(' ');
-                current.push_str(trimmed);
+                current.text.push(' ');
+                current.text.push_str(trimmed);
             }
         }
     }
     criteria
 }
 
-fn bullet_text(t: &str) -> Option<&str> {
+fn acceptance_bullet(t: &str) -> Option<AcceptanceBullet> {
     if explicit_acceptance_prefix(t).is_some() {
-        return Some(t);
+        return Some(AcceptanceBullet {
+            text: t.to_owned(),
+            unchecked: false,
+        });
     }
     let rest = t
+        .strip_prefix("- ")
+        .or_else(|| t.strip_prefix("* "))
+        .or_else(|| t.strip_prefix("+ "))
+        .or_else(|| numbered_prefix(t))?;
+    let rest = rest.trim();
+    // Keep existing criterion text and stable IDs for legacy bullet forms.
+    let text = t
         .strip_prefix("- [ ] ")
         .or_else(|| t.strip_prefix("- [x] "))
         .or_else(|| t.strip_prefix("- [X] "))
-        .or_else(|| t.strip_prefix("- "))
-        .or_else(|| t.strip_prefix("* "))
-        .or_else(|| numbered_prefix(t))?;
-    let rest = rest.trim();
-    (!rest.is_empty()).then_some(rest)
+        .unwrap_or(rest)
+        .trim();
+    (!text.is_empty()).then(|| AcceptanceBullet {
+        text: text.to_owned(),
+        unchecked: rest.starts_with("[ ] "),
+    })
 }
 
 fn explicit_acceptance_prefix(t: &str) -> Option<&str> {

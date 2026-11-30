@@ -1266,7 +1266,11 @@ fn build_worker_exec(
     apply_agent_lease_identity(&mut command, plan.lease_id.as_deref());
     // trace:TASK-2902 | ai:codex
     if super::native_post_exit_spec(config, plan).is_some() {
-        crate::native_publication::prepare(&plan.project_root, &plan.launch_cwd)?;
+        crate::native_publication::prepare(
+            &plan.project_root,
+            &plan.launch_cwd,
+            prompt_args.last().map_or("", String::as_str),
+        )?;
     }
 
     if let Some(ctx) = launch_context {

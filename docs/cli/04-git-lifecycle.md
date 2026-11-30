@@ -136,13 +136,16 @@ subject remains usable, but the generic rework subject refuses publication.
 A native Codex seat cannot commit: Codex keeps the clone's `.git` read-only
 inside its sandbox. In that seat, `aida ship -m '[AI:codex] feat(scope): work (<spec-id>)'`
 records a publication declaration without committing or publishing. Supply the
-complete subject and exactly one live non-epic lease spec. The declaration
-records whether the publication completes the spec: it does unless you pass
-`--partial-slice` or the store shows unfinished child slices, unchecked Acceptance
-items, or unmet required Closure criteria. The
-commit and PR trailer is derived from that answer, `(ID)` when it completes and
-`(Refs ID)` otherwise. To declare a partial slice, pass `--partial-slice` even when
-the supplied subject already ends in `(Refs ID)`. `--dry-run` validates without recording.
+complete subject and exactly one live non-epic lease spec. A subject ending in `(Refs ID)`, the
+`--partial-slice` flag, or a pickup brief with a standalone
+`publication_scope: partial` line declares partial work. The same scope line in an exit summary supplied
+via `--commit-body-file` also declares partial work. A brief can declare
+`publication_scope: all ACs`. Partial scope takes precedence if inputs conflict.
+The host binds the brief scope to the launch lease. Without a ship message it
+uses the bound scope, defaulting to Refs for a prepared lane without a declaration.
+Outstanding child slices and unchecked Acceptance items also yield Refs.
+A `closure:pending` hold allows finished work to land at Done pending release.
+`--dry-run` validates without recording.
 
 Only child specs count as a slice plan: a spec's outgoing parent links to its
 children (what `aida decompose` and `aida add --parent` record). A plan written
@@ -215,10 +218,9 @@ its host-recorded lease/spec and a fresh launch token. Standalone, drain/resume,
 foreground and background launches clear prior declarations. Supervised rotation
 retains the same token and declaration after generation one. Lease release removes
 the host binding. The host validates scope and declaration before any commit or
-forge probe; stale, mismatched or invalid declarations refuse. Clean exits retain
-the declared subject, but completing trailers downgrade to Refs when the existing
-PR title is Refs or the forge lookup cannot establish completion eligibility.
-This guard also applies with no declaration. Failed exits always use Refs. Punt
+forge probe; stale, mismatched or invalid declarations refuse. Clean exits use the current lease's declared scope and store checks. Legacy
+seats without a binding or declaration consult the forge for their default
+subject. Failed exits always use Refs. Punt
 and hold signals veto publication before declaration validation and report that
 pending work remains uncommitted. Post-exit trailers use the store's canonical
 display ID, never a friendly node alias.
