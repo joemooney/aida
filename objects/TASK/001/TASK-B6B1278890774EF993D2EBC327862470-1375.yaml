@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T18:02:57.438631180Z
+modified_at: 2026-11-30T18:03:09.083829288Z
 req_type: Task
 tags:
 - lanes
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-11-30T18:02:57.650421963Z
   modified_at: 2026-11-30T18:02:57.650421963Z
   session_id: 01a22d9c4641
+- id: 01a22da0-4cdc-7841-b621-789f55083257
+  author: joe
+  content: 'ADVISOR AC AMENDMENT (2026-11-30 11:05, binding; supersedes AC1/AC2 wording about briefs, pickup text and final handoffs): Free-text scope sources were REMOVED by design (advisor ruling 09:05) because scanning briefs/handoffs proved unreliable (fences, comments, examples) and per-path handoff delivery was inconsistent. AC1 (amended): the host decides completing vs Refs from the STORE (no open children/slices, no unchecked non-advisory ACs); the ONLY downgrade inputs are --partial-slice and an explicit (Refs SPEC) ship -m subject; nothing upgrades; absent inputs are neutral on every path. A brief or final summary saying ''partial'' has NO effect, by design: a lane that ships a slice must pass --partial-slice or a Refs subject (the lane prompt says so). AC2 (amended): end-to-end tests through the real ship handler cover the store decision and both structured downgrades. Reviewers: findings that require brief/handoff text to drive the decision are against superseded wording and are NOT blocking.'
+  created_at: 2026-11-30T18:03:09.083829288Z
+  modified_at: 2026-11-30T18:03:09.083829288Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
