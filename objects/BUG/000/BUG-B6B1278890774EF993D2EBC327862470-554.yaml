@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T09:28:41.892324042Z
+modified_at: 2026-11-30T09:40:55.537358585Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -318,6 +318,11 @@ comments:
   created_at: 2026-11-30T09:28:41.892318457Z
   modified_at: 2026-11-30T09:28:41.892318457Z
   session_id: 01a22b88fddf
+- id: 01a22bd4-2e71-7ba2-9ad0-f93ef42fb874
+  author: joe
+  content: 'DEFERRED, S3 (advisor aida-d3 2026-11-30 02:42; recorded by product-15; conditional on the final sweep of #4940 @1095660d): S3 = (a) path identity: scope filtering uses the percent-encoded display form as file identity (review_prepare.rs path_matches_any_scope; the --path identity for non-UTF-8 names); (b) rename-aware sizing: numstat runs --no-renames, so a large file renamed with a one-line edit is charged its full line count; (c) the encoded-path collision check in collect_git_diff_entries must run over the FINAL entry set, tracked AND untracked workspace entries. Next BUG-2793 slice after S2 (#4940) lands.'
+  created_at: 2026-11-30T09:40:55.537358585Z
+  modified_at: 2026-11-30T09:40:55.537358585Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
