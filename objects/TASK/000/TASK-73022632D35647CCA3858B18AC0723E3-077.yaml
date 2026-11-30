@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working BUG-2789.
   Branch: bug-2789-train-journal-checkpoint  ·  Commit: 0ada2ccc19
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T18:52:26.199529456Z
-modified_at: 2026-11-30T03:41:25.099108487Z
+modified_at: 2026-11-30T03:51:07.579522339Z
 req_type: Task
 tags:
 - from-implementer:BUG-2789
@@ -41,6 +41,12 @@ comments:
   modified_at: 2026-11-30T03:41:25.099108487Z
   session_id: 01a22a775d43
   harness_version: codex-cli 0.167.0
+- id: 01a22a93-ee3b-7391-a139-ca91b1bfd39f
+  author: aida-publication-done
+  content: Implementer push 997d37f784fe declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T03:51:07.579521827Z
+  modified_at: 2026-11-30T03:51:07.579521827Z
+  session_id: 01a22a775d43
 history:
 - id: 01a2238b-0f06-7a80-ae90-1de580dd08e5
   author: joe
@@ -77,6 +83,14 @@ history:
   session_id: 01a22a775d43
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22a93-ee3b-7391-a139-ca8395cfc92d
+  author: aida-publication-done
+  timestamp: 2026-11-30T03:51:07.579519533Z
+  session_id: 01a22a775d43
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0ada2ccc1963ed6082bbec2030958198ed746fd4
