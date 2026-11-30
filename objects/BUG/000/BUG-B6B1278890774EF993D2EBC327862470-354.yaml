@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-30T01:50:19.951969528Z
+modified_at: 2026-11-30T02:02:32.654964011Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -222,6 +222,15 @@ comments:
     Deep pass checked index flags, staged/unstaged contents, symlinks, duplicate and concurrent writers, and failure before checkpoint publication. Fixed db sync checkpointing of post-scan-only inputs and temporary marker collisions. Kept metadata invalidation for legacy direct writers and TTL for forge-only changes. Writer inventory and ratchet selection reviewed. No primary performance or release claim.
   created_at: 2026-11-30T01:50:19.951969528Z
   modified_at: 2026-11-30T01:50:19.951969528Z
+  session_id: 01a22a1ecb93
+  harness_version: codex-cli 0.167.0
+- id: 01a22a30-873d-7491-b245-9b0df3b16f9f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 99a6604c976dd2eca1cb38ace273343d40cd0eab plus native working tree. Final lane evidence: 30 pull/coalescing tests passed, including local_ledger_append_forces_scan_with_fixed_heads, completion_marker_resumes_only_from_completed_ancestral_scan, dirty_record_then_commit_same_contents_skips_reconcile and noop_pull_skips_reconcile_with_large_gate_ledger. 51 CI guard tests passed. make check-ci-fast passed including formatting and writer inventory. check-ratchets --only-set matched 263 tests. All four salvaged harness cases passed. Primary time/IO unmeasured; Refs-only declaration recorded.
+  created_at: 2026-11-30T02:02:32.654964011Z
+  modified_at: 2026-11-30T02:02:32.654964011Z
   session_id: 01a22a1ecb93
   harness_version: codex-cli 0.167.0
 history:

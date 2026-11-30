@@ -48,12 +48,12 @@ description: |-
   - [ ] `aida init --agent codex` does not create `.claude/settings.json` and documents/configures `[contained.vendors] codex = "native"` when contained posture is chosen.
   - [ ] `aida init` on a brand-new repo (no `origin` remote yet) detects custom forge hosts from `GH_HOST` / `GITLAB_HOST`, `git config` `insteadOf`, or `~/.config/gh/hosts.yml` / `~/.config/glab-cli/config.yml` and includes them in `[contained] allowed_hosts` (and `.claude/settings.json` when Claude is enabled).
   - [ ] `aida scaffold upgrade` and `aida scaffold refresh` additively merge missing `[contained] allowed_hosts` into `.claude/settings.json`'s `sandbox.network.allowedDomains` without clobbering existing user domains.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T01:55:52.877522252Z
+modified_at: 2026-11-30T02:06:33.632925465Z
 req_type: Story
 tags:
 - containment
@@ -829,6 +829,12 @@ comments:
   content: 'BINDING for #4892 S4a r5 (integration-30 18:53; relayed by product-15): on NON-Linux unix do NOT refuse: skip the explicit staging chmod (the r3 behaviour) and add no new non-Linux syscall code. Linux: O_PATH|O_NOFOLLOW|O_DIRECTORY open, fstat S_ISDIR + uid==euid, chmod via /proc/self/fd/<n> to 0700|setgid (fchmodat2 AT_EMPTY_PATH if /proc is missing, else refuse; never a path chmod). The restrictive-umask test must keep passing.'
   created_at: 2026-11-30T01:44:08.925219753Z
   modified_at: 2026-11-30T01:44:08.925219753Z
+- id: 01a22a34-32a0-72d3-8d98-e9d63b01ebcb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2838-s4-first-run-init` at head `6ddef3ad02d228b6d1fba9477a368e3a6ffb427d`.'
+  created_at: 2026-11-30T02:06:33.632921466Z
+  modified_at: 2026-11-30T02:06:33.632921466Z
+  session_id: 01a22a2e7067
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
@@ -1027,6 +1033,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22a30-63dd-7f72-8d6c-56e3273e136b
+  author: dirtlab
+  timestamp: 2026-11-30T02:02:24.093822942Z
+  session_id: 01a22a2e7067
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
   branch: main
@@ -1034,3 +1049,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: e351be42957
   vendor: antigravity
+attention_reason:
+  category: design-fork
+  detail: 'PR #4892 finding 1: the mandated BSD fchmodat with AT_SYMLINK_NOFOLLOW changes the named entry before the subsequent fstatat checks its type and owner. A substituted regular file can have its mode changed even when init later refuses. The Linux fd pins the chmod target but NamedTempFile::new_in and persist still resolve the replaceable staging path. The brief forbids refusing replaceable parents on these platforms and limits the round to the specified operations.'
+  lean: Authorize refusal before staging in parents where another user can replace the entry, or authorize a descriptor-relative staging and publication design.
+  raised_by: implementer
+  raised_at: 2026-11-30T02:02:23.614251615Z
