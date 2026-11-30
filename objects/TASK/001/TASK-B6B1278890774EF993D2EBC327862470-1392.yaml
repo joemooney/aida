@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Unknown-field regression tests (an extra field still loads) for each persisted reader: advisor_loop_service Service / Binding / Failures, the review_watch_pause journal, and the admission Hub deserializer; make each tolerate unknown fields where it does not yet.
   - AC2: (F4) pickup_retry_at is not written before the pickup_retries counter is non-zero (or both are gated together). Test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-30T11:16:43.724155127Z
+modified_at: 2026-11-30T11:26:35.833238663Z
 req_type: Task
 tags:
 - admission
@@ -40,6 +40,12 @@ comments:
   modified_at: 2026-11-30T11:16:43.724155127Z
   session_id: 01a22c196559
   harness_version: codex-cli 0.167.0
+- id: 01a22c34-ed39-75d0-aea6-b71fa01c74a7
+  author: aida-publication-done
+  content: Implementer push ac2dc2620dfb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T11:26:35.833238123Z
+  modified_at: 2026-11-30T11:26:35.833238123Z
+  session_id: 01a22c196559
 history:
 - id: 01a21066-b953-71e1-a83c-ffbccc90d6f9
   author: joe
@@ -65,6 +71,14 @@ history:
   - field_name: tags
     old_value: admission, review-watch, rollover
     new_value: admission, review-watch, rollover, track:integration
+- id: 01a22c34-ed39-75d0-aea6-b703843b480a
+  author: aida-publication-done
+  timestamp: 2026-11-30T11:26:35.833235662Z
+  session_id: 01a22c196559
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 260a82ae939faf34a8e6505a6f765f2151655610
