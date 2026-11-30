@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Test gap (reporting code, not gate code): no test covers the entrypoint label wiring (advisor_loop_service worker set_caller(NAME), review_watch::run, main_watch::live_pass scope, ci_watch::watch_ci_terminal scope) or that Repository::pin_command and forge::watcher_command record a line. A regression in the wiring would silently report everything as 'cli'. Follow-up: a unit test that runs a scoped call and asserts the label written to the hermetic log.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T19:39:06.111367535Z
+modified_at: 2026-11-30T19:45:28.311980895Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -140,6 +140,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22dfd-a8f7-7660-9dea-81733f9816d6
+  author: aida-session-start
+  timestamp: 2026-11-30T19:45:28.311979930Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
