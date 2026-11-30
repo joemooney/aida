@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22af5-d69a-7701-be8b-fddc26afd3a2",
+  "thread_id": "deputy-01a22af5-d69a-7701-be8b-fddc26afd3a2",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1796017112491,
+  "body": "Script deputy \"product\" finished script job 01a22af5-d69a-7701-be8b-fddc26afd3a2: rc 0 (ok).\nScript: cd /home/joe/ai/aida && AIDA_TRACK=integration aida queue rework TASK-3903 --for implementer --force 2>&1 | tail -1\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22af5-d69a-7701-be8b-fddc26afd3a2/transcript.log\nRead it with `aida deputy shell log 01a22af5-d69a-7701-be8b-fddc26afd3a2 --name product`.\n",
+  "subject": "deputy script job 01a22af5 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
