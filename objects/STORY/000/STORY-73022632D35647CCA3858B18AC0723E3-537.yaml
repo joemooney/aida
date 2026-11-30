@@ -1,0 +1,31 @@
+id: 01a22ea0-476c-75f0-a394-79db7b5423c5
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-537
+title: 'Review PR-4991: [AI:claude] fix(review): make confined_dir operations dirfd-relative (BUG-2802)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a22e78`) for branch `bug-2802-dirfd-confinement`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4991>
+  - Branch: `bug-2802-dirfd-confinement` → `main`
+
+  ## Covers
+
+  - BUG-2802
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4991` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T22:43:05.708456918Z
+modified_at: 2026-11-30T22:43:05.708456918Z
+req_type: Story
+filed_at:
+  code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a1
