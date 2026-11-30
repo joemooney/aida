@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-11-30T00:39:26.918117435Z
+modified_at: 2026-11-30T00:39:29.835913099Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -67,6 +67,22 @@ comments:
   created_at: 2026-11-30T00:21:24.858040277Z
   modified_at: 2026-11-30T00:21:24.858040277Z
   session_id: 01a229a3fa1a
+- id: 01a229e4-7c4b-78c1-bebd-476f3aa3fd3b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4907):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d7949a676180
+    Recorded: 2026-11-30T00:38:25.665647473+00:00
+    Findings:
+    1. aida-cli-lib/src/containment/contained_host.py:677 and tests/test_store_mutation.py:46,87,1096 — Both added tests enter isolate_keyring directly. The live supervisor fixture substitutes nullcontext, so it cannot catch broken production wiring or a regression in how long the context encloses the worker. The real-kernel assertion measures links in the anchor, which can disappear while credentials still hold the ring and charge quota. Add a test through host_contained that verifies invalidation on normal and failed returns, and verify charged-key recovery after the owning process exits in an isolated quota fixture.
+    2. aida-cli-lib/src/gate/seat_authority.rs:3183 — No test exercises grant persistence failing after the kernel key was successfully installed. The quota and lease rollback tests fail before allocation, so removing the new invalidation would leave them green. Force write_grant to fail after installation and assert the new key becomes unreachable while the parent and sibling keys remain usable.
+    3. aida-cli-lib/src/grant_keyring.rs:322,462 — No test drives a refused shell handoff after ring creation and grant installation. The adopt-key refusal fixture stops at secret validation. Force SESSION_TO_PARENT to refuse in an isolated caller, then assert rollback of the new key and ring and preservation of the original shell keyring and grant.
+    4. aida-cli-lib/src/containment/contained_host.py:37,61 and aida-cli-lib/src/launch/contained.rs:2110 — A cleanup callback that raises replaces the active exception, and the host entry point prints only the outer exception. If installing the copy fails with EDQUOT and ring invalidation is also denied, the emitted error loses the quota cause and both recovery commands. Preserve or explicitly report the primary failure alongside any cleanup failure, and exercise both faults in the same test.
+    5. aida-cli-lib/src/doctor_cmd.rs:344,529,549 — The EDQUOT message advertises a host UID diagnostic, but the focused check resolves an AIDA project and loads its store before reading procfs. It fails before reporting quota from a plain shell directory or a checkout with an unreadable store. Route the focused check directly to the procfs probe so it can diagnose the advertised host condition independently.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T00:39:29.611267873Z
+  modified_at: 2026-11-30T00:39:29.611267873Z
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
