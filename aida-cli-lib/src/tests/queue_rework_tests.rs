@@ -244,13 +244,13 @@ fn covers_every_status_variant() {
 // trace:TASK-1970 | ai:antigravity
 #[test]
 fn rework_writes_blocking_review_findings_comment() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let _guard = crate::test_env::env_lock();
-    let prev_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(root, None);
     std::fs::create_dir(root.join(".git")).unwrap();
     std::fs::create_dir_all(root.join(".aida").join("review-verdicts")).unwrap();
     std::fs::write(
@@ -284,8 +284,7 @@ fn rework_writes_blocking_review_findings_comment() {
     store.requirements.push(req);
     backend.save(&store).unwrap();
 
-    std::env::set_current_dir(root).unwrap();
-    let result = handle_queue_rework(
+    handle_queue_rework(
         &storage,
         "BUG-814",
         false,
@@ -299,9 +298,8 @@ fn rework_writes_blocking_review_findings_comment() {
         None,
         true,
         Some("codex"),
-    );
-    std::env::set_current_dir(prev_cwd).unwrap();
-    result.unwrap();
+    )
+    .unwrap();
 
     let updated = storage.load().unwrap();
     let req = updated.get_requirement_by_spec_id("BUG-814").unwrap();
@@ -2081,13 +2079,13 @@ fn rework_ruling_is_recorded_as_a_tagged_spec_comment() {
 /// trace:BUG-2500 | ai:codex
 #[test]
 fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let _guard = crate::test_env::env_lock();
-    let prev_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(root, None);
     std::fs::create_dir(root.join(".git")).unwrap();
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root).unwrap();
@@ -2117,7 +2115,6 @@ fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged()
     )
     .unwrap();
     let before = storage.load().unwrap();
-    std::env::set_current_dir(root).unwrap();
     let results: Vec<_> = (0..3)
         .map(|_| {
             handle_queue_rework(
@@ -2137,7 +2134,6 @@ fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged()
             )
         })
         .collect();
-    std::env::set_current_dir(prev_cwd).unwrap();
     for result in results {
         assert!(result.unwrap_err().to_string().contains("WAITING"));
     }
