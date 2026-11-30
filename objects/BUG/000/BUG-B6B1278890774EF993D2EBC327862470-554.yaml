@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T08:19:44.894696339Z
+modified_at: 2026-11-30T08:44:07.294766428Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -272,6 +272,23 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T08:04:45.871601396Z
   modified_at: 2026-11-30T08:04:45.871601396Z
+- id: 01a22ba0-2fa3-7412-8619-512a995b1590
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2f4275dd9b3 plus the native working tree. Inspected the merge-base diff, git diff HEAD and untracked additions for PR #4940.
+
+    AC1: [evidence: behavioral-test] review_prepare.rs:4442 and :4703 exercise the shared tracked-range planner, live prompt bytes, repeated quotes with a location hint and a quote straddling separate target spans. Windows retain their own resolved anchors through consolidation.
+    AC2: [evidence: behavioral-test] review_prepare.rs:4442 and :4725 exercise a reviewed ledger row for an unsplittable line, missing window acknowledgment, failed JSON coverage, unsuccessful SARIF with the file named, exit 6, a raw-byte binary rename and an undecodable text patch.
+    AC3: [evidence: behavioral-test] review_engine.rs:3470 and review_prepare.rs:4442 check the denominator and the separate policy and unreviewed inventory buckets.
+    AC4: [evidence: behavioral-test] review_prepare.rs:4442 runs the large change through preparation with a ledger and through the fake reviewer, compares batches, and checks the actual prompt size in the runner.
+    AC5: [evidence: behavioral-test] review_prepare.rs:3807 checks the outside-repository SARIF diagnostic.
+
+    Probes: inspected both render and size paths, filename encodings, policy checks before reads, repeated and disjoint snippets, fence growth and zero/one/multiple coverage acknowledgments. The plan hash remains independent of runner responses. The documented non-UTF-8 directory scope and rename numstat decisions are deferred by the pickup brief. No authority-grant or sandbox change. Docs and inventory rows inspected. Earlier lane validation executed 56 review_prepare, 45 review_engine and 51 CI guard tests, and 48 fast gates passed. Final worktree reruns are in the launcher queue. No candidate-head forge CI exists before host publication.
+  created_at: 2026-11-30T08:44:07.294766428Z
+  modified_at: 2026-11-30T08:44:07.294766428Z
+  session_id: 01a22b88fddf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
