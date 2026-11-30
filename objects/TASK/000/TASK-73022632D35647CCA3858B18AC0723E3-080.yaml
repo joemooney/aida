@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T12:00:12.314385964Z
+modified_at: 2026-11-30T12:00:57.508260338Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -343,6 +343,13 @@ comments:
   created_at: 2026-11-30T12:00:12.546100152Z
   modified_at: 2026-11-30T12:00:12.546100152Z
   session_id: 01a22c4f4058
+- id: 01a22c54-bb49-7a22-b169-4fddfbdb45a2
+  author: joe
+  content: 'Deferrals from the r5 review (advisor 05:05) are recorded on TASK-3966, the E2 feature spec: interrupted-run TempDir cleanup, non-main default-branch policy parity, surfacing an unreadable gate when stacking succeeds, the ledger blob budget, and the admission-phase config-read deadline.'
+  created_at: 2026-11-30T12:00:57.508260338Z
+  modified_at: 2026-11-30T12:00:57.508260338Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
