@@ -641,7 +641,7 @@ fn unpushed_scaffold_note(
 }
 
 /// BUG-794: which agent profiles an init scaffolds — the allow-list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct AgentSelection {
     pub claude: bool,
     pub codex: bool,
@@ -689,7 +689,7 @@ impl AgentSelection {
         config.generate_mcp_json = self.claude && with_mcp;
         // AGENTS.md is the cross-vendor instructions standard — needed by any
         // non-Claude profile, skipped for Claude-only (matching the old arm).
-        config.generate_agents_md = self.codex || self.antigravity;
+        config.generate_agents_md = !self.claude || self.codex || self.antigravity;
         config.generate_codex_skills = self.codex;
         config.generate_codex_config = self.codex && with_mcp;
         config.generate_antigravity_skills = self.antigravity;
@@ -701,7 +701,7 @@ impl AgentSelection {
 ///   - a comma-list (`claude,codex`) — exactly those profiles
 ///   - `both` — `claude,codex` exactly. NOT antigravity: the name says two,
 ///     and the old behavior of quietly including a third agent is the bug.
-///   - `all` — every profile; the default, byte-identical to an unflagged init.
+///   - `all` — every profile, regardless of which CLIs are installed.
 /// Pure, so the allow-list semantics are unit-testable.
 // trace:BUG-794 | ai:claude
 pub(crate) fn parse_agent_selection(agent: &str) -> Result<AgentSelection> {
@@ -924,15 +924,10 @@ fn detected_agent_selection() -> AgentSelection {
     let claude = agent_cli_detected("claude");
     let codex = agent_cli_detected("codex");
     let antigravity = agent_cli_detected("agy") || agent_cli_detected("antigravity");
-    let detected = AgentSelection {
+    AgentSelection {
         claude,
         codex,
         antigravity,
-    };
-    if detected.names().is_empty() {
-        AgentSelection::all()
-    } else {
-        detected
     }
 }
 
@@ -1940,7 +1935,18 @@ fn complete_init_scaffolding(
     // get. Selection is now parsed to a profile set and every agent-facing
     // flag is DERIVED from membership, so an unselected agent cannot leak by
     // omission when the next surface is added.
-    let selection = resolve_init_agent_selection_for_root(root, agent)?;
+    // The dispatcher passes the resolved names, including an empty list.
+    // trace:STORY-2838 | ai:codex
+    let selection = match agent {
+        Some("") => AgentSelection::default(),
+        _ => resolve_init_agent_selection_for_root(root, agent)?,
+    };
+    if selection == AgentSelection::default() {
+        print!(
+            "{}",
+            crate::vendors::init_allowlists::skipped_surfaces(with_mcp, no_skills, no_hooks)
+        );
+    }
     write_enabled_agent_selection(root, selection)?;
     let mut config = ScaffoldConfig::default();
     selection.apply_to_scaffold_config(&mut config, with_mcp);
@@ -3973,6 +3979,9 @@ fn maybe_repair_codex_hooks_on_reinit(
             .find(|profile| profile.hooks.backend == backend)
             .map(|profile| profile.launch_name)
     };
+    if agent == Some("") {
+        return Ok(());
+    }
     let codex_selected = match agent {
         Some(agent) => parse_agent_selection(agent)?.codex,
         None => {
@@ -5494,6 +5503,13 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         .map(|_| ());
     }
     let init_footprint = self::resolve_init_footprint(&init_root, *footprint)?;
+    let first_run = if *centralized {
+        !init_root.join("requirements.db").exists()
+    } else {
+        !init_root
+            .join(crate::config_commit::CONFIG_REL_PATH)
+            .exists()
+    };
     let init_selection = if init_footprint == cli::InitFootprint::Full {
         Some(resolve_init_agent_selection_for_root(
             &init_root,
@@ -5833,6 +5849,14 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         };
         if let Err(e) = self::run_post_init_hooks(&context) {
             eprintln!("  {} post-init hooks skipped: {}", "Note:".dimmed(), e);
+        }
+    }
+    if let Some(selection) = init_selection.filter(|_| first_run) {
+        let json = ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
+        if let Err(error) =
+            init_allowlist_report::offer_first_run_allowlists(&init_root, selection, json)
+        {
+            eprintln!("Sandbox allowlist setup skipped: {error}");
         }
     }
     return Ok(());

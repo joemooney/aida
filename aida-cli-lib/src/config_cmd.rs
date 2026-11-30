@@ -1648,6 +1648,9 @@ fn write_agents_posture(
         ConfigPermissionTier::Native => {
             agents.remove("contained");
             agents.remove("bypass");
+            if !with_codex {
+                return save_edit_doc(path, &doc);
+            }
             if let Some(codex) = agents.get_mut("codex").and_then(Item::as_table_mut) {
                 codex.remove("default_flags");
                 if codex.is_empty() {
@@ -1658,6 +1661,9 @@ fn write_agents_posture(
         ConfigPermissionTier::Bypass => {
             agents["contained"] = value(false);
             agents["bypass"] = value(true);
+            if !with_codex {
+                return save_edit_doc(path, &doc);
+            }
             let codex = ensure_child_table(agents, "codex");
             codex["default_flags"] =
                 value(string_array(["--dangerously-bypass-approvals-and-sandbox"]));
@@ -5927,6 +5933,35 @@ mod bug_533_config_show_tests {
         assert!(!codex.contains("sandbox_mode"), "{codex}");
         assert!(!codex.contains("approval_policy"), "{codex}");
         assert!(!codex.contains("sandbox_workspace_write"), "{codex}");
+    }
+
+    // trace:STORY-2838 | ai:codex
+    #[test]
+    fn permissions_set_unselected_codex_preserves_existing_or_absent_table() {
+        for tier in [ConfigPermissionTier::Native, ConfigPermissionTier::Bypass] {
+            for existing in [false, true] {
+                let dir = tempfile::tempdir().unwrap();
+                let path = dir.path().join("agents.toml");
+                if existing {
+                    std::fs::write(&path, "[agents.codex]\ndefault_flags = ['custom']\n").unwrap();
+                }
+                write_agents_posture(&path, tier, false).unwrap();
+                let doc = load_edit_doc(&path).unwrap();
+                let codex = doc["agents"].get("codex");
+                assert_eq!(codex.is_some(), existing);
+                if let Some(codex) = codex {
+                    assert_eq!(
+                        codex["default_flags"]
+                            .as_array()
+                            .unwrap()
+                            .get(0)
+                            .unwrap()
+                            .as_str(),
+                        Some("custom")
+                    );
+                }
+            }
+        }
     }
 
     // trace:STORY-1128 | ai:codex

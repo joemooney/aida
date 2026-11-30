@@ -91,3 +91,72 @@ fn run_init_nested_repo_ignores_parent_choices() {
     }
     std::env::set_current_dir(previous).unwrap();
 }
+
+// trace:STORY-2838 | ai:codex
+#[test]
+fn run_init_empty_path_skips_vendor_files_unless_selected() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for path in [
+            "CLAUDE.md",
+            "CLAUDE.local.md",
+            ".claude/AIDA.md",
+            ".claude/skills/",
+            ".claude/commands/",
+            ".claude/settings.json",
+            ".claude/settings.local.json",
+            ".claude/hooks/",
+            ".mcp.json",
+            ".codex/config.toml",
+            ".codex/hooks.json",
+            ".codex/hooks/",
+            ".agents/skills/",
+            ".agents/hooks.json",
+            ".agents/hooks/",
+        ] {
+            assert!(stdout.contains(&format!("Skipped {path} (no ")), "{stdout}");
+        }
+        assert!(stdout.contains("aida init --agent claude"));
+        assert_eq!(stdout.matches(init_allowlist_report::APPLY_HINT).count(), 1);
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", "")]);
+    let previous = std::env::current_dir().unwrap();
+    for explicit in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::env::set_current_dir(root).unwrap();
+        let mut args = vec![
+            "init",
+            "--centralized",
+            "--footprint",
+            "full",
+            "--with-mcp",
+            "--no-agent-config",
+            "--no-roles",
+            "--no-schedule",
+            "--no-post-hooks",
+        ];
+        if explicit {
+            args.extend(["--agent", "codex"]);
+        }
+        let matches = InitArgs::command().try_get_matches_from(args).unwrap();
+        run_init(
+            &matches,
+            &crate::cmdkit::DispatchCtx {
+                globals: None,
+                store: None,
+            },
+        )
+        .unwrap();
+        assert!(root.join("AGENTS.md").is_file());
+        assert!(root.join(".aida").is_dir());
+        assert!(!root.join(".claude").exists());
+        assert!(!root.join(".mcp.json").exists());
+        assert!(!root.join(".antigravity").exists());
+        for surface in [".codex", ".agents", ".codex/config.toml", ".agents/skills"] {
+            assert_eq!(root.join(surface).exists(), explicit, "{surface}");
+        }
+        std::env::set_current_dir(&previous).unwrap();
+    }
+}

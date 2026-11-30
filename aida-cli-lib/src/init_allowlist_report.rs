@@ -183,8 +183,7 @@ pub(crate) fn render_allowlist_report(report: &AllowlistReport) -> String {
 }
 
 /// Resolve the agents to report on without prompting: an explicit
-/// `--agent` list, else the same PATH detection init uses (all agents when
-/// none is detected), plus Codex for a Codex-default project.
+/// `--agent` list, else the same PATH detection init uses, plus Codex for a Codex-default project.
 fn report_agent_selection(project_root: &Path, agent: Option<&str>) -> Result<AgentSelection> {
     if let Some(agent) = agent {
         return parse_agent_selection(agent);
@@ -579,22 +578,59 @@ pub(crate) fn run_report_allowlists(
     json: bool,
     write: bool,
 ) -> Result<()> {
-    run_report_allowlists_with(project_root, agent, json, write, &mut ask_at_terminal)
+    let selection = report_agent_selection(project_root, agent)?;
+    run_report_allowlists_with(
+        project_root,
+        selection,
+        json,
+        write,
+        false,
+        &mut ask_at_terminal,
+    )
+}
+
+pub(super) const APPLY_HINT: &str =
+    "Sandbox allowlists: run `aida init --report-allowlists --write` to apply";
+
+// trace:STORY-2838 | ai:codex
+pub(crate) fn offer_first_run_allowlists(
+    project_root: &Path,
+    selection: AgentSelection,
+    json: bool,
+) -> Result<()> {
+    use std::io::IsTerminal;
+    if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+        if !json && selection != AgentSelection::default() {
+            println!("{APPLY_HINT}");
+        }
+        return Ok(());
+    }
+    run_report_allowlists_with(
+        project_root,
+        selection,
+        false,
+        false,
+        true,
+        &mut ask_at_terminal,
+    )
 }
 
 fn run_report_allowlists_with(
     project_root: &Path,
-    agent: Option<&str>,
+    selection: AgentSelection,
     json: bool,
     write: bool,
+    first_run: bool,
     ask: &mut dyn FnMut() -> Result<bool>,
 ) -> Result<()> {
-    let selection = report_agent_selection(project_root, agent)?;
     let mut report = build_allowlist_report(
         selection,
         forge_hosts_from_remotes(&read_git_remotes(project_root)),
     );
     let edits = plan_allowlist_writes(project_root, &report)?;
+    if first_run && edits.is_empty() {
+        return Ok(());
+    }
     if !json {
         print!("{}", render_allowlist_report(&report));
         print!("{}", render_planned_edits(&edits));
@@ -605,6 +641,8 @@ fn run_report_allowlists_with(
         if !json {
             println!("Wrote the entries above.");
         }
+    } else if first_run {
+        println!("{APPLY_HINT}");
     } else if !edits.is_empty() && !json {
         println!("Nothing was written; add --write to apply these changes.");
     }

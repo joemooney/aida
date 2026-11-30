@@ -24,6 +24,14 @@ After enabling previously disabled CI/CD, start a pipeline for the pushed branch
 in GitLab. On a resumed repository, commit and push any newly generated pipeline.
 <!-- trace:STORY-2701 | ai:codex -->
 
+On first full setup, init offers sandbox allowlist edits for the agents selected during setup.
+Press Enter to decline. A non-interactive first run leaves the allowlists alone.
+When no supported agent is on PATH and no agent is selected, init creates the shared
+project files, including `AGENTS.md`, and lists the skipped agent files and folders.
+An explicit `--agent` selection still works without that CLI installed. A Codex-default
+project includes Codex in its suggested selection.
+<!-- trace:STORY-2838 | ai:codex -->
+
 `aida init --report-allowlists` previews the sandbox entries to be tailored.
 It takes the enabled agents from `--agent` or PATH detection, and the forge hosts from every git
 remote (a `github.com` remote adds its API, asset and archive hosts). For each agent it lists

@@ -61,3 +61,38 @@ pub(crate) fn posture_fix_prompt(codex: bool) -> &'static str {
         "  Set contained posture now (project-local agents)? [Y/n]: "
     }
 }
+
+// trace:STORY-2838 | ai:codex
+pub(crate) fn skipped_surfaces(with_mcp: bool, no_skills: bool, no_hooks: bool) -> String {
+    use std::fmt::Write;
+    let mut lines = String::new();
+    for (surface, missing, enabled) in [
+        ("CLAUDE.md", "Claude Code", true),
+        ("CLAUDE.local.md", "Claude Code", true),
+        (".claude/AIDA.md", "Claude Code", true),
+        (".claude/skills/", "Claude Code", !no_skills),
+        (".claude/commands/", "Claude Code", !no_skills),
+        (".claude/settings.json", "Claude Code", !no_hooks),
+        (".claude/hooks/", "Claude Code", !no_hooks),
+        (".mcp.json", "Claude Code", with_mcp),
+        (
+            ".claude/settings.local.json",
+            "Claude Code",
+            with_mcp && !no_hooks,
+        ),
+        (".codex/config.toml", "Codex", with_mcp),
+        (".codex/hooks.json", "Codex", true),
+        (".codex/hooks/", "Codex", true),
+        (".agents/skills/", "Codex or Antigravity", !no_skills),
+        (".agents/hooks.json", "Antigravity", !no_hooks),
+        (".agents/hooks/", "Antigravity", !no_hooks),
+    ] {
+        if enabled {
+            writeln!(lines, "Skipped {surface} (no {missing} on PATH)").unwrap();
+        }
+    }
+    lines.push_str(
+        "To add support later, enable the agent in `aida config menu`. On a fresh project, use e.g. `aida init --agent claude`.\n",
+    );
+    lines
+}

@@ -447,8 +447,9 @@ fn a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written() {
 fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     let dir = seeded_repo();
     let root = dir.path();
+    let selection = parse_agent_selection("claude").unwrap();
     let mut asked = 0;
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, &mut || {
         asked += 1;
         Ok(false)
     })
@@ -457,18 +458,18 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, Some("claude"), true, false, &mut || {
+    run_report_allowlists_with(root, selection, true, false, false, &mut || {
         panic!("JSON output never prompts")
     })
     .unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || Ok(true)).unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, &mut || Ok(true)).unwrap();
     assert!(read(root, ".claude/settings.json").contains("api.github.com"));
     assert!(read(root, ".aida/config.toml").contains("api.github.com"));
 
     // Nothing left to add: no question is asked.
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, &mut || {
         panic!("nothing to write, so no prompt")
     })
     .unwrap();
