@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T15:37:13.521424287Z
+modified_at: 2026-11-30T15:56:52.566406496Z
 req_type: Task
 tags:
 - lanes
@@ -215,6 +215,12 @@ comments:
   created_at: 2026-11-30T15:37:13.521420612Z
   modified_at: 2026-11-30T15:37:13.521420612Z
   session_id: 01a22cecc95c
+- id: 01a22d2c-60ff-7580-b323-9424c59bd774
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T15:56:52.863132395Z
+  modified_at: 2026-11-30T15:56:52.863132395Z
+  session_id: 01a22d26f47f
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -334,6 +340,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22d2c-60ff-7580-b323-94198fbf9628
+  author: aida-orchestrator
+  timestamp: 2026-11-30T15:56:52.863126930Z
+  session_id: 01a22d26f47f
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -342,3 +356,16 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-b6b1278890774ef993d2ebc327862470-1375 (TASK-3885)
+    AC1: unverified
+    AC2: verified by source inspection of the added end-to-end cases in cargo test -p aida-cli-lib task_2902_declared_subject_survives_host_commit_and_pr_title. The fixture renders actual pickup briefs for both scopes, dispatches the registered native ship command, verifies the intent and invokes host commit and publication, checking the pushed subject, simulated forge title and spec status. The supplied untraced list was checked against the diff. The fixture exercises both brief outcomes. The separate final-handoff fixture explicitly expects the incorrect neutral-brief/all-AC result described in finding 1.
+
+    Reviewed the entire pinned landing diff for protected main f064c805bfa6cd29826f55543a495304cede0150, tree a0c7fb73812e8e00c20ae2719f5af97df9e2a4da. The attested head is two commits behind. No finding depends on a surface changed by those base commits. At the exact reviewed head the aggregate Build, FAST compile and FAST source gates passed. The merge-hold check was pending clearance. Source review and existing CI evidence only. No local tests or builds were run.
+  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T15:56:52.566406496Z
