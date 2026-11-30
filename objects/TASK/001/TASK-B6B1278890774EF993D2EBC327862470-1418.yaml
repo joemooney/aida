@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T04:52:42.293042764Z
+modified_at: 2026-11-30T05:10:15.905831439Z
 req_type: Task
 tags:
 - review-debt
@@ -116,6 +116,15 @@ comments:
     Deep pass covered exact identity comparison, TOML inline comments, 0/1/N watch commands, and settings versus scheduler authority. Switched the regression to the existing trusted-config git fixture. Scheduler tests and the FAST gate are still pending in the launcher at the time of this comment.
   created_at: 2026-11-30T04:52:42.293042764Z
   modified_at: 2026-11-30T04:52:42.293042764Z
+  session_id: 01a22ac2f2ac
+  harness_version: codex-cli 0.167.0
+- id: 01a22adc-649e-7283-bd8c-dd988de41ab4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 61fb01c45a32df5ea7e55e3029ec13299f2f54fb plus final native working diff. Final evidence for AC1–AC4 under the advisor ruling: maintenance_schedule_tests.rs:1120 passed for unset, local clone path, local node ID, and elsewhere, including the exact skip status and doctor advisory. Fixed the fixture to declare enabled=true after its first run exposed the scheduler default. The final maintenance_schedule run passed 85/85, aida-ci-guards passed 51/51 and make check-ci-fast passed 48/48 gates. No actionable defects outstanding in this change.
+  created_at: 2026-11-30T05:10:15.905831439Z
+  modified_at: 2026-11-30T05:10:15.905831439Z
   session_id: 01a22ac2f2ac
   harness_version: codex-cli 0.167.0
 history:
