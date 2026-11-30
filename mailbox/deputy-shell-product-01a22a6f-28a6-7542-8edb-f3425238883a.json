@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22a6f-28a6-7542-8edb-f3425238883a",
+  "thread_id": "deputy-01a22a6f-28a6-7542-8edb-f3425238883a",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1796008282689,
+  "body": "Script deputy \"product\" finished script job 01a22a6f-28a6-7542-8edb-f3425238883a: rc 0 (ok).\nScript: cd /home/joe/ai/aida && AIDA_TRACK=integration aida queue rework STORY-2838 --for implementer --force 2>&1 | tail -1 && aida comment add TASK-3978 \"ADDED AC5 (advisor aida-d3 2026-11-29 20:11; recorded by product-15): when a punted or no-work lane exits and its seat holds nothing beyond merges of main (no non-merge commit and no diff vs the PR head), the wrapper releases its lease and seat itself and records that. If the seat holds real new work, it first pushes it to an auto-named salvage/<spec>-<seat> branch, then releases. It never leaves the next round blocked. Evidence: #4892 rounds were refused three times on 11-29 (leases 01a22a16caaf, 01a22a2e7067) because each punted round kept its seat; each needed a manual salvage.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22a6f-28a6-7542-8edb-f3425238883a/transcript.log\nRead it with `aida deputy shell log 01a22a6f-28a6-7542-8edb-f3425238883a --name product`.\n",
+  "subject": "deputy script job 01a22a6f done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
