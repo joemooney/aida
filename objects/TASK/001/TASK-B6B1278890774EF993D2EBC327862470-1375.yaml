@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T20:43:33.053703823Z
+modified_at: 2026-11-30T20:55:32.435453915Z
 req_type: Task
 tags:
 - lanes
@@ -414,6 +414,12 @@ comments:
   modified_at: 2026-11-30T20:43:33.053703823Z
   session_id: 01a22e19f148
   harness_version: codex-cli 0.167.0
+- id: 01a22e3d-cf53-7581-a8c7-7c0b2f235e97
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3885-s1-landing-veto` at head `cca91a349092085d7deb07238fc0ca8d26fbf90b`.'
+  created_at: 2026-11-30T20:55:32.435447316Z
+  modified_at: 2026-11-30T20:55:32.435447316Z
+  session_id: 01a22e19f148
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
