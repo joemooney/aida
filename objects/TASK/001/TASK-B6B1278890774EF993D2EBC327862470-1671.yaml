@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T13:20:15.929568329Z
-modified_at: 2026-11-30T12:00:31.312413458Z
+modified_at: 2026-11-30T12:56:49.661291608Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -143,6 +143,13 @@ comments:
   content: 'DEFERRED FOLLOW-UPS (advisor 05:05, from the #4927 TASK-3653 r5 review; a deferral record, not a lane instruction). The E2 store-writers ledger row merge in ''aida pr train --check'' and dry-run: (1) TempDir and scratch-index cleanup when a --check run is interrupted mid-stack; (2) policy parity when origin''s default branch isn''t main (live E2 reads origin/main policy while --check uses the fetched base); (3) surface an unreadable E2 gate config even when stacking succeeds (today the note attaches only to ejected rows); (4) a byte budget for ledger blob reads in ledger_car_tree; (5) a deadline on the admission-phase operator-config read (outside the stacking worker).'
   created_at: 2026-11-30T12:00:31.312413458Z
   modified_at: 2026-11-30T12:00:31.312413458Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22c87-da60-7da3-aba5-c29aaab0507d
+  author: joe
+  content: 'DEFERRED (2 more, from the #4927 TASK-3653 r6 review, which APPROVED at 6e39257ef42 seq 33; a deferral record, not a lane instruction): (6) collect_stack_results still waits via a relative recv_timeout, so a scheduler pause between clock samples can make the caller wait past the deadline (the result is still discarded, so it fails closed, but the wait can overrun); (7) the queued-result fixture doesn''t prove the real stack worker inherits the caller''s exact Instant, so extend the injected worker-loader test to assert it.'
+  created_at: 2026-11-30T12:56:49.661291608Z
+  modified_at: 2026-11-30T12:56:49.661291608Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
