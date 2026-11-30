@@ -52,6 +52,13 @@ comments:
   created_at: 2026-11-30T03:51:07.579521827Z
   modified_at: 2026-11-30T03:51:07.579521827Z
   session_id: 01a22a775d43
+- id: 01a22a95-3be8-7561-aad4-c57980c89035
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4926 @997d37f784f (security lens): PASS, tests-only in effect, so I will self-approve on FAST green. pr_train_journal.rs: in non-test builds ''install'' is the constant true, so install_signal_checkpoint() runs exactly as before. In test builds it runs only in a child that set SIGTERM_TEST_DRIVER, so no test can change process-wide signal handling for the shared test binary. The new test re-execs the test binary for just this test (--exact). The child takes the run lock, activates an entry, records ''train PR opened'', and raises a real SIGTERM. The parent asserts exit 143, a single journal entry ''interrupted by SIGTERM; driver exited'' at step Open with change 901, the run.lock file kept, and the lock released, all under a 20s watchdog. Nit, not blocking: the child inherits the parent''s libtest output capture, so a panic in the child is visible only through the exit code.'
+  created_at: 2026-11-30T03:52:12.385384822Z
+  modified_at: 2026-11-30T03:52:12.385384822Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22a95-96fa-7683-b92f-b12dc74da912
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3636-p62` at head `997d37f784fe452be1eb6176aef79a4a4d86b972`.'
