@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T19:18:36.909952730Z
+modified_at: 2026-11-30T19:18:48.325469611Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -44,6 +44,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3684-entrypoint-label-test` at head `362ab0fe7f0611601d24216ec03814b5bcd040d7`.'
   created_at: 2026-11-30T19:18:36.909948701Z
   modified_at: 2026-11-30T19:18:36.909948701Z
+  session_id: 01a22dc1ac7b
+- id: 01a22de5-3f05-7b43-8067-a350b200e7be
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3684-entrypoint-label-test` at head `362ab0fe7f0611601d24216ec03814b5bcd040d7`.'
+  created_at: 2026-11-30T19:18:48.325465186Z
+  modified_at: 2026-11-30T19:18:48.325465186Z
   session_id: 01a22dc1ac7b
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
