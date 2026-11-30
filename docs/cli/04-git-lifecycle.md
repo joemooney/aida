@@ -136,14 +136,14 @@ subject remains usable, but the generic rework subject refuses publication.
 A native Codex seat cannot commit: Codex keeps the clone's `.git` read-only
 inside its sandbox. In that seat, `aida ship -m '[AI:codex] feat(scope): work (<spec-id>)'`
 records a publication declaration without committing or publishing. Supply the
-complete subject and exactly one live non-epic lease spec. A subject ending in `(Refs ID)`, the
-`--partial-slice` flag, or a pickup brief with a standalone
-`publication_scope: partial` line declares partial work. The same scope line in an exit summary supplied
-via `--commit-body-file` also declares partial work. A brief can declare
-`publication_scope: all ACs`. Partial scope takes precedence if inputs conflict.
-The host binds the brief scope to the launch lease. Without a ship message it
-uses the bound scope, defaulting to Refs for a prepared lane without a declaration.
-Outstanding child slices and unchecked Acceptance items also yield Refs.
+complete subject and exactly one live non-epic lease spec. A `(Refs ID)` group
+in the subject or the `--partial-slice` flag requests partial publication.
+The host uses a completing trailer when the spec has no open child slices or
+unchecked non-advisory Acceptance items and the lane exits successfully without
+requesting a partial publication. With no ship message, the host supplies the
+subject and applies the same store checks. Briefs, final summaries and commit
+bodies provide context only. An unchecked post-deployment measurement item is
+advisory.
 A `closure:pending` hold allows finished work to land at Done pending release.
 `--dry-run` validates without recording.
 

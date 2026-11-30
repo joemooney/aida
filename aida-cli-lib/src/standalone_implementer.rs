@@ -114,10 +114,10 @@ Do not commit, push, open a PR or run `aida queue done` from this seat. After yo
 exits, the host launcher commits and publishes the PR; queue completion follows publication. \
 Do not run `aida pr ship` or `aida review record`. For a design fork or manual gate, \
 run `aida punt`; existing punt or hold signals remain publication vetoes. \
-When the exit summary claims every acceptance criterion, declare completion with \
-`aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
-Add `--partial-slice` only when the brief or exit summary declares a partial slice. \
-The host derives the PR title from this declaration and checks for outstanding child slices. \
+Declare the publication subject with \
+`aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\"`. \
+For an intentionally partial slice, pass `--partial-slice` or end the subject with `(Refs SPEC-ID)`. \
+The host derives the PR title and checks for open child slices and unchecked non-advisory Acceptance items. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
 outside the checkout (for example under `/tmp`) and add `--commit-body-file <file>` \
@@ -1596,11 +1596,9 @@ fn run(
     // BUG-2383: the lane job runner, so the seat can run its tests here,
     // outside its 60-second tool-call cap. trace:BUG-2383 | ai:claude
     // trace:TASK-2902 | ai:codex
-    let exit_scope = if launch.vendor == crate::session::HeadlessVendor::Codex {
-        crate::native_publication::prepare(&main_root, &worktree, launch.prompt)?
-    } else {
-        None
-    };
+    if launch.vendor == crate::session::HeadlessVendor::Codex {
+        crate::native_publication::prepare(&main_root, &worktree)?;
+    }
     // A job runs seat-written code, so it runs only inside bubblewrap: with
     // os_wrap off the runner would refuse every job, so it is not offered and
     // the lane reports untested=true. An unset os_wrap defaults on for this
@@ -1615,12 +1613,9 @@ fn run(
             && crate::session::containment_posture(launch.vendor, launch.contained)?
                 == crate::session::ContainmentPosture::Native
         {
-            match exit_scope {
-                Some(path) => format!("{NATIVE_STOP_CONTRACT}\nWrite the scope of your final handoff to {} before exit, even without a ship message. Write exactly one JSON string, either \"partial\" or \"all ACs\".", path.display()),
-                None => NATIVE_STOP_CONTRACT.to_owned(),
-            }
+            NATIVE_STOP_CONTRACT
         } else {
-            STOP_CONTRACT.to_owned()
+            STOP_CONTRACT
         },
         if lane_jobs.is_some() {
             LANE_JOB_CONTRACT

@@ -61,11 +61,11 @@ fn is_plan_followup(child: &Requirement) -> bool {
 // trace:TASK-3885 | ai:codex
 fn publication_outstanding(store: &RequirementsStore, req: &Requirement) -> bool {
     slice_plan_outstanding(store, req)
-        || crate::criteria::has_unchecked_acceptance(&req.description, false)
+        || crate::criteria::has_unchecked_acceptance(&req.description)
         || req
             .custom_fields
             .get("acceptance_criteria")
-            .is_some_and(|field| crate::criteria::has_unchecked_acceptance(field, true))
+            .is_some_and(|field| crate::criteria::acceptance_field_has_unchecked(field))
 }
 
 /// The slice-plan graph a completion decision rests on: every outgoing
@@ -120,7 +120,7 @@ pub(crate) fn done_write_under_lock(
 }
 
 /// D1: whether a publication completes `spec`. False when the lane declared
-/// a partial slice or the spec has outstanding slices, and (A2) whenever the
+/// a partial slice or the spec has outstanding work, and (A2) whenever the
 /// host cannot establish that it has none: no store, or a spec it cannot
 /// resolve.
 pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, partial: bool) -> bool {
@@ -519,12 +519,10 @@ mod tests {
     #[test]
     fn task_2902_unmet_store_criteria_withhold_publication() {
         assert!(crate::criteria::has_unchecked_acceptance(
-            "**Acceptance:**\n\n- [ ] required",
-            false
+            "**Acceptance:**\n\n- [ ] required"
         ));
         assert!(!crate::criteria::has_unchecked_acceptance(
-            "## Acceptance\n```\n- [ ] example\n```",
-            false
+            "## Acceptance\n```\n- [ ] example\n```"
         ));
         let mut parent = spec("BUG-1", RequirementStatus::Approved);
         parent.description = "## Acceptance Criteria (required)\n* [X] first\n+ [ ] second".into();

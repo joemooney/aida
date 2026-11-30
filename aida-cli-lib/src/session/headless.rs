@@ -2028,7 +2028,7 @@ pub(crate) fn run_vendor_headless_to_exit(
                 crate::lane_admission::HostOverride::from_env()?.as_ref(),
             )?;
             if vendor == HeadlessVendor::Codex {
-                crate::native_publication::prepare(&main, tree, prompt)?;
+                crate::native_publication::prepare(&main, tree)?;
             }
             // Prior-attempt signals remain until the final spawn boundary below.
             Some(startup)
@@ -3384,7 +3384,6 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
                 .map(Path::to_path_buf)
                 .unwrap_or_else(|| crate::main_worktree_root_from(cwd)),
             cwd,
-            prompt,
         )?;
     }
     // Unleased resumes remain supported; only leased implementers receive the

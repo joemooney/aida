@@ -47,15 +47,13 @@ targeted tests, leave the edits uncommitted, then end with a handoff naming
 changed files, validation results and blockers. Do not run `aida queue done`
 from the seat. After the child process exits, the host launcher commits and
 publishes; the host must finish queue completion after publication. Every
-native lane must declare its descriptive publication subject before exiting:
-`aida ship -m '[AI:codex] type(scope): subject (ID)'`. Always write `(ID)`;
-use this completing subject when the exit summary claims every acceptance criterion.
-Add `--partial-slice` only when the brief or exit summary declares a partial slice. The commit and PR trailer
-is derived from that declaration (`(ID)` completes, `(Refs ID)` otherwise, and
-outstanding child slices always make it partial; only child specs count as a
-slice plan, never a plan written in prose). A completing push marks the
-spec Done, on every rework round too. In a native seat this only records a
-lease-bound declaration; the host commits and publishes after exit.
+native lane should declare its descriptive publication subject before exiting:
+`aida ship -m '[AI:codex] type(scope): subject (ID)'`. For an intentionally
+partial slice, pass `--partial-slice` or end the subject with `(Refs ID)`.
+The host also uses Refs when the store has open child slices or unchecked
+non-advisory Acceptance items. A completing push marks the spec Done on every
+rework round. This records a lease-bound declaration for the host, which
+commits and publishes after exit.
 <!-- trace:TASK-3876 | ai:codex -->
 <!-- trace:BUG-2696 | ai:claude --> For required commit-body trailers,
 write a UTF-8 body file outside the checkout (for example under `/tmp`) and add

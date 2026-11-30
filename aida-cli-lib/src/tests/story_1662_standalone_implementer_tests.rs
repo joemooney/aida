@@ -1222,9 +1222,10 @@ fn task_2879_native_stop_hands_pending_work_to_host() {
 fn bug_2493_native_prompts_name_safe_body_file_surface() {
     assert!(NATIVE_STOP_CONTRACT
         .contains("Omit `--commit-body-file <file>` when no body trailers are needed."));
-    assert!(NATIVE_STOP_CONTRACT.contains(
-        "aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>"
-    ));
+    assert!(
+        NATIVE_STOP_CONTRACT.contains("aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\"")
+    );
+    assert!(NATIVE_STOP_CONTRACT.contains("and add `--commit-body-file <file>`"));
     assert!(
         include_str!("../../../aida-core/templates/commands/aida-pickup.md")
             .contains("aida ship -m '[AI:codex] type(scope): subject (ID)'")
@@ -1240,10 +1241,11 @@ fn bug_2493_native_prompts_name_safe_body_file_surface() {
         include_str!("../../../aida-core/templates/commands/aida-pickup.md"),
     ] {
         // trace:TASK-3876 | ai:codex
-        assert!(text.contains("exit summary claims every acceptance criterion"));
-        assert!(text.contains(
-            "Add `--partial-slice` only when the brief or exit summary declares a partial slice."
-        ));
+        assert!(text.contains("`--partial-slice` or end the subject with `(Refs "));
+        assert!(
+            text.contains("non-advisory Acceptance items")
+                || text.contains("non-advisory\n   Acceptance items")
+        );
         assert!(text.contains("--commit-body-file"));
         assert!(text.contains("/tmp"));
         assert!(text.contains("Help-Golden: unchanged"));

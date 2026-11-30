@@ -12,7 +12,8 @@ struct Binding {
     spec: String,
     token: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    brief_complete: Option<bool>,
+    #[serde(rename = "brief_complete")]
+    legacy_brief_complete: Option<bool>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -23,12 +24,11 @@ struct Declaration {
     // trace:BUG-2493 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
     body: Option<String>,
-    /// D1: whether this publication completes its spec. Absent or null
-    /// reads as NOT completing (A2), and the host re-checks the slice plan
-    /// whatever it says.
+    /// Compatibility for version-one declarations, which recorded a derived decision.
     // trace:BUG-2696 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    completes_spec: Option<bool>,
+    #[serde(rename = "completes_spec")]
+    legacy_completes_spec: Option<bool>,
 }
 
 // Never let a seat-written FIFO, link or oversized file stall the host.
@@ -115,14 +115,9 @@ fn lease_for_tree(main: &Path, tree: &Path) -> Result<Option<crate::SessionLease
 /// A rotation continues the same publication handshake. Only a new launch
 /// (non-rotating or generation one) may replace its binding and intent.
 // trace:TASK-2902 | ai:codex
-pub(crate) fn prepare_generation(
-    main: &Path,
-    tree: &Path,
-    generation: Option<u64>,
-    prompt: &str,
-) -> Result<()> {
+pub(crate) fn prepare_generation(main: &Path, tree: &Path, generation: Option<u64>) -> Result<()> {
     if generation.is_none_or(|generation| generation == 1) {
-        prepare(main, tree, prompt)?;
+        prepare(main, tree)?;
     }
     Ok(())
 }
@@ -142,54 +137,13 @@ pub(crate) fn release(main: &Path, lease: &str) {
     }
 }
 
-// Only standalone declarations count. Examples or instructions mentioning
-// slices in prose do not describe the scope of this launch.
-// trace:TASK-3885 | ai:codex
-fn brief_completion(text: &str) -> Option<bool> {
-    declared_completion(crate::criteria::unfenced_lines(text))
-}
-
-fn pickup_completion(prompt: &str) -> Option<bool> {
-    let mut lines = crate::criteria::unfenced_lines(prompt);
-    if lines.any(|line| line == "## Pickup brief") {
-        declared_completion(lines)
-    } else {
-        brief_completion(prompt)
-    }
-}
-
-fn declared_completion<'a>(lines: impl Iterator<Item = &'a str>) -> Option<bool> {
-    let mut complete = None;
-    for line in lines {
-        let line = line.trim().to_ascii_lowercase();
-        if let Some(scope) = line.strip_prefix("publication_scope:") {
-            let all = matches!(scope.trim(), "all acs" | "complete");
-            complete = Some(complete.unwrap_or(true) && all);
-        } else if matches!(
-            line.trim_end_matches('.'),
-            "partial slice"
-                | "slice only"
-                | "refs-only slice"
-                | "only a slice is done"
-                | "scope: partial"
-                | "scope: partial slice"
-                | "scope: slice"
-        ) {
-            complete = Some(false);
-        } else if matches!(line.trim_end_matches('.'), "all acs" | "scope: all acs") {
-            complete.get_or_insert(true);
-        }
-    }
-    complete
-}
-
 /// Clear the previous declaration and issue a fresh binding for each launch,
 /// including reuse of the same lease, but not rotation generations.
 /// No native write grants are added.
-pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<Option<PathBuf>> {
+pub(crate) fn prepare(main: &Path, tree: &Path) -> Result<()> {
     let main = crate::main_worktree_root_from(main);
     let Some(lease) = lease_for_tree(&main, tree)? else {
-        return Ok(None);
+        return Ok(());
     };
     let path = declaration_path(tree);
     match std::fs::remove_file(&path) {
@@ -198,8 +152,8 @@ pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<Option<P
         Err(e) => return Err(e).context("cannot clear native publication declaration"),
     }
     let binding = Binding {
-        version: 1,
-        brief_complete: pickup_completion(prompt),
+        version: 2,
+        legacy_brief_complete: None,
         lease: lease.id.clone(),
         spec: lease.scope,
         token: uuid::Uuid::new_v4().to_string(),
@@ -207,57 +161,35 @@ pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<Option<P
     let expected = expected_path(&main, &lease.id);
     std::fs::create_dir_all(expected.parent().unwrap())?;
     std::fs::write(expected, serde_json::to_vec(&binding)?)?;
-    Ok(Some(exit_scope_path(&binding)))
+    Ok(())
 }
 
 fn binding(main: &Path, lease: &crate::SessionLease) -> Result<Binding> {
     let b: Binding = read_json(&expected_path(main, &lease.id))?;
     anyhow::ensure!(
-        b.version == 1 && b.lease == lease.id && b.spec == lease.scope,
+        matches!(b.version, 1 | 2) && b.lease == lease.id && b.spec == lease.scope,
         "stale or mismatched native publication binding for lease {}",
         lease.id
     );
     Ok(b)
 }
 
-fn exit_scope_path(binding: &Binding) -> PathBuf {
-    PathBuf::from(".aida").join(format!("native-exit-{}.json", binding.token))
-}
-
-#[derive(serde::Deserialize)]
-enum ExitScope {
-    #[serde(rename = "all ACs")]
-    All,
-    #[serde(rename = "partial")]
-    Partial,
-}
-
-// Only the current launch token selects a final handoff. It can veto either
-// publication path, even if ship recorded its subject before the final exit.
-fn exit_allows_completion(tree: &Path, binding: &Binding) -> Result<bool> {
-    match read_json::<ExitScope>(&tree.join(exit_scope_path(binding))) {
-        Ok(scope) => Ok(matches!(scope, ExitScope::All)),
+/// Check for a prepared native lane and validate its binding. Older seats
+/// without a handshake retain their forge lookup.
+pub(crate) fn has_binding(main: &Path, tree: &Path) -> Result<bool> {
+    let Some(lease) = lease_for_tree(main, tree)? else {
+        return Ok(false);
+    };
+    match binding(main, &lease) {
+        Ok(_) => Ok(true),
         Err(e)
             if e.downcast_ref::<std::io::Error>()
                 .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
         {
-            Ok(true)
+            Ok(false)
         }
-        Err(e) => Err(e).context("invalid native exit scope"),
+        Err(e) => Err(e),
     }
-}
-
-/// Legacy seats without a handshake use the original forge lookup.
-pub(crate) fn fallback_completion(main: &Path, tree: &Path) -> Result<Option<bool>> {
-    let Some(lease) = lease_for_tree(main, tree)? else {
-        return Ok(None);
-    };
-    if !expected_path(main, &lease.id).try_exists()? {
-        return Ok(None);
-    }
-    let bound = binding(main, &lease)?;
-    let exit_allows = exit_allows_completion(tree, &bound)?;
-    Ok(Some(exit_allows && bound.brief_complete.unwrap_or(false)))
 }
 
 fn validate_subject(main: &Path, spec: &str, subject: &str) -> Result<()> {
@@ -309,7 +241,8 @@ pub(crate) struct PublicationScope {
     main: PathBuf,
     binding: Binding,
     spec: String,
-    completes: bool,
+    store: aida_core::RequirementsStore,
+    partial: bool,
 }
 
 pub(crate) fn publication_scope(
@@ -329,12 +262,12 @@ pub(crate) fn publication_scope(
             lease.scope
         );
     }
-    let completes = crate::publication_completion::completes_spec(Some(&store), &spec, partial);
     Ok(PublicationScope {
         binding: binding(&main, &lease)?,
         main,
         spec,
-        completes,
+        store,
+        partial,
     })
 }
 
@@ -348,7 +281,8 @@ pub(crate) fn declare(
         main,
         binding,
         spec,
-        completes,
+        store,
+        partial,
     } = scope;
     // trace:BUG-2493 | ai:codex
     let (subject, body) = split_message(subject);
@@ -357,16 +291,16 @@ pub(crate) fn declare(
         !body.unwrap_or("").contains('\0'),
         "commit body contains NUL"
     );
-    let completes = completes
-        && binding.brief_complete != Some(false)
-        && body.and_then(brief_completion) != Some(false)
-        && crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(subject).is_empty();
+    // Record only the requested downgrade. The host evaluates the live store.
+    let partial = partial || !subject_allows_completion(&store, &spec, subject);
+    let requested = crate::publication_completion::derive_trailer(subject, &spec, !partial)?;
+    let completes = crate::publication_completion::completes_spec(Some(&store), &spec, partial);
     let derived = crate::publication_completion::derive_trailer(subject, &spec, completes)?;
     let declaration = Declaration {
-        binding,
-        subject: derived.clone(),
+        subject: requested,
         body: body.map(str::to_string),
-        completes_spec: Some(completes),
+        legacy_completes_spec: (binding.version == 1).then_some(!partial),
+        binding,
     };
     let bytes = serde_json::to_vec(&declaration)?;
     anyhow::ensure!(bytes.len() <= 16384, "native publication file too large");
@@ -415,27 +349,17 @@ pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String
         "stale or mismatched native publication declaration"
     );
     validate_subject(main, spec, &d.subject)?;
-    // Persist canonical display IDs even when the author used an origin ID.
-    // D2: the trailer derives from the declared completeness. A2: the host
-    // decides, failing closed. It completes only when the seat positively
-    // declared `completes_spec: true` with a completing subject AND the host,
-    // reading the store itself, finds no outstanding child slice. A missing
-    // or null field, a Refs subject or an unreadable store means partial; the
-    // seat owns this file, so nothing in it can lift the host's veto.
+    // Older declarations recorded a derived decision and required a positive
+    // flag. Current declarations encode an explicit downgrade in the subject.
+    // The host checks the store for either version.
     // trace:BUG-2696 | ai:claude
     let store = crate::load_store_for_lookup(main);
-    let completing = exit_allows_completion(tree, &d.binding)?
-        && d.binding.brief_complete != Some(false)
-        && d.completes_spec == Some(true)
-        && d.body.as_deref().and_then(brief_completion) != Some(false)
-        && crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(&d.subject).is_empty()
-        && !crate::pr_ship::extract_trailing_spec_ids_from_subject(&d.subject).is_empty()
-        && crate::publication_completion::completes_spec(store.as_ref(), spec, false);
-    let prefix = d
-        .subject
-        .rsplit_once('(')
-        .context("missing publication trailer")?
-        .0;
+    let partial = (d.binding.version == 1 && d.legacy_completes_spec != Some(true))
+        || !store
+            .as_ref()
+            .is_some_and(|store| subject_allows_completion(store, spec, &d.subject));
+    let completing = crate::publication_completion::completes_spec(store.as_ref(), spec, partial);
+    let subject = crate::publication_completion::derive_trailer(&d.subject, spec, completing)?;
     anyhow::ensure!(
         !d.body.as_deref().unwrap_or("").contains('\0'),
         "commit body contains NUL"
@@ -447,30 +371,26 @@ pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String
         .body
         .as_deref()
         .map(|body| crate::trailer_coverage::rewrite_body_trailers(body, |_| Some(())));
-    Ok(Some(join_message(
-        &format!("{prefix}({}{spec})", if completing { "" } else { "Refs " }),
-        body.as_deref(),
-    )))
+    Ok(Some(join_message(&subject, body.as_deref())))
+}
+
+fn subject_allows_completion(
+    store: &aida_core::RequirementsStore,
+    spec: &str,
+    subject: &str,
+) -> bool {
+    store
+        .get_requirement_unambiguous(spec)
+        .ok()
+        .flatten()
+        .is_some_and(|req| {
+            crate::publication_completion::subject_completes(Some(store), subject, req)
+        })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn task_2902_fenced_scope_examples_never_declare_scope() {
-        for fence in ["````", "~~~~"] {
-            let summary = format!(
-                "publication_scope: all ACs\n{fence}md\n{}\npublication_scope: partial\n{fence}",
-                &fence[..3]
-            );
-            assert_eq!(brief_completion(&summary), Some(true));
-            assert_eq!(
-                brief_completion(&format!("{summary}\npublication_scope: partial")),
-                Some(false)
-            );
-        }
-    }
 
     #[test]
     fn task_2902_scope_is_exact_live_non_epic_and_canonical() {

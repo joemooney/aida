@@ -517,9 +517,8 @@ pub(crate) fn post_exit_commit_as(
     };
     let spec = spec.as_str();
     if let Some(mut message) = declared {
-        // D2: a declaration's trailer already derives from its declared
-        // completeness, on a rework round too; only a failed exit downgrades
-        // it to salvage. trace:BUG-2696 | ai:claude
+        // The declaration read already checked the store. A failed exit
+        // still downgrades the commit to salvage. trace:BUG-2696 | ai:claude
         if !clean_exit {
             // trace:BUG-2493 | ai:codex
             let (subject, body) = crate::native_publication::split_message(&message);
@@ -533,12 +532,12 @@ pub(crate) fn post_exit_commit_as(
             Err(e) => PostExitCommit::Failed(format!("{e:#}")),
         };
     }
-    // Resolve against the host forge, never seat-controlled remote config.
+    // Older seats without a binding still resolve against the host forge.
     // trace:TASK-2879 | ai:codex
-    let completing = match crate::native_publication::fallback_completion(&main, tree) {
+    let completing = match crate::native_publication::has_binding(&main, tree) {
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
-        Ok(Some(all)) => all,
-        Ok(None) => recorded_seat(&main, tree)
+        Ok(true) => true,
+        Ok(false) => recorded_seat(&main, tree)
             .and_then(|seat| lease_branch(&seat))
             .ok()
             .and_then(|(branch, _)| {

@@ -268,18 +268,19 @@ fn acceptance_bullets(description: &str) -> impl Iterator<Item = AcceptanceBulle
     // trace:BUG-1219 | ai:codex
     // Parse both supported section forms. A malformed/migrating spec that has
     // both must not silently lose the inline criteria to heading precedence.
+    let lines: Vec<_> = acceptance_lines(description).collect();
     [
-        headed_acceptance_criteria(description),
-        inline_acceptance_criteria(description),
+        headed_acceptance_criteria(&lines),
+        inline_acceptance_criteria(&lines),
     ]
     .into_iter()
     .flatten()
 }
 
-/// Exclude fenced examples, including shorter or mismatched markers inside them.
-pub(crate) fn unfenced_lines(text: &str) -> impl Iterator<Item = &str> {
+/// Skip fenced examples and retain each opening fence as a section boundary.
+fn acceptance_lines(text: &str) -> impl Iterator<Item = Option<&str>> {
     let mut fence = None;
-    text.lines().filter(move |line| {
+    text.lines().filter_map(move |line| {
         let trimmed = line.trim_start();
         let marker = trimmed.as_bytes().first().copied();
         let width = trimmed.bytes().take_while(|b| Some(*b) == marker).count();
@@ -287,72 +288,94 @@ pub(crate) fn unfenced_lines(text: &str) -> impl Iterator<Item = &str> {
             if marker == opening && width >= min_width && trimmed[width..].trim().is_empty() {
                 fence = None;
             }
-            return false;
+            return None;
         }
         if matches!(marker, Some(b'`' | b'~'))
             && width >= 3
             && (marker != Some(b'`') || !trimmed[width..].contains('`'))
         {
             fence = Some((marker, width));
-            return false;
+            return Some(None);
         }
-        true
+        Some(Some(line))
     })
 }
 
 // trace:TASK-3885 | ai:codex
-pub(crate) fn has_unchecked_acceptance(description: &str, acceptance_field: bool) -> bool {
-    if !acceptance_field {
-        let visible = unfenced_lines(description).collect::<Vec<_>>().join("\n");
-        return acceptance_bullets(&visible).any(|bullet| bullet.unchecked);
-    }
+pub(crate) fn has_unchecked_acceptance(description: &str) -> bool {
+    acceptance_bullets(description)
+        .any(|bullet| bullet.unchecked && !is_post_deployment_criterion(&bullet.text))
+}
+
+pub(crate) fn acceptance_field_has_unchecked(field: &str) -> bool {
     use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
-    let mut quoted = 0;
-    for event in Parser::new_ext(description, Options::ENABLE_TASKLISTS) {
+
+    #[derive(Default)]
+    struct Item {
+        unchecked: bool,
+        text: String,
+    }
+
+    let mut items = Vec::<Item>::new();
+    let mut excluded = 0;
+    for event in Parser::new_ext(field, Options::ENABLE_TASKLISTS) {
         match event {
-            Event::Start(Tag::BlockQuote(_)) => quoted += 1,
-            Event::End(TagEnd::BlockQuote(_)) => quoted -= 1,
-            Event::TaskListMarker(false) if quoted == 0 => return true,
+            Event::Start(Tag::BlockQuote(_) | Tag::CodeBlock(_)) => excluded += 1,
+            Event::End(TagEnd::BlockQuote(_) | TagEnd::CodeBlock) => excluded -= 1,
+            _ if excluded > 0 => {}
+            Event::Start(Tag::Item) => items.push(Item::default()),
+            Event::TaskListMarker(false) => {
+                if let Some(item) = items.last_mut() {
+                    item.unchecked = true;
+                }
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some(item) = items.last_mut() {
+                    item.text.push_str(&text);
+                }
+            }
+            Event::SoftBreak | Event::HardBreak | Event::End(TagEnd::Paragraph) => {
+                if let Some(item) = items.last_mut() {
+                    item.text.push(' ');
+                }
+            }
+            Event::End(TagEnd::Item) => {
+                if items
+                    .pop()
+                    .is_some_and(|item| item.unchecked && !is_post_deployment_criterion(&item.text))
+                {
+                    return true;
+                }
+            }
             _ => {}
         }
     }
     false
 }
 
-fn headed_acceptance_criteria(description: &str) -> Vec<AcceptanceBullet> {
-    let mut in_section = false;
-    let mut lines = Vec::new();
-    for line in description.lines() {
-        let trimmed = line.trim();
-        if let Some(title) = trimmed.strip_prefix('#') {
-            let title = title.trim_start_matches('#').trim();
-            if in_section && !title.is_empty() {
-                break;
-            }
-            if title.eq_ignore_ascii_case("acceptance")
-                || title
-                    .to_ascii_lowercase()
-                    .starts_with("acceptance criteria")
-            {
-                in_section = true;
-                continue;
-            }
-        }
-        if in_section {
-            lines.push(line);
-        }
-    }
-    collect_bulleted_criteria(lines)
+fn headed_acceptance_criteria(lines: &[Option<&str>]) -> Vec<AcceptanceBullet> {
+    let start = lines.iter().position(|line| {
+        line.and_then(|line| line.trim().strip_prefix('#'))
+            .is_some_and(|title| {
+                let title = title.trim_start_matches('#').trim();
+                title.eq_ignore_ascii_case("acceptance")
+                    || title
+                        .to_ascii_lowercase()
+                        .starts_with("acceptance criteria")
+            })
+    });
+    start.map_or_else(Vec::new, |index| {
+        collect_bulleted_criteria(&lines[index + 1..])
+    })
 }
 
-fn inline_acceptance_criteria(description: &str) -> Vec<AcceptanceBullet> {
-    let lines: Vec<_> = description.lines().collect();
-    for (index, line) in lines.iter().enumerate() {
-        if is_inline_acceptance_marker(line) {
-            return collect_bulleted_criteria(lines[index + 1..].iter().copied());
-        }
-    }
-    Vec::new()
+fn inline_acceptance_criteria(lines: &[Option<&str>]) -> Vec<AcceptanceBullet> {
+    let start = lines
+        .iter()
+        .position(|line| line.is_some_and(is_inline_acceptance_marker));
+    start.map_or_else(Vec::new, |index| {
+        collect_bulleted_criteria(&lines[index + 1..])
+    })
 }
 
 fn is_inline_acceptance_marker(line: &str) -> bool {
@@ -364,14 +387,12 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria<'a>(
-    lines: impl IntoIterator<Item = &'a str>,
-) -> Vec<AcceptanceBullet> {
+fn collect_bulleted_criteria(lines: &[Option<&str>]) -> Vec<AcceptanceBullet> {
     let mut criteria = Vec::new();
     let mut saw_blank = false;
-    for line in lines {
+    for line in lines.iter().copied().map_while(|line| line) {
         let trimmed = line.trim();
-        if trimmed.starts_with("```") || trimmed.starts_with('#') {
+        if trimmed.starts_with('#') {
             break;
         }
         if trimmed.is_empty() {
@@ -404,9 +425,8 @@ fn acceptance_bullet(t: &str) -> Option<AcceptanceBullet> {
         });
     }
     let rest = t
-        .strip_prefix("- ")
-        .or_else(|| t.strip_prefix("* "))
-        .or_else(|| t.strip_prefix("+ "))
+        .strip_prefix(['-', '*', '+'])
+        .filter(|rest| rest.starts_with([' ', '\t']))
         .or_else(|| numbered_prefix(t))?;
     let rest = rest.trim();
     // Keep existing criterion text and stable IDs for legacy bullet forms.
@@ -418,7 +438,9 @@ fn acceptance_bullet(t: &str) -> Option<AcceptanceBullet> {
         .trim();
     (!text.is_empty()).then(|| AcceptanceBullet {
         text: text.to_owned(),
-        unchecked: rest.starts_with("[ ] "),
+        unchecked: rest
+            .strip_prefix("[ ]")
+            .is_some_and(|text| text.starts_with([' ', '\t'])),
     })
 }
 
@@ -1539,12 +1561,19 @@ mod tests {
     }
 
     #[test]
-    fn publication_ignores_fenced_criteria_but_checks_after_the_fence() {
-        let example = "## Acceptance\n~~~~md\n~~~\n- [ ] example\n~~~~";
-        assert!(!has_unchecked_acceptance(example, false));
-        assert!(has_unchecked_acceptance(
-            &format!("{example}\n- [ ] real"),
-            false
+    fn publication_checks_only_unchecked_non_advisory_acceptance() {
+        let example = "~~~~md\n~~~\n## Acceptance\n- [ ] example\n~~~~";
+        assert!(!has_unchecked_acceptance(example));
+        let description = format!("{example}\n## Acceptance\n- [ ]\tValidate the result");
+        assert!(has_unchecked_acceptance(&description));
+        assert!(!has_unchecked_acceptance(
+            "## Acceptance\n- [ ] Measure the result\n  after this ships"
+        ));
+        assert!(!acceptance_field_has_unchecked(
+            "- [ ] Measure **after this ships**\n> - [ ] Example"
+        ));
+        assert!(acceptance_field_has_unchecked(
+            "- [ ] Validate the result\n  - [ ] Measure after this ships"
         ));
     }
 
@@ -1556,10 +1585,15 @@ mod tests {
         assert_eq!(criteria.len(), 1);
         assert_eq!(criteria[0].text, "first line continued line");
 
-        let desc = "## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence";
-        let criteria = parse_acceptance_criteria("BUG-1", desc);
-        assert_eq!(criteria.len(), 1);
-        assert_eq!(criteria[0].text, "before fence");
+        for fence in ["```", "~~~"] {
+            let desc = format!(
+                "## Acceptance\n- before fence\n{fence}text\n- [ ] inside fence\n{fence}\n- [ ] after fence"
+            );
+            let criteria = parse_acceptance_criteria("BUG-1", &desc);
+            assert_eq!(criteria.len(), 1);
+            assert_eq!(criteria[0].text, "before fence");
+            assert!(!has_unchecked_acceptance(&desc));
+        }
     }
 
     #[test]

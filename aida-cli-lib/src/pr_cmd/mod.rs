@@ -3499,10 +3499,7 @@ pub(crate) struct ShipArgs {
     #[clap(long, value_name = "FILE")]
     pub commit_body_file: Option<std::path::PathBuf>,
 
-    /// With a native -m declaration: this publication is one slice of the
-    /// spec, not all of it. The commit trailer becomes `(Refs ID)` and the
-    /// spec is not marked Done. Without it, the publication completes the
-    /// spec unless child slices are still outstanding.
+    /// With a native -m declaration, record a partial slice with a `(Refs ID)` trailer.
     // trace:BUG-2696 | ai:claude — plain `//` keeps the marker out of `--help`.
     #[clap(long)]
     pub partial_slice: bool,

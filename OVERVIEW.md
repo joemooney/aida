@@ -1730,9 +1730,11 @@ A fresh launch token prevents reuse across attempts and
 survives supervised rotations within an attempt;
 lease release removes the host binding. The declaration stays inside the seat's
 existing write boundary. The host refuses invalid, epic, multi-spec or mismatched
-lease scopes before commit or forge probes. Existing Refs PRs or inconclusive
-forge evidence downgrade declared completion to Refs; failed exits always use
-Refs. Punt/hold vetoes take precedence. See the
+lease scopes before commit or forge probes. For prepared lanes, the host checks
+for open child slices and unchecked non-advisory Acceptance items, with or
+without a declared subject. The lane can request Refs with `--partial-slice` or
+a `(Refs ID)` subject trailer. Failed exits use Refs. Punt/hold vetoes take
+precedence. See the
 [native publication handshake](docs/cli/04-git-lifecycle.md#aida-ship).
 <!-- trace:TASK-2902 | ai:codex -->
 Lanes write punt/hold handshakes inside their writable seat; the host mirrors
