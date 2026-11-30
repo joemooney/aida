@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T22:37:11.436104189Z
+modified_at: 2026-11-30T22:49:13.932886758Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -388,6 +388,12 @@ comments:
   modified_at: 2026-11-30T22:37:11.436104189Z
   session_id: 01a22e82aac6
   harness_version: codex-cli 0.167.0
+- id: 01a22ea5-e5cc-7c01-87a9-fd82241812f9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3367-liveness-ratchet` at head `0157a05f2e0ea7cf454ae08c15dea992ffe82bed`.'
+  created_at: 2026-11-30T22:49:13.932877896Z
+  modified_at: 2026-11-30T22:49:13.932877896Z
+  session_id: 01a22e82aac6
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
