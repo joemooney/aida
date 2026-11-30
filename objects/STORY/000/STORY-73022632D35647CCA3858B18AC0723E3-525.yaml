@@ -1,0 +1,32 @@
+id: 01a22d1b-c478-7532-830e-9c3fc74edbbb
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-525
+title: 'Review PR-4969: [AI:codex] test(rework): isolate the disk floor for headless fixtures (TASK-73022632d35647cca3858b18ac0723e3-091)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22cfb`) for branch `task-091-rework-fixtures-disk-floor`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4969>
+  - Branch: `task-091-rework-fixtures-disk-floor` → `main`
+
+  ## Covers
+
+  - TASK-73022632d35647cca3858b18ac0723e3-091
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4969` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T15:38:44.216778562Z
+modified_at: 2026-11-30T15:38:44.216778562Z
+req_type: Story
+filed_at:
+  code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c4dc7d0134
+  session: 01a22cfb99d3
