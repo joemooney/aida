@@ -335,6 +335,13 @@ comments:
   created_at: 2026-11-30T09:42:34.616259806Z
   modified_at: 2026-11-30T09:42:34.616259806Z
   session_id: 01a22ba14fdc
+- id: 01a22bd6-f883-7e10-8d8f-0169d4a08226
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4929 r5 @ff8b885d53b (security lens; the reading was offloaded to a read-only codex exec with full files, then verified). The advisor''s hard requirement is MET: the PR''s diff vs main does not touch trusted_config.rs. (a) The watch reads origin via symbolic-ref with the target prefix checked as refs/remotes/origin/, then git show by full refname, with GIT_NO_LAZY_FETCH=1 on all three probes; unresolvable means it runs. The local refs/heads/origin/main shadow test passes. (b) Named runs are gated per task identity in both orders, and a disabled watch keeps its gate. (c) The registration policy is fully removed; token validation and a doctor warning naming the bad value remain. (d) The tests now fail on revert for items 1, 2, 5 and 6. FINDINGS for the advisor: (1) NARROW, in r5''s own code: ''git show refs/remotes/origin/<b>:path'' still DWIMs when that exact ref is missing (dangling origin/HEAD target), so it can resolve refs/tags/refs/remotes/origin/<b>, a locally crafted tag. One-line fix: resolve the SHA with ''git show-ref --verify --hash refs/remotes/origin/<b>'' and then ''git show <sha>:.aida/config.toml''. (2) Both clones skipping mid-handoff is the B1 transient window the advisor ACCEPTED (documented), so it isn''t new. (3) Present since r1, minor: the filtered run registry also feeds ''schedule done <name>'' (a skipped watch can''t be done by name) and the file-only due path (now runs local git reads). (4) Minor: the doctor diagnostic reads one policy source while the scheduler requires two-source agreement, so doctor can call a designation valid while the scheduler runs the watch (which is safe). DEFERRED: the shared trusted_config short-ref fallback is BUG-2800''s.'
+  created_at: 2026-11-30T09:43:35.950815034Z
+  modified_at: 2026-11-30T09:43:35.950815034Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
