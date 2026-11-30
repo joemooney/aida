@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3669",
+  "publishes": [
+    {
+      "at": "2026-11-30T02:46:07.589365319Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T17:31:46.708523715Z",
+      "spec": "TASK-3669",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4882,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "bf52eea8d647355172c77140f9f9bba56a47cf88"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:31:52.263216481Z",
+      "spec": "TASK-3669",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3669 code change is correct: init no longer calls the ecosystem-watch scaffold, the helper/template/build.rs embed/store-writers rows/old unit test are removed consistently, and no remaining callers exist (rg). AC1 [behavioral-test] verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs (real binary, asserts no docs/competitive-analysis/ and no mention in output; CI cli shards green). Blocking: the required 'CI (fast gates)' job is red at this head because the docs inventory still lists the deleted template; reproduced locally with `python3 docs/archive/2026-10-cleanup/inventory.py --check` -> 'FAIL inventory row is not a tracked file: aida-core/templates/docs/competitive-analysis/ecosystem-watch.md'. The PR body claims the docs inventory row was removed, but the diff does not touch inventory.tsv. Remove that row (docs/archive/2026-10-cleanup/inventory.tsv:263) and re-run the gate.",
+        "recovery_hint": "address the review findings, move TASK-3669 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:44:39.740314339Z",
+      "spec": "TASK-3669",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4882,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "77bf03ca2ac48eb1bb3285b9025612d178fe3efe"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:44:49.699729830Z",
+      "spec": "TASK-3669",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3669 AC1 [behavioral-test] is verified by aida-cli/tests/task_3669_init_no_ecosystem_ledger.rs::default_init_does_not_create_competitive_analysis_dir. That test drives the real binary through a default `aida init` in a fresh repository. It asserts that docs/competitive-analysis/ is absent and that the init output never mentions competitive-analysis or release.sh. The removal itself is complete: the ensure_ecosystem_watch_scaffold function and its call site, the verbose notice, the init commit candidate path, the build.rs embed and manifest row, the template master, the unit test, the import lists and the store-writers inventory rows are all gone, with no remaining callers. tests/test_store_writer_inventory.py passes (59 tests) and scripts/check-doc-paths.py reports 0 invalid references. The PR still cannot land because CI (fast gates) is red at this head. The cause is the `cargo fmt --all -- --check` gate (ci.yml:1264): rustfmt --check reports diffs in three touched files. Two lesser issues are recorded as deferred follow-ups.",
+        "recovery_hint": "address the review findings, move TASK-3669 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T19:51:42.877837217Z",
+      "spec": "TASK-3669",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4882,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f70371417be226cefc5568eaaaba9666d6e0b850"
+      }
+    },
+    {
+      "ts": "2026-11-30T02:41:11.830051420Z",
+      "spec": "TASK-3669",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4882
+      }
+    },
+    {
+      "ts": "2026-11-30T02:46:07.332022344Z",
+      "spec": "TASK-3669",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f89d8760f435e875762410795a8cfb23ccc7cdf3",
+        "pr": 4882,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
