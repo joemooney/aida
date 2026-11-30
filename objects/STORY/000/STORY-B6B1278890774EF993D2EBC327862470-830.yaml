@@ -10,12 +10,12 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T04:50:37.516711054Z
+modified_at: 2026-11-30T05:30:01.476506785Z
 req_type: Story
 tags:
 - landing
@@ -660,6 +660,12 @@ comments:
   created_at: 2026-11-30T04:50:37.516703021Z
   modified_at: 2026-11-30T04:50:37.516703021Z
   session_id: 01a22aa565e5
+- id: 01a22aee-7b5b-7560-9920-a75162ac53ed
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T05:30:01.947368785Z
+  modified_at: 2026-11-30T05:30:01.947368785Z
+  session_id: 01a22ae7bc46
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
@@ -943,6 +949,14 @@ history:
   timestamp: 2026-11-30T04:49:30.020207374Z
   session_id: 01a22aa565e5
   changes: []
+- id: 01a22aee-7b5b-7560-9920-a742688fefba
+  author: aida-orchestrator
+  timestamp: 2026-11-30T05:30:01.947358741Z
+  session_id: 01a22ae7bc46
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
@@ -969,3 +983,11 @@ implementation_info:
   implemented: false
   completion_sha: bb1304248897349c09e6c74226f696edac7589ae
   reopened_at_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'REQUEST CHANGES at c3e9f0d9a3ff. The head is 3 commits behind main; the base delta (#4910, #4606, #4914) does not touch landing_drought.rs, doctor_cmd.rs, maintenance_schedule.rs or config.toml, so no finding depends on it. The PR completes STORY-3131, so every AC was checked. AC1 [behavioral-test]: verified. The [landing_watchdog] knobs, defaults, report|investigate action and scheduler job are covered by story_3131_defaults_when_section_absent, story_3131_report_vs_investigate and the cause tests. The new once-per-episode receipt, keyed on (base, tip SHA, escalated) under an exclusive flock, is covered by task_3931_scheduled_job_reports_every_cause_through_scan: an inspection run leaves the alert armed, it fires once, repeats are suppressed, escalation re-fires once, and a new same-timestamp commit re-arms it. AC2 [behavioral-test]: partial. The per-waiting-PR `aida pr train --dry-run` refusal is added to each finding and tested via the injected diagnose closure and train_diagnosis (exact argv, whitespace preserved, timeout named). pr train honours --dry-run with no admission, journal lock or landing. Still missing: the auto-train controller''s last exit and error, mandate coverage, and admission waiters. The advisor''s ''18:18 ruling'' that might narrow this is not recorded on the spec, so it was not verified. AC3 [behavioral-test]: verified by maintenance_schedule_tests story_3131_landing_drought_has_own_timeout and story_3131_landing_drought_timeout_alerts_the_advisor. The added dry-run probes are capped at 20s total, inside the 60s ceiling. Deep pass: the output cap reads cap+1, so the truncation note is reachable. A diagnose error and a lock error fail loudly. CI full tier is green at head. One unmet-claimed-ac blocker; four p3/test-gap follow-ups.'
+  recovery_hint: address the review findings, move STORY-3131 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T05:30:01.476506785Z
