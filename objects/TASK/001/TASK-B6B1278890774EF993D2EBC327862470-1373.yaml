@@ -104,6 +104,13 @@ comments:
   created_at: 2026-11-30T12:07:37.566342348Z
   modified_at: 2026-11-30T12:07:37.566342348Z
   session_id: 01a22c35cc58
+- id: 01a22c5b-3d3e-7a30-afda-f6f8b4f8f790
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4959 @e7132671735: content PASS, but it needs a MERGE ROUND before it can land. Content (+136/-43): queue_failure keeps the ''Error:'' or lock-busy refusal line together with its recovery lines within the receipt budget, falling back to the newest complete lines; last_log_line keeps the old single-line behaviour for dispatcher and unclaimed exits; log_tail now returns the raw 4 KiB tail via a bounded take(); pickup_refusal is factored out and MAX_PICKUP_RETRIES = 3; projected_retries reports pickup-retry exhaustion (retry_exhausted, no backoff) in the PR state projection. BLOCKER: the branch predates #4956 (TASK-3892, now on integration), which moved attempt.pickup_retries and pickup_retry_at into attempt.pickup.{pickup_retries,pickup_retry_at}. #4959 conflicts textually in review_watch.rs AND semantically (its new code reads attempt.pickup_retries), so a merge must adapt every use to attempt.pickup.*.'
+  created_at: 2026-11-30T12:08:05.916614066Z
+  modified_at: 2026-11-30T12:08:05.916614066Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
