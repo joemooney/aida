@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T21:10:42.267384156Z
+modified_at: 2026-11-30T21:34:42.578184706Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -329,6 +329,26 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T21:08:30.936660422Z
   modified_at: 2026-11-30T21:08:30.936660422Z
+- id: 01a22e61-ad8f-7dd2-9d7e-c83276953e14
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7151e98f322f5936e9b4d8d4e92f9bab373c9c13. Reviewed the merge-base diff against origin/main, the native working-tree diff, and the untracked listing. This is rework for the five findings on PR #4988. Broader TASK-3367 inventory closure remains open. The TASK-1750 baseline has 115 syntax allowances across 56 paths.
+
+    Finding 1: [evidence: behavioral-test] The shared preflight reconciles both namespace fields before either holder path can provide a verdict. The TASK-2712 regression exercises agreement, conflicts in both field directions, and invalid namespace values.
+    Finding 2: [evidence: behavioral-test] Bootless, malformed, or missing starts and unqualified namespaces cannot clear the gate. The TASK-2712 test checks the commit callback and recovery hint. The TASK-2879 test checks that a diverged remote head leaves both seat and remote heads unchanged with an exited bootless worker. The TASK-2712 test exercises post-exit recovery through the production launch stamp writer.
+    Finding 3: [evidence: behavioral-test] The review-watch sweep retains an old PID-only ref named for an in-range reaped child. Timestamped refs still follow age, including future and extreme timestamps.
+    Finding 4: [evidence: behavioral-test] The TASK-2712 test exercises a well-formed admitted holder, a mismatched admitted generation, all three explicit holder refusals with otherwise usable coordinates, and unavailable evidence with and without a qualified fallback.
+    Finding 5: [evidence: behavioral-test] The cache tests inject a deterministic node ID, assert the live file uses the v2 name, and cover missing node identity, unknown names, invalid node identity, and the old-reader format fence.
+
+    Deep pass checked coordinate spelling, start and envelope parsing, missing evidence, multiple stamps and refs, and the write authority boundary. Only a host-recorded clone with a matching lease reaches preflight. Both host write paths use that preflight. A positive, qualified observation precedes the caller-chain exception. Explicit holder refusals never fall through, and the compatibility observation cannot infer reboot from a different boot stamp. Retained legacy refs and unknown cache temps require manual cleanup. A pre-existing bootless lease may need the recovery command. The additive launch observation leaves cooperative holder admission and existing legacy start tokens intact.
+
+    Validation on the final source: 10 focused CLI tests passed (j20261130T211753337-2-0). The broader seat publication, review-watch, and TASK-1750 filter passed 219 tests with one existing watchdog child marked ignored (j20261130T212314213-2-0). All 19 cache and process-identity tests passed (j20261130T211610624-2-0), all 51 CI guard tests passed (j20261130T211449191-2-0), and make check-ci-fast passed all 48 gates (j20261130T211737696-2-0). Formatting, ratchet manifest, store writer inventory, Python ownership ratchet, and git diff --check passed. A lease-bound Refs-only native publication declaration is recorded. The native launcher owns the new commit and push to the existing PR branch.
+  created_at: 2026-11-30T21:34:42.578184706Z
+  modified_at: 2026-11-30T21:34:42.578184706Z
+  session_id: 01a22e4b6bce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
