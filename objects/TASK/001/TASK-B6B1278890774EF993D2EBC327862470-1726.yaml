@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:33.624408258Z
-modified_at: 2026-11-30T19:06:39.487946312Z
+modified_at: 2026-11-30T19:12:45.104483298Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -27,19 +27,19 @@ comments:
   author: dirtlab
   content: |
     ## Implementer self-review
-    Reviewed HEAD: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a. The merge-base diff against origin/main is empty at HEAD. Reviewed the native working-tree diff and checked for untracked additions. The only change is aida-cli-lib/src/forge_calls.rs (blob 6a00bca4cede1c98e510e037b9290e116299d22a).
+    Reviewed HEAD: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a. The merge-base diff against origin/main is empty at HEAD. Reviewed the native working-tree diff and checked for untracked additions. The only change is aida-cli-lib/src/forge_calls.rs (blob 8077dbf21b68e65d07c1d34c46d4c325cdf27818).
 
-    AC1: [evidence: behavioral-test] PASS. The sidecar lock spans the size check, rotation and append at aida-cli-lib/src/forge_calls.rs:80. The process regression at line 194 verified the full archive and exactly one new line from each of 12 writers. The forge_calls test selection executed four tests, all passing.
+    AC1: [evidence: behavioral-test] The sidecar lock spans the size check, rotation and append at aida-cli-lib/src/forge_calls.rs:80. The first test run passed all four tests, including 12 concurrent processes. Two source guards flagged the test fixture's raw environment read and executable lookup. The revised test at line 194 uses 12 synchronized writers with independently opened handles that contend on the same Linux flock, and asserts the full archive and exactly one line per writer. The targeted rerun and full fast-gate rerun are pending. The standalone environment ratchet passed, and all 51 CI guard tests passed.
 
     Deep-pass probes on forge_calls.rs
     1. Cross-reference consistency. Both the writer and reader use the same archive name. The lock has its own filename and survives rotation.
     2. Format edges. Existing timestamp, delimiter and newline conventions still match the reader. The write stays inside the lock.
-    3. Multiplicity. Existing fixtures cover missing logs and a single rotation. The new process test covers concurrent writers.
-    4. Adversarial inputs. Reading metadata from the opened file avoids rotating an oversized symlink. The refusal test at line 244 verified the symlink and its target survived. Nonregular paths are refused and FIFO opens are nonblocking on Linux.
+    3. Multiplicity. Existing fixtures cover missing logs and a single rotation. The revised fixture exercises concurrent appends.
+    4. Adversarial inputs. Reading metadata from the opened file avoids rotating an oversized symlink. The refusal test at line 228 checks that the symlink and its target survive. Nonregular paths are refused and FIFO opens are nonblocking on Linux.
 
-    Residual risks. An older process that lacks the lock can still race with an upgraded writer. The scoped patch leaves stale lock prose in scripts/store-writers.toml, whose inventory validator passed. The launcher reported an overlay-stale diagnostic after the successful targeted run. Workspace formatting and the 280-test ratchet manifest check passed. The fast gate and CI guard jobs were submitted and are tracked separately from the targeted evidence.
+    Residual risks. An older process that lacks the lock can still race with an upgraded writer. The scoped patch leaves stale lock prose in scripts/store-writers.toml, whose inventory validator passed. The launcher reported an overlay-stale diagnostic. Workspace formatting and the 280-test ratchet manifest check passed.
   created_at: 2026-11-30T19:06:39.487946312Z
-  modified_at: 2026-11-30T19:06:39.487946312Z
+  modified_at: 2026-11-30T19:12:45.104483080Z
   session_id: 01a22dc919fb
   harness_version: codex-cli 0.167.0
 history:
@@ -66,6 +66,12 @@ history:
 - id: 01a22dcd-1efa-7823-9fb3-0b19cf125585
   author: dirtlab
   timestamp: 2026-11-30T18:52:27.258321243Z
+  session_id: 01a22dc919fb
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a22ddf-be1c-73a3-88b7-ced14a6a8c2d
+  author: dirtlab
+  timestamp: 2026-11-30T19:12:47.644346036Z
   session_id: 01a22dc919fb
   harness_version: codex-cli 0.167.0
   changes: []
