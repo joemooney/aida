@@ -437,13 +437,15 @@ impl ScaffoldCommit {
 #[derive(Clone, Copy)]
 pub(crate) struct InitScaffoldCommit<'a> {
     mode: ScaffoldCommit,
-    first_run_offer: Option<&'a dyn Fn()>,
+    first_run: bool,
+    first_run_offer: Option<&'a dyn Fn() -> Result<()>>,
 }
 
 impl From<ScaffoldCommit> for InitScaffoldCommit<'_> {
     fn from(mode: ScaffoldCommit) -> Self {
         Self {
             mode,
+            first_run: false,
             first_run_offer: None,
         }
     }
@@ -1591,7 +1593,16 @@ fn write_init_storage_config(
     if agent == Some("") {
         match std::fs::read_to_string(path) {
             Ok(old) => {
-                let old = old.parse::<toml_edit::DocumentMut>()?;
+                let old = match old.parse::<toml_edit::DocumentMut>() {
+                    Ok(doc) => doc,
+                    Err(error) => {
+                        eprintln!(
+                            "Warning: invalid {} ({error}); using generated config",
+                            path.display()
+                        );
+                        return Ok(aida_core::write_config_atomic(path, generated)?);
+                    }
+                };
                 if let Some(agents) = old.get("agents").filter(|a| a.get("enabled").is_some()) {
                     let mut agents = agents.clone();
                     if let Some(table) = agents.as_table_mut() {
@@ -1994,7 +2005,7 @@ fn complete_init_scaffolding<'a>(
             crate::vendors::init_allowlists::skipped_surfaces(with_mcp, no_skills, no_hooks)
         );
     }
-    if selection != AgentSelection::default() || scaffold_commit.first_run_offer.is_some() {
+    if selection != AgentSelection::default() || scaffold_commit.first_run {
         write_enabled_agent_selection(root, selection)?;
     }
     let mut config = ScaffoldConfig::default();
@@ -2533,7 +2544,7 @@ fn complete_init_scaffolding<'a>(
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
     if let Some(offer) = scaffold_commit.first_run_offer {
-        offer();
+        offer()?;
     }
     let scaffolding_committed = if suppress_scaffold_commit {
         let paths = init_scaffold_commit_paths(root, footprint);
@@ -5595,7 +5606,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         && std::io::stdin().is_terminal()
         && std::io::stdout().is_terminal();
     let ask_native = || crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false);
-    let native_consent = std::cell::Cell::new(false);
+    let pending_remote = std::cell::Cell::new(bootstrap.as_ref());
     let offer_posture = || {
         // TASK-698 / TASK-1233: first-machine setup plus existing-project
         // posture repair. The first-machine prompt writes GLOBAL ~/.aida/ and,
@@ -5632,15 +5643,27 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         }
     };
     let first_run_offer = || {
-        if dedicated_native_offer {
-            // Collect consent in offer order. Apply it through the usual clean-config
-            // and trusted-branch checks only after the scaffold commit succeeds.
-            match config_cmd::init_native_policy_consent(&init_root, ask_native) {
-                Ok(doc) => native_consent.set(doc.is_some()),
-                Err(error) => eprintln!("  Native sandbox opt-in skipped: {error}"),
+        let native_consent = dedicated_native_offer
+            && match config_cmd::init_native_default_branch(&init_root)
+                .and_then(|_| config_cmd::init_native_policy_consent(&init_root, ask_native))
+            {
+                Ok(doc) => doc.is_some(),
+                Err(error) => {
+                    eprintln!("  Native sandbox opt-in skipped: {error}");
+                    false
+                }
+            };
+        offer_posture();
+        if native_consent {
+            if let Err(error) =
+                config_cmd::offer_init_codex_native(&init_root, true, true, || Ok(true))
+            {
+                eprintln!("  Native sandbox opt-in skipped: {error}");
             }
         }
-        offer_posture();
+        if let Some(plan) = pending_remote.take() {
+            init_bootstrap::finish_remote(plan)?;
+        }
         if let Some(selection) = init_selection {
             let json =
                 ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
@@ -5653,8 +5676,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }
         }
+        Ok(())
     };
     let scaffold_commit = InitScaffoldCommit {
+        first_run,
         mode: ScaffoldCommit::from_flag(*commit_scaffold),
         first_run_offer: first_run.then_some(&first_run_offer),
     };
@@ -5710,14 +5735,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
     // trace:BUG-2752 | ai:codex
-    if dedicated_native_offer && (!first_run || native_consent.get()) {
-        if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized, || {
-            if first_run {
-                Ok(true)
-            } else {
-                ask_native()
-            }
-        }) {
+    if dedicated_native_offer && !first_run {
+        if let Err(error) =
+            config_cmd::setup_init_native_policy(&init_root, initialized, ask_native)
+        {
             eprintln!("  Native sandbox opt-in skipped: {error}");
         }
     }
@@ -5907,7 +5928,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     let cfg_was_clean = config_commit::config_is_clean(&cfg_root);
     // STORY-780: remote + ordered pushes, only for a bootstrap init and
     // only now that the store branch exists. trace:STORY-780 | ai:claude
-    if let Some(plan) = &bootstrap {
+    if let Some(plan) = pending_remote.take() {
         init_bootstrap::finish_remote(plan)?;
     }
     // STORY-1467: classify forge / CI / local-only capabilities now that

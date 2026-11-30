@@ -22,8 +22,8 @@ def exercise(root, aida):
                       'printf "%s\\n" "$@" > "$HOME/launch"\n')
     vendor.chmod(0o755)
 
-    def git(*args):
-        return subprocess.check_output(["git", *args], cwd=repo, env=env, text=True)
+    def git(*args, cwd=repo):
+        return subprocess.check_output(["git", *args], cwd=cwd, env=env, text=True)
 
     def terminal(*args):
         # script gives inline-grant issuance a controlling terminal.
@@ -36,7 +36,7 @@ def exercise(root, aida):
                 pending += chunk
                 if re.search(rb"\[(?:[yY]/[nN](?:/\?)?|1)\][:?]? *$", pending):
                     prompt = pending.splitlines()[-1]
-                    answer = (b"y" if b'codex = "native"' in prompt or b"one-time grant" in prompt
+                    answer = (b"y" if b'codex = "native"' in prompt or b"one-time grant" in prompt or b"Write these entries?" in prompt
                               else b"2" if b"Choose [1]" in prompt else b"")
                     child.stdin.write(answer + b"\n")
                     child.stdin.flush()
@@ -52,6 +52,28 @@ def exercise(root, aida):
             "--no-hooks", "--no-skills", "--no-post-hooks", "--no-schedule",
             "--commit")  # trace:TASK-3952 | ai:claude — relies on committed scaffolding
     explanation = "Codex native sandbox opt-in written. Codex uses its native sandbox, not AIDA containment"
+    # Stub hosted creation with a local bare hub. The extra fetch remote
+    # exposes the same host that gh would install, without a network call.
+    git("init", "--bare", str(root / "hub.git"))
+    gh = root / "gh"
+    gh.write_text('#!/bin/sh\n[ "$1 $2" = "repo create" ] || exit 1\n'
+                  'git remote add origin "$HOME/../hub.git" && '
+                  'git remote add hosted https://github.com/acme/fixture.git && '
+                  'git remote add mirror https://forge.example.org/acme/fixture && '
+                  'git push -u origin HEAD\n')
+    gh.chmod(0o755)
+    fresh = root / "fresh"
+    fresh.mkdir()
+    (fresh / "README.md").write_text("# Fixture\n")
+    git("init", "-qb", "main", cwd=fresh)
+    git("config", "user.name", "fixture", cwd=fresh)
+    git("config", "user.email", "fixture@example.org", cwd=fresh)
+    result = terminal(*init, str(fresh), "--github")
+    assert "api.github.com" in result, result
+    scaffold = git("log", "-1", "--format=%H", "--grep=scaffold AIDA", cwd=fresh).strip()
+    settings = tomllib.loads(git("show", f"{scaffold}:.aida/config.toml", cwd=fresh))["contained"]
+    assert scaffold and settings["vendors"]["codex"] == "native" and "forge.example.org" in settings["allowed_hosts"]
+    assert not (dirty := git("status", "--porcelain", cwd=fresh)), dirty
     result = terminal(*init)
     assert explanation in result, result
     path = ".aida/config.toml"

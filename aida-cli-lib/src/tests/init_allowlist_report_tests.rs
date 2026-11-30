@@ -519,11 +519,11 @@ fn init_accepted_allowlists_are_in_the_scaffold_commit() {
         crate::cli::InitFootprint::Full,
         InitScaffoldCommit {
             mode: ScaffoldCommit::Commit,
+            first_run: true,
             first_run_offer: Some(&|| {
                 run_report_allowlists_with(root, selection, false, false, true, true, &mut || {
                     Ok(true)
                 })
-                .unwrap()
             }),
         },
     )

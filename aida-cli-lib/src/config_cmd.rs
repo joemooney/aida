@@ -1807,13 +1807,8 @@ pub(crate) fn setup_init_native_policy(
     consent: impl FnOnce() -> Result<bool>,
 ) -> Result<()> {
     use crate::config_commit::{self, CommitMode};
+    let default = init_native_default_branch(root)?;
     let vendor = crate::vendors::native_setup::KEY;
-    let default = crate::forge::default_branch_of(root);
-    let branch = aida_core::git_ops::current_branch(root)?;
-    anyhow::ensure!(
-        branch == default && branch != "HEAD",
-        "run `aida init --agent {vendor}` on the trusted default branch ({default})"
-    );
     if crate::agent_config::load_contained_vendor(root, vendor)?.is_none() {
         if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &default) {
             println!("  {hint}");
@@ -1844,6 +1839,17 @@ pub(crate) fn setup_init_native_policy(
         }
     }
     Ok(())
+}
+
+pub(crate) fn init_native_default_branch(root: &std::path::Path) -> Result<String> {
+    let vendor = crate::vendors::native_setup::KEY;
+    let default = crate::forge::default_branch_of(root);
+    let branch = aida_core::git_ops::current_branch(root)?;
+    anyhow::ensure!(
+        branch == default && branch != "HEAD",
+        "run `aida init --agent {vendor}` on the trusted default branch ({default})"
+    );
+    Ok(default)
 }
 
 // trace:BUG-2513 | ai:codex
