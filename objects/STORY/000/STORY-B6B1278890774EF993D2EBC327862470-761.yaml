@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T06:28:02.170122050Z
+modified_at: 2026-11-30T06:29:37.116733511Z
 req_type: Story
 tags:
 - containment
@@ -994,6 +994,13 @@ comments:
   created_at: 2026-11-30T06:28:02.170116314Z
   modified_at: 2026-11-30T06:28:02.170116314Z
   session_id: 01a22afedc7a
+- id: 01a22b25-5f11-7391-910a-2796f0f5883c
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b r1 @f2d53347e65: PASS against brief-STORY-2838-S4b-r1 (advisor 22:46), with the settings writer untouched. (a) apply_hint(selection, skip_native) prints ''aida init --report-allowlists --write --agent <names>[ --no-agent-config]'', to stderr under --format json, and --report-allowlists now honours --no-agent-config. Asserted in a test. (b) Consent is sticky: skip_native = --no-agent-config OR the dedicated native prompt was shown this run, and run_report_allowlists_with filters NATIVE_POLICY_KEY (contained.vendors.codex, now a vendors/ constant) out of the preview and the writes. The test declines the native offer, accepts the allowlists, and asserts the config has the hosts but no ''native''. (c) maybe_repair_codex_hooks_on_reinit treats agent=Some('''') as ''codex selected iff the tracked wiring file exists'', repairs, then returns before the antigravity branch. The test removes .codex/hooks, tracks hooks.json, passes an empty selection and asserts the repair. Ready for the advisor''s codex review.'
+  created_at: 2026-11-30T06:29:37.116733511Z
+  modified_at: 2026-11-30T06:29:37.116733511Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
