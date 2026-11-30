@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:27:54.866346829Z
-modified_at: 2026-11-30T00:22:04.527508787Z
+modified_at: 2026-11-30T00:31:10.090537677Z
 req_type: Task
 tags:
 - review-debt
@@ -76,6 +76,13 @@ comments:
     Validation: 110 Python tests passed including structural guards; 51 Rust CI guard tests passed; ratchet set matched 263; formatting and diff whitespace checks passed. FAST lane job j20261130T002016475-2-0 running.
   created_at: 2026-11-30T00:22:04.527508787Z
   modified_at: 2026-11-30T00:22:04.527508787Z
+  session_id: 01a229d121d8
+  harness_version: codex-cli 0.167.0
+- id: 01a229dc-df1a-7242-a765-e82afe064e4b
+  author: dirtlab
+  content: 'Self-review validation update for HEAD 258d7ea plus native edits: first FAST run caught inherited os.environ in the timing fixture. Restricted the fixture to RUNNER_TEMP and GITHUB_STEP_SUMMARY. Timing regression and exact environment ledger both passed on rerun. Final make check-ci-fast job j20261130T002444916-2-0 exited 0.'
+  created_at: 2026-11-30T00:31:10.090537677Z
+  modified_at: 2026-11-30T00:31:10.090537677Z
   session_id: 01a229d121d8
   harness_version: codex-cli 0.167.0
 history:
