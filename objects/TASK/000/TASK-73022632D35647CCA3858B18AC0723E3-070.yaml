@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:56:02.020707366Z
-modified_at: 2026-11-30T11:00:55.835777438Z
+modified_at: 2026-11-30T11:11:03.325685260Z
 req_type: Task
 tags:
 - from-implementer:TASK-3957
@@ -24,6 +24,15 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Confirmed on main: templates/hooks/aida-validate-commit.sh:66, skills/aida-commit.md:67/117/161/174, aida-evaluate.md:172+. A fasttrack text change. AC: no FR-0042 under aida-core/templates, then sync-templates.'
   created_at: 2026-11-29T12:24:03.030106308Z
   modified_at: 2026-11-29T12:24:03.030106308Z
+- id: 01a22c26-b51e-7fc0-b315-4830b6448d90
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 924eec1638f2061bace8e03560b0f1c6c56dd6e0 plus native working diff. Merge-base diff empty, seven edited masters, no untracked additions. AC1: [evidence: documentation-inspection] Case-insensitive search including hidden templates found zero FR-0042 occurrences. hooks/aida-validate-commit.sh:67 and skills/aida-search.md:73/79 show TASK-12 consistently. Checked cross-references, ID syntax, repeated examples, and shell quoting. Aligned adjacent illustrative IDs and the evaluation type. Hook refusal reproduced with exit 2 and the expected example. No authority logic or tests changed. AC2: [evidence: configuration-validation] make sync-templates and make check-templates passed in an identical temporary tracked tree with the generated pack present and current. Seat sync cannot write .agents; seat check passed with pack absent. Format, 273-test ratchet manifest, and 51 CI guard tests passed. No PR-head CI before host publication.
+  created_at: 2026-11-30T11:11:03.325685260Z
+  modified_at: 2026-11-30T11:11:03.325685260Z
+  session_id: 01a22c1d036d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a220fa-7fe9-7b32-b00b-3855de4325d7
   author: joe
@@ -45,6 +54,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22c23-9f4e-7642-a690-b67a3d78a43f
+  author: dirtlab
+  timestamp: 2026-11-30T11:07:41.774187962Z
+  session_id: 01a22c1d036d
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: db76bf17561d5f3d0412619f2857904639cfeb10

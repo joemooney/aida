@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-11-30T10:45:17.229911537Z
+modified_at: 2026-11-30T11:03:13.659737087Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -28,6 +28,19 @@ comments:
   content: 'NOTE for AC5 (advisor aida-d3 21:02; recorded by product-15): a PUNTED seat with real uncommitted work has no sanctioned publish path today: aida ship --from-seat --commit-pending refuses with PUBLISH SKIPPED: implementer punted (seen on #4892 r5b, 2026-11-29 21:00). The wrapper should auto-salvage such a seat on punt to salvage/<spec>-<seat> (commit + push), then release the lease, so the next round can start from it.'
   created_at: 2026-11-30T03:54:10.292929597Z
   modified_at: 2026-11-30T03:54:10.292929597Z
+- id: 01a22c1f-8a30-71d1-a6ef-bb4f9fb45142
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 924eec1638f2061bace8e03560b0f1c6c56dd6e0 plus native working-tree diff. Merge-base diff empty; no untracked additions. Partial slice under the 200-line limit.
+    AC1: [evidence: behavioral-test] lane_result.rs:594 exercises no-work classification, dispatcher-addressed mail, brief path with spaces and quoted assistant text. standalone_implementer.rs:2095 routes the terminal result. Rollout lookup checks cwd and start time. Mail delivery errors surface on stderr; absence of a last message is explicit.
+    AC3: [evidence: behavioral-test] lane_result.rs:886 selects exits by completion time. The fixture checks inclusion now and exclusion after three hours.
+    AC4: [evidence: behavioral-test] task_3978_no_work_mail_and_doctor_quote_the_terminal_message passed. AC2, its block/ack test, and AC5 salvage/release remain open. Native host publication is Refs-only.
+    Deep pass checked recipient and brief provenance, structured JSON text blocks, multiple/absent briefs, stale receipts, shell-sensitive mail arguments and publication authority. No existing tests weakened. Recent unreadable or malformed receipts can return a diagnostic from doctor. Host has no PR-head CI yet. All 48 fast gates and 51 ci-guards tests passed, as did the store-writer and ratchet manifest checks and changed-file rustfmt.
+  created_at: 2026-11-30T11:03:13.659737087Z
+  modified_at: 2026-11-30T11:03:13.659737087Z
+  session_id: 01a22c0e1387
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start

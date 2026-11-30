@@ -13,12 +13,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-30T10:57:16.203058729Z
+modified_at: 2026-11-30T11:05:43.326321Z
 req_type: Task
 tags:
 - admission
 - review-watch
 - rollover
+comments:
+- id: 01a22c21-d61a-70f0-9181-7aab37c87477
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 924eec1638f2061bace8e03560b0f1c6c56dd6e0 plus native worktree changes. The origin/main merge-base diff is empty. No untracked additions.
+    AC1: [evidence: behavioral-test] advisor_loop_service.rs:1699 exercises the Service, Binding and Failures readers. task_1993_review_watch_tests.rs:6210 exercises pause and nested Hub loads with future fields.
+    AC2: [evidence: behavioral-test] task_1993_review_watch_tests.rs:6252 checks persisted key presence and reloads all four counter/deadline combinations. review_watch.rs:331 groups the two original JSON names. Both absent and older single-field receipts use independent serde defaults.
+    Probes checked field spelling, missing/null fields, nested additions, zero/nonzero and timestamp-only state. Existing assertion semantics, backoff, caps and lock/revalidation paths are preserved. No new authority path or store writer. Fixed rustfmt wrapping. Formatting, diff whitespace and the 273-test ratchet manifest pass. Lane execution pending.
+  created_at: 2026-11-30T11:05:43.326321Z
+  modified_at: 2026-11-30T11:05:43.326321Z
+  session_id: 01a22c196559
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21066-b953-71e1-a83c-ffbccc90d6f9
   author: joe
