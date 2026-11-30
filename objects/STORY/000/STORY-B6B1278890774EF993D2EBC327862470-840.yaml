@@ -1,0 +1,33 @@
+id: 01a22d55-1758-7dd2-9df8-28aca9747645
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-840
+agreed_id: STORY-3291
+title: 'review-watch: structured child-to-dispatcher failure channel with a redacted receipt'
+description: |-
+  When review-watch launches a reviewer and the `aida queue work` child fails, the operator needs the complete refusal, causes and recovery guidance, redacted, without destabilising the watcher's existing classification, state or status. STRICT tier: an advisor-signed sketch comes BEFORE any lane.
+
+  Origin: TASK-3883 (#4959) was closed unmerged on 2026-11-30 by advisor ruling after 4 rounds (r0-r3), each of which surfaced new regressions from text-scraping the child log or retrofitting a multi-line payload. Prior work is on origin/salvage/task-3883-r3 (head 73d8adb74ee). The full findings are on TASK-3883 and in the PR-4959 gate ledger.
+
+  ## Acceptance
+  - AC1: the attempt `diagnostic` stays BYTE-FOR-BYTE the pre-#4959 behaviour (last_log_line, the same bounding and sanitizing), so pickup classification, the lock-name probe and pass summaries are unchanged.
+  - AC2: when the queue child AND finish_admission both fail, the existing behaviour (the admission error reaches the diagnostic) is preserved, and the receipt holds both.
+  - AC3: the full failure is a structured child-to-dispatcher channel: the dispatcher opens an EXPLICIT fd, passed only to the dispatched child, and the child writes a structured error (message, causes, recovery). It is never enabled ambiently by argv or env, so direct invocations are unaffected (capability validation intact, no writes to fd 0). Child-reported PIDs or identities are untrusted.
+  - AC4: the channel is set up BEFORE hub admission is marked Running; a setup failure aborts cleanly with admission finished.
+  - AC5: the receipt is a per-attempt sidecar beside the log (bounded, pruned with the logs), never in the shared state file (the 2 MiB budget is untouched). A malformed or unreadable sidecar NEVER aborts `review watch status`; it is reported and skipped.
+  - AC6: redaction covers opaque values in `key = VALUE` and `key: VALUE` shapes (secret/token/password/api_key and similar), Bearer tokens, known token prefixes, and keyword context that spans lines. The receipt and its status output never contain a secret. Tests seed each shape.
+  - AC7: a live-path test through the real CLI producer (not a shell fixture) and the dispatcher: a long refusal with recovery lines, a dual failure, a token, and a malformed sidecar.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T16:41:20.984482904Z
+modified_at: 2026-11-30T16:41:20.984482904Z
+req_type: Story
+filed_at:
+  code_sha: f064c805bfa6cd29826f55543a495304cede0150
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f064c805bfa
+  vendor: claude
+  session: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
