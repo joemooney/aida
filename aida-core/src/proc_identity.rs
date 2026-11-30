@@ -407,6 +407,9 @@ pub struct HolderRecord {
     identity: Option<ProcIdentity>,
     generation: String,
     refusal: Option<HolderRefusal>,
+    /// Host launch observation for a worker without cooperative admission.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    launch_identity: Option<ProcIdentity>,
 }
 impl HolderRecord {
     pub fn matches_node(&self, node: Option<&str>) -> bool {
@@ -427,6 +430,18 @@ impl HolderRecord {
     pub fn refusal(&self) -> Option<&HolderRefusal> {
         self.refusal.as_ref()
     }
+    // trace:TASK-3367 | ai:codex
+    pub fn launch_identity(&self) -> Option<&ProcIdentity> {
+        self.launch_identity.as_ref()
+    }
+    /// Record separate liveness evidence without changing holder admission.
+    // trace:TASK-3367 | ai:codex
+    pub fn with_launch_identity(mut self, identity: ProcIdentity) -> Self {
+        if matches!(self.refusal, Some(HolderRefusal::EvidenceUnavailable(_))) {
+            self.launch_identity = Some(identity);
+        }
+        self
+    }
     pub fn refused(reason: HolderRefusal) -> Self {
         Self {
             version: 1,
@@ -434,6 +449,7 @@ impl HolderRecord {
             identity: None,
             generation: uuid::Uuid::new_v4().to_string(),
             refusal: Some(reason),
+            launch_identity: None,
         }
     }
     pub fn validate(&self) -> Result<&ProcIdentity, HolderRefusal> {
@@ -543,6 +559,7 @@ fn capture_checked(pid: u32) -> HolderRecord {
             identity: Some(identity),
             generation: uuid::Uuid::new_v4().to_string(),
             refusal: None,
+            launch_identity: None,
         },
         Err(reason) => HolderRecord::refused(reason),
     }

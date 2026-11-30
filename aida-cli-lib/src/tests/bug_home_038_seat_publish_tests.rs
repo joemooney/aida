@@ -984,47 +984,149 @@ fn task_2712_commit_pending_refusals_commit_nothing() {
         .arg("30")
         .spawn()
         .unwrap();
-    let id = aida_core::proc_identity::ProcIdentity::capture_child(&owner).unwrap();
+    use aida_core::proc_identity::{self, HolderRecord, HolderRefusal, ProcIdentity};
+    let id = ProcIdentity::capture_child(&owner).unwrap();
+    let namespace = id.pidns_inode;
+    let local_node = proc_identity::local_node_id();
+    let admitted = serde_json::json!({
+        "version": 1,
+        "node_id": local_node.as_deref().unwrap_or("fixture-node"),
+        "identity": &id,
+        "generation": uuid::Uuid::new_v4(),
+        "refusal": null
+    })
+    .to_string();
     // trace:TASK-3367 | ai:codex
-    let write_worker = |pid, ns, ticks, extra: &str| {
-        std::fs::write(
-            &lease,
-            format!(
-                "{text}active_pid = {pid}\nactive_pid_ns = '{ns}'\n\
-                 active_pid_start_time = 'linux-starttime:{ticks}'\n{extra}"
-            ),
-        )
-        .unwrap();
+    let write_worker = |pid: u32,
+                        pid_namespace: Option<u64>,
+                        active_ns: Option<&str>,
+                        start: Option<&str>,
+                        holder: Option<&str>| {
+        let mut doc: toml_edit::DocumentMut = text.parse().unwrap();
+        doc["active_pid"] = toml_edit::value(i64::from(pid));
+        if let Some(ns) = pid_namespace {
+            doc["pid_namespace"] = toml_edit::value(ns as i64);
+        } else {
+            doc.remove("pid_namespace");
+        }
+        for (key, entry) in [
+            ("active_pid_ns", active_ns),
+            ("active_pid_start_time", start),
+            ("holder_record", holder),
+        ] {
+            if let Some(entry) = entry {
+                doc[key] = toml_edit::value(entry);
+            } else {
+                doc.remove(key);
+            }
+        }
+        std::fs::write(&lease, doc.to_string()).unwrap();
     };
-    write_worker(id.pid, id.pidns_inode, id.starttime, "");
-    refused(&clone, "held by live process");
-    write_worker(id.pid, id.pidns_inode ^ 1, id.starttime, "");
-    refused(&clone, "could not be verified");
-    write_worker(
-        id.pid,
-        id.pidns_inode,
-        id.starttime + 1,
-        "holder_record = 'malformed'\n",
-    );
-    refused(&clone, "could not be verified");
-    // Even an in-chain PID cannot bypass an unobservable namespace.
-    write_worker(std::process::id(), id.pidns_inode ^ 1, id.starttime, "");
-    refused(&clone, "could not be verified");
+    let ns = namespace.to_string();
+    let raw_ticks = id.legacy_ticks_start();
+    let exact = id.legacy().start;
+    let write_owner = |start: Option<&str>, holder: Option<&str>| {
+        write_worker(id.pid, Some(namespace), Some(&ns), start, holder);
+    };
     let preflight = || {
         crate::ship_from_seat::pending_commit_preflight(&fx.main, &clone, Some("BUG-1"), message)
     };
-    write_worker(0, id.pidns_inode, id.starttime, "");
-    refused(&clone, "could not be verified");
-    let me = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
-    write_worker(me.pid, me.pidns_inode, me.starttime, "");
+
+    write_owner(Some(&exact), None);
+    refused(&clone, "held by live process");
+    write_owner(Some(&raw_ticks), Some(&admitted));
+    if local_node.is_some() {
+        refused(&clone, "held by live process");
+    } else {
+        refused(&clone, "could not be verified");
+    }
+
+    // The caller-chain exception also requires a fully verified worker.
+    let me = ProcIdentity::capture(std::process::id()).unwrap();
+    let my_start = me.legacy().start;
+    write_worker(me.pid, Some(namespace), Some(&ns), Some(&my_start), None);
     assert!(preflight().is_ok(), "the verified caller can proceed");
-    write_worker(id.pid, id.pidns_inode, id.starttime + 1, "");
-    assert!(preflight().is_ok());
-    write_worker(id.pid, id.pidns_inode, id.starttime, "");
-    let _ = owner.kill();
-    let _ = owner.wait();
-    // Once that owner is gone, the same lease no longer refuses.
-    assert!(preflight().is_ok());
+    write_worker(me.pid, Some(namespace), Some("0"), Some(&my_start), None);
+    refused(&clone, "could not be verified");
+
+    let mut reused = id.clone();
+    reused.starttime += 1;
+    write_owner(Some(&reused.legacy().start), None);
+    assert!(preflight().is_ok(), "a qualified, reused PID can proceed");
+
+    // Exercise the host stamp used when cooperative admission is unavailable.
+    std::fs::write(&lease, &text).unwrap();
+    let unavailable = HolderRecord::refused(HolderRefusal::EvidenceUnavailable("fixture".into()));
+    crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
+        crate::session::stamp_lease_holder_at(&fx.main, "c0ffee271211", id.pid, &unavailable)
+    })
+    .unwrap();
+    refused(&clone, "held by live process");
+    owner.kill().unwrap();
+    owner.wait().unwrap();
+    assert!(
+        preflight().is_ok(),
+        "the stamped launch can publish after exit"
+    );
+    let stamped: toml::Value = toml::from_str(&std::fs::read_to_string(&lease).unwrap()).unwrap();
+    let launch_record = stamped["holder_record"].as_str().unwrap();
+    write_owner(Some(&reused.legacy_ticks_start()), Some(launch_record));
+    refused(&clone, "could not be verified");
+
+    for conflicting in [(namespace ^ 1).to_string(), "0".into(), "invalid".into()] {
+        for (start, holder) in [
+            (exact.as_str(), None),
+            (raw_ticks.as_str(), Some(admitted.as_str())),
+        ] {
+            write_worker(
+                id.pid,
+                Some(namespace),
+                Some(&conflicting),
+                Some(start),
+                holder,
+            );
+            refused(&clone, "could not be verified");
+        }
+    }
+    write_worker(id.pid, Some(namespace ^ 1), Some(&ns), Some(&exact), None);
+    refused(&clone, "could not be verified");
+    write_owner(Some(&raw_ticks), Some(&admitted));
+    assert_eq!(preflight().is_ok(), local_node.is_some());
+    let wrong_generation = reused.legacy_ticks_start();
+    write_owner(Some(&wrong_generation), Some(&admitted));
+    refused(&clone, "could not be verified");
+    write_owner(Some(&exact), Some(&admitted));
+    refused(&clone, "could not be verified");
+
+    for start in [None, Some("invalid"), Some(raw_ticks.as_str())] {
+        write_owner(start, None);
+        refused(&clone, "could not be verified");
+        refused(&clone, "aida queue recover");
+    }
+    write_worker(id.pid, None, None, Some(&exact), None);
+    refused(&clone, "could not be verified");
+    write_worker(0, Some(namespace), Some(&ns), Some(&exact), None);
+    refused(&clone, "could not be verified");
+    write_owner(Some(&exact), Some("malformed"));
+    refused(&clone, "could not be verified");
+
+    for reason in [
+        HolderRefusal::Subreaper,
+        HolderRefusal::InitOrManager,
+        HolderRefusal::IdentityChanged,
+    ] {
+        let record = serde_json::to_string(&HolderRecord::refused(reason)).unwrap();
+        write_owner(Some(&exact), Some(&record));
+        refused(&clone, "could not be verified");
+    }
+    let record = serde_json::to_string(&unavailable).unwrap();
+    write_owner(Some(&raw_ticks), Some(&record));
+    refused(&clone, "could not be verified");
+    write_owner(Some(&exact), Some(&record));
+    assert!(
+        preflight().is_ok(),
+        "an explicit unavailable envelope can use independently qualified evidence"
+    );
 
     // An ended lease no longer vouches for the clone.
     std::fs::remove_file(&lease).unwrap();
@@ -2055,18 +2157,20 @@ fn task_2879_publication_merge_uses_host_identity_without_seat_hooks() {
 #[cfg(target_os = "linux")]
 #[test]
 fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
-    if !bwrap_live_or_skip() {
-        return;
-    }
+    let bwrap_live = bwrap_live_or_skip();
     for case in [
         "automatic",
         "merge",
         "live",
+        "legacy-exited",
         "conflict",
         "bad-trailer",
         "wrong-spec",
         "push-refused",
     ] {
+        if !bwrap_live && case != "legacy-exited" {
+            continue;
+        }
         let fx = fixture();
         let branch = "publication";
         let id = "c0ffee287910";
@@ -2106,22 +2210,34 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
         std::fs::write(fx.main.join(".git/FETCH_HEAD"), "preserve fetch head\n").unwrap();
         let sentinel = fx.root.join("seat-hook-ran");
         plant_hooks(&clone, &sentinel, &fx.root);
-        let mut owner = if case == "live" {
-            let owner = std::process::Command::new("sleep")
+        let owner = if matches!(case, "live" | "legacy-exited") {
+            let mut owner = std::process::Command::new("sleep")
                 .arg("60")
                 .spawn()
                 .unwrap();
-            let start = aida_core::liveness::process_start_identity(owner.id()).unwrap();
+            let id = aida_core::proc_identity::ProcIdentity::capture_child(&owner).unwrap();
+            let start = if case == "live" {
+                id.legacy().start
+            } else {
+                id.legacy_ticks_start()
+            };
             std::fs::write(
                 &lease,
                 format!(
-                    "{text}active_pid = {}\nactive_pid_start_time = {}\n",
-                    owner.id(),
-                    aida_core::toml_quote::toml_string(&start)
+                    "{text}active_pid = {}\nactive_pid_start_time = {}\nactive_pid_ns = '{}'\n",
+                    id.pid,
+                    aida_core::toml_quote::toml_string(&start),
+                    id.pidns_inode
                 ),
             )
             .unwrap();
-            Some(owner)
+            if case == "legacy-exited" {
+                owner.kill().unwrap();
+                owner.wait().unwrap();
+                None
+            } else {
+                Some(owner)
+            }
         } else {
             None
         };
@@ -2143,18 +2259,18 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
             None
         };
         // trace:STORY-2640 | ai:codex — actual automatic reconciliation path.
-        let result = if case == "automatic" {
+        let result = if matches!(case, "automatic" | "legacy-exited") {
             crate::ship_from_seat::run_from_with_reconciliation(
                 &fx.main,
                 opts(&clone, false, true),
                 &crate::ship_from_seat::Deps {
                     bundle: &test_bundle,
-                    commit: &no_commit,
+                    commit: &commit_never,
                     forge: &|_| panic!("no PR requested"),
                     after_open: &|_, _| {},
                 },
                 true,
-                true,
+                case == "automatic",
             )
         } else {
             crate::ship_from_seat::run_at(&fx.main, opts(&clone, false, true))
@@ -2166,7 +2282,7 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
             );
         }
         drop(reservation);
-        if let Some(owner) = &mut owner {
+        if let Some(mut owner) = owner {
             let _ = owner.kill();
             let _ = owner.wait();
         }
@@ -2201,7 +2317,8 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
                 assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), local);
                 assert!(import_refs(&fx.main).is_empty());
                 let expected = match case {
-                    "live" => "refusing to merge the remote PR head",
+                    "live" => "held by live process",
+                    "legacy-exited" => "could not be verified",
                     "conflict" => "could not merge the remote PR head",
                     "bad-trailer" => "no seat commit",
                     "wrong-spec" => "you named BUG-1",

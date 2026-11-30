@@ -222,7 +222,8 @@ fn move_legacy_database(aida_dir: &Path, legacy: &Path) -> CacheLayoutMigration 
     if std::fs::create_dir_all(&dir).is_err() {
         return CacheLayoutMigration::NothingToDo;
     }
-    sweep_stale_migration_temps(aida_dir);
+    let node = crate::proc_identity::local_node_id();
+    sweep_stale_migration_temps(aida_dir, node.as_deref());
     let target = dir.join(CACHE_FILE_NAME);
     if std::fs::symlink_metadata(&target).is_err() {
         copy_snapshot(legacy, aida_dir, &target);
@@ -244,7 +245,7 @@ const MIGRATION_TEMP_MIN_AGE: std::time::Duration = std::time::Duration::from_se
 
 /// Remove old migration temp files after confirming their owner died.
 // trace:TASK-2707 | ai:claude
-fn sweep_stale_migration_temps(aida_dir: &Path) {
+fn sweep_stale_migration_temps(aida_dir: &Path, node: Option<&str>) {
     let Ok(entries) = std::fs::read_dir(aida_dir) else {
         return;
     };
@@ -266,21 +267,22 @@ fn sweep_stale_migration_temps(aida_dir: &Path) {
         // Unqualified legacy names can come from any namespace. Keep them
         // for manual cleanup, along with v2 names whose owner is unknown.
         // trace:TASK-3367 | ai:codex
-        if meta.file_type().is_file() && old_enough && migration_temp_owner_dead(owner) {
+        if meta.file_type().is_file() && old_enough && migration_temp_owner_dead(owner, node) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
 }
 
 // trace:TASK-3367 | ai:codex
-fn migration_temp_owner_dead(owner: &str) -> bool {
+fn migration_temp_owner_dead(owner: &str, local_node: Option<&str>) -> bool {
     use crate::proc_identity::{self, ProcIdentity, Verdict};
 
     let fields: Vec<_> = owner.split('.').collect();
     let ["v2", node, boot, namespace, pid, ticks, nonce] = fields.as_slice() else {
         return false;
     };
-    if proc_identity::local_node_id().as_deref() != Some(*node)
+    if local_node != Some(*node)
+        || uuid::Uuid::parse_str(node).is_err()
         || uuid::Uuid::parse_str(nonce).is_err()
     {
         return false;
@@ -298,10 +300,10 @@ fn migration_temp_owner_dead(owner: &str) -> bool {
     matches!(proc_identity::observe(&identity, true), Verdict::Dead(_))
 }
 
-fn migration_temp_name() -> String {
+fn migration_temp_name(node: Option<&str>) -> String {
     let nonce = uuid::Uuid::new_v4();
     let owner = match (
-        crate::proc_identity::local_node_id().filter(|id| uuid::Uuid::parse_str(id).is_ok()),
+        node.filter(|id| uuid::Uuid::parse_str(id).is_ok()),
         crate::proc_identity::ProcIdentity::capture(std::process::id()),
     ) {
         (Some(node), Ok(id)) => format!(
@@ -317,7 +319,8 @@ fn migration_temp_name() -> String {
 /// at `target` only if nothing is there yet. Any failure leaves `target` absent,
 /// and the next open creates and refreshes a fresh cache.
 fn copy_snapshot(legacy: &Path, aida_dir: &Path, target: &Path) {
-    let tmp = aida_dir.join(migration_temp_name());
+    let node = crate::proc_identity::local_node_id();
+    let tmp = aida_dir.join(migration_temp_name(node.as_deref()));
     let copied = (|| -> rusqlite::Result<()> {
         let conn = rusqlite::Connection::open(legacy)?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;

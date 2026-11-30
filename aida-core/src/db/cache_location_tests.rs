@@ -328,7 +328,7 @@ fn stale_migration_temps_of_dead_owners_are_swept() {
         path
     };
     let id = crate::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
-    let node = crate::proc_identity::local_node_id().unwrap();
+    let node = "3df7c6a9861949289a271a2e1e9d8473";
     let reused = |node: &str, ns| {
         format!(
             "{MIGRATION_TEMP_PREFIX}v2.{node}.{}.{ns}.{}.{}.{}",
@@ -338,30 +338,50 @@ fn stale_migration_temps_of_dead_owners_are_swept() {
             uuid::Uuid::new_v4()
         )
     };
-    let live_stale = write(&migration_temp_name(), Some(old));
-    let dead_stale = write(&reused(&node, id.pidns_inode), Some(old));
-    let dead_recent = write(&reused(&node, id.pidns_inode), None);
-    let foreign_node = write(&reused("foreign", id.pidns_inode), Some(old));
-    let foreign_ns = write(&reused(&node, id.pidns_inode ^ 1), Some(old));
+    let live = migration_temp_name(Some(node));
+    assert!(live.starts_with(&format!("{MIGRATION_TEMP_PREFIX}v2.{node}.")));
+    let live_stale = write(&live, Some(old));
+    let unknown = migration_temp_name(None);
+    assert!(unknown.starts_with(&format!("{MIGRATION_TEMP_PREFIX}unknown.")));
+    let unknown_stale = write(&unknown, Some(old));
+    let dead_stale = write(&reused(node, id.pidns_inode), Some(old));
+    let dead_recent = write(&reused(node, id.pidns_inode), None);
+    let foreign_node = write(
+        &reused("ea9e6bfdc097459d9dcd7da4882b2680", id.pidns_inode),
+        Some(old),
+    );
+    let foreign_ns = write(&reused(node, id.pidns_inode ^ 1), Some(old));
     let legacy = write(".cache-db-migrate.4194304.1", Some(old));
 
+    sweep_stale_migration_temps(&aida, None);
+    assert!(
+        dead_stale.exists(),
+        "missing node identity prevents cleanup"
+    );
+    assert!(unknown_stale.exists());
+
+    sweep_stale_migration_temps(&aida, Some(node));
+    assert!(!dead_stale.exists(), "dead owner's stale temp is swept");
+    assert!(dead_recent.exists(), "a recent temp is never swept");
+    assert!(live_stale.exists(), "a live owner's temp is never swept");
+    assert!(unknown_stale.exists(), "unknown owners are retained");
+    assert!(foreign_node.exists() && foreign_ns.exists() && legacy.exists());
     assert_eq!(
         migrate_legacy_cache_layout(&aida),
         CacheLayoutMigration::Moved
     );
-    assert!(!dead_stale.exists(), "dead owner's stale temp is swept");
-    assert!(dead_recent.exists(), "a recent temp is never swept");
-    assert!(live_stale.exists(), "a live owner's temp is never swept");
-    assert!(foreign_node.exists() && foreign_ns.exists() && legacy.exists());
     assert_eq!(marker(&cache_dir_in(&aida).join("cache.db")), "legacy-row");
 }
 
 // trace:TASK-3367 | ai:codex
 #[test]
 fn versioned_migration_temp_is_skipped_by_the_pid_only_sweeper() {
-    let name = migration_temp_name();
-    let owner = name.strip_prefix(MIGRATION_TEMP_PREFIX).unwrap();
-    assert!(owner.split('.').next().unwrap().parse::<u32>().is_err());
+    for node in [Some("3df7c6a9861949289a271a2e1e9d8473"), None] {
+        let name = migration_temp_name(node);
+        let owner = name.strip_prefix(MIGRATION_TEMP_PREFIX).unwrap();
+        assert!(owner.split('.').next().unwrap().parse::<u32>().is_err());
+    }
+    assert!(migration_temp_name(Some("invalid")).starts_with(".cache-db-migrate.unknown."));
 }
 
 /// Racing migrators publish exactly one database and leave no temp copies.

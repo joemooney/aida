@@ -2584,11 +2584,11 @@ fn second_launch_context_reuses_the_first_revalidation() {
     LAUNCH.with(|launch| *launch.borrow_mut() = None);
 }
 
-/// TASK-1-413: probe refs whose prober is gone are swept; a live prober's
-/// refs are kept.
+/// Timestamped refs use age. PID-only refs have no owner namespace.
 // trace:TASK-1955 | ai:claude (TASK-1-413)
+// trace:TASK-3367 | ai:codex
 #[test]
-fn leaked_probe_refs_are_swept_and_live_ones_kept() {
+fn leaked_probe_refs_are_swept_by_age_and_unqualified_pids_are_kept() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let git = |args: &[&str]| {
@@ -2631,7 +2631,11 @@ fn leaked_probe_refs_are_swept_and_live_ones_kept() {
     };
     let live_old = format!("refs/aida/review-watch/{me}-{uuid}/base");
     old(&live_old);
-    old(&format!("refs/aida/review-watch/4000000001-{uuid}/base"));
+    let mut worker = std::process::Command::new("/bin/true").spawn().unwrap();
+    let exited_pid = worker.id();
+    assert!(worker.wait().unwrap().success());
+    let exited_old = format!("refs/aida/review-watch/{exited_pid}-{uuid}/base");
+    old(&exited_old);
     old("refs/aida/review-watch/0b7c6a52-1f3e-4c1d-9a7e-5d2f8c3b4a10/head");
     old(&format!("refs/aida/review-watch/{legacy_digits}/head"));
     old(&format!(
@@ -2645,7 +2649,7 @@ fn leaked_probe_refs_are_swept_and_live_ones_kept() {
     git(&["update-ref", fresh_legacy, &head]);
     git(&["update-ref", &fresh_foreign, &head]);
 
-    assert_eq!(forge::sweep_probe_refs(root), 4);
+    assert_eq!(forge::sweep_probe_refs(root), 3);
     let mut left: Vec<String> = git(&[
         "for-each-ref",
         "--format=%(refname)",
@@ -2655,7 +2659,12 @@ fn leaked_probe_refs_are_swept_and_live_ones_kept() {
     .map(String::from)
     .collect();
     left.sort();
-    let mut want = vec![live_old, fresh_legacy.to_string(), fresh_foreign];
+    let mut want = vec![
+        live_old,
+        exited_old,
+        fresh_legacy.to_string(),
+        fresh_foreign,
+    ];
     want.sort();
     assert_eq!(left, want);
 }
@@ -2704,30 +2713,30 @@ fn a_future_dated_probe_ref_is_not_kept_forever() {
         pid: Some(1),
         created: Some(created),
     };
-    let alive = |_| true;
     assert!(
-        probe_ref_in_use(&named(now - 5), now, None, alive),
+        probe_ref_in_use(&named(now - 5), now, None),
         "young ref kept"
     );
     assert!(
-        probe_ref_in_use(&named(now), now, None, alive),
+        probe_ref_in_use(&named(now), now, None),
         "a ref made now is kept"
     );
     assert!(
-        !probe_ref_in_use(&named(now - 3_600), now, None, alive),
+        !probe_ref_in_use(&named(now - 3_600), now, None),
         "old ref swept"
     );
     assert!(
-        !probe_ref_in_use(&named(now + 86_400), now, None, alive),
+        !probe_ref_in_use(&named(now + 86_400), now, None),
         "a future-dated ref is swept"
     );
+    assert!(!probe_ref_in_use(&named(i64::MIN), now, None));
     // A future loose-ref mtime on a pid-less legacy ref is swept too.
     let legacy = ProbeName {
         pid: None,
         created: None,
     };
-    assert!(!probe_ref_in_use(&legacy, now, Some(now + 86_400), alive));
-    assert!(probe_ref_in_use(&legacy, now, Some(now - 1), alive));
+    assert!(!probe_ref_in_use(&legacy, now, Some(now + 86_400)));
+    assert!(probe_ref_in_use(&legacy, now, Some(now - 1)));
 }
 
 /// TASK-1-410 / TASK-2109: a stale-head notice goes to the AIDA identity the

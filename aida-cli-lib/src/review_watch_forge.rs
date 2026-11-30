@@ -454,11 +454,8 @@ impl Repository {
         let branch = change.base.as_str();
         git(root, &["check-ref-format", &format!("refs/heads/{branch}")])
             .context("change base branch is not a valid branch name")?;
-        // The probing process's pid leads the ref name, so a sweep can tell a
-        // leaked ref (its prober gone) from one a live watcher is using.
-        // trace:TASK-1955 | ai:claude (TASK-1-413)
-        // Its creation time follows, so a sweep keeps a fresh ref whatever
-        // pid namespace its prober runs in. trace:TASK-1955 | ai:claude (TASK-2121)
+        // Creation time lets the sweep retain fresh refs in every namespace.
+        // trace:TASK-1955 | ai:claude (TASK-2121)
         let prefix = format!(
             "{PROBE_REF_PREFIX}{}-t{}-{}",
             std::process::id(),
@@ -589,27 +586,23 @@ pub(super) fn parse_probe_name(probe: &str) -> ProbeName {
 
 /// Is a probe ref still possibly in use? Anything younger than the age floor
 /// is kept: by its recorded creation time, else by its loose ref file's mtime
-/// (`None` when packed, so old). Past the floor, only a pre-TASK-2121 ref
-/// whose pid is alive is kept; a timestamped ref is judged by age alone, so a
-/// prober in another pid namespace is never swept mid-probe.
+/// (`None` when packed, so old). Keep PID-only refs even past the age floor:
+/// their worker namespace is unknown. Timestamped refs use age alone.
 // trace:TASK-1955 | ai:claude (TASK-2121)
-pub(super) fn probe_ref_in_use(
-    name: &ProbeName,
-    now: i64,
-    loose_mtime: Option<i64>,
-    pid_alive: impl Fn(u32) -> bool,
-) -> bool {
+// trace:TASK-3367 | ai:codex
+pub(super) fn probe_ref_in_use(name: &ProbeName, now: i64, loose_mtime: Option<i64>) -> bool {
     // A time in the future (a skewed clock, a hand-made ref) is not young:
     // `now - t` is negative forever, so it would never be swept.
     // trace:TASK-1955 | ai:claude (TASK-2176)
     if name
         .created
         .or(loose_mtime)
-        .is_some_and(|t| (0..PROBE_REF_AGE_FLOOR_SECS).contains(&(now - t)))
+        .and_then(|t| now.checked_sub(t))
+        .is_some_and(|age| (0..PROBE_REF_AGE_FLOOR_SECS).contains(&age))
     {
         return true;
     }
-    name.created.is_none() && name.pid.is_some_and(pid_alive)
+    name.created.is_none() && name.pid.is_some()
 }
 
 /// Unix mtime of a loose ref's file, or `None` (packed or unreadable).
@@ -646,13 +639,7 @@ pub(super) fn sweep_probe_refs(root: &Path) -> usize {
             .is_none()
             .then(|| loose_ref_mtime(root, name))
             .flatten();
-        // Keep PID-only refs when the worker's death cannot be established.
-        // Timestamped refs keep their own age policy.
-        // trace:TASK-3367 | ai:codex
-        if probe_ref_in_use(&probe, now, mtime, |pid| {
-            use aida_core::proc_identity::{observe_legacy_registry, Verdict};
-            !matches!(observe_legacy_registry(pid, None, None), Verdict::Dead(_))
-        }) {
+        if probe_ref_in_use(&probe, now, mtime) {
             continue;
         }
         if git(root, &["update-ref", "-d", name]).is_ok() {

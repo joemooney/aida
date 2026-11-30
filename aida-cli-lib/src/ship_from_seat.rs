@@ -27,7 +27,7 @@
 use std::path::{Path, PathBuf};
 
 use aida_core::git_ops::RemoteCredentialsExt as _;
-use aida_core::proc_identity::{self, HolderRefusal, Verdict};
+use aida_core::proc_identity::{self, DeadReason, HolderRefusal, ProcIdentity, Verdict};
 use anyhow::{Context, Result};
 use colored::Colorize as _;
 
@@ -249,25 +249,51 @@ fn seat_worker_verdict(lease: &crate::SessionLease, pid: u32) -> Option<Verdict>
     if pid <= 1 || pid > i32::MAX as u32 {
         return None;
     }
-    if let Some(raw) = lease.holder_record.as_deref() {
+    let mut namespace = lease.pid_namespace;
+    if let Some(raw) = &lease.active_pid_ns {
+        let ns: u64 = raw.parse().ok()?;
+        if ns == 0 || ns.to_string() != *raw || namespace.is_some_and(|other| other != ns) {
+            return None;
+        }
+        namespace = Some(ns);
+    }
+    let namespace = namespace.filter(|ns| *ns != 0)?;
+    let start = lease.active_pid_start_time.as_deref()?;
+    let mut launch_identity = None;
+    if let Some(raw) = &lease.holder_record {
         let record = crate::leases::bound_lease_holder(lease, raw).ok()?;
         match record.refusal() {
-            None => return record.observe().ok(),
-            Some(HolderRefusal::EvidenceUnavailable(_)) => {}
-            Some(_) => return None,
+            None if record.launch_identity().is_none() => return record.observe().ok(),
+            Some(HolderRefusal::EvidenceUnavailable(_)) => {
+                launch_identity = record.launch_identity().cloned();
+            }
+            _ => return None,
         }
     }
-    // Standalone launches without a cooperative handoff still stamp the
-    // worker's PID, start and namespace into the host-recorded clone lease.
-    let namespace = match lease.active_pid_ns.as_deref() {
-        Some(ns) => Some(ns.parse().ok()?),
-        None => lease.pid_namespace,
+    // A host launch without cooperative admission can supply an observation
+    // in the same boot. A bare PID or bootless start token supplies no verdict.
+    let identity = match launch_identity {
+        Some(id)
+            if (id.pid, id.pidns_inode, id.legacy_ticks_start().as_str())
+                == (pid, namespace, start) =>
+        {
+            id
+        }
+        Some(_) => return None,
+        None => {
+            let id = ProcIdentity::from_registry(pid, Some(start), Some(namespace))?;
+            if id.legacy().start != start {
+                return None;
+            }
+            id
+        }
     };
-    Some(proc_identity::observe_legacy_registry(
-        pid,
-        lease.active_pid_start_time.as_deref(),
-        namespace,
-    ))
+    match proc_identity::observe(&identity, true) {
+        // Compatibility stamps carry no independent same-node evidence for
+        // inferring reboot. A different boot is an unknown coordinate here.
+        Verdict::Dead(DeadReason::Reboot) => None,
+        verdict => Some(verdict),
+    }
 }
 
 // trace:TASK-2879 trace:TASK-3367 | ai:codex
@@ -295,7 +321,10 @@ fn seat_write_preflight(
         )
     })?;
     anyhow::ensure!(
-        lease.active_pid.is_some() || lease.holder_record.is_none(),
+        lease.active_pid.is_some()
+            || (lease.holder_record.is_none()
+                && lease.active_pid_start_time.is_none()
+                && lease.active_pid_ns.is_none()),
         "refusing to {action}: the lease holder has no recorded worker PID. {unchanged}"
     );
     if let Some(pid) = lease.active_pid {
@@ -312,9 +341,10 @@ fn seat_write_preflight(
         };
         if let Some(reason) = reason {
             anyhow::bail!(
-                "refusing to {action} in {}: {reason}. Let that lane finish (or end its \
-                 lease), then rerun. {unchanged}",
-                seat.root.display()
+                "refusing to {action} in {}: {reason}. Let that lane finish. To inspect \
+                 recovery, run `aida queue recover {} --dry-run` from the host checkout. {unchanged}",
+                seat.root.display(),
+                explicit_spec.unwrap_or(&lease.scope)
             );
         }
     }

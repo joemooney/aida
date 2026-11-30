@@ -215,6 +215,18 @@ pub(crate) fn stamp_lease_holder_at(
                 })
             })
             .unwrap_or(holder);
+        // Preserve the legacy start token for existing readers. When a launch
+        // lacks a cooperative handoff, bind that token to a captured boot.
+        // trace:TASK-3367 | ai:codex
+        let launch_identity = matches!(
+            selected.refusal(),
+            Some(aida_core::proc_identity::HolderRefusal::EvidenceUnavailable(_))
+        )
+        .then(|| aida_core::proc_identity::ProcIdentity::capture(pid).ok())
+        .flatten()
+        .filter(|id| start_time.as_deref() == Some(id.legacy_ticks_start().as_str()));
+        let stamped = launch_identity.map(|id| selected.clone().with_launch_identity(id));
+        let selected = stamped.as_ref().unwrap_or(selected);
         doc["active_pid"] = value(i64::from(pid));
         doc["holder_record"] = value(serde_json::to_string(selected)?);
         // trace:BUG-2425 | ai:codex
