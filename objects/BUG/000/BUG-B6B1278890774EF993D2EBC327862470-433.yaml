@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T01:28:48.707703433Z
-modified_at: 2026-11-30T13:19:16.488607725Z
+modified_at: 2026-11-30T13:30:07.039988194Z
 req_type: Bug
 tags:
 - batch:shift-20261126-0733
@@ -571,6 +571,11 @@ comments:
   created_at: 2026-11-30T13:19:16.488597170Z
   modified_at: 2026-11-30T13:19:16.488597170Z
   session_id: 01a22c99f1da
+- id: 01a22ca6-0340-7c81-bb37-3b456dbd9ac4
+  author: joe
+  content: 'PARKED (advisor aida-d3 2026-11-30 06:40; recorded by product-15): NOT an overnight fill. The 2026-11-30 06:14 codex lane punted correctly: the first-slice PR #4376 closed unmerged (2,903+ across 22 files), origin/main lacks its receipt module and the launcher-restart regression, and the advisor''s earlier ruling splits this into THREE separate PRs (receipt creation + sealing land BEFORE recovery). Re-slicing means re-reading #4376''s design (its branch) against that 3-PR ruling: daytime work with Joe. On the advisor''s morning list. Mode: drive (verdict/receipt authority).'
+  created_at: 2026-11-30T13:30:07.039988194Z
+  modified_at: 2026-11-30T13:30:07.039988194Z
 history:
 - id: 01a1ec46-45e5-72e3-8645-2cdc6b3ac56e
   author: joe
