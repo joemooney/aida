@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:13:34.497435261Z
-modified_at: 2026-11-30T18:46:10.032366944Z
+modified_at: 2026-11-30T19:00:06.108257342Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -22,6 +22,22 @@ relationships:
 - rel_type: References
   target_id: 01a22604-1ea4-7191-9956-e10883aedbc2
   created_at: 2026-11-29T16:13:53.311029744Z
+comments:
+- id: 01a22dd4-2252-7ae0-a458-31ba2b35f8ed
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a. The origin/main merge-base diff is empty. I reviewed the native working-tree diff and checked for untracked additions (none).
+
+    AC1: [evidence: behavioral-test] PASS. The live note at aida-cli-lib/src/vendors/review_runner.rs:272 records agy 1.5.18 with the exact review arguments and a piped prompt. It returned PONG and exit 0. Bare --print failed with a missing argument and exit 2. --print= failed with an empty prompt and exit 1. The targeted runner suite passed 13 tests, including s3a_runner_spawn_contract at aida-cli-lib/src/launch/review_runner.rs:696, which checks stdin transport and rejects explicit print aliases in spawned argv at line 766.
+
+    Deep pass. Checked the documented argv against the spawned argv and existing model, effort and timeout composition. Checked bare and equals forms and the -p/--prompt aliases. A single options scan handles zero, one or several matching tokens, the fixture covers a 200 KiB prompt, and the live empty-pipe control reached terminal setup instead of running a turn. Sandbox and deny settings still reach the explicit AGY review process. The missing-bubblewrap refusal passed in bug2783_confined_runner_fails_closed_without_bwrap. Automatic challenger selection and publication still exclude AGY through the existing confinement_verified and post_allowed flags. No test was weakened or disabled.
+
+    Fixes and residual risk. Removed --print=, recorded the observed behavior, and strengthened the fixture. Live evidence covers 1.5.18 and print mode. That binary warns that disabling slash command expansion makes --mode=plan ineffective. Draft TASK-73022632D35647CCA3858B18AC0723E3-095 records the warning. cargo fmt --all -- --check, the 280-test ratchet manifest check and git diff --check passed. Native fast-gate and CI guard results are tracked in the launcher jobs. PR-head CI follows host publication.
+  created_at: 2026-11-30T19:00:06.108257342Z
+  modified_at: 2026-11-30T19:00:06.108257342Z
+  session_id: 01a22dc3f30b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22877-3d77-7e63-9a44-b1c5694531ee
   author: joe
