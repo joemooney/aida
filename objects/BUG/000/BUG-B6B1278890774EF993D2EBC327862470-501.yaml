@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T15:33:12.480897478Z
+modified_at: 2026-11-30T15:34:34.352706105Z
 req_type: Bug
 tags:
 - admission
@@ -517,6 +517,12 @@ comments:
   content: Implementer push 01df2c763c17 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T15:33:12.480896964Z
   modified_at: 2026-11-30T15:33:12.480896964Z
+  session_id: 01a22cea38c2
+- id: 01a22d17-f470-7851-ae14-4b5aa339b727
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2740-slot-before-lock` at head `01df2c763c1715e735d1f69a48b5de83fe7d4943`.'
+  created_at: 2026-11-30T15:34:34.352702344Z
+  modified_at: 2026-11-30T15:34:34.352702344Z
   session_id: 01a22cea38c2
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
