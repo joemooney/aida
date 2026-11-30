@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T08:51:34.118279049Z
+modified_at: 2026-11-30T08:52:17.820149605Z
 req_type: Story
 tags:
 - landing
@@ -748,6 +748,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T08:51:33.935200332Z
   modified_at: 2026-11-30T08:51:33.935200332Z
+- id: 01a22ba7-fa4b-7ce0-9cb0-8672f521fed0
+  author: joe
+  content: 'DEFERRED FOLLOW-UP SLICE (advisor 02:00, from #4931''s post-merge review; not a lane instruction for r2): (1) AC3: the 60 s scheduler timeout vs the per-diagnostic process groups — the scheduler kill must reach every diagnostic child group, and a timed-out wave reports which diagnostics did not finish; (2) last_exit_error must survive resumed supervision. Pick up as the next STORY-3131 slice after #4931 lands.'
+  created_at: 2026-11-30T08:52:17.820149605Z
+  modified_at: 2026-11-30T08:52:17.820149605Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
