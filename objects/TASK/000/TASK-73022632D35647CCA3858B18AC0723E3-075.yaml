@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:44:06.920515745Z
-modified_at: 2026-11-30T01:17:32.543902989Z
+modified_at: 2026-11-30T01:35:22.414553008Z
 req_type: Task
 tags:
 - from-implementer:TASK-3965
@@ -51,6 +51,15 @@ comments:
     Reviewed matching, argument boundaries, zero/one/multiple registrations, list errors and timeout. Preserved the existing substring match. Inconclusive listing skips add. The original MCP opt-in, profile selection and version check still guard registration. Formatting, the 263-test ratchet inventory, seven structural guard tests and git diff --check passed. Integration-base dry-run applied without fuzz. No PR-head CI exists yet.
   created_at: 2026-11-30T01:17:32.543902989Z
   modified_at: 2026-11-30T01:17:32.543902989Z
+  session_id: 01a229feb097
+  harness_version: codex-cli 0.167.0
+- id: 01a22a17-a72f-7f31-83cf-5e689f3c3a1a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a5072f8e231ea8aa840b4a0aa9d938f96ef4eb5e plus final working diff, no untracked additions. AC1: [evidence: behavioral-test] init_cmd.rs:1735 bounds both commands with null stdin, line 2176 keeps the opt-in/version gates, and line 1765 exercises independent sleeping list/add stages. Test executed and passed in 2.04s. Retained the existing two explicit command constructors to satisfy both inventory guards and scoped the procfs fixture to Linux. All 51 CI guard tests, seven structural tests, the 263-test inventory, formatting and make check-ci-fast passed. Existing substring recognition is unchanged. The patch applies cleanly to origin/integration despite the launcher checkout being based on origin/main. Host publication and PR-head CI remain pending.
+  created_at: 2026-11-30T01:35:22.414553008Z
+  modified_at: 2026-11-30T01:35:22.414553008Z
   session_id: 01a229feb097
   harness_version: codex-cli 0.167.0
 history:
