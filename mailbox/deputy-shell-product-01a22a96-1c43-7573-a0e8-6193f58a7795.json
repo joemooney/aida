@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22a96-1c43-7573-a0e8-6193f58a7795",
+  "thread_id": "deputy-01a22a96-1c43-7573-a0e8-6193f58a7795",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1796010851840,
+  "body": "Script deputy \"product\" finished script job 01a22a96-1c43-7573-a0e8-6193f58a7795: rc 0 (ok).\nScript: cd /home/joe/ai/aida && AIDA_TRACK=integration aida queue rework STORY-2838 --for implementer --force 2>&1 | tail -1 && aida comment add TASK-3978 \"NOTE for AC5 (advisor aida-d3 21:02; recorded by product-15): a PUNTED seat with real uncommitted work has no sanctioned publish path today: aida ship --from-seat --commit-pending refuses with PUBLISH SKIPPED: implementer punted (seen on #4892 r5b, 2026-11-29 21:00). The wrapper should auto-salvage such a seat on punt to salvage/<spec>-<seat> (commit + push), then release the lease, so the next round can start from it.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22a96-1c43-7573-a0e8-6193f58a7795/transcript.log\nRead it with `aida deputy shell log 01a22a96-1c43-7573-a0e8-6193f58a7795 --name product`.\n",
+  "subject": "deputy script job 01a22a96 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
