@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-30T00:31:31.659394477Z
+modified_at: 2026-11-30T00:54:21.298544749Z
 req_type: Bug
 tags:
 - landing
@@ -334,6 +334,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: missing-context: Slice 3 requires post-S2 phase timings before choosing a fix. GitHub Build completion to merge was 408s for three-member #4881 and 391s for three-member #4883. Neither PR has transcript comments. The primary auto-train service log, train journal, and deputy transcripts are absent from this seat. Please attach the lines from ''train PR is green'' through ''verify and merge'' for either train, including per-member gate steps and store-read times. The November 25 profile predates S2.. No triage reason was given.'
   created_at: 2026-11-30T00:17:02.812679727Z
   modified_at: 2026-11-30T00:17:02.812679727Z
+- id: 01a229f2-1b88-74d3-b88f-f8caadf410e5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 258d7ea873a3f692f5981d4ab69986518222da4f plus native working-tree diff and new pr_train_timing.rs. Refs-only S3 measurement slice, 264 changed lines.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/story_1690_train_tests.rs:2197 exercises normal landing. aida-cli-lib/src/tests/story_2823_train_status_tests.rs:712 checks durable adjacent phase boundaries, duration, status JSON and text after landing. Train suite executed 333/333, CI guards 51/51, fmt and --only-set passed. Three inventory rows reconciled.
+    AC2: [evidence: manual-inspection] GitHub shows #4881 at 408 s and #4883 at 391 s. Both lack transcript comments. No post-S2 primary phase journal or service log is present here, so largest phase and the two-minute decision remain open and are described in the host publication body.
+    Deep-pass: Build timing uses the same selected run attempts and normalized check name as CI; missing or malformed timestamps omit that interval. Each train PR keeps its own green observation during split waits. Nested structure and lookup spans restore the prior phase and retries keep separate transport and backoff time. Review replaced predictable staging with a unique tempfile before atomic rename. Status reads a bounded regular file. The report is advisory; a failed report write has no effect on landing authorization. Existing lease, per-attempt authority, hold and head refusals still precede command execution. Refusal coverage includes bug_2433_a_pre_merge_refusal_surfaces_without_rereads and train_required_ci_live_ports_refuse_stale_and_final_missing. No reviewer verdict. A crash before the landed receipt can leave only the previous measured train.
+  created_at: 2026-11-30T00:54:21.298544749Z
+  modified_at: 2026-11-30T00:54:21.298544749Z
+  session_id: 01a229dce4ab
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
