@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2800",
+  "publishes": [
+    {
+      "at": "2026-11-30T14:16:00.571899457Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T09:51:54.429900926Z",
+      "spec": "BUG-2800",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4949,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8517b2a8a1442e72bdb4ecfc6d52159f5d805571"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:52:00.886850719Z",
+      "spec": "BUG-2800",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full-sweep review of completing BUG-2800 (origin ID BUG-b6b1278890774ef993d2ebc327862470-560). Reviewed the full pinned landing diff against protected main 2bdfd219062ab0771a78f77f290bf2206326977d and attest original PR head 8517b2a8a1442e72bdb4ecfc6d52159f5d805571. The head is one commit behind. That base commit changes review help and getting-started content. All findings apply on both the head and the pinned base.\nBUG-b6b1278890774ef993d2ebc327862470-560.AC1 — verified by inspection of `origin_head_ref`, `conventional_remote_ref`, the forge candidate and `exact_commit` in `aida-cli-lib/src/trusted_config.rs`. All three selections use the full tracking-ref namespace and verify the exact name before peeling. The bare local main/master candidates were removed.\nBUG-b6b1278890774ef993d2ebc327862470-560.AC2 — verified by source inspection of the new regression `cargo test -p aida-cli-lib trusted_config::tests::local_shadow_cannot_supply_trusted_config`. It compares the trusted SHA and distinct TOML content with origin/HEAD present and absent. The supplied trace inventory listed this criterion as untraced, and the new test carries the BUG-2800 spec trace. Execution was not independently confirmed at review time.\nBUG-b6b1278890774ef993d2ebc327862470-560.AC3 — unverified. The exact-head FULL `cli-1` job demonstrates caller regressions in `cargo test -p aida-cli --test bug_2752_codex_init` and `cargo test -p aida-cli --test bug_1953_pr_ship_step5_head_branch review_gated_landing_refuses_a_ship_by_a_non_advisor`. Source inspection also identifies the train/land pre-fetch refusal.\nBUG-2800 (bug protocol), the PR touches at least one test file — met. `protocol_gate::bug_test_item` counts inline Rust test changes. The only changed file, `aida-cli-lib/src/trusted_config.rs`, adds an inline `#[test]`.\nNo local Cargo, build or test commands were run. The exact-head FAST source guards and FULL cli-0 passed. FULL cli-1 reported two failed tests out of 197, and other jobs were still running at the final check. https://github.com/joemooney/aida/actions/runs/46392759642/job/141759095455",
+        "recovery_hint": "address the review findings, move BUG-2800 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:52:47.974963249Z",
+      "spec": "BUG-2800",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:58:19.849787625Z",
+      "spec": "BUG-2800",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4949,
+        "verdict": "APPROVED",
+        "reviewed_sha": "33fbccc0f385b31d0670e356ec81aec58ae950e7"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:11:16.588558842Z",
+      "spec": "BUG-2800",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4949
+      }
+    },
+    {
+      "ts": "2026-11-30T14:15:58.848873941Z",
+      "spec": "BUG-2800",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f2090086455e09eab66a3edfa8a28f9dd5e146e8",
+        "pr": 4949,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
