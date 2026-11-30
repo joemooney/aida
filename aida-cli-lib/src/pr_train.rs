@@ -25,6 +25,8 @@
 
 #[path = "pr_train_check.rs"]
 mod check;
+#[path = "pr_train_timing.rs"]
+pub(crate) mod timing;
 pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextActor};
 // trace:BUG-2767 | ai:claude
 #[path = "pr_train_culprit.rs"]
@@ -4026,6 +4028,26 @@ impl LiveTrainForge<'_> {
         }
         assert_head()?;
         self.dispatch_check()?;
+        if state == TrainCiReadiness::Green {
+            let completed = selection
+                .selected
+                .iter()
+                .flat_map(|run| &run.jobs)
+                .filter(|job| {
+                    job["name"]
+                        .as_str()
+                        .is_some_and(|n| crate::ci_gate::check_name_eq(n, TRAIN_CI_AGGREGATE))
+                        && job["conclusion"] == "success"
+                })
+                .filter_map(|job| {
+                    job["completed_at"]
+                        .as_str()?
+                        .parse::<chrono::DateTime<chrono::Utc>>()
+                        .ok()
+                })
+                .max();
+            timing::BUILD_END.set(completed);
+        }
         Ok(state)
     }
 
@@ -4872,6 +4894,13 @@ pub(crate) struct ForgeRails<'a> {
     // trace:STORY-2401 | ai:codex
     built: std::collections::HashMap<u64, Built>,
     reconciled: std::collections::HashSet<u64>,
+    green_times: std::collections::HashMap<
+        u64,
+        (
+            chrono::DateTime<chrono::Utc>,
+            Option<chrono::DateTime<chrono::Utc>>,
+        ),
+    >,
     journal_dir: Option<PathBuf>,
     _journal_scope: Option<journal::Scope>,
 }
@@ -4888,6 +4917,7 @@ impl<'a> ForgeRails<'a> {
             live: Vec::new(),
             built: std::collections::HashMap::new(),
             reconciled: std::collections::HashSet::new(),
+            green_times: Default::default(),
             journal_dir: None,
             _journal_scope: None,
         }
@@ -4955,7 +4985,9 @@ impl<'a> ForgeRails<'a> {
         change: &crate::forge::ChangeRef,
         train: &Built,
     ) -> Result<Landing> {
+        let _confirmation = timing::phase("record landed merge");
         self.intent(change, train, Some(journal::Step::Members))?;
+        timing::LandingClock::recorded(self.journal_dir.as_deref());
         journal::before("fetch landed base")?;
         let main = match self.ports.fetch_main() {
             Ok(main) => main,
@@ -5091,6 +5123,7 @@ impl Rails for ForgeRails<'_> {
             journal::before("wait for CI")?;
             // trace:STORY-2401 | ai:codex — a failed read never proves a
             // red train. Reconcile a possible landing, otherwise preserve it.
+            timing::BUILD_END.set(None);
             let mut v = match self.ports.wait_ci(change, train) {
                 Ok(v) => v,
                 // A revoked dispatch authority is not a CI refusal to confirm:
@@ -5171,6 +5204,8 @@ impl Rails for ForgeRails<'_> {
                     ),
                 )?;
             } else {
+                self.green_times
+                    .insert(change.id, (chrono::Utc::now(), timing::BUILD_END.take()));
                 println!(
                     "{}",
                     train_progress(format_args!("train PR #{} is green", change.id))
@@ -5187,6 +5222,10 @@ impl Rails for ForgeRails<'_> {
         // trace:BUG-2584 | ai:codex
         let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
         let change = self.change_for(&train.tip)?;
+        let _clock = self
+            .green_times
+            .remove(&change.id)
+            .map(|(green, build)| timing::LandingClock::start(change.id, green, build));
         self.intent(&change, train, Some(journal::Step::Gate))?;
         if self.reconciled.remove(&change.id) {
             return self.finish_landed(&change, train);
@@ -5417,6 +5456,7 @@ impl Rails for ForgeRails<'_> {
             // reached the forge, so it surfaces at once.
             // trace:BUG-2433 | ai:claude
             let verdict = if is_forge_merge_call_error(&e) {
+                let _phase = timing::phase("forge confirmation");
                 self.ports.merged_despite_error(&change, &checked)
             } else {
                 MergeErrorVerdict::NotLanded

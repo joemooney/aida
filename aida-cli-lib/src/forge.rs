@@ -2281,11 +2281,20 @@ impl GitHubForge {
         let args: Vec<String> = github_merge_argv(c.id, opts);
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry_checked(
+        // Retry sleeps are neither local gate work nor GitHub transport time.
+        // trace:BUG-2584 | ai:codex
+        let _retry = train
+            .as_ref()
+            .map(|_| crate::pr_train::timing::phase("merge retry overhead"));
+        let out = crate::network_retry::retry_output(
             &format!("gh pr merge {}", c.id),
             &cfg,
             sink,
+            None,
             || {
+                let _gate = train
+                    .as_ref()
+                    .map(|_| crate::pr_train::timing::phase("final gate re-check"));
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-179 | ai:codex
                 if let Some(context) = train.as_deref_mut() {
                     if let Some(reason) =
@@ -2307,7 +2316,10 @@ impl GitHubForge {
                 let mut cmd = Command::new("gh");
                 cmd.current_dir(&project_root)
                     .args(args.iter().map(String::as_str));
-                Ok(cmd)
+                let _phase = train
+                    .as_ref()
+                    .map(|_| crate::pr_train::timing::phase("forge merge call"));
+                cmd.output_retrying_etxtbsy()
             },
         )
         .context("could not invoke `gh pr merge`")?;

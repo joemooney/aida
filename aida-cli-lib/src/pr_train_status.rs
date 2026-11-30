@@ -101,6 +101,8 @@ pub(super) struct TrainStatus {
     pub(super) state: State,
     pub(super) exit_code: i32,
     pub(super) driver: Option<DriverView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_merge: Option<super::timing::Report>,
     pub(super) trains: Vec<TrainView>,
 }
 
@@ -305,6 +307,7 @@ pub(super) fn collect(dir: &Path, probes: &Probes<'_>) -> Result<TrainStatus> {
     };
     Ok(TrainStatus {
         state,
+        last_merge: super::timing::Report::latest(dir),
         exit_code: state.exit_code(),
         driver,
         trains: journals
@@ -346,6 +349,9 @@ pub(super) fn render(status: &TrainStatus) -> String {
             out.push("Train: orphaned, no live driver (orphaned journal)".into());
         }
         (None, _) => out.push("No train: no journal and no live driver.".into()),
+    }
+    if let Some(report) = &status.last_merge {
+        out.push(report.summary());
     }
     for train in &status.trains {
         let pr = match train.train_pr {
