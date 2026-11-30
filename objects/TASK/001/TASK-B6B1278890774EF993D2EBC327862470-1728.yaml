@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Test gap (reporting code, not gate code): no test covers the entrypoint label wiring (advisor_loop_service worker set_caller(NAME), review_watch::run, main_watch::live_pass scope, ci_watch::watch_ci_terminal scope) or that Repository::pin_command and forge::watcher_command record a line. A regression in the wiring would silently report everything as 'cli'. Follow-up: a unit test that runs a scoped call and asserts the label written to the hermetic log.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T20:08:56.754523330Z
+modified_at: 2026-11-30T20:19:26.473250839Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -105,6 +105,12 @@ comments:
   modified_at: 2026-11-30T20:08:56.754523330Z
   session_id: 01a22dfd4099
   harness_version: codex-cli 0.167.0
+- id: 01a22e1c-c289-77d3-813c-4fe562252a96
+  author: aida-publication-done
+  content: Implementer push 7b712b88cc1b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T20:19:26.473249063Z
+  modified_at: 2026-11-30T20:19:26.473249063Z
+  session_id: 01a22dfd4099
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
   author: joe
@@ -165,6 +171,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22e1c-c289-77d3-813c-4fd3d7b56515
+  author: aida-publication-done
+  timestamp: 2026-11-30T20:19:26.473246301Z
+  session_id: 01a22dfd4099
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
