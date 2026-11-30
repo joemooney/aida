@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T14:34:12.975092668Z
+modified_at: 2026-11-30T14:34:21.983625695Z
 req_type: Task
 tags:
 - integration
@@ -417,6 +417,20 @@ comments:
   created_at: 2026-11-30T14:11:58.104351503Z
   modified_at: 2026-11-30T14:11:58.104351503Z
   session_id: 01a22c97c975
+- id: 01a22ce0-d4c9-70a0-80f0-111484058bbc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4964):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e7146a4f1603
+    Recorded: 2026-11-30T14:32:21.764323973+00:00
+    Findings:
+    1. The partial-clone check and the carry-over Git commands can inspect different object stores. LocalRepo::probe clears Git routing and config from its environment, but record_risk_evidence uses only local.is_some() before calling patch_identity with the original root and ambient environment. For example, an inherited GIT_OBJECT_DIRECTORY can point carry-over at a promisor object store even though the probe checked the ordinary one. The subsequent raw diff can lazy-fetch and the verdict can retain carry-over metadata despite the refusal policy. Bind the guard and every carry-over read at this call site to the same effective repository and object store, or suppress carry-over evidence when that binding cannot be established. Cover the mismatch through verdict_event.
+    2. The refusal regression does not prove patch_identity is skipped. The fixture makes the protected-base lookup fail unconditionally (core.sshCommand=false), so base_ref and patch_id would be absent even if patch_identity ran on the partial, alternate or seat cases. The gh marker observes only the resolver. Add a positive control for patch identity and observe whether the carry-over Git path is entered on each refusal, so bypassing the new guard fails the test.
+    3. The new pack-directory scan runs synchronously before the resolver with no deadline or entry limit. The scoped deadline only constrains later subprocesses, so a sufficiently large or slow pack directory can keep the verdict path in the scan past its 15-second budget. Bound the discovery work, stop at the remaining deadline and return unknown if a complete scan cannot finish.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:34:21.769453375Z
+  modified_at: 2026-11-30T14:34:21.769453375Z
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
