@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T15:40:18.482408487Z
+modified_at: 2026-11-30T15:42:05.715253326Z
 req_type: Story
 tags:
 - containment
@@ -1136,6 +1136,13 @@ comments:
   content: 'INTEGRATION PRE-CHECK #4936 S4b r5 (LAST) @351f47809e3. The reading was offloaded to a read-only codex exec with full files, then verified. ORDER: correct per the advisor''s 08:00 ruling. Within the sandbox flow: native consent, apply native, allowlist preview (existing plus planned hosts), apply writes, the scaffold commit, then finish_remote AFTER the commit, which now PUBLISHES the scaffold commit (the CLI test compares the bare hub HEAD to the scaffold SHA). A remote failure stays non-fatal and exits nonzero. Posture backups moved out of the tracked tree (the test rejects .bak in the commit). The hint is stage-specific (create / push / mirror). The writer is untouched. NEW BLOCKER, and it is the --github planned-host OFFER: on a repo that ALREADY has a non-GitHub origin (or when --remote URL is superseded by an existing origin), the preview still offers the planned GitHub hosts while publication skips creation and pushes to the existing origin, so accepting persists egress to a forge never used. Per the advisor''s 08:00 rule (''if r5 draws a new ordering blocker, split''), the recommendation is a tiny r6 that DROPS the planned-forge-host injection (the offer uses only the remotes attached at offer time, as r4 did) and lands S4b, with the planned-host offer moved to a new S4c. Also unresolved: native is applied and left uncommitted when the user DECLINES the scaffold commit (integration gated native on an available commit path). I''d called this by-design earlier; the advisor should rule. DEFERRED: the stale trusted branch across prompts; a leftover r4 .codex/config.toml.bak can still be picked up by recursive .codex staging; the hint for gh-attached-then-failed and the mirror stage is untested.'
   created_at: 2026-11-30T15:40:18.482408487Z
   modified_at: 2026-11-30T15:40:18.482408487Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22d1f-33fe-7130-90b8-f3b65243ec9d
+  author: joe
+  content: 'DEFERRED as S4c (advisor 08:50 SPLIT; a deferral record, not a lane instruction): offer the PLANNED forge host (for example GitHub for ''aida init --github'') in the first-run allowlist preview ONLY when it will actually be the publication target, meaning no existing origin overrides it and no superseding --remote URL. r5 injected the plan''s host unconditionally, which could grant egress to a forge that publication never uses; S4b r6 removes that injection, so S4b offers only the attached remotes'' hosts. Also still deferred on S4b: the stale trusted branch across prompts; a leftover r4 .codex/config.toml.bak picked up by recursive .codex staging; the untested hint for gh-attached-then-failed and the mirror stage.'
+  created_at: 2026-11-30T15:42:05.715253326Z
+  modified_at: 2026-11-30T15:42:05.715253326Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
