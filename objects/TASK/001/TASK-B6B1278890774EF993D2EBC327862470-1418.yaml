@@ -12,12 +12,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T07:42:43.667546201Z
+modified_at: 2026-11-30T07:44:38.049634129Z
 req_type: Task
 tags:
 - review-debt
@@ -228,6 +228,11 @@ comments:
   created_at: 2026-11-30T07:42:49.897809399Z
   modified_at: 2026-11-30T07:42:49.897809399Z
   session_id: 01a22b63eda6
+- id: 01a22b69-b6a1-75a2-aa90-f6b469ba6a6f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL at 96f6eeb6a063171255f00e54b098442db7b4bb81. Reviewed all seven changed files against the PR''s integration merge base and the generated worksheet.. No triage reason was given.'
+  created_at: 2026-11-30T07:44:38.049628523Z
+  modified_at: 2026-11-30T07:44:38.049628523Z
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
@@ -336,6 +341,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22b69-b6a1-75a2-aa90-f6addec7185f
+  author: joe
+  timestamp: 2026-11-30T07:44:38.049612332Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -347,19 +359,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: d0e5b60f4cdef6534a0993a110b2f61f4296ccf8
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    FAIL at 96f6eeb6a063171255f00e54b098442db7b4bb81. Reviewed all seven changed files against the PR's integration merge base and the generated worksheet.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 — unverified
-    - TASK-3175 — not-applicable-because observational S3a removed attention-item completion (a16f3592f01, main_watch.rs:1–8 and 1361–1435). The reviewed close path records recovery without completing a requirement or attention item.
-    - TASK-3276 — verified by 4e140498bc8 and source inspection of cargo test -p aida-cli-lib closing_range_deadline_retries_same_green. After a closing-range pass deadline the fixture expects the episode to stay open with no red_end and verifies a recovered outcome on the next pass.
-    - TASK-3233 — unverified. The generated untraced list names AC1. The diff now adds direct traces to watch_host_requires_agreement_and_a_known_node and doctor_watch_host_advisory. These cover a settled owner, same-path clone identities, within-clone ref disagreement, missing or malformed node data and the real doctor entry point. The fixtures leave cross-clone convergence skew and episode handoff uncovered and currently expect every identified clone to suppress the job for an absolute-path selector. See the blocking findings.
-
-    The branch is three commits behind origin/integration. Those base-only commits do not change the paths the findings depend on. Exact-head FAST gates passed and FAST compile was pending at review time. I used source and existing evidence and ran no local builds or tests.
-  recovery_hint: address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T07:42:43.667546201Z
