@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: Done
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T11:34:16.721292675Z
+modified_at: 2026-11-30T11:35:29.796270406Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -330,18 +330,13 @@ comments:
   modified_at: 2026-11-30T11:14:21.557186148Z
   session_id: 01a22c1a945b
   harness_version: codex-cli 0.167.0
-- id: 01a22c3a-728f-7d71-b494-6da62976f073
-  author: aida-publication-done
-  content: Implementer push 101cc6df658b declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30T11:32:37.647702689Z
-  modified_at: 2026-11-30T11:32:37.647702689Z
-  session_id: 01a22c1a945b
-- id: 01a22c3b-f591-77a3-9a57-8c732c76f9ae
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-3653-p62` at head `101cc6df658beaa083f8ab947e33257c3551b16d`.'
-  created_at: 2026-11-30T11:34:16.721283909Z
-  modified_at: 2026-11-30T11:34:16.721283909Z
-  session_id: 01a22c1a945b
+- id: 01a22c3d-968b-7a92-a0a3-451732c1c121
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4927 r5 (CAPPED) @101cc6df658 (security lens): PASS on exactly the two authorized items. (1) Under a --check deadline, stack_report now runs the WHOLE stack (origin tip, gate load, ledger staging and the TOML row merge) in one worker via stack_report_inner. The caller first marks every eligible row NotChecked ''not stacked: the time budget ran out'', failing closed, then overwrites only rows the worker streams back before the deadline (recv_timeout, and the loop ends on disconnect). With no deadline it runs inline, so the live train is unchanged. The test stalls inside regen::ledger_car_tree right before tg::ledger_merge (a test-only hook): the stall was entered, the call returned in under 7s, the first car stays eligible, and the stalled car equals the NotChecked row. (2) Growth test: the target is LIMIT-1 at metadata time, and a test-only hook appends ''xx\xff'' before the read. With take(LIMIT+1) the read stops at valid UTF-8 and the post-read check refuses ''exceeds 1 MiB''. Without take() the read hits 0xff (a UTF-8 error, not ''exceeds''), and without the length check the TOML parses, so removing either guard fails the test. The PR body carries ''Reviewer scope (advisor 01:12, r5)''. The other files in the round''s stat come from the integration merge. Ready for the advisor''s codex review; after r5 the advisor rules directly.'
+  created_at: 2026-11-30T11:35:29.796270406Z
+  modified_at: 2026-11-30T11:35:29.796270406Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
@@ -529,14 +524,6 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-- id: 01a22c3a-728f-7d71-b494-6d930459571e
-  author: aida-publication-done
-  timestamp: 2026-11-30T11:32:37.647699192Z
-  session_id: 01a22c1a945b
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
