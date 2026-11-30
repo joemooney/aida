@@ -15,6 +15,110 @@
 
 use chrono::{DateTime, Utc};
 
+use crate::gate::review_verdict::{
+    self as rv, CurrentVerdict, RecordedVerdict, VerdictKind, VerdictSource,
+};
+use std::path::Path;
+
+// trace:BUG-2799 | ai:codex
+pub(crate) struct ReworkDirection {
+    pub source: Option<VerdictSource>,
+    pub blocking: Vec<(usize, String)>,
+    pub deferred: Vec<(usize, String)>,
+    pub summary: Option<String>,
+    pub verdict: RecordedVerdict,
+    pub recorded_at: Option<DateTime<Utc>>,
+}
+
+/// Resolve findings for the selected change or, when no change is known,
+/// the selected spec partition. The fallback retains effective WAITING and
+/// legacy review state for routing, without giving legacy prose task authority.
+pub(crate) fn resolve_rework_direction(
+    root: &Path,
+    key: &str,
+    fallback: impl FnOnce() -> Option<CurrentVerdict>,
+) -> anyhow::Result<Option<ReworkDirection>> {
+    use crate::gate::ledger::{checked, project, ChangeKey};
+
+    let local = if let Some(change) = ChangeKey::parse(key) {
+        let store = crate::gate::ledger::store_root(root)?;
+        let events = checked::read_change_events(&store, change, &mut checked::Budget::default())
+            .map_err(|error| anyhow::anyhow!("cannot select review for {key}: {error}"))?;
+        project::newest_review_of(project::change_verdict_events(events, key))
+            .and_then(|event| rv::ledger_current(root, &event))
+            .filter(|current| {
+                !rv::parse_recorded_verdict(&current.body)
+                    .is_some_and(|v| v.kind == VerdictKind::Waiting)
+            })
+    } else {
+        None
+    };
+    let effective = fallback();
+    let current = if effective.as_ref().is_some_and(|current| {
+        rv::parse_recorded_verdict(&current.body).is_some_and(|v| v.kind == VerdictKind::Waiting)
+    }) {
+        // WAITING and its exact-source closure govern admission independently
+        // of which final record can supply findings.
+        effective
+    } else {
+        local.or(effective)
+    };
+    let Some(current) = current else {
+        return Ok(None);
+    };
+    let verdict = rv::parse_sourced_verdict(&current.body, &current.source)
+        .ok_or_else(|| anyhow::anyhow!("the review recorded for {key} cannot be read"))?;
+    let recorded_at =
+        crate::queue_cmd::verdict_recorded_time(&verdict, current.written_at.map(Into::into));
+    let source = match &current.source {
+        VerdictSource::Ledger { .. } => Some(current.source),
+        VerdictSource::VerifiedPublication(_) if verdict.raw == "request-changes" => {
+            Some(current.source)
+        }
+        _ => None,
+    };
+    let mut direction = ReworkDirection::from_verdict(verdict, source);
+    direction.recorded_at = recorded_at;
+    Ok(Some(direction))
+}
+
+impl ReworkDirection {
+    pub(crate) fn from_verdict(verdict: RecordedVerdict, source: Option<VerdictSource>) -> Self {
+        let mut blocking = Vec::new();
+        let mut deferred = Vec::new();
+        if source.is_some() && !verdict.is_closed() {
+            for (i, finding) in verdict
+                .findings
+                .iter()
+                .enumerate()
+                .filter(|(_, text)| !text.is_empty())
+            {
+                let position = i + 1;
+                if verdict.deferred_positions.binary_search(&position).is_ok() {
+                    deferred.push((position, finding.clone()));
+                } else if verdict.kind.requires_changes() {
+                    blocking.push((position, finding.clone()));
+                }
+            }
+        }
+        let summary = source.as_ref().and_then(|_| {
+            verdict
+                .review_comment
+                .as_ref()
+                .or(verdict.summary.as_ref())
+                .cloned()
+        });
+        Self {
+            source,
+            blocking,
+            deferred,
+            summary,
+            verdict,
+            recorded_at: None,
+        }
+    }
+}
+
 /// The first non-empty line of a comment, lowercased, with leading markdown
 /// emphasis / heading / bracket characters stripped.
 pub(crate) fn lead_line(content: &str) -> String {
@@ -98,6 +202,7 @@ pub(crate) enum BriefStanding {
     /// Recorded before the last verdict (or the verdict has no known time):
     /// context only; the newer findings stay the task.
     PredatesVerdict,
+    PredatesHandoff,
 }
 
 /// The advisor direction a rework pickup leads with: the newest brief and
@@ -287,6 +392,9 @@ fn brief_block(brief: &aida_core::Comment, standing: BriefStanding) -> String {
         BriefStanding::Binding => {
             "binding; where it differs from the spec description, the brief wins"
         }
+        BriefStanding::PredatesHandoff => {
+            "OLDER CONTEXT, recorded before the latest review handoff"
+        }
         BriefStanding::PredatesVerdict => {
             "OLDER CONTEXT, recorded before the latest review verdict. The review findings \
              above are the current task; where this brief differs from them, the findings win"
@@ -358,7 +466,10 @@ pub(crate) fn lead_rework_prompt(
     if let Some((brief, standing)) = direction.brief {
         if ruling_leads {
             background.push(superseded_direction_block("ADVISOR BRIEF", brief));
-        } else if standing == BriefStanding::PredatesVerdict {
+        } else if matches!(
+            standing,
+            BriefStanding::PredatesVerdict | BriefStanding::PredatesHandoff
+        ) {
             background.push(brief_block(brief, standing));
         } else {
             blocks.push(brief_block(brief, standing));
@@ -422,7 +533,7 @@ impl ReviewResult<String> {
 
     pub(crate) fn findings(&self) -> Option<&str> {
         match self {
-            Self::Available { blocking, .. } => Some(blocking),
+            Self::Available { blocking, .. } if !blocking.is_empty() => Some(blocking),
             _ => None,
         }
     }
@@ -451,11 +562,11 @@ pub(crate) struct PickupInputs<'a> {
 /// them), led by the advisor direction and any conflict with main for an
 /// implementer item pickup.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
+pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>, has_change: bool) -> String {
     // Spec comments cannot supply a review task or its timestamp.
     // trace:BUG-2799.AC1 | ai:codex
     let review_findings = match inputs.review_findings {
-        ReviewResult::Available { blocking, .. } => Some(blocking),
+        ReviewResult::Available { blocking, .. } if !blocking.is_empty() => Some(blocking),
         _ => None,
     };
     let implementer =
@@ -464,7 +575,22 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
-        resolve_direction(inputs.spec_comments, review_findings)
+        let mut direction = resolve_direction(inputs.spec_comments, review_findings);
+        if let (ReviewResult::Unavailable, Some((brief, _))) =
+            (&inputs.review_findings, direction.brief)
+        {
+            if flatten(inputs.spec_comments)
+                .iter()
+                .filter(|handoff| {
+                    crate::review_verdict_display::is_findings_block(&handoff.content)
+                })
+                .filter_map(|handoff| parse_recorded_line(&handoff.content))
+                .any(|recorded| recorded >= brief.created_at)
+            {
+                direction.brief = Some((brief, BriefStanding::PredatesHandoff));
+            }
+        }
+        direction
     } else {
         AdvisorDirection::default()
     };
@@ -498,12 +624,13 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     };
     let prompt = match inputs.review_findings {
         ReviewResult::Available { deferred, .. } if !deferred.is_empty() => {
-            format!("{prompt}\n\nDeferred — do not address\n{deferred}")
+            append_before_skill_line(prompt, deferred)
         }
         ReviewResult::Unavailable
             if implementer
                 && !gate
-                && (inputs.plan.done_rework_change.is_some()
+                && (has_change
+                    || inputs.plan.done_rework_change.is_some()
                     || direction.brief.is_some()
                     || direction.ruling.is_some()) =>
         {

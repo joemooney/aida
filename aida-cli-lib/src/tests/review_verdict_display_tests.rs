@@ -19,7 +19,7 @@ fn rc(kind_raw: &str, sha: Option<&str>) -> RecordedVerdict {
         findings: Vec::new(),
         inherited_findings: false,
         deferred_positions: Vec::new(),
-        surviving_findings: Vec::new(),
+        surviving_positions: Vec::new(),
         recorded_by: None,
         closed_by_merge: None,
         closed_at: None,
@@ -64,7 +64,7 @@ fn parses_review_comment_metadata_for_rework() {
     );
     assert_eq!(v.findings.len(), 2);
 
-    let rendered = rework_findings_comment("BUG-814", "PR #1637", &v).expect("blocking verdict");
+    let rendered = render_rework("BUG-814", "PR #1637", &v).expect("blocking verdict");
     assert!(rendered.contains("REVIEW FINDINGS TO ADDRESS (PR #1637)"));
     assert!(rendered.contains("1. BUG-814 prompt omits review findings"));
     assert!(rendered.contains("2. silent no-change pass-through"));
@@ -90,7 +90,7 @@ fn rework_deferrals_follow_ledger_positions_even_for_identical_text() {
     };
     let render = |record: &serde_json::Value| {
         let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
-        rework_findings_comment("BUG-2799", "PR-1", &verdict)
+        render_rework("BUG-2799", "PR-1", &verdict)
     };
     let mixed = render(&record).unwrap();
     assert!(mixed.contains("2. Deferred follow-up: identical"));
@@ -123,10 +123,11 @@ fn rework_disagreeing_finding_aliases_do_not_suppress_a_blocker() {
         "finding_dispositions": [{"disposition":"deferred","severity":"minor","rationale":"later"}, null]
     });
     let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
-    let block = rework_findings_comment("BUG-2799", "PR-1", &verdict).unwrap();
+    let block = render_rework("BUG-2799", "PR-1", &verdict).unwrap();
     assert!(block.contains("1. first listed blocker"), "{block}");
     assert!(block.contains("2. second listed blocker"), "{block}");
-    assert!(deferred_rework_context("PR-1", &verdict).is_empty());
+    assert!(!rework_review_context("PR-1", &test_direction(&verdict))
+        .contains("Deferred — do not address"));
 }
 
 #[test]
@@ -175,12 +176,9 @@ fn the_rework_prompt_carries_surviving_findings_and_says_what_to_do() {
     let verdict = parse_recorded_verdict(&body).expect("verdict parses");
 
     // criterion 2: parse carries the signal, so every existing caller gets it
-    assert_eq!(
-        verdict.surviving_findings,
-        vec!["share the marker constant".to_string()]
-    );
+    assert_eq!(verdict.surviving_positions, vec![1]);
 
-    let prompt = rework_findings_comment("STORY-9", "PR #6", &verdict).expect("blocking verdict");
+    let prompt = render_rework("STORY-9", "PR #6", &verdict).expect("blocking verdict");
     assert!(
         prompt.contains("Survived the previous round"),
         "the signal must reach the implementer, not just the struct"
@@ -223,8 +221,8 @@ fn a_first_round_rework_prompt_carries_no_survival_signal() {
     .unwrap();
     let body = current_verdict_body(tmp.path(), "PR-7", None).expect("a recorded verdict");
     let verdict = parse_recorded_verdict(&body).expect("verdict parses");
-    assert!(verdict.surviving_findings.is_empty());
-    let prompt = rework_findings_comment("STORY-9", "PR #7", &verdict).expect("blocking verdict");
+    assert!(verdict.surviving_positions.is_empty());
+    let prompt = render_rework("STORY-9", "PR #7", &verdict).expect("blocking verdict");
     assert!(!prompt.contains("Survived the previous round"));
 }
 
@@ -270,4 +268,18 @@ fn bug_1505_audit_flags_legacy_keys_and_missing_sha_without_rewriting() {
         std::fs::read_to_string(dir.join("PR-1.json")).unwrap(),
         legacy
     );
+}
+
+fn test_direction(verdict: &RecordedVerdict) -> crate::rework_direction::ReworkDirection {
+    crate::rework_direction::ReworkDirection::from_verdict(
+        verdict.clone(),
+        Some(VerdictSource::Ledger {
+            file: "PR-1.jsonl".into(),
+            seq: 1,
+        }),
+    )
+}
+
+fn render_rework(_spec: &str, review_ref: &str, verdict: &RecordedVerdict) -> Option<String> {
+    rework_findings_comment(review_ref, &test_direction(verdict))
 }

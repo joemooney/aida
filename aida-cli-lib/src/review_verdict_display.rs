@@ -22,21 +22,16 @@ pub(crate) fn is_findings_block(content: &str) -> bool {
     content.starts_with(FINDINGS_BLOCK_PREFIX)
 }
 
-/// Render the review delta a rework implementer must address.
-///
-/// The verdict file is the durable hand-off between reviewer and rework. Older
-/// files only carry `summary` + optional `comment_url`; newer files may carry
-/// `findings[]` or a fuller comment body. Keep the renderer tolerant so a
-/// rework session always sees the blocking review instead of silently looping.
-// trace:BUG-814 | ai:codex
-pub fn rework_findings_comment(
-    spec_id: &str,
+/// Render the numbered work resolved from the selected review record.
+// trace:BUG-2799 | ai:codex
+pub(crate) fn rework_findings_comment(
     review_ref: &str,
-    verdict: &RecordedVerdict,
+    direction: &crate::rework_direction::ReworkDirection,
 ) -> Option<String> {
-    if !verdict.kind.requires_changes() {
+    if direction.blocking.is_empty() {
         return None;
     }
+    let verdict = &direction.verdict;
     let mut out = format!(
         "{}{}):\nVerdict: {}",
         FINDINGS_BLOCK_PREFIX,
@@ -53,73 +48,19 @@ pub fn rework_findings_comment(
         out.push_str(&format!("\nReview comment: {url}"));
     }
 
-    let mut items: Vec<String> = verdict.findings.clone();
-    if items.is_empty() {
-        if let Some(body) = verdict.review_comment.as_deref() {
-            items.extend(
-                body.lines()
-                    .map(str::trim)
-                    .filter(|line| {
-                        !line.is_empty()
-                            && !line.starts_with('|')
-                            && !line.starts_with("##")
-                            && !line.starts_with("**CI**")
-                            && !line.starts_with("**Recommendation**")
-                    })
-                    .map(|line| {
-                        line.trim_start_matches(['-', '*'])
-                            .trim()
-                            .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.')
-                            .trim()
-                            .to_string()
-                    })
-                    .filter(|line| !line.is_empty()),
-            );
-        }
-    }
-    if items.is_empty() {
-        if let Some(summary) = verdict.summary.as_deref() {
-            items.push(summary.to_string());
-        }
-    }
-    if items.is_empty() {
-        items.push(format!(
-            "{} has a blocking review verdict; inspect the review comment before changing code.",
-            spec_id
-        ));
-    }
-
-    // Keep original positions so a mixed verdict still points to the same findings.
-    // trace:BUG-2799.AC1 | ai:codex
-    let blocking: Vec<_> = items
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| verdict.deferred_positions.binary_search(&(i + 1)).is_err())
-        .collect();
-    if blocking.is_empty() {
-        out.push_str(
-            "\nThe review still requires action. Inspect the recorded verdict before proceeding.",
-        );
-        return Some(out);
-    }
     out.push_str("\nFindings:");
-    for (idx, item) in &blocking {
-        out.push_str(&format!("\n{}. {}", idx + 1, item.replace('\n', "\n    ")));
+    for (position, item) in &direction.blocking {
+        out.push_str(&format!("\n{position}. {}", item.replace('\n', "\n    ")));
     }
-    // STORY-1391: a finding that survives a round is evidence about the BRIEF,
-    // not about the implementer. The wording below is load-bearing and is the
-    // spec's central point: an implementer-performance framing produces the
-    // escalating firmness that demonstrably failed three times, so this says
-    // what to DO — establish implementability — and never says "again".
     // trace:STORY-1391 | ai:claude
-    let survivors: Vec<_> = verdict
-        .surviving_findings
+    let mut survivors = direction
+        .blocking
         .iter()
-        .filter(|s| blocking.iter().any(|(_, item)| item == s))
-        .collect();
-    if !survivors.is_empty() {
+        .filter(|(position, _)| verdict.surviving_positions.binary_search(position).is_ok())
+        .peekable();
+    if survivors.peek().is_some() {
         out.push_str("\nSurvived the previous round:");
-        for item in survivors {
+        for (_, item) in survivors {
             out.push_str(&format!("\n- {item}"));
         }
         out.push_str(
@@ -136,19 +77,47 @@ pub fn rework_findings_comment(
     Some(out)
 }
 
-/// Preserve the review label and ordinal when several changes contribute context.
-pub(crate) fn deferred_rework_context(review_ref: &str, verdict: &RecordedVerdict) -> String {
-    verdict
-        .deferred_positions
-        .iter()
-        .map(|&n| {
-            format!(
-                "- {review_ref} #{n}: {}",
-                verdict.findings[n - 1].replace('\n', "\n    ")
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+pub(crate) fn rework_review_context(
+    review_ref: &str,
+    direction: &crate::rework_direction::ReworkDirection,
+) -> String {
+    let mut sections = Vec::new();
+    if !direction.deferred.is_empty() {
+        let mut deferred = String::from("Deferred — do not address");
+        for (position, text) in &direction.deferred {
+            deferred.push_str(&format!(
+                "\n- {review_ref} #{position}: {}",
+                text.replace('\n', "\n  ")
+            ));
+        }
+        sections.push(deferred);
+    }
+    if direction.source.is_some()
+        && direction.blocking.is_empty()
+        && direction.verdict.kind.requires_changes()
+    {
+        sections.push(format!("{review_ref}: review still requires action. Inspect the recorded verdict before proceeding."));
+    }
+    if let Some(summary) = &direction.summary {
+        sections.push(format!(
+            "Reviewer summary (context) — {review_ref}\n> {}",
+            summary.replace('\n', "\n> ")
+        ));
+    }
+    sections.join("\n\n")
+}
+
+pub(crate) fn rework_guard_reason(
+    review_ref: &str,
+    direction: &crate::rework_direction::ReworkDirection,
+) -> String {
+    let context = rework_review_context(review_ref, direction);
+    match rework_findings_comment(review_ref, direction) {
+        Some(block) if !context.is_empty() => format!("{block}\n\n{context}"),
+        Some(block) => block,
+        None if !context.is_empty() => context,
+        None => format!("blocking review: {}", direction.verdict.kind.label()),
+    }
 }
 
 /// BUG-2136: the one outcome line `aida review record` prints, e.g.

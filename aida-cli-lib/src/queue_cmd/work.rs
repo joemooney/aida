@@ -3051,7 +3051,7 @@ pub(crate) fn rework_pickup_prompt(findings: &str, pickup: &str, round: usize) -
     format!(
         "ROUND {round} — ITEMS STILL OPEN (AUTHORITATIVE TASK):\n{findings}\n\n\
          The previous round's commit is already on the PR branch and does not count for this \
-         round. Produce a new commit addressing every item below, or punt explicitly naming \
+         round. Produce a new commit addressing the numbered findings above, or punt explicitly naming \
          the finding you dispute.\n\n{pickup}"
     )
 }
@@ -3188,7 +3188,7 @@ pub(crate) fn resolve_rework_findings(
 ) -> Result<Option<String>, String> {
     resolve_rework_review(project_root, display_id, spec_id, open_change)
         .map(|review| match review {
-            ReviewResult::Available { blocking, .. } => Some(blocking),
+            ReviewResult::Available { blocking, .. } if !blocking.is_empty() => Some(blocking),
             _ => None,
         })
         .map_err(|error| match error {
@@ -3217,18 +3217,62 @@ fn pickup_rework_review(
     display: &str,
     spec: &str,
     selected_change: Option<&str>,
-) -> Result<ReviewResult<String>, ReworkReviewError> {
+) -> Result<(ReviewResult<String>, bool), ReworkReviewError> {
     let open = selected_change
         .is_none()
         .then(|| spec_open_change_key(root, &[display, spec]))
         .flatten();
-    resolve_rework_review_inner(
-        root,
-        display,
-        spec,
-        selected_change.or(open.as_deref()),
-        selected_change.is_some(),
-    )
+    let change = selected_change.or(open.as_deref());
+    resolve_rework_review_inner(root, display, spec, change, selected_change.is_some())
+        .map(|review| (review, change.is_some()))
+}
+
+// trace:BUG-2799 trace:BUG-2380 | ai:codex
+pub(crate) fn assemble_work_pickup_prompt(
+    inputs: crate::rework_direction::PickupInputs<'_>,
+    root: Option<&Path>,
+    selected_change: Option<&str>,
+) -> anyhow::Result<String> {
+    let plan_change = inputs
+        .plan
+        .done_rework_change
+        .as_ref()
+        .map(|(change, _)| change.as_key());
+    let selected_change = selected_change.or(plan_change.as_deref());
+    if let Some(root) = root.filter(|_| {
+        !inputs.role.eq_ignore_ascii_case("reviewer") && !inputs.plan_only && !inputs.guided
+    }) {
+        let plan = inputs.plan;
+        let spec = plan
+            .entries
+            .first()
+            .map_or(plan.anchor_display.as_str(), |entry| &entry.spec_id);
+        let (review, has_change) =
+            pickup_rework_review(root, &plan.anchor_display, spec, selected_change).map_err(
+                |error| {
+                    let (ReworkReviewError::Waiting(why) | ReworkReviewError::Unavailable(why)) =
+                        error;
+                    anyhow::anyhow!(
+                    "refusing to launch {}: {why}. Inspect the recorded review before relaunching.",
+                    plan.anchor_display
+                )
+                },
+            )?;
+        let ci = review
+            .findings()
+            .and_then(|_| crate::ci_failures::section_for_spec(root, spec));
+        return Ok(crate::rework_direction::assemble_pickup_prompt(
+            &crate::rework_direction::PickupInputs {
+                review_findings: review.as_deref(),
+                ci_failures: ci.as_deref(),
+                ..inputs
+            },
+            has_change,
+        ));
+    }
+    Ok(crate::rework_direction::assemble_pickup_prompt(
+        &inputs, false,
+    ))
 }
 
 // trace:BUG-2500 | ai:codex
@@ -3299,52 +3343,22 @@ fn resolve_rework_review_inner(
     selected_only: bool,
 ) -> Result<ReviewResult<String>, ReworkReviewError> {
     use crate::gate::review_alias::{select_verdict, spec_labels, AliasSelection};
-    use crate::gate::review_verdict::{self as rv, CurrentVerdict, RecordedVerdict, VerdictSource};
+    use crate::gate::review_verdict::{self as rv, CurrentVerdict};
+    use crate::rework_direction::{resolve_rework_direction, ReworkDirection};
 
-    struct ReworkVerdict {
-        verdict: RecordedVerdict,
-        source: VerdictSource,
-        recorded_at: Option<chrono::DateTime<chrono::Utc>>,
-    }
-    impl ReworkVerdict {
-        fn parse(
-            body: &str,
-            source: VerdictSource,
-            written_at: Option<chrono::DateTime<chrono::Utc>>,
-        ) -> Option<Self> {
-            let verdict = rv::parse_sourced_verdict(body, &source)?;
-            Some(Self {
-                recorded_at: verdict_recorded_time(&verdict, written_at),
-                verdict,
-                source,
-            })
-        }
-
-        fn from_current(current: CurrentVerdict) -> Option<Self> {
-            Self::parse(
-                &current.body,
-                current.source,
-                current.written_at.map(Into::into),
-            )
-        }
-    }
-
-    // Legacy evidence can still participate in selection and wait checks.
-    // Only the selected ledger payload can supply the implementer's task.
-    // trace:BUG-2799.AC1 | ai:codex
-    let render = |label: &str, key: &str, review: &ReworkVerdict| {
-        if !review.source.is_ledger() {
-            return None;
-        }
-        let verdict = &review.verdict;
-        crate::review_verdict_display::rework_findings_comment(label, key, verdict).map(
-            |blocking| {
-                (
-                    blocking,
-                    crate::review_verdict_display::deferred_rework_context(key, verdict),
-                )
-            },
+    let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
+    let read = |key: &str| {
+        resolve_rework_direction(project_root, key, || rv::current_verdict(project_root, key))
+            .map_err(|error| ReworkReviewError::Unavailable(error.to_string()))
+    };
+    let render = |key: &str, review: &ReworkDirection| {
+        (
+            crate::review_verdict_display::rework_findings_comment(key, review).unwrap_or_default(),
+            crate::review_verdict_display::rework_review_context(key, review),
         )
+    };
+    let actionable = |key: &str, review: &ReworkDirection| {
+        (!review.blocking.is_empty()).then(|| render(key, review))
     };
     let aggregate = |sections: Vec<(String, String)>| {
         let (blocking, deferred): (Vec<_>, Vec<_>) = sections.into_iter().unzip();
@@ -3354,8 +3368,14 @@ fn resolve_rework_review_inner(
                 .into_iter()
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
-                .join("\n"),
+                .join("\n\n"),
         }
+    };
+    let read_changes = |keys: &[String]| {
+        keys.iter()
+            .map(|key| read(key).map(|record| record.map(|record| (key.clone(), record))))
+            .collect::<Result<Vec<_>, _>>()
+            .map(|records| records.into_iter().flatten().collect::<Vec<_>>())
     };
     let ids = [display_id, spec_id];
     let labels = spec_labels(&ids);
@@ -3420,28 +3440,32 @@ fn resolve_rework_review_inner(
         })
         .collect();
     let spec_keyed = match select_verdict(project_root, &active_ids) {
-        AliasSelection::Selected(s) => ReworkVerdict::parse(
-            &s.body,
-            s.source,
-            s.order_time.map(|t| t.with_timezone(&chrono::Utc)),
-        ),
+        AliasSelection::Selected(s) => {
+            let crate::gate::review_alias::Selected {
+                label,
+                body,
+                source,
+                order_time,
+                ..
+            } = *s;
+            resolve_rework_direction(project_root, &label, || {
+                Some(CurrentVerdict {
+                    body,
+                    source,
+                    written_at: order_time.map(|t| t.with_timezone(&chrono::Utc).into()),
+                })
+            })
+            .map_err(|error| ReworkReviewError::Unavailable(error.to_string()))?
+        }
+
         AliasSelection::Absent => None,
         unavailable => {
             // Substantive findings remain actionable even beside a wait.
             // Inspect all candidates before refusing a waiting-only review.
             // trace:BUG-2500 | ai:codex
-            let mut candidates: Vec<_> = labels
-                .iter()
-                .filter_map(|label| {
-                    let current = rv::current_verdict(project_root, label)?;
-                    Some((label.clone(), ReworkVerdict::from_current(current)?))
-                })
-                .collect();
-            candidates.extend(rv::map_current_verdicts(
-                project_root,
-                bound_keys.iter().chain(&open_keys).cloned(),
-                ReworkVerdict::from_current,
-            ));
+            let mut candidates = read_changes(&labels)?;
+            candidates.extend(read_changes(&bound_keys)?);
+            candidates.extend(read_changes(&open_keys)?);
             if candidates
                 .iter()
                 .any(|(_, r)| !r.verdict.is_closed() && r.verdict.kind == rv::VerdictKind::Waiting)
@@ -3449,7 +3473,7 @@ fn resolve_rework_review_inner(
                 let findings = candidates
                     .iter()
                     .filter(|(_, r)| !r.verdict.is_closed())
-                    .filter_map(|(key, r)| render(&shown, key, r))
+                    .filter_map(|(key, r)| actionable(key, r))
                     .collect::<Vec<_>>();
                 if !findings.is_empty() {
                     return Ok(aggregate(findings));
@@ -3477,46 +3501,37 @@ fn resolve_rework_review_inner(
     // A closed wait has no selection priority over any active review.
     // trace:BUG-2525 | ai:codex
     let closed_wait =
-        |r: &ReworkVerdict| r.verdict.kind == rv::VerdictKind::Waiting && r.verdict.is_closed();
+        |r: &ReworkDirection| r.verdict.kind == rv::VerdictKind::Waiting && r.verdict.is_closed();
     let spec_keyed = spec_keyed.filter(|r| !closed_wait(r));
 
     let open_key = open_change
         .and_then(crate::gate::ledger::ChangeKey::parse)
         .map(|k| k.as_key());
-    let change_keyed = match open_key.as_deref() {
-        // The spec's open PR answers for its change key, approval included:
-        // a newer approval there means no findings are outstanding.
-        Some(key) => match crate::gate::review_verdict::current_verdict(project_root, key) {
-            None => None,
-            Some(current) => {
-                match ReworkVerdict::from_current(current) {
-                    Some(v) => Some((key.to_string(), v)),
-                    None => {
-                        return Err(ReworkReviewError::Unavailable(format!(
-                            "the review recorded for {key} (the open pull request of {shown}) cannot be read"
-                        )))
-                    }
-                }
-            }
-        },
-        None => None,
+    let change_keyed = if let Some(key) = &open_key {
+        read(key)?.map(|review| (key.clone(), review))
+    } else {
+        None
     };
+    let closed_wait_head = change_keyed
+        .as_ref()
+        .filter(|(_, review)| closed_wait(review))
+        .and_then(|(_, review)| review.verdict.reviewed_sha.clone());
     let change_keyed = change_keyed.filter(|(_, r)| !closed_wait(r));
     let change_keyed = match change_keyed {
         Some(found) => Some(found),
+        None if open_key.is_some() => None,
         None => {
             // M1: every key with a verdict, the ledger's included, each read
             // as the gates weigh it.
             // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
             // trace:TASK-1191 | ai:codex
-            let mut bound =
-                rv::map_current_verdicts(project_root, bound_keys, ReworkVerdict::from_current)
-                    .into_iter()
-                    .filter(|(_, r)| r.verdict.kind.blocks_done() && !r.verdict.is_closed())
-                    .collect::<Vec<_>>();
+            let mut bound = read_changes(&bound_keys)?
+                .into_iter()
+                .filter(|(_, r)| r.verdict.kind.blocks_done() && !r.verdict.is_closed())
+                .collect::<Vec<_>>();
             // A wait cannot hide actionable findings in another bound change.
             // trace:BUG-2500 | ai:codex
-            let active_wait = |r: &ReworkVerdict| {
+            let active_wait = |r: &ReworkDirection| {
                 !r.verdict.is_closed() && r.verdict.kind == rv::VerdictKind::Waiting
             };
             if bound.len() > 1
@@ -3525,12 +3540,12 @@ fn resolve_rework_review_inner(
             {
                 let mut findings = bound
                     .iter()
-                    .filter_map(|(key, r)| render(&shown, key, r))
+                    .filter_map(|(key, r)| actionable(key, r))
                     .collect::<Vec<_>>();
                 if let Some(block) = spec_keyed
                     .as_ref()
                     .filter(|r| !r.verdict.is_closed())
-                    .and_then(|r| render(&shown, &shown, r))
+                    .and_then(|r| actionable(&shown, r))
                 {
                     findings.push(block);
                 }
@@ -3559,30 +3574,40 @@ fn resolve_rework_review_inner(
         }
     };
 
-    let classify = |label: &str, key: &str, review: &ReworkVerdict| {
-        if let Some((blocking, deferred)) = render(label, key, review) {
-            ReviewResult::Available { blocking, deferred }
-        } else if review.source.is_ledger() && review.verdict.kind.approves() {
+    let classify = |key: &str, review: &ReworkDirection| {
+        if review.source.is_none() {
+            return ReviewResult::Unavailable;
+        }
+        let (blocking, deferred) = render(key, review);
+        if blocking.is_empty() && deferred.is_empty() && review.verdict.kind.approves() {
             ReviewResult::ClearedByApproval
         } else {
-            ReviewResult::Unavailable
+            ReviewResult::Available { blocking, deferred }
         }
     };
-    let render_change = |key: &str, review: &ReworkVerdict| {
+    let render_change = |key: &str, review: &ReworkDirection| {
         let review_ref = review_ref_from_verdict_filename(&rv::verdict_path(project_root, key));
-        classify(display_id, &review_ref, review)
+        classify(&review_ref, review)
     };
     // Named by the caller's first label, not the answering partition's: the
     // recurrence guard compares whole blocks, so the same findings must
     // render the same whichever label recorded them.
-    let render_spec = |review: &ReworkVerdict| classify(&shown, &shown, review);
+    let render_spec = |review: &ReworkDirection| classify(&shown, review);
     // trace:BUG-2500 | ai:codex
-    let refuse_wait = |r: &ReworkVerdict| waiting_rework_error(&shown, &r.verdict);
+    let refuse_wait = |r: &ReworkDirection| waiting_rework_error(&shown, &r.verdict);
     Ok(match (spec_keyed, change_keyed) {
         (None, None) => ReviewResult::Unavailable,
         (Some(v), None) => {
             refuse_wait(&v)?;
-            render_spec(&v)
+            let independent_same_head = closed_wait_head
+                .as_deref()
+                .zip(v.verdict.reviewed_sha.as_deref())
+                .is_some_and(|(closed, reviewed)| rv::same_reviewed_sha(closed, reviewed));
+            if open_key.is_none() || independent_same_head {
+                render_spec(&v)
+            } else {
+                ReviewResult::Unavailable
+            }
         }
         (None, Some((key, v))) => {
             refuse_wait(&v)?;
@@ -3600,21 +3625,26 @@ fn resolve_rework_review_inner(
                     || (cv.kind == crate::gate::review_verdict::VerdictKind::Waiting
                         && sv.kind.requires_changes()));
             if mixed_wait {
-                if !spec.source.is_ledger() {
+                if spec.blocking.is_empty() {
                     refuse_wait(&change)?;
                 }
-                if !change.source.is_ledger() {
+                if change.blocking.is_empty() {
                     refuse_wait(&spec)?;
                 }
             }
-            let change_newer = match (spec.recorded_at, change.recorded_at) {
-                // A fresh review supersedes older evidence, including code
-                // findings. Only tied or unordered evidence needs priority.
-                (Some(s), Some(c)) if s != c || !mixed_wait => c > s,
-                _ if mixed_wait => cv.kind.requires_changes(),
-                // Unordered: fail closed toward the refusal so its findings
-                // are not dropped.
-                _ => cv.kind.blocks_done() && !sv.kind.blocks_done(),
+            let change_newer = if open_key.is_some() && !mixed_wait {
+                refuse_wait(&spec)?;
+                true
+            } else {
+                match (spec.recorded_at, change.recorded_at) {
+                    // A fresh review supersedes older evidence, including code
+                    // findings. Only tied or unordered evidence needs priority.
+                    (Some(s), Some(c)) if s != c || !mixed_wait => c > s,
+                    _ if mixed_wait => cv.kind.requires_changes(),
+                    // Unordered: fail closed toward the refusal so its findings
+                    // are not dropped.
+                    _ => cv.kind.blocks_done() && !sv.kind.blocks_done(),
+                }
             };
             if change_newer {
                 refuse_wait(&change)?;
@@ -5803,48 +5833,8 @@ pub(crate) fn handle_queue_work(
             maybe_show_faithful_launcher_notice();
         }
 
-        // BUG-2430: the findings come from the newest review of the spec, its
-        // open PR's change-keyed record included; a refusal that exists but
-        // cannot be read stops the launch instead of sending the lane out on
-        // older rulings. trace:BUG-2430 | ai:claude
-        let review_findings = match project_root_for_config
-            .as_deref()
-            .filter(|_| !role.eq_ignore_ascii_case("reviewer") && !plan_only && !guided)
-        {
-            None => ReviewResult::Unavailable,
-            Some(root) => {
-                let spec_id = plan
-                    .entries
-                    .first()
-                    .map(|entry| entry.spec_id.as_str())
-                    .unwrap_or(plan.anchor_display.as_str());
-                pickup_rework_review(root, &plan.anchor_display, spec_id, selected_change.as_deref())
-                .map_err(|error| {
-                    let (ReworkReviewError::Waiting(why) | ReworkReviewError::Unavailable(why)) = error;
-                    anyhow::anyhow!(
-                        "refusing to launch {}: {why}. Read the review with `aida review verdict {}` \
-                         or post its findings as an advisor ruling, then relaunch.",
-                        plan.anchor_display,
-                        selected_change.as_deref().unwrap_or(&plan.anchor_display)
-                    )
-                })?
-            }
-        };
-        // The selected verdict supplies the task. Spec comments provide
-        // advisor direction and the displayed round number.
-        // trace:BUG-1213 BUG-2799 | ai:codex
-        // An advisor ruling or brief left as a spec comment leads the implementer
-        // pickup; a lane that read only the description repeated the overruled
-        // change. trace:BUG-B6B1278890774EF993D2EBC327862470-021 | ai:claude
-        // BUG-057: a brief newer than the last verdict is the task; the verdict's
-        // findings become superseded context instead of the authoritative round.
-        // The assembly is a pure function so the whole path is testable.
-        // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-        let implementer_item = !role.eq_ignore_ascii_case("reviewer")
-            && !plan_only
-            && !guided
-            && plan.mode == QueueWorkMode::Item;
-        let spec_comments = if review_findings.findings().is_some() || implementer_item {
+        let implementer_pickup = !role.eq_ignore_ascii_case("reviewer") && !plan_only && !guided;
+        let spec_comments = if implementer_pickup {
             let spec_id = plan
                 .entries
                 .first()
@@ -5864,32 +5854,20 @@ pub(crate) fn handle_queue_work(
         } else {
             Vec::new()
         };
-        // A rework lane is contained and cannot download CI logs, so the launcher
-        // leads its prompt with the PR head's failing tests and panic lines.
-        // trace:BUG-2380 | ai:claude
-        let ci_failures = review_findings
-            .findings()
-            .and(project_root_for_config.as_deref())
-            .and_then(|root| {
-                let spec_id = plan
-                    .entries
-                    .first()
-                    .map(|entry| entry.spec_id.as_str())
-                    .unwrap_or(plan.anchor_display.as_str());
-                crate::ci_failures::section_for_spec(root, spec_id)
-            });
-        let mut prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
+        let mut prompt = assemble_work_pickup_prompt(
+            crate::rework_direction::PickupInputs {
                 plan: &plan,
                 role: &role,
                 plan_only,
                 guided,
-                review_findings: review_findings.as_deref(),
+                review_findings: ReviewResult::Unavailable,
                 spec_comments: &spec_comments,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
-                ci_failures: ci_failures.as_deref(),
+                ci_failures: None,
             },
-        );
+            project_root_for_config.as_deref(),
+            selected_change.as_deref(),
+        )?;
         // trace:TASK-3815 | ai:codex
         if role.eq_ignore_ascii_case("implementer") && !plan_only {
             if let Some(root) = project_root_for_config.as_deref() {
@@ -10999,7 +10977,8 @@ mod bug2656_tests {
                 );
             } else {
                 admission.unwrap();
-                let review = review.unwrap();
+                let (review, has_change) = review.unwrap();
+                assert!(has_change);
                 let findings = review.findings().unwrap();
                 assert!(findings.contains("fix only branch 43"), "{findings}");
                 assert!(!findings.contains("PR-42"), "{findings}");

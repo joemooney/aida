@@ -1,7 +1,6 @@
 //! BUG-2430: a review recorded under the change key (`PR-N`) with no spec
 //! binding in the ledger still reaches the rework brief when that change is
-//! the spec's open pull request; the newer of a spec-keyed and a change-keyed
-//! record answers; a refusal that cannot be read refuses the launch.
+//! the spec's open pull request. An unreadable review refuses the launch.
 // trace:BUG-2430 | ai:claude
 use crate::gate::ledger::{store, ChangeKey, EventBody, GateEvent};
 use crate::gate::review_verdict::JsonObj;
@@ -84,11 +83,9 @@ fn bug_2430_change_keyed_refusal_of_open_pr_reaches_the_brief() {
     );
 }
 
-/// The newer record answers: an older spec-keyed approval loses to a newer
-/// change-keyed refusal, and a newer spec-keyed refusal beats an older
-/// change-keyed one.
+/// The open PR's review answers even alongside a newer spec-keyed review.
 #[test]
-fn bug_2430_newer_of_spec_and_change_key_wins() {
+fn bug_2430_open_pr_review_wins_over_a_spec_keyed_review() {
     let (_tmp, root) = root();
     let _env = uncontained();
     append(
@@ -123,9 +120,9 @@ fn bug_2430_newer_of_spec_and_change_key_wins() {
     );
     let block = resolve_rework_findings(&root2, SPEC, SPEC, Some("PR-3291"))
         .unwrap()
-        .expect("newer spec-keyed refusal");
-    assert!(block.contains("newer spec finding"), "{block}");
-    assert!(!block.contains("older change finding"), "{block}");
+        .expect("open PR refusal");
+    assert!(block.contains("older change finding"), "{block}");
+    assert!(!block.contains("newer spec finding"), "{block}");
 }
 
 /// A newer approval on the open PR clears the older change-keyed refusal.

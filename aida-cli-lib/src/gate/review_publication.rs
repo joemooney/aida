@@ -1244,7 +1244,7 @@ fn current_for(
     let store = store(root).context("missing review store")?;
     Ok(Some(rv::CurrentVerdict {
         body: body(&receipt)?,
-        source: rv::VerdictSource::File(store.join(rel)),
+        source: rv::VerdictSource::VerifiedPublication(store.join(rel)),
         written_at: None,
     }))
 }

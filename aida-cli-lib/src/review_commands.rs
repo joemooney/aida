@@ -4557,7 +4557,7 @@ fn add_verdict_next_actor(
     }
     let change = ChangeKey::parse(spec).or_else(|| match source {
         VerdictSource::Ledger { file, .. } => ChangeKey::parse(file.file_stem()?.to_str()?),
-        VerdictSource::File(_) => None,
+        VerdictSource::File(_) | VerdictSource::VerifiedPublication(_) => None,
     });
     let pr = match change {
         Some(change) if change.forge == ChangeForge::Pr => Some(change.number),

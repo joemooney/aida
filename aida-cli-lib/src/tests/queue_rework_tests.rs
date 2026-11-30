@@ -317,8 +317,6 @@ fn rework_writes_blocking_review_findings_comment() {
     assert!(comment
         .content
         .contains("Survived the previous round:\n- BUG-814 pickup"));
-    let live = crate::queue_cmd::resolve_rework_review(root, "BUG-814", "BUG-814", Some("PR-1637"))
-        .unwrap();
     for arg in [None, Some("BUG-814")] {
         let plan = crate::queue_cmd::resolve_queue_work_plan(
             &storage,
@@ -331,18 +329,21 @@ fn rework_writes_blocking_review_findings_comment() {
             Some("implementer"),
         )
         .unwrap();
-        let prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
+        let prompt = crate::queue_cmd::assemble_work_pickup_prompt(
+            crate::rework_direction::PickupInputs {
                 plan: &plan,
                 role: "implementer",
                 plan_only: false,
                 guided: false,
-                review_findings: live.as_deref(),
+                review_findings: crate::rework_direction::ReviewResult::Unavailable,
                 spec_comments: &req.comments,
                 conflict: None,
                 ci_failures: None,
             },
-        );
+            Some(root),
+            Some("PR-1637"),
+        )
+        .unwrap();
         assert!(
             prompt.contains("ITEMS STILL OPEN") && prompt.contains("1. BUG-814 pickup"),
             "{prompt}"
@@ -358,7 +359,7 @@ fn rework_writes_blocking_review_findings_comment() {
 
 // trace:BUG-2799.AC1 | ai:codex
 #[test]
-fn rework_requires_the_selected_ledger_record_for_both_keys() {
+fn rework_uses_the_change_ledger_over_newer_legacy_files() {
     use crate::gate::{ledger, review_verdict as rv};
     use crate::rework_direction::ReviewResult;
     let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
@@ -388,11 +389,19 @@ fn rework_requires_the_selected_ledger_record_for_both_keys() {
         assert!(!blocking.contains("deferred follow-up"), "{blocking}");
         assert!(deferred.contains("#2: deferred follow-up"), "{deferred}");
 
-        // A newer file can win selection. The older event must not lend its
-        // authority to that file or provide stale replacement findings.
+        // A selected change's ledger takes precedence over even a newer
+        // legacy file. Spec alias selection retains its existing ordering.
         record["recorded_at"] = serde_json::json!("2099-11-30T20:00:00Z");
+        record["findings"][0] = serde_json::json!("legacy-only replacement");
         std::fs::write(path, record.to_string()).unwrap();
-        assert_eq!(resolve(), ReviewResult::Unavailable, "{key}");
+        if open_change.is_some() {
+            assert!(
+                resolve().findings().unwrap().contains("repair the blocker"),
+                "{key}"
+            );
+        } else {
+            assert_eq!(resolve(), ReviewResult::Unavailable, "{key}");
+        }
     }
 }
 

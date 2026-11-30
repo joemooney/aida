@@ -20,14 +20,14 @@ fn write(root: &Path, path: &str, value: impl AsRef<[u8]>) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, value).unwrap();
 }
-struct Fixture {
+pub(crate) struct Fixture {
     temp: tempfile::TempDir,
     a: PathBuf,
-    b: PathBuf,
+    pub(crate) b: PathBuf,
     hub: Hub,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
         let _bootstrap_env = crate::test_env::EnvVarsGuard::apply(&[
             ("GIT_CONFIG_GLOBAL", None),
@@ -106,13 +106,14 @@ impl Fixture {
             hub: Hub::new("https://github.com/fixture/review.git", REF).unwrap(),
         }
     }
-    fn environment(&self) -> crate::test_env::EnvVarsGuard {
+    pub(crate) fn environment(&self) -> crate::test_env::EnvVarsGuard {
         crate::test_env::EnvVarsGuard::apply(&[
             (
                 "GIT_CONFIG_GLOBAL",
                 Some(self.temp.path().join("gitconfig").to_str().unwrap()),
             ),
             ("AIDA_SESSION_ID", Some("fixture-session")),
+            ("AIDA_AGENT_GATE_NAME", None),
             ("AIDA_CONTAINED", None),
             ("AIDA_HOME", Some(self.temp.path().to_str().unwrap())),
         ])
@@ -1071,8 +1072,19 @@ fn bug2518_cancelled_retry_readmits_after_unclaimed_exit() {
 // Commit a signed publication from `node` into node b's synced store.
 // trace:BUG-2521 | ai:claude
 fn publish_raw(f: &Fixture, node: &Path, change: &str, decision: &str, recorded_at: &str) {
+    publish_fixture(f, node, change, decision, recorded_at, |_| {});
+}
+
+fn publish_fixture(
+    f: &Fixture,
+    node: &Path,
+    change: &str,
+    decision: &str,
+    recorded_at: &str,
+    edit: impl FnOnce(&mut Receipt),
+) {
     let config = publisher(node).unwrap().unwrap();
-    let receipt = Receipt {
+    let mut receipt = Receipt {
         carry_eligible: true,
         version: 1,
         node: config.node.clone(),
@@ -1097,6 +1109,7 @@ fn publish_raw(f: &Fixture, node: &Path, change: &str, decision: &str, recorded_
         },
         finding_dispositions: None,
     };
+    edit(&mut receipt);
     let signed = sign(&config, &receipt).unwrap();
     let store = f.b.join(".aida-store");
     write(
@@ -1106,6 +1119,22 @@ fn publish_raw(f: &Fixture, node: &Path, change: &str, decision: &str, recorded_
     );
     ok(&store, &["add", "."]);
     ok(&store, &["commit", "-qm", "publication"]);
+}
+
+// trace:BUG-2799 | ai:codex
+pub(crate) fn publish_rework_fixture(f: &Fixture, key: &str, deferred: serde_json::Value) {
+    publish_fixture(
+        f,
+        &f.a,
+        key,
+        "request-changes",
+        "2026-11-09T00:00:00Z",
+        |receipt| {
+            receipt.findings = vec!["signed blocker".into(), "signed follow-up".into()];
+            receipt.finding_dispositions = Some(vec![serde_json::Value::Null, deferred]);
+            receipt.summary = Some("signed review context".into());
+        },
+    );
 }
 
 fn synced_kind(f: &Fixture, change: &str) -> Vec<rv::VerdictKind> {

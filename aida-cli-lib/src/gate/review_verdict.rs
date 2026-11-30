@@ -239,7 +239,7 @@ pub struct RecordedVerdict {
     /// [`parse_recorded_verdict`] from the retained `rounds`, so every caller
     /// that already reads a verdict gets the signal without a new argument.
     // trace:STORY-1391 | ai:claude
-    pub surviving_findings: Vec<String>,
+    pub surviving_positions: Vec<usize>,
     /// Original one-based positions with a validated deferred disposition.
     // trace:BUG-2799 | ai:codex
     pub deferred_positions: Vec<usize>,
@@ -1007,13 +1007,13 @@ pub fn parse_recorded_verdict(body: &str) -> Option<RecordedVerdict> {
     parse_verdict_body(body, false)
 }
 
-/// Interpret positional deferrals only on the selected gate-ledger record.
+/// Interpret positional deferrals only on authenticated review evidence.
 // trace:BUG-2799.AC1 | ai:codex
 pub(crate) fn parse_sourced_verdict(body: &str, source: &VerdictSource) -> Option<RecordedVerdict> {
-    parse_verdict_body(body, source.is_ledger())
+    parse_verdict_body(body, source.has_rework_dispositions())
 }
 
-fn parse_verdict_body(body: &str, ledger_record: bool) -> Option<RecordedVerdict> {
+fn parse_verdict_body(body: &str, trusted_positions: bool) -> Option<RecordedVerdict> {
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
     let obj = value.as_object()?;
     let str_field = |k: &str| -> Option<String> {
@@ -1031,9 +1031,8 @@ fn parse_verdict_body(body: &str, ledger_record: bool) -> Option<RecordedVerdict
         .map(|items| {
             items
                 .iter()
-                .filter_map(|v| v.as_str())
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
+                .map(|v| v.as_str().unwrap_or("").trim())
+                .filter(|s| trusted_positions || !s.is_empty())
                 .map(str::to_string)
                 .collect()
         })
@@ -1047,6 +1046,24 @@ fn parse_verdict_body(body: &str, ledger_record: bool) -> Option<RecordedVerdict
         .get("inherited_findings")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+    let deferred_positions: Vec<_> = obj
+        .get("finding_dispositions")
+        .and_then(|v| v.as_array())
+        .filter(|details| {
+            trusted_positions && {
+                let mut aliases = FINDINGS_KEYS.iter().filter_map(|k| obj.get(*k));
+                let items = aliases.next().and_then(|v| v.as_array());
+                details.len() == findings.len()
+                    && items.is_some_and(|a| a.len() == findings.len())
+                    && aliases.all(|v| v.as_array() == items)
+            }
+        })
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(i, detail)| finding_is_deferred(detail).then_some(i + 1))
+        .collect();
+
     Some(RecordedVerdict {
         kind: disposition_verdict(obj),
         raw,
@@ -1061,25 +1078,9 @@ fn parse_verdict_body(body: &str, ledger_record: bool) -> Option<RecordedVerdict
         review_comment: str_field("review_comment")
             .or_else(|| str_field("comment_body"))
             .or_else(|| str_field("body")),
-        deferred_positions: obj
-            .get("finding_dispositions")
-            .and_then(|v| v.as_array())
-            .filter(|details| {
-                ledger_record && {
-                    let mut aliases = FINDINGS_KEYS.iter().filter_map(|k| obj.get(*k));
-                    let items = aliases.next().and_then(|v| v.as_array());
-                    details.len() == findings.len()
-                        && items.is_some_and(|a| a.len() == findings.len())
-                        && aliases.all(|v| v.as_array() == items)
-                }
-            })
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .filter_map(|(i, detail)| finding_is_deferred(detail).then_some(i + 1))
-            .collect(),
+        deferred_positions,
         inherited_findings,
-        surviving_findings: surviving_against_previous_round(obj, &findings),
+        surviving_positions: surviving_against_previous_round(obj, &findings),
         findings,
         // trace:BUG-1918 | ai:claude
         attestation: obj
@@ -1503,7 +1504,7 @@ pub fn reconcile_artifacts_for_sha<'a>(
 fn surviving_against_previous_round(
     obj: &serde_json::Map<String, serde_json::Value>,
     current: &[String],
-) -> Vec<String> {
+) -> Vec<usize> {
     if current.is_empty() {
         return Vec::new();
     }
@@ -1536,8 +1537,8 @@ fn surviving_against_previous_round(
         .collect();
     current
         .iter()
-        .filter(|f| previous.iter().any(|p| p == *f))
-        .cloned()
+        .enumerate()
+        .filter_map(|(i, finding)| previous.contains(finding).then_some(i + 1))
         .collect()
 }
 
@@ -1707,17 +1708,25 @@ pub(crate) fn current_verdict_body_at(path: &Path) -> Option<String> {
 pub(crate) enum VerdictSource {
     /// The legacy verdict file at this path.
     File(PathBuf),
+    VerifiedPublication(PathBuf),
     /// Event `seq` on the change's gate ledger file.
-    Ledger { file: PathBuf, seq: u64 },
+    Ledger {
+        file: PathBuf,
+        seq: u64,
+    },
 }
 
 impl VerdictSource {
     /// `path` for a file, `path#seq` for a ledger event.
     pub(crate) fn display(&self) -> String {
         match self {
-            Self::File(path) => path.display().to_string(),
+            Self::File(path) | Self::VerifiedPublication(path) => path.display().to_string(),
             Self::Ledger { file, seq } => format!("{}#{seq}", file.display()),
         }
+    }
+
+    pub(crate) fn has_rework_dispositions(&self) -> bool {
+        self.is_ledger() || matches!(self, Self::VerifiedPublication(_))
     }
 
     pub(crate) fn is_ledger(&self) -> bool {
@@ -1945,19 +1954,23 @@ fn choose_local_current(
     // trace:BUG-2525 | ai:codex
     let ledger = crate::gate::ledger::project::newest_review_event(start, key)
         .filter(|event| ledger_supersedes(&path, parsed.as_ref(), event))
-        .and_then(|event| {
-            let body = serde_json::to_string(event.verdict_record()?).ok()?;
-            let store = crate::gate::ledger::store_root(start).ok()?;
-            Some(CurrentVerdict {
-                body,
-                written_at: ledger_order_time(&event).map(std::time::SystemTime::from),
-                source: VerdictSource::Ledger {
-                    file: crate::gate::ledger::project::event_file(&store, &event),
-                    seq: event.seq,
-                },
-            })
-        });
+        .and_then(|event| ledger_current(start, &event));
     ledger.or_else(|| file_body.map(from_file))
+}
+
+pub(crate) fn ledger_current(
+    start: &Path,
+    event: &crate::gate::ledger::GateEvent,
+) -> Option<CurrentVerdict> {
+    let store = crate::gate::ledger::store_root(start).ok()?;
+    Some(CurrentVerdict {
+        body: serde_json::to_string(event.verdict_record()?).ok()?,
+        written_at: ledger_order_time(event).map(Into::into),
+        source: VerdictSource::Ledger {
+            file: crate::gate::ledger::project::event_file(&store, event),
+            seq: event.seq,
+        },
+    })
 }
 
 /// Read the recorded verdict of ONE requirement known by several labels (its
@@ -2068,7 +2081,7 @@ fn archive_current_round(
 /// rewrite a brief that was fine.
 // trace:STORY-1391 | ai:claude
 // trace:TASK-1581 | ai:antigravity — test-only body-string projection; the
-// production path reads `surviving_findings` from `parse_recorded_verdict`,
+// production path reads `surviving_positions` from `parse_recorded_verdict`,
 // and both share `surviving_against_previous_round`.
 #[cfg(test)]
 pub fn findings_surviving_round(body: &str) -> Vec<String> {
@@ -2087,6 +2100,9 @@ pub fn findings_surviving_round(body: &str) -> Vec<String> {
         })
         .unwrap_or_default();
     surviving_against_previous_round(&obj, &current)
+        .into_iter()
+        .map(|position| current[position - 1].clone())
+        .collect()
 }
 
 /// Resolve `raw` (full or abbreviated) to the full 40-character commit sha

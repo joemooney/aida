@@ -61,10 +61,10 @@ fn pr_keyed_reviewer_verdict_arms_rework_guard() {
     )
     .unwrap();
 
-    let verdict = blocking_rework_verdict(tmp.path(), "STORY-1350", 1974)
+    let verdict = blocking_rework_verdict(tmp.path(), 1974)
         .expect("the canonical PR-N reviewer artifact must arm the guard");
     assert_eq!(
-        verdict.kind,
+        verdict.verdict.kind,
         crate::gate::review_verdict::VerdictKind::RequestChanges
     );
     // BUG-1466 criterion 2 / "salvaged from PR #2029": this test asserted the
@@ -72,7 +72,7 @@ fn pr_keyed_reviewer_verdict_arms_rework_guard() {
     // identity (not just kind) asserts the property BUG-1466 is about — that
     // the PR-keyed handshake actually carries the reviewed commit through.
     // trace:BUG-1466 | ai:claude
-    assert_eq!(verdict.reviewed_sha.as_deref(), Some("deadbeef"));
+    assert_eq!(verdict.verdict.reviewed_sha.as_deref(), Some("deadbeef"));
 }
 
 // trace:TASK-1265 trace:BUG-1445 | ai:codex
@@ -178,10 +178,10 @@ fn stale_spec_verdict_does_not_mask_a_blocking_pr_verdict() {
     )
     .unwrap();
 
-    let verdict = blocking_rework_verdict(tmp.path(), "BUG-1432", 2024)
+    let verdict = blocking_rework_verdict(tmp.path(), 2024)
         .expect("a PR-keyed blocking verdict must arm the rework guard");
-    assert!(verdict.kind.blocks_done());
-    assert_eq!(verdict.reviewed_sha.as_deref(), Some("abc1234"));
+    assert!(verdict.verdict.kind.blocks_done());
+    assert_eq!(verdict.verdict.reviewed_sha.as_deref(), Some("abc1234"));
 }
 
 // A non-blocking PR-keyed verdict must NOT arm the guard. The positive case
@@ -204,5 +204,5 @@ fn rework_guard_ignores_non_blocking_pr_verdict() {
     )
     .unwrap();
 
-    assert!(blocking_rework_verdict(tmp.path(), "BUG-1432", 2024).is_none());
+    assert!(blocking_rework_verdict(tmp.path(), 2024).is_none());
 }

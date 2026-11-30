@@ -209,6 +209,10 @@ pub(crate) use work::{
 };
 #[cfg(test)]
 pub(crate) use work::{
+    assemble_work_pickup_prompt, resolve_rework_findings, resolve_rework_review,
+};
+#[cfg(test)]
+pub(crate) use work::{
     derive_queue_work_prompt, latest_ruling_comment, prepend_ruling, resolve_pickup_attempt,
     rework_pr_head_branch_from_lookup,
 };
@@ -221,8 +225,6 @@ pub(crate) use work::{
     reclaim_retained_review_tree, reclaim_retained_review_tree_with, RetainedReview,
 };
 pub use work::{refuse_waiting_review, spec_open_change_key};
-#[cfg(test)]
-pub(crate) use work::{resolve_rework_findings, resolve_rework_review};
 
 /// `store_path` is the orphan-store path; the `--json` fast path opens a
 /// cache-backed backend from it to resolve titles via the SQLite cache rather

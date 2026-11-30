@@ -13,9 +13,9 @@ fn clean() -> PrState {
 fn bug_2452_conflict_is_an_empty_rework_trigger() {
     let mut state = clean();
     state.mergeable = "CONFLICTING".into();
-    assert!(reasons(&state, &[], &[])[0].contains("CONFLICTING"));
+    assert!(reasons(&state, &[], None)[0].contains("CONFLICTING"));
     state.mergeable = "UNKNOWN".into();
-    assert!(reasons(&state, &[], &[]).is_empty());
+    assert!(reasons(&state, &[], None).is_empty());
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn bug_2452_failing_required_checks_are_named_but_pending_is_not_failure() {
         {"name":"green","bucket":"pass"}]"#,
     )
     .unwrap();
-    let reasons = reasons(&clean(), &rows, &[]);
+    let reasons = reasons(&clean(), &rows, None);
     assert_eq!(reasons.len(), 2);
     assert!(reasons[0].contains("Build (ubuntu-latest)"));
     assert!(reasons[1].contains("cancelled-required"));
@@ -40,12 +40,15 @@ fn bug_2452_current_head_findings_only() {
     let mut verdict = crate::gate::review_verdict::parse_recorded_verdict(&format!(
         r#"{{"verdict":"request-changes","reviewed_sha":"{}","summary":"leak remains","findings":["F1: close the handle"]}}"#, state.head_ref_oid
     )).unwrap();
-    let got = reasons(&state, &[], &[verdict.clone()]);
+    let got = reasons(&state, &[], Some(&direction(verdict.clone())));
     assert!(got[0].contains("F1: close the handle"));
     verdict.reviewed_sha = Some("a".repeat(12));
-    assert_eq!(reasons(&state, &[], &[verdict.clone()]).len(), 1);
+    assert_eq!(
+        reasons(&state, &[], Some(&direction(verdict.clone()))).len(),
+        1
+    );
     verdict.reviewed_sha = Some("b".repeat(40));
-    assert!(reasons(&state, &[], &[verdict]).is_empty());
+    assert!(reasons(&state, &[], Some(&direction(verdict))).is_empty());
 }
 
 #[test]
@@ -64,8 +67,17 @@ fn bug_2452_missing_summary_uses_verdict_kind_without_raw_json() {
         )
         .unwrap();
         assert_eq!(
-            reasons(&state, &[], &[verdict]),
-            vec![format!("blocking review: {kind}\nF1: close the handle")]
+            reasons(
+                &state,
+                &[],
+                Some(&crate::rework_direction::ReworkDirection::from_verdict(
+                    verdict, None
+                ))
+            ),
+            vec![format!(
+                "blocking review: {}",
+                crate::gate::review_verdict::VerdictKind::parse(kind).label()
+            )]
         );
     }
 }
@@ -285,7 +297,8 @@ esac
 "#,
     );
     let path = format!("{}:/usr/bin:/bin", root.display());
-    let _env = crate::test_env::EnvVarsGuard::apply(&[("PATH", Some(&path))]);
+    let _env =
+        crate::test_env::EnvVarsGuard::apply(&[("PATH", Some(&path)), ("AIDA_CONTAINED", None)]);
     let head = "a".repeat(40);
     let launch_pr = (7, Some(head.clone()));
     let launch = super::super::LaunchSeat {
@@ -350,6 +363,26 @@ esac
         .to_string(),
     )
     .unwrap();
+    assert!(
+        inspect(root, "BUG-2452", &launch, &opened, &seat)
+            .unwrap()
+            .is_none(),
+        "a legacy file cannot arm the findings guard"
+    );
+    let ledger_verdict = |kind, findings: &[String]| {
+        crate::gate::review_verdict::record_verdict(
+            root,
+            "PR-7",
+            Some(kind),
+            Some(&head),
+            None,
+            None,
+            findings,
+            "fixture",
+        )
+        .unwrap();
+    };
+    ledger_verdict("request-changes", &["F1: resource leak".into()]);
     assert!(inspect(root, "BUG-2452", &launch, &opened, &seat)
         .unwrap()
         .unwrap()
@@ -357,7 +390,7 @@ esac
         .contains("F1: resource leak"));
     // Project-required checks count even when branch protection declares none;
     // unrelated failures are informational for this required-check alarm.
-    std::fs::remove_file(root.join(".aida/review-verdicts/PR-7.json")).unwrap();
+    ledger_verdict("approved", &[String::new()]);
     std::fs::write(
         root.join(".aida/config.toml"),
         "[forge]\nprovider = \"github\"\n[review_watch]\nrequired_checks = [\"Build\"]\n",
@@ -415,4 +448,16 @@ esac
         .is_none());
     std::fs::write(root.join("unknown"), "").unwrap();
     assert!(inspect(root, "BUG-2452", &launch, &opened, &seat).is_err());
+}
+
+fn direction(
+    verdict: crate::gate::review_verdict::RecordedVerdict,
+) -> crate::rework_direction::ReworkDirection {
+    crate::rework_direction::ReworkDirection::from_verdict(
+        verdict,
+        Some(crate::gate::review_verdict::VerdictSource::Ledger {
+            file: "PR-1.jsonl".into(),
+            seq: 1,
+        }),
+    )
 }

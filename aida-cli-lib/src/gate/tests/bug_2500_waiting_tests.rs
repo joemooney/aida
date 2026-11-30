@@ -35,7 +35,13 @@ fn bug_2500_waiting_round_trip_and_repeated_rework_refusal() {
         assert!(!v.kind.requires_changes());
         assert!(!v.kind.approves());
         assert!(
-            crate::review_verdict_display::rework_findings_comment("BUG-2500", key, &v).is_none()
+            crate::rework_direction::resolve_rework_direction(root, key, || rv::current_verdict(
+                root, key
+            ))
+            .unwrap()
+            .unwrap()
+            .blocking
+            .is_empty()
         );
         for relation in [
             rv::TipRelation::AtReviewedSha,
@@ -116,8 +122,15 @@ fn bug_2500_substantive_findings_still_count_as_repeated() {
         "summary":"code defect", "findings":["repair the failing code path"]})
     .to_string();
     let v = rv::parse_recorded_verdict(&body).unwrap();
+    let direction = crate::rework_direction::ReworkDirection::from_verdict(
+        v,
+        Some(rv::VerdictSource::Ledger {
+            file: "PR-3698.jsonl".into(),
+            seq: 1,
+        }),
+    );
     let block =
-        crate::review_verdict_display::rework_findings_comment("BUG-2500", "PR-3698", &v).unwrap();
+        crate::review_verdict_display::rework_findings_comment("PR-3698", &direction).unwrap();
     let comments = vec![aida_core::Comment::new(
         "reviewer".to_string(),
         block.clone(),

@@ -46,7 +46,7 @@ fn state(root: &Path, pr: u64) -> Result<PrState> {
 fn reasons(
     state: &PrState,
     checks: &[crate::ci_gate::CheckRow],
-    verdicts: &[crate::gate::review_verdict::RecordedVerdict],
+    review: Option<&crate::rework_direction::ReworkDirection>,
 ) -> Vec<String> {
     let mut reasons = Vec::new();
     if state.mergeable == "CONFLICTING" {
@@ -58,20 +58,14 @@ fn reasons(
     {
         reasons.push(format!("required check failed: {}", check.name));
     }
-    for verdict in verdicts.iter().filter(|v| {
-        v.kind.requires_changes()
-            && v.closed_by_merge.is_none()
-            && v.reviewed_sha.as_deref().is_some_and(|sha| {
-                crate::gate::review_verdict::same_reviewed_sha(sha, &state.head_ref_oid)
-            })
+    if let Some(review) = review.filter(|r| {
+        r.verdict.reviewed_sha.as_deref().is_some_and(|sha| {
+            crate::gate::review_verdict::same_reviewed_sha(sha, &state.head_ref_oid)
+        })
     }) {
-        reasons.push(format!(
-            "blocking review: {}\n{}",
-            verdict
-                .summary
-                .as_deref()
-                .unwrap_or(verdict.kind.canonical().unwrap_or("unknown")),
-            verdict.findings.join("\n")
+        reasons.push(crate::review_verdict_display::rework_guard_reason(
+            "current PR",
+            review,
         ));
     }
     reasons
@@ -83,7 +77,7 @@ fn reasons(
 /// a head that changed while evidence was collected. Unknown forge reads error.
 pub(super) fn inspect(
     root: &Path,
-    spec: &str,
+    _spec: &str,
     launch: &super::LaunchSeat<'_>,
     outcome: &super::Outcome,
     seat: &super::SeatState,
@@ -170,11 +164,10 @@ pub(super) fn inspect(
             )),
         "invalid required-check evidence"
     );
-    let verdicts = [spec.to_string(), format!("PR-{pr}")]
-        .iter()
-        .filter_map(|key| crate::gate::review_verdict::read_recorded_verdict(root, key))
-        .collect::<Vec<_>>();
-    let reasons = reasons(&after, &checks, &verdicts);
+    let review = u32::try_from(*pr)
+        .ok()
+        .and_then(|pr| crate::review_gates::blocking_rework_verdict(root, pr));
+    let reasons = reasons(&after, &checks, review.as_ref());
     if reasons.is_empty() {
         return Ok(None);
     }

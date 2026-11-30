@@ -161,15 +161,11 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             return;
         }
         let pr = change.id as u32;
-        let Some(verdict) = blocking_rework_verdict(&self.project_root, &self.spec, pr) else {
+        let Some(verdict) = blocking_rework_verdict(&self.project_root, pr) else {
             return;
         };
-        let reason = crate::review_verdict_display::rework_findings_comment(
-            &self.spec,
-            &format!("PR #{}", change.id),
-            &verdict,
-        )
-        .unwrap_or_else(|| "blocking review findings remain open".to_string());
+        let label = format!("PR #{}", change.id);
+        let reason = crate::review_verdict_display::rework_guard_reason(&label, &verdict);
         let round = load_store_for_lookup(&self.project_root)
             .and_then(|store| {
                 store
@@ -196,7 +192,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         self.rework_guard = Some((
             pr,
             change.branch,
-            verdict.reviewed_sha,
+            verdict.verdict.reviewed_sha,
             arm_time_head,
             reason,
             round,

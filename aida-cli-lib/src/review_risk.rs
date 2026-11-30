@@ -320,7 +320,7 @@ pub(crate) fn stored_for_display(
         }
         // Synced receipts project as files. Only use local advisory evidence
         // for that exact verdict round, never a different/newer local review.
-        rv::VerdictSource::File(_) => {
+        rv::VerdictSource::File(_) | rv::VerdictSource::VerifiedPublication(_) => {
             let event = ledger::project::newest_verdict_event(&root, key)?;
             let local = rv::parse_ledger_record(event.verdict_record()?)?;
             if verdict.kind != local.kind

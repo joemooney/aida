@@ -790,9 +790,9 @@ pub(crate) fn handle_queue_rework(
         ) {
             Ok(crate::rework_direction::ReviewResult::Available { blocking, deferred }) => {
                 if !deferred.is_empty() {
-                    println!("Deferred — do not address\n{deferred}");
+                    println!("{deferred}");
                 }
-                Some(blocking)
+                (!blocking.is_empty()).then_some(blocking)
             }
             Ok(crate::rework_direction::ReviewResult::ClearedByApproval) => None,
             Ok(crate::rework_direction::ReviewResult::Unavailable) => {
