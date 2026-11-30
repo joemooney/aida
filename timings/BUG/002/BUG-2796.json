@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2796",
+  "publishes": [
+    {
+      "at": "2026-11-30T02:09:42.100540079Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T21:37:45.723111051Z",
+      "spec": "BUG-2796",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4897,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dacea2566c8d805f646cc55d015fdb9ec3f1e3e7"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:38:01.692208906Z",
+      "spec": "BUG-2796",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2796 (origin BUG-b6b1278890774ef993d2ebc327862470-556) — FAIL. Reviewed both files in the pinned landing diff and the production admission, journal and subprocess paths.\nBUG-2796.AC1 — unverified. Source inspection shows the journal unlock before refresh, but the cooperative admission receipt still blocks the next train through local completion and pull.\nBUG-2796.AC2 — unverified. The helper supplies a 600-second timeout and warns on nonzero exit, spawn failure or timeout, but the production pull begins before admission release. The new test does not verify the timeout or the landed handler result.\nBUG-2796.AC3 — unverified. The added slow fake pull test proves a second journal-lock acquisition in isolation. It bypasses train admission, where the real second train is blocked.\nThe supplied untraced-criteria list identifies all three criteria. The diff adds traces for all three on one test, with the coverage limits above. Pending CI at review time, with no reported failures. No local tests or builds were run.\nReviewed original head dacea2566c8d805f646cc55d015fdb9ec3f1e3e7 as it would land on protected base b2825078d76bc760c39d6b26dbaec23f02f53d47. The head is one commit behind. The intervening queue lease-diagnostics change does not affect any finding.",
+        "recovery_hint": "address the review findings, move BUG-2796 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:38:44.167902795Z",
+      "spec": "BUG-2796",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T23:10:47.027908774Z",
+      "spec": "BUG-2796",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4897,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5cd3535047630ccb6fef84539c433cd308fd4a17"
+      }
+    },
+    {
+      "ts": "2026-11-30T02:04:54.780226918Z",
+      "spec": "BUG-2796",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4897
+      }
+    },
+    {
+      "ts": "2026-11-30T02:09:41.826334959Z",
+      "spec": "BUG-2796",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "042a46a648651f592aee396788c0db81c6021104",
+        "pr": 4897,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
