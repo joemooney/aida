@@ -58,6 +58,63 @@ fn is_plan_followup(child: &Requirement) -> bool {
         .any(|t| t.starts_with(crate::plan_followups::FOLLOWUP_SRC_TAG_PREFIX))
 }
 
+// trace:TASK-3885 | ai:codex
+fn has_unchecked_acceptance(description: &str, acceptance_field: bool) -> bool {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+
+    let mut section_level = None;
+    let mut heading = String::new();
+    let mut reading_heading = false;
+    let mut quote_depth = 0;
+    for (event, range) in Parser::new_ext(description, Options::ENABLE_TASKLISTS).into_offset_iter()
+    {
+        match event {
+            Event::Start(Tag::BlockQuote(_)) => quote_depth += 1,
+            Event::End(TagEnd::BlockQuote(_)) => quote_depth -= 1,
+            _ if quote_depth > 0 => continue,
+            Event::Start(Tag::Heading { .. }) => {
+                heading.clear();
+                reading_heading = true;
+            }
+            Event::Text(text) | Event::Code(text) if reading_heading => heading.push_str(&text),
+            Event::End(TagEnd::Heading(level)) => {
+                reading_heading = false;
+                if is_acceptance_label(&heading) {
+                    section_level = Some(level);
+                } else if section_level.is_some_and(|active| level <= active) {
+                    section_level = None;
+                }
+            }
+            Event::Start(Tag::Paragraph) => {
+                let label = description[range].trim().trim_matches(['*', '_']);
+                if label.ends_with(':') && is_acceptance_label(label) {
+                    section_level = Some(pulldown_cmark::HeadingLevel::H6);
+                }
+            }
+            Event::TaskListMarker(false) if acceptance_field || section_level.is_some() => {
+                return true
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn is_acceptance_label(text: &str) -> bool {
+    let label = text.trim().trim_end_matches(':');
+    label.eq_ignore_ascii_case("acceptance") || label.eq_ignore_ascii_case("acceptance criteria")
+}
+
+fn publication_outstanding(store: &RequirementsStore, req: &Requirement) -> bool {
+    slice_plan_outstanding(store, req)
+        || !aida_core::pickability::unmet_declared_closure_criteria(req).is_empty()
+        || has_unchecked_acceptance(&req.description, false)
+        || req
+            .custom_fields
+            .get("acceptance_criteria")
+            .is_some_and(|field| has_unchecked_acceptance(field, true))
+}
+
 /// The slice-plan graph a completion decision rests on: every outgoing
 /// `Parent` edge of the spec with its child's status and archive flag
 /// (`None` when the child does not exist), sorted by child.
@@ -100,7 +157,7 @@ pub(crate) fn done_write_under_lock(
     let Some(parent) = locked.requirements.iter().find(|r| r.id == id) else {
         return false;
     };
-    if slice_evidence(locked, parent) != *evidence || slice_plan_outstanding(locked, parent) {
+    if slice_evidence(locked, parent) != *evidence || publication_outstanding(locked, parent) {
         return false;
     }
     match locked.requirements.iter_mut().find(|r| r.id == id) {
@@ -121,7 +178,7 @@ pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, part
         return false;
     };
     match store.get_requirement_unambiguous(spec) {
-        Ok(Some(req)) => !slice_plan_outstanding(store, req),
+        Ok(Some(req)) => !publication_outstanding(store, req),
         _ => false,
     }
 }
@@ -250,7 +307,7 @@ pub(crate) fn push_completion_with(
     let (id, evidence) = match store.get_requirement_unambiguous(spec)? {
         Some(req)
             if subject_completes(Some(&store), subject, req)
-                && !slice_plan_outstanding(&store, req) =>
+                && !publication_outstanding(&store, req) =>
         {
             (req.id, slice_evidence(&store, req))
         }
@@ -503,6 +560,41 @@ mod tests {
             let mut req = spec("BUG-1", from.clone());
             assert_eq!(done_after_push_flip(&mut req, "abc"), moves, "{from:?}");
         }
+    }
+
+    // trace:TASK-3885 | ai:codex
+    #[test]
+    fn task_2902_unmet_store_criteria_withhold_publication() {
+        assert!(has_unchecked_acceptance(
+            "**Acceptance:**\n\n- [ ] required",
+            false
+        ));
+        assert!(!has_unchecked_acceptance(
+            "## Acceptance\n```\n- [ ] example\n```",
+            false
+        ));
+        let mut parent = spec("BUG-1", RequirementStatus::Approved);
+        parent.description = "## Acceptance Criteria\n* [X] first\n+ [ ] second".into();
+        let (_dir, storage) = store_with(vec![parent]);
+        assert!(!completes_spec(
+            Some(&storage.load().unwrap()),
+            "BUG-1",
+            false
+        ));
+        assert!(!mark_done_after_push_in(&storage, "BUG-1", "fix: stale (BUG-1)", "a").unwrap());
+        storage
+            .update_atomically(|s| {
+                s.get_requirement_by_spec_id_mut("BUG-1")
+                    .unwrap()
+                    .description =
+                    "## Acceptance Criteria\n+ [x] second\n## Notes\n- [ ] unrelated".into();
+            })
+            .unwrap();
+        assert!(completes_spec(
+            Some(&storage.load().unwrap()),
+            "BUG-1",
+            false
+        ));
     }
 
     // AC6 / D1: an outstanding child slice makes the publication partial.

@@ -138,7 +138,8 @@ inside its sandbox. In that seat, `aida ship -m '[AI:codex] feat(scope): work (<
 records a publication declaration without committing or publishing. Supply the
 complete subject and exactly one live non-epic lease spec. The declaration
 records whether the publication completes the spec: it does unless you pass
-`--partial-slice` or the spec still has child slices that are not finished. The
+`--partial-slice` or the store shows unfinished child slices, unchecked Acceptance
+items, or unmet required Closure criteria. The
 commit and PR trailer is derived from that answer, `(ID)` when it completes and
 `(Refs ID)` otherwise. To declare a partial slice, pass `--partial-slice` even when
 the supplied subject already ends in `(Refs ID)`. `--dry-run` validates without recording.

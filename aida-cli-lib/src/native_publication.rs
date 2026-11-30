@@ -215,29 +215,52 @@ pub(crate) fn join_message(subject: &str, body: Option<&str>) -> String {
     }
 }
 
-/// Authoring surface for native `aida ship -m`: declaration only.
-/// `partial` is the lane's explicit partial-slice declaration
-/// (`--partial-slice`); the trailer the commit and PR title carry is derived
-/// from the resulting `completes_spec`, never chosen by hand.
-// trace:BUG-2696 | ai:claude
-pub(crate) fn declare(
+// trace:TASK-3885 | ai:codex
+pub(crate) struct PublicationScope {
+    main: PathBuf,
+    binding: Binding,
+    spec: String,
+    completes: bool,
+}
+
+pub(crate) fn publication_scope(
     tree: &Path,
     explicit: Option<&str>,
-    subject: &str,
     partial: bool,
-    dry_run: bool,
-) -> Result<()> {
+) -> Result<PublicationScope> {
     let main = crate::main_worktree_root_from(tree);
     let lease =
         lease_for_tree(&main, tree)?.context("no native publication lease for this seat")?;
-    let spec = resolve_scope(&main, &lease.scope)?;
+    let store = crate::load_store_for_lookup(&main).context("publication store unavailable")?;
+    let spec = resolve_scope_in(&store, &lease.scope)?;
     if let Some(scope) = explicit {
         anyhow::ensure!(
-            resolve_scope(&main, scope)? == spec,
+            resolve_scope_in(&store, scope)? == spec,
             "publication scope `{scope}` does not belong to lease `{}`",
             lease.scope
         );
     }
+    let completes = crate::publication_completion::completes_spec(Some(&store), &spec, partial);
+    Ok(PublicationScope {
+        binding: binding(&main, &lease)?,
+        main,
+        spec,
+        completes,
+    })
+}
+
+pub(crate) fn declare(
+    tree: &Path,
+    scope: PublicationScope,
+    subject: &str,
+    dry_run: bool,
+) -> Result<()> {
+    let PublicationScope {
+        main,
+        binding,
+        spec,
+        completes,
+    } = scope;
     // trace:BUG-2493 | ai:codex
     let (subject, body) = split_message(subject);
     validate_subject(&main, &spec, subject)?;
@@ -245,13 +268,9 @@ pub(crate) fn declare(
         !body.unwrap_or("").contains('\0'),
         "commit body contains NUL"
     );
-    // The lane declares its slice status independently of the input trailer.
-    // trace:TASK-3885 | ai:codex
-    let store = crate::load_store_for_lookup(&main);
-    let completes = crate::publication_completion::completes_spec(store.as_ref(), &spec, partial);
     let derived = crate::publication_completion::derive_trailer(subject, &spec, completes)?;
     let declaration = Declaration {
-        binding: binding(&main, &lease)?,
+        binding,
         subject: derived.clone(),
         body: body.map(str::to_string),
         completes_spec: Some(completes),

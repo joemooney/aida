@@ -3598,13 +3598,13 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
                 !*no_trailer_check,
                 "native declarations require trailer validation"
             );
-            return crate::native_publication::declare(
-                &crate::find_project_root().unwrap_or(std::env::current_dir()?),
+            let tree = crate::find_project_root().unwrap_or(std::env::current_dir()?);
+            let scope = crate::native_publication::publication_scope(
+                &tree,
                 spec.as_deref(),
-                subject,
                 *partial_slice,
-                *dry_run,
-            );
+            )?;
+            return crate::native_publication::declare(&tree, scope, subject, *dry_run);
         }
     }
     // trace:BUG-2696 | ai:claude

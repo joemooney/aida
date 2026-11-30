@@ -2334,7 +2334,7 @@ esac
         for declared in [false, true] {
             crate::native_publication::prepare(&fx.main, &clone).unwrap();
             if declared {
-                crate::native_publication::declare(
+                declare_for_test(
                     &clone,
                     None,
                     "[AI:codex] fix: requested completion (BUG-1)",
@@ -2663,21 +2663,53 @@ fn bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks() {
     }
 }
 
+fn declare_for_test(
+    tree: &std::path::Path,
+    explicit: Option<&str>,
+    subject: &str,
+    partial: bool,
+    dry_run: bool,
+) -> anyhow::Result<()> {
+    let scope = crate::native_publication::publication_scope(tree, explicit, partial)?;
+    crate::native_publication::declare(tree, scope, subject, dry_run)
+}
+
 // trace:TASK-2902 | ai:codex
 #[test]
 // trace:TASK-3885 | ai:codex
 fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
     use crate::ship_from_seat::{post_exit_commit, PostExitCommit};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let fx = fixture();
     let clone = seat_with_publication_pending(&fx, "declaration", "c0ffee290201", "declared");
-    // BUG-2696: the fourth field is `--partial-slice`; the last is whether
-    // the published push marks BUG-1 Done (D3).
-    for (clean, requested, expected, partial, done) in [
+    let _env = crate::test_env::EnvVarGuard::set("AIDA_CONTAINMENT_POSTURE", "native");
+    std::env::set_current_dir(&clone).unwrap();
+    let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+    let mut child = aida_core::Requirement::new("Child slice".into(), String::new());
+    child.spec_id = Some("TASK-2".into());
+    storage
+        .update_atomically(|s| {
+            s.get_requirement_by_spec_id_mut("BUG-1")
+                .unwrap()
+                .relationships
+                .push(aida_core::Relationship {
+                    rel_type: aida_core::RelationshipType::Parent,
+                    target_id: child.id,
+                    created_at: None,
+                    created_by: None,
+                });
+            s.requirements.push(child.clone());
+        })
+        .unwrap();
+    for (clean, requested, expected, open_child, partial, done) in [
         (
             true,
-            "[AI:codex] feat(seat): partial slice (Refs BUG-1)",
+            "[AI:codex] feat(seat): partial slice (BUG-1)",
             "[AI:codex] feat(seat): partial slice (Refs BUG-1)",
             true,
+            false,
             false,
         ),
         (
@@ -2685,12 +2717,14 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
             "[AI:codex] feat(seat): complete slice (Refs BUG-1)",
             "[AI:codex] feat(seat): complete slice (BUG-1)",
             false,
+            false,
             true,
         ),
         (
             true,
             "[AI:codex] feat(seat): declared slice (BUG-1)",
             "[AI:codex] feat(seat): declared slice (Refs BUG-1)",
+            false,
             true,
             false,
         ),
@@ -2700,18 +2734,45 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
             "[AI:codex] feat(seat): interrupted slice (Refs BUG-1)",
             false,
             false,
+            false,
         ),
     ] {
-        let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
         storage
             .update_atomically(|s| {
+                s.get_requirement_by_spec_id_mut("TASK-2").unwrap().status = if open_child {
+                    aida_core::RequirementStatus::Approved
+                } else {
+                    aida_core::RequirementStatus::Completed
+                };
                 s.get_requirement_by_spec_id_mut("BUG-1").unwrap().status =
                     aida_core::RequirementStatus::Approved;
             })
             .unwrap();
         crate::native_publication::prepare(&fx.main, &clone).unwrap();
-        crate::native_publication::declare(&clone, Some("BUG-1"), requested, partial, false)
+        let mut argv = vec!["ship", "-m", requested];
+        if partial {
+            argv.push("--partial-slice");
+        }
+        let matches = (crate::pr_cmd::SHIP.command)()
+            .try_get_matches_from(argv)
             .unwrap();
+        let crate::cmdkit::Handler::Early(run) = crate::pr_cmd::SHIP.run else {
+            panic!("ship must dispatch early")
+        };
+        run(
+            &matches,
+            &crate::cmdkit::DispatchCtx {
+                globals: None,
+                store: None,
+            },
+        )
+        .unwrap();
+        // Check the lane handoff before the independent host veto can mask a bad declaration.
+        let intent: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(clone.join(".aida/native-publication.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(intent["completes_spec"], !open_child && !partial);
         std::fs::write(clone.join("slice.txt"), requested).unwrap();
         let result = post_exit_commit(&fx.main, &clone, "BUG-1", "test", clean, &test_commit);
         assert!(matches!(result, PostExitCommit::Committed(_)), "{result:?}");
@@ -2778,7 +2839,7 @@ fn bug_2696_punted_publication_never_sets_done() {
         .unwrap();
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
     let requested = "[AI:codex] fix: complete (BUG-1)";
-    crate::native_publication::declare(&clone, Some("BUG-1"), requested, false, false).unwrap();
+    declare_for_test(&clone, Some("BUG-1"), requested, false, false).unwrap();
     std::fs::write(clone.join("punted.txt"), requested).unwrap();
     let result = crate::ship_from_seat::post_exit_commit(
         &fx.main,
@@ -2847,7 +2908,7 @@ fn task_3736_bug_2493_declared_body_survives_host_commit_and_refs_downgrade() {
         let body =
             "# Explanation with (BUG-2) in prose.  \n\nHelp-Golden: unchanged\n\nDone (BUG-2)\n";
         let message = format!("[AI:codex] fix: body (BUG-1)\n\n{body}");
-        crate::native_publication::declare(&clone, Some("BUG-1"), &message, false, false).unwrap();
+        declare_for_test(&clone, Some("BUG-1"), &message, false, false).unwrap();
         let surface = clone.join("aida-cli-lib/src/example_args.rs");
         std::fs::create_dir_all(surface.parent().unwrap()).unwrap();
         std::fs::write(surface, format!("// changed {clean}")).unwrap();
@@ -2916,7 +2977,7 @@ fn task_2902_stale_invalid_and_mismatched_declarations_refuse_before_commit() {
     let clone = seat_with_publication_pending(&fx, "stale", "c0ffee290202", "stale");
     let path = clone.join(".aida/native-publication.json");
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
-    crate::native_publication::declare(
+    declare_for_test(
         &clone,
         None,
         "[AI:codex] feat: slice (Refs BUG-1)",
@@ -2949,7 +3010,7 @@ fn task_2902_stale_invalid_and_mismatched_declarations_refuse_before_commit() {
         "slice (BUG-1)\nbody",
     ] {
         assert!(
-            crate::native_publication::declare(&clone, None, subject, false, false).is_err(),
+            declare_for_test(&clone, None, subject, false, false).is_err(),
             "{subject}"
         );
     }
@@ -2957,7 +3018,7 @@ fn task_2902_stale_invalid_and_mismatched_declarations_refuse_before_commit() {
     // body again before invoking its commit callback.
     // trace:BUG-2493 | ai:codex
     let subject = "fix: body validation (BUG-1)";
-    crate::native_publication::declare(&clone, None, subject, false, false).unwrap();
+    declare_for_test(&clone, None, subject, false, false).unwrap();
     let mut declaration: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     declaration["body"] = serde_json::json!("Help-Golden: unchanged\n\0hidden");
@@ -3361,7 +3422,7 @@ fn task_2902_rotation_retains_intent_and_lease_release_cleans_binding() {
         let clone = seat_with_publication_pending(&fx, "rotation", lease, "rotation");
         let requested = "[AI:codex] fix: partial rotation (Refs BUG-1)";
         crate::native_publication::prepare_generation(&fx.main, &clone, generation).unwrap();
-        crate::native_publication::declare(&clone, None, requested, true, false).unwrap();
+        declare_for_test(&clone, None, requested, true, false).unwrap();
         let expected = fx
             .main
             .join(format!(".aida/native-publications/{lease}.json"));
@@ -5854,7 +5915,7 @@ fn bug_2696_f3_declaration_cannot_lift_the_host_slice_veto() {
     let fx = fixture();
     let clone = seat_with_publication_pending(&fx, "veto", "c0ffee269610", "veto");
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
-    crate::native_publication::declare(
+    declare_for_test(
         &clone,
         Some("BUG-1"),
         "[AI:codex] fix: whole (BUG-1)",
@@ -6151,7 +6212,7 @@ fn bug_2696_f7_refused_before_start_never_sets_done() {
     // completing commit already in the seat.
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
     let requested = "[AI:codex] fix: complete (BUG-1)";
-    crate::native_publication::declare(&clone, Some("BUG-1"), requested, false, false).unwrap();
+    declare_for_test(&clone, Some("BUG-1"), requested, false, false).unwrap();
     test_commit(&fx.main, &clone, "refused", requested)
         .unwrap()
         .unwrap();
