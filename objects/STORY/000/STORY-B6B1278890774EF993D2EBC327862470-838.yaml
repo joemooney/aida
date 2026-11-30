@@ -10,12 +10,12 @@ description: |-
   - [ ] **Rich ANSI Terminal Card Renderer (`--format human` at a TTY)**: When outputting to a terminal (`--format human` or default when `stdout.is_terminal()` and `--write` is not set, respecting `NO_COLOR` / `colored` policy), render a compact header box (Mode, Merge Base..Head, Inventory SHA-256, Coverage Pass badge, Finder + Challenger vendor/effort summary), color-coded finding cards (severity pill + category badge, bold file:line anchor, word-wrapped explanation, line-numbered `existing_code` snippet with all raw control characters and ANSI CSI sequences stripped/escaped from untrusted strings), and a collapsed/dimmed "Suppressed by Challenger (N)" summary section for refuted findings.
   - [ ] **Standalone Interactive HTML Report (`--html <PATH>`)**: Add `--html <PATH>` (confined to the repository root via `write_output` just like `--write` and `--sarif`) generating a self-contained, zero-external-dependency HTML report styled after `docs/showcase/code-review.html` and `docs/showcase/reviewbench-report.html` (Paper/Terminal dark-mode toggle, KPI summary strip, interactive severity filter pills, file inventory table with `trace:` badges, confirmed finding cards with line-numbered code blocks, expandable "Refuted by Challenger" drawer, and telemetry token/cost/latency metrics).
   - [ ] **Security & Backward Compatibility**: Strip/escape raw control characters (`\x00`..`\x1f` except `\n`/`\t`, plus `\x7f`..`\x9f`) from LLM/repo strings before terminal coloring, HTML-escape all dynamic strings in `--html`, and preserve 100% backward compatibility for `render_bundle_markdown`, `--write <file.md>`, `--format toon`, `--format json` / `--json`, `--sarif <PATH>`, and `--post-comment`.
-status: Approved
+status: InProgress
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-30T01:16:09.532789733Z
+modified_at: 2026-11-30T01:18:32.931183489Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -165,6 +165,14 @@ history:
   timestamp: 2026-11-30T01:16:12.515710438Z
   session_id: 01a229e6ce32
   changes: []
+- id: 01a22a08-3de3-7500-9f42-0423c0643a42
+  author: aida-pr-open
+  timestamp: 2026-11-30T01:18:32.931182635Z
+  session_id: 01a229e6ce32
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
