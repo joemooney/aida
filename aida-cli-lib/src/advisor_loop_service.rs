@@ -1694,6 +1694,27 @@ mod loop_tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    // trace:TASK-3892 | ai:codex
+    #[test]
+    fn task3892_rollover_service_binding_and_failures() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let now = Utc::now();
+        let receipt = serde_json::json!({
+            "version": 1, "deputy": "fixture", "host_active": false, "retry_after": now,
+            "future": true, "binding": {
+                "grant": "g", "principal": "p", "subject": "s", "issued_at": now,
+                "delegations": ["reviewer"], "future": {"nested": 1}
+            }
+        });
+        dir.write(SERVICE, &serde_json::to_vec(&receipt).unwrap()).unwrap();
+        let loaded = read(&dir).unwrap().unwrap();
+        assert_eq!(loaded.deputy, "fixture");
+        assert_eq!(loaded.binding.grant, "g");
+        dir.write("failures.json", br#"{"count":2,"episode":"first","future":true}"#).unwrap();
+        assert_eq!(failure_state(temp.path()).unwrap().count, 2);
+    }
+
     // trace:BUG-2720 | ai:codex
     /// A change held behind a kept reviewer checkout ages across passes and
     /// degrades the worker after 30 minutes, naming the fix; a pass that no
