@@ -15,10 +15,11 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T07:30:44.209861504Z
-modified_at: 2026-11-29T12:02:36.982540696Z
+modified_at: 2026-11-30T04:40:14.249116587Z
 req_type: Task
 tags:
 - review-debt
+- track:integration
 relationships:
 - rel_type: Supersedes
   target_id: 01a20a43-3577-77c2-9bea-3f9c09f2a4db
@@ -46,6 +47,13 @@ history:
   author: joe
   timestamp: 2026-11-29T12:02:37.116429748Z
   changes: []
+- id: 01a22ac0-e4a9-74f2-8be9-b1a165304983
+  author: joe
+  timestamp: 2026-11-30T04:40:14.249115958Z
+  changes:
+  - field_name: tags
+    old_value: review-debt
+    new_value: review-debt, track:integration
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
