@@ -8,6 +8,6 @@ note: Fast-forwarded the GitLab store mirror to confirmed GitHub tip dded58e07da
 due_since: 2026-11-21T16:59:02.946972006Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-11-29T22:58:06.694522205Z
+  trip_id: hub-drift-guard@2026-11-29T23:48:07.929220401Z
   job: hub-drift-guard
   error: 'exit 1: '
