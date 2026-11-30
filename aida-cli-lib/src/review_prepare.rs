@@ -1859,12 +1859,9 @@ fn collect_git_diff_entries(
             Some(b'D') => (FileChangeKind::Deleted, first, None),
             _ => (FileChangeKind::Modified, first, None),
         };
-        // A deletion's new side is absent (`000000`); its old side names it.
-        let entry_mode = if new_mode == "000000" {
-            old_mode
-        } else {
-            new_mode
-        };
+        let non_regular = [old_mode, new_mode]
+            .into_iter()
+            .find_map(aida_core::review_engine::NonRegularKind::from_git_mode);
         let &(additions, deletions, is_binary) = stats.get(&path).context("missing diff stats")?;
         entries.push(RawDiffEntry {
             path: path.into(),
@@ -1874,7 +1871,7 @@ fn collect_git_diff_entries(
             deletions,
             is_binary,
             patch_bytes: additions.saturating_add(deletions).saturating_mul(48),
-            non_regular: aida_core::review_engine::NonRegularKind::from_git_mode(entry_mode),
+            non_regular,
         });
     }
     if mode == "workspace" {
@@ -2016,18 +2013,45 @@ fn collect_git_scan_entries(
         }
     }
 
-    let mut args = vec![
-        "ls-files",
-        "-z",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-        "--",
-    ];
-    args.extend(paths.iter().map(String::as_str));
-    let args: Vec<&OsStr> = args.into_iter().map(OsStr::new).collect();
-    let paths = git_bytes(project_root, &args)?;
-    worktree_entries(project_root, &paths, FileChangeKind::Scanned, excludes)
+    let list = |flags: &[&str]| {
+        let args: Vec<_> = ["ls-files", "-z"]
+            .into_iter()
+            .chain(flags.iter().copied())
+            .chain(["--"])
+            .chain(paths.iter().map(String::as_str))
+            .map(OsStr::new)
+            .collect();
+        git_bytes(project_root, &args)
+    };
+    let tracked = list(&["--stage"])?;
+    let mut modes = BTreeMap::new();
+    for row in tracked.split(|&b| b == 0).filter(|r| !r.is_empty()) {
+        let tab = row
+            .iter()
+            .position(|&b| b == b'\t')
+            .context("invalid index entry")?;
+        let mode = std::str::from_utf8(&row[..tab])?
+            .split(' ')
+            .next()
+            .unwrap_or("");
+        let kind = aida_core::review_engine::NonRegularKind::from_git_mode(mode);
+        modes
+            .entry(&row[tab + 1..])
+            .and_modify(|old: &mut Option<_>| *old = old.or(kind))
+            .or_insert(kind);
+    }
+    let mut names = list(&["--others", "--exclude-standard"])?;
+    for path in modes.keys() {
+        names.extend_from_slice(path);
+        names.push(0);
+    }
+    worktree_entries_with_index(
+        project_root,
+        &names,
+        FileChangeKind::Scanned,
+        excludes,
+        &modes,
+    )
 }
 
 fn worktree_entries(
@@ -2035,6 +2059,16 @@ fn worktree_entries(
     paths: &[u8],
     kind: FileChangeKind,
     excludes: &[(&str, CompiledGlob)],
+) -> Result<Vec<RawDiffEntry>> {
+    worktree_entries_with_index(root, paths, kind, excludes, &BTreeMap::new())
+}
+
+fn worktree_entries_with_index(
+    root: &Path,
+    paths: &[u8],
+    kind: FileChangeKind,
+    excludes: &[(&str, CompiledGlob)],
+    modes: &BTreeMap<&[u8], Option<aida_core::review_engine::NonRegularKind>>,
 ) -> Result<Vec<RawDiffEntry>> {
     use std::io::Read;
     let mut entries = Vec::new();
@@ -2050,6 +2084,11 @@ fn worktree_entries(
             patch_bytes: 0,
             non_regular: None,
         };
+        if let Some(Some(index_kind)) = modes.get(path) {
+            entry.non_regular = Some(*index_kind);
+            entries.push(entry);
+            continue;
+        }
         // Classify by path first: an excluded (secret, substrate, generated or
         // user-excluded) path is never opened. Only an lstat decides whether
         // it still exists, and an lstat error (an unreadable parent) keeps it
@@ -2061,6 +2100,9 @@ fn worktree_entries(
             continue;
         }
         match open_confined(root, path)? {
+            Confined::Missing if modes.contains_key(path) => {
+                entry.non_regular = Some(aida_core::review_engine::NonRegularKind::Other)
+            }
             Confined::Missing => continue,
             Confined::NonRegular(kind) => entry.non_regular = Some(kind),
             Confined::File(mut file) => {
@@ -2132,15 +2174,33 @@ fn read_file_at_revision(
         if raw_review_path_excluded(path, excludes) {
             return Ok(None);
         }
-        let mut spec = std::ffi::OsString::from(format!("{rev}:"));
-        spec.push(OsStr::from_bytes(path));
-        let args = [
-            "show".as_ref(),
-            "--end-of-options".as_ref(),
-            &*spec,
-            "--".as_ref(),
-        ];
-        return Ok(Some(String::from_utf8(git_bytes(root, &args)?)?));
+        let row = git_bytes(
+            root,
+            &[
+                "ls-tree".as_ref(),
+                "-z".as_ref(),
+                "--full-tree".as_ref(),
+                "--end-of-options".as_ref(),
+                rev.as_ref(),
+                "--".as_ref(),
+                OsStr::from_bytes(path),
+            ],
+        )?;
+        let Some(tab) = row.iter().position(|&b| b == b'\t') else {
+            return Ok(None);
+        };
+        if row[tab + 1..].strip_suffix(&[0]) != Some(path) {
+            return Ok(None);
+        }
+        let mut meta = std::str::from_utf8(&row[..tab])?.split(' ');
+        if !matches!(meta.next(), Some("100644" | "100755")) || meta.next() != Some("blob") {
+            return Ok(None);
+        }
+        let oid = meta.next().context("missing ls-tree blob id")?;
+        return Ok(Some(String::from_utf8(git_bytes(
+            root,
+            &["cat-file".as_ref(), "blob".as_ref(), oid.as_ref()],
+        )?)?));
     }
     Ok(read_workspace_file(root, path, excludes)?.and_then(|bytes| String::from_utf8(bytes).ok()))
 }
@@ -5410,6 +5470,30 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(label(&diff[0]).as_deref(), Some("non_regular:symlink"));
         assert_eq!(label(&diff[2]).as_deref(), Some("non_regular:gitlink"));
 
+        let scan = collect_git_scan_entries(&root, &[], &[]).unwrap();
+        assert!(scan
+            .iter()
+            .any(|e| e.path == "sub" && e.non_regular == Some(Gitlink)));
+        std::fs::remove_file(root.join("link.rs")).unwrap();
+        std::fs::write(root.join("link.rs"), "regular").unwrap();
+        std::fs::create_dir(root.join("Cargo.toml")).unwrap();
+        std::fs::write(root.join("Cargo.toml/child"), "secret").unwrap();
+        std::os::unix::fs::symlink("seed.rs", root.join("package.json")).unwrap();
+        git_text(&root, &["add", "link.rs", "Cargo.toml", "package.json"]).unwrap();
+        let replacement = crate::test_git::commit_fixture(&root);
+        let changed =
+            collect_git_diff_entries(&root, "range", Some(&head), Some(&replacement), &[]).unwrap();
+        assert!(changed
+            .iter()
+            .any(|e| e.path == "link.rs" && e.non_regular == Some(Symlink)));
+        assert!(collect_batch_dependency_manifests(&root, Some(&replacement), &[], &[]).is_empty());
+        for path in [b"Cargo.toml".as_slice(), b"package.json", b"sub"] {
+            assert!(
+                slice_external_symbol_body(&root, Some(&replacement), path, &[], 1, 1, 1).is_none()
+            );
+        }
+        std::fs::remove_file(root.join("link.rs")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.rs"), root.join("link.rs")).unwrap();
         std::fs::create_dir(root.join("sub")).unwrap();
         let fifo = Command::new("mkfifo").arg(root.join("fifo")).status();
         assert!(fifo.unwrap().success());
@@ -5724,7 +5808,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             ),
             (
                 read_file_at_revision(root, Some("HEAD"), b"missing", &[]).map(|_| ()),
-                "show",
+                "ls-tree",
             ),
         ] {
             assert!(result.unwrap_err().to_string().contains(operation));
