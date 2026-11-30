@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T21:57:52.999139974Z
+modified_at: 2026-11-30T22:17:50.953976432Z
 req_type: Task
 tags:
 - lanes
@@ -466,6 +466,22 @@ comments:
   created_at: 2026-11-30T21:57:52.999133102Z
   modified_at: 2026-11-30T21:57:52.999133102Z
   session_id: 01a22e501d36
+- id: 01a22e89-7c6d-7ce1-bc38-c1fd31be8a93
+  author: joe
+  content: |-
+    ADVISOR SKETCH v2 + SIGNOFF (2026-11-30 15:20, binding; supersedes the 13:20 landing-derivation sketch)
+
+    Lesson: #4958 (r1-r6) and #4987 (r1) both tried to keep TITLES/squash subjects truthful; the landing code has many trailer readers and writers, so every review finds another path (#4987 r1 grew to 636 lines).
+
+    Decision: do not police titles at all. Enforce where completion actually HAPPENS: the reconciler's status flip. When db_reconcile sees a landed commit whose completing group names a spec, it already decides whether to flip that spec to Done/Completed (with held completions from BUG-2797). Add ONE veto there: if the live store shows the spec has open children or declared open slices, or a structured downgrade (--partial-slice / an explicit Refs) was recorded for that PR, then do NOT complete it. Record the landing as a Refs landing for that spec, with a spec comment "completion withheld: open children/slices <ids>" (or "downgrade recorded"). It is re-evaluated when the last child closes (the existing held-completion path).
+
+    Effects: titles may still say (SPEC), but a spec can never reach Completed while open. The train, numbered ship, native and conventional paths need NO changes. Cosmetic title accuracy becomes a separate low-priority follow-up.
+
+    Slice: TASK-3885 S1v2 on a NEW branch, <=150 lines, DRIVE (reconcile = landing authority). Tests: a landed (SPEC) with an open child → stays open + comment; the child closes → completion fires via the held path; a recorded downgrade → no completion; a clean spec → completes as before. #4987 is closed unmerged (salvaged).
+  created_at: 2026-11-30T22:17:50.953976432Z
+  modified_at: 2026-11-30T22:17:50.953976432Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
