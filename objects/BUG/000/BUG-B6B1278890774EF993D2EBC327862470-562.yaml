@@ -13,8 +13,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T22:39:16.149155426Z
+modified_at: 2026-11-30T22:43:18.919084857Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a22ea0-476c-75f0-a394-79db7b5423c5
+  created_at: 2026-11-30T22:43:18.919068960Z
+  created_by: dirtlab
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
   author: lane-recovery
@@ -128,6 +134,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22ea0-8415-7811-954b-a1b31382fe12
+  author: dirtlab
+  timestamp: 2026-11-30T22:43:21.237281233Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 01603f9e2aaf9def56523809adf93a8d61aee03b
