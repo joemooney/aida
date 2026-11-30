@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F4) throttling restores the terminal with a bounded graceful stop before SIGKILL of the interactive gh child (ci_watch.rs:62); (F5) intentionally throttled time does not count toward CI inactivity (ci_probe.rs:658). Tests.
   - AC2: (F6) a throttle is reported as a distinct throttle state, not a generic discovery error (advisor_loop_service.rs:1183, review_watch.rs:2988); (F7) the review-watch fixture exercises the real throttled discovery path end to end (task_1993_review_watch_tests.rs:5709). Tests.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:04:03.035149773Z
-modified_at: 2026-11-30T00:30:02.932701638Z
+modified_at: 2026-11-30T05:06:14.896285394Z
 req_type: Task
 tags:
 - forge
@@ -179,6 +179,20 @@ history:
   timestamp: 2026-11-30T00:28:45.002361426Z
   session_id: 01a229b9afb3
   changes: []
+- id: 01a22ad8-b471-7a43-86b3-a8310f6290d6
+  author: aida-auto-bump
+  timestamp: 2026-11-30T05:06:14.769939477Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22ad8-b4f0-77b1-b471-f04553c04b6c
+  timestamp: 2026-11-30T05:06:14.896280771Z
+  agent: aida
+  commit_sha: a4a249320ceb8142e4248297bf9fac072ffe0070
+  summary: 'TASK-3888 PASS. AC1 F4 verified: ci_watch.rs stop_watch sends SIGINT, waits a bounded 2s grace, then SIGKILL+reap; test task3888_graceful_interrupt_and_escalation covers both the graceful-exit and escalation paths. AC1 F5 verified: ci_probe.rs pauses the idle clock during throttled polls (idle arg 0, resume_idle_clock shifts last_progress by throttled duration; absolute ceiling still counts); unit test task3888_throttle_preserves_prior_idle_time. AC2 F6 verified: discover_for_watch returns a typed WatchThrottle; review_watch records it as a distinct ''discovery throttled'' stopped pass (not ''discovery refused'', and excluded from controller_pass errors); advisor_loop_service recovery treats throttle as a skip. AC2 F7 verified: the fixture now drives run_with_program --once through the real throttled discovery path and asserts the WatchThrottle type and 999/5000 reason. Stale base (2 commits behind) touches no reviewed file. Two non-blocking test-gap follow-ups (reporting/watch code, not gate code). CI pending at review time (fast gates green).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -187,3 +201,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T05:06:14.769927191Z
+  completion_sha: a4a249320ceb8142e4248297bf9fac072ffe0070
