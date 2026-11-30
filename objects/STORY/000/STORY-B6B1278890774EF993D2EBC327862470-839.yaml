@@ -1,0 +1,41 @@
+id: 01a22acd-4fdc-7700-a3fc-6cfa0ddaa24b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-839
+agreed_id: STORY-3289
+title: 'Transactional settings writer: dirfd-relative and fully pinned'
+description: |-
+  Replace the path-based settings writer in `aida init --write` (aida-cli-lib/src/init_allowlist_report.rs) with a transactional writer that is dirfd-relative and fully pinned. STRICT tier: an advisor-signed sketch on this spec comes BEFORE any lane.
+
+  Origin: #4892 (STORY-2838 S4a) closed 2026-11-29 22:17 by advisor ruling after 6 rounds / 8 verdicts. Each round pinned one path-based step and the review found the next. main keeps the p58/p59 writer. Starting point: #4892's branch `story-2838-s4-first-run-init` (head 7d93a5c228e) and its tests.
+
+  ## Design constraints (from the rulings)
+  - Open the settings parent with O_DIRECTORY|O_NOFOLLOW and do every later step through *at()/fd calls (openat, mkdirat, renameat2 RENAME_NOREPLACE where available, fchmod, fchown, fstat). No step re-resolves a path.
+  - Create staging with mkdirat at its final mode (umask-safe), never with a path chmod, and keep inherited setgid.
+  - Check identity (dev, ino, uid, gid, mode) on the OPEN fd before any mutation. Bind the merge to a content revision read from the same fd.
+  - Linux only. Other unix refuses --write with a plain message. (A future macOS design is noted on STORY-2838.)
+
+  ## Acceptance (all r4 + r5c findings)
+  - AC1: no cross-user redirection. A swap of the staging dir, the parent or any ancestor by another uid can't redirect a chmod, a staged file or publication, with a test per swap point.
+  - AC2: overflowuid is trusted only inside a NON-initial user namespace (detected via /proc/self/uid_map). In the initial namespace 65534 is a real account.
+  - AC3: an explicit init DIR that resolves through an alias under another user's dir is refused or pinned. The check covers the path as given, not just its canonical form.
+  - AC4: a g/o-writable settings file, or (under root) a file owned by another user, is refused, never overwritten. A same-inode in-place edit after the read is detected (content revision) and never erased.
+  - AC5: the real chown/chgrp success path runs in a fixture or a named CI job with a guaranteed assignable alternate GID. No test skips it silently.
+  - AC6: durability. Fsync the staged file before publish, and fsync the parent after the staging cleanup. A cleanup error still attempts the parent sync, and the error reports the publication, cleanup and sync outcomes together.
+  - AC7: permission layouts. A dir with write+search but no read gets a path-specific refusal that names the missing permission. A dir init creates itself is created private, so it never trips its own gate under umask 0002.
+  - AC8: user-private groups. Optionally accept a g+w ancestor only when it is a TRUE UPG of the euid: gid == egid, no supplementary members, and the group name equals the user or no other passwd entry uses it as primary. Otherwise refuse with a hint ("run `chmod g-w,o-w <dir>` or set the sticky bit").
+  - AC9: residuals are listed in the PR body (ACLs, same-user races if any remain).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T04:53:48.124239076Z
+modified_at: 2026-11-30T04:53:48.124239076Z
+req_type: Story
+filed_at:
+  code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ffa
+  vendor: claude
+  session: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
