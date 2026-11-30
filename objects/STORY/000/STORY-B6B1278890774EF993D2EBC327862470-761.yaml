@@ -1094,6 +1094,21 @@ comments:
   content: 'Lane exit evidence: retained branch `story-2838-s4b-first-run-init` at head `c78d0ef9a74bfa14a1d11143812814bab983f1b2`.'
   created_at: 2026-11-30T14:18:45.565067710Z
   modified_at: 2026-11-30T14:18:45.565067710Z
+- id: 01a22cec-a73a-7cb2-83ea-e1aeddf8ef57
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4936):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c78d0ef9a74b
+    Recorded: 2026-11-30T14:43:44.521941263+00:00
+    Findings:
+    1. aida-cli-lib/src/init_cmd.rs:5663–5667, 2544–2558, 5936–5938 — A successful first `aida init DIR --github --commit` publishes and verifies the pre-scaffold HEAD, then makes the local scaffold commit containing `.aida/config.toml` and never republishes it. `finish_remote` consumes the bootstrap plan, so the later call is skipped. The same ordering applies to `--remote` and GitLab hubs. The remote can be reported ready while fresh clones receive no committed AIDA scaffold, native opt-in or accepted allowlists. Separate remote creation/attachment for host discovery from final code/store publication and verification, then assert the bare hub's final branch tip and scaffold blob in the hosted fixture.
+    2. aida-cli-lib/src/init_cmd.rs:5655, 2544–2558, 320–330 — The moved posture offer can commit a machine-local Codex config backup. If the operator accepts the project-local contained posture repair, `config_cmd.rs:1546–1548,1588–1611` copies an existing `.codex/config.toml` byte for byte to `.codex/config.toml.bak`. The scaffold commit then stages the entire `.codex` directory, and init adds no ignore rule for the backup. On the base, the posture repair ran after scaffold staging. This can add a private prior config, including any local credentials it contains, to Git history under consent to repair local settings. Keep the backup out of the scaffold commit and add a regression with a pre-existing config and a sentinel in the backup.
+    3. aida-cli-lib/src/init_cmd.rs:5645–5659 — First-run native consent is reduced to a boolean before intervening posture prompts. The write reloads whatever project TOML is then present and supplies unconditional consent, without comparing it with the accepted snapshot or revalidating the trusted branch. Changes during those prompts can therefore receive the authority-bearing native policy under consent given for a different branch or config. AIDA launch-time trusted-ref validation still applies. Preserve the branch and config evidence through the prompts and refuse a changed target before writing. The story's prior deferral mentions the branch-switch case. The split also discards the config snapshot previously held through consent.
+    4. aida-cli-lib/src/init_cmd.rs:5737–5738 — The remote error always recommends `aida remote create`. When origin was attached but a later step failed, such as pushing `aida-store` or provisioning the mirror, that command returns immediately with `origin already set` (`remote_create.rs:452–455`), so it does not retry the failure. Emit a recovery command appropriate to the completed steps and cover an error after origin exists. The current failure fixture adds only a mirror.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:47:16.538783809Z
+  modified_at: 2026-11-30T14:47:16.538783809Z
 - id: 01a22cf6-6a92-7130-8110-bf4973b37ab3
   author: dirtlab
   content: |-
