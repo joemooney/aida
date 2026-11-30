@@ -1,0 +1,31 @@
+id: 01a22c84-5e00-7501-b92e-d517803d3ba9
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1825
+title: 'Review follow-up: Deferred follow-up. pr_train_check.rs:628–633 — The receiver retains the previous relative'
+description: |-
+  From TASK-3653
+  Reviewed sha: 6e39257ef42d26c631edc7550a4221980d73329d
+
+  Deferred follow-up. pr_train_check.rs:628–633 — The receiver retains the previous relative recv_timeout wait. Rust adds the duration to a second clock sample, so a scheduling pause between the samples can leave the caller waiting past the deadline when the worker is stalled. Use an absolute-deadline receive or another wait tied to the original cutoff. The completion timestamp check still prevents late verdict credit.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T12:53:22.048253332Z
+modified_at: 2026-11-30T12:53:22.048253332Z
+req_type: Task
+tags:
+- carried-from:TASK-3653
+- finding-hash:a587dba6
+- from-review:TASK-3653
+relationships:
+- rel_type: References
+  target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
+  created_at: 2026-11-30T12:53:22.048292001Z
+filed_at:
+  code_sha: 6e39257ef42d26c631edc7550a4221980d73329d
+  branch: pr-4927
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 1d42add4a7a
+  vendor: claude
+  session: 01a22c80ed96

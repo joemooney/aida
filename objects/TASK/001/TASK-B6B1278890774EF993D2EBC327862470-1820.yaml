@@ -1,0 +1,31 @@
+id: 01a22c84-5844-72b1-b373-fbaee70418ea
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1820
+title: 'Review follow-up: Deferred follow-up on TASK-3966. pr_train_check.rs:600 and pr_train_regen.rs:167 — A timed'
+description: |-
+  From TASK-3653
+  Reviewed sha: 6e39257ef42d26c631edc7550a4221980d73329d
+
+  Deferred follow-up on TASK-3966. pr_train_check.rs:600 and pr_train_regen.rs:167 — A timed-out one-shot check can exit while the worker owns the E2 TempDir, leaving scratch indexes or staged ledger data. Arrange interrupted-run cleanup while preserving the report timeout.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T12:53:20.580385077Z
+modified_at: 2026-11-30T12:53:20.580385077Z
+req_type: Task
+tags:
+- carried-from:TASK-3653
+- finding-hash:2c79a641
+- from-review:TASK-3653
+relationships:
+- rel_type: References
+  target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
+  created_at: 2026-11-30T12:53:20.580437215Z
+filed_at:
+  code_sha: 6e39257ef42d26c631edc7550a4221980d73329d
+  branch: pr-4927
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 1d42add4a7a
+  vendor: claude
+  session: 01a22c80ed96
