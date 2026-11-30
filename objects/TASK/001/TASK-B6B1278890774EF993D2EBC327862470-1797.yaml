@@ -1,0 +1,31 @@
+id: 01a22bea-466a-7040-a22f-4892ed52d47d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1797
+title: 'Review follow-up: Diagnostic head availability (pr_train.rs LiveChecks::fetch_head, diagnostic branch): in w'
+description: |-
+  From STORY-3131
+  Reviewed sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
+
+  Diagnostic head availability (pr_train.rs LiveChecks::fetch_head, diagnostic branch): in watchdog diagnosis mode fetch_head only rev-parses the expected head in the main worktree and never fetches. If the PR head was never fetched into the primary, the per-PR diagnosis reads 'observed head <sha> unavailable locally' rather than the real train refusal. This is explicit, not silent, but it weakens AC2's value in exactly the case where heads arrive only on the forge. Follow-up: perform a read-only fetch of the exact SHA into a scratch ref (or report the probe as unverifiable rather than as a refusal), and measure it against a live forge.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T10:05:03.466520818Z
+modified_at: 2026-11-30T10:05:03.466520818Z
+req_type: Task
+tags:
+- carried-from:STORY-3131
+- finding-hash:ad0c7500
+- from-review:STORY-3131
+relationships:
+- rel_type: References
+  target_id: 01a21272-0001-7041-9d91-e0fef9f67516
+  created_at: 2026-11-30T10:05:27.270585317Z
+filed_at:
+  code_sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
+  branch: pr-4931
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2bdfd219062
+  vendor: claude
+  session: 01a22be74461

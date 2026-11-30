@@ -1,0 +1,31 @@
+id: 01a22bea-a569-7e02-9580-d3be2b61577e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1798
+title: 'Review follow-up: Episode receipt root asymmetry: scan_listing reads .aida/landing-drought.json under main_w'
+description: |-
+  From STORY-3131
+  Reviewed sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
+
+  Episode receipt root asymmetry: scan_listing reads .aida/landing-drought.json under main_worktree_root_from(root) (train_root), while maintenance_schedule::record_outcome_local calls landing_drought::acknowledge(project_root, ...) and writes under the scheduler's project_root. When the scheduler runs anywhere other than the primary checkout, the acknowledgement never reaches the file scan reads, so the alert re-routes on every tick. That is loud, not silent. The test uses one root for both. Follow-up: resolve the receipt path once (main worktree root) in both acknowledge and scan, and cover a linked-worktree scheduler.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T10:05:27.785306779Z
+modified_at: 2026-11-30T10:05:27.785306779Z
+req_type: Task
+tags:
+- carried-from:STORY-3131
+- finding-hash:36d16145
+- from-review:STORY-3131
+relationships:
+- rel_type: References
+  target_id: 01a21272-0001-7041-9d91-e0fef9f67516
+  created_at: 2026-11-30T10:05:51.585317234Z
+filed_at:
+  code_sha: 8a9bff0459c5ca88221a5bab4856b7facf556422
+  branch: pr-4931
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2bdfd219062
+  vendor: claude
+  session: 01a22be74461
