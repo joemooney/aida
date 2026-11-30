@@ -5,6 +5,10 @@
     {
       "at": "2026-11-30T03:57:21.910147113Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-11-30T03:58:50.990482915Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -16,6 +20,28 @@
         "gate": "wip-limit-override",
         "reason": "19 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
         "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-25T22:41:02.817980103Z",
+      "spec": "STORY-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4584,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0459cd012b4fa384ade0281780dbe1d5d2f5bda4"
+      }
+    },
+    {
+      "ts": "2026-11-25T22:41:49.654950671Z",
+      "spec": "STORY-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4584,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0459cd012b4fa384ade0281780dbe1d5d2f5bda4"
       }
     },
     {
@@ -49,6 +75,17 @@
       }
     },
     {
+      "ts": "2026-11-27T15:51:05.747448024Z",
+      "spec": "STORY-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4717,
+        "verdict": "APPROVED",
+        "reviewed_sha": "66248596ec2c4cfdb86af42e5a31e0b0d98a4756"
+      }
+    },
+    {
       "ts": "2026-11-29T12:28:54.859699162Z",
       "spec": "STORY-3131",
       "kind": {
@@ -79,7 +116,51 @@
       }
     },
     {
+      "ts": "2026-11-30T01:15:01.004170483Z",
+      "spec": "STORY-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4913,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b839d4c6b06d120f4bc8941ae043dae44d503aba"
+      }
+    },
+    {
+      "ts": "2026-11-30T01:15:08.011925884Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR-4913 (head b839d4c6b06d, 1 commit behind main; the base delta a5072f8e231 touches only scripts/benchmark_idle_pull.py and store-writers.toml, so no finding depends on it) adds only three criterion-trace comments to aida-cli-lib/src/tests/story_3131_landing_drought_tests.rs, but its title COMPLETES STORY-3131, so the whole acceptance list was checked against the landed tree. AC1: unverified/unmet. [landing_watchdog] drought_minutes (default 60) + action report|investigate (default investigate), run by the scheduler, is verified by story_3131_defaults_when_section_absent, story_3131_report_vs_investigate and story_3131_old_approval_reported_with_cause_fresh_one_not; the key rename from [landing.drought] max_minutes follows the advisor brief. But 'fires once per drought episode' is not implemented: landing_drought::evaluate (landing_drought.rs:323-388) derives the drought finding afresh on every run and nothing suppresses repeats. No test covers it. AC2: unmet. Investigate mode routes per-PR cause classification to the advisor via CronJobFailed:landing-drought (story_3131_s2_supervised_outranks_a_busy_train_lock and the cause tests). The required diagnosis contents are absent: the per-PR `aida pr train --dry-run` refusal reason, the auto-train controller's last exit and error, mandate coverage, the guard's own health, and the admission holders from the advisor disposition. AC3: verified by story_3131_landing_drought_has_own_timeout and story_3131_landing_drought_timeout_alerts_the_advisor (maintenance_schedule_tests.rs:3853,3872). The 60s LANDING_DROUGHT_TIMEOUT routes a timeout to the advisor route, and its config prompt reports 'landing guard unhealthy'. The implementer's own 2026-11-29 21:03 self-review named the AC1 and AC2 gaps. The closing slice did not fix them, and the 00:37 self-review does not address them. CI was pending at review time; this verdict does not depend on it.",
+        "recovery_hint": "address the review findings, move STORY-3131 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T01:15:54.241415994Z",
+      "spec": "STORY-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
       "ts": "2026-11-30T03:57:21.755380478Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bb1304248897349c09e6c74226f696edac7589ae",
+        "pr": 4896,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-11-30T03:58:50.707426622Z",
       "spec": "STORY-3131",
       "kind": {
         "event": "SpecCompleted",
