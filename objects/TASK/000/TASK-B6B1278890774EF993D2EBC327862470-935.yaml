@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T21:08:28.272520542Z
+modified_at: 2026-11-30T21:08:31.136926727Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -313,6 +313,22 @@ comments:
   created_at: 2026-11-30T20:55:40.314719230Z
   modified_at: 2026-11-30T20:55:40.314719230Z
   session_id: 01a22e1acb3b
+- id: 01a22e49-b058-7921-b5b8-17ac5ab7cd2a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4988):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7b22253578d8
+    Recorded: 2026-11-30T21:06:16.801152437+00:00
+    Findings:
+    1. TASK-3367, aida-cli-lib/src/ship_from_seat.rs:254–269: The host write gate does not reconcile the two namespace stamps for the same worker. The admitted-record path binds pid_namespace and skips active_pid_ns entirely. The compatibility path prefers active_pid_ns and ignores a contradictory pid_namespace. A local PID observation can therefore clear the gate even though another persisted coordinate identifies a foreign or malformed worker. Validate all present worker namespace stamps against the chosen identity before accepting Alive or Dead. Preserve refusal for conflicts and add coverage for both holder paths.
+    2. TASK-3367, aida-cli-lib/src/ship_from_seat.rs:266–269: Validate legacy start evidence before using it to clear the seat-write gate. observe_legacy_registry returns Dead for a missing or exited numeric PID before validating the start value (aida-core/src/proc_identity.rs:181–185). A lease with an active PID and absent or malformed start evidence can therefore reach the commit or remote-head reconciliation write. The fallback also admits an entirely unstamped namespace from the initial namespace and uses bootless tick evidence without an established boot binding. The registry helper documents these as advisory observations. Require trustworthy worker coordinates before granting either write path, and keep normal standalone-worker exit recovery through a trusted launch stamp or terminal receipt.
+    3. TASK-3367, aida-cli-lib/src/review_watch_forge.rs:652–658: The PID-only ref name carries no owner namespace. observe_legacy_registry(pid, None, None) still probes such numbers from a complete initial namespace and returns Dead for an absent or exited host PID. The old writer used its own process ID with no host-only restriction, so an absent or exited host PID can coexist with a live legacy prober in another namespace. The sweep can delete an in-flight legacy fetch ref using the wrong coordinate. Retain unqualified refs as unknown unless independent origin evidence establishes the PID namespace. Keep the existing timestamped-ref age policy and exercise an in-range unqualified PID in the regression.
+    4. TASK-3367, aida-cli-lib/src/ship_from_seat.rs:252–258: The seat regression never supplies a well-formed holder envelope. It cannot catch a change that skips the admitted generation or turns an explicit InitOrManager/Subreaper/IdentityChanged refusal into compatibility evidence. The shared primitive's subreaper test does not exercise the seat-write adapter. Extend cargo test -p aida-cli-lib task_2712_commit_pending_refusals_commit_nothing or add a focused test for an admitted record, an explicit holder refusal backed by otherwise matching compatibility fields, and the intended EvidenceUnavailable handling. Assert write callbacks remain untouched on refusal.
+    5. TASK-3367, aida-core/src/db/cache_location_tests.rs:331–346: The cache sweep regression unwraps the test host's machine ID, although the production writer explicitly supports missing or unusable node identity. An absent or empty /etc/machine-id fails the test before any cleanup assertions, and a present but invalid ID lets the supposed live v2 test pass through the unknown-name fallback. Supply deterministic node evidence for the v2 cleanup test and explicitly exercise retention of the unknown format.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T21:08:30.936660422Z
+  modified_at: 2026-11-30T21:08:30.936660422Z
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
