@@ -1,0 +1,32 @@
+id: 01a22aea-c4ac-7ec2-81c1-f2ed7036f827
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-509
+title: 'Review PR-4935: [AI:codex] docs(dev): clarify build stamps and promotion warnings (TASK-3898)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ad0`) for branch `task-3898-p63`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4935>
+  - Branch: `task-3898-p63` → `integration`
+
+  ## Covers
+
+  - TASK-3898
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4935` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T05:25:58.572030215Z
+modified_at: 2026-11-30T05:25:58.572030215Z
+req_type: Story
+filed_at:
+  code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ff
+  session: 01a22ad04bdf
