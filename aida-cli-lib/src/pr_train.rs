@@ -2986,6 +2986,7 @@ pub(crate) fn member_subject_at_head(
         head_ref,
         &head_msg,
         false,
+        false,
     )
     .map_err(|e| format!("its squash subject could not be derived ({e:#})"))?;
     Ok(member_squash_subject(subject, &head_msg, &ship_meta.title))
@@ -4132,6 +4133,11 @@ impl TrainForge for LiveTrainForge<'_> {
                     reason: error.to_string(),
                 });
             }
+        }
+        // The verified merge checks again after CI. trace:TASK-3885 | ai:codex
+        for member in &mut accepted {
+            member.subject =
+                crate::pr_service::landing_squash_subject(&self.main_worktree, &member.subject)?;
         }
         let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);

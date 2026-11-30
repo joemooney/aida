@@ -218,9 +218,10 @@ fn the_squash_subject_drops_the_refused_trailer_and_names_the_claim() {
         body: String::new(),
         number: Some(3159),
     };
-    let (subject, trailer) =
-        crate::pr_cmd::derive_pr_ship_squash_subject_from_message(root, &pr, BRANCH, title, false)
-            .unwrap();
+    let (subject, trailer) = crate::pr_cmd::derive_pr_ship_squash_subject_from_message(
+        root, &pr, BRANCH, title, false, true,
+    )
+    .unwrap();
     let subject = subject.expect("the subject is rewritten when a trailer is withheld");
     assert!(!subject.contains("(TASK-139)"), "{subject}");
     assert!(

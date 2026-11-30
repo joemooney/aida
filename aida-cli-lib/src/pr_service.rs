@@ -908,19 +908,28 @@ pub(crate) fn derive_pr_ship_squash_subject_from(
              to derive the squash subject"
         )
     })?;
-    derive_pr_ship_squash_subject_from_message(project_root, pr, branch, &commit_msg, no_complete)
+    derive_pr_ship_squash_subject_from_message(
+        project_root,
+        pr,
+        branch,
+        &commit_msg,
+        no_complete,
+        false,
+    )
 }
 
 /// [`derive_pr_ship_squash_subject_from`] given the head commit's message,
 /// so a caller that holds the exact gated head (the merge train) reads the
 /// subject at that commit, not at whatever a same-named local branch names.
 // trace:TASK-2272 | ai:claude
+// trace:TASK-3885 TASK-b6b1278890774ef993d2ebc327862470-1375 | ai:codex
 pub(crate) fn derive_pr_ship_squash_subject_from_message(
     project_root: &std::path::Path,
     pr: &PrShipMetadata,
     branch: &str,
     commit_msg: &str,
     no_complete: bool,
+    landing: bool,
 ) -> Result<(Option<String>, pr_ship::SquashTrailer)> {
     let current_subject = pr_ship::derive_pr_title_from_commit(&commit_msg);
     // A store read is required before granting an ID completion authority.
@@ -938,14 +947,14 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     let coverage =
         crate::gate::trailer_coverage::pr_trailer_coverage(project_root, &store, branch, pr.number);
     let refusals = std::cell::RefCell::new(Vec::new());
-    let (normalized, mut trailer) = pr_ship::derive_squash_subject_with_trailer(
+    let (mut normalized, mut trailer) = pr_ship::derive_squash_subject_with_trailer(
         &pr.title,
         branch,
         &pr.body,
         commit_msg,
         no_complete,
         |id| crate::gate::trailer_coverage::admits(&store, coverage.as_ref(), id, &refusals),
-        |id| pr_ship::spec_completion_hold_reason(&store, id),
+        |id| pr_ship::closure_pending_reason(store.get_requirement_unambiguous(id).ok().flatten()?),
     )
     .unwrap_or_else(|| {
         (
@@ -957,6 +966,26 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
             },
         )
     });
+    let resolve = |id: &str| store.get_requirement_unambiguous(id).ok().flatten();
+    let refs: Vec<_> = pr_ship::refs_spec_ids_in_text(&pr.title)
+        .into_iter()
+        .chain(pr_ship::refs_spec_ids_in_text(&current_subject))
+        .filter_map(|id| resolve(&id).map(|req| req.id))
+        .collect();
+    let downgraded = veto_squash_claims(&mut normalized, &mut trailer.ids, |id| {
+        resolve(id).is_none_or(|req| {
+            refs.contains(&req.id)
+                || (landing && crate::publication_completion::slice_plan_outstanding(&store, req))
+        })
+    });
+    if !downgraded.is_empty() {
+        trailer
+            .notes
+            .push(format!("landing veto: Refs {}", downgraded.join(" ")));
+        if trailer.ids.is_empty() {
+            trailer.source = pr_ship::TrailerSource::None;
+        }
+    }
     trailer.notes.extend(refusals.into_inner());
     // BUG-1997: never return None when spec IDs are withheld (via --no-complete,
     // a PR-body marker, or closure hold, or when the PR title carried an ID that
@@ -970,6 +999,36 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
         return Ok((None, trailer));
     }
     Ok((Some(normalized), trailer))
+}
+
+// trace:TASK-3885 | ai:codex
+pub(crate) fn landing_squash_subject(root: &std::path::Path, subject: &str) -> Result<String> {
+    let mut ids = pr_ship::extract_trailing_spec_ids_from_subject(subject);
+    let mut subject = subject.to_owned();
+    if !ids.is_empty() {
+        let store = Storage::new(root.join(".aida-store")).load()?;
+        veto_squash_claims(&mut subject, &mut ids, |id| {
+            !crate::publication_completion::completes_spec(Some(&store), id, false)
+        });
+    }
+    Ok(subject)
+}
+
+fn veto_squash_claims(
+    subject: &mut String,
+    ids: &mut Vec<String>,
+    mut veto: impl FnMut(&str) -> bool,
+) -> Vec<String> {
+    let (refs, keep): (Vec<_>, Vec<_>) = ids.drain(..).partition(|id| veto(id));
+    *ids = keep;
+    if !refs.is_empty() {
+        let group = format!("{} Refs {}", ids.join(" "), refs.join(" "));
+        *subject = pr_ship::append_spec_ids_before_pr_suffix(
+            &pr_ship::without_spec_trailer(subject),
+            group.trim(),
+        );
+    }
+    refs
 }
 
 /// STORY-1663: method-aware subject + completion-trailer derivation.

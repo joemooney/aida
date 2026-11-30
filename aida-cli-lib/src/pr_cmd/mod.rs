@@ -2014,6 +2014,42 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // The landing re-checks, after every wait and immediately before the
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude
+        // trace:TASK-3885 | ai:codex
+        if merge_method == crate::forge::MergeMethod::Squash {
+            let (subject, trailer) = (|| {
+                let head = head_sha.as_deref().context("squash head is unavailable")?;
+                merge_opts.match_head.get_or_insert_with(|| head.to_owned());
+                let meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
+                let msg = branch_head_commit_message(&project_root, head)
+                    .context("reading squash head")?;
+                let derive = derive_pr_ship_squash_subject_from_message;
+                derive(&project_root, &meta, &ship_branch, &msg, no_complete, true)
+            })()
+            .map_err(|e| {
+                let reason = refusal_with_mandate_rearm(
+                    format!("{e:#}"),
+                    mandate_release.is_some(),
+                    marker_reason.is_some(),
+                    || rearm_after_mandate_failure(&hold_root, hold_record.as_ref(), pr_number),
+                );
+                ledger_mandate_ship_failure(
+                    &main_worktree,
+                    mandate_release.as_ref(),
+                    pr_number,
+                    &reason,
+                );
+                crate::gate::ship::ShipRefusal::Review.error(reason)
+            })?;
+            if completion_trailer != trailer {
+                eprintln!("  step 3: {}", pr_ship::format_trailer_provenance(&trailer));
+            }
+            merge_opts.squash_subject = subject;
+            if !declares_non_completing {
+                merge_opts.squash_body = merge_opts.squash_body.map(|body| {
+                    crate::trailer_coverage::restrict_body_to_claims(&body, &trailer.ids)
+                });
+            }
+        }
         let mut merge_sink = crate::network_retry::StderrSink;
         let merge_attempt = crate::gate::landing_merge::merge(
             crate::forge::forge_for(&project_root).as_ref(),

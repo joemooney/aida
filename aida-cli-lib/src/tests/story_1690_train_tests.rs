@@ -2409,6 +2409,7 @@ fn a_car_keeps_the_head_commits_spec_id_when_ship_derives_no_subject() {
         "claude/story-1",
         commit,
         false,
+        true,
     )
     .unwrap();
     assert_eq!(returned, None, "the scenario must reach the fallback");

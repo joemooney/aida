@@ -426,7 +426,9 @@ fn collect(
         let _phase = FinalGatePhase::start(format!("{pass}: member #{} evidence", car.member.pr));
         anyhow::ensure!(
             fresh.head == car.member.head
-                && fresh.subject == car.member.subject
+                // trace:TASK-3885 | ai:codex
+                && crate::pr_service::landing_squash_subject(&live.main_worktree, &fresh.subject)?
+                    == car.member.subject
                 && fresh.body == car.member.body,
             "train source head or ship metadata changed"
         );

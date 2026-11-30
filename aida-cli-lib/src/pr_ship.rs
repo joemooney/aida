@@ -542,9 +542,8 @@ pub(crate) fn spec_completion_hold_reason(
     spec: &str,
 ) -> Option<String> {
     let req = store.get_requirement_unambiguous(spec).ok().flatten()?;
-    let tag = aida_core::pickability::CLOSURE_PENDING_TAG;
-    if req.tags.iter().any(|t| t.trim().eq_ignore_ascii_case(tag)) {
-        return Some(format!("the spec carries the `{tag}` tag"));
+    if let Some(reason) = closure_pending_reason(req) {
+        return Some(reason);
     }
     let rollup = aida_core::graph_walk::child_status_rollup(store, req.id);
     // trace:BUG-1957 | ai:claude
@@ -558,6 +557,14 @@ pub(crate) fn spec_completion_hold_reason(
         ));
     }
     None
+}
+
+pub(crate) fn closure_pending_reason(req: &aida_core::Requirement) -> Option<String> {
+    let tag = aida_core::pickability::CLOSURE_PENDING_TAG;
+    req.tags
+        .iter()
+        .any(|t| t.trim().eq_ignore_ascii_case(tag))
+        .then(|| format!("the spec carries the `{tag}` tag"))
 }
 
 /// BUG-1919: the one-line (plus notes) provenance ship prints before the
@@ -642,12 +649,9 @@ pub fn squash_subject_with_spec_ids(subject: &str, ids: &[String]) -> String {
     if ids.is_empty() || subject.is_empty() {
         return subject.to_string();
     }
-    // BUG-2203: never turn a `(Refs X)` subject into a completing one.
-    // trace:BUG-2203 | ai:claude
-    if !extract_trailing_refs_spec_ids_from_subject(subject).is_empty() {
-        return subject.to_string();
-    }
-    let existing = extract_trailing_spec_ids_from_subject(subject);
+    // Refs suppress only the IDs they name. trace:TASK-3885 | ai:codex
+    let mut existing = extract_trailing_spec_ids_from_subject(subject);
+    existing.extend(refs_spec_ids_in_text(subject));
     let missing: Vec<&String> = ids
         .iter()
         // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
@@ -751,7 +755,7 @@ pub(crate) fn derive_squash_subject_with_trailer(
     ))
 }
 
-fn without_spec_trailer(subject: &str) -> String {
+pub(crate) fn without_spec_trailer(subject: &str) -> String {
     let (tail, suffix) = match trailing_paren_group(subject) {
         Some((head, inner))
             if inner
@@ -764,7 +768,12 @@ fn without_spec_trailer(subject: &str) -> String {
     };
     match trailing_paren_group(tail) {
         Some((head, inner)) if !parse_spec_id_group(inner).is_empty() => {
-            format!("{}{suffix}", head.trim_end())
+            let refs = refs_spec_ids_in_text(&format!("({inner})"));
+            if refs.is_empty() {
+                format!("{}{suffix}", head.trim_end())
+            } else {
+                format!("{} (Refs {}){suffix}", head.trim_end(), refs.join(" "))
+            }
         }
         _ => subject.to_string(),
     }
@@ -891,7 +900,7 @@ fn refs_group_spec_ids(inner: &str) -> Vec<String> {
         .collect()
 }
 
-fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
+pub(crate) fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
     if let Some((head, inner)) = trailing_paren_group(subject) {
         let pr_suffix = inner
             .strip_prefix('#')
