@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-11-29T23:46:02.999098145Z
+modified_at: 2026-11-30T00:13:33.959289814Z
 req_type: Bug
 tags:
 - launch
@@ -392,6 +392,15 @@ comments:
     AC2: [evidence: behavioral-test] story_2254_bg_corrupt_receipt_never_frees_scope in the same file checks grant-only admission and retirement refusals with the inspection command, followed by successful retirement with complete attribution and a clear process table. Inspected admission and retirement separately, null versus omitted JSON fields, scope multiplicity, successor ownership, and the recovering ancestor scan. Corrected the rustdoc link at codex_bg_receipt.rs:108. Legacy records missing dispatcher attribution retain reservations. Structural guards and ratchet-set validation passed. Launcher test results pending.
   created_at: 2026-11-29T23:46:02.999098145Z
   modified_at: 2026-11-29T23:46:02.999098145Z
+  session_id: 01a229a9600c
+  harness_version: codex-cli 0.167.0
+- id: 01a229cc-c1a5-7851-8dc2-2539e5f4479a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review validation
+    Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 plus the final 299-line working diff. AC1 and AC2 receipt module: 9 passed (j20261129T234300582-2-0). CI guards: 51 passed. Structural guards: 7 passed. Formatting, ratchet-set, diff check and final make check-ci-fast passed (j20261129T234350931-2-0). The broader background filter returned 34 passed / 6 failed. The serial supervisor module returned 17 passed / 8 failed (j20261129T234923448-2-0): three explicit procfs cwd permission denials, three RecoveryRequired vs Exited, and two post-exit commit count mismatches. The last five assertions do not establish their cause. Host CI must verify the supervisor paths with readable procfs. No untracked additions or additional PR found.
+  created_at: 2026-11-30T00:13:33.959289814Z
+  modified_at: 2026-11-30T00:13:33.959289814Z
   session_id: 01a229a9600c
   harness_version: codex-cli 0.167.0
 history:
