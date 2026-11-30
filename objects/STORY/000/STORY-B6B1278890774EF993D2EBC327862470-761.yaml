@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T01:29:07.223697672Z
+modified_at: 2026-11-30T01:29:10.084005181Z
 req_type: Story
 tags:
 - containment
@@ -782,6 +782,21 @@ comments:
   modified_at: 2026-11-30T01:28:26.931991521Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22a11-f606-74a0-8d1c-1835eea53c53
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4892):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bf1705be1895
+    Recorded: 2026-11-30T01:26:13.167619775+00:00
+    Findings:
+    1. aida-cli-lib/src/init_allowlist_report.rs:508-512 — The new chmod re-resolves the just-created staging directory by pathname and follows a symlink. In a shared, non-sticky writable settings directory, another local user can substitute the staging entry so init changes permissions on an unrelated file or directory writable only with the invoking user's authority. Mode 0700 protects the staging directory's contents but does not protect its entry in the parent. The preflight checks only the settings path and its ancestors, and the opened parent is used only for fsync. Bind permission restoration and staging to the directory created by this invocation, or refuse staging where another user can replace that entry. Cover refusal or safe handling of staging replacement in the regression.
+    2. aida-cli-lib/src/init_allowlist_report.rs:508-512,524-529 — Applying an exact directory mode of 0700 clears inherited setgid before the temp file is created. On a setgid project directory with a GID different from the writer's effective GID, a new settings file therefore publishes with the writer's group instead of the project group. Updating an existing user-owned file can also acquire a new fchown failure when a directory ACL grants the writer access without membership in that file's inherited group. Preserve direct-parent group inheritance while keeping staging private, and cover setgid parents.
+    3. aida-cli-lib/src/init_allowlist_report.rs:505-506 — Opening the parent directory for fsync adds a directory read-permission requirement before publication. A caller with search and write access to the directory and read access to the file can perform the previous update but now receives a bare permission error. Preserve support for this permission layout or report a path-specific refusal. The implementer self-review explicitly defers this issue to S4b.
+    4. aida-cli-lib/src/init_allowlist_report.rs:551-556 — The parent is synced while the staging directory still exists. Its deletion happens afterward via TempDir drop, so a crash after a successful return can leave the staging entry behind. Close the staging directory before the final parent sync so successful cleanup is covered by that sync.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T01:29:09.894738026Z
+  modified_at: 2026-11-30T01:29:09.894738026Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
