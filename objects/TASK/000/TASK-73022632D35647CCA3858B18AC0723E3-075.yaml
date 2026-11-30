@@ -7,18 +7,17 @@ description: |
 
   Raised by the implementer while working TASK-3965.
   Branch: task-3965-bounded-version-probes  ·  Commit: 65f5c03712  ·  PR #4811
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T10:44:06.920515745Z
-modified_at: 2026-11-30T01:47:04.503607952Z
+modified_at: 2026-11-30T03:17:38.474865268Z
 req_type: Task
 tags:
 - from-implementer:TASK-3965
 - kind:followup-suggestion
 - severity:minor
-- track:integration
 relationships:
 - rel_type: Supersedes
   target_id: 01a221e3-dd59-7342-a1d8-263ac488b88f
@@ -153,6 +152,22 @@ history:
   timestamp: 2026-11-30T01:46:01.190568622Z
   session_id: 01a229feb097
   changes: []
+- id: 01a22a75-45dd-76f2-bd91-3550fb19dd22
+  author: aida-auto-bump
+  timestamp: 2026-11-30T03:17:38.397388369Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22a75-462a-7a01-8bba-0b3befe0e191
+  timestamp: 2026-11-30T03:17:38.474860885Z
+  agent: aida
+  commit_sha: 08b2f2e91e1403e7fbb8656032c20d09f023905f
+  summary: 'Promotion 61: one linear cherry-pick of integration ad146a0e7cb (#4919 TASK-3604, independently approved at b3e2aaf1: init''s codex mcp list/add subprocesses are bounded with stdin=/dev/null). The patch-id equals the integration squash.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 65f5c037121497c077b8f10cdfda963c0040d60c
@@ -163,3 +178,7 @@ filed_at:
   vendor: claude
   session: 01a221a8c1a6
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T03:17:38.397379753Z
+  completion_sha: 08b2f2e91e1403e7fbb8656032c20d09f023905f
