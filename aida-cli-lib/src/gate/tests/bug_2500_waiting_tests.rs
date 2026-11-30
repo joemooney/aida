@@ -541,13 +541,23 @@ fn bug_2500_mixed_waiting_imports_substantive_findings() {
             }
             for (key, word) in keys.into_iter().zip([first, second]) {
                 if layout == "aliases" || layout == "spec-change" {
-                    let dir = tmp.path().join(".aida/review-verdicts");
-                    std::fs::create_dir_all(&dir).unwrap();
-                    std::fs::write(dir.join(format!("{key}.json")), serde_json::json!({
+                    let path = rv::verdict_path(tmp.path(), key);
+                    let record = serde_json::json!({
                         "verdict": word, "reviewed_sha": HEAD, "summary": SUMMARY,
                         "findings": if word == "waiting" { vec![] } else { vec!["repair the code defect"] },
                         "recorded_at": "2026-11-09T01:00:00Z"
-                    }).to_string()).unwrap();
+                    });
+                    if word == "waiting" {
+                        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                        std::fs::write(path, record.to_string()).unwrap();
+                    } else {
+                        crate::gate::ledger::record_verdict_at(
+                            &path,
+                            record.as_object().unwrap(),
+                            None,
+                        )
+                        .unwrap();
+                    }
                 } else {
                     let findings = if word == "waiting" {
                         vec![]
@@ -639,6 +649,7 @@ fn bug_2500_fresh_spec_approval_clears_single_bound_wait() {
 // trace:BUG-2500 | ai:codex
 #[test]
 fn bug_2500_newer_wait_supersedes_older_refusal_across_keys() {
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
     for swapped in [false, true] {
         for newer_wait in [false, true] {
             let tmp = tempfile::tempdir().unwrap();
@@ -647,12 +658,23 @@ fn bug_2500_newer_wait_supersedes_older_refusal_across_keys() {
             for (index, key) in ["BUG-2500", "PR-3700"].into_iter().enumerate() {
                 let waiting = (index == 0) == swapped;
                 let newer = waiting == newer_wait;
-                std::fs::write(dir.join(format!("{key}.json")), serde_json::json!({
+                let path = dir.join(format!("{key}.json"));
+                let record = serde_json::json!({
                     "verdict": if waiting { "waiting" } else { "request-changes" },
                     "reviewed_sha": HEAD, "summary": SUMMARY,
                     "findings": if waiting { vec![] } else { vec!["repair the code defect"] },
                     "recorded_at": if newer { "2026-11-09T02:00:00Z" } else { "2026-11-09T01:00:00Z" }
-                }).to_string()).unwrap();
+                });
+                if waiting {
+                    std::fs::write(path, record.to_string()).unwrap();
+                } else {
+                    crate::gate::ledger::record_verdict_at(
+                        &path,
+                        record.as_object().unwrap(),
+                        None,
+                    )
+                    .unwrap();
+                }
             }
             let result =
                 resolve_rework_findings(tmp.path(), "BUG-2500", "BUG-2500", Some("PR-3700"));

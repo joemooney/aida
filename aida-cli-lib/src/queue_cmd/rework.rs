@@ -794,7 +794,11 @@ pub(crate) fn handle_queue_rework(
                 }
                 Some(blocking)
             }
-            Ok(_) => None,
+            Ok(crate::rework_direction::ReviewResult::ClearedByApproval) => None,
+            Ok(crate::rework_direction::ReviewResult::Unavailable) => {
+                println!("{}", crate::rework_direction::NO_RECORDED_REWORK_VERDICT);
+                None
+            }
             Err(super::work::ReworkReviewError::Waiting(why))
                 if for_role_resolved.as_deref() != Some("reviewer") =>
             {

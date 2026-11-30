@@ -87,28 +87,6 @@ fn parse_recorded_line(findings: &str) -> Option<DateTime<Utc>> {
     None
 }
 
-/// When the last review verdict landed: the live findings block's
-/// `Recorded:` time. Only when the block has no usable `Recorded:` line does
-/// the newest findings block recorded as a spec comment stand in. That
-/// comment uses its own `Recorded:` time when available, otherwise its creation
-/// time. It is written by `aida queue rework`, usually after the advisor's
-/// brief, so it must never push the cut-off past a real `Recorded:` time.
-/// `None` when neither gives a time.
-// trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-// trace:BUG-2509 | ai:codex
-pub(crate) fn last_verdict_at(
-    findings: Option<&str>,
-    comments: &[aida_core::Comment],
-) -> Option<DateTime<Utc>> {
-    findings.and_then(parse_recorded_line).or_else(|| {
-        flatten(comments)
-            .into_iter()
-            .filter(|c| crate::review_verdict_display::is_findings_block(&c.content))
-            .map(|c| parse_recorded_line(&c.content).unwrap_or(c.created_at))
-            .max()
-    })
-}
-
 /// How the newest brief stands against the review findings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BriefStanding {
@@ -149,12 +127,10 @@ pub(crate) fn resolve_direction<'a>(
 ) -> AdvisorDirection<'a> {
     let ruling = latest_matching(comments, crate::queue_cmd::is_ruling_comment);
     let brief = latest_matching(comments, is_brief_comment).map(|b| {
-        // trace:BUG-2509 | ai:codex
-        let verdict_at = last_verdict_at(review_findings, comments);
-        let standing = if review_findings.is_none() && verdict_at.is_none() {
+        let standing = if review_findings.is_none() {
             BriefStanding::Binding
         } else {
-            match verdict_at {
+            match review_findings.and_then(parse_recorded_line) {
                 Some(at) if b.created_at > at => BriefStanding::SupersedesVerdict,
                 _ => BriefStanding::PredatesVerdict,
             }
@@ -422,6 +398,8 @@ fn append_before_skill_line(prompt: String, block: &str) -> String {
     }
 }
 
+pub(crate) const NO_RECORDED_REWORK_VERDICT: &str = "No recorded verdict; brief-only rework.";
+
 /// Distinguish absent evidence from a review that authoritatively cleared findings.
 // trace:BUG-2509 | ai:codex
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -457,7 +435,7 @@ pub(crate) struct PickupInputs<'a> {
     pub role: &'a str,
     pub plan_only: bool,
     pub guided: bool,
-    /// Local review evidence; only Unavailable permits durable-comment fallback.
+    /// Findings from the selected gate-ledger verdict.
     pub review_findings: ReviewResult<&'a str>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
@@ -474,33 +452,19 @@ pub(crate) struct PickupInputs<'a> {
 /// implementer item pickup.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
-    // Remote lanes may have no host gate ledger. Keep the durable hand-off
-    // visible as well as using it to order advisor direction.
-    // trace:BUG-2509 | ai:codex
+    // Spec comments cannot supply a review task or its timestamp.
+    // trace:BUG-2799.AC1 | ai:codex
     let review_findings = match inputs.review_findings {
         ReviewResult::Available { blocking, .. } => Some(blocking),
-        ReviewResult::ClearedByApproval => None,
-        ReviewResult::Unavailable => latest_matching(
-            inputs.spec_comments,
-            crate::review_verdict_display::is_findings_block,
-        )
-        .map(|comment| comment.content.as_str()),
+        _ => None,
     };
-    let implementer_item = !inputs.role.eq_ignore_ascii_case("reviewer")
-        && !inputs.plan_only
-        && !inputs.guided
-        && inputs.plan.mode == crate::queue_cmd::QueueWorkMode::Item;
+    let implementer =
+        !inputs.role.eq_ignore_ascii_case("reviewer") && !inputs.plan_only && !inputs.guided;
+    let implementer_item = implementer && inputs.plan.mode == crate::queue_cmd::QueueWorkMode::Item;
     // Agent gates keep the findings in the base prompt: they get no lead.
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
-        let mut direction = resolve_direction(inputs.spec_comments, review_findings);
-        // A local clearance also retires the historical verdict timestamp.
-        if matches!(inputs.review_findings, ReviewResult::ClearedByApproval) {
-            if let Some((_, standing)) = &mut direction.brief {
-                *standing = BriefStanding::Binding;
-            }
-        }
-        direction
+        resolve_direction(inputs.spec_comments, review_findings)
     } else {
         AdvisorDirection::default()
     };
@@ -535,6 +499,15 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     let prompt = match inputs.review_findings {
         ReviewResult::Available { deferred, .. } if !deferred.is_empty() => {
             format!("{prompt}\n\nDeferred — do not address\n{deferred}")
+        }
+        ReviewResult::Unavailable
+            if implementer
+                && !gate
+                && (inputs.plan.done_rework_change.is_some()
+                    || direction.brief.is_some()
+                    || direction.ruling.is_some()) =>
+        {
+            append_before_skill_line(prompt, NO_RECORDED_REWORK_VERDICT)
         }
         _ => prompt,
     };

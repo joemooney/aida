@@ -15,9 +15,8 @@ use std::path::{Path, PathBuf};
 // trace:BUG-1213 | ai:claude
 pub(crate) const FINDINGS_BLOCK_PREFIX: &str = "REVIEW FINDINGS TO ADDRESS (";
 
-/// True only for the canonical durable findings block written by the review
-/// hand-off. Discussion that merely embeds or quotes the marker is not review
-/// history and must not advance either the reviewer or rework round.
+/// Match the heading used for review handoff comments in history and round
+/// counts. The prefix carries no evidence of who wrote the comment.
 // trace:TASK-1291 | ai:codex
 pub(crate) fn is_findings_block(content: &str) -> bool {
     content.starts_with(FINDINGS_BLOCK_PREFIX)

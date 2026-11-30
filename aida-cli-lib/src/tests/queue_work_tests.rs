@@ -1480,30 +1480,27 @@ fn prompt_implementer_item_leads_with_review_findings() {
 fn rework_findings_lookup_reads_pr_keyed_verdict_for_spec() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
-    std::fs::create_dir_all(root.join(".aida").join("review-verdicts")).unwrap();
-    std::fs::write(
-        root.join(".aida")
-            .join("review-verdicts")
-            .join("PR-1637.json"),
-        r#"{
-            "verdict":"RequestChanges",
-            "summary":"BUG-814 still hides review findings",
-            "comment_url":"https://github.com/o/r/pull/1637#issuecomment-1",
-            "findings":["BUG-814 prompt omits the RequestChanges text"]
-        }"#,
-    )
-    .unwrap();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
+    let key = crate::gate::ledger::ChangeKey::pr(1637);
+    let record = serde_json::json!({
+        "verdict": "RequestChanges",
+        "summary": "BUG-814 still hides review findings",
+        "comment_url": "https://github.com/o/r/pull/1637#issuecomment-1",
+        "findings": ["BUG-814 prompt omits the RequestChanges text"],
+    });
+    let event = crate::gate::ledger::GateEvent::new(
+        key,
+        crate::gate::ledger::EventBody::Verdict {
+            record: record.as_object().unwrap().clone(),
+        },
+    );
+    crate::gate::ledger::store::append(root, key, vec![event]).unwrap();
 
     assert!(
         rework_findings_block_for_spec(root, "BUG-814", "BUG-814").is_none(),
         "prose naming the spec does not bind a PR review to it"
     );
-    crate::gate::ledger::project::index_spec(
-        root,
-        "BUG-814",
-        crate::gate::ledger::ChangeKey::pr(1637),
-    )
-    .unwrap();
+    crate::gate::ledger::project::index_spec(root, "BUG-814", key).unwrap();
     let block = rework_findings_block_for_spec(root, "BUG-814", "BUG-814")
         .expect("PR-keyed verdict bound to the spec should be found");
     assert!(block.contains("REVIEW FINDINGS TO ADDRESS (PR #1637)"));

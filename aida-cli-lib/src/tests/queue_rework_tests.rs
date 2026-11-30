@@ -356,6 +356,46 @@ fn rework_writes_blocking_review_findings_comment() {
     }
 }
 
+// trace:BUG-2799.AC1 | ai:codex
+#[test]
+fn rework_requires_the_selected_ledger_record_for_both_keys() {
+    use crate::gate::{ledger, review_verdict as rv};
+    use crate::rework_direction::ReviewResult;
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
+    let spec = "BUG-2799";
+    for (display, open_change) in [(spec, None), ("BUG-42", None), (spec, Some("PR-4947"))] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let key = open_change.unwrap_or(display);
+        let path = rv::verdict_path(root, key);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut record = serde_json::json!({
+            "verdict": "RequestChanges",
+            "recorded_at": "2026-11-29T20:00:00Z",
+            "findings": ["repair the blocker", "deferred follow-up"],
+            "finding_dispositions": [null, {"disposition":"deferred","severity":"minor","rationale":"later"}]
+        });
+        let resolve =
+            || crate::queue_cmd::resolve_rework_review(root, display, spec, open_change).unwrap();
+        std::fs::write(&path, record.to_string()).unwrap();
+        assert_eq!(resolve(), ReviewResult::Unavailable, "{key}");
+
+        ledger::record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
+        let ReviewResult::Available { blocking, deferred } = resolve() else {
+            panic!("expected findings from the selected ledger record for {key}");
+        };
+        assert!(blocking.contains("1. repair the blocker"), "{blocking}");
+        assert!(!blocking.contains("deferred follow-up"), "{blocking}");
+        assert!(deferred.contains("#2: deferred follow-up"), "{deferred}");
+
+        // A newer file can win selection. The older event must not lend its
+        // authority to that file or provide stale replacement findings.
+        record["recorded_at"] = serde_json::json!("2099-11-30T20:00:00Z");
+        std::fs::write(path, record.to_string()).unwrap();
+        assert_eq!(resolve(), ReviewResult::Unavailable, "{key}");
+    }
+}
+
 /// BUG-851: reviewer-driven rework must stay routed to the role that owned the
 /// original queue entry, and it should jump to the queue head by default.
 // trace:BUG-851 | ai:codex
@@ -2210,13 +2250,9 @@ fn bug_2502_rework_of_ci_shelf_retains_approval_with_imported_review() {
 fn bug_2502_rework_with_imported_review(punted: bool) {
     let (tmp, storage) = story_1429_fixture(vec![parked("BUG-2502")]);
     let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(tmp.path(), "advisor", &[]);
-    let verdicts = tmp.path().join(".aida/review-verdicts");
-    std::fs::create_dir_all(&verdicts).unwrap();
-    std::fs::write(
-        verdicts.join("BUG-2502.json"),
-        r#"{"verdict":"RequestChanges","summary":"fix A","findings":["fix A"]}"#,
-    )
-    .unwrap();
+    let path = crate::gate::review_verdict::verdict_path(tmp.path(), "BUG-2502");
+    let record = serde_json::json!({"verdict":"RequestChanges","findings":["fix A"]});
+    crate::gate::ledger::record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
     let block = resolve_rework_findings(tmp.path(), "BUG-2502", "BUG-2502", None)
         .unwrap()
         .expect("fixture review is selected");
@@ -2322,14 +2358,9 @@ fn bug_2502_repeated_blocking_review_is_parked_before_requeue() {
         failure.kind = kind.into();
         let (tmp, storage) = story_1429_fixture(vec![req]);
         let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(tmp.path(), "advisor", &[]);
-        let verdicts = tmp.path().join(".aida/review-verdicts");
-        std::fs::create_dir_all(&verdicts).unwrap();
-        std::fs::write(
-            verdicts.join("BUG-2502.json"),
-            serde_json::json!({"verdict": verdict, "summary": "fix A", "findings": ["fix A"]})
-                .to_string(),
-        )
-        .unwrap();
+        let path = crate::gate::review_verdict::verdict_path(tmp.path(), "BUG-2502");
+        let record = serde_json::json!({"verdict": verdict, "findings": ["fix A"]});
+        crate::gate::ledger::record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
         let block = resolve_rework_findings(tmp.path(), "BUG-2502", "BUG-2502", None)
             .unwrap()
             .expect("fixture review is selected");
@@ -2408,14 +2439,9 @@ fn task_3777_findings_follow_successful_return_to_flight() {
     failure.kind = "verdict:request-changes".into();
     let (tmp, storage) = story_1429_fixture(vec![req]);
     let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(tmp.path(), "advisor", &[]);
-    let verdicts = tmp.path().join(".aida/review-verdicts");
-    std::fs::create_dir_all(&verdicts).unwrap();
-    std::fs::write(
-        verdicts.join("TASK-3777.json"),
-        serde_json::json!({"verdict": "RequestChanges", "summary": "fix A", "findings": ["fix A"]})
-            .to_string(),
-    )
-    .unwrap();
+    let path = crate::gate::review_verdict::verdict_path(tmp.path(), "TASK-3777");
+    let record = serde_json::json!({"verdict": "RequestChanges", "findings": ["fix A"]});
+    crate::gate::ledger::record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
     rework_as(&storage, "TASK-3777", None, false).unwrap();
     let store = storage.load().unwrap();
     let req = store.get_requirement_by_spec_id("TASK-3777").unwrap();

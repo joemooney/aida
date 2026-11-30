@@ -84,19 +84,49 @@ fn rework_deferrals_follow_ledger_positions_even_for_identical_text() {
         "findings":["Deferred follow-up: identical", "Deferred follow-up: identical"],
         "finding_dispositions":[later, null],
     });
+    let source = VerdictSource::Ledger {
+        file: "PR-1.jsonl".into(),
+        seq: 1,
+    };
     let render = |record: &serde_json::Value| {
-        let verdict = parse_recorded_verdict(&record.to_string()).unwrap();
+        let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
         rework_findings_comment("BUG-2799", "PR-1", &verdict)
     };
     let mixed = render(&record).unwrap();
     assert!(mixed.contains("2. Deferred follow-up: identical"));
     assert!(!mixed.contains("1. Deferred follow-up: identical"));
+    let file = VerdictSource::File("PR-1.json".into());
+    let legacy = parse_sourced_verdict(&record.to_string(), &file).unwrap();
+    assert!(legacy.deferred_positions.is_empty());
+    assert!(parse_recorded_verdict(&record.to_string())
+        .unwrap()
+        .deferred_positions
+        .is_empty());
     record["finding_dispositions"][1] = later.clone();
     assert!(render(&record).is_none());
     record["finding_dispositions"] = serde_json::json!([later]);
     let malformed = render(&record).unwrap();
     assert!(malformed.contains("1. Deferred follow-up: identical"));
     assert!(malformed.contains("2. Deferred follow-up: identical"));
+}
+// trace:BUG-2799.AC1 | ai:codex
+#[test]
+fn rework_disagreeing_finding_aliases_do_not_suppress_a_blocker() {
+    let source = VerdictSource::Ledger {
+        file: "PR-1.jsonl".into(),
+        seq: 1,
+    };
+    let record = serde_json::json!({
+        "verdict": "RequestChanges",
+        "findings": ["first listed blocker", "second listed blocker"],
+        "blocking_findings": ["different first blocker", "second listed blocker"],
+        "finding_dispositions": [{"disposition":"deferred","severity":"minor","rationale":"later"}, null]
+    });
+    let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
+    let block = rework_findings_comment("BUG-2799", "PR-1", &verdict).unwrap();
+    assert!(block.contains("1. first listed blocker"), "{block}");
+    assert!(block.contains("2. second listed blocker"), "{block}");
+    assert!(deferred_rework_context("PR-1", &verdict).is_empty());
 }
 
 #[test]

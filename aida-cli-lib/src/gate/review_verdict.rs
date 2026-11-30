@@ -1004,6 +1004,16 @@ pub(crate) fn disposition_verdict(obj: &JsonObj) -> VerdictKind {
 /// carries — its author has said it cannot be placed against a head.
 // trace:BUG-1505 | ai:claude
 pub fn parse_recorded_verdict(body: &str) -> Option<RecordedVerdict> {
+    parse_verdict_body(body, false)
+}
+
+/// Interpret positional deferrals only on the selected gate-ledger record.
+// trace:BUG-2799.AC1 | ai:codex
+pub(crate) fn parse_sourced_verdict(body: &str, source: &VerdictSource) -> Option<RecordedVerdict> {
+    parse_verdict_body(body, source.is_ledger())
+}
+
+fn parse_verdict_body(body: &str, ledger_record: bool) -> Option<RecordedVerdict> {
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
     let obj = value.as_object()?;
     let str_field = |k: &str| -> Option<String> {
@@ -1055,11 +1065,13 @@ pub fn parse_recorded_verdict(body: &str) -> Option<RecordedVerdict> {
             .get("finding_dispositions")
             .and_then(|v| v.as_array())
             .filter(|details| {
-                let mut aliases = FINDINGS_KEYS.iter().filter_map(|k| obj.get(*k));
-                let items = aliases.next().and_then(|v| v.as_array());
-                details.len() == findings.len()
-                    && items.is_some_and(|a| a.len() == findings.len())
-                    && aliases.all(|v| v.as_array() == items)
+                ledger_record && {
+                    let mut aliases = FINDINGS_KEYS.iter().filter_map(|k| obj.get(*k));
+                    let items = aliases.next().and_then(|v| v.as_array());
+                    details.len() == findings.len()
+                        && items.is_some_and(|a| a.len() == findings.len())
+                        && aliases.all(|v| v.as_array() == items)
+                }
             })
             .into_iter()
             .flatten()
@@ -4483,14 +4495,25 @@ pub fn active_verdicts_for(
     project_root: &Path,
     keys: impl IntoIterator<Item = String>,
 ) -> Vec<(String, RecordedVerdict)> {
+    map_current_verdicts(project_root, keys, |current| {
+        parse_recorded_verdict(&current.body)
+    })
+}
+
+/// Each key's selected record, retaining its source for consumers that need it.
+pub(crate) fn map_current_verdicts<T>(
+    project_root: &Path,
+    keys: impl IntoIterator<Item = String>,
+    mut project: impl FnMut(CurrentVerdict) -> Option<T>,
+) -> Vec<(String, T)> {
     // One gate-ledger discovery for the whole listing, re-validated before
     // each reuse; every key's events are still read fresh.
     // trace:BUG-2543 | ai:claude
     let _discovery = super::ledger::checked::DiscoveryScope::enter();
-    let mut out: Vec<(String, RecordedVerdict)> = keys
+    let mut out: Vec<_> = keys
         .into_iter()
         .filter_map(|key| {
-            let verdict = parse_recorded_verdict(&current_verdict(project_root, &key)?.body)?;
+            let verdict = project(current_verdict(project_root, &key)?)?;
             Some((key, verdict))
         })
         .collect();

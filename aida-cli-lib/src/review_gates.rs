@@ -257,14 +257,13 @@ pub(crate) fn blocking_rework_verdict(
     spec: &str,
     pr: u32,
 ) -> Option<crate::gate::review_verdict::RecordedVerdict> {
-    if let Some(verdict) = crate::gate::review_verdict::read_recorded_verdict(project_root, spec)
-        .filter(|verdict| verdict.kind.requires_changes())
-    {
-        return Some(verdict);
-    }
-    let pr_id = format!("PR-{pr}");
-    crate::gate::review_verdict::read_recorded_verdict(project_root, &pr_id)
-        .filter(|verdict| verdict.kind.requires_changes())
+    use crate::gate::review_verdict as rv;
+    let read = |key: &str| {
+        let current = rv::current_verdict(project_root, key)?;
+        rv::parse_sourced_verdict(&current.body, &current.source)
+            .filter(|verdict| verdict.kind.requires_changes())
+    };
+    read(spec).or_else(|| read(&format!("PR-{pr}")))
 }
 
 /// Count how many commits `branch` is ahead of the repo's DEFAULT branch, and
