@@ -20,7 +20,10 @@ const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. 
 For each numbered finding below, try to reproduce the defect from the change shown. \
 Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True in the actual code, \
 (2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue), \
-and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy). \
+and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
+for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
+syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
+'what-if' edge-case requests for additional prose rules). \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
 finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";

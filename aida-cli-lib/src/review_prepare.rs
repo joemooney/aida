@@ -1712,6 +1712,21 @@ fn batch_prompt_enriched(
             ));
         }
     }
+    let cross_batch_routes =
+        collect_cross_batch_route_matches(&prompt, &batch.files, content_cache);
+    if !cross_batch_routes.is_empty() {
+        prompt.push_str(
+            "## Cross-Batch HTTP Route / Endpoint Reference Context (Read-Only Reference)\n\n",
+        );
+        for (route, r_path, start_line, snippet) in cross_batch_routes {
+            prompt.push_str(&format!(
+                "### Route {} in {} (around line {start_line})\n{}\n",
+                code_span(&route),
+                code_span(&r_path),
+                fenced(&snippet)
+            ));
+        }
+    }
     for path in &batch.files {
         if let Some(body) = content_cache
             .get(path)
@@ -4249,6 +4264,10 @@ fn collect_batch_dependency_manifests(
         "pom.xml",
         "build.gradle",
         "build.gradle.kts",
+        "docker-compose.yml",
+        "docker-compose.yaml",
+        "compose.yml",
+        "compose.yaml",
     ];
     let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
     let mut candidate_dirs: BTreeSet<PathBuf> = BTreeSet::new();
@@ -4284,6 +4303,76 @@ fn collect_batch_dependency_manifests(
         }
     }
     manifests
+}
+
+/// Extract HTTP route/endpoint path prefixes from `batch_diff_prompt` (e.g. `"/admin/audit/"`
+/// or `"/api/v1/"`) and attach up to 3 matching 30-line handler/caller slices from other
+/// changed files in `content_cache` outside `batch_files`.
+// trace:STORY-3120 | ai:antigravity
+fn collect_cross_batch_route_matches(
+    batch_diff_prompt: &str,
+    batch_files: &[String],
+    content_cache: &BTreeMap<String, String>,
+) -> Vec<(String, String, usize, String)> {
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    if content_cache.len() <= batch_set.len() {
+        return Vec::new();
+    }
+    let mut routes = BTreeSet::new();
+    for line in batch_diff_prompt.lines() {
+        if !line.starts_with('+') && !line.starts_with('-') {
+            continue;
+        }
+        for delim in ['"', '\'', '`'] {
+            let mut rest = line;
+            while let Some(idx) = rest.find(delim) {
+                let after = &rest[idx + 1..];
+                let Some(end) = after.find(delim) else { break };
+                let token = &after[..end];
+                if token.starts_with('/')
+                    && !token.starts_with("//")
+                    && token.len() >= 6
+                    && token.len() <= 80
+                    && token[1..].contains('/')
+                    && token
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "/_-.:{}$".contains(c))
+                {
+                    let prefix = token
+                        .split(['{', '$', ':'])
+                        .next()
+                        .unwrap_or(token)
+                        .trim_end_matches('/');
+                    if prefix.len() >= 6 && prefix[1..].contains('/') {
+                        routes.insert(prefix.to_string());
+                    }
+                }
+                rest = &after[end + 1..];
+            }
+        }
+    }
+    if routes.is_empty() {
+        return Vec::new();
+    }
+    let mut matches = Vec::new();
+    for (other_path, other_body) in content_cache {
+        if batch_set.contains(other_path.as_str()) {
+            continue;
+        }
+        let lines: Vec<&str> = other_body.lines().collect();
+        for route in &routes {
+            if let Some(hit_idx) = lines.iter().position(|l| l.contains(route.as_str())) {
+                let start = hit_idx.saturating_sub(5);
+                let end = (hit_idx + 25).min(lines.len());
+                let snippet = lines[start..end].join("\n");
+                matches.push((route.clone(), other_path.clone(), start + 1, snippet));
+                if matches.len() >= 3 {
+                    return matches;
+                }
+            }
+        }
+    }
+    matches
 }
 
 // trace:TASK-3862 | ai:codex

@@ -489,7 +489,8 @@ impl PlaybookRegistry {
             checklist: concat!(
                 "- **Behavioral correctness**: Verify edge cases, boundary conditions, and backward compatibility for existing callers.\n",
                 "- **Security**: Check for path traversal, command injection, and unintended authority bypasses.\n",
-                "- **AIDA acceptance**: Confirm every linked requirement acceptance criterion touched by this file is satisfied."
+                "- **AIDA acceptance**: Confirm every linked requirement acceptance criterion touched by this file is satisfied.\n",
+                "- **Documentation & Markdown noise gate (`*.md`)**: On documentation, README, or prompt/skill Markdown files, report ONLY concrete broken paths/links, syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions; do not emit speculative 'what-if' requests for additional prose rules."
             )
             .to_string(),
             active_facets: Vec::new(),
