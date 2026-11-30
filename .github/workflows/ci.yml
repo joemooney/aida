@@ -507,9 +507,8 @@ jobs:
       # installs into the job's private HOME (deleted with the job) and adds
       # that directory to PATH itself. Refuse any other cargo-nextest: a copy
       # from the seeded cache or the host would not be the pinned download.
-      # `cargo nextest` runs the copy in CARGO_HOME/bin when one exists,
-      # whether or not that directory is on PATH, and searches PATH only
-      # after it; the check resolves the subcommand in that order.
+      # Cargo uses PATH order when CARGO_HOME/bin is on PATH and prepends
+      # it otherwise. Refuse a seeded copy in either case.
       # trace:STORY-2695 | ai:claude
       - name: Verify self-hosted cargo-nextest location
         if: runner.environment == 'self-hosted'
@@ -582,7 +581,9 @@ jobs:
           fi
           python3 scripts/ci-test-shards.py --totals target/test-run.log --summary "$GITHUB_STEP_SUMMARY"
           changed=()
-          if git fetch --no-tags --deepen=1 origin "$(git rev-parse HEAD)" 2>/dev/null \
+          # trace:TASK-3896 | ai:codex
+          if { git rev-parse --verify --quiet HEAD^1 >/dev/null ||
+               git fetch --no-tags --deepen=1 origin "$(git rev-parse HEAD)" 2>/dev/null; } \
             && git diff --name-only HEAD^1 HEAD > target/changed-files.txt; then
             changed=(--changed-files target/changed-files.txt)
             echo "test-timings: $(wc -l < target/changed-files.txt) changed files vs HEAD^1; untouched tests get the untouched_factor tolerance"
