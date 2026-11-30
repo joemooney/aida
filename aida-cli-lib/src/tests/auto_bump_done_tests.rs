@@ -5191,6 +5191,7 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             spec_id: "BUG-9401".into(),
             sha: merge_sha.clone(),
             open_pr: Some(1980),
+            requires_done: Some(false),
         }]
     );
 
@@ -6559,6 +6560,8 @@ enum Bug2696LandingRace {
     ReopenChild,
     /// A new, open child slice is added under the parent.
     AddOpenChild,
+    /// A Refs candidate loses its Done status before the write.
+    ReopenRefsParent,
 }
 
 /// BUG-2696 round 8: a Git-canonical store holding a Done parent with one
@@ -6590,7 +6593,11 @@ fn bug_2696_canonical_landing_race(race: Bug2696LandingRace) -> (bool, Requireme
     drop(backend);
 
     let pre_sha = aida_core::git_ops::head_sha(&project_root).unwrap();
-    land(&project_root, "p.txt", "feat: last slice (STORY-9801)");
+    let subject = match race {
+        Bug2696LandingRace::ReopenRefsParent => "feat: slice (Refs STORY-9801)",
+        _ => "feat: last slice (STORY-9801)",
+    };
+    land(&project_root, "p.txt", subject);
 
     let ran = std::rc::Rc::new(std::cell::Cell::new(false));
     let seen = ran.clone();
@@ -6600,6 +6607,11 @@ fn bug_2696_canonical_landing_race(race: Bug2696LandingRace) -> (bool, Requireme
         backend
             .update_atomically(|s| match race {
                 Bug2696LandingRace::None => {}
+                Bug2696LandingRace::ReopenRefsParent => {
+                    s.get_requirement_by_spec_id_mut("STORY-9801")
+                        .unwrap()
+                        .status = RequirementStatus::InProgress;
+                }
                 Bug2696LandingRace::ReopenChild => {
                     s.get_requirement_by_spec_id_mut("TASK-9802")
                         .unwrap()
@@ -6657,4 +6669,74 @@ fn bug_2696_canonical_landing_unchanged_graph_completes_parent() {
     let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::None);
     assert!(ran, "the scan-to-write seam must run on the canonical path");
     assert_eq!(status, RequirementStatus::Completed);
+}
+
+// trace:BUG-2797 | ai:codex
+#[test]
+fn bug_2797_held_refs_retry_preserves_active_and_recovered_status() {
+    let (_tmp, root, store_path) = init_test_project();
+    let spec = "STORY-3131";
+    seed_spec_at(&store_path, spec, "In Progress");
+    run_git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/aida.git",
+        ],
+    );
+    let gh = root.join("fake-gh");
+    crate::test_exec::write_executable(
+        &gh,
+        "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'gh version test'; elif [ \"$1\" != pr ]; then exit 1; fi\n",
+    );
+    let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", gh.to_str().unwrap());
+    let base = run_git(&root, &["rev-parse", "HEAD"]);
+    land(
+        &root,
+        "slice",
+        "test(scheduler): timeout alerts (Refs STORY-3131) (#4896)",
+    );
+    let sha = run_git(&root, &["rev-parse", "HEAD"]);
+    let held = crate::db_reconcile::held_completions_path(&root);
+    let veto = crate::punt::hold_signal_path(&root, spec);
+    std::fs::create_dir_all(veto.parent().unwrap()).unwrap();
+    std::fs::write(&veto, "").unwrap();
+    std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+    let storage = Storage::new(&store_path);
+    for expected in [RequirementStatus::InProgress, RequirementStatus::Approved] {
+        // A pre-upgrade retry loses the fact that Done was its only authority.
+        std::fs::write(
+            &held,
+            serde_json::json!([{"spec_id": spec, "sha": sha}]).to_string(),
+        )
+        .unwrap();
+        let flips = auto_bump_done_to_completed(&root, &store_path, Some(&base), &storage).unwrap();
+        assert!(flips.is_empty());
+        assert_eq!(status_of(&storage, spec), expected);
+        if expected == RequirementStatus::InProgress {
+            std::fs::remove_file(&veto).unwrap();
+        }
+    }
+    let req = storage
+        .load()
+        .unwrap()
+        .get_requirement_by_spec_id(spec)
+        .unwrap()
+        .clone();
+    assert!(req
+        .comments
+        .iter()
+        .any(|c| c.content.contains("returned to Approved")));
+    auto_bump_done_to_completed(&root, &store_path, Some(&sha), &storage).unwrap();
+    assert_eq!(status_of(&storage, spec), RequirementStatus::Approved);
+}
+
+// trace:BUG-2797 | ai:codex
+#[test]
+fn bug_2797_refs_requires_done_at_the_locked_write() {
+    let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::ReopenRefsParent);
+    assert!(ran);
+    assert_eq!(status, RequirementStatus::InProgress);
 }
