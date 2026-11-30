@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-30T00:34:49.039681170Z
+modified_at: 2026-11-30T00:34:52.456484792Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -79,6 +79,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed PR 4906 at a0a9481bd26bf9fe5edd1cdf4b527d01e6576670 against the full landing diff on protected base 258d7ea873a3f692f5981d4ab69986518222da4f (landed tree 7bece3be30cc50078e907c1e96ebbf29f4f8a339). The head is two commits behind main. None of the findings depends on changes in those two base commits. CI was pending, with no failed jobs observed. Review evidence is source and existing CI only.. No triage reason was given.'
   created_at: 2026-11-30T00:34:49.039675475Z
   modified_at: 2026-11-30T00:34:49.039675475Z
+- id: 01a229e0-4100-7930-b716-c03fa0f9c92e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3976):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a0a9481bd26b
+    Recorded: 2026-11-30T00:33:38.309351870+00:00
+    Findings:
+    1. TASK-3976.AC1: Force the live drain path read to include submodule changes. changed_paths uses git diff --name-only without --ignore-submodules=none, so Git's ignore configuration can omit a changed gitlink at an exact configured protected path. Admission then gets a successful path list without the protected change and leaves the explicit drain unattended. Match the existing preview and mandate readers' explicit override and add a real-Git admission regression for a protected gitlink.
+    2. TASK-3976.AC2: Preserve the literal pathname from the NUL-delimited Git diff. touches_gates trims whitespace before matching, so a change only to a file named `.aida/config.toml ` (with a trailing space) is treated as a change to `.aida/config.toml`. The floor-only gate wrongly supervises that explicit drain and prints the wrong filename. Keep any caller-specific normalization at its input boundary and exercise the two distinct names.
+    3. TASK-3976.AC1: Keep the known built-in path in the refusal reason when a configured policy layer is unreadable. The ExplicitDrain error arm bypasses protected_path_reason even if the already-read diff identifies a built-in floor path such as aida-cli-lib/src/gate/ship.rs. The train check then identifies only the configuration error. Check the built-in floor against the available paths in this branch and retain the fail-closed behavior for unknown configured entries.
+    4. TASK-3976.AC1, AC2 and AC3 all remain untraced in the supplied criteria report. The diff's new tests use only a bare TASK-3976 marker. The train fixture injects paths and constructs policy from a string, so it also misses the new live admission path that loads configured protection and gathers the Git diff. Add criterion-qualified traces for the supplied AC1–AC3 and cover real diff collection with trusted policy loaded when the unset-mode default is off. Assert that the fallback names the changed file, including for an operator-configured path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T00:34:52.288195445Z
+  modified_at: 2026-11-30T00:34:52.288195445Z
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
