@@ -9,12 +9,12 @@ description: |-
   - AC1: a merge whose trailer is only (Refs SPEC) never completes that spec; only a completing trailer (SPEC) or an explicit Done does. Find and fix why it completed here.
   - AC2: when the recovery path decides 'returned to Approved', the status change persists (no later writer reasserts completed); find why it didn't.
   - AC3: tests: a Refs merge on an In Progress spec leaves its status unchanged; the recovery path persists its status.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:05:14.107833219Z
-modified_at: 2026-11-30T04:37:16.514999843Z
+modified_at: 2026-11-30T04:46:52.373384795Z
 req_type: Bug
 comments:
 - id: 01a22abe-3084-7241-af9b-a9f90093165b
@@ -30,6 +30,12 @@ comments:
   modified_at: 2026-11-30T04:37:16.514999843Z
   session_id: 01a22aa63a43
   harness_version: codex-cli 0.167.0
+- id: 01a22ac6-f7d5-7a93-a711-d73c3ccba511
+  author: aida-publication-done
+  content: Implementer push 0b129913949f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T04:46:52.373384162Z
+  modified_at: 2026-11-30T04:46:52.373384162Z
+  session_id: 01a22aa63a43
 history:
 - id: 01a22aa6-7cc5-7122-8765-ff94258e0cd8
   author: aida-session-start
@@ -44,6 +50,14 @@ history:
   session_id: 01a22aa63a43
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22ac6-f7d5-7a93-a711-d72892311210
+  author: aida-publication-done
+  timestamp: 2026-11-30T04:46:52.373382182Z
+  session_id: 01a22aa63a43
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
