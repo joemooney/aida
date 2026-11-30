@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a22a1f-a5d6-7b30-bf2c-9d0420c6bf1e",
+  "thread_id": "deputy-01a22a1f-a5d6-7b30-bf2c-9d0420c6bf1e",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-15"
+  },
+  "timestamp": 1796003053024,
+  "body": "Script deputy \"product\" finished script job 01a22a1f-a5d6-7b30-bf2c-9d0420c6bf1e: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida comment add STORY-2838 \"BINDING for #4892 S4a r5 (integration-30 18:53; relayed by product-15): on NON-Linux unix do NOT refuse: skip the explicit staging chmod (the r3 behaviour) and add no new non-Linux syscall code. Linux: O_PATH|O_NOFOLLOW|O_DIRECTORY open, fstat S_ISDIR + uid==euid, chmod via /proc/self/fd/<n> to 0700|setgid (fchmodat2 AT_EMPTY_PATH if /proc is missing, else refuse; never a path chmod). The restrictive-umask test must keep passing.\"\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a22a1f-a5d6-7b30-bf2c-9d0420c6bf1e/transcript.log\nRead it with `aida deputy shell log 01a22a1f-a5d6-7b30-bf2c-9d0420c6bf1e --name product`.\n",
+  "subject": "deputy script job 01a22a1f done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
