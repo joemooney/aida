@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3283",
+  "publishes": [
+    {
+      "at": "2026-11-30T05:11:04.665680720Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T04:37:18.701561695Z",
+      "spec": "STORY-3283",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4854,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0a45469169645260d50a6b0c7835baf479686931"
+      }
+    },
+    {
+      "ts": "2026-11-29T04:37:53.107140712Z",
+      "spec": "STORY-3283",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "STORY-3283 (completing). AC1 (ANSI cards): implemented in render_bundle_human_cards. The header box, severity/category pills, bold anchor, wrapped text, line-numbered sanitized snippet and dimmed Suppressed section are all present. It is only partly verified by the omnibus test, and the non-ASCII ref slice panics. AC2 (HTML report): implemented in render_bundle_html, confined via write_output and tested for confinement and message/reason escaping. The no-remote-asset, interactive-element and path/rule-id escaping checks are unverified, and the advisor-required CSP is absent. AC3 (security/back-compat): control-char stripping and HTML escaping are implemented and unit-tested, but back-compat is unverified and broken for --write and stdout under a JSON format pin. The advisor's approval conditions are also unmet: the rendering was not moved to a new module, no CSP was added, and the required test set is missing. Stale base (1 commit behind; c582e32 touches containment only) does not affect any finding. CI pending at review time.",
+        "recovery_hint": "address the review findings, move STORY-3283 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T06:47:08.148232799Z",
+      "spec": "STORY-3283",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4854,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "22cf84dfa1032582f6471839b33c9db7e5fea4e3"
+      }
+    },
+    {
+      "ts": "2026-11-29T06:47:42.212126224Z",
+      "spec": "STORY-3283",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "STORY-3283 rich terminal cards and --html report: rendering logic and escaping are mostly sound (sanitize_terminal_text strips CSI/OSC/C1/bidi; escape_html_text covers & < > \" '; --html confined via write_output with a test). Blocked by: an out-of-scope confinement change (resolve_native_codex_binary swaps the binary bwrap executes, happy-path test only); unmet advisor approval conditions (separate review_report.rs module, CSP meta tag, required escaping/no-remote-asset/golden/stdout-mode tests); plus p2s (byte-slice panic on non-ASCII refs, unverified agy --print removal, red CI at head). Head is 2 commits behind main; no finding depends on base changes. CI red at review time.",
+        "recovery_hint": "address the review findings, move STORY-3283 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T15:33:58.314439045Z",
+      "spec": "STORY-3283",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4854,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0ad58a50a101125edb305757499f678a33a6ccc2"
+      }
+    },
+    {
+      "ts": "2026-11-30T00:04:12.075939050Z",
+      "spec": "STORY-3283",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4854
+      }
+    },
+    {
+      "ts": "2026-11-30T05:11:03.991703910Z",
+      "spec": "STORY-3283",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "258d7ea873a3f692f5981d4ab69986518222da4f",
+        "pr": 4854,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
