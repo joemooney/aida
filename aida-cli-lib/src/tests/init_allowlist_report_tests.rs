@@ -451,7 +451,7 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     let root = dir.path();
     let selection = parse_agent_selection("claude").unwrap();
     let mut asked = 0;
-    run_report_allowlists_with(root, selection, false, false, Some(&[]), false, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
         asked += 1;
         Ok(false)
     })
@@ -460,24 +460,39 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, true, false, None, false, &mut || {
+    run_report_allowlists_with(root, selection, true, false, false, false, &mut || {
         panic!("JSON output never prompts")
     })
     .unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, false, false, Some(&[]), false, &mut || {
-        Ok(true)
-    })
-    .unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || Ok(true))
+        .unwrap();
     assert!(read(root, ".claude/settings.json").contains("api.github.com"));
     assert!(read(root, ".aida/config.toml").contains("api.github.com"));
 
     // Nothing left to add: no question is asked.
-    run_report_allowlists_with(root, selection, false, false, Some(&[]), false, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
         panic!("nothing to write, so no prompt")
     })
     .unwrap();
+}
+
+/// The first-run offer reads only attached remotes, so a non-GitHub origin
+/// (which `--github` would publish to) never yields GitHub hosts.
+// trace:STORY-2838 | ai:claude
+#[test]
+fn init_first_run_offer_uses_attached_remotes_only() {
+    let dir = seeded_repo();
+    let root = dir.path();
+    let origin = "https://gitlab.example.org/acme/widget.git";
+    git(root, &["remote", "set-url", "origin", origin]);
+    let selection = parse_agent_selection("claude").unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || Ok(true))
+        .unwrap();
+    let written = read(root, ".claude/settings.json") + &read(root, ".aida/config.toml");
+    assert!(written.contains("gitlab.example.org"), "{written}");
+    assert!(!written.contains("github.com"), "{written}");
 }
 
 // trace:STORY-2838 | ai:codex
@@ -487,10 +502,8 @@ fn init_declining_native_then_accepting_allowlists_keeps_native_unset() {
     let root = dir.path();
     let selection = parse_agent_selection("codex").unwrap();
     assert!(!crate::config_cmd::offer_init_codex_native(root, true, true, || Ok(false)).unwrap());
-    run_report_allowlists_with(root, selection, false, false, Some(&[]), true, &mut || {
-        Ok(true)
-    })
-    .unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, true, &mut || Ok(true))
+        .unwrap();
     let config = read(root, ".aida/config.toml");
     assert!(config.contains("api.github.com"));
     assert!(!config.contains("native"));
@@ -525,15 +538,9 @@ fn init_accepted_allowlists_are_in_the_scaffold_commit() {
             mode: ScaffoldCommit::Commit,
             first_run: true,
             first_run_offer: Some(&|| {
-                run_report_allowlists_with(
-                    root,
-                    selection,
-                    false,
-                    false,
-                    Some(&[]),
-                    true,
-                    &mut || Ok(true),
-                )
+                run_report_allowlists_with(root, selection, false, false, true, true, &mut || {
+                    Ok(true)
+                })
             }),
         },
     )

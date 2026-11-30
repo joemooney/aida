@@ -376,25 +376,6 @@ fn origin_exists(dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
-// trace:STORY-2838 | ai:codex
-pub(crate) fn planned_remotes(plan: &BootstrapPlan) -> Vec<(String, String)> {
-    let mut remotes = Vec::new();
-    if plan.github {
-        remotes.push(("origin".into(), "https://github.com".into()));
-    } else if let Some(url) = &plan.remote {
-        remotes.push(("origin".into(), url.clone()));
-    }
-    if let Some(hub) = &plan.gitlab {
-        let name = if remotes.is_empty() {
-            "origin"
-        } else {
-            crate::gitlab_project_create::GITLAB_HUB_REMOTE
-        };
-        remotes.push((name.into(), hub.remote_url(&repo_name(&plan.dir))));
-    }
-    remotes
-}
-
 /// Steps 6–8, run AFTER the standard init created the `aida-store` branch:
 /// create/attach the remote, push the code branch, push the store branch —
 /// in that order, every time. cwd is already the project dir here.

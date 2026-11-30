@@ -5639,6 +5639,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
     };
+    // First run asks for native consent here but applies it only after the
+    // scaffold commit, through the same gate re-init uses.
+    // trace:STORY-2838 | ai:claude
+    let native_accepted = std::cell::Cell::new(false);
     let first_run_offer = || {
         let native_consent = dedicated_native_offer
             && match config_cmd::init_native_default_branch(&init_root)
@@ -5650,14 +5654,8 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                     false
                 }
             };
+        native_accepted.set(native_consent);
         offer_posture();
-        if native_consent {
-            if let Err(error) =
-                config_cmd::offer_init_codex_native(&init_root, true, true, || Ok(true))
-            {
-                eprintln!("  Native sandbox opt-in skipped: {error}");
-            }
-        }
         if let Some(selection) = init_selection {
             let json =
                 ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
@@ -5666,10 +5664,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 selection,
                 json,
                 *no_agent_config || dedicated_native_offer,
-                bootstrap
-                    .as_ref()
-                    .map(init_bootstrap::planned_remotes)
-                    .unwrap_or_default(),
             ) {
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }
@@ -5733,10 +5727,9 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
     // trace:BUG-2752 | ai:codex
-    if dedicated_native_offer && !first_run {
-        if let Err(error) =
-            config_cmd::setup_init_native_policy(&init_root, initialized, ask_native)
-        {
+    if dedicated_native_offer && (!first_run || native_accepted.get()) {
+        let consent = || if first_run { Ok(true) } else { ask_native() };
+        if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized, consent) {
             eprintln!("  Native sandbox opt-in skipped: {error}");
         }
     }

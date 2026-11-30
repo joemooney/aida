@@ -74,13 +74,14 @@ def exercise(root, aida):
     (fresh / ".codex/config.toml").write_text(old_config)
     (fresh / ".aida").mkdir()
     (fresh / ".aida/agents.toml").write_text('[agents]\ncontained = true\n[agents.codex]\ndefault_flags = ["--sandbox=danger-full-access"]\n')
+    # The offer names only attached remotes; native lands after the scaffold commit.
     result = terminal(*init, str(fresh), "--github")
-    assert "api.github.com" in result, result
+    assert "api.github.com" not in result, result
     scaffold = git("log", "-1", "--format=%H", "--grep=scaffold AIDA", cwd=fresh).strip()
     settings = tomllib.loads(git("show", f"{scaffold}:.aida/config.toml", cwd=fresh))["contained"]
-    assert scaffold and settings["vendors"]["codex"] == "native" and "forge.example.org" in settings["allowed_hosts"]
-    assert "api.github.com" in settings["allowed_hosts"]
-    assert git("rev-parse", "HEAD", cwd=root / "hub.git").strip() == scaffold
+    assert scaffold and "forge.example.org" in settings["allowed_hosts"]
+    for where in (fresh, root / "hub.git"):
+        assert tomllib.loads(git("show", "HEAD:.aida/config.toml", cwd=where))["contained"]["vendors"]["codex"] == "native"
     backup = fresh / ".aida/posture-backups/config.toml.bak"
     assert old_config in backup.read_text()
     assert not any(path.endswith(".bak") for path in git("ls-tree", "-r", "--name-only", scaffold, cwd=fresh).splitlines())
@@ -96,8 +97,18 @@ def exercise(root, aida):
     assert "Warning: remote setup failed" in result and "gh repo create" in result and "aida remote create" in result, result
     scaffold = git("log", "-1", "--format=%H", "--grep=scaffold AIDA", cwd=failed).strip()
     assert scaffold
-    settings = tomllib.loads(git("show", f"{scaffold}:.aida/config.toml", cwd=failed))["contained"]
-    assert settings["vendors"]["codex"] == "native" and "api.github.com" in settings["allowed_hosts"]
+    settings = tomllib.loads(git("show", "HEAD:.aida/config.toml", cwd=failed))["contained"]
+    assert settings["vendors"]["codex"] == "native" and "api.github.com" not in result, result
+    # Accepting native but declining the scaffold commit leaves no native policy.
+    declined = root / "declined"
+    git("init", "-qb", "main", str(declined))
+    git("config", "user.name", "fixture", cwd=declined)
+    git("config", "user.email", "fixture@example.org", cwd=declined)
+    git("commit", "-q", "--allow-empty", "-m", "initial", cwd=declined)
+    result = terminal(*init[:-1], str(declined))
+    assert "Opt Codex into" in result and explanation not in result, result
+    assert 'codex = "native"' not in (declined / ".aida/config.toml").read_text()
+    assert git("rev-list", "--count", "HEAD", cwd=declined).strip() == "1"
     git("remote", "add", "origin", str(root / "absent.git"), cwd=failed)
     result = terminal(*init, str(failed), "--github", success=False)
     assert "git push -u origin main" in result and "aida remote create" not in result, result
