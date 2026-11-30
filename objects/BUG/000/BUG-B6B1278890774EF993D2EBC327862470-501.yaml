@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T11:36:39.958532520Z
+modified_at: 2026-11-30T11:37:05.047759391Z
 req_type: Bug
 tags:
 - admission
@@ -363,6 +363,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2740 (BUG-b6b1278890774ef993d2ebc327862470-501), completing scope. Round 1 full sweep of all five files in landed tree 522f7331fb3187b875387ff74a2db35105598809 against pinned main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The attested head is two commits behind; the intervening queue_cmd/work.rs changes affect branch inspection, and none of the findings depends on those changes.. No triage reason was given.'
   created_at: 2026-11-30T11:36:39.958525581Z
   modified_at: 2026-11-30T11:36:39.958525581Z
+- id: 01a22c3e-3a80-7130-99f8-650f0717883f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d6f5aaed2793
+    Recorded: 2026-11-30T11:34:07.007317071+00:00
+    Findings:
+    1. BUG-2740 AC2, aida-core/src/db/store_lock.rs:230–248. An ordinary store-write timeout reports the lock path and generic retry advice or disk saturation, while bounded admission returns bare Busy before any holder diagnostic. The diff adds no test for the worksheet's PID and command-line requirement. Report available evidence for the actual store-lock holder in the appropriate diagnostic, preserve the mediated Busy contract, and add contention tests that assert the holder PID and command line.
+    2. aida-cli-lib/src/queue_cmd/work.rs:5131 and aida-cli-lib/src/standalone_implementer.rs:1584. With all cold-start slots occupied and disk headroom below the floor, a standalone pickup now waits for a slot before it can produce the existing typed disk refusal and queue deferral. Preserve the disk refusal and deferral before the unbounded cold-start wait, retain the launch-time recheck, and exercise both a full host slot and low disk in the regression. The existing low-disk test leaves the slot free.
+    3. aida-cli-lib/src/queue_cmd/work.rs:5131, :5414 and :5524. A full cold-start pool now blocks pickups already ineligible under the project WIP limit or standalone implementer cap. Previously those paths returned their refusal before entering the cold-start wait, and cap callers could handle exit 34. Keep the inexpensive eligibility refusals ahead of the wait and keep authoritative rechecks after admission. Add a saturated-host regression for these refusal paths.
+    4. aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1883 and :2047–2060. The concurrent writer test drives queue work with no_pull=true and uses an in-process storage API on another thread. It proves a canonical write can complete during the wait, but skips the advisor's signed-off concurrent aida db sync --pull case and does not check that the waiting pickup has yet to enter its own sync or claim setup. Exercise concurrent sync against a fixture remote during a real occupied-slot wait, and assert unchanged pickup-owned state before allowing admission.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T11:36:45.440738039Z
+  modified_at: 2026-11-30T11:36:45.440738039Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
