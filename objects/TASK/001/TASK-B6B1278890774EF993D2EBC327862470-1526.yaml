@@ -16,12 +16,12 @@ description: |
   - AC1: a SKETCH comment, signed off by the advisor, naming the state file, the functions, and exactly what a concurrent review-watch join or a manual train may do in the gap, with a proof that each is safe.
   - AC2: an implementation of (a)-(d) per the sketch.
   - AC3: tests: a deputy job blocks for longer than the deadline and review-watch admits work meanwhile; main moves during the wait → recompute; a member head moves → recompute; recovery keeps its fairness position.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-29T18:43:19.719655615Z
+modified_at: 2026-11-30T08:35:41.517202042Z
 req_type: Task
 tags:
 - admission
@@ -242,6 +242,13 @@ comments:
   created_at: 2026-11-29T18:43:19.719647892Z
   modified_at: 2026-11-29T18:43:19.719647892Z
   session_id: 01a2286dcc28
+- id: 01a22b98-75d0-7492-94d0-55c1d791a25d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T08:35:41.648907540Z
+  modified_at: 2026-11-30T08:35:41.648907540Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
@@ -307,6 +314,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22b98-75d0-7492-94d0-55bcea51083b
+  author: aida-orchestrator
+  timestamp: 2026-11-30T08:35:41.648903781Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d38eee408f37b69d3ef583ebe7257a3995d6803a
   branch: main
@@ -314,3 +330,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: d38eee408f3
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Advisor fix-first so a merge-only codex round can claim it; approved content stands.
+  recovery_hint: address the review findings, move TASK-3920 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T08:35:41.517202042Z
