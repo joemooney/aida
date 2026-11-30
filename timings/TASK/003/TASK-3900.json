@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3900",
+  "publishes": [
+    {
+      "at": "2026-11-30T11:34:32.509647961Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T07:00:37.251968691Z",
+      "spec": "TASK-3900",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4942,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ba8abd8c8928c7682efbb85afa189db3d357c6eb"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:00:51.436863656Z",
+      "spec": "TASK-3900",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes after a full sweep of PR #4942 at ba8abd8c8928c7682efbb85afa189db3d357c6eb. The GitHub base is integration. I reviewed all seven files and all three commits against merge base d0e5b60f4c. The head is 639 commits behind origin/integration. The repair changes are already present on that base with identical file contents. The reconciliation and full-tier files used by the findings have the same pre-change contents at the merge base and current integration tip, so none of the findings depends on a base-only change. At the reviewed head, FAST gates and merge-hold-gate passed, and FAST compilation was running. PRs #4930 and #4908 had successful FULL CI at their respective source heads. No local tests or builds were run.\n\nTASK-b6b1278890774ef993d2ebc327862470-1415.AC1 — unverified\nBUG-b6b1278890774ef993d2ebc327862470-557.AC1 — verified by the locked-status race regression (cargo test -p aida-cli-lib bug_2797_refs_requires_done_at_the_locked_write), the legacy held-Refs regression, and the existing Done positive control. The new persisted retry path has a separate coverage finding.\nBUG-b6b1278890774ef993d2ebc327862470-557.AC2 — verified by cargo test -p aida-cli-lib bug_2797_held_refs_retry_preserves_active_and_recovered_status, which checks the recovery comment, reloads Approved, and confirms Approved on replay. A legacy held row omitted the scan-time Done prerequisite and could reassert Completed after recovery.\nBUG-b6b1278890774ef993d2ebc327862470-557.AC3 — verified by cargo test -p aida-cli-lib bug_2797_ and the assertions for In Progress and persisted Approved.\nTASK-b6b1278890774ef993d2ebc327862470-1379.AC1 — verified by tests/test_repair_generated.py::RepairGenerationTests.test_cli_help_golden_regenerates_alongside_ledger and test_publish_snapshot_timeout_reports_diagnostic_and_restores_golden. They check the diagnostic tail on nonzero exit and timeout, the warning envelope, and golden restoration.\nTASK-b6b1278890774ef993d2ebc327862470-1379.AC2 — verified by cargo test -p aida-cli-lib bug_2756_snapshot_warning_is_recorded_on_leased_spec. The real publish driver invokes Cargo in a fixture without a manifest, exits 75, and supplies the diagnostic that appears on the leased spec. The fixture supplies its own Git identity.\n\nTASK-3900 source review found that the historical synchronous review-watch handoff is already gone at this head. The scheduled promotion's label edits use the bounded runner in review_watch.rs. The remaining train label-edit route is the production path changed here. The helper timeout test is relevant evidence for the mechanism, with the production wiring gap recorded below.",
+        "recovery_hint": "address the review findings, move TASK-3900 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:02:32.266253076Z",
+      "spec": "TASK-3900",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:56:55.139800344Z",
+      "spec": "TASK-3900",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4942,
+        "verdict": "APPROVED",
+        "reviewed_sha": "25751cc3e8af04734acee68d0c81442ab1b21f8f"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:19:19.785471841Z",
+      "spec": "TASK-3900",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4944,
+        "verdict": "APPROVED",
+        "reviewed_sha": "47c9d706c445d3bee300c52c132c3a60ce5bac4d"
+      }
+    },
+    {
+      "ts": "2026-11-30T10:33:52.972753044Z",
+      "spec": "TASK-3900",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4944
+      }
+    },
+    {
+      "ts": "2026-11-30T11:34:22.963728131Z",
+      "spec": "TASK-3900",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "924eec1638f2061bace8e03560b0f1c6c56dd6e0",
+        "pr": 4944,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
