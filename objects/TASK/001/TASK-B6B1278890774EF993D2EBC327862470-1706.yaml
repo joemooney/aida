@@ -9,12 +9,12 @@ description: |-
   - AC1: at admission, apply protected_path_reason, the FLOOR only (gate/, the trust/config files, human_gates.protected_paths; NOT the broad STRICT_PATHS), to an EXPLICIT drain as well: a drain PR whose diff touches the floor is treated as supervised, with a plain reason naming the path.
   - AC2: an explicit drain PR that touches no floor path is unaffected.
   - AC3: tests both ways, plus the reason text; `aida pr train --check` shows the fallback reason.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-30T00:20:48.042272653Z
+modified_at: 2026-11-30T00:33:46.842444284Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -68,6 +68,12 @@ comments:
   created_at: 2026-11-30T00:20:48.042269043Z
   modified_at: 2026-11-30T00:20:48.042269043Z
   session_id: 01a229a7e038
+- id: 01a229df-421e-7cf0-938e-4a67aed80fd2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T00:33:47.038985166Z
+  modified_at: 2026-11-30T00:33:47.038985166Z
+  session_id: 01a229db400e
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
@@ -117,6 +123,14 @@ history:
   timestamp: 2026-11-30T00:19:43.516587394Z
   session_id: 01a229a7e038
   changes: []
+- id: 01a229df-421e-7cf0-938e-4a572f016ff6
+  author: aida-orchestrator
+  timestamp: 2026-11-30T00:33:47.038983584Z
+  session_id: 01a229db400e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -125,3 +139,16 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Reviewed PR 4906 at a0a9481bd26bf9fe5edd1cdf4b527d01e6576670 against the full landing diff on protected base 258d7ea873a3f692f5981d4ab69986518222da4f (landed tree 7bece3be30cc50078e907c1e96ebbf29f4f8a339). The head is two commits behind main. None of the findings depends on changes in those two base commits. CI was pending, with no failed jobs observed. Review evidence is source and existing CI only.
+
+    TASK-3976 (TASK-b6b1278890774ef993d2ebc327862470-1706).AC1 — unverified. The shared gate screens ordinary file changes against the configured floor, but the live path read can omit protected gitlink changes and the policy error can hide a known built-in path.
+    TASK-3976 (TASK-b6b1278890774ef993d2ebc327862470-1706).AC2 — unverified. The general strict-tier path stays eligible in the fixture, but trimming a literal Git pathname can falsely match a protected entry.
+    TASK-3976 (TASK-b6b1278890774ef993d2ebc327862470-1706).AC3 — verified by source inspection of the assertions in `cargo test -p aida-cli-lib explicit_drain_at_train_admission_checks_the_protected_floor` and the train check renderer. The test checks eligible and supervised cases and compares the report's reason with the admission refusal. The missing criterion-qualified traces and live path coverage are filed below.
+  recovery_hint: address the review findings, move TASK-3976 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T00:33:46.842444284Z
