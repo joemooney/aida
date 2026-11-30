@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:48:23.455835266Z
-modified_at: 2026-11-30T15:58:22.945433049Z
+modified_at: 2026-11-30T15:59:42.426681181Z
 req_type: Task
 tags:
 - carried-from:TASK-3616
@@ -22,6 +22,16 @@ relationships:
 - rel_type: References
   target_id: 01a22175-1bb6-7d80-99bc-ad79090b7126
   created_at: 2026-11-29T15:48:41.836420640Z
+comments:
+- id: 01a22d2e-f96f-75d0-92f5-d33cd56ae1dc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f064c805bfa6cd29826f55543a495304cede0150 plus the native working-tree diff. AC1: [evidence: documentation-inspection] docs/showcase/reviewbench-report.html:639 explicitly selects --adversarial alongside the original custom arm. Checked against aida-core/src/review_engine.rs:2649 and the two-pass description. Searched the showcase for duplicate citations, checked flag spelling, HTML boundaries and argument separation. Only one citation changed. No authority or runtime changes, untracked additions, or actionable defects. Showcase build and --check passed, 30 showcase tests passed (2 skipped), and all 51 CI-guard tests passed. Benchmark measurements were not rerun.
+  created_at: 2026-11-30T15:59:42.426681181Z
+  modified_at: 2026-11-30T15:59:42.426681181Z
+  session_id: 01a22d2421e6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22877-8791-7300-a428-46ef5f9b05e7
   author: joe
