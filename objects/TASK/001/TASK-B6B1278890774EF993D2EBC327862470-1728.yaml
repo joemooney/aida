@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T18:41:14.093093657Z
+modified_at: 2026-11-30T19:05:47.077973468Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -22,6 +22,23 @@ relationships:
 - rel_type: References
   target_id: 01a20a77-76c1-7890-aba9-3ea04973958e
   created_at: 2026-11-29T16:27:29.637171893Z
+comments:
+- id: 01a22dd9-5768-7eb0-af93-7fe3279bf416
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a
+    Reviewed the empty origin/main...HEAD diff and the native worktree diff. The worktree contains one test-only delta and no untracked additions.
+
+    - Advisor worker entrypoint [evidence: behavioral-test] PASS. aida-cli-lib/src/advisor_loop_service.rs:1699 runs each real worker command in an isolated child and reads the hermetic forge log. Both cases passed, verifying cli before entry and review-watch or auto-train after entry. Repository::pin_command supplies the logged calls without spawning gh. The other entrypoints in the original finding are outside the pickup scope.
+    - Cross-reference, format and multiplicity probes. Expected labels are independent of NAME and matched case-sensitively. Each record must contain a parseable Unix timestamp and an exact label. Zero, missing, duplicate or extra records, label whitespace, and swapped labels would fail.
+    - Isolation and authority probes. Each exact child starts with its own scratch cwd and home. The no-grant worker exits at the existing refusal before polling. The test adds no authority path and weakens no existing test.
+    - Fixed the initial compile error by invoking the isolation helper directly through aida-testkit. The corrected tree passed both targeted cases, all 51 aida-ci-guards tests, all 3 vendor ratchet tests, cargo fmt --all -- --check, the 280-test ratchet inventory, git diff --check, and make check-ci-fast.
+    - Lane runner reported a stale seed overlay after both CLI jobs, which exited zero and reported executed tests. The FAST sandbox emitted GitHub DNS warnings and exited zero. Hosted CI evidence will follow host publication.
+  created_at: 2026-11-30T19:05:47.077973468Z
+  modified_at: 2026-11-30T19:05:47.077973468Z
+  session_id: 01a22dc1ac7b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
   author: joe
