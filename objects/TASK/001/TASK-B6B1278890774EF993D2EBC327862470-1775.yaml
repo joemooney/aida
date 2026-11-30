@@ -1,0 +1,31 @@
+id: 01a22b34-e86a-7801-859a-714f8806a652
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1775
+title: 'Review follow-up: Deferred follow-up (p3): the worker''s exit error is moved into last_exit_error only when t'
+description: |-
+  From STORY-3131
+  Reviewed sha: 24a43e45a1ba45f48257e623d267caa448de741a
+
+  Deferred follow-up (p3): the worker's exit error is moved into last_exit_error only when the supervisor still holds the Child handle (advisor_loop_service.rs:1159). When a restarted supervisor finds the worker already dead (the Dead-verdict branch), worker_error is not promoted and is cleared on the next spawn (line 1278). The drought diagnosis then reads 'last error: none recorded' for that exit. This is not misleading, but the error is lost. Promote worker_error on the Dead-verdict path too.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T06:46:57.386886641Z
+modified_at: 2026-11-30T06:46:57.386886641Z
+req_type: Task
+tags:
+- carried-from:STORY-3131
+- finding-hash:807672e9
+- from-review:STORY-3131
+relationships:
+- rel_type: References
+  target_id: 01a21272-0001-7041-9d91-e0fef9f67516
+  created_at: 2026-11-30T06:47:18.185868244Z
+filed_at:
+  code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
+  branch: pr-4931
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ecc3b93701f
+  vendor: claude
+  session: 01a22b322d91
