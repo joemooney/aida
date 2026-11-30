@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T04:11:45.803458490Z
+modified_at: 2026-11-30T04:12:39.959224383Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -67,6 +67,11 @@ comments:
   created_at: 2026-11-30T04:11:46.070943546Z
   modified_at: 2026-11-30T04:11:46.070943546Z
   session_id: 01a22aa3cc10
+- id: 01a22aa7-a697-7c62-8650-2600749b8771
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 (TASK-73022632d35647cca3858b18ac0723e3-080) — FAIL. The generated worksheet points to the task description, and the approval comment supplies the three acceptance checks below.. No triage reason was given.'
+  created_at: 2026-11-30T04:12:39.959219004Z
+  modified_at: 2026-11-30T04:12:39.959219004Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
@@ -120,6 +125,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22aa7-a697-7c62-8650-25ff425c7de6
+  author: joe
+  timestamp: 2026-11-30T04:12:39.959198195Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
@@ -130,18 +142,3 @@ filed_at:
   vendor: claude
   session: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3653 (TASK-73022632d35647cca3858b18ac0723e3-080) — FAIL. The generated worksheet points to the task description, and the approval comment supplies the three acceptance checks below.
-
-    - Dry-run uses the live ledger gate: unverified — source confirms the printed plan uses the gate, but the supported --dry-run --local-ci path rebuilds strictly and tests a different stack (finding 1).
-    - Stacked --check uses the live ledger gate: verified by source inspection of collect_before_deadline → stack_report → stack_eligible → add_car_with_ledger, using the same project-root ledger gate and car builder as the live train. The new fallback has a separate timeout regression (finding 2).
-    - Regression test with store-writers-only overlap: verified by the fixture and recorded implementer pass for cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows. The fixture asserts strict ejection and gated acceptance for adjacent disjoint ledger rows with independent source edits. No local tests were run in this review.
-
-    Full sweep of both changed files at 6c7dd7ef2f3073f5f378b661c9daf566c019eb44. CI pending at review time: fast gates and merge-hold-gate passed, fast compile was running, and there were no failed jobs. The integration base at 610004b636b0 is 633 commits ahead in base-only history. Its train source and the ledger/deadline dependencies used by these findings match the merge-base blobs. Neither finding depends on a base-side change.
-  recovery_hint: address the review findings, move TASK-3653 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T04:11:45.803458490Z
