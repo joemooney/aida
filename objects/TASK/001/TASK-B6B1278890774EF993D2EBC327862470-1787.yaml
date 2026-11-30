@@ -1,0 +1,31 @@
+id: 01a22b7b-0192-7d21-9361-8fc54ae477e0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1787
+title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:338–340, 2002–2012, 2030–2037. Percent-encoded path dis'
+description: |-
+  From BUG-2793
+  Reviewed sha: e4c3bef568f6d61febfd119c10e558452b7eb723
+
+  aida-cli-lib/src/review_prepare.rs:338–340, 2002–2012, 2030–2037. Percent-encoded path display is used as file identity before --path filtering. A binary with an invalid byte under a valid UTF-8 directory such as café/ is stored under caf%C3%A9/, so --path café drops it and can report a clean pass for its neighboring files. The collision check also runs before workspace-only entries are appended. Keep raw identity and scope matching separate from display/SARIF URI formatting, and cover scoped mixed changes and tracked/untracked display-name collisions.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T08:03:31.346344409Z
+modified_at: 2026-11-30T08:03:31.346344409Z
+req_type: Task
+tags:
+- carried-from:BUG-2793
+- finding-hash:ae218427
+- from-review:BUG-2793
+relationships:
+- rel_type: References
+  target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
+  created_at: 2026-11-30T08:03:31.346398533Z
+filed_at:
+  code_sha: e4c3bef568f6d61febfd119c10e558452b7eb723
+  branch: pr-4940
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3711531e52b
+  vendor: claude
+  session: 01a22b764c64
