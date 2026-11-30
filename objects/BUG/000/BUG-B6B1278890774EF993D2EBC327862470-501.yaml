@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T08:22:59.972701310Z
+modified_at: 2026-11-30T08:23:26.119408452Z
 req_type: Bug
 tags:
 - admission
@@ -225,6 +225,12 @@ comments:
   content: 'DESIGN NOTES from rejected review follow-ups (2026-11-24 triage, product-15): TASK-3309: #4481 closed; early cold-start wait not landed | TASK-3314: #4481 closed; ordering change not landed | TASK-3316: #4481 closed; early reservation not landed | TASK-3317: #4481 closed; early acquisition not landed'
   created_at: 2026-11-25T07:42:12.607364968Z
   modified_at: 2026-11-25T07:42:12.607364968Z
+- id: 01a22b8d-3ca7-7e13-a26d-36383455a1db
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2740-release-store-lock-while-queued` at head `eb128a27e2c4d09177a5b06b446dff21de76b107`.'
+  created_at: 2026-11-30T08:23:26.119403051Z
+  modified_at: 2026-11-30T08:23:26.119403051Z
+  session_id: 01a22b8b43dd
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
