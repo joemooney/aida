@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T06:50:34.207921277Z
+modified_at: 2026-11-30T07:02:17.761807195Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -206,6 +206,22 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T06:42:37.531495571Z
   modified_at: 2026-11-30T06:42:37.531495571Z
+- id: 01a22b42-f5af-7a51-87e5-3a21dc0cd5e4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 745a41294dc3 plus the round-3 native working tree. Inspected git diff origin/main...HEAD, git diff HEAD, and untracked additions.
+    AC1: [evidence: behavioral-test] review_prepare.rs:4569 covers packing separated small hunks, subsequent overflow, target coordinates and line splitting. review_prepare.rs:4357 exercises real runner responses, an echoed range label, a line-1700 anchor and workspace untracked chunk planning.
+    AC2: [evidence: behavioral-test] review_prepare.rs:4357 checks an unsplittable long line and binary input against exit 6, failed coverage and output formats.
+    AC3: [evidence: behavioral-test] review_engine.rs:3460 and the CLI fixture check the policy exclusion and coverage denominator.
+    AC4: [evidence: behavioral-test] review_prepare.rs:4357 covers the 20,400-token case, missing chunk acknowledgment, the separate path heading, and policy exclusions.
+    AC5: [evidence: behavioral-test] review_prepare.rs:3722 checks the outside-repository SARIF diagnostic.
+    Probe findings: packed hunks require a target-line map to preserve skipped ranges. Normalize only the current chunk label before inventory and batch checks. Numstat can underestimate a one-line change of arbitrary size, so a live review measures each needed patch once and reuses it in its prompt. Plain tracked listings use numstat without per-file diffs. The workspace untracked test exercises the listing entry point because live reviews require a committed base. Both rename paths pass exclusion checks before a patch enters the cache. No authority change or untracked additions.
+    Formatting, whitespace and the 272-test ratchet inventory passed. Lane tests and fast gate submitted. Candidate-head forge CI awaits host publication.
+  created_at: 2026-11-30T07:02:17.761807195Z
+  modified_at: 2026-11-30T07:02:17.761807195Z
+  session_id: 01a22b37f51d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
