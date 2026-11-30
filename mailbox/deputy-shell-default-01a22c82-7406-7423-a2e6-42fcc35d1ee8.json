@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22c82-7406-7423-a2e6-42fcc35d1ee8",
+  "thread_id": "deputy-01a22c82-7406-7423-a2e6-42fcc35d1ee8",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1796043081713,
+  "body": "Script deputy \"default\" finished script job 01a22c82-7406-7423-a2e6-42fcc35d1ee8: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida edit TASK-3903 --status in-progress && aida comment add TASK-3903 \"TRIAGE (advisor 05:55): returned from needs-attention to in-progress. #4929 was approved at e0c8be385b5 and merged to integration; it ships in promotion 65 (#4961).\"\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22c82-7406-7423-a2e6-42fcc35d1ee8/transcript.log\nRead it with `aida deputy shell log 01a22c82-7406-7423-a2e6-42fcc35d1ee8 --name default`.\n",
+  "subject": "deputy script job 01a22c82 done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
