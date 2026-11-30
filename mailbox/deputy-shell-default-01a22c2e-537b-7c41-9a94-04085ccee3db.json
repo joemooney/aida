@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-default-01a22c2e-537b-7c41-9a94-04085ccee3db",
+  "thread_id": "deputy-01a22c2e-537b-7c41-9a94-04085ccee3db",
+  "from": "deputy-shell:default",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-122"
+  },
+  "timestamp": 1796037573436,
+  "body": "Script deputy \"default\" finished script job 01a22c2e-537b-7c41-9a94-04085ccee3db: rc 0 (ok).\nScript: cd /home/joe/ai/aida && aida edit BUG-2802 --status approved --mode drive && aida comment add TASK-3869 \"ADVISOR (2026-11-30): #4766 final-round B5 (confined_dir race: an opened directory moved outside the repo before a caller writes beneath it) is DEFERRED to BUG-2802 (STRICT, dirfd-relative operations). #4766 now carries B3/B4 only (salvaged as 8f07cc87d3).\"\nTranscript: /home/joe/.aida/deputy-shell/default/jobs/01a22c2e-537b-7c41-9a94-04085ccee3db/transcript.log\nRead it with `aida deputy shell log 01a22c2e-537b-7c41-9a94-04085ccee3db --name default`.\n",
+  "subject": "deputy script job 01a22c2e done: rc 0",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
