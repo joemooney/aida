@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T16:41:20.984482904Z
-modified_at: 2026-11-30T16:42:03.784242044Z
+modified_at: 2026-11-30T16:42:32.531708393Z
 req_type: Story
 relationships:
 - rel_type:
@@ -28,6 +28,14 @@ relationships:
   target_id: 01a20f1d-f273-7951-b8ed-7f69ab2c7d00
   created_at: 2026-11-30T16:41:40.546313Z
   created_by: joe
+comments:
+- id: 01a22d56-8c94-7580-8e26-be72cde76728
+  author: joe
+  content: STRICT, needs an advisor-signed sketch before any lane (advisor ruling 2026-11-30 09:45). Start from origin/salvage/task-3883-r3 (73d8adb74ee). The r1-r3 findings are on TASK-3883 and in the PR-4959 gate ledger.
+  created_at: 2026-11-30T16:42:32.531708393Z
+  modified_at: 2026-11-30T16:42:32.531708393Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a22d56-20e4-7831-b63d-50f7a17ac3b1
   author: joe
