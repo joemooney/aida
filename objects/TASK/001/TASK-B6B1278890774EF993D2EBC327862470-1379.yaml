@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F4) the snapshot-regeneration fallback warning records the actual compiler/Cargo diagnostic (captured stderr tail), not only argv + exit status. Test.
   - AC2: (F7) the Rust seat-publish fixture drives a real failing regeneration command instead of a fabricated warning. Test.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:53:36.980920917Z
-modified_at: 2026-11-30T00:23:27.143014670Z
+modified_at: 2026-11-30T00:51:49.692602892Z
 req_type: Task
 tags:
 - conflict-repair
@@ -98,6 +98,12 @@ comments:
   created_at: 2026-11-30T00:23:27.143010602Z
   modified_at: 2026-11-30T00:23:27.143010602Z
   session_id: 01a229b6f4b7
+- id: 01a229ef-c862-79c2-b126-ce692b53ae22
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T00:51:49.986864649Z
+  modified_at: 2026-11-30T00:51:49.986864649Z
+  session_id: 01a229ec9ac5
 history:
 - id: 01a20f56-6c1a-7c13-8bdd-1a29b59f834a
   author: joe
@@ -179,6 +185,14 @@ history:
   timestamp: 2026-11-30T00:22:15.481594167Z
   session_id: 01a229b6f4b7
   changes: []
+- id: 01a229ef-c862-79c2-b126-ce547f965436
+  author: aida-orchestrator
+  timestamp: 2026-11-30T00:51:49.986862932Z
+  session_id: 01a229ec9ac5
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -187,3 +201,14 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes after a full review of the three-file landed diff against protected main a5072f8e231ea8aa840b4a0aa9d938f96ef4eb5e (landed tree f592cedbc873e7610b17b8bd5a8a386c7f985e43). The PR head is two commits behind that base. Neither finding depends on either base-only change. FULL CI jobs were still pending at the reviewed head and no failure was observed. No local test or build commands were run.
+    TASK-b6b1278890774ef993d2ebc327862470-1379.AC1 (F4) — verified by the landed capture and warning persistence code, the assertions in `python3 -m unittest tests.test_repair_generated.RepairGenerationTests.test_cli_help_golden_regenerates_alongside_ledger`, and the implementer's recorded pass of the Python suite. The test checks diagnostic retention, noisy-output truncation, exit 75, and golden restoration on nonzero exit.
+    TASK-b6b1278890774ef993d2ebc327862470-1379.AC2 (F7) — unverified. `cargo test -p aida-cli-lib --lib bug_2756_snapshot_warning_is_recorded_on_leased_spec` now drives the real Cargo failure and checks the stored comment, but its setup can fail before Cargo runs when the runner lacks Git identity. The implementer reported a local pass.
+  recovery_hint: address the review findings, move TASK-3887 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T00:51:49.692602892Z
