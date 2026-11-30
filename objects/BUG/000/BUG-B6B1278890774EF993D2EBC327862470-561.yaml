@@ -12,12 +12,12 @@ description: |-
   Acceptance criteria:
   - AC1: the runner patch is screened per file AFTER git produces it: every file header in the patch (old and new path) is checked against exclusions; excluded hunks never reach the runner. Test: the directory-to-file fixture.
   - AC2: the telemetry exclusion policy is read from the trusted base (the default branch's committed rules, as the trusted-config resolver does), never from the reviewed branch. Test: the reviewed branch empties the exclusion list; the cited excluded file is still refused.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T09:30:07.733601908Z
-modified_at: 2026-11-30T16:28:26.130045462Z
+modified_at: 2026-11-30T16:43:22.981354464Z
 req_type: Bug
 comments:
 - id: 01a22d49-4687-75c1-9946-e8170a22e440
@@ -33,6 +33,12 @@ comments:
   modified_at: 2026-11-30T16:28:26.130045462Z
   session_id: 01a22d31b2ca
   harness_version: codex-cli 0.167.0
+- id: 01a22d56-f3e5-7700-9e3c-4884914952e9
+  author: aida-publication-done
+  content: Implementer push 509b36a45643 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T16:43:22.981353865Z
+  modified_at: 2026-11-30T16:43:22.981353865Z
+  session_id: 01a22d31b2ca
 history:
 - id: 01a22bca-cd01-7e41-abc6-22d6b75aea6a
   author: joe
@@ -54,6 +60,14 @@ history:
   session_id: 01a22d31b2ca
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22d56-f3e5-7700-9e3c-487f1b9f72a0
+  author: aida-publication-done
+  timestamp: 2026-11-30T16:43:22.981351993Z
+  session_id: 01a22d31b2ca
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 2bdfd219062ab0771a78f77f290bf2206326977d
