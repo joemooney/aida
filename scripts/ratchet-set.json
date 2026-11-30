@@ -66,7 +66,8 @@
       "filter": "review_prepare::tests::",
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
-        "bug_2802_directory_move_preserves_handle_identity_and_refuses_leaf_links",
+        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
         "s2_export_gate_checks_changed_paths",
         "s3a2_run_review_base_and_sanitized_diff",
         "s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage",

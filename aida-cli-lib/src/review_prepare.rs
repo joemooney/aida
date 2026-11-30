@@ -1033,7 +1033,7 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
     replace_output(&dir, name, text)
 }
 
-fn check_output_leaf(dir: &std::fs::File, name: &OsStr) -> Result<()> {
+fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
     match fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
         Ok(stat) if FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile => Ok(()),
         Ok(_) => anyhow::bail!("--write destination must be a regular file"),
@@ -1042,8 +1042,10 @@ fn check_output_leaf(dir: &std::fs::File, name: &OsStr) -> Result<()> {
     }
 }
 
-fn replace_output(dir: &std::fs::File, name: &OsStr, text: &str) -> Result<()> {
+// trace:BUG-2802 | ai:claude
+fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
     use std::io::Write;
+    dir.verify_confined()?;
     check_output_leaf(dir, name)?;
     let tmp = format!(".review-{}.tmp", uuid::Uuid::new_v4());
     let mut file = std::fs::File::from(fd_fs::openat(
@@ -1059,7 +1061,9 @@ fn replace_output(dir: &std::fs::File, name: &OsStr, text: &str) -> Result<()> {
     if placed.is_err() {
         let _ = fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty());
     }
-    placed.map_err(Into::into)
+    placed?;
+    dir.verify_write()?;
+    Ok(())
 }
 
 /// Append `line` (followed by `\n`) to a repository-confined file without
@@ -1110,8 +1114,10 @@ fn append_output_line(root: &Path, path: &Path, line: &str) -> Result<()> {
     append_output_at(&dir, name, line)
 }
 
-fn append_output_at(dir: &std::fs::File, name: &OsStr, line: &str) -> Result<()> {
+// trace:BUG-2802 | ai:claude
+fn append_output_at(dir: &PinnedDir, name: &OsStr, line: &str) -> Result<()> {
     use std::io::Write;
+    dir.verify_confined()?;
     check_output_leaf(dir, name)?;
     let mut file = std::fs::File::from(fd_fs::openat(
         dir,
@@ -1132,6 +1138,7 @@ fn append_output_at(dir: &std::fs::File, name: &OsStr, line: &str) -> Result<()>
     row.push_str(line.trim_end_matches('\n'));
     row.push('\n');
     file.write_all(row.as_bytes())?;
+    dir.verify_write()?;
     Ok(())
 }
 
@@ -2540,34 +2547,163 @@ enum Confined {
     File(std::fs::File),
 }
 
+/// Upper bound on the `..` steps [`PinnedDir::verify_confined`] takes before
+/// it gives up and refuses; deeper than any real checkout nesting.
+const MAX_ANCESTRY_DEPTH: usize = 4096;
+
+/// Flags for the `..` walk. `O_PATH` (Linux) needs no read permission on
+/// the ancestors; other unix targets open them read-only.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+const ANCESTRY_FLAGS: OFlags = OFlags::PATH
+    .union(OFlags::DIRECTORY)
+    .union(OFlags::NOFOLLOW)
+    .union(OFlags::CLOEXEC);
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+const ANCESTRY_FLAGS: OFlags = OFlags::RDONLY
+    .union(OFlags::DIRECTORY)
+    .union(OFlags::NOFOLLOW)
+    .union(OFlags::CLOEXEC);
+
+/// A directory opened beneath the repository root by [`confined_dir`],
+/// carrying the root's identity as pinned when the root was opened.
+///
+/// Every operation beneath it is dirfd-relative (`*at` calls on `dir`, never
+/// a path re-resolved from the root), and every one first calls
+/// [`PinnedDir::verify_confined`]: if the directory has since been moved
+/// OUTSIDE the repository, the operation refuses instead of acting through
+/// the moved handle. Writes re-verify afterwards and report an unconfined
+/// write as an error.
+///
+/// Residual window: the check and the `*at` call are two system calls, so a
+/// concurrent mover in the same checkout can relocate the directory between
+/// them. The post-write check reports that case as an error; it cannot undo
+/// the write. This window is accepted for the threat model (a concurrent
+/// mover in the same checkout, advisor ruling 2026-11-30).
+// trace:BUG-2802 | ai:claude
+struct PinnedDir {
+    dir: std::fs::File,
+    /// `(st_dev, st_ino)` of the repository root as opened.
+    root: (u64, u64),
+    /// Path of `dir` relative to the root, for error messages.
+    rel: PathBuf,
+}
+
+impl rustix::fd::AsFd for PinnedDir {
+    fn as_fd(&self) -> rustix::fd::BorrowedFd<'_> {
+        self.dir.as_fd()
+    }
+}
+
+fn dev_ino(file: &std::fs::File) -> std::io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    file.metadata().map(|m| (m.dev(), m.ino()))
+}
+
+impl PinnedDir {
+    fn display(&self) -> String {
+        if self.rel.as_os_str().is_empty() {
+            ".".to_string()
+        } else {
+            self.rel.display().to_string()
+        }
+    }
+
+    /// Whether `dir` is still the root or a descendant of it, decided by
+    /// walking `openat(fd, "..", O_DIRECTORY | O_NOFOLLOW)` and comparing each
+    /// `(st_dev, st_ino)` with the pinned root, at most
+    /// [`MAX_ANCESTRY_DEPTH`] steps. Reaching the filesystem root (`..` is
+    /// itself), an unlinked directory or any walk error is "not confined".
+    fn is_confined(&self) -> bool {
+        let Ok(mut current) = dev_ino(&self.dir) else {
+            return false;
+        };
+        let mut cursor: Option<std::fs::File> = None;
+        for _ in 0..MAX_ANCESTRY_DEPTH {
+            if current == self.root {
+                return true;
+            }
+            let from = cursor.as_ref().unwrap_or(&self.dir);
+            let Ok(parent) = fd_fs::openat(from, "..", ANCESTRY_FLAGS, Mode::empty()) else {
+                return false;
+            };
+            let parent = std::fs::File::from(parent);
+            let Ok(parent_id) = dev_ino(&parent) else {
+                return false;
+            };
+            if parent_id == current {
+                return false;
+            }
+            current = parent_id;
+            cursor = Some(parent);
+        }
+        false
+    }
+
+    /// Refuse an operation beneath a directory no longer inside the
+    /// repository. Called immediately before each read/write/create/rename.
+    fn verify_confined(&self) -> std::io::Result<()> {
+        if self.is_confined() {
+            return Ok(());
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!(
+                "refusing: confined directory `{}` is no longer inside the repository",
+                self.display()
+            ),
+        ))
+    }
+
+    /// Re-verify after a write; a directory that left the repository during
+    /// the write makes the write unconfined, which is reported as an error.
+    fn verify_write(&self) -> std::io::Result<()> {
+        if self.is_confined() {
+            return Ok(());
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!(
+                "unconfined write: confined directory `{}` left the repository during the write",
+                self.display()
+            ),
+        ))
+    }
+}
+
 /// The directory `parts` beneath `root`, opened one component at a time with
 /// `openat(O_NOFOLLOW | O_DIRECTORY)` relative to the previous descriptor: a
 /// symlink anywhere on the path fails instead of leading outside. Callers act
 /// beneath the returned handle only through `*at` calls on it, never through
-/// a path re-resolved from `root`, so moving the directory afterwards (even
-/// out of the repository) cannot redirect them to a different directory.
+/// a path re-resolved from `root`, and each such call is preceded by
+/// [`PinnedDir::verify_confined`], so a directory moved out of the
+/// repository afterwards is refused rather than written through.
 /// These are POSIX dirfd calls, so every unix target uses the same code.
 // trace:TASK-3869 TASK-3862 BUG-2802 | ai:claude
 fn confined_dir<'a>(
     root: &Path,
     parts: impl IntoIterator<Item = &'a OsStr>,
     create: bool,
-) -> std::io::Result<std::fs::File> {
-    let mut dir = std::fs::File::open(root)?;
+) -> std::io::Result<PinnedDir> {
+    let dir = std::fs::File::open(root)?;
+    let root_id = dev_ino(&dir)?;
+    let mut dir = PinnedDir {
+        dir,
+        root: root_id,
+        rel: PathBuf::new(),
+    };
     for part in parts {
         dir = open_child_dir(&dir, part, create)?;
     }
     Ok(dir)
 }
 
-fn open_child_dir(
-    dir: &std::fs::File,
-    name: &OsStr,
-    create: bool,
-) -> std::io::Result<std::fs::File> {
+// trace:BUG-2802 | ai:claude
+fn open_child_dir(dir: &PinnedDir, name: &OsStr, create: bool) -> std::io::Result<PinnedDir> {
+    dir.verify_confined()?;
     if create {
         match fd_fs::mkdirat(dir, name, Mode::from_raw_mode(0o777)) {
-            Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+            Ok(()) => dir.verify_write()?,
+            Err(rustix::io::Errno::EXIST) => {}
             Err(e) => return Err(e.into()),
         }
     }
@@ -2577,7 +2713,11 @@ fn open_child_dir(
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC,
         Mode::empty(),
     ) {
-        Ok(next) => Ok(next.into()),
+        Ok(next) => Ok(PinnedDir {
+            dir: next.into(),
+            root: dir.root,
+            rel: dir.rel.join(name),
+        }),
         // Linux reports a symlinked directory as ENOTDIR here; name it.
         Err(rustix::io::Errno::NOTDIR)
             if fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW)
@@ -2593,7 +2733,7 @@ fn open_child_dir(
 enum Located<'a> {
     Missing,
     NonRegular(aida_core::review_engine::NonRegularKind),
-    Regular(std::fs::File, &'a OsStr),
+    Regular(PinnedDir, &'a OsStr),
 }
 
 fn non_regular_kind(kind: FileType) -> aida_core::review_engine::NonRegularKind {
@@ -2633,6 +2773,7 @@ fn locate_confined<'a>(root: &Path, rel: &'a [u8]) -> Result<Located<'a>> {
         Ok(dir) => dir,
         Err(e) => return refused(e),
     };
+    dir.verify_confined()?;
     match fd_fs::statat(&dir, leaf, AtFlags::SYMLINK_NOFOLLOW) {
         Ok(stat) => match FileType::from_raw_mode(stat.st_mode) {
             FileType::RegularFile => Ok(Located::Regular(dir, leaf)),
@@ -2663,7 +2804,9 @@ fn open_confined(root: &Path, rel: &[u8]) -> Result<Confined> {
     open_confined_leaf(&dir, name)
 }
 
-fn open_confined_leaf(dir: &std::fs::File, name: &OsStr) -> Result<Confined> {
+// trace:BUG-2802 | ai:claude
+fn open_confined_leaf(dir: &PinnedDir, name: &OsStr) -> Result<Confined> {
+    dir.verify_confined()?;
     let file = match fd_fs::openat(
         dir,
         name,
@@ -2680,6 +2823,8 @@ fn open_confined_leaf(dir: &std::fs::File, name: &OsStr) -> Result<Confined> {
     };
     // Re-check the opened object: a swap after the lstat lands here.
     let kind = FileType::from_raw_mode(fd_fs::fstat(&file)?.st_mode);
+    // A directory moved out between the check and the open: drop the file.
+    dir.verify_confined()?;
     Ok(match kind {
         FileType::RegularFile => Confined::File(file),
         kind => Confined::NonRegular(non_regular_kind(kind)),
@@ -6112,23 +6257,48 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         );
     }
 
+    /// Snapshot of a directory tree: every entry's relative path and, for
+    /// files, its contents. Used to prove nothing changed outside the checkout.
+    fn bug_2802_snapshot(dir: &Path) -> Vec<(PathBuf, Option<Vec<u8>>)> {
+        let mut out = Vec::new();
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for entry in std::fs::read_dir(&d).unwrap().flatten() {
+                let path = entry.path();
+                let rel = path.strip_prefix(dir).unwrap().to_path_buf();
+                if entry.file_type().unwrap().is_dir() {
+                    stack.push(path);
+                    out.push((rel, None));
+                } else {
+                    out.push((rel, Some(std::fs::read(&path).unwrap())));
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// AC1: every operation beneath a pinned directory is dirfd-relative.
+    /// Moving the pinned directory WITHIN the repository keeps the handle
+    /// working on the same inode (a decoy at the old path is untouched), and
+    /// a symlinked leaf is refused for read, replace and append.
+    // trace:BUG-2802.AC1 | ai:claude
     #[test]
-    fn bug_2802_directory_move_preserves_handle_identity_and_refuses_leaf_links() {
+    fn bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo() {
         use std::io::Read;
         use std::os::unix::fs::symlink;
 
         let temp = tempfile::tempdir().unwrap();
-        let old = temp.path().join("repo/d");
-        let moved = temp.path().join("moved");
+        let root = temp.path().join("repo");
+        let old = root.join("d");
+        let renamed = root.join("e");
         std::fs::create_dir_all(&old).unwrap();
-        git_text(old.parent().unwrap(), &["init", "-q"]).unwrap();
+        git_text(&root, &["init", "-q"]).unwrap();
         std::fs::write(old.join("report"), "original").unwrap();
-        let Located::Regular(dir, leaf) =
-            locate_confined(old.parent().unwrap(), b"d/report").unwrap()
-        else {
+        let Located::Regular(dir, leaf) = locate_confined(&root, b"d/report").unwrap() else {
             panic!("expected a pinned regular leaf");
         };
-        std::fs::rename(&old, &moved).unwrap();
+        std::fs::rename(&old, &renamed).unwrap();
         std::fs::create_dir(&old).unwrap();
         std::fs::write(old.join(leaf), "decoy").unwrap();
 
@@ -6142,20 +6312,19 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         append_output_at(&dir, leaf, "row").unwrap();
         open_child_dir(&dir, OsStr::new("nested"), true).unwrap();
         assert_eq!(
-            std::fs::read_to_string(moved.join(leaf)).unwrap(),
+            std::fs::read_to_string(renamed.join(leaf)).unwrap(),
             "replacement\nrow\n"
         );
-        assert!(moved.join("nested").is_dir());
-        // Nothing (no temp file, no directory) was created at the old,
-        // in-repository path: every operation followed the pinned handle.
+        assert!(renamed.join("nested").is_dir());
         let old_entries: Vec<_> = std::fs::read_dir(&old)
             .unwrap()
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(old_entries, vec![leaf.to_os_string()]);
         assert_eq!(std::fs::read_to_string(old.join(leaf)).unwrap(), "decoy");
-        std::fs::remove_file(moved.join(leaf)).unwrap();
-        symlink(old.join(leaf), moved.join(leaf)).unwrap();
+
+        std::fs::remove_file(renamed.join(leaf)).unwrap();
+        symlink(old.join(leaf), renamed.join(leaf)).unwrap();
         assert!(matches!(
             open_confined_leaf(&dir, leaf).unwrap(),
             Confined::NonRegular(aida_core::review_engine::NonRegularKind::Symlink)
@@ -6163,6 +6332,98 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert!(replace_output(&dir, leaf, "refused").is_err());
         assert!(append_output_at(&dir, leaf, "refused").is_err());
         assert_eq!(std::fs::read_to_string(old.join(leaf)).unwrap(), "decoy");
+    }
+
+    /// AC2: the pinned directory is moved OUTSIDE the repository between pin
+    /// and use. The read, write (append), create (new file, new directory)
+    /// and rename (replace via temp + renameat) through the handle each
+    /// refuse with an error naming the confined path; the outside tree and
+    /// the report are byte-for-byte unchanged and nothing appears at the old
+    /// in-repository path.
+    // trace:BUG-2802.AC2 | ai:claude
+    #[test]
+    fn bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let old = root.join("d");
+        let moved = temp.path().join("moved");
+        std::fs::create_dir_all(old.join("sub")).unwrap();
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(old.join("report"), "original").unwrap();
+        std::fs::write(old.join("sub/kept"), "kept").unwrap();
+
+        // Pin both a read handle (via locate) and a write handle, and prove
+        // they work before the move so the refusals below come from it.
+        let Located::Regular(read_dir, leaf) = locate_confined(&root, b"d/report").unwrap() else {
+            panic!("expected a pinned regular leaf");
+        };
+        let write_dir = confined_dir(&root, [OsStr::new("d")], false).unwrap();
+        assert!(matches!(
+            open_confined_leaf(&read_dir, leaf).unwrap(),
+            Confined::File(_)
+        ));
+        let sub = open_child_dir(&write_dir, OsStr::new("sub"), false).unwrap();
+
+        std::fs::rename(&old, &moved).unwrap();
+        let before = bug_2802_snapshot(temp.path());
+
+        let refused = |r: Result<()>, op: &str| {
+            let Err(e) = r else {
+                panic!("{op} through a moved-out directory must refuse");
+            };
+            let msg = format!("{e:#}");
+            assert!(
+                msg.contains("refusing") && msg.contains("confined directory `d"),
+                "{op}: error should name the confined path: {msg}"
+            );
+        };
+        // read
+        refused(open_confined_leaf(&read_dir, leaf).map(|_| ()), "read");
+        // write
+        refused(append_output_at(&write_dir, leaf, "row"), "write");
+        // rename (temp file + renameat onto the report)
+        refused(replace_output(&write_dir, leaf, "replacement"), "rename");
+        // create: a new file and a new directory
+        refused(
+            replace_output(&write_dir, OsStr::new("fresh"), "new"),
+            "create file",
+        );
+        refused(
+            open_child_dir(&write_dir, OsStr::new("nested"), true)
+                .map(|_| ())
+                .map_err(Into::into),
+            "create dir",
+        );
+        // a child handle pinned before the move refuses too
+        refused(
+            open_child_dir(&sub, OsStr::new("deeper"), true)
+                .map(|_| ())
+                .map_err(Into::into),
+            "create beneath child",
+        );
+        refused(
+            append_output_at(&sub, OsStr::new("kept"), "row"),
+            "write beneath child",
+        );
+
+        assert_eq!(
+            bug_2802_snapshot(temp.path()),
+            before,
+            "an operation created or modified something outside the checkout"
+        );
+        assert_eq!(
+            std::fs::read_to_string(moved.join(leaf)).unwrap(),
+            "original"
+        );
+        assert!(!old.exists(), "nothing reappeared at the in-repo path");
+
+        // Moving it back restores service: refusal tracks the boundary.
+        std::fs::rename(&moved, &old).unwrap();
+        append_output_at(&write_dir, leaf, "row").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(old.join(leaf)).unwrap(),
+            "originalrow\n"
+        );
     }
 
     /// Path exclusions are decided before any open: a readable `.env`, a
