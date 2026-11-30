@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working TASK-3959.
   Branch: task-3959-help-for-new-users  ·  Commit: 264c5f7dc5  ·  PR #4797
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T05:35:24.410129529Z
-modified_at: 2026-11-30T01:04:32.022949621Z
+modified_at: 2026-11-30T01:15:09.310817278Z
 req_type: Task
 tags:
 - from-implementer:TASK-3959
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-11-30T01:04:32.022949621Z
   session_id: 01a229e6ce32
   harness_version: codex-cli 0.167.0
+- id: 01a22a05-227e-7043-836b-45e9d7cbe1d3
+  author: aida-publication-done
+  content: Implementer push 369c611523e9 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T01:15:09.310815652Z
+  modified_at: 2026-11-30T01:15:09.310815652Z
+  session_id: 01a229e6ce32
 history:
 - id: 01a220fa-ce4c-71f2-9cf6-783c49f0f87c
   author: joe
@@ -101,6 +107,14 @@ history:
   session_id: 01a229e6ce32
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22a05-227e-7043-836b-45d2f568f597
+  author: aida-publication-done
+  timestamp: 2026-11-30T01:15:09.310813688Z
+  session_id: 01a229e6ce32
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 264c5f7dc54e62d52d3b995a86f1e0675c3b63f4
