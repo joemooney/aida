@@ -393,6 +393,13 @@ comments:
   created_at: 2026-11-30T12:41:08.960538380Z
   modified_at: 2026-11-30T12:41:08.960538380Z
   session_id: 01a22c58af4c
+- id: 01a22c7a-8feb-7eb1-9c50-ddc654012128
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4927 r6 @6e39257ef42: PASS against brief-TASK-3653-int-r6 (advisor 05:05), +54/-14 in 2 files. The new forge_lookup::with_forge_lookup_deadline_at(Some(deadline)) gives the --check worker the caller''s ABSOLUTE Instant (still min''d with any outer scope), so every in-worker expiry check reads that instant and none re-derives it from now(). The worker stamps each streamed row with its completion Instant, and collect_stack_results discards any row finished at or after the deadline, which stays the fail-closed NotChecked. The existing with_forge_lookup_deadline(budget) is now a thin wrapper, so other callers are unchanged. The test feeds one result stamped deadline-1ms (accepted, eligible) and one at deadline+1ms (rejected, stays NotChecked), which proves a late completion can''t be accepted however late the worker started. Ready for the advisor''s single review.'
+  created_at: 2026-11-30T12:42:17.989754413Z
+  modified_at: 2026-11-30T12:42:17.989754413Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
