@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T15:09:07.788231694Z
+modified_at: 2026-11-30T15:11:21.246251418Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -245,6 +245,13 @@ comments:
   content: 'INTEGRATION PRE-CHECK #4959 r2 @797e44b0add (published via ship --from-seat). The reading was offloaded to a read-only codex exec with full files, then verified. REQUEST CHANGES, routed to the advisor. BLOCKING: (1)  is NOT the old bytes: it now comes from the JSON message or the first fallback Error: line, not the last rendered log line. A ''review-watch lock busy: PR-1.lock …'' last line behind an outer ''setup refused'' message now misses pickup classification and the named-lock probe. (2) SECRETS: failure_detail persists the cause chain, refusal and admission text verbatim and prints it in  stdout, so an echoed token or credential is exposed with no redaction. (3) STATE SIZE: 2 KiB per attempt against the watcher''s 2 MiB whole-state-file cap means about 1,000 retained changes overflow, the terminal write fails, and the attempt stays Running (the scale test seeds None). (4) The fallback can pick a nested tool''s later column-0 Error:, and over 64 KiB of later output can push the JSON receipt out of the scan window. MINOR: the cli_entry predicate (AIDA_REVIEW_WATCH_HEAD + --format json) is broader than dispatcher provenance and skips capability validation for a direct invocation; failure_detail fields are pre-clipped, so it isn''t bounded once; U+2028/2029 pass the sanitizer; the capped-pickup projection ignores a later conclusive verdict.'
   created_at: 2026-11-30T15:09:07.788231694Z
   modified_at: 2026-11-30T15:09:07.788231694Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22d03-32ed-7110-878a-1a242fadba1e
+  author: joe
+  content: 'CORRECTION to the r2 pre-check above: shell quoting dropped two names. Finding (1) is about the attempt DIAGNOSTIC field; finding (2) is that failure_detail is printed by the REVIEW WATCH STATUS command. Nothing else changed.'
+  created_at: 2026-11-30T15:11:21.246251418Z
+  modified_at: 2026-11-30T15:11:21.246251418Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
