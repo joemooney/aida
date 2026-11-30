@@ -598,14 +598,11 @@ fn stack_report(
         let (tx, rx) = std::sync::mpsc::channel();
         let (repo, base, mut work) = (repo.to_owned(), base.to_owned(), rows.to_vec());
         let worker = std::thread::Builder::new().spawn(move || {
-            crate::forge_lookup::with_forge_lookup_deadline(
-                deadline.saturating_duration_since(Instant::now()),
-                || {
-                    stack_report_inner(&repo, &base, &mut work, load, |row| {
-                        let _ = tx.send(row.clone());
-                    })
-                },
-            );
+            crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+                stack_report_inner(&repo, &base, &mut work, load, |row| {
+                    let _ = tx.send((Instant::now(), row.clone()));
+                })
+            });
         });
         for row in rows.iter_mut().filter(|r| r.eligible) {
             *row = match &worker {
@@ -617,13 +614,26 @@ fn stack_report(
                 Err(e) => stacked_row(row.pr, format!("not stacked: {e}"), Evidence::Unavailable),
             };
         }
-        while let Ok(result) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-            if let Some(row) = rows.iter_mut().find(|r| r.pr == result.pr) {
-                *row = result;
-            }
-        }
+        collect_stack_results(rows, rx, deadline);
     } else {
         stack_report_inner(repo, base, rows, load, |_| {});
+    }
+}
+
+fn collect_stack_results(
+    rows: &mut [Row],
+    rx: std::sync::mpsc::Receiver<(Instant, Row)>,
+    deadline: Instant,
+) {
+    while let Ok((finished, result)) =
+        rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+    {
+        if finished >= deadline {
+            break;
+        }
+        if let Some(row) = rows.iter_mut().find(|r| r.pr == result.pr) {
+            *row = result;
+        }
     }
 }
 
@@ -1121,6 +1131,28 @@ exec /usr/bin/git "$@"
         assert!(!r.join("finished-blob-read").exists());
         assert!(rows[0].eligible);
         assert_eq!(rows[1].evidence, Evidence::NotChecked);
+    }
+
+    // trace:TASK-3653 | ai:codex
+    #[test]
+    fn task3653_handoff_keeps_only_on_time_success() {
+        let deadline = Instant::now();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut rows = [1, 2].map(|pr| {
+            stacked_row(
+                pr,
+                "not stacked: the time budget ran out".into(),
+                Evidence::NotChecked,
+            )
+        });
+        let late = rows[1].clone();
+        tx.send((deadline - Duration::from_millis(1), eligible(1, "a")))
+            .unwrap();
+        tx.send((deadline + Duration::from_millis(1), eligible(2, "b")))
+            .unwrap();
+        collect_stack_results(&mut rows, rx, deadline);
+        assert!(rows[0].eligible);
+        assert_eq!(rows[1], late);
     }
 
     /// AC2: the deadline is read before every car; a PR it cuts off is not
