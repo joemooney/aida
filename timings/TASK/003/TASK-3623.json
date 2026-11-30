@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3623",
+  "publishes": [
+    {
+      "at": "2026-11-30T04:02:04.782066812Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T16:00:40.498533184Z",
+      "spec": "TASK-3623",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4869,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d69451094abad6f668f97dbdc7b454a460d9cb42"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:43:08.543393029Z",
+      "spec": "TASK-3623",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4869,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "61b7193bb0eb08adc83ecf919276f1cf155a99db"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:43:29.223103180Z",
+      "spec": "TASK-3623",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES for completing spec TASK-3623. Reviewed the entire generated worksheet and pinned diff from protected base b2825078d76bc760c39d6b26dbaec23f02f53d47 to landed tree e5d012dcd607568b42f255fc864b3308278a4bbd. This draft attests the original head 61b7193bb0eb08adc83ecf919276f1cf155a99db. That head is one commit behind the pinned base. The intervening BUG-2698 commit touches pickup and lease handling. None of the findings depend on it.\n\nTASK-3623 acceptance criteria from the approval note and worksheet\n- Keep the higher-severity duplicate as primary — unverified. The named test covers recognized severities in same-location, shared-identifier, and documentation cases. The implementation demotes unrecognized severities that the existing gate treats as critical.\n- Make primary selection and suppression independent of input order — unverified. The named test covers all permutations of its six fixtures. Reversing an equal-rank pair that differs only in anchor metadata changes which row survives.\n- Add a regression test — verified by source inspection of the traced test and its ratchet registration. Focused command: cargo test -p aida-core --lib consolidate_keeps_higher_severity_primary_regardless_of_order.\n- Bundle with TASK-3616 — not-applicable-because the worksheet scopes this PR to TASK-3623 and TASK-3616 has already shipped separately in PR-4872.\n\nGitHub FAST gates and test compilation passed at the original head. The author reported a passing review_engine test run on an earlier head. I did not run local tests under reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-3623 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:44:06.509112709Z",
+      "spec": "TASK-3623",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-29T22:36:27.939464499Z",
+      "spec": "TASK-3623",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4869,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d0ab91e28c94705e549db73bb1a08b59a7ac8079"
+      }
+    },
+    {
+      "ts": "2026-11-30T03:56:27.288775895Z",
+      "spec": "TASK-3623",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4869
+      }
+    },
+    {
+      "ts": "2026-11-30T04:02:04.241094755Z",
+      "spec": "TASK-3623",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "88cd8a8e4b0148f80f3a1474a8eb2a4e81062587",
+        "pr": 4869,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
