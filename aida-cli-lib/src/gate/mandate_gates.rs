@@ -498,7 +498,7 @@ impl GateMatch {
 pub(crate) fn touches_gates(paths: &[String], protected: &ProtectedPaths) -> Option<GateMatch> {
     paths
         .iter()
-        .map(|p| p.trim().trim_start_matches("./"))
+        .map(|p| p.trim_start_matches("./"))
         .find_map(|p| {
             protected
                 .entries

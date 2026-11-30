@@ -46,7 +46,7 @@ fn a_member_the_train_admits_is_eligible_at_its_head() {
     );
 }
 
-// trace:TASK-3976 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1706.AC3 | ai:codex
 #[test]
 fn explicit_drain_at_train_admission_checks_the_protected_floor() {
     use crate::gate::unset_mode::UnsetModePolicy;
@@ -59,7 +59,7 @@ fn explicit_drain_at_train_admission_checks_the_protected_floor() {
             Some("aida-cli-lib/src/gate/ship.rs"),
             Some("aida-cli-lib/src/gate/ship.rs"),
         ),
-        (Some("payments/api.rs"), Some("payments/")),
+        (Some("payments/api.rs"), Some("`payments/api.rs`")),
         (Some(".aida/config.toml"), Some(".aida/config.toml")),
         (None, Some("could not be read")),
         (Some("aida-cli-lib/src/list.rs"), None),
@@ -81,6 +81,95 @@ fn explicit_drain_at_train_admission_checks_the_protected_floor() {
         } else {
             result.unwrap();
             assert!(row.eligible);
+        }
+    }
+}
+
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1706.AC1 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1706.AC2 | ai:codex
+#[test]
+fn explicit_drain_live_admission_reads_literal_paths_and_protected_gitlinks() {
+    use crate::gate::unset_mode::UnsetModePolicy;
+    use crate::pr_train::{LiveChecks, MemberChecks};
+
+    let root = repo();
+    let r = root.path();
+    let home = tempfile::tempdir().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", home.path().to_str())]);
+    write(
+        home.path(),
+        ".aida/config.toml",
+        "[mandate.human_gates]\nprotected_paths = [\"payments/\"]",
+    );
+    write(
+        r,
+        ".aida/config.toml",
+        "[mandate.human_gates]\nprotected_paths = [\"vendor/library\"]",
+    );
+    let base = commit(r, "trusted protected paths");
+    git(r, &["update-ref", "refs/remotes/origin/main", &base]);
+    let ordinary = pr_branch(r, "space", |r| write(r, ".aida/config.toml ", "ordinary"));
+    let config = pr_branch(r, "config", |r| write(r, ".aida/config.toml", ""));
+    let operator = pr_branch(r, "operator", |r| write(r, "payments/api.rs", "updated"));
+    git(r, &["config", "diff.ignoreSubmodules", "all"]);
+    git(r, &["checkout", "-qb", "gitlink"]);
+    git(
+        r,
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            "160000",
+            &base,
+            "vendor/library",
+        ],
+    );
+    git(
+        r,
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "commit",
+            "-qm",
+            "add protected gitlink",
+        ],
+    );
+    let link = git(r, &["rev-parse", "HEAD"]);
+    assert!(git(r, &["diff", "--name-only", "origin/main...HEAD"]).is_empty());
+
+    let policy = UnsetModePolicy::load(r);
+    assert!(!policy.drains_any());
+    let req = aida_core::Requirement::new("sort".into(), "description".into());
+    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
+    let mut checks = LiveChecks {
+        project_root: r,
+        main_worktree: r,
+        forge: forge.as_ref(),
+        base: "main",
+        named: true,
+        read_only: true,
+        actor_probe: None,
+        request_full: false,
+        released_member: None,
+    };
+    for (head, expected) in [
+        (ordinary, None),
+        (config, Some("`.aida/config.toml`")),
+        (operator, Some("`payments/api.rs`")),
+        (link, Some("`vendor/library`")),
+    ] {
+        let mut records = vec![(
+            "TASK-9".into(),
+            vec![],
+            policy.resolve(Some(aida_core::ExecutionMode::Drain), &req),
+        )];
+        checks.withdraw_unset_defaults(&mut records, &head);
+        let mode = &records[0].2;
+        assert_eq!(mode.requires_supervision(), expected.is_some(), "{mode:?}");
+        if let Some(path) = expected {
+            assert!(mode.label().contains(path), "{mode:?}");
         }
     }
 }

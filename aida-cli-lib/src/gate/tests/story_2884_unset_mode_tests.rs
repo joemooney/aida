@@ -277,7 +277,7 @@ fn unreadable_protection_withdraws_every_default() {
     assert!(!at_change(mode, paths(&["src/a.rs"])).requires_supervision());
 }
 
-// trace:TASK-3976 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1706.AC1 | ai:codex
 #[test]
 fn explicit_drain_refuses_unreadable_protection() {
     for p in [
@@ -292,6 +292,17 @@ fn explicit_drain_refuses_unreadable_protection() {
         assert!(mode
             .label()
             .contains("protected gate paths could not be read"));
+        let path = "aida-cli-lib/src/gate/ship.rs";
+        let mode = at_change(
+            p.resolve(Some(ExecutionMode::Drain), &plain_bug()),
+            paths(&[path]),
+        );
+        assert!(mode.requires_supervision());
+        let reason = mode.label();
+        assert!(
+            reason.contains(path) && reason.contains("protected gate paths could not be read"),
+            "{reason}"
+        );
     }
 }
 

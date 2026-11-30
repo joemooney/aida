@@ -573,7 +573,15 @@ impl EffectiveMode {
         if let ModeSource::ExplicitDrain(protected) = &self.source {
             let reason = match protected {
                 Ok(paths_policy) => protected_path_reason(paths, paths_policy),
-                Err(e) => Some(format!("the protected gate paths could not be read ({e})")),
+                Err(e) => {
+                    let error = format!("the protected gate paths could not be read ({e})");
+                    Some(
+                        match protected_path_reason(paths, ProtectedPaths::floor_ref()) {
+                            Some(reason) => format!("{reason}; {error}"),
+                            None => error,
+                        },
+                    )
+                }
             };
             if let Some(why) = reason {
                 self.mode = None;
@@ -754,9 +762,15 @@ pub(crate) fn changed_paths(root: &Path, base: &str, head: &str) -> Option<Vec<S
         return None;
     }
     let mut cmd = aida_core::git_ops::host_git_command(root);
-    cmd.args(["diff", "--name-only", "-z", "--no-renames"])
-        .arg(format!("{base}...{head}"))
-        .arg("--");
+    cmd.args([
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--ignore-submodules=none",
+    ])
+    .arg(format!("{base}...{head}"))
+    .arg("--");
     // A scoped read deadline (`train --check --timeout`) bounds the read; one
     // it cut off reads as unknown paths, which withdraw the default.
     // trace:STORY-2884 trace:TASK-3792 | ai:claude
