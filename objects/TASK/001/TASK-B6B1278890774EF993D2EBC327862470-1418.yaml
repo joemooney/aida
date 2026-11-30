@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T11:45:30.253190593Z
+modified_at: 2026-11-30T12:14:15.250268081Z
 req_type: Task
 tags:
 - review-debt
@@ -393,6 +393,15 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T11:42:26.200531098Z
   modified_at: 2026-11-30T11:42:26.200531098Z
+- id: 01a22c60-90ee-7f01-a1ea-5052436e8080
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3f83cb0b74bc281398a8368401532fee799dbc75 plus the five-file native working diff. AC1: [evidence: behavioral-test] Under the binding pickup brief, maintenance_schedule_tests.rs:1121 checks unset, here, elsewhere, unknown, retired and case-mismatched IDs, plus conflicting foreign GIT_DIR. journey.rs:968 checks the named doctor warning. All 85 scheduler tests, the doctor journey and all 48 fast gates passed. landing_policy.rs:188 checks exact registry membership and retirement; maintenance_schedule.rs:938 clears repository routing and disables replacements. No alias, binding or lineage grants host registration. No repository designation or untracked additions. STORY-2897 retains the local lookalike ref, unbounded probes, skipped-job lookup and doctor/config source divergence. Registration alone does not prove liveness.
+  created_at: 2026-11-30T12:14:15.250268081Z
+  modified_at: 2026-11-30T12:14:15.250268081Z
+  session_id: 01a22c45dbe9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
