@@ -233,7 +233,7 @@ impl Repository {
                 "--repo",
                 &format!("{}/{}", self.host, self.project),
                 "--json",
-                "number,headRefOid,headRefName,baseRefName,isDraft,state,author",
+                "number,headRefOid,headRefName,baseRefName,isDraft,state,author,title",
             ]);
         } else {
             program = "glab";
