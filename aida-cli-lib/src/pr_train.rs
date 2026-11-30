@@ -379,14 +379,7 @@ pub(crate) fn build_with(
     let mut cars = Vec::new();
     let mut dropped = Vec::new();
     for m in members {
-        let car = match (add_car(repo, &base, &tip, m), ledger) {
-            (Err(why), Some(entry)) => add_ledger_car(repo, &base, &tip, m, entry).map_err(|e2| {
-                e2.map_or(why.clone(), |e2| {
-                    format!("{why} (store-writers row merge: {e2})")
-                })
-            }),
-            (car, _) => car,
-        };
+        let car = add_car_with_ledger(repo, &base, &tip, m, ledger);
         match car {
             Ok(car) => {
                 tip = car.commit.clone();
@@ -481,6 +474,24 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         patch_id: got,
         row_merged: Vec::new(),
     })
+}
+
+// trace:TASK-3653 | ai:codex
+fn add_car_with_ledger(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> std::result::Result<Car, String> {
+    match (add_car(repo, base, tip, m), ledger) {
+        (Err(why), Some(entry)) => add_ledger_car(repo, base, tip, m, entry).map_err(|e2| {
+            e2.map_or(why.clone(), |e2| {
+                format!("{why} (store-writers row merge: {e2})")
+            })
+        }),
+        (car, _) => car,
+    }
 }
 
 /// E2: the car of a member that stacking ejected, when its only overlap is
@@ -5935,7 +5946,13 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Cars another merge hand holds stay off this train (STORY-2905).
     let mut claim_ejected: Vec<Ejected> = Vec::new();
     let mut outcome = if opts.dry_run {
-        let built = build(&main_worktree, &main, &members)?;
+        // trace:TASK-3653 | ai:codex
+        let built = build_with(
+            &main_worktree,
+            &main,
+            &members,
+            regen::ledger_gate(&project_root),
+        )?;
         println!(
             "\nplan: {} car(s) on {} → train tip {}",
             built.cars.len(),

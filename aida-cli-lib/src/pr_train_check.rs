@@ -474,7 +474,7 @@ fn collect_before_deadline(
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
         if !observe_actors {
-            stack_report(main_worktree, base, &mut rows, expired);
+            stack_report(project_root, main_worktree, base, &mut rows, expired);
         }
         Ok(rows)
     })();
@@ -519,7 +519,7 @@ fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
 
 /// The train's offline build, dry: stack every eligible row on `base_tip` in
 /// the train's order ([`sort_for_stacking`]) with the step `build` runs per
-/// member ([`add_car`]), and turn a member the train would drop into a
+/// member ([`add_car_with_ledger`]), and turn a member the train would drop into a
 /// would-eject row carrying the train's own reason. Cars are unreferenced
 /// objects in `repo`; no ref moves. The deadline is read before every car.
 /// trace:TASK-3964 | ai:claude
@@ -527,6 +527,7 @@ fn stack_eligible(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
     mut expired: impl FnMut() -> bool,
 ) -> Result<()> {
     let mut members: Vec<Member> = rows
@@ -549,7 +550,7 @@ fn stack_eligible(
             *row = stacked_row(row.pr, why, Evidence::NotChecked);
             continue;
         }
-        match add_car(repo, base_tip, &tip, member) {
+        match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
             Ok(car) => tip = car.commit,
             Err(why) => {
                 *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
@@ -561,13 +562,27 @@ fn stack_eligible(
 
 /// Stack the report's eligible rows on origin's `base` tip; fail closed when
 /// the stack cannot be built. trace:TASK-3964 | ai:claude
-fn stack_report(repo: &Path, base: &str, rows: &mut [Row], out_of_time: impl FnMut() -> bool) {
+fn stack_report(
+    project_root: &Path,
+    repo: &Path,
+    base: &str,
+    rows: &mut [Row],
+    out_of_time: impl FnMut() -> bool,
+) {
     if !rows.iter().any(|r| r.eligible) {
         return;
     }
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
-        .and_then(|tip| stack_eligible(repo, &tip, rows, out_of_time));
+        .and_then(|tip| {
+            stack_eligible(
+                repo,
+                &tip,
+                rows,
+                regen::ledger_gate(project_root),
+                out_of_time,
+            )
+        });
     if let Err(e) = stacked {
         let evidence = if expired() {
             Evidence::NotChecked
@@ -828,13 +843,13 @@ mod task3964_stacked_tests {
         let main = git(r, &["rev-parse", "main"]);
         for head in [&a, &b] {
             let mut alone = [eligible(9, head)];
-            stack_eligible(r, &main, &mut alone, || false).unwrap();
+            stack_eligible(r, &main, &mut alone, None, || false).unwrap();
             assert!(alone[0].eligible, "each PR rides alone: {:?}", alone[0]);
         }
         let refs = git(r, &["for-each-ref"]);
         // Listed #2 first: the train's order (numeric on a tie) still stacks #1 first.
         let mut rows = vec![eligible(2, &b), eligible(1, &a), eligible(3, &c)];
-        stack_eligible(r, &main, &mut rows, || false).unwrap();
+        stack_eligible(r, &main, &mut rows, None, || false).unwrap();
         assert!(rows[1].eligible, "{:?}", rows[1]);
         for (row, cause) in [(&rows[0], "conflicts"), (&rows[2], STACKED_DRIFT)] {
             assert!(!row.eligible);
@@ -855,6 +870,45 @@ mod task3964_stacked_tests {
         assert_eq!(git(r, &["for-each-ref"]), refs, "the dry run moved a ref");
     }
 
+    // trace:TASK-3653 | ai:codex
+    #[test]
+    fn task3653_stacked_plan_accepts_disjoint_store_writer_rows() {
+        use crate::gate::train_generated::{LEDGER, TRAIN_GENERATED};
+
+        let tmp = repo();
+        let r = tmp.path();
+        let ledger = |ids: &[&str]| {
+            let rows: String = ids
+                .iter()
+                .map(|id| format!("  {{ id = \"{id}\", disposition = \"blocked\" }},\n"))
+                .collect();
+            format!("version = 2\n\nwriter = [\n{rows}]\n")
+        };
+        std::fs::create_dir(r.join("scripts")).unwrap();
+        std::fs::write(r.join(LEDGER), ledger(&["a", "z"])).unwrap();
+        git(r, &["add", LEDGER]);
+        git(r, &["commit", "-qm", "ledger"]);
+        let main = git(r, &["rev-parse", "main"]);
+        let mut rows = Vec::new();
+        for (pr, id) in [(1, "b"), (2, "c")] {
+            git(r, &["checkout", "-qb", id, "main"]);
+            std::fs::write(r.join(LEDGER), ledger(&["a", id, "z"])).unwrap();
+            std::fs::write(r.join(format!("{id}.rs")), "// source\n").unwrap();
+            git(r, &["add", "."]);
+            git(r, &["commit", "-qm", id]);
+            rows.push(eligible(pr, &git(r, &["rev-parse", "HEAD"])));
+        }
+        let mut strict = rows.clone();
+        stack_eligible(r, &main, &mut strict, None, || false).unwrap();
+        assert!(!strict[1].eligible);
+        let entry = TRAIN_GENERATED
+            .iter()
+            .find(|e| e.name == "store-writers")
+            .unwrap();
+        stack_eligible(r, &main, &mut rows, Some(entry), || false).unwrap();
+        assert!(rows.iter().all(|r| r.eligible), "{rows:?}");
+    }
+
     /// AC2: the deadline is read before every car; a PR it cuts off is not
     /// reported eligible, and a refused row is left as it was.
     /// trace:TASK-3964 trace:TASK-3964.AC2 | ai:claude
@@ -867,7 +921,7 @@ mod task3964_stacked_tests {
         let held = refused(4, Gate::Hold, "held".into(), Evidence::Read);
         let mut rows = vec![eligible(1, &a), held.clone(), eligible(2, &b)];
         let mut reads = 0;
-        stack_eligible(r, &main, &mut rows, || {
+        stack_eligible(r, &main, &mut rows, None, || {
             reads += 1;
             reads > 1
         })
