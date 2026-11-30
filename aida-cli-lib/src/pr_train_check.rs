@@ -474,7 +474,7 @@ fn collect_before_deadline(
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
         if !observe_actors {
-            stack_report(project_root, main_worktree, base, &mut rows, expired);
+            stack_report(main_worktree, base, &mut rows, expired);
         }
         Ok(rows)
     })();
@@ -551,7 +551,7 @@ fn stack_eligible(
             continue;
         }
         match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
-            Err(_) if expired() => {
+            _ if expired() => {
                 *row = stacked_row(
                     row.pr,
                     "not stacked: the time budget ran out".into(),
@@ -569,29 +569,34 @@ fn stack_eligible(
 
 /// Stack the report's eligible rows on origin's `base` tip; fail closed when
 /// the stack cannot be built. trace:TASK-3964 | ai:claude
-fn stack_report(
-    project_root: &Path,
-    repo: &Path,
-    base: &str,
-    rows: &mut [Row],
-    out_of_time: impl FnMut() -> bool,
-) {
+fn stack_report(repo: &Path, base: &str, rows: &mut [Row], mut out_of_time: impl FnMut() -> bool) {
     if !rows.iter().any(|r| r.eligible) {
         return;
     }
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
         .and_then(|tip| {
-            stack_eligible(
-                repo,
-                &tip,
-                rows,
-                regen::ledger_gate(project_root),
-                out_of_time,
-            )
+            anyhow::ensure!(!out_of_time(), "the time budget ran out");
+            let gates = crate::gate::mandate_gates::load_human_gates_at(repo, &tip);
+            let ledger = gates
+                .as_ref()
+                .ok()
+                .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
+            stack_eligible(repo, &tip, rows, ledger, &mut out_of_time)?;
+            if let Err(error) = gates {
+                for row in rows
+                    .iter_mut()
+                    .filter(|r| r.gate == Some(STACKED_GATE) && r.evidence == Evidence::Read)
+                {
+                    if let Some(reason) = &mut row.reason {
+                        reason.push_str(&format!(" (ledger row merge disabled: {error:#})"));
+                    }
+                }
+            }
+            Ok(())
         });
     if let Err(e) = stacked {
-        let evidence = if expired() {
+        let evidence = if out_of_time() {
             Evidence::NotChecked
         } else {
             Evidence::Unavailable
@@ -944,6 +949,47 @@ mod task3964_stacked_tests {
         assert_eq!(outcome.landed.len(), 2);
         assert_eq!(rails.build(&main, &members).unwrap().cars.len(), 2);
 
+        // Keep the clone's origin/main stale while the remote changes policy.
+        let clone = tempfile::tempdir().unwrap();
+        git(r, &["clone", "-q", ".", clone.path().to_str().unwrap()]);
+        let home = tempfile::tempdir().unwrap();
+        let _home =
+            crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
+        git(r, &["checkout", "-q", "main"]);
+        std::fs::create_dir(r.join(".aida")).unwrap();
+        let config = ".aida/config.toml";
+        std::fs::write(
+            r.join(config),
+            format!("[mandate.human_gates]\nprotected_paths = [\"{LEDGER}\"]\n"),
+        )
+        .unwrap();
+        git(r, &["add", config]);
+        git(r, &["commit", "-qm", "protect ledger"]);
+        let report = || {
+            let mut checked = rows.clone();
+            stack_report(clone.path(), "main", &mut checked, || false);
+            assert!(checked[0].eligible, "{checked:?}");
+            checked
+        };
+        assert!(!report()[1].eligible);
+        assert_eq!(git(clone.path(), &["rev-parse", "origin/main"]), main);
+        git(r, &["revert", "--no-edit", "HEAD"]);
+        assert!(report()[1].eligible);
+        std::fs::create_dir(home.path().join(".aida")).unwrap();
+        assert!(std::process::Command::new("mkfifo")
+            .arg(home.path().join(config))
+            .status()
+            .unwrap()
+            .success());
+        let checked = report();
+        assert!(!checked[1].eligible);
+        assert!(checked[1]
+            .reason
+            .as_deref()
+            .unwrap()
+            .contains("ledger row merge disabled"));
+        drop(_home);
+
         // Delay just the E2 blob read and leave evidence that we reached it.
         use std::os::unix::fs::PermissionsExt;
         let bin = tempfile::tempdir().unwrap();
@@ -985,14 +1031,25 @@ exec /usr/bin/git "$@"
         let mut reads = 0;
         stack_eligible(r, &main, &mut rows, None, || {
             reads += 1;
-            reads > 1
+            reads > 2
         })
         .unwrap();
         assert!(rows[0].eligible);
         assert_eq!(rows[1], held);
         assert!(!rows[2].eligible);
         assert_eq!(rows[2].evidence, Evidence::NotChecked);
-        assert_eq!(reads, 2, "one deadline read per eligible PR");
+        assert_eq!(reads, 3);
+
+        let mut rows = [eligible(1, &a), eligible(2, &b)];
+        let mut reads = 0;
+        stack_eligible(r, &main, &mut rows, None, || {
+            reads += 1;
+            reads >= 2
+        })
+        .unwrap();
+        assert!(rows.iter().all(|r| !r.eligible
+            && r.evidence == Evidence::NotChecked
+            && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
     }
 
     /// Read-only: the base tip comes from origin, its objects arrive, and no

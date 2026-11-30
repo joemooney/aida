@@ -209,27 +209,32 @@ const CONFIG_PATH: &str = ".aida/config.toml";
 /// cannot be read; a ref whose tree has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
+    committed_layer_at(project_root, COMMITTED_REF)
+}
+
+// trace:TASK-3653 | ai:codex
+fn committed_layer_at(project_root: &Path, revision: &str) -> Result<GateLayer> {
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
     cmd.args(["rev-parse", "--verify", "--quiet"])
-        .arg(format!("{COMMITTED_REF}^{{commit}}"));
+        .arg(format!("{revision}^{{commit}}"));
     let has_ref = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !has_ref.status.success() {
-        bail!("no {COMMITTED_REF} ref to read the committed gate layer from");
+        bail!("no {revision} ref to read the committed gate layer from");
     }
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
-    cmd.args(["ls-tree", "--name-only", COMMITTED_REF, "--", CONFIG_PATH]);
+    cmd.args(["ls-tree", "--name-only", revision, "--", CONFIG_PATH]);
     let listed = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !listed.status.success() {
         bail!(
-            "cannot list {COMMITTED_REF}:{CONFIG_PATH}: {}",
+            "cannot list {revision}:{CONFIG_PATH}: {}",
             String::from_utf8_lossy(&listed.stderr).trim()
         );
     }
     if String::from_utf8_lossy(&listed.stdout).trim().is_empty() {
         return Ok(GateLayer::default());
     }
-    let text = crate::history::git_show_blob(project_root, COMMITTED_REF, CONFIG_PATH)?;
-    parse_layer(&text, &format!("{COMMITTED_REF}:{CONFIG_PATH}"))
+    let text = crate::history::git_show_blob(project_root, revision, CONFIG_PATH)?;
+    parse_layer(&text, &format!("{revision}:{CONFIG_PATH}"))
 }
 
 /// The operator layer: `~/.aida/config.toml`; absent = empty.
@@ -238,7 +243,7 @@ pub(crate) fn operator_layer() -> Result<GateLayer> {
     let home = crate::gate::kernel_deps::aida_home_dir()
         .context("cannot locate the user's home directory")?;
     let path = home.join(".aida").join("config.toml");
-    match std::fs::read_to_string(&path) {
+    match aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, 1024 * 1024) {
         Ok(text) => parse_layer(&text, &path.display().to_string()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(GateLayer::default()),
         Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
@@ -249,6 +254,11 @@ pub(crate) fn operator_layer() -> Result<GateLayer> {
 // trace:STORY-1700 | ai:claude
 pub(crate) fn load_human_gates(project_root: &Path) -> Result<HumanGates> {
     Ok(union(committed_layer(project_root)?, operator_layer()?))
+}
+
+// trace:TASK-3653 | ai:codex
+pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> {
+    Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
 }
 
 /// Why `op` is gated, if it is. `Err` gates everything.
