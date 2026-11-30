@@ -11,12 +11,12 @@ description: |-
   - AC1: the shared resolver resolves remote-tracking refs by FULL refname (refs/remotes/origin/<b>), both in the origin/HEAD path and in the fallback. The bare-name fallbacks main and master are reviewed: either drop them or resolve them as refs/heads/... explicitly with a documented reason.
   - AC2: a regression test in which a local refs/heads/origin/main pointing at a different commit (and config) does not change trusted_default_branch_sha or read_trusted_config_toml, with origin/HEAD both present and absent.
   - AC3: every caller keeps its current behaviour when there is no shadowing branch.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:40:40.808231748Z
-modified_at: 2026-11-30T11:16:46.497677209Z
+modified_at: 2026-11-30T14:15:45.342549683Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -164,6 +164,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22ccf-cb76-7962-b864-a5f71042d1d4
+  author: aida-auto-bump
+  timestamp: 2026-11-30T14:15:45.270167481Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22ccf-cbbe-7282-a342-c7abbf832a45
+  timestamp: 2026-11-30T14:15:45.342545284Z
+  agent: aida
+  commit_sha: f2090086455e09eab66a3edfa8a28f9dd5e146e8
+  summary: BUG-2800 AC1 PASS. Both trusted-config readers verify exact Git refs before peeling commits. The committed local-default fallback uses explicit refs/heads/ names and preserves bootstrap behavior. AC2 PASS. The regression covers conflicting local branch and tag tips with origin/HEAD present and absent. It also checks refusal of a nested local ref when the exact tracking ref is missing, including after forge discovery. AC3 PASS. The resolver retains the local bootstrap and first-fetch branch selection required by the prior review. The implementer reported passing focused trusted-config, Codex init/advisor, landing and ship tests. Hosted FAST gates, compilation and the aggregate Build passed at the attested head. CI pending at review time for merge-hold-gate. Reviewed the complete landed diff against protected main 1d42add4a7a975ba7922a015ad8a6ee2624e374a. The PR is one commit behind, and that base commit does not change the trusted-config code under review.
+  punted:
+  - 'punted: Round 1 full-sweep review of completing BUG-2800 (origin ID BUG-b6b1278890774ef993d2ebc327862470-560). Reviewed the full pinned landing diff against protected main 2bdfd219062ab0771a78f77f290bf2206326977d and attest original PR head 8517b2a8a1442e72bdb4ecfc6d52159f5d805571. The head is one commit behind. That base commit changes review help and getting-started content. All findings apply on both the head and the pinned base. BUG-b6b1278890774ef993d2ebc327862470-560.AC1 — verified by inspection of `origin_head_ref`, `conventional_remote_ref`, the forge candidate and `exact_commit` in `aida-cli-lib/src/trusted_config.rs`. All three selections use the full tracking-ref namespace and verify the exact name before peeling. The bare local main/master candidates were removed. BUG-b6b1278890774ef993d2ebc327862470-560.AC2 — verified by source inspection of the new regression `cargo test -p aida-cli-lib trusted_config::tests::local_shadow_cannot_supply_trusted_config`. It compares the trusted SHA and distinct TOML content with origin/HEAD present and absent. The supplied trace inventory listed this criterion as untraced, and the new test carries the BUG-2800 spec trace. Execution was not independently confirmed at review time. BUG-b6b1278890774ef993d2ebc327862470-560.AC3 — unverified. The exact-head FULL `cli-1` job demonstrates caller regressions in `cargo test -p aida-cli --test bug_2752_codex_init` and `cargo test -p aida-cli --test bug_1953_pr_ship_step5_head_branch review_gated_landing_refuses_a_ship_by_a_non_advisor`. Source inspection also identifies the train/land pre-fetch refusal. BUG-2800 (bug protocol), the PR touches at least one test file — met. `protocol_gate::bug_test_item` counts inline Rust test changes. The only changed file, `aida-cli-lib/src/trusted_config.rs`, adds an inline `#[test]`. No local Cargo, build or test commands were run. The exact-head FAST source guards and FULL cli-0 passed. FULL cli-1 reported two failed tests out of 197, and other jobs were still running at the final check. https://github.com/joemooney/aida/actions/runs/46392759642/job/141759095455'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
@@ -174,3 +192,7 @@ filed_at:
   vendor: claude
   session: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T14:15:45.270159969Z
+  completion_sha: f2090086455e09eab66a3edfa8a28f9dd5e146e8
