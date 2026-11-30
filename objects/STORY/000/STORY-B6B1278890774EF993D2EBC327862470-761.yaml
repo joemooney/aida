@@ -1034,6 +1034,13 @@ comments:
   created_at: 2026-11-30T12:19:44.884134403Z
   modified_at: 2026-11-30T12:19:44.884134403Z
   session_id: 01a22c30a2c8
+- id: 01a22c69-8fdb-7f20-98ee-b6a79c31fe84
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b r2 @9f6322701ec: REQUEST CHANGES, routed to the advisor. The reading was offloaded to a read-only codex exec with full files, then verified. Items a-c are implemented with tests that fail on revert (c''s test bypasses the run_init wiring). The settings writer is untouched. But r2 is +354 changed lines vs the ~60 briefed, and it introduces three regressions. (1) BUG-2752 ORDER: native-sandbox CONSENT is still asked first, but APPLYING it moved after the allowlist offer AND the scaffold commit, so with --commit-scaffold an accepted native policy is left uncommitted (BUG-2752 settled it while the scaffold commit was clean). (2) NEW-REPO --github: the moved allowlist offer runs before finish_remote creates the GitHub remote, so it misses that forge host, and the old end-of-init offer is gone. The test pre-seeds origin. (3) CLONE + MALFORMED config: with an empty selection, write_init_storage_config parses the OLD .aida/config.toml and fails fatally after the store was attached; before, the file was replaced. Scope: the InitScaffoldCommit wrapper and handler-signature churn, splitting native consent from application, and tying first-run persistence to callback presence are avoidable. A first_run flag and a narrower move would do. Not a regression: the template rewrite still drops other [agents] keys, exactly as before (it only now preserves enabled).'
+  created_at: 2026-11-30T12:23:44.044939965Z
+  modified_at: 2026-11-30T12:23:44.044939965Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
