@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3869",
+  "publishes": [
+    {
+      "at": "2026-11-30T15:51:57.400221064Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-27T07:55:05.436749897Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4727,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4a29fea49379d59e5eadbafb4364928ee1ca7c0d"
+      }
+    },
+    {
+      "ts": "2026-11-27T07:55:12.904351543Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor ruling (finalizing the stalled sweep-pending review): one rework round on both findings.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-27T10:36:56.444873083Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4739,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c582d5cda875543195e9915182c6b9765e5c1703"
+      }
+    },
+    {
+      "ts": "2026-11-30T02:53:03.027513336Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "de9303de7a8829b3f8c6dc6e037dc29b14808965"
+      }
+    },
+    {
+      "ts": "2026-11-30T02:53:15.011430558Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first so the codex conflict-repair round can claim it.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T02:57:36.162334765Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:53:11.031707812Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:49:35.285677217Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ce74fd32e38aa00a1144a84408117e2544f7b818"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:49:49.810156243Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for TASK-3869 at PR head ce74fd32e38aa00a1144a84408117e2544f7b818. Reviewed all four files in landed tree 45a92979986d8c046ffce93c6602de67ff768e3c against pinned protected base eb128a27e2c4d09177a5b06b446dff21de76b107. AC4 is the declared delivery; AC1–AC3 previously landed. Findings are present in the pinned landed code and none depends on either intervening base commit. Fast gates passed, fast compile was pending, and the merge hold was awaiting clearance at review time. Evidence comes from source inspection and existing evidence; no local tests or builds were run.\n\nAC1: not-applicable-because the inventory criterion was delivered in PR #4739; the newly reachable revision-context case is listed separately.\nAC2: not-applicable-because trusted-store ID resolution and unknown-ID refusal were delivered in PR #4739.\nAC3: not-applicable-because pinned-root read/write swap proof was delivered in PR #4739 and is retained.\nAC4: unverified. The codec and ordinary runner-to-SARIF route are covered in source by cargo test -p aida-core --lib t3869_path_text_form_is_lossless_and_injective and cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif. A legal non-UTF-8 path that also contains a control byte does not retain its identity in the human report and can break the batch prompt’s file header.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:50:32.541177133Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:52:35.049270462Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "235ea7b69250a280a4ef2008be13733f2f23b3bf"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:52:51.930881656Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item's Refs wording predates that title. The PR body explicitly claims AC4.\n\nAC1 — unverified. The existing t3869_non_regular_entries_skipped_with_named_reason fixture covers an added symlink, gitlink, FIFO and symlinked ancestor, but old-side type changes, missing tracked gitlinks and non-regular auxiliary revision reads remain open.\nAC2 — verified by source inspection of resolve_linked_specs and its t3869_specs_resolve_only_through_store_and_refuse_unknown regression. The explicit IDs resolve through the supplied store and unknown IDs or a store load failure return errors.\nAC3 — unverified. t3869_pinned_root_survives_concurrent_symlink_swap covers the within-checkout rename and symlink swap for reads and writes. It leaves cross-root re-parenting of an already-pinned ancestor uncovered.\nAC4 — unverified. t3869_path_text_form_is_lossless_and_injective and t3869_non_utf8_path_round_trips_to_sarif exercise the codec and unscoped command through anchored SARIF. Explicit non-UTF-8 path scoping remains broken.\n\nExact-head GitHub FAST source gates, compilation and Build (ubuntu-latest) passed. Merge-hold-gate was pending at review time. No Cargo or local tests were run under the reviewer policy. The PR head is one commit behind the pinned base. The base-only change touches review help and documentation and none of the findings depends on it. Existing defects still reachable on the reviewed path are identified in the findings. The in-worktree claim command was refused by the read-only filesystem, and the verdict is supplied through the standalone draft handoff.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:54:40.442474668Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:35:47.303382844Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8f07cc87d34b806599f38758a49c8e225a04a916"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:36:46.457000414Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8f07cc87d34b806599f38758a49c8e225a04a916"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:36:58.363385735Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.\nAC1 — unverified. The non-regular fixture covers both-side type changes, an absent indexed gitlink and pinned auxiliary reads. Deletion still loses the non-regular reason in classification.\nAC2 — verified by source inspection of trusted-store resolution and the existing `cargo test -p aida-cli-lib --lib t3869_specs_resolve_only_through_store_and_refuse_unknown` fixture, which checks known IDs, unknown IDs and a failed store load.\nAC3 — not-applicable-because the earlier in-checkout symlink-swap proof landed separately and the advisor explicitly deferred the cross-root re-parent case to BUG-2802 in TASK-3869 comment 71.\nAC4 — verified by the existing `cargo test -p aida-core t3869_path_text_form_is_lossless_and_injective` and `cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif` fixtures. They cover injective escape encoding, distinct control and printable bytes, raw Git arguments, snippet anchoring and byte-exact SARIF URIs. Scope input and legacy alternate spellings have explicit follow-up deferrals.\nThe PR head is one protected-base commit behind. That commit changes full-CI label handling and the default vendor, and none of the findings depends on it. Exact-head FAST gates, compile and aggregate build passed. Full shards were skipped under FAST, and merge-hold-gate was pending. Reviewed source and existing CI and implementer evidence. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:39:57.405301129Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:40:22.627878567Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8f07cc87d34b806599f38758a49c8e225a04a916"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:41:02.816111358Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first; supersedes the advisor approval at 8f07cc87, which could not clear the confinement merge hold anyway.",
+        "recovery_hint": "address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:02:17.954966780Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4766,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a58a5427e128e56d9b156459caaac28cf6e35790"
+      }
+    },
+    {
+      "ts": "2026-11-30T15:45:23.398152885Z",
+      "spec": "TASK-3869",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4766
+      }
+    },
+    {
+      "ts": "2026-11-30T15:50:53.433507594Z",
+      "spec": "TASK-3869",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "dcd6da648b54bf136950294bc562cfd80b836de6",
+        "pr": 4766,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
