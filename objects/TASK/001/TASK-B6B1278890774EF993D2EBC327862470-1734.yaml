@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:44.384136113Z
-modified_at: 2026-11-30T18:02:02.639036561Z
+modified_at: 2026-11-30T18:05:43.580397626Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -47,6 +47,13 @@ comments:
   created_at: 2026-11-30T18:02:02.639036Z
   modified_at: 2026-11-30T18:02:02.639036Z
   session_id: 01a22d87ff87
+- id: 01a22da2-a8fd-7423-8901-c40bd5be38a5
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4979 @3985dc5b2a6: PASS, test-only (+47/-1), so self-approval follows on FAST green. aida-core git_ops test store_gc_child_runs_with_nice_19_and_idle_io (Linux): it seeds a multi-pack store, installs a pre-auto-gc hook that records the PARENT git''s nice value (ps -o ni=) and ionice class, forces auto GC (gc.autoPackLimit=1), runs the real store_gc(--auto), and asserts nice 19 and idle I/O, so it observes the real child process instead of mocking. Needs util-linux ionice on the runner (present on ubuntu-latest and dell1). Note: it also edits an unrelated test helper in launch/review_challenger.rs (the fake agent script now drains stdin first; trace TASK-3673), which is test-only and probably fixes a SIGPIPE flake the lane''s gate hit. Harmless, but it''s outside the spec''s scope.'
+  created_at: 2026-11-30T18:05:43.580397626Z
+  modified_at: 2026-11-30T18:05:43.580397626Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a22904-f596-7db0-be58-fce7e01754a7
   author: joe
