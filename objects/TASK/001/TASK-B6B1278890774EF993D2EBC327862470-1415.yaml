@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:06.350719660Z
-modified_at: 2026-11-30T07:02:30.685087010Z
+modified_at: 2026-11-30T07:02:34.434450667Z
 req_type: Task
 tags:
 - review-debt
@@ -70,6 +70,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes after a full sweep of PR #4942 at ba8abd8c8928c7682efbb85afa189db3d357c6eb. The GitHub base is integration. I reviewed all seven files and all three commits against merge base d0e5b60f4c. The head is 639 commits behind origin/integration. The repair changes are already present on that base with identical file contents. The reconciliation and full-tier files used by the findings have the same pre-change contents at the merge base and current integration tip, so none of the findings depends on a base-only change. At the reviewed head, FAST gates and merge-hold-gate passed, and FAST compilation was running. PRs #4930 and #4908 had successful FULL CI at their respective source heads. No local tests or builds were run.. No triage reason was given.'
   created_at: 2026-11-30T07:02:30.685084651Z
   modified_at: 2026-11-30T07:02:30.685084651Z
+- id: 01a22b43-340d-7382-8bdc-78b2b71f0c78
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3900):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ba8abd8c8928
+    Recorded: 2026-11-30T07:00:22.747169978+00:00
+    Findings:
+    1. TASK-3900.AC1 — aida-cli-lib/src/full_tier.rs:297 and aida-cli-lib/src/tests/story_2809_full_tier_tests.rs:606. The timeout test calls edit_full_ci_label directly with /bin/sleep, while the request tests inject their own editor. Restoring the original unbounded run_forge_cli at the production request_full_ci call site leaves both sets of tests green. Test a hanging fake gh edit through the production request wiring (with a short injected deadline), for the add and remove legs. Alternatively, explicitly close TASK-3280 with source evidence that the historical synchronous approval handoff is gone and scheduled promotion already bounds its edits.
+    2. aida-cli-lib/src/db_reconcile.rs:2969 and :3026 — Closure projection can complete a dependent on the strength of a Refs flip that the locked write refuses. Put a Done spec A with a Refs landing and an explicitly completing spec B that is BlockedBy A in the same scan. split_closure_held_flips treats A as resolved and releases B. If A loses Done before the write, apply_auto_bump_flip skips A at :1404, but B still completes because complete_flip_under_lock never rechecks its closure dependencies. Recompute closure eligibility from live state and use only successful upstream flips as evidence. Extend the scan-to-write race fixture to assert both A's preserved status and B's hold.
+    3. aida-cli-lib/src/db_reconcile.rs:577 and :2905–2963 — A transient Git log failure or temporarily missing commit turns an older held row into requires_done=true. For an Approved or In Progress spec with an ordinary completing merge already outside the scan window, the loop skips that row and save_held_completions erases it. The next pull cannot retry even after the commit is readable and the holding PR closes. Keep inconclusive legacy rows pending without granting completion, and test an unavailable lookup followed by a readable completing trailer.
+    4. aida-cli-lib/src/db_reconcile.rs:553 and aida-cli-lib/src/tests/auto_bump_done_tests.rs:6698 — The Refs retry regression hand-writes pre-upgrade JSON and the fresh Refs race never enters the retry list. A regression changing HeldCompletion::of to write Some(false) for a Refs flip survives both tests and lets a later pull overwrite the reopened status after the forge hold clears. Drive a Done Refs landing through an open-PR or unavailable-forge hold, assert the real persisted row carries the Done prerequisite, change the status, and retry after the holding evidence clears and the landing leaves the scan window.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T07:02:34.253339918Z
+  modified_at: 2026-11-30T07:02:34.253339918Z
 history:
 - id: 01a2119e-f469-78e2-bd00-addcde213ca0
   author: joe
