@@ -10,16 +10,15 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:30:44.209861504Z
-modified_at: 2026-11-30T05:27:41.611655103Z
+modified_at: 2026-11-30T07:47:25.333801012Z
 req_type: Task
 tags:
 - review-debt
-- track:integration
 relationships:
 - rel_type: Supersedes
   target_id: 01a20a43-3577-77c2-9bea-3f9c09f2a4db
@@ -115,6 +114,20 @@ history:
   timestamp: 2026-11-30T05:26:30.204728655Z
   session_id: 01a22ad04bdf
   changes: []
+- id: 01a22b6c-43c0-7720-ad9d-7d345261b6e3
+  author: aida-auto-bump
+  timestamp: 2026-11-30T07:47:25.248175769Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22b6c-440e-7450-919e-40d26b740465
+  timestamp: 2026-11-30T07:47:25.333793125Z
+  agent: aida
+  commit_sha: 18dc371fb374997f6a9f42307fd52472fdf410fe
+  summary: 'Promotion 62: clean linear cherry-picks of TASK-3636 (#4926, ad8dcd72c021), TASK-3905 (#4933, 0a12b357ab64), TASK-3904 (#4934, d426bdb599f1) and TASK-3898 (#4935, 1a20ef4daa6e): tests, docs and traces only, each patch-id equal to its integration squash. Clean messages: only its own spec per commit.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -123,3 +136,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T07:47:25.248168939Z
+  completion_sha: 18dc371fb374997f6a9f42307fd52472fdf410fe
