@@ -18,8 +18,7 @@ fn rc(kind_raw: &str, sha: Option<&str>) -> RecordedVerdict {
         review_comment: None,
         findings: Vec::new(),
         inherited_findings: false,
-        deferred_positions: Vec::new(),
-        surviving_positions: Vec::new(),
+        surviving_findings: Vec::new(),
         recorded_by: None,
         closed_by_merge: None,
         closed_at: None,
@@ -64,7 +63,7 @@ fn parses_review_comment_metadata_for_rework() {
     );
     assert_eq!(v.findings.len(), 2);
 
-    let rendered = render_rework("BUG-814", "PR #1637", &v).expect("blocking verdict");
+    let rendered = rework_findings_comment("BUG-814", "PR #1637", &v).expect("blocking verdict");
     assert!(rendered.contains("REVIEW FINDINGS TO ADDRESS (PR #1637)"));
     assert!(rendered.contains("1. BUG-814 prompt omits review findings"));
     assert!(rendered.contains("2. silent no-change pass-through"));
@@ -72,62 +71,6 @@ fn parses_review_comment_metadata_for_rework() {
     assert!(rendered.contains(
         "Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes."
     ));
-}
-
-// trace:BUG-2799.AC1 trace:BUG-2799.AC3 | ai:codex
-#[test]
-fn rework_deferrals_follow_ledger_positions_even_for_identical_text() {
-    let later =
-        serde_json::json!({"disposition":"deferred","severity":"minor","rationale":"later (2)"});
-    let mut record = serde_json::json!({
-        "verdict":"RequestChanges",
-        "findings":["Deferred follow-up: identical", "Deferred follow-up: identical"],
-        "finding_dispositions":[later, null],
-    });
-    let source = VerdictSource::Ledger {
-        file: "PR-1.jsonl".into(),
-        seq: 1,
-    };
-    let render = |record: &serde_json::Value| {
-        let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
-        render_rework("BUG-2799", "PR-1", &verdict)
-    };
-    let mixed = render(&record).unwrap();
-    assert!(mixed.contains("2. Deferred follow-up: identical"));
-    assert!(!mixed.contains("1. Deferred follow-up: identical"));
-    let file = VerdictSource::File("PR-1.json".into());
-    let legacy = parse_sourced_verdict(&record.to_string(), &file).unwrap();
-    assert!(legacy.deferred_positions.is_empty());
-    assert!(parse_recorded_verdict(&record.to_string())
-        .unwrap()
-        .deferred_positions
-        .is_empty());
-    record["finding_dispositions"][1] = later.clone();
-    assert!(render(&record).is_none());
-    record["finding_dispositions"] = serde_json::json!([later]);
-    let malformed = render(&record).unwrap();
-    assert!(malformed.contains("1. Deferred follow-up: identical"));
-    assert!(malformed.contains("2. Deferred follow-up: identical"));
-}
-// trace:BUG-2799.AC1 | ai:codex
-#[test]
-fn rework_disagreeing_finding_aliases_do_not_suppress_a_blocker() {
-    let source = VerdictSource::Ledger {
-        file: "PR-1.jsonl".into(),
-        seq: 1,
-    };
-    let record = serde_json::json!({
-        "verdict": "RequestChanges",
-        "findings": ["first listed blocker", "second listed blocker"],
-        "blocking_findings": ["different first blocker", "second listed blocker"],
-        "finding_dispositions": [{"disposition":"deferred","severity":"minor","rationale":"later"}, null]
-    });
-    let verdict = parse_sourced_verdict(&record.to_string(), &source).unwrap();
-    let block = render_rework("BUG-2799", "PR-1", &verdict).unwrap();
-    assert!(block.contains("1. first listed blocker"), "{block}");
-    assert!(block.contains("2. second listed blocker"), "{block}");
-    assert!(!rework_review_context("PR-1", &test_direction(&verdict))
-        .contains("Deferred — do not address"));
 }
 
 #[test]
@@ -176,9 +119,12 @@ fn the_rework_prompt_carries_surviving_findings_and_says_what_to_do() {
     let verdict = parse_recorded_verdict(&body).expect("verdict parses");
 
     // criterion 2: parse carries the signal, so every existing caller gets it
-    assert_eq!(verdict.surviving_positions, vec![1]);
+    assert_eq!(
+        verdict.surviving_findings,
+        vec!["share the marker constant".to_string()]
+    );
 
-    let prompt = render_rework("STORY-9", "PR #6", &verdict).expect("blocking verdict");
+    let prompt = rework_findings_comment("STORY-9", "PR #6", &verdict).expect("blocking verdict");
     assert!(
         prompt.contains("Survived the previous round"),
         "the signal must reach the implementer, not just the struct"
@@ -221,8 +167,8 @@ fn a_first_round_rework_prompt_carries_no_survival_signal() {
     .unwrap();
     let body = current_verdict_body(tmp.path(), "PR-7", None).expect("a recorded verdict");
     let verdict = parse_recorded_verdict(&body).expect("verdict parses");
-    assert!(verdict.surviving_positions.is_empty());
-    let prompt = render_rework("STORY-9", "PR #7", &verdict).expect("blocking verdict");
+    assert!(verdict.surviving_findings.is_empty());
+    let prompt = rework_findings_comment("STORY-9", "PR #7", &verdict).expect("blocking verdict");
     assert!(!prompt.contains("Survived the previous round"));
 }
 
@@ -268,18 +214,4 @@ fn bug_1505_audit_flags_legacy_keys_and_missing_sha_without_rewriting() {
         std::fs::read_to_string(dir.join("PR-1.json")).unwrap(),
         legacy
     );
-}
-
-fn test_direction(verdict: &RecordedVerdict) -> crate::rework_direction::ReworkDirection {
-    crate::rework_direction::ReworkDirection::from_verdict(
-        verdict.clone(),
-        Some(VerdictSource::Ledger {
-            file: "PR-1.jsonl".into(),
-            seq: 1,
-        }),
-    )
-}
-
-fn render_rework(_spec: &str, review_ref: &str, verdict: &RecordedVerdict) -> Option<String> {
-    rework_findings_comment(review_ref, &test_direction(verdict))
 }

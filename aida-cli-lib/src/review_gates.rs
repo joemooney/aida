@@ -248,17 +248,23 @@ pub(crate) fn rework_no_op_message(
     )
 }
 
-// trace:BUG-1445 BUG-2799 | ai:codex
+// Reviewers normally persist the verdict under PR-N; older/manual handoffs
+// may use the requirement id. Keep both readable so the no-op guard is armed
+// by the same artifact that the reviewer actually wrote.
+// trace:BUG-1445 | ai:codex
 pub(crate) fn blocking_rework_verdict(
     project_root: &std::path::Path,
+    spec: &str,
     pr: u32,
-) -> Option<crate::rework_direction::ReworkDirection> {
-    let key = format!("PR-{pr}");
-    crate::rework_direction::resolve_rework_direction(project_root, &key, || {
-        crate::gate::review_verdict::current_verdict(project_root, &key)
-    })
-    .ok()?
-    .filter(|r| !r.blocking.is_empty())
+) -> Option<crate::gate::review_verdict::RecordedVerdict> {
+    if let Some(verdict) = crate::gate::review_verdict::read_recorded_verdict(project_root, spec)
+        .filter(|verdict| verdict.kind.requires_changes())
+    {
+        return Some(verdict);
+    }
+    let pr_id = format!("PR-{pr}");
+    crate::gate::review_verdict::read_recorded_verdict(project_root, &pr_id)
+        .filter(|verdict| verdict.kind.requires_changes())
 }
 
 /// Count how many commits `branch` is ahead of the repo's DEFAULT branch, and

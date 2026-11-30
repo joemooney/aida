@@ -788,17 +788,8 @@ pub(crate) fn handle_queue_rework(
             &spec_id,
             open_change.as_deref(),
         ) {
-            Ok(crate::rework_direction::ReviewResult::Available { blocking, deferred }) => {
-                if !deferred.is_empty() {
-                    println!("{deferred}");
-                }
-                (!blocking.is_empty()).then_some(blocking)
-            }
-            Ok(crate::rework_direction::ReviewResult::ClearedByApproval) => None,
-            Ok(crate::rework_direction::ReviewResult::Unavailable) => {
-                println!("{}", crate::rework_direction::NO_RECORDED_REWORK_VERDICT);
-                None
-            }
+            Ok(crate::rework_direction::ReviewResult::Available(block)) => Some(block),
+            Ok(_) => None,
             Err(super::work::ReworkReviewError::Waiting(why))
                 if for_role_resolved.as_deref() != Some("reviewer") =>
             {

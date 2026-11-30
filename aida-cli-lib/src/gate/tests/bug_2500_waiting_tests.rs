@@ -1,5 +1,6 @@
 //! Waiting blocks delivery without manufacturing implementer work.
 // trace:BUG-2500 | ai:codex
+use crate::gate::ledger::record_verdict_at;
 use crate::gate::review_verdict as rv;
 use crate::queue_cmd::resolve_rework_findings;
 use aida_core::DatabaseBackend;
@@ -35,13 +36,7 @@ fn bug_2500_waiting_round_trip_and_repeated_rework_refusal() {
         assert!(!v.kind.requires_changes());
         assert!(!v.kind.approves());
         assert!(
-            crate::rework_direction::resolve_rework_direction(root, key, || rv::current_verdict(
-                root, key
-            ))
-            .unwrap()
-            .unwrap()
-            .blocking
-            .is_empty()
+            crate::review_verdict_display::rework_findings_comment("BUG-2500", key, &v).is_none()
         );
         for relation in [
             rv::TipRelation::AtReviewedSha,
@@ -122,15 +117,8 @@ fn bug_2500_substantive_findings_still_count_as_repeated() {
         "summary":"code defect", "findings":["repair the failing code path"]})
     .to_string();
     let v = rv::parse_recorded_verdict(&body).unwrap();
-    let direction = crate::rework_direction::ReworkDirection::from_verdict(
-        v,
-        Some(rv::VerdictSource::Ledger {
-            file: "PR-3698.jsonl".into(),
-            seq: 1,
-        }),
-    );
     let block =
-        crate::review_verdict_display::rework_findings_comment("PR-3698", &direction).unwrap();
+        crate::review_verdict_display::rework_findings_comment("BUG-2500", "PR-3698", &v).unwrap();
     let comments = vec![aida_core::Comment::new(
         "reviewer".to_string(),
         block.clone(),
@@ -554,23 +542,15 @@ fn bug_2500_mixed_waiting_imports_substantive_findings() {
             }
             for (key, word) in keys.into_iter().zip([first, second]) {
                 if layout == "aliases" || layout == "spec-change" {
-                    let path = rv::verdict_path(tmp.path(), key);
+                    let dir = tmp.path().join(".aida/review-verdicts");
+                    std::fs::create_dir_all(&dir).unwrap();
                     let record = serde_json::json!({
                         "verdict": word, "reviewed_sha": HEAD, "summary": SUMMARY,
                         "findings": if word == "waiting" { vec![] } else { vec!["repair the code defect"] },
                         "recorded_at": "2026-11-09T01:00:00Z"
                     });
-                    if word == "waiting" {
-                        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-                        std::fs::write(path, record.to_string()).unwrap();
-                    } else {
-                        crate::gate::ledger::record_verdict_at(
-                            &path,
-                            record.as_object().unwrap(),
-                            None,
-                        )
-                        .unwrap();
-                    }
+                    let path = dir.join(format!("{key}.json"));
+                    record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
                 } else {
                     let findings = if word == "waiting" {
                         vec![]
@@ -671,23 +651,14 @@ fn bug_2500_newer_wait_supersedes_older_refusal_across_keys() {
             for (index, key) in ["BUG-2500", "PR-3700"].into_iter().enumerate() {
                 let waiting = (index == 0) == swapped;
                 let newer = waiting == newer_wait;
-                let path = dir.join(format!("{key}.json"));
                 let record = serde_json::json!({
                     "verdict": if waiting { "waiting" } else { "request-changes" },
                     "reviewed_sha": HEAD, "summary": SUMMARY,
                     "findings": if waiting { vec![] } else { vec!["repair the code defect"] },
                     "recorded_at": if newer { "2026-11-09T02:00:00Z" } else { "2026-11-09T01:00:00Z" }
                 });
-                if waiting {
-                    std::fs::write(path, record.to_string()).unwrap();
-                } else {
-                    crate::gate::ledger::record_verdict_at(
-                        &path,
-                        record.as_object().unwrap(),
-                        None,
-                    )
-                    .unwrap();
-                }
+                let path = dir.join(format!("{key}.json"));
+                record_verdict_at(&path, record.as_object().unwrap(), None).unwrap();
             }
             let result =
                 resolve_rework_findings(tmp.path(), "BUG-2500", "BUG-2500", Some("PR-3700"));

@@ -732,7 +732,6 @@ mod tests {
                     conflict: None,
                     ci_failures: None,
                 },
-                false,
             );
             let invocation = if role == "implementer" {
                 "/aida-pickup STORY-2630"

@@ -871,4 +871,4 @@ pub(crate) fn sync(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 #[path = "tests/admission_tests.rs"]
-pub(crate) mod tests;
+mod tests;
