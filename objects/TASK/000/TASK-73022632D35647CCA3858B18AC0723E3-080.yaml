@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T07:23:46.352239225Z
+modified_at: 2026-11-30T07:43:56.745561353Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -255,6 +255,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T07:21:06.817941721Z
   modified_at: 2026-11-30T07:21:06.817941721Z
+- id: 01a22b69-177c-7082-87d7-ce2631014f9f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: beb9e79f01f8e7fae260b35cc2533a264ad909d0 plus the native working diff in pr_train_check.rs and gate/mandate_gates.rs. No untracked additions.
+    AC1: [evidence: behavioral-test] pr_train_check.rs:995 injects a ten-second stall, confirms entry, and observes both cars refused as NotChecked with the budget reason in under five seconds on a two-second budget. The worker receives the remaining deadline for Git reads. A blocked filesystem syscall may outlive the report.
+    AC2: [evidence: behavioral-test] mandate_gates.rs:323 verifies the ship gate survives valid TOML padded to exactly 1 MiB. One additional comment byte yields a size refusal naming the resolved target.
+    AC3: [evidence: behavioral-test] mandate_gates.rs:303 distinguishes an absent entry from a relative dangling symlink and checks the full diagnostic. Lookup failures after entry discovery refuse. Ownership, mode and regular-file checks still use the opened handle.
+    Reviewed timeout, late result, multiple rows, symlink disappearance, valid TOML and size boundaries. Existing disjoint-row dry-run and stacked-report coverage passed. Lane results: mandate_gates 53 passed, task3653 2 passed, task3964_stacked 4 passed, aida-ci-guards 51 passed, make check-ci-fast exit 0. Parent deferrals stand.
+  created_at: 2026-11-30T07:43:56.745561353Z
+  modified_at: 2026-11-30T07:43:56.745561353Z
+  session_id: 01a22b562e14
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
