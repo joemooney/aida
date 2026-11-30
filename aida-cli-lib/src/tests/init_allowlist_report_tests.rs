@@ -611,12 +611,18 @@ fn init_accepted_allowlists_are_in_the_scaffold_commit() {
     );
 }
 
-/// Split a POSIX command using only the quoting `shell_quote` emits.
+/// Split a POSIX command using only the quoting `shell_quote` emits
+/// (single quotes and the `'\''` escape).
 fn split_hint_command(hint: &str) -> Vec<String> {
     let command = hint.split('`').nth(1).expect("hint carries a command");
     let (mut words, mut word, mut quoted, mut started) = (Vec::new(), String::new(), false, false);
-    for c in command.chars() {
+    let mut chars = command.chars();
+    while let Some(c) = chars.next() {
         match c {
+            '\\' if !quoted => {
+                word.extend(chars.next());
+                started = true;
+            }
             '\'' => (quoted, started) = (!quoted, true),
             ' ' if !quoted => {
                 if started {
