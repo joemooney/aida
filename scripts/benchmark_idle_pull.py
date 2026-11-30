@@ -38,11 +38,13 @@ def main():
     # Linux charges waited-for children to the parent, including nested Git
     # commands. Keep Git snapshot probes outside the measured interval.
     with tempfile.TemporaryFile(mode="w+b") as log:
+        env = dict(os.environ, AIDA_PULL_TIMING="1")
+        env.pop("AIDA_LOG", None)
         initial = counters()
         start = time.monotonic()
         result = subprocess.run(
             ["aida", "pull"],
-            env=dict(os.environ, AIDA_LOG="debug", AIDA_PULL_TIMING="1"),
+            env=env,
             stdout=log,
             stderr=subprocess.STDOUT,
         )
