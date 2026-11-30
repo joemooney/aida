@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 651ddf31f3b607ed044ca815137468a3896efca3
 
   docs/showcase/reviewbench-report.html:638 cites `--ab-arm adversarial-codegraph-v3` for a run it describes as feeding both the Pass-1 Finder and Pass-2 Challenger prompts. Under the old substring match that label implied Pass 2. After this change, rerunning the documented command without --adversarial silently runs single-pass. Add --adversarial to the cited command, or note that custom arm labels no longer imply Pass 2.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:48:23.455835266Z
-modified_at: 2026-11-30T16:21:30.474879076Z
+modified_at: 2026-11-30T17:50:11.262201478Z
 req_type: Task
 tags:
 - carried-from:TASK-3616
@@ -89,6 +89,20 @@ history:
   timestamp: 2026-11-30T16:20:25.772580300Z
   session_id: 01a22d2421e6
   changes: []
+- id: 01a22d94-1cf6-7851-a564-75d755b7aa9c
+  author: aida-auto-bump
+  timestamp: 2026-11-30T17:50:11.190918733Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22d94-1d3e-79b2-8c14-ff0732e2e9c2
+  timestamp: 2026-11-30T17:50:11.262198010Z
+  agent: aida
+  commit_sha: 2e833de14f7aea0e909bac076b6bb00d49f58903
+  summary: 'TASK-3687 — PASS. The worksheet has no formal acceptance section. The requirement description supplies one criterion. AC1 — Document how the custom adversarial-codegraph-v3 arm enables Pass 2: verified by the explicit --adversarial flag beside the unchanged --ab-arm value in docs/showcase/reviewbench-report.html:639 and by tracing the flags from review_prepare.rs:510 through resolve_ab_arm_assignment to the Challenger branch at review_prepare.rs:593. These are options for a --run-review invocation. Reviewed the full pinned landing diff against main e69bda9877c653526f4f1e8cef6d8df5025afcb5. The intervening base commit changes none of the files used for this judgment. No actionable findings. GitHub FULL CI run 46461235084 succeeded on the attested head.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 651ddf31f3b607ed044ca815137468a3896efca3
@@ -98,3 +112,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a227fc6178
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T17:50:11.190911204Z
+  completion_sha: 2e833de14f7aea0e909bac076b6bb00d49f58903
