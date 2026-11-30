@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T06:22:24.440086007Z
+modified_at: 2026-11-30T06:23:33.122498510Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -184,6 +184,12 @@ comments:
   content: Implementer push 8a21718cfa28 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T06:21:47.007158250Z
   modified_at: 2026-11-30T06:21:47.007158250Z
+  session_id: 01a22af72419
+- id: 01a22b1f-7b02-76e0-899e-d5417659c2e3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2793-s2-chunk-oversize` at head `8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e`.'
+  created_at: 2026-11-30T06:23:33.122493864Z
+  modified_at: 2026-11-30T06:23:33.122493864Z
   session_id: 01a22af72419
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
