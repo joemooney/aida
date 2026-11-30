@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T09:52:48.595201363Z
+modified_at: 2026-11-30T09:54:38.944487517Z
 req_type: Task
 tags:
 - review
@@ -701,6 +701,11 @@ comments:
   created_at: 2026-11-30T09:52:48.937915995Z
   modified_at: 2026-11-30T09:52:48.937915995Z
   session_id: 01a22bda59f6
+- id: 01a22be0-bee0-7852-b288-243d2ccc59a4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item''s Refs wording predates that title. The PR body explicitly claims AC4.. No triage reason was given.'
+  created_at: 2026-11-30T09:54:38.944478725Z
+  modified_at: 2026-11-30T09:54:38.944478725Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
@@ -1014,6 +1019,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22be0-bee0-7852-b288-24246dc04b8b
+  author: joe
+  timestamp: 2026-11-30T09:54:38.944464736Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
@@ -1022,19 +1034,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item's Refs wording predates that title. The PR body explicitly claims AC4.
-
-    AC1 — unverified. The existing t3869_non_regular_entries_skipped_with_named_reason fixture covers an added symlink, gitlink, FIFO and symlinked ancestor, but old-side type changes, missing tracked gitlinks and non-regular auxiliary revision reads remain open.
-    AC2 — verified by source inspection of resolve_linked_specs and its t3869_specs_resolve_only_through_store_and_refuse_unknown regression. The explicit IDs resolve through the supplied store and unknown IDs or a store load failure return errors.
-    AC3 — unverified. t3869_pinned_root_survives_concurrent_symlink_swap covers the within-checkout rename and symlink swap for reads and writes. It leaves cross-root re-parenting of an already-pinned ancestor uncovered.
-    AC4 — unverified. t3869_path_text_form_is_lossless_and_injective and t3869_non_utf8_path_round_trips_to_sarif exercise the codec and unscoped command through anchored SARIF. Explicit non-UTF-8 path scoping remains broken.
-
-    Exact-head GitHub FAST source gates, compilation and Build (ubuntu-latest) passed. Merge-hold-gate was pending at review time. No Cargo or local tests were run under the reviewer policy. The PR head is one commit behind the pinned base. The base-only change touches review help and documentation and none of the findings depends on it. Existing defects still reachable on the reviewed path are identified in the findings. The in-worktree claim command was refused by the read-only filesystem, and the verdict is supplied through the standalone draft handoff.
-  recovery_hint: address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T09:52:48.595201363Z
