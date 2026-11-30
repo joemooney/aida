@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T16:20:45.579660983Z
+modified_at: 2026-11-30T16:22:03.023597899Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -271,6 +271,12 @@ comments:
   content: Implementer push 73d8adb74ee4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T16:20:45.579660409Z
   modified_at: 2026-11-30T16:20:45.579660409Z
+  session_id: 01a22d2002bb
+- id: 01a22d43-6c0f-79d3-bbea-1de94c6d1c5e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3883-p65` at head `73d8adb74ee42b58f78715d28fa7d6f66c06aee2`.'
+  created_at: 2026-11-30T16:22:03.023587040Z
+  modified_at: 2026-11-30T16:22:03.023587040Z
   session_id: 01a22d2002bb
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
