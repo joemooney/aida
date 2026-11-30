@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-30T09:57:16.073513478Z
+modified_at: 2026-11-30T10:22:07.653022788Z
 req_type: Task
 tags:
 - admission
@@ -312,6 +312,13 @@ comments:
     Reviewed HEAD: 727b8a8c382d0c6b133920f2264b49db558ea564 plus native working tree for S1a. AC1: [evidence: documentation-inspection] signed sketch and DEFERRED S1b ruling checked. AC2: [evidence: behavioral-test] record portion only; pr_train_journal.rs:1098,1127,1148 cover malformed encoding and times, unsafe reads, exact byte cap, retained slot, expiry, token and car-set matching. Lane test results pending. AC3: [evidence: behavioral-test] end-to-end admission and recovery deferred to S1b/S2. Reviewed merge-base diff, working tree and untracked files. Examined shared size and decode semantics, 0/1/N car matching, single-handle bounded reads, timestamp ordering and mutation callers. No production admission or lock-release path added. Regenerated writer registration; three consumer files match main exactly. 293 changed lines. Findings 2/5/6 deferred by binding split.
   created_at: 2026-11-30T09:57:16.073513478Z
   modified_at: 2026-11-30T09:57:16.073513478Z
+  session_id: 01a22bdce8b2
+  harness_version: codex-cli 0.167.0
+- id: 01a22bf9-e96d-7502-9152-6a484fc2b988
+  author: dirtlab
+  content: 'S1a implementer self-review validation for HEAD 727b8a8c382d plus the final native working tree: 338 train tests and 51 CI guard tests passed. All three parked-record tests executed. Fast gate passed in lane job j20261130T095439739-2-0. Formatting, writer regeneration, exec-context and ratchet-set checks passed. Host publication declared Refs-only.'
+  created_at: 2026-11-30T10:22:07.653022788Z
+  modified_at: 2026-11-30T10:22:07.653022788Z
   session_id: 01a22bdce8b2
   harness_version: codex-cli 0.167.0
 history:
