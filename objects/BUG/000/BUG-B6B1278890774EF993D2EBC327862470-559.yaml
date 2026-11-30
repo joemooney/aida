@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T23:23:14.487754989Z
+modified_at: 2026-11-30T23:47:13.616805910Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -307,6 +307,19 @@ comments:
     Probes checked review-source origin, aligned metadata, blank slots, handoff timestamps, and a refusal with no numbered items. Legacy spec-only review-file compatibility remains. Refused-evidence handling, WAITING arbitration, and drain rendering remain in S2. Formatting, whitespace and the ratchet manifest passed. The lane jobs for Rust tests and the fast gate are still running. Native Refs-only publication is declared.
   created_at: 2026-11-30T23:23:14.487754989Z
   modified_at: 2026-11-30T23:23:14.487754989Z
+  session_id: 01a22eb757cf
+  harness_version: codex-cli 0.167.0
+- id: 01a22edb-004a-7e33-9c44-9b470676ce4a
+  author: dirtlab
+  content: |-
+    ## Implementer validation update
+    Reviewed HEAD: a16412bc71f1 plus the final native working tree. The merge-base diff remains at 300 changed lines across ten files, with no untracked additions.
+    AC1: [evidence: behavioral-test] Queue rework and review verdicts passed 228 tests after building the matching CLI. The fixtures cover the persisted delivery barrier, withheld deferred items, and survival attribution. Pickup-direction and branch-selection tests passed 23 checks after restricting the brief-only notice to pickups with a brief.
+    AC2: Deferred to the merge-only slice.
+    AC3: [evidence: behavioral-test] The two-change fixture exercises the production branch selector for Head and Item and checks its output through the pickup formatter. It does not invoke the full queue-work command. The merge-only half remains deferred.
+    The WAITING and change-key tests passed 41 checks. CI guards passed 51. Formatting, whitespace, and the 282-test ratchet manifest passed. The first fast gate passed 48 checks, and the final rerun is in progress. S2 retains findings 2 through 4. The native Refs-only declaration is recorded.
+  created_at: 2026-11-30T23:47:13.616805910Z
+  modified_at: 2026-11-30T23:47:13.616805910Z
   session_id: 01a22eb757cf
   harness_version: codex-cli 0.167.0
 history:
