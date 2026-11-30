@@ -67,6 +67,11 @@ mod queue_work_resume_tests;
 #[path = "tests/bug_2130_liveness_identity_tests.rs"]
 mod bug_2130_liveness_identity_tests;
 
+// trace:BUG-2698 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2698_lease_refusal_tests.rs"]
+mod bug_2698_lease_refusal_tests;
+
 // trace:BUG-b6b1278890774ef993d2ebc327862470-012 | ai:claude
 #[cfg(test)]
 #[path = "tests/bug_012_dispatch_lease_scan_tests.rs"]
