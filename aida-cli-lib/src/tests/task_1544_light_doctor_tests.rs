@@ -357,7 +357,7 @@ fn remote_drift_grace_requires_a_configured_bridge() {
     let bridge = |enabled| StoreLocal {
         bridge: enabled,
         bridge_every: Some("30m".to_string()),
-        push_hubs: None,
+        ..StoreLocal::default()
     };
     // Unreadable, absent (the default entry) and disabled layers earn no
     // grace, even with an explicit doctor window.
