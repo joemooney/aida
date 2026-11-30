@@ -3213,6 +3213,7 @@ fn resolve_max_concurrent(root: &Path, flag: Option<u8>) -> Result<u8> {
 }
 
 pub(crate) fn run(args: &ReviewWatchArgs) -> Result<()> {
+    crate::forge_calls::set_caller("review-watch"); // trace:BUG-2735 | ai:claude
     run_with_program(args, &std::env::current_dir()?, None).map(|_| ())
 }
 

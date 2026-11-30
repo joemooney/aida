@@ -1,5 +1,5 @@
 {
-  "ceiling": 1197,
+  "ceiling": 1196,
   "owner": "STORY-2538",
   "scope": "All Rust workspace members and tests/**/*.rs, tests/**/*.py; reads, all mutations and import bindings. Migration owner: R4 slices B-D.",
   "sites": {
@@ -888,7 +888,6 @@
     "aida-core/src/git_ops.rs:contained_seat_git_command:var_os:c59b53ea2b38e08cf245": 1,
     "aida-core/src/git_ops.rs:gc_auto:var:5e78c37f1d5e3cfe6e49": 1,
     "aida-core/src/git_ops.rs:is_git_repo:var_os:dd727c4b59933866a12a": 1,
-    "aida-core/src/git_ops.rs:opportunistic_store_gc:var:e39dbb4d2952dbe54dc8": 1,
     "aida-core/src/git_ops.rs:read_public_identity:var_os:a68801ef1e0e74e746cc": 1,
     "aida-core/src/git_ops.rs:resolve_store_hooks_dir:var_os:dd727c4b59933866a12a": 1,
     "aida-core/src/git_ops.rs:task_1981_auto_gc_respects_global_zero_and_off_override:var:df3165f54318d554048f": 1,

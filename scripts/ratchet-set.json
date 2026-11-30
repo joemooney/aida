@@ -53,7 +53,8 @@
         "ab_arm_adversarial_requires_exact_arm_name",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
-        "snippetless_doc_finding_falls_back_to_first_heading_outside_fences"
+        "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not"
       ]
     },
     {
@@ -112,7 +113,11 @@
         "task3961_missing_acceptance_is_a_visible_note",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
-        "task3969_user_gitignore_lines_are_never_rewritten"
+        "task3969_user_gitignore_lines_are_never_rewritten",
+        "bug2793_unreviewed_message_escapes_control_characters",
+        "bug2793_unreviewed_files_are_never_a_pass_in_any_output",
+        "bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif",
+        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes"
       ],
       "scope": "module"
     },
@@ -441,6 +446,22 @@
       "tests": [
         "task_3965_no_unreviewed_version_spawn_bypasses_the_bounded_probe"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "review_report::tests::",
+      "source": "aida-cli-lib/src/review_report.rs",
+      "tests": [
+        "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
+        "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
+        "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
+        "story3283_html_report_has_strict_csp_and_no_remote_assets",
+        "story3283_golden_render_human_cards_and_html_for_small_bundle"
+      ],
+      "scope": "module"
     }
   ],
   "shared_modules": {

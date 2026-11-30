@@ -333,6 +333,8 @@ mod review_cmd;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 mod review_prepare;
+// trace:STORY-3283 | ai:antigravity
+mod review_report;
 mod review_waiting;
 // trace:STORY-1742 | ai:claude
 #[cfg(unix)]
@@ -513,6 +515,7 @@ mod first_run;
 mod focus;
 mod focus_cmd;
 pub mod forge;
+mod forge_calls;
 mod forge_confirmation;
 mod forge_observed;
 // trace:STORY-2809 | ai:claude — full-tier CI evidence on an approved PR head.

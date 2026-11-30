@@ -645,6 +645,13 @@ max_files = 20
 # The glossary source is a template master; its .aida/ mirror is regenerated.
 regenerate = ["make sync-templates"]
 
+# trace:BUG-2686 | ai:codex
+[[schedule.jobs]]
+name = "store-compaction"
+command = "store compact"
+every = "1d"
+enabled = true
+
 # trace:TASK-1222 | ai:codex — weekly report; removal remains operator-only.
 [[schedule.jobs]]
 name = "worktree-lifecycle-gc"
