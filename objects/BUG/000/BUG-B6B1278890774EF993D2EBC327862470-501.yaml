@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T08:39:10.928759898Z
+modified_at: 2026-11-30T08:39:35.971798559Z
 req_type: Bug
 tags:
 - admission
@@ -247,6 +247,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Round 3 finding 1: I dispute that reapplying only track policy after the wait and pull is sufficient to release the writer safely on current main. A hold or claim can change after that read and before spawn. The shared pre-spawn revalidation prerequisite STORY-3080 remains Approved and is absent here. Reviewed f034f939cb86 is not an ancestor of eb128a27e2; PR 4481 closed unmerged. Findings 2 and 3 describe an early reservation absent on this branch: explicit queue persistence precedes late launch disk refusal, and admission checks memory after slot acquisition and audits overrides. Keep BUG-2740 parked pending the shared authority boundary.. No triage reason was given.'
   created_at: 2026-11-30T08:39:10.928755942Z
   modified_at: 2026-11-30T08:39:10.928755942Z
+- id: 01a22b9c-0865-7921-96b2-39e8f86837e4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d16977713b0a
+    Recorded: 2026-11-24T06:40:01.126468509+00:00
+    Findings:
+    1. aida-cli-lib/src/queue_cmd/work.rs:4716 — A reasoned operator hold placed while standalone pickup is blocked on cold-start capacity is visible in the fresh spec but ignored. The initial hold gate at line 4695 runs before the wait, and the post-wait callback checks only track tags. The launcher can therefore spawn a worker for a spec that an authorized operator has just deferred and dequeued. Reapply the reasoned hold gate to the fresh anchor before launch and extend the occupied-slot regression to verify refusal when the hold is placed during the wait.
+    2. aida-cli-lib/src/standalone_implementer.rs:1581 — The new track check still precedes native publication preparation, network-backed PR lookup at line 1693, and child command preparation. If a selected spec or member is moved to track:operator during that work, the before_spawn hook at line 1738 can start the unattended worker using the earlier authorization. Revalidate at the final pre-spawn hook before consuming prior-attempt signals and cover a track change after admission but before spawn.
+    3. aida-cli-lib/src/queue_cmd/work.rs:5223 — The new pre-setup authority check after store sync has no production-path regression. The new track test uses headless_pickup with no_pull=true (aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1883), and the later launch check would still give that test its expected refusal if the post-pull guard were removed. Cover a pull that changes an eligible spec to track:operator and assert refusal before queue or session setup mutations.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T08:39:35.781547817Z
+  modified_at: 2026-11-30T08:39:35.781547817Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
