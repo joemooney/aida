@@ -10,12 +10,12 @@ description: |
   That fails closed (no lost or forged verdict), but the cross-launch replay path is effectively dead.
 
   Acceptance: either (a) a design (sketch plus advisor signoff) under which a later launcher can deliver a retained draft without impersonating the original launcher's grant, or (b) remove the cross-launch replay path and keep only the same-launch bounded retry, with docs and tests updated. Either way, a regression shows what happens to a retained draft after the launcher restarts.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T01:28:48.707703433Z
-modified_at: 2026-11-30T13:30:07.039988194Z
+modified_at: 2026-11-30T13:30:09.567108291Z
 req_type: Bug
 tags:
 - batch:shift-20261126-0733
@@ -576,6 +576,11 @@ comments:
   content: 'PARKED (advisor aida-d3 2026-11-30 06:40; recorded by product-15): NOT an overnight fill. The 2026-11-30 06:14 codex lane punted correctly: the first-slice PR #4376 closed unmerged (2,903+ across 22 files), origin/main lacks its receipt module and the launcher-restart regression, and the advisor''s earlier ruling splits this into THREE separate PRs (receipt creation + sealing land BEFORE recovery). Re-slicing means re-reading #4376''s design (its branch) against that 3-PR ruling: daytime work with Joe. On the advisor''s morning list. Mode: drive (verdict/receipt authority).'
   created_at: 2026-11-30T13:30:07.039988194Z
   modified_at: 2026-11-30T13:30:07.039988194Z
+- id: 01a22ca6-0d1f-7502-9277-5ea465f5e055
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: No open BUG-2669 PR. The binding three-PR sequence requires the receipt, seal, list and restart regression before recovery can be wired. Slice 1 PR #4376 closed unmerged (2903 additions); origin/main has neither its receipt module nor its pinned regression. The requested completing PR from main cannot build on that prerequisite within the 200-changed-line budget. Need an authorized slice-1 landing path and budget, followed by the strict recovery slice and the lifecycle slice.. No triage reason was given.'
+  created_at: 2026-11-30T13:30:09.567104864Z
+  modified_at: 2026-11-30T13:30:09.567104864Z
 history:
 - id: 01a1ec46-45e5-72e3-8645-2cdc6b3ac56e
   author: joe
@@ -797,6 +802,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22ca6-0d1f-7502-9277-5e9c03fad408
+  author: joe
+  timestamp: 2026-11-30T13:30:09.567093112Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ffd2af9f2f6f4ef92f64bb4f77170d8b6a3fa6da
@@ -807,8 +819,3 @@ filed_at:
   vendor: claude
   session: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'No open BUG-2669 PR. The binding three-PR sequence requires the receipt, seal, list and restart regression before recovery can be wired. Slice 1 PR #4376 closed unmerged (2903 additions); origin/main has neither its receipt module nor its pinned regression. The requested completing PR from main cannot build on that prerequisite within the 200-changed-line budget. Need an authorized slice-1 landing path and budget, followed by the strict recovery slice and the lifecycle slice.'
-  raised_by: implementer
-  raised_at: 2026-11-30T13:18:26.455405386Z
