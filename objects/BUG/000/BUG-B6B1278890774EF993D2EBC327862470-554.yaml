@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T05:39:54.358614051Z
+modified_at: 2026-11-30T06:12:13.143103639Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -151,6 +151,29 @@ comments:
     A reference merge (commit 4070ae9692db, `(Refs BUG-2793)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-30T03:13:19.072370315Z
   modified_at: 2026-11-30T03:13:19.072370315Z
+- id: 01a22b10-87c1-7eb1-8c6d-b961cef8492c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d0e5b60f4cde plus the native lane working diff (258 insertions, 42 deletions). The merge-base diff is empty before host publication. Inspected all three changed files and checked for untracked additions.
+    AC1: [evidence: behavioral-test] review_prepare.rs:4317 exercises a 20,400-token diff, two bounded batches and a second-batch finding anchored at line 1700. Each runner sees its own target range.
+    AC2: [evidence: behavioral-test] review_prepare.rs:4317 and :4518 exercise a single over-cap line, a binary file, named exit 6, failed coverage and no runner for an unreviewable-only scope. The listing regression includes a raw 0xFF filename and verifies its repo-relative %FF SARIF location.
+    AC3: [evidence: behavioral-test] review_prepare.rs:4317 checks that Cargo.lock stays excluded by policy and unreviewable paths stay in the coverage denominator.
+    AC4: [evidence: behavioral-test] The fake runner records the prompts. A final negative case omits the first chunk acknowledgment and expects the file to remain unaccounted.
+    AC5: [evidence: behavioral-test] review_prepare.rs:3658 checks the outside-repository SARIF error and absence of an output file.
+    Probes covered empty, mixed and multi-batch inventories, URI collisions, spaces, fragment delimiters, non-UTF-8 bytes, duplicate snippets and failure to acknowledge individual batches. Ordinary repeated batches retain their prior ledger behavior. Policy and nonregular exclusions are checked before diff reads; no grants or new publication capabilities. Scope is changed-file diffs; whole-tree scan retains its existing oversize behavior. Diff caps refer to estimated patch tokens. Plain-text non-UTF-8 paths that require review still fail during discovery.
+    Validation so far: review_prepare 54/54, review_engine 45/45 and CI guards 51/51. Formatting, whitespace and ratchet-set checks passed. Fast gate and final lane reruns pending; no candidate-head forge CI exists before host publication.
+  created_at: 2026-11-30T06:07:12.804743472Z
+  modified_at: 2026-11-30T06:07:12.804743472Z
+  session_id: 01a22af72419
+  harness_version: codex-cli 0.167.0
+- id: 01a22b15-1cdd-7f72-8089-d25d845a547d
+  author: dirtlab
+  content: 'Final native-lane validation on the self-reviewed working tree: review_engine 45 passed, review_prepare 54 passed (including the omitted-chunk and raw-byte SARIF regressions), aida-ci-guards 51 passed, make check-ci-fast 48 gates passed, cargo fmt --all -- --check passed, and check-ratchets.py --only-set matched 271 tests. The lane runner reported a stale host seed overlay after teardown; all final commands exited 0.'
+  created_at: 2026-11-30T06:12:13.143103639Z
+  modified_at: 2026-11-30T06:12:13.143103639Z
+  session_id: 01a22af72419
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe

@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T05:48:15.365181902Z
+modified_at: 2026-11-30T06:00:19.952466677Z
 req_type: Story
 tags:
 - containment
@@ -966,6 +966,19 @@ comments:
   modified_at: 2026-11-30T05:41:26.905391328Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22b0a-3c4c-79f3-8207-a8a165a82e40
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a8bc55dcbb14272f26b82453ca6eda618692a01e plus the native-seat working diff on #4936.
+    ACa: [evidence: behavioral-test] run_init_empty_path_skips_vendor_files_unless_selected checks the replay command including --agent and the policy opt-out.
+    ACb: [evidence: behavioral-test] init_declining_native_then_accepting_allowlists_keeps_native_unset checks a decline followed by a confirmed host edit. The dedicated prompt owns the native decision for this run, including errors. The report filters the vendor key before preview and planning.
+    ACc: [evidence: behavioral-test] reinit_repairs_missing_codex_hook_handlers_without_force exercises tracked wiring, missing handlers and empty PATH. Explicit agent exclusions and no-hooks still gate repair.
+    Inspected canonical comma-list rendering, JSON hint routing to stderr, empty/multiple selections and replay of --no-agent-config. Writer hardening is deferred to STORY-3289. Formatting and diff checks passed. Lane test results pending.
+  created_at: 2026-11-30T06:00:19.952466677Z
+  modified_at: 2026-11-30T06:00:19.952466677Z
+  session_id: 01a22afedc7a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe

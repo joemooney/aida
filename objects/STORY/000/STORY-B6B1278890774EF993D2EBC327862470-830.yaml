@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T05:34:38.883270862Z
+modified_at: 2026-11-30T06:04:03.274553904Z
 req_type: Story
 tags:
 - landing
@@ -694,6 +694,23 @@ comments:
     A reference merge (commit c8e6a5854352, `(Refs STORY-3131)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-30T05:32:32.284787234Z
   modified_at: 2026-11-30T05:32:32.284787234Z
+- id: 01a22b0d-a36e-7a20-b68d-69623ead3e84
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 621eb08407dbe21f16487d3a68cb402188038d0c plus the uncommitted round 7 changes for host publication. Reviewed the origin/main merge-base diff, local diff and untracked list.
+
+    AC1: [evidence: behavioral-test] task_3931_scheduled_job_reports_every_cause_through_scan exercises inspection, repeated routing, a newcomer and a returning PR, invalid receipts, escalation and a new landing. story_3131_defaults_when_section_absent checks the custom threshold default and rejects equal/lower escalation. Receipt updates share the existing directory lock and atomic replacement in landing_drought.rs.
+    AC2: [evidence: behavioral-test] The scheduled scan test reads a controller exit/error receipt and a live manual admission waiter and verifies the diagnosis for each PR. landing_drought_dry_run_coverage exercises inactive, covered and refused mandates. The actual dry-run uses read-only mandate evaluation and up to four children per wave within the 20s collective allowance. The worker records its bounded error under the service lock after matching its process identity. The supervisor binds the error to the observed exit.
+    AC3: [evidence: behavioral-test] The scheduler deadline and advisor timeout route passed in story_3131_landing_drought_has_own_timeout and story_3131_landing_drought_timeout_alerts_the_advisor.
+
+    Validation on the edited tree: 22 targeted library tests, 51 CI guard tests and 48 FAST gates passed. Formatting, 271-test ratchet manifest, 3960-site writer inventory and git diff --check passed. Fixed a TOML test fixture that panicked on inserting a missing key.
+
+    Limits: large batches can still time out. Historical receipts lack exit-error text and old drought receipts lack membership and can route once on upgrade. No live forge latency measurement. The expanded round changes six files (+220/-41), above the older 200-line budget. Host commit and exact published-head CI remain pending.
+  created_at: 2026-11-30T06:04:03.274553904Z
+  modified_at: 2026-11-30T06:04:03.274553904Z
+  session_id: 01a22af271e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe

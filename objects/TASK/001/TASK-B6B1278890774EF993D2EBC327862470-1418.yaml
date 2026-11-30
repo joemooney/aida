@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T05:43:43.429887733Z
+modified_at: 2026-11-30T06:05:37.019547893Z
 req_type: Task
 tags:
 - review-debt
@@ -140,6 +140,16 @@ comments:
   modified_at: 2026-11-30T05:32:08.520075521Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22b0f-1308-7020-a9f4-c715ce537dce
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 04a3b0d5f09f5615c88a43337e012fe72c5892ca plus the uncommitted r2 patch. Reviewed origin/main...HEAD, git diff HEAD and untracked additions (none).
+    AC1: [evidence: behavioral-test] maintenance_schedule_tests.rs:1120 covers unset, clone-key match, node match and elsewhere, including advisory and skip status. At line 1158 malformed node TOML with elsewhere configured keeps the enabled watch in the run registry with no skip reason. maintenance_schedule.rs:932 preserves exact identifier matches, clone-key precedence and missing-ID skips. Lookup errors warn and preserve configured task state for all matching jobs. This is scheduling policy and grants no authority. Stderr wording checked by inspection. No repo config change. 85 maintenance_schedule tests passed and make check-ci-fast exited 0. No actionable r2 findings.
+  created_at: 2026-11-30T06:05:37.019547893Z
+  modified_at: 2026-11-30T06:05:37.019547893Z
+  session_id: 01a22afa9767
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
