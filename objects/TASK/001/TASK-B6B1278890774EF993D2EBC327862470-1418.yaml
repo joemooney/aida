@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T09:42:34.616268657Z
+modified_at: 2026-11-30T10:14:35.758118133Z
 req_type: Task
 tags:
 - review-debt
@@ -342,6 +342,16 @@ comments:
   modified_at: 2026-11-30T09:43:35.950815034Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22bf3-03f3-7a31-8f1f-3d086a0c1252
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cda72014b144ad7f52e40028d2bc40565f6644d5 plus the native worktree fixup.
+    AC1: [evidence: behavioral-test] maintenance_schedule_tests.rs:1192 covers dangling origin/HEAD and a lookalike tag agreeing with local main. Registry keeps the watch and named execution calls land watch. maintenance_schedule.rs:952 verifies the full ref and reads its pinned hash with lazy fetching disabled. Reviewed missing and empty lookup results, shadowing and task identity. 85 maintenance_schedule tests and 48 fast gates passed. No outstanding fixup findings.
+  created_at: 2026-11-30T10:14:35.758118133Z
+  modified_at: 2026-11-30T10:14:35.758118133Z
+  session_id: 01a22bdcec00
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe

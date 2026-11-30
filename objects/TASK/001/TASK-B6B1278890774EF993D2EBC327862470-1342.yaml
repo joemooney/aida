@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T09:58:55.831095360Z
+modified_at: 2026-11-30T10:10:52.150734286Z
 req_type: Task
 tags:
 - review
@@ -728,6 +728,15 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T09:54:42.127512329Z
   modified_at: 2026-11-30T09:54:42.127512329Z
+- id: 01a22bef-9c8d-7910-9537-4283ab0b6bdb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 32aef54acc plus the uncommitted review_prepare.rs edits. AC1: [evidence: behavioral-test] t3869_non_regular_entries_skipped_with_named_reason now covers replacement of a symlink by a regular file, an absent indexed gitlink, and non-regular manifest and CodeGraph candidates. Diff modes and the index retain non-regular evidence. Revision reads compare the full NUL-delimited path and accept only a regular blob before reading by object ID. AC3: [evidence: manual-inspection] write_output and append_output_line keep using a pinned child after it moves outside the repository. A parent ancestry precheck leaves a second race at mkdir, tempfile creation and rename. B5 is punted and remains a publication veto. AC2 unchanged. Scoped path identity remains deferred by the pickup ruling. Formatting, ratchet set and 46 review_engine tests passed. Remaining lane validation pending.
+  created_at: 2026-11-30T10:10:52.150734286Z
+  modified_at: 2026-11-30T10:10:52.150734286Z
+  session_id: 01a22be457d8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
@@ -1055,6 +1064,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22bed-e6ce-7f62-b62b-8e81af75a7a4
+  author: dirtlab
+  timestamp: 2026-11-30T10:09:01.134383373Z
+  session_id: 01a22be457d8
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
@@ -1063,3 +1081,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics, needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.
+  lean: Preserve atomic nested output and authorize a kernel-enforced confinement boundary for all output operations.
+  raised_by: implementer
+  raised_at: 2026-11-30T10:09:00.437725535Z
