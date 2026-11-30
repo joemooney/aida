@@ -3,6 +3,7 @@
 // trace:BUG-2476 | ai:codex
 
 use super::*;
+use crate::agent_launch::agent_codex_background::{launch_status_at, recover_launch_at};
 use std::os::unix::fs::PermissionsExt;
 
 struct Fixture {
@@ -93,7 +94,11 @@ fn story_2254_bg_two_same_scope_one_admitted_and_terminal_frees() {
             f.project.path(),
             &first.attempt,
             |_| Ok(()),
-            |r| r.phase = phase,
+            |r| {
+                r.phase = phase;
+                r.worker = Some(me());
+                r.supervisor = Some(me());
+            },
         )
         .unwrap();
         assert!(scope_entry_blocker(f.project.path(), "implementer", "TASK-1").is_some());
@@ -108,6 +113,67 @@ fn story_2254_bg_two_same_scope_one_admitted_and_terminal_frees() {
     .unwrap();
     assert!(scope_entry_blocker(f.project.path(), "implementer", "TASK-1").is_none());
     admit(&dir, &receipt_for(&f, "implementer", "TASK-1"), || Ok(())).unwrap();
+}
+
+fn clear_proc(root: &Path) {
+    let zombie = root.join("42");
+    std::fs::create_dir(&zombie).unwrap();
+    std::fs::write(zombie.join("stat"), "42 (unrelated) Z 1 1 1").unwrap();
+}
+
+// trace:BUG-2748 | ai:codex
+#[test]
+fn story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held() {
+    let f = fixture();
+    let dir = runtime_dir(f.project.path()).unwrap();
+    let mut r = receipt_for(&f, "implementer", "TASK-1");
+    let path = receipt_path(&dir, &r.attempt).unwrap();
+    let root = f.project.path();
+    let mut dead = me();
+    dead.pid = i32::MAX as u32;
+    r.owner = Owner::Dispatcher(dead.clone());
+    r.dispatcher = Some(dead);
+    clear_proc(root);
+    let retained = |value: serde_json::Value, diagnosis: &str| {
+        let bytes = value.to_string();
+        std::fs::write(&path, &bytes).unwrap();
+        let status = launch_status_at(&dir, root, &r.attempt);
+        for expected in ["UNKNOWN", diagnosis, "restoration"] {
+            assert!(status.contains(expected), "{status}");
+        }
+        assert!(recover_launch_at(&dir, root, &r.attempt, &Default::default()).is_err());
+        assert!(retire_unknown(&dir, root, &r.attempt, root).is_err());
+        assert!(scope_blocker(&dir, root, &r.scope).is_some());
+        prune_terminal_receipts(&dir, root, chrono::Utc::now() + TERMINAL_RETENTION);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), bytes);
+    };
+    write_receipt(&dir, &r).unwrap();
+    let mut raw: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    raw.as_object_mut().unwrap().remove("worker");
+    raw.as_object_mut().unwrap().remove("supervisor");
+    retained(raw, "missing field");
+    r.phase = Phase::Exited;
+    r.generation = 1;
+    r.owner = Owner::Released;
+    r.reason =
+        Some("reconciled by `aida agent recover-launch`; worktree, branch and lease kept".into());
+    r.terminal = Some(TerminalRecord {
+        unknown: Some("recovered after its processes were gone".into()),
+        ..Default::default()
+    });
+    let mut legacy = serde_json::to_value(&r).unwrap();
+    retained(legacy.clone(), "attribution");
+    let old_fields = legacy.as_object_mut().unwrap();
+    old_fields.remove("released_before_transfer");
+    old_fields.remove("dispatcher");
+    retained(legacy, "dispatcher");
+    r.phase = Phase::SupervisorOwned;
+    r.worker = Some(me());
+    r.supervisor = Some(me());
+    r.owner = Owner::Supervisor(me());
+    r.dispatcher = None;
+    retained(serde_json::to_value(&r).unwrap(), "dispatcher");
 }
 
 /// A corrupt receipt never frees the scope it names, and one whose scope
@@ -139,30 +205,45 @@ fn story_2254_bg_corrupt_receipt_never_frees_scope() {
         scope_entry_blocker(f.project.path(), "implementer", "TASK-10").is_none(),
         "one corrupt receipt must not block every scope"
     );
-    // No readable scope at all, while a process still names the attempt:
-    // every scope is blocked, and it cannot be retired.
     std::fs::write(&path, "{ not json").unwrap();
     let mut running = std::process::Command::new("sh")
         .args(["-c", "sleep 30; true", &attempt])
         .spawn()
         .unwrap();
     assert!(scope_entry_blocker(f.project.path(), "implementer", "TASK-10").is_some());
-    let err = retire_unknown(&dir, f.project.path(), &attempt).unwrap_err();
+    let err = retire_unknown(&dir, f.project.path(), &attempt, Path::new("/proc")).unwrap_err();
     assert!(
         format!("{err:#}").contains("cannot be proven dead"),
         "{err:#}"
     );
     let _ = running.kill();
     let _ = running.wait();
+    // trace:BUG-2748 | ai:codex
+    let complete = serde_json::json!({
+        "grant_id": "public-selector",
+        "owner": Owner::Dispatcher(me()),
+        "dispatcher": me(),
+        "worker": {"pid": 2147483647, "start": me().start},
+        "supervisor": {"pid": 2147483646, "start": me().start},
+        "worktree": f.project.path(),
+    });
+    std::fs::write(&path, r#"{"grant_id":"public-selector"}"#).unwrap();
+    let inspect = format!("aida agent launch-status {attempt}");
+    let err = admit(&dir, &receipt_for(&f, "implementer", "TASK-10"), || Ok(())).unwrap_err();
+    assert!(err.to_string().contains(&inspect), "{err}");
+    let err = retire_unknown(&dir, f.project.path(), &attempt, f.project.path()).unwrap_err();
+    assert!(err.to_string().contains(&inspect), "{err}");
     // Provably dead: no longer blocks, and retires out of admission.
-    assert!(scope_entry_blocker(f.project.path(), "implementer", "TASK-10").is_none());
-    let kept = retire_unknown(&dir, f.project.path(), &attempt).unwrap();
+    std::fs::write(&path, complete.to_string()).unwrap();
+    let proc_root = f.project.path();
+    clear_proc(proc_root);
+    let kept = retire_unknown(&dir, f.project.path(), &attempt, proc_root).unwrap();
     assert!(kept.starts_with(dir.join("retired")) && kept.exists());
     assert!(!path.exists());
     // A readable receipt is recovered, never retired.
     let r = receipt_for(&f, "implementer", "TASK-11");
     admit(&dir, &r, || Ok(())).unwrap();
-    assert!(retire_unknown(&dir, f.project.path(), &r.attempt).is_err());
+    assert!(retire_unknown(&dir, f.project.path(), &r.attempt, Path::new("/proc")).is_err());
     // A symlinked receipt is not ours either.
     let attempt = uuid::Uuid::new_v4().to_string();
     let path = dir.join("attempts").join(format!("{attempt}.json"));
@@ -204,7 +285,8 @@ fn story_2254_bg_terminal_receipt_retention_is_bounded() {
             &r.attempt,
             |_| Ok(()),
             |r| {
-                r.phase = Phase::Exited;
+                r.released_before_transfer = true;
+                r.phase = Phase::RefusedBeforeExecution;
                 r.owner = Owner::Released;
             },
         )
@@ -255,6 +337,8 @@ fn story_2254_bg_owner_transfer_is_a_compare_update() {
             Ok(())
         },
         |now| {
+            now.worker = Some(me());
+            now.supervisor = Some(sup.clone());
             now.owner = Owner::Supervisor(sup.clone());
             now.phase = Phase::SupervisorOwned;
         },

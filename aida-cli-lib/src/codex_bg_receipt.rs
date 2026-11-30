@@ -105,7 +105,7 @@ pub(crate) enum Occupancy {
     Unknown(String),
 }
 
-/// What [`scan_occupancy`] looks for.
+/// What [`scan_occupancy_in`] looks for.
 #[derive(Debug, Default)]
 pub(crate) struct OccupancyProbe<'a> {
     /// During recovery, invocation ancestry exempts only command-line evidence.
@@ -128,6 +128,9 @@ pub(crate) struct OccupancyProbe<'a> {
 impl ProcId {
     /// The Linux start tick of a recorded identity, when it is one.
     pub(crate) fn start_tick(&self) -> Option<u64> {
+        if self.pid == 0 {
+            return None;
+        }
         self.start.strip_prefix("linux-starttime:")?.parse().ok()
     }
 }
@@ -429,6 +432,12 @@ pub(crate) struct LaunchReceipt {
     pub scope: ScopeKey,
     pub phase: Phase,
     pub owner: Owner,
+    /// Original launcher identity, retained across ownership transfer.
+    #[serde(deserialize_with = "Deserialize::deserialize")]
+    pub dispatcher: Option<ProcId>,
+    /// Set only by the dispatcher rollback or recovery of a verified Prepared receipt.
+    #[serde(default)]
+    pub released_before_transfer: bool,
     /// Bumped by every compare-update; a writer that read an older value
     /// never clobbers a newer one.
     pub generation: u64,
@@ -439,7 +448,9 @@ pub(crate) struct LaunchReceipt {
     pub worktree: PathBuf,
     pub log_path: PathBuf,
     pub context_path: Option<PathBuf>,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub supervisor: Option<ProcId>,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
     pub worker: Option<ProcId>,
     pub terminal: Option<TerminalRecord>,
     /// The last precise cause or uncertainty, for status output.
@@ -463,6 +474,8 @@ impl LaunchReceipt {
             project_root: project_root.to_path_buf(),
             scope,
             phase: Phase::Prepared,
+            dispatcher: Some(owner.clone()),
+            released_before_transfer: false,
             owner: Owner::Dispatcher(owner),
             generation: 0,
             agent_name: agent_name.to_string(),
@@ -648,7 +661,7 @@ fn read_receipt_at(path: &Path, project_root: &Path, key: &str) -> ReceiptRead {
     };
     let receipt: LaunchReceipt = match serde_json::from_slice(&body) {
         Ok(receipt) => receipt,
-        Err(e) => return ReceiptRead::Unknown(format!("receipt malformed: {e}")),
+        Err(e) => return ReceiptRead::Unknown(format!("incomplete receipt: {e}")),
     };
     if receipt.version != RECEIPT_VERSION {
         return ReceiptRead::Unknown(format!(
@@ -666,6 +679,25 @@ fn read_receipt_at(path: &Path, project_root: &Path, key: &str) -> ReceiptRead {
         .unwrap_or_default();
     if receipt.attempt != stem {
         return ReceiptRead::Unknown("receipt attempt id does not match its file".into());
+    }
+    // trace:BUG-2748 | ai:codex — only the dispatcher's pre-transfer paths
+    // write two null process identities. Recovery records that boundary before releasing.
+    if dispatcher_tick(&receipt.owner, receipt.dispatcher.as_ref()).is_none() {
+        return ReceiptRead::Unknown("incomplete receipt: missing dispatcher identity".into());
+    }
+    let processes_valid = match (&receipt.worker, &receipt.supervisor) {
+        (None, None) => match (&receipt.owner, receipt.phase) {
+            (Owner::Dispatcher(_), Phase::Prepared) => true,
+            (Owner::Released, phase) => !phase.holds_scope() && receipt.released_before_transfer,
+            _ => false,
+        },
+        (Some(w), Some(s)) => {
+            receipt.phase != Phase::Prepared && w.start_tick().is_some() && s.start_tick().is_some()
+        }
+        _ => false,
+    };
+    if !receipt.worktree.is_absolute() || !processes_valid {
+        return ReceiptRead::Unknown("incomplete receipt attribution".into());
     }
     ReceiptRead::Known(Box::new(receipt))
 }
@@ -754,11 +786,14 @@ fn scope_blocker_except(
                 // every scope only while something may still run for it.
                 let blocks = match unknown_receipt_scope(dir, &attempt) {
                     Some(owned) => owned == *scope,
-                    None => !unknown_attempt_is_dead(dir, &attempt),
+                    None => {
+                        attempt_occupancy(dir, &attempt, Path::new("/proc"), false)
+                            != Occupancy::Clear
+                    }
                 };
                 if blocks {
                     return Some(format!(
-                        "detached launch attempt {attempt} has an unreadable receipt ({why}), so it may still own this scope; inspect `aida agent launch-status {attempt}`, and once its processes are gone retire it with `aida agent recover-launch {attempt} --retire-unknown`"
+                        "detached launch attempt {attempt} has an unreadable receipt ({why}), so it may still own this scope; inspect `aida agent launch-status {attempt}`; incomplete attribution requires restoration or attested release. With complete attribution and a clear scan, use `aida agent recover-launch {attempt} --retire-unknown`"
                     ));
                 }
             }
@@ -784,80 +819,61 @@ pub(crate) fn unknown_receipt_scope(dir: &Path, attempt: &str) -> Option<ScopeKe
     (!role.trim().is_empty() && !spec.trim().is_empty()).then(|| ScopeKey::new(role, spec))
 }
 
-/// For a receipt with no readable identities: the boot tick of the
-/// attempt's private log's creation (made right after admission, before its
-/// supervisor and worker existed), less a 2s margin. `None` when the birth
-/// time or the boot time cannot be read.
-// trace:STORY-2254 | ai:claude
-fn log_birth_tick(dir: &Path, attempt: &str) -> Option<u64> {
-    let born = std::fs::symlink_metadata(dir.join("logs").join(format!("{attempt}.log")))
-        .ok()?
-        .created()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_secs();
-    let boot: u64 = std::fs::read_to_string("/proc/stat")
-        .ok()?
-        .lines()
-        .find_map(|l| l.strip_prefix("btime ")?.trim().parse().ok())?;
-    // SAFETY: sysconf only reads a system constant.
-    let hz = u64::try_from(unsafe { libc::sysconf(libc::_SC_CLK_TCK) }).ok()?;
-    Some(born.checked_sub(boot)?.saturating_sub(2) * hz)
+fn dispatcher_tick(owner: &Owner, recorded: Option<&ProcId>) -> Option<u64> {
+    let dispatcher = recorded?;
+    match owner {
+        Owner::Dispatcher(p) if p != dispatcher => None,
+        Owner::Supervisor(p) if p.start_tick().is_none() => None,
+        _ => dispatcher.start_tick(),
+    }
 }
 
 /// Whether a FRESH scan proves nothing runs for an unknown attempt: no
 /// process names it, and none occupies the worker group, supervisor session
 /// or worktree its receipt names (read leniently). Unreadable means NO.
 // trace:STORY-2254 | ai:claude
-pub(crate) fn unknown_attempt_is_dead(dir: &Path, attempt: &str) -> bool {
-    unknown_attempt_is_dead_for(dir, attempt, &[std::process::id()].into(), false)
-}
-
-fn unknown_attempt_is_dead_for(
-    dir: &Path,
-    attempt: &str,
-    own: &std::collections::HashSet<u32>,
-    recovery: bool,
-) -> bool {
-    let lenient = receipt_path(dir, attempt)
+// trace:BUG-2748 | ai:codex
+fn attempt_occupancy(dir: &Path, attempt: &str, proc_root: &Path, recovery: bool) -> Occupancy {
+    #[derive(Deserialize)]
+    struct Attribution {
+        worker: ProcId,
+        supervisor: ProcId,
+        worktree: PathBuf,
+        owner: Owner,
+        dispatcher: ProcId,
+    }
+    let attribution = receipt_path(dir, attempt)
         .ok()
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|raw| serde_json::from_slice::<serde_json::Value>(&raw).ok());
-    let field_pid = |name: &str| {
-        lenient
-            .as_ref()
-            .and_then(|v| v.get(name)?.get("pid")?.as_u64())
-            .and_then(|p| u32::try_from(p).ok())
+        .and_then(|p| aida_core::seat_clone_detect::read_regular_file(&p));
+    let Some(fields) = attribution.and_then(|raw| serde_json::from_str::<Attribution>(&raw).ok())
+    else {
+        return Occupancy::Unknown("incomplete receipt attribution".into());
     };
-    let worktree = lenient
-        .as_ref()
-        .and_then(|v| v.get("worktree")?.as_str().map(PathBuf::from));
-    let tick = |v: Option<&serde_json::Value>| {
-        v?.get("start")?
-            .as_str()?
-            .strip_prefix("linux-starttime:")?
-            .parse::<u64>()
-            .ok()
+    let ticks = (
+        fields.worker.start_tick(),
+        fields.supervisor.start_tick(),
+        dispatcher_tick(&fields.owner, Some(&fields.dispatcher)),
+    );
+    let (Some(worker), Some(supervisor), Some(dispatcher)) = ticks else {
+        return Occupancy::Unknown("incomplete receipt attribution".into());
     };
-    let field = |name: &str| lenient.as_ref().and_then(|v| v.get(name));
+    if !fields.worktree.is_absolute() {
+        return Occupancy::Unknown("incomplete receipt attribution".into());
+    }
     let probe = OccupancyProbe {
         recovery,
-        worktree: worktree.as_deref(),
-        group: field_pid("worker"),
-        session: field_pid("supervisor"),
+        worktree: Some(&fields.worktree),
+        group: Some(fields.worker.pid),
+        session: Some(fields.supervisor.pid),
         attempt: Some(attempt),
-        not_before: [
-            tick(field("owner")),
-            tick(field("supervisor")),
-            tick(field("worker")),
-        ]
-        .into_iter()
-        .flatten()
-        .min()
-        .or_else(|| log_birth_tick(dir, attempt)),
+        not_before: Some(dispatcher.min(worker).min(supervisor)),
     };
-    scan_occupancy(&probe, own) == Occupancy::Clear
+    let own = if recovery {
+        super::agent_codex_background::own_process_chain()
+    } else {
+        [std::process::id()].into()
+    };
+    scan_occupancy_in(proc_root, &probe, &own)
 }
 
 /// Admit `receipt` (phase Prepared) for its scope, or refuse while any
@@ -925,7 +941,12 @@ pub(crate) fn prune_terminal_receipts(
 /// evidence, out of admission into `retired/`. Refuses a readable receipt
 /// (recover it instead) and any attempt a fresh scan cannot prove dead.
 // trace:STORY-2254 | ai:claude
-pub(crate) fn retire_unknown(dir: &Path, project_root: &Path, attempt: &str) -> Result<PathBuf> {
+pub(crate) fn retire_unknown(
+    dir: &Path,
+    project_root: &Path,
+    attempt: &str,
+    proc_root: &Path,
+) -> Result<PathBuf> {
     with_admission_lock(dir, || {
         let why = match read_receipt(dir, project_root, attempt) {
             ReceiptRead::Known(r) => anyhow::bail!(
@@ -939,9 +960,10 @@ pub(crate) fn retire_unknown(dir: &Path, project_root: &Path, attempt: &str) -> 
             std::fs::symlink_metadata(&path).is_ok(),
             "attempt {attempt} has no receipt to retire"
         );
+        let occupancy = attempt_occupancy(dir, attempt, proc_root, true);
         anyhow::ensure!(
-            unknown_attempt_is_dead_for(dir, attempt, &super::agent_codex_background::own_process_chain(), true),
-            "attempt {attempt} ({why}) cannot be proven dead: a process may still run for it, or the process table could not be fully read; nothing was changed"
+            occupancy == Occupancy::Clear,
+            "attempt {attempt} ({why}) cannot be proven dead: {occupancy:?}; inspect `aida agent launch-status {attempt}`; nothing was changed"
         );
         let retired = dir.join(RETIRED_DIR);
         ensure_private_dir(&retired)?;
