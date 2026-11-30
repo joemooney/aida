@@ -600,3 +600,20 @@ fn ambiguous_or_running_full_rollups_cannot_trigger_a_retry_probe() {
         assert_eq!(calls, vec![VIEW]);
     }
 }
+
+// trace:TASK-3900 | ai:codex
+#[test]
+fn stalled_full_ci_label_edit_returns_a_timeout() {
+    use std::time::{Duration, Instant};
+
+    let started = Instant::now();
+    let error = edit_full_ci_label(
+        Path::new("/"),
+        "/bin/sleep",
+        &["30".into()],
+        Duration::from_secs(1),
+    )
+    .unwrap_err();
+    assert!(error.contains("timed out"), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(15));
+}
