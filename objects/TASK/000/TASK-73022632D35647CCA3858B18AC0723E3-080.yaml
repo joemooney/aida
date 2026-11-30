@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T05:33:11.898389342Z
+modified_at: 2026-11-30T05:50:45.299644643Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -141,6 +141,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T05:29:35.683671049Z
   modified_at: 2026-11-30T05:29:35.683671049Z
+- id: 01a22b01-7854-7fa2-bb91-f82e47479dbc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ef98c29579a4767b0acdfac7d0816015c4a43b04 plus the native worktree diff. Reviewed origin/main...HEAD, git diff HEAD and untracked status.
+    AC1: [evidence: behavioral-test] pr_train_check.rs:580,968. The report uses the fetched SHA. The stale-ref fixture protects then unprotects the ledger and checks the second car and local ref.
+    AC2: [evidence: behavioral-test] mandate_gates.rs:246 and pr_train_check.rs:980. An operator-config FIFO returns a strict ejection with a diagnostic. The shared reader opens without following a final symlink, validates the handle and caps reads at 1 MiB.
+    AC3: [evidence: behavioral-test] pr_train_check.rs:554,1047. A successful first step crossing the deadline and all remaining eligible rows report NotChecked. Existing hold and conflict assertions remain.
+    Probed TOML handling, snapshot identity, empty and multiple eligible rows, unsafe file types, and error/expiry paths. The report grants no publication authority. Targeted runs passed (1 and 4 tests), as did 51 CI guard tests. Regenerated the store-writer inventory following the FAST ratchet finding. FAST rerun in progress; host publication and head-specific CI pending.
+  created_at: 2026-11-30T05:50:45.299644643Z
+  modified_at: 2026-11-30T05:50:45.299644643Z
+  session_id: 01a22af12051
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
