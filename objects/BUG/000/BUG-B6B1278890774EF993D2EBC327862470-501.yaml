@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T08:42:34.465573882Z
+modified_at: 2026-11-30T08:46:08.042611517Z
 req_type: Bug
 tags:
 - admission
@@ -261,6 +261,15 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T08:39:35.781547817Z
   modified_at: 2026-11-30T08:39:35.781547817Z
+- id: 01a22ba2-0873-7983-8437-e89e4d126085
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: aac174900b42ccb5f7c235825fb0aa4a804fbc13. Both the merge-base and working diffs are empty, with no untracked files. AC1: [evidence: behavioral-test] unmet. The four requested launch regressions were not run. Inspection found local lease unlink at session_end.rs:2145 can race store-locked validation and spawn, while git_ops.rs:2014 forbids shared-claim push under that lock. Recorded a design-fork punt. Baseline aida-ci-guards ran 51 tests successfully. No acceptance or publication claim.
+  created_at: 2026-11-30T08:46:08.042611517Z
+  modified_at: 2026-11-30T08:46:08.042611517Z
+  session_id: 01a22b9e69af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -394,6 +403,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22ba1-960c-7c02-bdef-4f87011ee1a3
+  author: dirtlab
+  timestamp: 2026-11-30T08:45:39.724534507Z
+  session_id: 01a22b9e69af
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
@@ -405,3 +423,9 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
+attention_reason:
+  category: design-fork
+  detail: 'I dispute the single-store-lock sufficiency of the binding launch ruling. Round 4 finding 1 is valid: a fresh reasoned-hold read is required. But session_start.rs:3714 publishes local leases under with_scope_entry, and session_end.rs:2145 and leases.rs:3430 remove them without the canonical store writer. Either can change local authority between a locked lease check and spawn. standalone_implementer.rs:1670 treats a failed post-spawn stamp as a warning. Holding the writer around session_start also prevents its normal shared-claim push (git_ops.rs:2014). This fork concerns the new ruling, independently of closed PR 4481 findings 2 and 3.'
+  lean: Separate shared-claim publication from final local lease admission. Give lease creation, retirement and final spawn a common ownership fence with a defined order relative to the store lock. Exercise lease retirement at that boundary as well as the four requested tests.
+  raised_by: implementer
+  raised_at: 2026-11-30T08:45:38.833602818Z
