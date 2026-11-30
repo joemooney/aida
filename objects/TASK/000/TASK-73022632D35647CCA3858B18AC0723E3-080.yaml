@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T08:06:01.325957158Z
+modified_at: 2026-11-30T08:06:04.987095922Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -305,6 +305,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 (worksheet origin ID TASK-73022632d35647cca3858b18ac0723e3-080) — FAIL. Reviewed all six files in the integration merge-base diff at b66ef30610b5ae92230229e7d5ade0fe75c83081 and checked callers and later base changes. The worksheet has no Acceptance section. The criteria below come from the task description, approval comment, prior review findings and advisor rulings.. No triage reason was given.'
   created_at: 2026-11-30T08:06:01.325951492Z
   modified_at: 2026-11-30T08:06:01.325951492Z
+- id: 01a22b7d-58e7-7781-a64e-491d401acee0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3653):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b66ef30610b5
+    Recorded: 2026-11-30T08:03:59.581698490+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train_check.rs:554 and aida-cli-lib/src/pr_train_regen.rs:162,184,212 — The deadline only bounds the Git subprocesses and the policy lookup. The newly reachable E2 fallback still runs synchronous scratch-directory creation, ledger staging, and TOML row merging on the report thread. For example, if the configured temporary filesystem stalls while staging the ledger after the Git reads finish, the report cannot reach the post-car expiry check or emit NotChecked. Large valid inventories can also spend time past the deadline in the in-process merge, which has no deadline or work budget. Bound the entire E2 step from the report caller, preserve prior completed rows, and exercise a stall after blob reading with a report-level regression. Applies at the pinned head independently of the later base commits.
+    2. aida-cli-lib/src/gate/mandate_gates.rs:286–291,323–333 — The new gate-reader regression tests a stable oversized file, which is refused by metadata before the capped read is reached. The suite still passes if the bounded read and post-read length check are removed, leaving a file that grows after metadata inspection able to exceed the read cap and reach the parser. Add a deterministic case that passes the metadata check, then supplies more than 1 MiB through the opened reader, and assert size refusal with the resolved target named. Applies at the pinned head independently of the later base commits.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T08:06:04.775697631Z
+  modified_at: 2026-11-30T08:06:04.775697631Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
