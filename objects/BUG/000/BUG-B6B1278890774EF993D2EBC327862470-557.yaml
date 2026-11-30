@@ -9,12 +9,12 @@ description: |-
   - AC1: a merge whose trailer is only (Refs SPEC) never completes that spec; only a completing trailer (SPEC) or an explicit Done does. Find and fix why it completed here.
   - AC2: when the recovery path decides 'returned to Approved', the status change persists (no later writer reasserts completed); find why it didn't.
   - AC3: tests: a Refs merge on an In Progress spec leaves its status unchanged; the recovery path persists its status.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:05:14.107833219Z
-modified_at: 2026-11-30T04:48:34.744635829Z
+modified_at: 2026-11-30T06:20:53.328720032Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -75,6 +75,20 @@ history:
   timestamp: 2026-11-30T04:47:25.750064157Z
   session_id: 01a22aa63a43
   changes: []
+- id: 01a22b1d-0a5b-7b00-8259-be3ac13da788
+  author: aida-auto-bump
+  timestamp: 2026-11-30T06:20:53.211884166Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22b1d-0ad0-7cc3-a1a0-c66ee2e4262d
+  timestamp: 2026-11-30T06:20:53.328715339Z
+  agent: aida
+  commit_sha: ea519e7e730f4b57286de3f790ec33687dfa39bf
+  summary: 'BUG-2797 root cause: a Refs-only landing of a Done spec that was held (open PR) went to the retry list as {spec_id, sha} only, so a later pull re-offered it as an ordinary flip and completed the spec after it had been reopened to In Progress; the same retry re-completed it after the ''returned to Approved'' recovery. Fix: AutoBumpFlip.requires_done is set for refs_landed flips and released closure holds, persisted in HeldCompletion (legacy rows infer it from the commit subject''s Refs groups and fail closed to requires-Done), and re-checked at the locked write in apply_auto_bump_flip and in apply_closure_hold, which now also runs under update_atomically. AC1 verified by bug_2797_held_refs_retry_preserves_active_and_recovered_status (legacy retry on In Progress stays In Progress) and bug_2797_refs_requires_done_at_the_locked_write (a Refs parent reopened at the seam stays In Progress); the completing-trailer path is unchanged (requires_done defaults false; held_merge_completes_on_a_later_pull_after_the_holder_closes still passes with requires_done Some(false)). AC2 verified by the same retry test: recovery to Approved persists across a replayed retry and a later pull. AC3 verified by both tests. Bug protocol ''the PR touches at least one test file'': met (auto_bump_done_tests.rs). Deep pass: the legacy inference uses refs_spec_ids_in_text on the subject, a superset of extract_trailing_refs_spec_ids_from_subject used to build refs_landed, so the fallback is conservative; an unreadable or malformed SHA requires Done, which may drop a legacy completing-trailer retry for a non-Done spec, but only for a one-time transition. Retry rows that require Done for a reopened spec are dropped from the retry file, as intended. Stale base: 3 commits behind main; main has touched db_reconcile.rs and auto_bump_done_tests.rs but the landed-tree diff matches this PR''s diff, so no finding depends on base changes. CI at 0b12991: full tier green. Two non-blocking follow-ups (test-gap outside gate code; style).'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
@@ -83,3 +97,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: bf8954334d4
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T06:20:53.211877019Z
+  completion_sha: ea519e7e730f4b57286de3f790ec33687dfa39bf
