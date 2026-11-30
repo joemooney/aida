@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T09:01:11.165874792Z
+modified_at: 2026-11-30T09:29:50.974993602Z
 req_type: Task
 tags:
 - review-debt
@@ -312,6 +312,15 @@ comments:
     Reviewed HEAD: 94b05386d1bc plus native-lane working diff for PR #4929. AC1: [evidence: behavioral-test] maintenance_schedule_tests::watch_host_requires_agreement_and_a_known_node exercises duplicate names in both orders, a disabled watch, invalid tokens, full remote refs versus a shadow branch, missing origin/HEAD, no-lazy-fetch, cron rendering and red alerts after handoff. doctor_watch_host_advisory checks unset and invalid designations. Tests submitted; execution pending. Compared the merge-base diff, working diff and untracked additions. Shared trusted_config.rs is byte-identical to origin/main. Registration lookup removed, and no repository watch_host is configured. A reassignment can still leave both clones waiting until the successor fetches. Formatting and git diff --check pass.
   created_at: 2026-11-30T09:01:11.165874792Z
   modified_at: 2026-11-30T09:01:11.165874792Z
+  session_id: 01a22ba14fdc
+  harness_version: codex-cli 0.167.0
+- id: 01a22bca-0e67-7a03-9b78-3d3feb95e937
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 94b05386d1bc plus final native working diff. AC1: [evidence: behavioral-test] 85 scheduler tests, 50 main-watch tests and doctor_watch_host_advisory passed. maintenance_schedule_tests.rs:1121 exercises a shadow origin/main, missing origin/HEAD, a wrapper requiring GIT_NO_LAZY_FETCH=1, malformed node tokens, both duplicate-job orders, a disabled watch, actual cron output and tick-driven red alerts across reassignment. The guard suite caught a stale site count for the new committed config read. Updated scripts/config-trust.toml and reran all 51 guards successfully. make check-ci-fast passed. Rechecked the full-ref prefix, exact token comparison, per-task gate and fail-running paths. Shared trusted_config.rs matches origin/main byte for byte. No untracked additions. Remote CI at the eventual host commit is pending publication.
+  created_at: 2026-11-30T09:29:50.974993602Z
+  modified_at: 2026-11-30T09:29:50.974993602Z
   session_id: 01a22ba14fdc
   harness_version: codex-cli 0.167.0
 history:
