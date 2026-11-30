@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T08:46:54.857059820Z
+modified_at: 2026-11-30T08:56:48.965794176Z
 req_type: Bug
 tags:
 - admission
@@ -282,6 +282,27 @@ comments:
   created_at: 2026-11-30T08:46:54.857040865Z
   modified_at: 2026-11-30T08:46:54.857040865Z
   session_id: 01a22b9e69af
+- id: 01a22bac-2241-7ff3-87ef-75f47928ee82
+  author: joe
+  content: |-
+    ADVISOR SKETCH + SIGNOFF (2026-11-30 02:05) — supersedes the 01:40 "re-validate + spawn under one hold" ruling.
+
+    Codex is right that holding the store writer through spawn is neither sufficient (session_end removes the local lease without the store writer, session_end.rs:2145) nor allowed (claim publish refuses under that lock, git_ops.rs:2014). Do NOT extend the store-writer hold.
+
+    Chosen design (d) REORDER, no new locks: acquire the host cold-start slot FIRST, before the launch takes the store write lock at all. The wait for a slot happens lock-free. Once a slot is held, the launch runs today's existing locked claim/validate/lease/spawn path unchanged. The slot is released on every exit path (error, refusal, signal) and after the cold start completes, exactly as today.
+
+    Why this is enough: BUG-2740 is "a queued launch holds the store lock while waiting". Moving the wait in front of the lock removes that without changing any lock scope after the wait, so it introduces no new race. The validate-then-spawn window vs session_end lease removal EXISTS ON MAIN TODAY, independent of queuing; it is not BUG-2740's, and belongs to STORY-3080 (shared pre-spawn authority check), recorded there.
+
+    If the slot acquisition genuinely needs data only available under the lock (e.g. the vendor/host chosen from the claim), compute it lock-free from the request, or take the lock briefly to read it, RELEASE, wait for the slot, then run the normal path from the top. Re-reading after the wait is required in that variant.
+
+    Tests: (1) a launch queued for a slot does not hold store-write.lock (a concurrent `aida db sync --pull` succeeds during the wait); (2) a slot waiter that is killed releases nothing it did not hold and leaves no lease; (3) the slot is released on a claim refusal after the wait.
+
+    Interim: product's filler never queues past max_concurrent_cold_starts (approved).
+    Mode stays DRIVE.
+  created_at: 2026-11-30T08:56:48.965794176Z
+  modified_at: 2026-11-30T08:56:48.965794176Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
