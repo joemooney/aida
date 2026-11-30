@@ -8,12 +8,12 @@ description: |-
   Acceptance criteria:
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
   - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650161Z
-modified_at: 2026-11-30T11:19:26.008934752Z
+modified_at: 2026-11-30T21:37:27.197906097Z
 req_type: Bug
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
@@ -23,6 +23,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22e64-2e9d-7401-8fe9-d46c5fd7c318
+  author: aida-session-start
+  timestamp: 2026-11-30T21:37:27.197903944Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 01603f9e2aaf9def56523809adf93a8d61aee03b
