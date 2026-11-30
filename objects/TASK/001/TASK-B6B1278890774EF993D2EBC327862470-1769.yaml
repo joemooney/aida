@@ -1,0 +1,31 @@
+id: 01a22b2e-6a59-7e93-be73-11484322ed82
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1769
+title: 'Review follow-up: TASK-3909.AC1 — .aida/config.toml:45 changes the default vendor without adding a traced ac'
+description: |-
+  From TASK-3909
+  Reviewed sha: 0cbfc7f55954db8e2087b80a1a0be8385dc289b0
+
+  TASK-3909.AC1 — .aida/config.toml:45 changes the default vendor without adding a traced acceptance check in the diff. For the next temporary vendor restore, retain a reproducible check that parses the changed config and links it to dated evidence from a successful post-reset lane.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T06:39:51.897192690Z
+modified_at: 2026-11-30T06:39:51.897192690Z
+req_type: Task
+tags:
+- carried-from:TASK-3909
+- finding-hash:92cf9601
+- from-review:TASK-3909
+relationships:
+- rel_type: References
+  target_id: 01a21353-0946-7d90-b4a4-9f84a5c8da08
+  created_at: 2026-11-30T06:39:51.897255309Z
+filed_at:
+  code_sha: 0cbfc7f55954db8e2087b80a1a0be8385dc289b0
+  branch: pr-4939
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d0e5b60f4cd
+  vendor: claude
+  session: 01a22b2a944a
