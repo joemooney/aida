@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-30T04:01:24.689079531Z
+modified_at: 2026-11-30T04:16:28.520959166Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -277,6 +277,15 @@ comments:
     Deep pass checked format, missing and multiple events, changed inputs across scan, pinned-tree comparison, write failure, ancestor selection and both checkpoint callers. Preserved the prior checkpoint and tied pending-base retirement to successful publication. Reviewed the writer inventory. Deferred shared counter availability as directed. Native lane validation underway. No exact-head CI result for these uncommitted edits.
   created_at: 2026-11-30T04:01:24.689079531Z
   modified_at: 2026-11-30T04:01:24.689079531Z
+  session_id: 01a22a93ed21
+  harness_version: codex-cli 0.167.0
+- id: 01a22aab-2569-7673-8ab5-1801f647e12d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b388fa626447bcea106a6c3cffce3db8fac34ca plus final native diff. Final validation for the preceding review: 30 pull/coalesce, 12 pull/push followup, 126 auto-bump/reconcile and 70 ledger tests passed (one pre-existing ignored ledger test). All 51 CI guards and four Python benchmark fixtures passed. make check-ci-fast passed including cargo fmt --all -- --check and the store writer inventory. check-ratchets --only-set matched 267 tests. git diff --check passed. The two 55-commit regressions retain the pending base through the status change and retire it after the next stable scan. Primary measurement remains pending under TASK-3798. Recorded the Refs-only declaration for host publication.
+  created_at: 2026-11-30T04:16:28.520959166Z
+  modified_at: 2026-11-30T04:16:28.520959166Z
   session_id: 01a22a93ed21
   harness_version: codex-cli 0.167.0
 history:
