@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T13:25:56.177441910Z
+modified_at: 2026-11-30T13:28:09.139917833Z
 req_type: Task
 tags:
 - lanes
@@ -108,6 +108,11 @@ comments:
   created_at: 2026-11-30T13:25:56.427528070Z
   modified_at: 2026-11-30T13:25:56.427528070Z
   session_id: 01a22c9e49c8
+- id: 01a22ca4-36b3-7c72-9eef-f6fc256c5b6a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the production ship path does not consume the brief or exit-summary slice declaration. AC2 is partial because the publication fixture reaches the CLI and host but preselects the flags and store state instead of exercising the production scope handoff. Reviewed the entire pinned landed diff on main at 6e61a7e8c2c57413c48401e67a4225fd0b936d4c (landed tree f8df97051042b779f40e89e3387460962a15bd1f). The head is one commit behind, and no finding depends on a surface changed by that base commit. Existing FAST compile and source gates passed at the reviewed head; merge-hold-gate was pending. Source review only, with no local builds or tests.. No triage reason was given.'
+  created_at: 2026-11-30T13:28:09.139916389Z
+  modified_at: 2026-11-30T13:28:09.139916389Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -175,6 +180,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22ca4-36b3-7c72-9eef-f6ee95c52d74
+  author: joe
+  timestamp: 2026-11-30T13:28:09.139899250Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -183,11 +195,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: TASK-3885 AC1 fails because the production ship path does not consume the brief or exit-summary slice declaration. AC2 is partial because the publication fixture reaches the CLI and host but preselects the flags and store state instead of exercising the production scope handoff. Reviewed the entire pinned landed diff on main at 6e61a7e8c2c57413c48401e67a4225fd0b936d4c (landed tree f8df97051042b779f40e89e3387460962a15bd1f). The head is one commit behind, and no finding depends on a surface changed by that base commit. Existing FAST compile and source gates passed at the reviewed head; merge-hold-gate was pending. Source review only, with no local builds or tests.
-  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T13:25:56.177441910Z
