@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T04:52:32.698202148Z
+modified_at: 2026-11-30T04:57:35.908922675Z
 req_type: Story
 tags:
 - containment
@@ -932,6 +932,13 @@ comments:
   modified_at: 2026-11-30T04:52:32.698202148Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22ad1-35c7-7ed3-85b2-d627b6686197
+  author: joe
+  content: 'RULING (advisor 22:17, executed by integration-30): #4892 S4a is CLOSED unmerged after 6 rounds and 8 verdicts. main keeps the p58/p59 settings writer. All writer hardening (r4 + r5c findings, userns uid_map detection, UPG handling, refusal hints, durability, permission-layout errors, plus S4b brief items 4-7) moves to STORY-3289, which is STRICT and needs a sketch. S4b covers items 1-3 only, on the existing writer API.'
+  created_at: 2026-11-30T04:57:35.908922675Z
+  modified_at: 2026-11-30T04:57:35.908922675Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
