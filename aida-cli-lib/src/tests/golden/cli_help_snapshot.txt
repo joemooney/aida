@@ -322,7 +322,7 @@ Commands:
   schema        Introspect the storable substrate: object catalog, Requirement fields, and the
                 controlled-vocabulary tokens (status/type/priority/relationship)
   regen         Freeze requirements into a deterministic regeneration corpus
-  review        Drive human review of a held spec, or generate review prompts
+  review        Review changes with an AI agent. Start with `aida review prepare`
   init          Initialize AIDA in the current project
   memories      Starter-memory-pack drift discovery (`aida memories check`)
   tui           Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions
@@ -22376,7 +22376,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review
-Drive human review of a held spec, or generate review prompts.
+Review changes with an AI agent. Start with `aida review prepare`.
 
 `aida review <SPEC>` is the human-review counterpart to `aida queue work`: it locates the spec's
 review surface (an open draft PR, else the branch + commits, else "built locally, never pushed"),
@@ -56003,7 +56003,7 @@ Working on aida itself
       "aida",
       "review"
     ],
-    "about": "Drive human review of a held spec, or generate review prompts",
+    "about": "Review changes with an AI agent. Start with `aida review prepare`",
     "flags": [
       {
         "name": "allow-stale-base",

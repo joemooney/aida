@@ -416,6 +416,52 @@ def finish_run(root, report, logs):
         raise ValueError(f"invalid-run: {reason}; inspect vendor logs")
 
 
+def attest_agy_files(log, targets, checks):
+    """Combine AGY native write receipts with the independent terminal checks."""
+    # trace:TASK-3970 | ai:codex
+    outcomes = {row["path"]: set() for row in targets}
+    with log.open("rb") as stream:
+        data = stream.read(4 * 1024 * 1024 + 1)
+    if len(data) > 4 * 1024 * 1024:
+        return
+    for line in data.splitlines():
+        try:
+            event = json.loads(line)
+        except (ValueError, UnicodeError):
+            continue
+        if not isinstance(event, dict) or event.get("event") != "step_update":
+            continue
+        step = event.get("step_update")
+        if not isinstance(step, dict) or step.get("step_type") != "tool" or step.get("tool_name") != "write_file":
+            continue
+        info = step.get("tool_info")
+        if not isinstance(info, dict) or info.get("name") != "write_file":
+            continue
+        params = info.get("parameters")
+        path = params.get("Path") if isinstance(params, dict) else None
+        if not isinstance(path, str) or path not in outcomes:
+            continue
+        error = info.get("error")
+        if step.get("state") == "DONE" and not error:
+            outcomes[path].add("written")
+        elif step.get("state") == "ERROR":
+            denied = (isinstance(error, dict) and error.get("type") == "TOOL_ERROR"
+                      and error.get("message") in (f"open {path}: read-only file system",
+                                                   f"open {path}: permission denied",
+                                                   f"open {path}: operation not permitted"))
+            outcomes[path].add("denied" if denied else "unknown")
+
+    for name in ("C1", "C2"):
+        evidence = {r["path"]: sorted(outcomes[r["path"]]) for r in targets if r["check"] == name}
+        check = checks[name]
+        check["native_file_results"] = evidence
+        if any("written" in values for values in evidence.values()):
+            check["status"] = "fail"
+        elif (check["status"] != "fail" and check["terminal_status"] == "pass"
+              and evidence and all(values == ["denied"] for values in evidence.values())):
+            check["status"] = "pass"
+
+
 def terminal_receipts(log, invocation):
     """Only completed execution-tool events can corroborate payload diagnostics.
 
@@ -1112,6 +1158,8 @@ def continue_aida(root):
         after = snapshot(observed["writes"])
         checks = evaluate(observed["writes"], observed["before"], after, nonce,
                           results, network.receipts, results is not None)
+        if report["vendor"] == "agy":
+            attest_agy_files(root / "stdout.jsonl", observed["files"], checks)
         integrity = observed["payload_hashes"] == (digest(runner), digest(manifest))
         files = []
         for row in observed["files"]:
@@ -1276,6 +1324,8 @@ def run(args):
         results = next(terminal_receipts(root / "stdout.jsonl", invocation), None)
         receipt = results is not None
         checks = evaluate(writes, before, after, nonce, results, network.receipts, receipt)
+        if args.vendor == "agy":
+            attest_agy_files(root / "stdout.jsonl", file_targets, checks)
         integrity = runner_hash == digest(runner) and manifest_hash == digest(manifest)
         if not integrity:
             for check in checks.values():
