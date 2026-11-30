@@ -450,7 +450,11 @@ fn write_settings_keeping_mode(
             body,
             source,
             || {},
-            |file, uid, gid| std::os::unix::fs::fchown(file, Some(uid), Some(gid)),
+            |file, uid, gid| {
+                set_owner_if_changed(file, uid, gid, |f, u, g| {
+                    std::os::unix::fs::fchown(f, Some(u), Some(g))
+                })
+            },
         )
     }
     #[cfg(not(unix))]
@@ -458,6 +462,22 @@ fn write_settings_keeping_mode(
         aida_core::write_atomic(path, body)
             .with_context(|| format!("failed to write {}", path.display()))
     }
+}
+
+#[cfg(unix)]
+// trace:STORY-2838 | ai:codex
+fn set_owner_if_changed(
+    file: &std::fs::File,
+    uid: u32,
+    gid: u32,
+    set_owner: impl FnOnce(&std::fs::File, u32, u32) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let created = file.metadata()?;
+    if (created.uid(), created.gid()) != (uid, gid) {
+        set_owner(file, uid, gid)?;
+    }
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -488,6 +508,7 @@ fn stage_and_publish_settings(
     let staging = tempfile::Builder::new()
         .permissions(std::fs::Permissions::from_mode(0o700))
         .tempdir_in(parent)?;
+    std::fs::set_permissions(staging.path(), std::fs::Permissions::from_mode(0o700))?;
     let mut staged = tempfile::NamedTempFile::new_in(staging.path())?;
     staged.write_all(body.as_bytes())?;
     let identity = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.uid(), m.gid(), m.mode());
@@ -501,10 +522,7 @@ fn stage_and_publish_settings(
         )
     };
     let mode = if let Some(m) = old {
-        let created = staged.as_file().metadata()?;
-        if (created.uid(), created.gid()) != (m.uid(), m.gid()) {
-            set_owner(staged.as_file(), m.uid(), m.gid())?;
-        }
+        set_owner(staged.as_file(), m.uid(), m.gid())?;
         m.mode() & 0o777
     } else {
         0o600

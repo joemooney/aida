@@ -571,6 +571,9 @@ fn settings_publication_collision_preserves_competitor() {
 // trace:STORY-2838 | ai:codex
 fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("settings.json");
     std::fs::write(&path, "{}").unwrap();
@@ -597,7 +600,6 @@ fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
                 Err(e) => panic!("cannot prepare group {g}: {e}"),
             }
         });
-    let Some(group) = group else { return };
     file.set_permissions(std::fs::Permissions::from_mode(0o640))
         .unwrap();
     let original = file.metadata().unwrap();
@@ -608,14 +610,20 @@ fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
                 .1,
         )
     };
+    // SAFETY: umask has no preconditions. Only this test runs in the child.
+    unsafe { libc::umask(0o777) };
     let err = stage_and_publish_settings(
         &path,
         "new".into(),
         source(),
         || unreachable!(),
-        |_, uid, gid| {
-            assert_eq!((uid, gid), (original.uid(), group));
-            Err(std::io::Error::from_raw_os_error(libc::EPERM))
+        |staged, uid, gid| {
+            assert_eq!((uid, gid), (original.uid(), original.gid()));
+            let alternate = staged.metadata()?.gid() ^ 1;
+            set_owner_if_changed(staged, uid, alternate, |_, u, g| {
+                assert_eq!((u, g), (uid, alternate));
+                Err(std::io::Error::from_raw_os_error(libc::EPERM))
+            })
         },
     )
     .unwrap_err();
@@ -626,6 +634,11 @@ fn settings_publication_transfers_group_or_preserves_original_on_refusal() {
     assert_eq!(path.metadata().unwrap().ino(), original.ino());
     assert_eq!(std::fs::read(&path).unwrap(), b"{}");
     assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    assert_eq!(path.metadata().unwrap().mode(), original.mode());
+    let Some(group) = group else {
+        eprintln!("SKIP real fchown transfer: no assignable alternate GID");
+        return;
+    };
     write_settings_keeping_mode(&path, "new".into(), source()).unwrap();
     let current = path.metadata().unwrap();
     assert_eq!(
