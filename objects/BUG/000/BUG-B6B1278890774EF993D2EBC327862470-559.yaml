@@ -9,12 +9,12 @@ description: |-
   - AC1: queue rework carries only BLOCKING findings into the lane's 'to address' block. Findings the advisor or reviewer deferred (recorded as DEFERRED, or as deferrals on an approval) are listed separately as 'deferred: do not address', or omitted.
   - AC2: a brief-scope override (e.g. `aida queue rework SPEC --scope merge-only`, or a flag naming the findings to carry) lets the router send a merge-only or partial round without the lane's contract demanding the old findings.
   - AC3: tests: a CR with 2 deferred findings plus a merge-only override yields a pickup with no 'to address' findings; a CR with 1 blocking + 1 deferred carries only the blocking one.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T08:50:42.875552515Z
+modified_at: 2026-11-30T09:01:00.388668487Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -55,6 +55,12 @@ comments:
   created_at: 2026-11-30T08:50:42.875543358Z
   modified_at: 2026-11-30T08:50:42.875543358Z
   session_id: 01a22b70a6b2
+- id: 01a22baf-a32e-7c42-be4b-1d92e84fffcf
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T09:01:00.590029267Z
+  modified_at: 2026-11-30T09:01:00.590029267Z
+  session_id: 01a22bab8e4c
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
@@ -76,6 +82,14 @@ history:
   timestamp: 2026-11-30T08:49:25.596265107Z
   session_id: 01a22b70a6b2
   changes: []
+- id: 01a22baf-a32e-7c42-be4b-1d8ac0076a11
+  author: aida-orchestrator
+  timestamp: 2026-11-30T09:01:00.590023310Z
+  session_id: 01a22bab8e4c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ecc3b93701f0de11bfa44200f5d5c41b1f694c6c
@@ -84,3 +98,22 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: ecc3b93701f
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. Reviewed the entire pinned landed diff e842d7e9927b2b2313e8d31b665fec1609300ae7 against protected main aac174900b42ccb5f7c235825fb0aa4a804fbc13 and attest the original PR head 8251f631b5749b44c9840cae378189d8b2a2ba50. The PR is one commit behind the protected base. The intervening change touches containment conformance and its fixtures only. No finding depends on code changed by that commit.
+
+    BUG-2799 (bug protocol): the PR touches at least one test file — met. The diff changes aida-cli-lib/src/tests/rework_direction_tests.rs and aida-cli-lib/src/tests/queue_rework_tests.rs, among others.
+
+    BUG-b6b1278890774ef993d2ebc327862470-559.AC1 — unverified. The mixed-disposition persistence fixture and the pickup helper cover nominal cases. Comment authority, exact finding selection, untimed-verdict pickup, and the prompt's authoritative block have gaps described below.
+
+    BUG-b6b1278890774ef993d2ebc327862470-559.AC2 — unverified. The pickup helper recognizes a hand-built scope comment. The scope can lose its instructions or outlive its intended review, and drain's completion guard does not consume it.
+
+    BUG-b6b1278890774ef993d2ebc327862470-559.AC3 — unverified. The two requested prompt shapes are present in cargo test -p aida-cli-lib scoped_rework_pickup_carries_only_blocking_findings. cargo test -p aida-cli-lib rework_writes_blocking_review_findings_comment covers persisted mixed findings. No test connects the merge-only CLI, stored handoff, and pickup of a real changes-requested record, and the changed tests lack criterion-level traces for the worksheet's supplied AC1–AC3 list.
+
+    The published-head fast gates passed. Compilation and full test shards were still in progress at review time, with no failed checks observed. No local build or tests were run under reviewer policy.
+  recovery_hint: address the review findings, move BUG-2799 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T09:01:00.388668487Z
