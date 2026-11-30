@@ -121,7 +121,8 @@
         "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes",
         "markdown_target_overrides_global_json",
         "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
-        "task3670_unstartable_sandbox_refuses_before_any_batch"
+        "task3670_unstartable_sandbox_refuses_before_any_batch",
+        "bug2793_packs_whole_hunks_then_splits_large_hunks"
       ],
       "scope": "module"
     },
