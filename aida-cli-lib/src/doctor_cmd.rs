@@ -136,11 +136,25 @@ pub(crate) fn handle_doctor_command(
                     std::sync::Arc::new(SystemClock::default()),
                 );
                 let (report, reason) = if lone.as_deref() == Some("landing-drought") {
-                    let (policy, findings) =
-                        crate::landing_drought::scan(&exec, *fail_on_findings)?;
+                    let scheduled = *fail_on_findings
+                        && exec.environment().var("AIDA_SCHEDULE_CHILD") == Ok("1");
+                    let (policy, findings, handoff) =
+                        crate::landing_drought::scan(&exec, scheduled)?;
                     let reason = fail_on_findings
                         .then(|| policy.fail_reason(crate::landing_drought::failing(&findings)))
                         .flatten();
+                    if scheduled {
+                        if let Some(reason) = reason {
+                            println!(
+                                "{}",
+                                serde_json::to_string(&serde_json::json!({
+                                    "handoff": handoff,
+                                    "findings": findings
+                                }))?
+                            );
+                            anyhow::bail!("{reason}");
+                        }
+                    }
                     (DoctorReport::from_findings(findings), reason)
                 } else {
                     let report = DoctorReport::from_findings(crate::stalled_reviews::scan(&exec)?);

@@ -18,6 +18,7 @@ fn evaluate(
 
 fn ready(number: u64, age_min: i64, now: DateTime<Utc>) -> Ready {
     Ready {
+        head: "fixture".into(),
         number,
         since: now - TimeDelta::minutes(age_min),
         approved: true,
@@ -560,6 +561,7 @@ fn listing(number: u64) -> serde_json::Value {
         "title": format!("feat: thing (STORY-{number})"),
         "headRefName": format!("story-{number}"),
         "headRefOid": HEAD.to_uppercase(),
+        "labels": [],
         "baseRefName": "trunk",
         "isDraft": false,
         "mergeable": "MERGEABLE",
@@ -588,6 +590,7 @@ fn story_3131_s2_ready_of_maps_the_listing_row() {
         })
     };
     let lookups = Lookups {
+        held: &|_| false,
         base: "trunk",
         tiered: false,
         watch: &watch,
@@ -601,6 +604,14 @@ fn story_3131_s2_ready_of_maps_the_listing_row() {
 
     // Unreviewed and green: included, with its review state matched by key
     // and head (case-insensitively), never by a prefix key or another head.
+    let mut held = listing(3);
+    held["labels"] = serde_json::json!([{"name":"aida:merge-hold-recorded"}]);
+    assert!(of(&held).is_none());
+    held["labels"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"name":"aida:merge-hold-cleared"}));
+    assert!(of(&held).is_some());
     let one = of(&listing(1)).unwrap();
     assert!(!one.approved);
     assert_eq!(one.review, Some(ReviewWatch::Held));
@@ -775,11 +786,12 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
     service["last_exit_error"] = "train pass failed".into();
     std::fs::write(service_path, service.to_string()).unwrap();
     crate::admission_owner::record_test_waiter(root, &[4]);
-    let (policy, findings) = scan_listing(
+    let (policy, findings, _) = scan_listing(
         &exec,
         false,
         |_| Ok(prs),
-        |_, n, timeout| {
+        |_, n, head, timeout| {
+            assert!(head.eq_ignore_ascii_case(HEAD));
             assert_eq!(timeout, std::time::Duration::from_secs(10));
             Ok(format!("refusal for #{n}"))
         },
@@ -826,19 +838,31 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
     drop(_lock);
     let config = root.join(".aida/config.toml");
     std::fs::write(&config, "[landing_watchdog]\nescalation_minutes = 180").unwrap();
+    let probes = std::sync::atomic::AtomicUsize::new(0);
     let tick = |route, numbers: &[u64]| {
-        let (_, findings) = scan_listing(
+        let (_, findings, handoff) = scan_listing(
             &exec,
             route,
             |_| Ok(numbers.iter().map(|n| row(*n, "SUCCESS")).collect()),
-            |_, _, _| Ok("fixture refusal".into()),
+            |_, _, _, _| {
+                probes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok("fixture refusal".into())
+            },
         )
         .unwrap();
+        if let Some(handoff) = handoff {
+            acknowledge(root, handoff).unwrap();
+        }
         failing(&findings)
     };
+    crate::gate::merge_hold_core::write_hold(root, 4, "fixture hold").unwrap();
+    assert_eq!(tick(true, &[4]), 0);
+    std::fs::remove_file(crate::gate::merge_hold_core::hold_path(root, 4)).unwrap();
     assert_eq!(tick(false, &[4]), 2, "inspection leaves the alert armed");
     assert_eq!(tick(true, &[4]), 2);
+    let before = probes.load(std::sync::atomic::Ordering::SeqCst);
     assert_eq!(tick(true, &[4]), 0);
+    assert_eq!(probes.load(std::sync::atomic::Ordering::SeqCst), before);
     assert_eq!(tick(true, &[4, 5]), 1, "route only the newcomer");
     assert_eq!(tick(true, &[5]), 0);
     assert_eq!(tick(true, &[4, 5]), 0, "a returning PR was already alerted");
@@ -876,14 +900,15 @@ fn landing_drought_preserves_dry_run_refusal_and_names_timeout() {
     let mut fake = Command::new("sh");
     fake.args([
         "-c",
-        r#"test "$*" = "pr train --dry-run 17" && echo 'refused:  two  spaces' >&2; exit 1"#,
+        r#"test "$AIDA_DROUGHT_EXPECTED_HEAD" = head && test "$*" = "pr train --dry-run 17" && echo 'refused:  two  spaces' >&2; exit 1"#,
         "fixture",
     ]);
-    let result = train_diagnosis(fake, root.path(), 17, Duration::from_secs(2));
+    let result = train_diagnosis(fake, root.path(), 17, "head", Duration::from_secs(2));
     assert!(result.ends_with("refused:  two  spaces\n"), "{result}");
     let mut slow = Command::new("sh");
     slow.args(["-c", "sleep 5"]);
     assert!(
-        train_diagnosis(slow, root.path(), 18, Duration::from_millis(50)).contains("timed out")
+        train_diagnosis(slow, root.path(), 18, "head", Duration::from_millis(50))
+            .contains("timed out")
     );
 }

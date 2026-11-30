@@ -152,6 +152,8 @@ pub const AMBIENT_AIDA_KEYS: &[&str] = &[
 /// This conservative inventory also includes production writes/prefix literals.
 // trace:STORY-2326 | ai:codex
 pub const DROPPED_AIDA_KEYS: &[&str] = &[
+    // Only the watchdog supplies the observed head to its train probe. trace:STORY-3131
+    "AIDA_DROUGHT_EXPECTED_HEAD",
     // Cron passes this only to its build process, together with the held fd.
     // trace:TASK-3812 | ai:codex
     "AIDA_AUTOBUILD_LOCK_FD",

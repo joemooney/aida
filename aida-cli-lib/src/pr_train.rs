@@ -247,10 +247,10 @@ fn dry_run_coverage(checks: &mut dyn MemberChecks, pr: u64) -> std::result::Resu
     if !checks.read_only() {
         return Err("mandate preview requires read-only checks".into());
     }
+    let meta = checks.metadata(pr)?;
     if !checks.mandate_active() {
         return Ok("no active mandate".into());
     }
-    let meta = checks.metadata(pr)?;
     checks.fetch_head(&meta.head_ref)?;
     let (subject, body) = checks.message(pr, &meta, &meta.head_sha)?;
     let ids = checks.covered_ids(
@@ -2569,6 +2569,31 @@ pub(crate) struct LiveChecks<'a> {
     pub released_member: Option<&'a Member>,
 }
 
+impl LiveChecks<'_> {
+    fn diagnostic_head(&self) -> Option<String> {
+        self.read_only
+            .then(|| {
+                aida_core::exec_context::Environment::capture()
+                    .var("AIDA_DROUGHT_EXPECTED_HEAD")
+                    .ok()
+                    .map(str::to_owned)
+            })
+            .flatten()
+    }
+}
+
+fn verify_diagnostic_head(expected: &str, observed: &str) -> std::result::Result<(), String> {
+    if !crate::forge::is_full_commit_sha(expected) || !crate::forge::is_full_commit_sha(observed) {
+        return Err("PR head unverifiable during train diagnosis".into());
+    }
+    if !expected.eq_ignore_ascii_case(observed) {
+        return Err(format!(
+            "PR head changed: expected {expected}, observed {observed}"
+        ));
+    }
+    Ok(())
+}
+
 impl MemberChecks for LiveChecks<'_> {
     fn metadata(&mut self, pr: u64) -> std::result::Result<crate::forge::ChangeMetadata, String> {
         match self
@@ -2576,6 +2601,9 @@ impl MemberChecks for LiveChecks<'_> {
             .observe_change_metadata(pr, &mut crate::network_retry::NoopSink)
         {
             crate::forge_observed::Observed::Known(Ok(meta)) => {
+                if let Some(expected) = self.diagnostic_head() {
+                    verify_diagnostic_head(&expected, &meta.head_sha)?;
+                }
                 if let Some(probe) = &mut self.actor_probe {
                     probe.head = Some(meta.head_sha.clone());
                 }
@@ -2644,6 +2672,11 @@ impl MemberChecks for LiveChecks<'_> {
         Ok(labels)
     }
     fn fetch_head(&mut self, head_ref: &str) -> std::result::Result<(), String> {
+        if let Some(head) = self.diagnostic_head() {
+            return rev_parse(self.main_worktree, &format!("{head}^{{commit}}"))
+                .map(|_| ())
+                .map_err(|_| format!("observed head {head} unavailable locally"));
+        }
         origin_git(
             self.main_worktree,
             &[
@@ -5759,7 +5792,11 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             opts.prs, // trace:BUG-2771 | ai:claude
         )?
     };
-    let kind = crate::forge::resolve_forge_kind(&project_root);
+    let kind = if opts.dry_run {
+        crate::forge::peek_forge_kind(&project_root)
+    } else {
+        crate::forge::resolve_forge_kind(&project_root)
+    };
     if let Some(why) = forge_refusal(kind) {
         anyhow::bail!(why);
     }
@@ -5767,7 +5804,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     if !opts.dry_run {
         store_refresh::pre_pass(&main_worktree);
     }
-    let forge = crate::forge::forge_for(&project_root);
+    let forge = crate::forge::forge_for_kind(&project_root, kind);
     let base = crate::gate::review_carryover::protected_base(&main_worktree)
         .map_err(|e| anyhow::anyhow!("could not read origin's default branch: {}", e.reason()))?;
     let journal_dir = main_worktree.join(".aida/train");
@@ -5878,18 +5915,13 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             forge: forge.as_ref(),
             base: &base,
             named: prs_named_on_command_line(opts),
-            read_only: false,
+            read_only: opts.dry_run,
             actor_probe: None,
             request_full: !opts.dry_run,
             released_member: None,
         };
         if opts.dry_run {
-            let mut preview = LiveChecks {
-                read_only: true,
-                actor_probe: None,
-                ..checks
-            };
-            let coverage = dry_run_coverage(&mut preview, pr)
+            let coverage = dry_run_coverage(&mut checks, pr)
                 .unwrap_or_else(|why| format!("coverage not established: {why}"));
             println!("  #{pr} mandate coverage: {coverage}");
         }

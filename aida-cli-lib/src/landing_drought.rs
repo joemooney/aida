@@ -93,6 +93,7 @@ impl Policy {
 #[derive(Debug, Clone)]
 pub(crate) struct Ready {
     pub number: u64,
+    head: String,
     /// When the PR became ready: approval, or later green CI.
     pub since: DateTime<Utc>,
     /// An open approval at the current head; otherwise no verdict there yet.
@@ -332,22 +333,42 @@ fn landable(r: &Ready) -> bool {
     r.approved && r.ci == Ci::Green && r.full_tier_gap.is_none() && !r.conflict && r.drift.is_none()
 }
 
-#[derive(serde::Serialize, serde::Deserialize, PartialEq)]
-struct Episode {
+#[derive(serde::Serialize, serde::Deserialize, Clone, PartialEq)]
+pub(crate) struct Episode {
     base: String,
     tip: String,
     escalated: bool,
     alerted: std::collections::BTreeSet<u64>,
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct Handoff {
+    previous: Option<Episode>,
+    next: Episode,
+}
+
+pub(crate) fn acknowledge(root: &Path, handoff: Handoff) -> Result<()> {
+    let dir = std::fs::File::open(root.join(".aida"))?;
+    fs2::FileExt::lock_exclusive(&dir)?;
+    let receipt = root.join(".aida/landing-drought.json");
+    let current = aida_core::seat_clone_detect::read_regular_file(&receipt)
+        .and_then(|body| serde_json::from_str(&body).ok());
+    if current == handoff.previous {
+        aida_core::fs_atomic::write_atomic(&receipt, serde_json::to_vec(&handoff.next)?)?;
+    }
+    Ok(())
+}
+
 fn train_diagnosis(
     mut cmd: std::process::Command,
     root: &Path,
     number: u64,
+    head: &str,
     timeout: std::time::Duration,
 ) -> String {
     use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
-    cmd.current_dir(root)
+    cmd.env("AIDA_DROUGHT_EXPECTED_HEAD", head)
+        .current_dir(root)
         .args(["pr", "train", "--dry-run"])
         .arg(number.to_string());
     match command_output_with_timeout_capped(cmd, timeout, 65536) {
@@ -565,6 +586,7 @@ type TrainState = (bool, Option<(DateTime<Utc>, String)>);
 /// What [`ready_of`] looks up outside the PR listing row, so tests script it.
 // trace:STORY-3131 | ai:claude
 struct Lookups<'a> {
+    held: &'a dyn Fn(u64) -> bool,
     base: &'a str,
     tiered: bool,
     watch: &'a [(String, String, crate::review_watch::ReviewWatch)],
@@ -593,12 +615,28 @@ fn ready_of(pr: &serde_json::Value, l: &Lookups<'_>) -> Result<Option<Ready>> {
         (AtHead::Missing, Some(green)) if ci == Ci::Green => (false, green),
         _ => return Ok(None),
     };
+    use crate::merge_hold::{HOLD_CLEARED_LABEL, HOLD_LABEL, HOLD_RECORDED_LABEL};
+    let labels = pr["labels"]
+        .as_array()
+        .context("PR hold labels unavailable")?;
+    anyhow::ensure!(
+        labels.iter().all(|l| l["name"].is_string()),
+        "invalid PR hold label"
+    );
+    let label = |name: &str| labels.iter().any(|l| l["name"] == name);
+    if label(HOLD_LABEL)
+        || label(HOLD_RECORDED_LABEL) != label(HOLD_CLEARED_LABEL)
+        || (l.held)(number)
+    {
+        return Ok(None);
+    }
     let branch = pr["headRefName"].as_str().unwrap_or_default();
     let title = pr["title"].as_str().unwrap_or_default();
     let spec_ids = crate::pr_ship::extract_pr_spec_ids(branch, title);
     let key = format!("PR-{number}");
     let (on_train, drift) = (l.train)(number, head)?;
     Ok(Some(Ready {
+        head: head.to_owned(),
         number,
         since,
         approved,
@@ -633,16 +671,17 @@ fn train_lock(root: &Path, now: DateTime<Utc>) -> Result<Option<crate::pr_train:
 pub(crate) fn scan(
     exec: &aida_core::exec_context::ExecContext,
     route_alerts: bool,
-) -> Result<(Policy, Vec<DoctorFinding>)> {
+) -> Result<(Policy, Vec<DoctorFinding>, Option<Handoff>)> {
     scan_listing(
         exec,
         route_alerts,
         crate::stalled_reviews::open_prs,
-        |root, number, timeout| {
+        |root, number, head, timeout| {
             Ok(train_diagnosis(
                 crate::launch::control_child()?,
                 root,
                 number,
+                head,
                 timeout,
             ))
         },
@@ -655,12 +694,12 @@ fn scan_listing(
     exec: &aida_core::exec_context::ExecContext,
     route_alerts: bool,
     list: impl FnOnce(&Path) -> Result<Vec<serde_json::Value>>,
-    diagnose: impl Fn(&Path, u64, std::time::Duration) -> Result<String> + Sync,
-) -> Result<(Policy, Vec<DoctorFinding>)> {
+    diagnose: impl Fn(&Path, u64, &str, std::time::Duration) -> Result<String> + Sync,
+) -> Result<(Policy, Vec<DoctorFinding>, Option<Handoff>)> {
     let root = exec.project_root();
     let policy = Policy::read(crate::read_project_config_value(root).as_ref())?;
     if !policy.enabled {
-        return Ok((policy, Vec::new()));
+        return Ok((policy, Vec::new(), None));
     }
     use aida_core::DatabaseBackend;
     let storage = aida_core::GitBackend::open_existing(&root.join(".aida-store"))?;
@@ -676,6 +715,7 @@ fn scan_listing(
     // trace:BUG-2777 | ai:claude
     let train_root = crate::main_worktree_root_from(root);
     let lookups = Lookups {
+        held: &|n| crate::gate::merge_hold_core::hold_is_open(&train_root, n),
         base: &base,
         tiered: crate::full_tier::repo_is_tiered(root)?,
         watch: &watch,
@@ -727,57 +767,12 @@ fn scan_listing(
         holder
     });
     let mut rows = waiting_findings(&ready, &policy, now, lock.as_ref());
-    if policy.action == Action::Investigate && !rows.is_empty() {
-        let controller = crate::review_watch::train_service::drought_status(&train_root)
-            .unwrap_or_else(|e| format!("auto-train controller unavailable: {e:#}"));
-        let mut waiters = crate::admission_owner::waiter_lines(&train_root);
-        if waiters.is_empty() {
-            waiters.push("none".into());
-        }
-        let context = format!(
-            "{controller}\nmanual admission waiters: {}",
-            waiters.join("; ")
-        );
-        // Four concurrent probes per wave share the scheduled job's 20s probe allowance.
-        let timeout = std::time::Duration::from_secs(20)
-            / u32::try_from(rows.len().div_ceil(4)).unwrap_or(u32::MAX);
-        for batch in rows.chunks_mut(4) {
-            std::thread::scope(|scope| -> Result<()> {
-                let mut workers = Vec::new();
-                for (pr, finding) in batch {
-                    let diagnose = &diagnose;
-                    let number = pr.number;
-                    workers.push((
-                        finding,
-                        scope.spawn(move || diagnose(root, number, timeout)),
-                    ));
-                }
-                for (finding, worker) in workers {
-                    let detail = worker
-                        .join()
-                        .map_err(|_| anyhow::anyhow!("train diagnosis worker panicked"))??;
-                    finding
-                        .action
-                        .push_str(&format!("\n{context}\ntrain --dry-run: {detail}"));
-                }
-                Ok(())
-            })?;
-        }
-    }
-
-    // Serialize just the base observation and receipt, after all child probes.
-    let receipt_lock = if route_alerts && policy.action == Action::Investigate {
-        let dir = std::fs::File::open(train_root.join(".aida"))?;
-        fs2::FileExt::lock_exclusive(&dir).context("locking landing drought observations")?;
-        Some(dir)
-    } else {
-        None
-    };
+    let mut handoff = None;
     let (tip, landed) = last_landing(root, &base)?;
     let mut drought = drought_finding(&ready, &policy, now, Some(landed), lock.as_ref(), &base);
     if let Some(finding) = drought
         .as_mut()
-        .filter(|f| f.category == CATEGORY && receipt_lock.is_some())
+        .filter(|f| f.category == CATEGORY && route_alerts && policy.action == Action::Investigate)
     {
         let escalated = (now - landed).num_minutes() >= policy.escalation_minutes;
         let receipt = train_root.join(".aida/landing-drought.json");
@@ -811,10 +806,55 @@ fn scan_listing(
                     receipt.display()
                 ));
             }
-            aida_core::fs_atomic::write_atomic(&receipt, serde_json::to_vec(&episode)?)
-                .with_context(|| format!("writing {}", receipt.display()))?;
+            handoff = Some(Handoff {
+                previous: old,
+                next: episode,
+            });
         }
     }
+    let mut probes: Vec<_> = rows
+        .iter_mut()
+        .filter(|(_, f)| !route_alerts || f.category == CATEGORY)
+        .collect();
+    if policy.action == Action::Investigate && !probes.is_empty() {
+        let controller = crate::review_watch::train_service::drought_status(&train_root)
+            .unwrap_or_else(|e| format!("auto-train controller unavailable: {e:#}"));
+        let mut waiters = crate::admission_owner::waiter_lines(&train_root);
+        if waiters.is_empty() {
+            waiters.push("none".into());
+        }
+        let context = format!(
+            "{controller}\nmanual admission waiters: {}",
+            waiters.join("; ")
+        );
+        // Four concurrent probes per wave share the scheduled job's 20s probe allowance.
+        let timeout = std::time::Duration::from_secs(20)
+            / u32::try_from(probes.len().div_ceil(4)).unwrap_or(u32::MAX);
+        for batch in probes.chunks_mut(4) {
+            std::thread::scope(|scope| -> Result<()> {
+                let mut workers = Vec::new();
+                for (pr, finding) in batch {
+                    let diagnose = &diagnose;
+                    let number = pr.number;
+                    let head = pr.head.as_str();
+                    workers.push((
+                        finding,
+                        scope.spawn(move || diagnose(root, number, head, timeout)),
+                    ));
+                }
+                for (finding, worker) in workers {
+                    let detail = worker
+                        .join()
+                        .map_err(|_| anyhow::anyhow!("train diagnosis worker panicked"))??;
+                    finding
+                        .action
+                        .push_str(&format!("\n{context}\ntrain --dry-run: {detail}"));
+                }
+                Ok(())
+            })?;
+        }
+    }
+
     let mut findings: Vec<_> = rows.into_iter().map(|(_, f)| f).chain(drought).collect();
     // A retained block a waiting PR's finding already carries is not
     // repeated; the rest (a PR inside its dwell, or not ready) still shows.
@@ -823,7 +863,7 @@ fn scan_listing(
         .filter(|(id, _)| !findings.iter().any(|f| f.id == *id))
         .collect();
     findings.extend(retained_findings(rest));
-    Ok((policy, findings))
+    Ok((policy, findings, handoff))
 }
 
 /// A retained block line as a finding's (summary, action).

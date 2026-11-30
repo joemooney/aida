@@ -4032,11 +4032,17 @@ fn run_with_kill_timeout(
     // trace:TASK-1535 | ai:codex
     // Only the fixed shift command may add phase diagnostics to its outcome.
     // trace:BUG-2667 | ai:codex
+    let drought = display == "doctor check landing-drought --fail-on-findings";
     let shift_tick = display == "shift tick";
     let started = std::time::Instant::now();
     let (output, timeout_stderr) = if shift_tick {
         cmd.env(crate::shift::PHASE_TRACE_ENV, "1");
         crate::bounded_process::command_output_with_timeout_stderr(cmd, timeout)
+    } else if drought {
+        (
+            crate::bounded_process::command_output_with_tree_timeout(cmd, timeout, 8 * 1024 * 1024),
+            Vec::new(),
+        )
     } else {
         (
             crate::command_output_with_timeout_detail(cmd, timeout),
@@ -4112,6 +4118,11 @@ fn record_outcome_local(
     let entry = state.tasks.entry(task.name.clone()).or_default();
     entry.last_run_at = Some(now);
     entry.last_status = Some(outcome.status);
+    let drought = task
+        .command
+        .as_ref()
+        .is_some_and(|c| c.display == "doctor check landing-drought --fail-on-findings");
+    let mut logged = false;
     if outcome.status != 0
         || task
             .command
@@ -4120,6 +4131,8 @@ fn record_outcome_local(
     {
         if let Err(err) = append_log(project_root, task, outcome, trip) {
             eprintln!("warning: could not append schedule outcome log: {err}");
+        } else {
+            logged = true;
         }
     }
     if outcome.status == 0 {
@@ -4137,7 +4150,7 @@ fn record_outcome_local(
             }
         }
     } else {
-        events::emit(
+        let recorded = events::emit_recorded(
             project_root,
             &Event::new(
                 None,
@@ -4169,6 +4182,24 @@ fn record_outcome_local(
                 },
             ),
         );
+        if drought {
+            if let Err(error) = recorded {
+                eprintln!("warning: {error}");
+            } else if logged {
+                #[derive(serde::Deserialize)]
+                struct Report {
+                    handoff: Option<crate::landing_drought::Handoff>,
+                }
+                if let Some(handoff) = serde_json::from_str::<Report>(&outcome.stdout)
+                    .ok()
+                    .and_then(|report| report.handoff)
+                {
+                    if let Err(error) = crate::landing_drought::acknowledge(project_root, handoff) {
+                        eprintln!("warning: drought acknowledgement failed: {error}");
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -4428,6 +4459,14 @@ fn append_log(
         .unwrap_or_default(),
         outcome.stderr.trim()
     )?;
+    if task
+        .command
+        .as_ref()
+        .is_some_and(|c| c.display == "doctor check landing-drought --fail-on-findings")
+    {
+        writeln!(file, "{}", outcome.stdout.trim())?;
+        file.sync_data()?;
+    }
     Ok(())
 }
 

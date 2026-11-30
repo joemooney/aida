@@ -57,7 +57,7 @@ pub(crate) fn command_output_with_timeout_capped(
     timeout: std::time::Duration,
     cap: u64,
 ) -> BoundedCommandOutput {
-    run_bounded(cmd, timeout, cap, false, false)
+    run_bounded(cmd, timeout, cap, false, false, false)
         .map_or(BoundedCommandOutput::SpawnFailed, |(out, _, _)| out)
 }
 
@@ -69,7 +69,7 @@ pub(crate) fn command_output_with_timeout_io(
     cmd: std::process::Command,
     timeout: std::time::Duration,
 ) -> std::io::Result<BoundedCommandOutput> {
-    run_bounded(cmd, timeout, u64::MAX, false, false).map(|(out, _, _)| out)
+    run_bounded(cmd, timeout, u64::MAX, false, false, false).map(|(out, _, _)| out)
 }
 
 /// How long a `<cli> --version` availability probe may run. An agent CLI
@@ -149,7 +149,7 @@ pub(crate) fn command_output_with_timeout_stderr(
     cmd: std::process::Command,
     timeout: std::time::Duration,
 ) -> (BoundedCommandOutput, Vec<u8>) {
-    run_bounded(cmd, timeout, u64::MAX, false, true).map_or(
+    run_bounded(cmd, timeout, u64::MAX, false, true, false).map_or(
         (BoundedCommandOutput::SpawnFailed, Vec::new()),
         |(out, _, timeout_stderr)| (out, timeout_stderr),
     )
@@ -172,7 +172,17 @@ pub(crate) fn command_output_with_timeout_forwarding(
     timeout: std::time::Duration,
     cap: u64,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>)> {
-    run_bounded(cmd, timeout, cap, true, false).map(|(out, signal, _)| (out, signal))
+    run_bounded(cmd, timeout, cap, true, false, true).map(|(out, signal, _)| (out, signal))
+}
+
+/// A scheduled guard can spawn bounded diagnostics in separate process groups.
+pub(crate) fn command_output_with_tree_timeout(
+    cmd: std::process::Command,
+    timeout: std::time::Duration,
+    cap: u64,
+) -> BoundedCommandOutput {
+    run_bounded(cmd, timeout, cap, false, false, true)
+        .map_or(BoundedCommandOutput::SpawnFailed, |(out, _, _)| out)
 }
 
 /// How long a child forwarded a terminal signal may take to exit before its
@@ -209,6 +219,7 @@ fn run_bounded(
     cap: u64,
     forward: bool,
     retain_timeout_stderr: bool,
+    kill_tree: bool,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>, Vec<u8>)> {
     use std::io::Read;
 
@@ -270,7 +281,7 @@ fn run_bounded(
         let _ = pipe.take(cap.saturating_add(1)).read_to_end(&mut buf);
         if buf.len() as u64 > cap {
             #[cfg(unix)]
-            kill_bounded_child(pid, forward);
+            kill_bounded_child(pid, kill_tree);
         }
         buf
     };
@@ -305,7 +316,7 @@ fn run_bounded(
             }
             if stderr.len() as u64 > cap {
                 #[cfg(unix)]
-                kill_bounded_child(pid, forward);
+                kill_bounded_child(pid, kill_tree);
             }
             stderr
         } else {
@@ -342,7 +353,7 @@ fn run_bounded(
                 {
                     killed = true;
                     #[cfg(unix)]
-                    kill_bounded_child(pid, forward);
+                    kill_bounded_child(pid, kill_tree);
                     let _ = child.kill();
                     let _ = child.wait();
                     break None;
@@ -358,7 +369,7 @@ fn run_bounded(
             Err(_) => {
                 killed = true;
                 #[cfg(unix)]
-                kill_bounded_child(pid, forward);
+                kill_bounded_child(pid, kill_tree);
                 let _ = child.kill();
                 let _ = child.wait();
                 break None;
@@ -396,7 +407,7 @@ fn run_bounded(
     let mut status = status;
     if !killed && (stdout.is_none() || stderr.is_none()) {
         #[cfg(unix)]
-        kill_bounded_child(pid, forward);
+        kill_bounded_child(pid, kill_tree);
         let grace = std::time::Instant::now() + std::time::Duration::from_millis(500);
         stdout = stdout.or_else(|| recv_until(&stdout_rx, grace));
         stderr = stderr.or_else(|| recv_until(&stderr_rx, grace));

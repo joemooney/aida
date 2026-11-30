@@ -1163,9 +1163,14 @@ fn tick_with_launcher(
             false
         }
     } else {
-        state.worker.as_ref().is_some_and(|worker| {
+        let dead = state.worker.as_ref().is_some_and(|worker| {
             matches!(worker.verdict(), aida_core::proc_identity::Verdict::Dead(_))
-        })
+        });
+        if dead {
+            state.last_exit = None;
+            state.last_exit_error = state.worker_error.take();
+        }
+        dead
     };
     // A live worker on a superseded image loses the heartbeat, so it yields
     // at its next idle check or admission boundary (an active train or review
@@ -2156,6 +2161,32 @@ mod loop_tests {
         assert_eq!(after.worker, Some(worker));
         assert_eq!(after.child_grant, Some(grant.id.clone()));
         assert!(seat_authority::read_grant(&grant.id).is_ok());
+    }
+
+    #[test]
+    fn landing_drought_resumed_supervision_reaps_matched_worker_error() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor", "reviewer"]);
+        let parent = seat_authority::grant_check(root).into_valid().unwrap();
+        rebind(root, "default", &parent).unwrap();
+        let dir = directory(root, false).unwrap().unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        let mut child = Command::new("/bin/sleep").arg("60").spawn().unwrap();
+        state.worker = Some(Identity::child(&child).unwrap());
+        state.child_grant = Some(
+            seat_authority::issue_review_watch_child(root, &parent.id, &parent.subject).unwrap().id,
+        );
+        state.last_exit = Some(12);
+        state.last_exit_error = Some("old".into());
+        state.worker_error = Some("new".into());
+        write(&dir, &state).unwrap();
+        child.kill().unwrap();
+        child.wait().unwrap();
+        tick(root, "default", false, &mut None).unwrap();
+        let state = read(&dir).unwrap().unwrap();
+        assert_eq!(state.last_exit, None);
+        assert_eq!(state.last_exit_error.as_deref(), Some("new"));
     }
 
     /// Point supervision at a fixture live image for this test thread only.

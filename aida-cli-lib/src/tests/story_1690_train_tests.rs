@@ -7483,9 +7483,55 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
     }
 }
 
+#[test]
+fn landing_drought_corpus_refusal_leaves_gate_and_labels_alone() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let root = repo();
+    let r = root.path();
+    let bin = tempfile::tempdir().unwrap();
+    let called = bin.path().join("label-call");
+    crate::test_exec::write_executable(
+        &bin.path().join("gh"),
+        &format!("#!/bin/sh\ntouch '{}'\nexit 1\n", called.display()),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+    let head = git(r, &["rev-parse", "HEAD"]);
+    let path = crate::gate::review_verdict::verdict_path(r, "PR-41");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let body = serde_json::json!({"verdict":"request-changes","reviewed_sha":head,"recorded_at":"2026-10-14T01:00:03Z","recorded_by":"reviewer"}).to_string();
+    std::fs::write(&path, &body).unwrap();
+    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
+    let mut checks = LiveChecks {
+        project_root: r,
+        main_worktree: r,
+        forge: forge.as_ref(),
+        base: "main",
+        named: true,
+        read_only: true,
+        actor_probe: None,
+        request_full: false,
+        released_member: None,
+    };
+    let error = checks.checked_corpus(41, &[], &head).unwrap_err();
+    assert!(matches!(error, MemberGateError::Refused(_)), "{error:?}");
+    assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+    assert!(!crate::gate::merge_hold_core::hold_ledger_file(r, 41).exists());
+    assert!(!called.exists());
+}
+
 // trace:STORY-3131 | ai:codex
 #[test]
 fn landing_drought_dry_run_coverage() {
+    let head = "a".repeat(40);
+    assert!(verify_diagnostic_head(&head, &head.to_uppercase()).is_ok());
+    assert!(verify_diagnostic_head(&head, &"b".repeat(40))
+        .unwrap_err()
+        .contains("changed"));
+    assert!(verify_diagnostic_head(&head, "")
+        .unwrap_err()
+        .contains("unverifiable"));
     let mut checks = FakeChecks::new();
     checks.read_only = true;
     assert_eq!(
