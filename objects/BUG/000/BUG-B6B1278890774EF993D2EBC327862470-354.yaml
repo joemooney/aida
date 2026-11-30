@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-11-29T20:17:31.145342211Z
+modified_at: 2026-11-30T00:47:38.263460683Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -158,6 +158,15 @@ comments:
   content: 'SLICE 2 PLAN (advisor aida-d3 13:38; recorded by product-15): target the completion scan (205.5 s of an idle pull). Persist a last-scanned <store sha, main sha> marker; on an exact match SKIP the scan; otherwise scan incrementally over only the new commits (full on a rewrite); never advance the marker on a failed scan. AC: idle pull < 10 s on the primary measured with #4889''s harness plus an IO budget pass. Brief: .aida/tmp/brief-BUG-2589-S2-codex.md; it launches after S1 lands.'
   created_at: 2026-11-29T20:17:31.145342211Z
   modified_at: 2026-11-29T20:17:31.145342211Z
+- id: 01a229eb-f117-7d32-96bf-7008238345c6
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] eda6f7ba218e
+    A reference merge (commit eda6f7ba218e, `(Refs BUG-2589)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-30T00:47:38.263454396Z
+  modified_at: 2026-11-30T00:47:38.263454396Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
