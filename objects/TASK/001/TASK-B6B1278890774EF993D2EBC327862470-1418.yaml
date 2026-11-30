@@ -358,6 +358,13 @@ comments:
   created_at: 2026-11-30T10:28:12.645541782Z
   modified_at: 2026-11-30T10:28:12.645541782Z
   session_id: 01a22bdcec00
+- id: 01a22c03-6e9b-7802-b4cf-2a09769341e6
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4929 fixup @2e980199da3: PASS against brief-TASK-3903-int-r6 (advisor 02:55). agreed_watch_host now resolves origin''s commit with ''git show-ref --verify --hash refs/remotes/origin/<b>'' (missing or empty gives None, so the watch runs) and reads the config by that SHA only. The test creates the lookalike refs/tags/refs/remotes/origin/main (pointing at local main, whose config agrees), deletes the real remote-tracking ref, and asserts no agreed host and that the named run executes ''land watch''; the pre-fix DWIM would have skipped. trusted_config.rs is still untouched vs main. Note, not blocking: the LOCAL side still reads ''refs/heads/<b>:path'' through git show, but a skip needs BOTH sides to agree and the origin side is now exact, so a crafted local lookalike alone can''t cause a skip. Ready for the advisor''s single codex review (rule: only a regression or a fail-open blocks).'
+  created_at: 2026-11-30T10:30:39.287988794Z
+  modified_at: 2026-11-30T10:30:39.287988794Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
