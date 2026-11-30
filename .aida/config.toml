@@ -692,6 +692,7 @@ max_prs_per_train = 3
 [landing_watchdog]
 enabled = true
 drought_minutes = 60
+# escalation_minutes defaults to twice drought_minutes and routes one further alert.
 ready_dwell_minutes = 30
 lock_hold_minutes = 45
 action = "investigate"

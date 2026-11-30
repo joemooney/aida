@@ -1,6 +1,6 @@
 //! Landing-drought watchdog: approved PRs that sit ready without landing, and
-//! a main branch that has not moved while they wait. Read-only; the scheduled
-//! `landing-drought` job fails on findings so its route seat investigates.
+//! a main branch that has not moved while they wait. The scheduled job records
+//! each drought alert and fails on actionable findings to route investigation.
 // trace:STORY-3131 | ai:claude
 use crate::doctor_root::DoctorFinding;
 use crate::gate::ledger::{project, ChangeKey};
@@ -33,6 +33,7 @@ pub(crate) enum Action {
 pub(crate) struct Policy {
     pub enabled: bool,
     pub drought_minutes: i64,
+    pub escalation_minutes: i64,
     pub ready_dwell_minutes: i64,
     pub lock_hold_minutes: i64,
     pub action: Action,
@@ -63,9 +64,16 @@ impl Policy {
             Some(Some("report")) => Action::Report,
             Some(_) => bail!("landing_watchdog.action must be \"report\" or \"investigate\""),
         };
+        let drought_minutes = minutes("drought_minutes", 60)?;
+        let escalation_minutes = minutes("escalation_minutes", drought_minutes.saturating_mul(2))?;
+        anyhow::ensure!(
+            escalation_minutes > drought_minutes,
+            "escalation_minutes must exceed drought_minutes"
+        );
         Ok(Self {
             enabled,
-            drought_minutes: minutes("drought_minutes", 60)?,
+            drought_minutes,
+            escalation_minutes,
             ready_dwell_minutes: minutes("ready_dwell_minutes", 30)?,
             // A healthy train holds the lock through its whole CI wait.
             lock_hold_minutes: minutes("lock_hold_minutes", 45)?,
@@ -320,20 +328,63 @@ fn lock_cause(n: u64, lock: &LockHolder) -> Option<Cause> {
     })
 }
 
-pub(crate) fn evaluate(
-    prs: &[Ready],
+fn landable(r: &Ready) -> bool {
+    r.approved && r.ci == Ci::Green && r.full_tier_gap.is_none() && !r.conflict && r.drift.is_none()
+}
+
+fn episode_seen(path: &Path, (base, tip, escalated): (&str, &str, bool)) -> Result<bool> {
+    match aida_core::seat_clone_detect::read_regular_file_result(path) {
+        Ok(body) => {
+            let (old_base, old_tip, old_escalated): (String, String, bool) =
+                serde_json::from_str(&body).context("invalid landing drought receipt")?;
+            Ok(old_base == base && old_tip == tip && (!escalated || old_escalated))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn train_diagnosis(
+    mut cmd: std::process::Command,
+    root: &Path,
+    number: u64,
+    timeout: std::time::Duration,
+) -> String {
+    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    cmd.current_dir(root)
+        .args(["pr", "train", "--dry-run"])
+        .arg(number.to_string());
+    match command_output_with_timeout_capped(cmd, timeout, 65536) {
+        BoundedCommandOutput::Completed(out) => {
+            let truncated = out.stdout.len() > 65536 || out.stderr.len() > 65536;
+            format!(
+                "{}\n{}{}{}",
+                out.status,
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr),
+                if truncated {
+                    "\n[output truncated]"
+                } else {
+                    ""
+                }
+            )
+        }
+        BoundedCommandOutput::TimedOut => format!("timed out after {} ms", timeout.as_millis()),
+        BoundedCommandOutput::SpawnFailed => "could not start train dry-run".into(),
+    }
+}
+
+fn waiting_findings<'a>(
+    prs: &'a [Ready],
     policy: &Policy,
     now: DateTime<Utc>,
-    last_landing: Option<DateTime<Utc>>,
     lock: Option<&LockHolder>,
-    base: &str,
-) -> Vec<DoctorFinding> {
+) -> Vec<(&'a Ready, DoctorFinding)> {
     if !policy.enabled {
         return Vec::new();
     }
     let dwell = TimeDelta::minutes(policy.ready_dwell_minutes);
-    let mut findings: Vec<DoctorFinding> = prs
-        .iter()
+    prs.iter()
         .filter(|r| !r.on_train)
         .filter_map(|r| {
             // A drift ejection is its own cause, dwell or not. trace:BUG-2777 | ai:claude
@@ -347,19 +398,33 @@ pub(crate) fn evaluate(
             } else {
                 "green"
             };
-            Some(DoctorFinding {
-                category: category.into(),
-                id: format!("PR-{}", r.number),
-                summary: format!(
-                    "PR-{} {state} {}m, not on a train: {why}",
-                    r.number,
-                    now.signed_duration_since(r.since).num_minutes()
-                ),
-                action,
-                safe_heal: false,
-            })
+            Some((
+                r,
+                DoctorFinding {
+                    category: category.into(),
+                    id: format!("PR-{}", r.number),
+                    summary: format!(
+                        "PR-{} {state} {}m, not on a train: {why}",
+                        r.number,
+                        now.signed_duration_since(r.since).num_minutes()
+                    ),
+                    action,
+                    safe_heal: false,
+                },
+            ))
         })
-        .collect();
+        .collect()
+}
+
+fn drought_finding(
+    prs: &[Ready],
+    policy: &Policy,
+    now: DateTime<Utc>,
+    last_landing: Option<DateTime<Utc>>,
+    lock: Option<&LockHolder>,
+    base: &str,
+) -> Option<DoctorFinding> {
+    let dwell = TimeDelta::minutes(policy.ready_dwell_minutes);
     let drought = TimeDelta::minutes(policy.drought_minutes);
     let dry = last_landing.is_none_or(|at| now.signed_duration_since(at) > drought);
     // Only landable PRs (approved, green, no full-tier gap, no conflict)
@@ -367,24 +432,22 @@ pub(crate) fn evaluate(
     let landable = prs
         .iter()
         .filter(|r| !r.on_train && now.signed_duration_since(r.since) > dwell)
-        .filter(|r| r.approved && r.ci == Ci::Green && r.full_tier_gap.is_none())
-        .filter(|r| !r.conflict && r.drift.is_none())
+        .filter(|r| landable(r))
         .count();
-    if dry && landable > 0 {
+    (policy.enabled && dry && landable > 0).then(|| {
         // A train still working is the landing in progress, not a drought.
         let busy = lock.is_some_and(|l| l.state() == LockState::Busy);
         let since = last_landing.map_or("ever".into(), |at| {
             format!("{}m", now.signed_duration_since(at).num_minutes())
         });
-        findings.push(DoctorFinding {
+        DoctorFinding {
             category: if busy { INFO_CATEGORY } else { CATEGORY }.into(),
             id: base.into(),
             summary: format!("no landing on {base} for {since} while {landable} landable PRs wait"),
             action: "investigate the stuck PRs above, or page the operator".into(),
             safe_heal: false,
-        });
-    }
-    findings
+        }
+    })
 }
 
 /// Full-tier CI at the head as the PR listing shows it.
@@ -406,18 +469,23 @@ fn full_tier_gap(rollup: &serde_json::Value) -> Option<&'static str> {
     }
 }
 
-fn last_landing(root: &Path, base: &str) -> Result<Option<DateTime<Utc>>> {
+fn last_landing(root: &Path, base: &str) -> Result<(String, DateTime<Utc>)> {
     for rev in [format!("origin/{base}"), base.to_owned()] {
         let out = std::process::Command::new("git")
-            .args(["log", "-1", "--format=%cI", &rev, "--"])
+            .args(["log", "-1", "--format=%H %cI", &rev, "--"])
             .current_dir(root)
             .output()
             .context("running git log for the last landing")?;
         if out.status.success() {
             let text = String::from_utf8_lossy(&out.stdout);
-            return Ok(DateTime::parse_from_rfc3339(text.trim())
-                .ok()
-                .map(|t| t.with_timezone(&Utc)));
+            let (sha, at) = text
+                .trim()
+                .split_once(' ')
+                .context("invalid landing evidence")?;
+            return Ok((
+                sha.into(),
+                DateTime::parse_from_rfc3339(at)?.with_timezone(&Utc),
+            ));
         }
     }
     bail!("cannot read the last landing on {base}")
@@ -568,15 +636,30 @@ fn train_lock(root: &Path, now: DateTime<Utc>) -> Result<Option<crate::pr_train:
 
 pub(crate) fn scan(
     exec: &aida_core::exec_context::ExecContext,
+    route_alerts: bool,
 ) -> Result<(Policy, Vec<DoctorFinding>)> {
-    scan_listing(exec, crate::stalled_reviews::open_prs)
+    scan_listing(
+        exec,
+        route_alerts,
+        crate::stalled_reviews::open_prs,
+        |root, number, timeout| {
+            Ok(train_diagnosis(
+                crate::launch::control_child()?,
+                root,
+                number,
+                timeout,
+            ))
+        },
+    )
 }
 
 /// [`scan`] with the forge's open-PR listing injected, so a test drives the
 /// whole job without a forge. trace:TASK-3931 | ai:claude
 fn scan_listing(
     exec: &aida_core::exec_context::ExecContext,
+    route_alerts: bool,
     list: impl FnOnce(&Path) -> Result<Vec<serde_json::Value>>,
+    diagnose: impl Fn(&Path, u64, std::time::Duration) -> Result<String>,
 ) -> Result<(Policy, Vec<DoctorFinding>)> {
     let root = exec.project_root();
     let policy = Policy::read(crate::read_project_config_value(root).as_ref())?;
@@ -647,14 +730,52 @@ fn scan_listing(
         }
         holder
     });
-    let mut findings = evaluate(
-        &ready,
-        &policy,
-        now,
-        last_landing(root, &base)?,
-        lock.as_ref(),
-        &base,
-    );
+    let mut rows = waiting_findings(&ready, &policy, now, lock.as_ref());
+    if policy.action == Action::Investigate && !rows.is_empty() {
+        // Share twenty seconds across the waiting PRs within the 60s job deadline.
+        let timeout = (std::time::Duration::from_secs(20)
+            / u32::try_from(rows.len()).unwrap_or(u32::MAX))
+        .min(std::time::Duration::from_secs(5));
+        for (pr, finding) in &mut rows {
+            finding.action.push_str(&format!(
+                "\ntrain --dry-run: {}",
+                diagnose(root, pr.number, timeout)?
+            ));
+        }
+    }
+
+    // Serialize just the base observation and receipt, after all child probes.
+    let receipt_lock = if route_alerts && policy.action == Action::Investigate {
+        let dir = std::fs::File::open(train_root.join(".aida"))?;
+        fs2::FileExt::lock_exclusive(&dir).context("locking landing drought observations")?;
+        Some(dir)
+    } else {
+        None
+    };
+    let (tip, landed) = last_landing(root, &base)?;
+    let mut drought = drought_finding(&ready, &policy, now, Some(landed), lock.as_ref(), &base);
+    if let Some(finding) = drought
+        .as_mut()
+        .filter(|f| f.category == CATEGORY && receipt_lock.is_some())
+    {
+        let escalated = (now - landed).num_minutes() >= policy.escalation_minutes;
+        let receipt = train_root.join(".aida/landing-drought.json");
+        let episode = (base.as_str(), tip.as_str(), escalated);
+        if episode_seen(&receipt, episode)? {
+            finding.category = INFO_CATEGORY.into();
+            for (pr, finding) in &mut rows {
+                if landable(pr) {
+                    finding.category = INFO_CATEGORY.into();
+                }
+            }
+        } else {
+            if escalated {
+                finding.summary.push_str(" (escalated)");
+            }
+            aida_core::fs_atomic::write_atomic(&receipt, serde_json::to_vec(&episode)?)?;
+        }
+    }
+    let mut findings: Vec<_> = rows.into_iter().map(|(_, f)| f).chain(drought).collect();
     // A retained block a waiting PR's finding already carries is not
     // repeated; the rest (a PR inside its dwell, or not ready) still shows.
     let rest: Vec<_> = retained

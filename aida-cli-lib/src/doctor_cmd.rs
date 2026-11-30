@@ -136,7 +136,8 @@ pub(crate) fn handle_doctor_command(
                     std::sync::Arc::new(SystemClock::default()),
                 );
                 let (report, reason) = if lone.as_deref() == Some("landing-drought") {
-                    let (policy, findings) = crate::landing_drought::scan(&exec)?;
+                    let (policy, findings) =
+                        crate::landing_drought::scan(&exec, *fail_on_findings)?;
                     let reason = fail_on_findings
                         .then(|| policy.fail_reason(crate::landing_drought::failing(&findings)))
                         .flatten();

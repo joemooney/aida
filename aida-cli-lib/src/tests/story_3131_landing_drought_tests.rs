@@ -1,6 +1,21 @@
 // trace:STORY-3131 | ai:claude
 use super::*;
 
+fn evaluate(
+    prs: &[Ready],
+    policy: &Policy,
+    now: DateTime<Utc>,
+    landing: Option<DateTime<Utc>>,
+    lock: Option<&LockHolder>,
+    base: &str,
+) -> Vec<DoctorFinding> {
+    waiting_findings(prs, policy, now, lock)
+        .into_iter()
+        .map(|(_, f)| f)
+        .chain(drought_finding(prs, policy, now, landing, lock, base))
+        .collect()
+}
+
 fn ready(number: u64, age_min: i64, now: DateTime<Utc>) -> Ready {
     Ready {
         number,
@@ -133,6 +148,7 @@ fn story_3131_defaults_when_section_absent() {
         Policy {
             enabled: true,
             drought_minutes: 60,
+            escalation_minutes: 120,
             ready_dwell_minutes: 30,
             lock_hold_minutes: 45,
             action: Action::Investigate,
@@ -646,6 +662,7 @@ fn story_3131_s2_retained_block_is_the_held_reviews_cause() {
 /// failing ones fail the job. trace:TASK-3931 | ai:claude
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
 #[cfg(unix)]
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
 #[test]
 fn task_3931_scheduled_job_reports_every_cause_through_scan() {
     use crate::gate::ledger::{ledger_dir, store::ledger_file, EventBody, GateEvent};
@@ -737,7 +754,13 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
         ToolPaths::default(),
         std::sync::Arc::new(SystemClock::default()),
     );
-    let (policy, findings) = scan_listing(&exec, |_| Ok(prs)).unwrap();
+    let (policy, findings) = scan_listing(
+        &exec,
+        false,
+        |_| Ok(prs),
+        |_, n, _| Ok(format!("refusal for #{n}")),
+    )
+    .unwrap();
     let rows: Vec<_> = findings
         .iter()
         .map(|f| (f.id.as_str(), f.category.as_str(), f.summary.as_str()))
@@ -768,5 +791,62 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
     assert_eq!(
         policy.fail_reason(failing(&findings)).as_deref(),
         Some("3 landing-drought findings to investigate")
+    );
+    for f in findings.iter().filter(|f| f.id.starts_with("PR-")) {
+        assert!(f.action.contains(&format!("refusal for #{}", &f.id[3..])));
+    }
+    drop(_lock);
+    let config = root.join(".aida/config.toml");
+    std::fs::write(&config, "[landing_watchdog]\nescalation_minutes = 180").unwrap();
+    let tick = |route| {
+        let (_, findings) = scan_listing(
+            &exec,
+            route,
+            |_| Ok(vec![row(4, "SUCCESS")]),
+            |_, _, _| Ok("fixture refusal".into()),
+        )
+        .unwrap();
+        failing(&findings)
+    };
+    assert_eq!(tick(false), 2, "inspection leaves the alert armed");
+    assert_eq!(tick(true), 2);
+    assert_eq!(tick(true), 0);
+    std::fs::write(&config, "[landing_watchdog]\nescalation_minutes = 110").unwrap();
+    assert_eq!(
+        tick(true),
+        2,
+        "crossing the escalation threshold routes once"
+    );
+    assert_eq!(tick(true), 0);
+    // A different landing re-arms even when the two timestamps coincide.
+    assert!(crate::test_git::git_command()
+        .current_dir(root)
+        .args(["commit", "-q", "--allow-empty", "-m", "another landing"])
+        .env("GIT_COMMITTER_DATE", &ago)
+        .status()
+        .unwrap()
+        .success());
+    assert_eq!(tick(true), 2);
+    assert_eq!(tick(true), 0);
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
+#[test]
+#[cfg(unix)]
+fn landing_drought_preserves_dry_run_refusal_and_names_timeout() {
+    use std::{process::Command, time::Duration};
+    let root = tempfile::tempdir().unwrap();
+    let mut fake = Command::new("sh");
+    fake.args([
+        "-c",
+        r#"test "$*" = "pr train --dry-run 17" && echo 'refused:  two  spaces' >&2; exit 1"#,
+        "fixture",
+    ]);
+    let result = train_diagnosis(fake, root.path(), 17, Duration::from_secs(2));
+    assert!(result.ends_with("refused:  two  spaces\n"), "{result}");
+    let mut slow = Command::new("sh");
+    slow.args(["-c", "sleep 5"]);
+    assert!(
+        train_diagnosis(slow, root.path(), 18, Duration::from_millis(50)).contains("timed out")
     );
 }
