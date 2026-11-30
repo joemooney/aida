@@ -863,7 +863,8 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
         eprintln!("warning: hub-bridge job not loaded: {e:#}");
         Vec::new()
     });
-    if !local.is_empty() {
+    let bridge_primary = !local.is_empty();
+    if bridge_primary {
         let config = merged.get_or_insert_with(|| ScheduleConfigLoaded {
             min_gap: default_min_gap(),
             tasks: Vec::new(),
@@ -903,6 +904,17 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
             task.seats = vec![landing_health_route_seat(advisor_live).into()];
         }
         disable_unknown_bindings(config);
+        // trace:TASK-3903 | ai:codex
+        // Validate event bindings against the complete registry first. Only
+        // the bridge primary schedules watches against its episode history.
+        if !bridge_primary {
+            config.tasks.retain(|task| {
+                !task
+                    .command
+                    .as_ref()
+                    .is_some_and(|command| command.display == "land watch")
+            });
+        }
     }
     Ok(merged)
 }

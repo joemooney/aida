@@ -1071,6 +1071,11 @@ name = "hub-drift-guard"
 command = "doctor check remote-drift --fail-on-findings"
 every = "6h"
 enabled = true
+[[schedule.jobs]]
+name = "renamed-watch"
+command = "land watch"
+every = "5m"
+enabled = true
 "#,
     )
     .unwrap();
@@ -1097,6 +1102,7 @@ enabled = true
         got,
         vec![
             "hub-drift-guard",
+            "renamed-watch",
             crate::store_local::BRIDGE_JOB,
             crate::store_local::BRIDGE_ROUTE_JOB
         ]
