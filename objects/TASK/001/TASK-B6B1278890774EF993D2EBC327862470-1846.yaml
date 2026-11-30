@@ -1,0 +1,31 @@
+id: 01a22d2b-3d18-7ae1-8201-dee9f8596ebd
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1846
+title: 'Review follow-up: The new unchecked-item gate can require deployment evidence before allowing a completing p'
+description: |-
+  From TASK-3885
+  Reviewed sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e
+
+  The new unchecked-item gate can require deployment evidence before allowing a completing publication. publication_completion.rs:61–69 and 110–114 treat every unchecked Acceptance item as outstanding, including "- [ ] Measure the result after this ships". The project explicitly classifies such criteria as advisory because their evidence cannot exist until after shipping (criteria.rs:171–185 and 215–234). A clean all-AC implementation gets Refs and loses its normal Done evidence when the only remaining checkbox is advisory. Preserve the advisory treatment or existing closure workflow for deployment-only evidence and cover it in a publication regression test.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T15:55:38.136260272Z
+modified_at: 2026-11-30T15:55:38.136260272Z
+req_type: Task
+tags:
+- carried-from:TASK-3885
+- finding-hash:58a92265
+- from-review:TASK-3885
+relationships:
+- rel_type: References
+  target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
+  created_at: 2026-11-30T15:55:38.136313851Z
+filed_at:
+  code_sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e
+  branch: pr-4958
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c4dc7d01348
+  vendor: claude
+  session: 01a22d26f47f
