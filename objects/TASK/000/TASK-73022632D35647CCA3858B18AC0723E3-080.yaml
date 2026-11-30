@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T06:33:39.947713993Z
+modified_at: 2026-11-30T06:33:44.716074115Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -191,6 +191,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 r2 at 2fd18db8854a (3 commits behind integration). Review findings 1 to 3 from r1 are addressed. (1) stack_report resolves the ledger gate from the fetched origin tip through load_human_gates_at/committed_layer_at, and the stale-ref regression flips policy on the remote while local origin/main stays put. (2) The operator-config read comes after the deadline check and is FIFO-safe and capped, with a FIFO test of the strict fallback. (3) stack_eligible checks expiry after both Ok and Err. dry-run and LocalRails carry the ledger. One blocking finding: the advisor ruling on the r2 notes requires a symlinked ~/.aida/config.toml to be followed, with ownership and mode checks on the final target, plus tests. This head refuses every symlink through O_NOFOLLOW, and the shared operator_layer feeds mandate gates, live E2 and UnsetModePolicy. CI at this head is red on ''CI (fast compile): Ratchet set'' (exit 101) and the aggregate ''Require every CI lane''. The job log was not retrievable from this sandbox (blob storage denied), so it is not attributed here. The implementer must confirm the ratchet passes after the r3 change, because the store-writers inventory was regenerated on this branch. The advisor-deferred items (non-main default-branch policy divergence, silent E2-disabled note, FIFO test watchdog) belong to the parent and are not findings here.. No triage reason was given.'
   created_at: 2026-11-30T06:33:39.947707372Z
   modified_at: 2026-11-30T06:33:39.947707372Z
+- id: 01a22b28-cf1b-7bc1-95d9-a79c9b6a3366
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3653):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2fd18db8854a
+    Recorded: 2026-11-30T06:32:22.920176746+00:00
+    Findings:
+    1. [p1; class unmet-claimed-ac; file aida-cli-lib/src/gate/mandate_gates.rs] aida-cli-lib/src/gate/mandate_gates.rs:246: operator_layer() now reads ~/.aida/config.toml through seat_clone_detect::read_regular_file_result_with_limit. That reader opens with O_NOFOLLOW (aida-core/src/seat_clone_detect.rs:58), so a symlinked operator config, which dotfile managers create, now fails to load with ELOOP. operator_layer is shared: load_human_gates (mandate ship and dispatch gates, live train E2) and, per the regenerated store-writers inventory, UnsetModePolicy::load/load_at (aida show/edit labels in requirements_cli run_show/run_edit, pr_service ship_gate_spec_records_for_ids). All of them therefore fail closed for every operator whose config is a symlink. The advisor ruling on TASK-3653 (comment 19, 'ADVISOR RULING 23:30 on the #4927 r2 notes') requires this head to follow the symlink and accept a FINAL target that is a regular file owned by the euid, not group- or other-writable and at most 1 MiB. Anything else must be refused, naming the resolved path. The ruling also asks for tests: a user-owned symlink is accepted and a foreign-owned (or writable) target is refused. Not implemented at 2fd18db8854a. Fix it in r3: keep the non-blocking, fstat-checked, capped read of the opened target, and add the ownership and mode check after the symlink is resolved, plus both tests. This does not depend on the 3 base commits the head is behind.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T06:33:44.475558205Z
+  modified_at: 2026-11-30T06:33:44.475558205Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
