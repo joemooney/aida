@@ -40,6 +40,7 @@ use aida_core::review_engine::{decode_path, encode_path};
 use aida_core::review_engine::{estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
+use rustix::fs::{self as fd_fs, AtFlags, FileType, Mode, OFlags};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
@@ -987,9 +988,8 @@ fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> boo
     explicit_json || (global_json && !markdown)
 }
 
-// trace:TASK-3862 | ai:codex
+// trace:TASK-3862 BUG-2802 | ai:codex
 fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
-    use std::io::Write;
     use std::path::Component;
 
     let relative = if path.is_absolute() {
@@ -1030,14 +1030,36 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
         }),
         true,
     )?;
-    let dest = pinned(&dir).join(name);
-    if let Ok(meta) = dest.symlink_metadata() {
-        anyhow::ensure!(meta.is_file(), "--write destination must be a regular file");
+    replace_output(&dir, name, text)
+}
+
+fn check_output_leaf(dir: &std::fs::File, name: &OsStr) -> Result<()> {
+    match fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(stat) if FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile => Ok(()),
+        Ok(_) => anyhow::bail!("--write destination must be a regular file"),
+        Err(rustix::io::Errno::NOENT) => Ok(()),
+        Err(e) => Err(e.into()),
     }
-    let mut tmp = tempfile::NamedTempFile::new_in(pinned(&dir))?;
-    tmp.write_all(text.as_bytes())?;
-    tmp.persist(dest)?;
-    Ok(())
+}
+
+fn replace_output(dir: &std::fs::File, name: &OsStr, text: &str) -> Result<()> {
+    use std::io::Write;
+    check_output_leaf(dir, name)?;
+    let tmp = format!(".review-{}.tmp", uuid::Uuid::new_v4());
+    let mut file = std::fs::File::from(fd_fs::openat(
+        dir,
+        tmp.as_str(),
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    )?);
+    // renameat operates on directory entries and never follows a leaf link.
+    let placed = file
+        .write_all(text.as_bytes())
+        .and_then(|()| fd_fs::renameat(dir, tmp.as_str(), dir, name).map_err(Into::into));
+    if placed.is_err() {
+        let _ = fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty());
+    }
+    placed.map_err(Into::into)
 }
 
 /// Append `line` (followed by `\n`) to a repository-confined file without
@@ -1045,8 +1067,6 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
 /// and Git-metadata boundaries as [`write_output`].
 // trace:STORY-3120 | ai:antigravity
 fn append_output_line(root: &Path, path: &Path, line: &str) -> Result<()> {
-    use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
     use std::path::Component;
 
     let relative = if path.is_absolute() {
@@ -1087,15 +1107,23 @@ fn append_output_line(root: &Path, path: &Path, line: &str) -> Result<()> {
         }),
         true,
     )?;
-    let dest = pinned(&dir).join(name);
-    if let Ok(meta) = dest.symlink_metadata() {
-        anyhow::ensure!(meta.is_file(), "--write destination must be a regular file");
-    }
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(&dest)?;
+    append_output_at(&dir, name, line)
+}
+
+fn append_output_at(dir: &std::fs::File, name: &OsStr, line: &str) -> Result<()> {
+    use std::io::Write;
+    check_output_leaf(dir, name)?;
+    let mut file = std::fs::File::from(fd_fs::openat(
+        dir,
+        name,
+        OFlags::WRONLY
+            | OFlags::CREATE
+            | OFlags::APPEND
+            | OFlags::NOFOLLOW
+            | OFlags::NONBLOCK
+            | OFlags::CLOEXEC,
+        Mode::from_raw_mode(0o666),
+    )?);
     anyhow::ensure!(
         file.metadata()?.is_file(),
         "--write destination must be a regular file"
@@ -2512,69 +2540,69 @@ enum Confined {
     File(std::fs::File),
 }
 
-/// `/proc/self/fd/N`: a path naming an open directory itself, so a lookup
-/// beneath it can never be redirected by renaming or relinking an ancestor.
-fn pinned(file: &std::fs::File) -> PathBuf {
-    use std::os::fd::AsRawFd;
-    PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()))
-}
-
-/// The directory `parts` beneath `root`, opened one component at a time with
-/// O_NOFOLLOW from the previous pinned descriptor: a symlink anywhere on the
-/// path, even one swapped in concurrently, fails instead of leading outside.
-/// trace:TASK-3869 TASK-3862 | ai:claude
+/// Walk validated single components from the previously opened directory.
+// trace:TASK-3869 TASK-3862 BUG-2802 | ai:codex
 fn confined_dir<'a>(
     root: &Path,
     parts: impl IntoIterator<Item = &'a OsStr>,
     create: bool,
 ) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
+    if !cfg!(target_os = "linux") {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
     let mut dir = std::fs::File::open(root)?;
     for part in parts {
-        let child = pinned(&dir).join(part);
-        if create {
-            match std::fs::create_dir(&child) {
-                Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(e),
-                _ => {}
-            }
-        }
-        dir = match (std::fs::OpenOptions::new())
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY)
-            .open(&child)
-        {
-            Ok(next) => next,
-            // Linux reports a symlinked directory as ENOTDIR here; name it.
-            Err(_) if child.symlink_metadata().is_ok_and(|m| m.is_symlink()) => {
-                return Err(std::io::Error::from_raw_os_error(libc::ELOOP));
-            }
-            Err(e) => return Err(e),
-        };
+        dir = open_child_dir(&dir, part, create)?;
     }
     Ok(dir)
 }
 
-/// A worktree path as `locate_confined` found it, by lstat alone.
-enum Located {
-    Missing,
-    NonRegular(aida_core::review_engine::NonRegularKind),
-    /// A regular file: its pinned parent (keeps the `/proc/self/fd` path
-    /// valid) and the leaf path beneath it. Not opened yet.
-    Regular(std::fs::File, PathBuf),
-}
-
-fn non_regular_kind(t: std::fs::FileType) -> aida_core::review_engine::NonRegularKind {
-    use aida_core::review_engine::NonRegularKind;
-    if t.is_symlink() {
-        NonRegularKind::Symlink
-    } else if t.is_dir() {
-        NonRegularKind::Gitlink
-    } else {
-        NonRegularKind::Other
+fn open_child_dir(
+    dir: &std::fs::File,
+    name: &OsStr,
+    create: bool,
+) -> std::io::Result<std::fs::File> {
+    if create {
+        match fd_fs::mkdirat(dir, name, Mode::from_raw_mode(0o777)) {
+            Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    match fd_fs::openat(
+        dir,
+        name,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) {
+        Ok(next) => Ok(next.into()),
+        // Linux reports a symlinked directory as ENOTDIR here; name it.
+        Err(rustix::io::Errno::NOTDIR)
+            if fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW)
+                .is_ok_and(|stat| FileType::from_raw_mode(stat.st_mode) == FileType::Symlink) =>
+        {
+            Err(rustix::io::Errno::LOOP.into())
+        }
+        Err(e) => Err(e.into()),
     }
 }
 
-fn refused(e: std::io::Error) -> Result<Located> {
+/// A worktree path as `locate_confined` found it, by lstat alone.
+enum Located<'a> {
+    Missing,
+    NonRegular(aida_core::review_engine::NonRegularKind),
+    Regular(std::fs::File, &'a OsStr),
+}
+
+fn non_regular_kind(kind: FileType) -> aida_core::review_engine::NonRegularKind {
+    use aida_core::review_engine::NonRegularKind;
+    match kind {
+        FileType::Symlink => NonRegularKind::Symlink,
+        FileType::Directory => NonRegularKind::Gitlink,
+        _ => NonRegularKind::Other,
+    }
+}
+
+fn refused(e: std::io::Error) -> Result<Located<'static>> {
     match e.raw_os_error() {
         Some(libc::ELOOP) => Ok(Located::NonRegular(
             aida_core::review_engine::NonRegularKind::Symlink,
@@ -2586,7 +2614,7 @@ fn refused(e: std::io::Error) -> Result<Located> {
 
 /// Walk to the worktree path `rel` without following any symlink and lstat
 /// its leaf; the leaf itself is never opened. trace:TASK-3869 | ai:claude
-fn locate_confined(root: &Path, rel: &[u8]) -> Result<Located> {
+fn locate_confined<'a>(root: &Path, rel: &'a [u8]) -> Result<Located<'a>> {
     use std::os::unix::ffi::OsStrExt;
     let mut parts: Vec<&OsStr> = (rel.split(|&b| b == b'/'))
         .filter(|p| !p.is_empty())
@@ -2602,11 +2630,12 @@ fn locate_confined(root: &Path, rel: &[u8]) -> Result<Located> {
         Ok(dir) => dir,
         Err(e) => return refused(e),
     };
-    let path = pinned(&dir).join(leaf);
-    match path.symlink_metadata() {
-        Ok(meta) if !meta.is_file() => Ok(Located::NonRegular(non_regular_kind(meta.file_type()))),
-        Ok(_) => Ok(Located::Regular(dir, path)),
-        Err(e) => refused(e),
+    match fd_fs::statat(&dir, leaf, AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(stat) => match FileType::from_raw_mode(stat.st_mode) {
+            FileType::RegularFile => Ok(Located::Regular(dir, leaf)),
+            kind => Ok(Located::NonRegular(non_regular_kind(kind))),
+        },
+        Err(e) => refused(e.into()),
     }
 }
 
@@ -2621,33 +2650,36 @@ thread_local! {
 /// symlink, directory (gitlink) or special file is reported, never opened
 /// for reading. trace:TASK-3869 | ai:claude
 fn open_confined(root: &Path, rel: &[u8]) -> Result<Confined> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let (_dir, path) = match locate_confined(root, rel)? {
+    let (dir, name) = match locate_confined(root, rel)? {
         Located::Missing => return Ok(Confined::Missing),
         Located::NonRegular(kind) => return Ok(Confined::NonRegular(kind)),
-        Located::Regular(dir, path) => (dir, path),
+        Located::Regular(dir, name) => (dir, name),
     };
     #[cfg(test)]
     LEAF_OPENS.with(|o| o.borrow_mut().push(rel.to_vec()));
-    let file = std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(path);
-    let file = match file {
-        Ok(file) => file,
+    open_confined_leaf(&dir, name)
+}
+
+fn open_confined_leaf(dir: &std::fs::File, name: &OsStr) -> Result<Confined> {
+    let file = match fd_fs::openat(
+        dir,
+        name,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) {
+        Ok(fd) => std::fs::File::from(fd),
         Err(e) => {
-            return Ok(match refused(e)? {
+            return Ok(match refused(e.into())? {
                 Located::NonRegular(kind) => Confined::NonRegular(kind),
                 _ => Confined::Missing,
             })
         }
     };
     // Re-check the opened object: a swap after the lstat lands here.
-    let meta = file.metadata()?;
-    Ok(if meta.is_file() {
-        Confined::File(file)
-    } else {
-        Confined::NonRegular(non_regular_kind(meta.file_type()))
+    let kind = FileType::from_raw_mode(fd_fs::fstat(&file)?.st_mode);
+    Ok(match kind {
+        FileType::RegularFile => Confined::File(file),
+        kind => Confined::NonRegular(non_regular_kind(kind)),
     })
 }
 
@@ -6075,6 +6107,52 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             std::fs::read_to_string(outside.join("f")).unwrap(),
             "OUTSIDE"
         );
+    }
+
+    #[test]
+    fn bug_2802_directory_move_preserves_handle_identity_and_refuses_leaf_links() {
+        use std::io::Read;
+        use std::os::unix::fs::symlink;
+
+        let temp = tempfile::tempdir().unwrap();
+        let old = temp.path().join("repo/d");
+        let moved = temp.path().join("moved");
+        std::fs::create_dir_all(&old).unwrap();
+        git_text(old.parent().unwrap(), &["init", "-q"]).unwrap();
+        std::fs::write(old.join("report"), "original").unwrap();
+        let Located::Regular(dir, leaf) =
+            locate_confined(old.parent().unwrap(), b"d/report").unwrap()
+        else {
+            panic!("expected a pinned regular leaf");
+        };
+        std::fs::rename(&old, &moved).unwrap();
+        std::fs::create_dir(&old).unwrap();
+        std::fs::write(old.join(leaf), "decoy").unwrap();
+
+        let Confined::File(mut file) = open_confined_leaf(&dir, leaf).unwrap() else {
+            panic!("expected the original file");
+        };
+        let mut text = String::new();
+        file.read_to_string(&mut text).unwrap();
+        assert_eq!(text, "original");
+        replace_output(&dir, leaf, "replacement\n").unwrap();
+        append_output_at(&dir, leaf, "row").unwrap();
+        open_child_dir(&dir, OsStr::new("nested"), true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(moved.join(leaf)).unwrap(),
+            "replacement\nrow\n"
+        );
+        assert!(moved.join("nested").is_dir());
+        assert!(!old.join("nested").exists());
+        std::fs::remove_file(moved.join(leaf)).unwrap();
+        symlink(old.join(leaf), moved.join(leaf)).unwrap();
+        assert!(matches!(
+            open_confined_leaf(&dir, leaf).unwrap(),
+            Confined::NonRegular(aida_core::review_engine::NonRegularKind::Symlink)
+        ));
+        assert!(replace_output(&dir, leaf, "refused").is_err());
+        assert!(append_output_at(&dir, leaf, "refused").is_err());
+        assert_eq!(std::fs::read_to_string(old.join(leaf)).unwrap(), "decoy");
     }
 
     /// Path exclusions are decided before any open: a readable `.env`, a
