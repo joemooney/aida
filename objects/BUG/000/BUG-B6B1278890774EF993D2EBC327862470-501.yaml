@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T11:34:50.159918684Z
+modified_at: 2026-11-30T11:36:39.958532520Z
 req_type: Bug
 tags:
 - admission
@@ -358,6 +358,11 @@ comments:
   created_at: 2026-11-30T11:34:50.669434162Z
   modified_at: 2026-11-30T11:34:50.669434162Z
   session_id: 01a22c371c28
+- id: 01a22c3e-2516-7852-88fc-e7d01efff515
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2740 (BUG-b6b1278890774ef993d2ebc327862470-501), completing scope. Round 1 full sweep of all five files in landed tree 522f7331fb3187b875387ff74a2db35105598809 against pinned main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The attested head is two commits behind; the intervening queue_cmd/work.rs changes affect branch inspection, and none of the findings depends on those changes.. No triage reason was given.'
+  created_at: 2026-11-30T11:36:39.958525581Z
+  modified_at: 2026-11-30T11:36:39.958525581Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -535,6 +540,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22c3e-2516-7852-88fc-e7cb51f3b731
+  author: joe
+  timestamp: 2026-11-30T11:36:39.958512195Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
@@ -546,17 +558,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-2740 (BUG-b6b1278890774ef993d2ebc327862470-501), completing scope. Round 1 full sweep of all five files in landed tree 522f7331fb3187b875387ff74a2db35105598809 against pinned main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The attested head is two commits behind; the intervening queue_cmd/work.rs changes affect branch inspection, and none of the findings depends on those changes.
-
-    BUG-b6b1278890774ef993d2ebc327862470-501.AC1 — verified by inspection of reserve_pickup before pickup sync and setup, its writer-lock guard before memory and cold-start admission, and the implementer's reported passing production-path concurrent canonical write and mock worker spawn in job j20261130T095904192-2-0 (cargo test -p aida-cli-lib --lib bug_2740_writer_completes_during_wait_and_pickup_spawns). The fixture does not exercise the signed-off concurrent sync case, as detailed below.
-    BUG-b6b1278890774ef993d2ebc327862470-501.AC2 — unverified. The pinned store-lock timeout lacks the holder PID and command line, and the diff has no timeout diagnostic test. The killed-waiter regression covers slot ownership and lease cleanup.
-
-    BUG-2740 (bug protocol) — met. The PR touches aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. The implementer reported the killed-waiter and claim-refusal release tests passing in the same local lane job. Exact-head FAST CI failed when Ratchet set exited 143 during aida-cli-lib compilation, and the aggregate failed on the compile result. The available logs contain no compiler diagnostic or BUG-2740 test failure. No local build or tests were run for this review.
-  recovery_hint: address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T11:34:50.159918684Z
