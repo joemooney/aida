@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T00:30:48.932314649Z
+modified_at: 2026-11-30T00:59:36.174909410Z
 req_type: Story
 tags:
 - containment
@@ -749,6 +749,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-29T23:36:22.870887902Z
   modified_at: 2026-11-29T23:36:22.870887902Z
+- id: 01a229f6-e979-7503-bcb9-a2590c960ca4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3905329fcb25c00c0f9d529987f5bfac401bc43c plus the native working-tree diff for S4a r4. Reviewed the merge-base diff and untracked-file list.
+    AC1: [evidence: behavioral-test] init_allowlist_report_tests.rs:614 exercises refusal under umask 0777 in an isolated child. The injected GID differs from the staged GID on every runner. EPERM preserves bytes, inode, mode and directory contents. Only real fchown success requires an assignable alternate group.
+    AC2: [evidence: behavioral-test] init_allowlist_report.rs:511 sets the private staging directory to 0700 before child creation. The 19 init_allowlist_report tests passed, 0 failed. make check-ci-fast exited 0.
+    AC3: [evidence: documentation-inspection] Verified the updated PR #4892 body names same-inode concurrent edits, replacement after the identity check, and parent-directory swaps per the advisor ruling. Parent read-permission handling is deferred to S4b.
+    Probes covered JSON and invalid input handling, missing and existing destinations, group multiplicity, symlink and collision refusals, and staging cleanup. No additional actionable defect within this slice.
+  created_at: 2026-11-30T00:59:36.174909410Z
+  modified_at: 2026-11-30T00:59:36.174909410Z
+  session_id: 01a229dbbbc6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
