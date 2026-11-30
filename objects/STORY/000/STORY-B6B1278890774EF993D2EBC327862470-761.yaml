@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T01:29:10.084005181Z
+modified_at: 2026-11-30T01:41:33.658770361Z
 req_type: Story
 tags:
 - containment
@@ -803,6 +803,13 @@ comments:
   created_at: 2026-11-30T01:39:24.485912181Z
   modified_at: 2026-11-30T01:39:24.485912181Z
   session_id: 01a22a16caaf
+- id: 01a22a1d-9c7b-7253-92e5-b7ed4ef97564
+  author: joe
+  content: 'ADVISOR 2026-11-29 18:45 (#4892 r5, after the punt on umask 0777 → a 000 staging dir → O_NOFOLLOW open EACCES): bind the chmod via an O_PATH|O_NOFOLLOW|O_DIRECTORY fd (needs no permission on the dir); fstat and require S_ISDIR and uid==geteuid; chmod through /proc/self/fd/<n> to 0700|(created & S_ISGID). Fallback: fchmodat2(fd, '''', mode, AT_EMPTY_PATH), else refuse. Never a path chmod. Keep the restrictive-umask test and the symlink-swap test.'
+  created_at: 2026-11-30T01:41:33.658770361Z
+  modified_at: 2026-11-30T01:41:33.658770361Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
