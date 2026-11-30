@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:27:54.866346829Z
-modified_at: 2026-11-30T00:19:07.103432038Z
+modified_at: 2026-11-30T00:22:04.527508787Z
 req_type: Task
 tags:
 - review-debt
@@ -66,6 +66,18 @@ comments:
   created_at: 2026-11-29T22:59:10.424044148Z
   modified_at: 2026-11-29T22:59:10.424044148Z
   session_id: 01a2297c9237
+- id: 01a229d4-8c18-7cd0-a7df-f86a7278807c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 258d7ea873a3f692f5981d4ab69986518222da4f plus native working tree. Merge-base diff empty, eight tracked edits, no untracked additions.
+    AC1: [evidence: behavioral-test] TASK-3206 controller depth and real workflow with root and parent in a remote-free repository (tests/test_dell1_controller.py:774, tests/test_self_hosted_runner.py:300). TASK-3212 rejects both self-hosted variables under hosted and mixed conditions (tests/test_gdma_ci.py:199). TASK-3217 corrected PATH-order explanations in the workflow, fixture and dell1 guide; seeded copies are still refused even behind the action on PATH (tests/test_self_hosted_runner.py:454). TASK-3251 requires both exact routing labels for a proposal, covering hosted, incomplete and malformed labels and train priority across slots (tests/test_dell1_controller.py:686). TASK-3306 checks dated exemption reporting and missing-ID refusal (tests/test_python_discovery.py:14).
+    Deep pass checked label spelling and shape against workflow routing, zero and multiple candidate jobs, parentless history, exact Git identity and strict timing fallback. Proposal grants no admission. Host controller still pins source SHA; archive traversal refusals remain covered. Corrected misplaced trace during review. No tests weakened. Operational dependency: deploy the updated controller and selector and refresh the trusted workflow digest per the dell1 runbook. No live dell1 run or published-head CI evidence yet.
+    Validation: 110 Python tests passed including structural guards; 51 Rust CI guard tests passed; ratchet set matched 263; formatting and diff whitespace checks passed. FAST lane job j20261130T002016475-2-0 running.
+  created_at: 2026-11-30T00:22:04.527508787Z
+  modified_at: 2026-11-30T00:22:04.527508787Z
+  session_id: 01a229d121d8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2119b-9408-73d1-b51b-3222a314d746
   author: joe
