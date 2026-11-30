@@ -32,6 +32,11 @@ relationships:
   created_at: 2026-11-29T21:14:46.208585456Z
   created_by: dirtlab
 comments:
+- id: 01a229a6-a298-79a2-9577-60919087b8d4
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #4896 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-11-29T23:31:56.184081675Z
+  modified_at: 2026-11-29T23:31:56.184081675Z
 - id: 01a229aa-29d6-7291-8251-f2544c6105e2
   author: aida-auto-bump
   content: 'Auto-completed: PR #4896 merged without a reviewer session (the review story was never queued past Draft).'
@@ -45,6 +50,13 @@ history:
   timestamp: 2026-11-29T21:14:48.537064487Z
   session_id: 01a229104b98
   changes: []
+- id: 01a229a6-a298-79a2-9577-60ae561f03c3
+  author: aida-auto-bump
+  timestamp: 2026-11-29T23:31:56.184086459Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a229aa-29d6-7291-8251-f2448ff912a4
   author: aida-auto-bump
   timestamp: 2026-11-29T23:35:47.414962417Z

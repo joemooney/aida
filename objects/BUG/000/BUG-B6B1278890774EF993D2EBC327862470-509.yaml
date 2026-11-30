@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: A partial receipt with ANY missing attribution field fails CLOSED: it returns Unknown, blocks admission, is never retired, and the refusal keeps the inspection command.
   - AC2: Replace the grant-only success expectation in aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:161 with a regression proving incomplete evidence keeps the reservation.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-11-29T20:55:23.971690468Z
+modified_at: 2026-11-29T23:46:02.999098145Z
 req_type: Bug
 tags:
 - launch
@@ -383,6 +383,17 @@ comments:
   created_at: 2026-11-29T20:50:30.034892487Z
   modified_at: 2026-11-29T20:50:30.034892487Z
   session_id: 01a229075258
+- id: 01a229b3-9293-77b0-aee0-8495485cc68a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 plus the native working-tree diff. The origin/main merge-base diff is empty and there are five tracked edits with no untracked additions.
+    AC1: [evidence: behavioral-test] story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held in story_2254_codex_bg_receipt_tests.rs:126 exercises a persisted Prepared receipt with a dead dispatcher and missing keys, old and ambiguous terminal shapes, and transferred status without dispatcher attribution. Each case checks UNKNOWN, both recovery refusals, held scope and byte preservation after pruning. codex_bg_receipt.rs:683 checks the original dispatcher and requires positive pre-transfer release provenance for terminal null identities.
+    AC2: [evidence: behavioral-test] story_2254_bg_corrupt_receipt_never_frees_scope in the same file checks grant-only admission and retirement refusals with the inspection command, followed by successful retirement with complete attribution and a clear process table. Inspected admission and retirement separately, null versus omitted JSON fields, scope multiplicity, successor ownership, and the recovering ancestor scan. Corrected the rustdoc link at codex_bg_receipt.rs:108. Legacy records missing dispatcher attribution retain reservations. Structural guards and ratchet-set validation passed. Launcher test results pending.
+  created_at: 2026-11-29T23:46:02.999098145Z
+  modified_at: 2026-11-29T23:46:02.999098145Z
+  session_id: 01a229a9600c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
@@ -560,6 +571,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a229a9-acfa-7a23-aeae-373ac68ce9bd
+  author: aida-session-start
+  timestamp: 2026-11-29T23:35:15.450270065Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
