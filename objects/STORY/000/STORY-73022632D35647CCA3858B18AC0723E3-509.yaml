@@ -1,49 +1,70 @@
 id: 01a22aea-c4ac-7ec2-81c1-f2ed7036f827
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-509
 title: 'Review PR-4935: [AI:codex] docs(dev): clarify build stamps and promotion warnings (TASK-3898)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ad0`) for branch `task-3898-p63`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ad0`) for branch `task-3898-p63`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/4935>
+
   - Branch: `task-3898-p63` → `integration`
+
 
   ## Covers
 
+
   - TASK-3898
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 4935` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 4935` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-11-30T05:25:58.572030215Z
-modified_at: 2026-11-30T05:52:22.806367468Z
+created_at: 2026-11-30 05:25:58.572030+00:00
+modified_at: 2026-11-30 05:52:22.806367+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a2119d-3171-7592-a7af-8164809a1d90
-  created_at: 2026-11-30T05:26:08.685832734Z
+  created_at: 2026-11-30 05:26:08.685832+00:00
   created_by: dirtlab
 comments:
 - id: 01a22b02-f116-7401-bdad-eaf979ad7c3a
   author: aida-auto-bump
   content: 'Auto-completed: PR #4935 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-11-30T05:52:22.806505448Z
-  modified_at: 2026-11-30T05:52:22.806505448Z
+  created_at: 2026-11-30 05:52:22.806505+00:00
+  modified_at: 2026-11-30 05:52:22.806505+00:00
+- id: 01a22b04-80f8-7683-9870-3738a984df30
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #4935 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-11-30 05:54:05.176717+00:00
+  modified_at: 2026-11-30 05:54:05.176717+00:00
 history:
 - id: 01a22aea-fed3-7ac3-8858-8160403e87cf
   author: dirtlab
-  timestamp: 2026-11-30T05:26:13.459620697Z
+  timestamp: 2026-11-30 05:26:13.459620+00:00
   session_id: 01a22ad04bdf
   changes: []
 - id: 01a22b02-f116-7401-bdad-eb02f26425f0
   author: aida-auto-bump
-  timestamp: 2026-11-30T05:52:22.806511791Z
+  timestamp: 2026-11-30 05:52:22.806511+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a22b04-80f8-7683-9870-374573b00789
+  author: aida-auto-bump
+  timestamp: 2026-11-30 05:54:05.176724+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -57,4 +78,4 @@ filed_at:
   session: 01a22ad04bdf
 implementation_info:
   implemented: false
-  completed_at: 2026-11-30T05:52:22.806499959Z
+  completed_at: 2026-11-30 05:52:22.806499+00:00
