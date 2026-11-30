@@ -5770,9 +5770,10 @@ esac
 "#,
     );
     let path = format!("{}:/usr/bin:/bin", root.display());
-    let mut env = crate::test_env::AmbientGuard::hermetic_and(
+    let mut env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
         root,
-        None,
+        "advisor",
+        &["reviewer"],
         &[
             ("PATH", Some(&path)),
             ("AIDA_TEST_GH_BINARY", None),
@@ -5811,11 +5812,19 @@ esac
         .unwrap()
         .contains("999/5000"));
     assert!(crate::queue_cmd::integrate_discovery_backoff(root, false).is_none());
-    assert!(repo
-        .discover_for_watch(root)
-        .unwrap_err()
-        .to_string()
-        .contains("999/5000"));
+    // trace:TASK-3888 | ai:codex
+    let args = ReviewWatchArgs {
+        once: true,
+        interval: 10,
+        max_concurrent: Some(1),
+        vendor: None,
+        control: None,
+        release: None,
+        launch_reservation: None,
+    };
+    let error = run_with_program(&args, root, None).unwrap_err();
+    assert!(error.is::<forge::WatchThrottle>(), "{error:#}");
+    assert!(error.to_string().contains("999/5000"));
     assert!(crate::main_watch::live_pass(root).unwrap()[0].contains("backing off"));
     assert!(!std::fs::read_to_string(root.join("calls"))
         .unwrap()
