@@ -299,6 +299,40 @@ pub fn refuse_posture_flags(args: &[String]) -> Result<(), PostureFlag> {
     Ok(())
 }
 
+/// Set Linux store GC priority and retain the repack lock through detached GC.
+// trace:BUG-2686 | ai:codex
+#[cfg(target_os = "linux")]
+pub(crate) fn configure_store_gc_child(
+    command: &mut std::process::Command,
+    auto_lock: Option<&std::fs::File>,
+) {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::process::CommandExt;
+
+    let lock_fd = auto_lock.map(AsRawFd::as_raw_fd);
+    // SAFETY: the child setup calls only Linux syscalls before exec.
+    // The caller keeps the lock open until after Command::output returns.
+    unsafe {
+        command.pre_exec(move || {
+            // The auto-GC daemon and its repack inherit the lock even if
+            // the sync process exits while maintenance is still running.
+            if let Some(fd) = lock_fd {
+                if libc::fcntl(fd, libc::F_SETFD, 0) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
+            }
+            if libc::setpriority(libc::PRIO_PROCESS, 0, 19) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // IOPRIO_WHO_PROCESS = 1, IOPRIO_CLASS_IDLE = 3.
+            if libc::syscall(libc::SYS_ioprio_set, 1, 0, 3 << 13) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
