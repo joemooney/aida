@@ -40,7 +40,7 @@ pub fn local_git(root: &Path) -> Command {
 }
 
 pub fn pin_forge(cmd: &mut Command, host: &str) {
-    for (key, _) in std::env::vars_os() {
+    for (key, _) in crate::exec_context::Environment::capture().to_pairs() {
         if key.as_encoded_bytes().starts_with(b"GIT_") {
             cmd.env_remove(key);
         }
