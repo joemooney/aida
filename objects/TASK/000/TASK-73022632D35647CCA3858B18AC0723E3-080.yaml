@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T04:12:39.959224383Z
+modified_at: 2026-11-30T04:12:43.551249691Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -72,6 +72,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 (TASK-73022632d35647cca3858b18ac0723e3-080) — FAIL. The generated worksheet points to the task description, and the approval comment supplies the three acceptance checks below.. No triage reason was given.'
   created_at: 2026-11-30T04:12:39.959219004Z
   modified_at: 2026-11-30T04:12:39.959219004Z
+- id: 01a22aa7-b3d2-7b13-90bc-9c54cbd755af
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3653):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6c7dd7ef2f30
+    Recorded: 2026-11-30T04:11:20.397066990+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train.rs:5979 and :1821 — `aida pr train --dry-run --local-ci <CMD>` prints the E2-enabled plan, then `drive` rebuilds via `LocalRails::build` → `build` → `build_with(..., None)`. With the disjoint ledger edits in the new fixture, the plan lists both cars while the local command runs against a tip missing the second car and the simulation reports it ejected. Pass the plan's resolved ledger gate to the local simulation and exercise this mode with those overlapping ledger edits.
+    2. aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T04:12:43.346040306Z
+  modified_at: 2026-11-30T04:12:43.346040306Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
