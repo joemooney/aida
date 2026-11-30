@@ -1924,10 +1924,22 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
     )
 }
 
-// trace:TASK-3154 | ai:codex
+// trace:BUG-2740 TASK-3154 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn bug_2684_headless_pickup_returns_disk_refusal_and_records_its_receipt() {
+    check_disk_refusal(false);
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_2740_unqueued_disk_refusal_keeps_the_explicit_row() {
+    check_disk_refusal(true);
+}
+
+#[cfg(target_os = "linux")]
+fn check_disk_refusal(unqueued: bool) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -1961,6 +1973,11 @@ test "$*" = "--ro-bind / / --proc /proc --dev /dev --tmpfs /tmp true"
     let user = crate::test_env::HERMETIC_TEST_USER;
     let scope = "BUG-2451";
     let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, scope);
+    if unqueued {
+        let row = storage.queue_list(user, true).unwrap().remove(0);
+        storage.queue_remove(user, &row.requirement_id).unwrap();
+    }
+    let _host = saturated_host();
     let _disk = crate::machine_readiness::test_lane_available_bytes(0);
     let error = headless_pickup(&storage).unwrap_err();
     let refusal = crate::lane_disk_deferral::refusal(&error)
@@ -2024,6 +2041,48 @@ fn cold_host(prefix: String, on_wait: impl FnMut() + 'static) {
     }));
 }
 
+fn saturated_host() -> std::os::unix::net::UnixDatagram {
+    let prefix = crate::lane_admission::TestHost::prefix();
+    let holder = crate::lane_admission::TestHost::hold(&prefix, 0);
+    cold_host(prefix, || {
+        panic!("ineligible pickup waited for a cold-start slot")
+    });
+    holder
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+fn bug_2740_full_host_preserves_wip_and_cap_refusals() {
+    with_cold_pickup(|fx, storage| {
+        let _host = saturated_host();
+        story_2768_snapshot(&fx.main, 10);
+        let refusal = headless_pickup(storage).unwrap_err();
+        assert!(format!("{refusal:#}").contains("--over-wip"), "{refusal:#}");
+        story_2768_snapshot(&fx.main, 0);
+        let home = aida_core::exec_context::Environment::capture()
+            .var("HOME")
+            .unwrap()
+            .to_owned();
+        let state = Path::new(&home).join(".aida");
+        let slots = state.join("standalone-implementers");
+        std::fs::create_dir_all(&slots).unwrap();
+        std::fs::write(
+            state.join("host.toml"),
+            "[queue]\nstandalone_implementer_cap = 1\n",
+        )
+        .unwrap();
+        let pid = std::os::unix::process::parent_id();
+        std::fs::write(
+            slots.join(format!("{pid}.json")),
+            format!(r#"{{"pid":{pid},"spec":"OTHER"}}"#),
+        )
+        .unwrap();
+        let refusal = headless_pickup(storage).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&refusal), 34, "{refusal:#}");
+        assert!(crate::list_leases(&fx.main).is_empty());
+    });
+}
+
 // trace:BUG-2740 | ai:codex
 #[test]
 fn bug_2740_writer_completes_during_wait_and_pickup_spawns() {
@@ -2077,6 +2136,7 @@ fn pickup_after_concurrent_write(claim: bool) {
 fn bug_2740_killed_waiter_leaves_holder_and_lease_untouched() {
     let env = aida_core::exec_context::Environment::capture();
     if let Ok(prefix) = env.var("AIDA_TEST_COLD_WAITER") {
+        let _disk = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
         cold_host(prefix.into(), || {
             // SAFETY: raise signals only this isolated test process.
             assert_eq!(unsafe { libc::raise(libc::SIGKILL) }, 0);

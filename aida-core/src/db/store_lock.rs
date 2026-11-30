@@ -134,6 +134,45 @@ fn ensure_lock_excluded(root: &Path) {
     }
 }
 
+/// Diagnostic only. Match the open file's device and inode, skipping queued
+/// waiters. A holder can exit or be invisible in this PID namespace.
+// trace:BUG-2740 | ai:codex
+fn holder_description(file: &File) -> String {
+    use std::io::Read;
+    use std::os::unix::fs::MetadataExt;
+
+    let Ok(meta) = file.metadata() else {
+        return "holder unavailable".into();
+    };
+    let Ok(locks) = std::fs::read_to_string("/proc/locks") else {
+        return "holder unavailable".into();
+    };
+    let pids = crate::file_lock::flock_holders(&locks, meta.dev(), meta.ino());
+    if pids.is_empty() {
+        return "holder unavailable".into();
+    }
+    pids.into_iter()
+        .map(|pid| {
+            let mut args = Vec::new();
+            let command = File::open(format!("/proc/{pid}/cmdline"))
+                .and_then(|file| file.take(4096).read_to_end(&mut args))
+                .ok()
+                .filter(|&len| len > 0)
+                .map(|_| {
+                    args.strip_suffix(&[0])
+                        .unwrap_or(&args)
+                        .split(|&byte| byte == 0)
+                        .map(|arg| format!("{:?}", String::from_utf8_lossy(arg)))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_else(|| "<unavailable>".into());
+            format!("holder pid={pid} command={command}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Acquire the store write lock for the git store rooted at `root`.
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
@@ -228,23 +267,25 @@ fn acquire_until(
                 if start.elapsed() >= limit {
                     // trace:TASK-3223 | ai:codex — bounded service admission
                     if budget.is_some() {
-                        anyhow::bail!("Busy");
+                        return Err(anyhow::anyhow!(holder_description(&file)).context("Busy"));
                     }
                     // On a saturated disk the holder is waiting on the device,
                     // not stuck: say so. trace:BUG-HOME-041 | ai:claude
                     if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
                         anyhow::bail!(
-                            "Timed out after {}s waiting for the store write lock {}: {}.",
+                            "Timed out after {}s waiting for the store write lock {} ({}): {}.",
                             limit.as_secs(),
                             path.display(),
+                            holder_description(&file),
                             disk.describe()
                         );
                     }
                     anyhow::bail!(
-                        "Timed out after {}s waiting for the store write lock {}. \
+                        "Timed out after {}s waiting for the store write lock {} ({}). \
                          Another AIDA command is writing the store; retry when it finishes.",
                         limit.as_secs(),
-                        path.display()
+                        path.display(),
+                        holder_description(&file)
                     );
                 }
                 // trace:BUG-HOME-041 | ai:claude
@@ -264,10 +305,11 @@ fn acquire_until(
                     ) {
                         anyhow::bail!(
                             "Gave up waiting for the store write lock {} at the {}s fail-fast \
-                             deadline: {}. Retry when IO pressure drops.",
+                             deadline: {} ({}). Retry when IO pressure drops.",
                             path.display(),
                             crate::io_pressure::FAIL_FAST_LOCK_BUDGET.as_secs(),
-                            blocked.describe()
+                            blocked.describe(),
+                            holder_description(&file)
                         );
                     }
                 }

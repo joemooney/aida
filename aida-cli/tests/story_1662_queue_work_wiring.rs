@@ -402,3 +402,174 @@ fn live_legacy_slot_refuses_before_setup() {
     }
     assert_unchanged(&before, &after);
 }
+
+// trace:BUG-2740 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {
+    use std::os::linux::net::SocketAddrExt;
+    use std::os::unix::net::{SocketAddr, UnixDatagram};
+    use std::time::{Duration, Instant};
+
+    // Abstract sockets belong to a network namespace. Occupy the fixture pool
+    // without competing with other tests or live launchers on this host.
+    let namespace = std::fs::read_link("/proc/self/ns/net").unwrap();
+    let env = aida_core::exec_context::Environment::capture();
+    if let Some(parent_namespace) = env.get("AIDA_TEST_PARENT_NETNS") {
+        assert_ne!(namespace.as_os_str(), parent_namespace);
+    } else {
+        let test_name = std::thread::current().name().unwrap().to_owned();
+        let status = Command::new("unshare")
+            .args(["--user", "--map-current-user", "--net", "--"])
+            .arg(std::env::current_exe().unwrap())
+            .args(["--exact", &test_name, "--nocapture"])
+            .env("AIDA_TEST_PARENT_NETNS", namespace)
+            .status()
+            .unwrap();
+        assert!(
+            status.success(),
+            "private network namespace fixture failed: {status}"
+        );
+        return;
+    }
+
+    let fx = fixture("exit 47", "");
+    let grant =
+        support::grant_seat_for(&fx.home, &fx.repo, "fixture-user", "advisor", &["reviewer"]);
+    let fixture_cli = || {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_aida"));
+        command
+            .env_clear()
+            .current_dir(&fx.repo)
+            .env("HOME", &fx.home)
+            .env("AIDA_HOME", &fx.home)
+            .env("AIDA_USER", "fixture-user")
+            .env(
+                "PATH",
+                std::env::join_paths([fx.bin.as_path(), Path::new("/usr/bin"), Path::new("/bin")])
+                    .unwrap(),
+            )
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_ALLOW_PROTOCOL", "file")
+            .env("AIDA_STORE_LOCK_TIMEOUT_SECS", "2");
+        command
+    };
+    let store = fx.repo.join(".aida-store");
+    let remote = fx.base.join("origin.git");
+    git(&fx.base, &["init", "--bare", remote.to_str().unwrap()]);
+    git(
+        &fx.repo,
+        &["remote", "add", "origin", remote.to_str().unwrap()],
+    );
+    git(&store, &["add", "-A"]);
+    git(&store, &["commit", "--allow-empty", "-m", "settle fixture"]);
+    git(&store, &["push", "origin", "HEAD"]);
+    let original = git(&store, &["rev-parse", "HEAD"]);
+    let worktrees = git(&fx.repo, &["worktree", "list", "--porcelain"]);
+    let store_status = git(&store, &["status", "--porcelain"]);
+    let refs = git(&fx.repo, &["for-each-ref", "refs/heads"]);
+    // Advance only the fixture remote. A premature pickup sync would acquire
+    // this commit before the independent sync has even started.
+    git(
+        &fx.base,
+        &[
+            "clone",
+            "-b",
+            "aida-store",
+            remote.to_str().unwrap(),
+            "peer",
+        ],
+    );
+    let peer = fx.base.join("peer");
+    std::fs::write(peer.join("sync-marker"), "remote change").unwrap();
+    git(&peer, &["add", "sync-marker"]);
+    git(
+        &peer,
+        &[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=t@t.t",
+            "commit",
+            "-m",
+            "remote change",
+        ],
+    );
+    git(&peer, &["push", "origin", "HEAD"]);
+
+    let settings: toml::Value = std::fs::read_to_string("/etc/aida/lanes.toml")
+        .unwrap_or_default()
+        .parse()
+        .unwrap();
+    let count = settings
+        .get("lanes")
+        .and_then(|lanes| lanes.get("max_concurrent_cold_starts"))
+        .and_then(|count| count.as_integer())
+        .unwrap_or(2);
+    let holders: Vec<_> = (0..count)
+        .map(|index| {
+            let address =
+                SocketAddr::from_abstract_name(format!("aida-lane-cold-start-v1.{index}")).unwrap();
+            UnixDatagram::bind_addr(&address).unwrap()
+        })
+        .collect();
+    struct Waiter(std::process::Child);
+    impl Drop for Waiter {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let log = fx.base.join("pickup.log");
+    let mut pickup = Waiter(
+        fixture_cli()
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_SESSION_GRANT", grant)
+            .args([
+                "queue",
+                "work",
+                &fx.spec,
+                "--role",
+                "implementer",
+                "--no-human",
+            ])
+            .stderr(std::fs::File::create(&log).unwrap())
+            .spawn()
+            .unwrap(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let output = std::fs::read_to_string(&log).unwrap();
+        if output.contains("lane launch queued:") {
+            break;
+        }
+        if pickup.0.try_wait().unwrap().is_some() || Instant::now() >= deadline {
+            panic!("pickup did not queue: {output}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(git(&store, &["rev-parse", "HEAD"]), original);
+    assert!(!store.join("sync-marker").exists());
+    assert_eq!(git(&store, &["status", "--porcelain"]), store_status);
+    assert_eq!(git(&fx.repo, &["for-each-ref", "refs/heads"]), refs);
+    assert_eq!(
+        git(&fx.repo, &["worktree", "list", "--porcelain"]),
+        worktrees
+    );
+    let leases = aida_core::liveness::leases_dir(&fx.repo);
+    if leases.try_exists().unwrap() {
+        assert!(leases.read_dir().unwrap().next().is_none());
+    }
+    let sync = fixture_cli()
+        .args(["db", "sync", "--pull"])
+        .output()
+        .unwrap();
+    assert!(sync.status.success(), "{sync:?}");
+    assert_eq!(
+        std::fs::read_to_string(store.join("sync-marker")).unwrap(),
+        "remote change"
+    );
+    assert!(pickup.0.try_wait().unwrap().is_none());
+    drop(pickup);
+    drop(holders);
+}

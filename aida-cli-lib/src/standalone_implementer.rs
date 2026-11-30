@@ -863,6 +863,82 @@ impl Drop for SlotGuard {
     }
 }
 
+// trace:BUG-2740 | ai:codex
+pub(crate) fn preflight_cap(project_root: &Path, spec: &str, cap: usize) -> Result<()> {
+    refuse_legacy_slots(project_root)?;
+    let entries = match std::fs::read_dir(slots_dir()?) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    check_running_slots(
+        entries,
+        spec,
+        cap,
+        std::process::id(),
+        crate::ownership::local_slot_process_is_alive,
+        aida_core::pid_observer::PidObserver::current(),
+        |_| {},
+    )
+}
+
+// trace:BUG-2740 | ai:codex
+fn check_running_slots(
+    entries: std::fs::ReadDir,
+    spec: &str,
+    cap: usize,
+    pid: u32,
+    is_alive: impl Fn(u32, Option<&str>) -> bool,
+    observer: aida_core::pid_observer::PidObserver,
+    on_stale: impl Fn(&Path),
+) -> Result<()> {
+    let mut running = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Some(slot) = read_slot(&path)? else {
+            continue;
+        };
+        match slot_liveness(&slot, observer, &is_alive) {
+            None => {
+                running.push(slot.spec);
+            }
+            // A launcher whose child already logged its final result is
+            // finishing, not running: its slot stays but is not counted.
+            // trace:BUG-B6B1278890774EF993D2EBC327862470-027 | ai:claude
+            Some(true) if slot.pid != pid => {
+                // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
+                let finishing = !slot.waiting
+                    && slot
+                        .log
+                        .as_deref()
+                        .is_some_and(crate::headless_linger::log_has_final_result);
+                if !finishing {
+                    running.push(slot.spec)
+                }
+            }
+            _ => on_stale(&path),
+        }
+    }
+    if running.len() >= cap {
+        running.sort();
+        return Err(anyhow::Error::new(StandaloneImplementerExit {
+            vendor_exit: false,
+            code: CAP_EXIT_CODE,
+            message: format!(
+                "{} standalone implementers are already running ({}); the cap is {cap} \
+                 (`[queue] standalone_implementer_cap` in ~/.aida/host.toml or .aida/config.toml). Wait for one to \
+                 finish, then launch again. Nothing was set up for {spec}.",
+                running.len(),
+                running.join(", ")
+            ),
+        }));
+    }
+    Ok(())
+}
+
 /// Take a slot for this process, or refuse with [`CAP_EXIT_CODE`] when
 /// `cap` live launchers already hold one.
 pub(crate) fn acquire_slot(project_root: &Path, spec: &str, cap: usize) -> Result<SlotGuard> {
@@ -918,53 +994,17 @@ fn acquire_slot_in_from(
         .with_context(|| format!("opening the slot lock in {}", dir.display()))?;
     lock.lock_exclusive()
         .with_context(|| format!("locking {}", dir.display()))?;
-    let mut running = Vec::new();
-    for entry in std::fs::read_dir(&dir)? {
-        let path = entry?.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
-        }
-        let Some(slot) = read_slot(&path)? else {
-            continue;
-        };
-        match slot_liveness(&slot, observer, &is_alive) {
-            None => {
-                running.push(slot.spec);
-            }
-            // A launcher whose child already logged its final result is
-            // finishing, not running: its slot stays but is not counted.
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-027 | ai:claude
-            Some(true) if slot.pid != pid => {
-                // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
-                let finishing = !slot.waiting
-                    && slot
-                        .log
-                        .as_deref()
-                        .is_some_and(crate::headless_linger::log_has_final_result);
-                if !finishing {
-                    running.push(slot.spec)
-                }
-            }
-            _ => {
-                let _ = std::fs::remove_file(&path);
-            }
-        }
-    }
-    if running.len() >= cap {
-        let _ = FileExt::unlock(&lock);
-        running.sort();
-        return Err(anyhow::Error::new(StandaloneImplementerExit {
-            vendor_exit: false,
-            code: CAP_EXIT_CODE,
-            message: format!(
-                "{} standalone implementers are already running ({}); the cap is {cap} \
-                 (`[queue] standalone_implementer_cap` in ~/.aida/host.toml or .aida/config.toml). Wait for one to \
-                 finish, then launch again. Nothing was set up for {spec}.",
-                running.len(),
-                running.join(", ")
-            ),
-        }));
-    }
+    check_running_slots(
+        std::fs::read_dir(&dir)?,
+        spec,
+        cap,
+        pid,
+        is_alive,
+        observer,
+        |path| {
+            let _ = std::fs::remove_file(path);
+        },
+    )?;
     let path = dir.join(format!("{pid}.json"));
     anyhow::ensure!(
         !path.exists(),

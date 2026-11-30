@@ -5126,13 +5126,6 @@ pub(crate) fn handle_queue_work(
                 "pickup route changed during cold-start admission; retry pickup"
             );
         }
-        if implementer_route && !dry_run && !list_sessions && reserved.is_none() {
-            if let Some(QueueWorkLaunch::Fresh(id)) = &launch {
-                let slot = Startup::reserve_pickup(&find_main_worktree_root()?, &plan.scope)?;
-                *admitted = Some((plan.scope.clone(), id.clone(), slot));
-                return Ok(());
-            }
-        }
         // trace:BUG-2699 | ai:codex
         let brief_pickup = role == "implementer"
             && plan.mode != QueueWorkMode::Cluster
@@ -5410,7 +5403,15 @@ pub(crate) fn handle_queue_work(
             // trace:TASK-3799 | ai:codex — resolved existing branches are audited too.
             branch: branch_override.is_some() || canonical_resume.is_some(),
         });
-        if !list_sessions && !plan_only {
+        let fresh_standalone_id = match &launch {
+            Some(QueueWorkLaunch::Fresh(id)) if implementer_route => Some(id),
+            _ => None,
+        };
+        let needs_reservation =
+            fresh_standalone_id.filter(|_| reserved.is_none() && !dry_run && !list_sessions);
+        // Defer an exempt branch or explicit override's audit to the authoritative pass.
+        let wip_exempt = over_wip || pickup == crate::wip_limit::Pickup::Branch;
+        if !list_sessions && !plan_only && !(needs_reservation.is_some() && wip_exempt) {
             crate::wip_limit::admit(
                 &project_root,
                 &plan.anchor_display,
@@ -5423,8 +5424,7 @@ pub(crate) fn handle_queue_work(
         // for its child and reports the outcome. Its concurrency slot is taken
         // before any setup and held until this command returns.
         // trace:STORY-1662 | ai:claude
-        let standalone_implementer =
-            !no_launch && matches!(launch, Some(QueueWorkLaunch::Fresh(_))) && implementer_route;
+        let standalone_implementer = fresh_standalone_id.is_some();
         // TASK-619: capture the anchor spec's status from the *local* (pre-pull)
         // view so we can detect whether the pull below reveals that another
         // machine claimed the spec under us. Best-effort + read-only — a load
@@ -5436,6 +5436,7 @@ pub(crate) fn handle_queue_work(
                 .map(|r| r.status.clone())
         });
 
+        let mut early_disk_refusal = None;
         let mut _standalone_slot = None;
         if !list_sessions {
             eprintln!("  pickup role: {role} ({role_origin}); --role overrides queue routing, then scope default");
@@ -5521,10 +5522,31 @@ pub(crate) fn handle_queue_work(
                 // trace:STORY-1662 | ai:claude
                 // trace:STORY-2660 | ai:codex
                 if standalone_implementer {
+                    let cap = crate::standalone_implementer::configured_cap(&project_root)?;
+                    if let Some(id) = needs_reservation {
+                        crate::standalone_implementer::preflight_cap(
+                            &project_root,
+                            &plan.scope,
+                            cap,
+                        )?;
+                        match crate::machine_readiness::lane_disk_preflight(&project_root) {
+                            Err(error) if crate::lane_disk_deferral::refusal(&error).is_some() => {
+                                // Follow ordinary preflights and persist an explicit queue row
+                                // before annotating it, even for a previously unqueued spec.
+                                early_disk_refusal = Some(error);
+                            }
+                            Err(error) => return Err(error),
+                            Ok(()) => {
+                                let slot = Startup::reserve_pickup(&project_root, &plan.scope)?;
+                                *admitted = Some((plan.scope.clone(), id.clone(), slot));
+                                return Ok(());
+                            }
+                        }
+                    }
                     _standalone_slot = Some(crate::standalone_implementer::acquire_slot(
                         &project_root,
                         &plan.scope,
-                        crate::standalone_implementer::configured_cap(&project_root)?,
+                        cap,
                     )?);
                 }
                 // trace:BUG-2548 | ai:codex — refuse conflicts before store I/O.
@@ -5667,6 +5689,15 @@ pub(crate) fn handle_queue_work(
                             entry.queue.for_role.as_deref().unwrap_or(&role)
                         );
                     }
+                }
+                if let Some(error) = early_disk_refusal {
+                    let ids = disk_deferral_requirement_ids(storage, &plan);
+                    return Err(crate::lane_disk_deferral::defer(
+                        storage,
+                        &plan.scope,
+                        &ids,
+                        error,
+                    ));
                 }
             }
         }

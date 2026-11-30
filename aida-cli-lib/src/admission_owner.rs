@@ -128,38 +128,8 @@ fn serial_holder(path: &Path) -> String {
         .join(", ")
 }
 
-/// PIDs holding (not waiting for) a flock on device `dev`, inode `ino`, as
-/// `/proc/locks` lists them: `N: FLOCK ADVISORY WRITE <pid> <maj>:<min>:<ino> ...`
-/// with major/minor in hex. Blocked waiters (`N: -> FLOCK ...`) are skipped.
-// trace:BUG-2703 | ai:claude
-pub(crate) fn flock_holders(locks: &str, dev: u64, ino: u64) -> Vec<u32> {
-    let major = ((dev >> 8) & 0xfff) | ((dev >> 32) & !0xfff);
-    let minor = (dev & 0xff) | ((dev >> 12) & 0xffff_ff00);
-    let mut pids = Vec::new();
-    for line in locks.lines() {
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() < 6 || fields[1] != "FLOCK" {
-            continue;
-        }
-        let mut id = fields[5].split(':');
-        let (Some(maj), Some(min), Some(inode), None) =
-            (id.next(), id.next(), id.next(), id.next())
-        else {
-            continue;
-        };
-        if u64::from_str_radix(maj, 16) == Ok(major)
-            && u64::from_str_radix(min, 16) == Ok(minor)
-            && inode.parse::<u64>() == Ok(ino)
-        {
-            if let Ok(pid) = fields[4].parse::<u32>() {
-                if !pids.contains(&pid) {
-                    pids.push(pid);
-                }
-            }
-        }
-    }
-    pids
-}
+pub(crate) use aida_core::file_lock::flock_holders;
+
 fn directory(root: &Path) -> PathBuf {
     root.join(".aida/admission-owner")
 }

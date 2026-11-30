@@ -612,6 +612,48 @@ mod tests {
         }
     }
 
+    // trace:BUG-2740 | ai:codex
+    #[test]
+    fn bug_2740_store_timeout_names_the_other_process_and_its_arguments() {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let _timeout = crate::test_env::EnvVarGuard::set("AIDA_STORE_LOCK_TIMEOUT_SECS", "0");
+        let store = tempfile::tempdir().unwrap();
+        let path = aida_core::db::store_write_lock_path(store.path());
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut holder = Command::new("python3")
+            .args(["-c", "import fcntl,sys; f=open(sys.argv[1],'w'); fcntl.flock(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read()"])
+            .arg(path)
+            .arg("holder argument")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut ready = String::new();
+        BufReader::new(holder.stdout.take().unwrap())
+            .read_line(&mut ready)
+            .unwrap();
+        assert_eq!(ready.trim(), "ready");
+        let error = aida_core::db::with_store_write_lock(store.path(), || Ok(())).unwrap_err();
+        let bounded =
+            aida_core::db::with_store_write_lock_bounded(store.path(), || Ok(())).unwrap_err();
+        assert_eq!(bounded.to_string(), "Busy");
+        let diagnostic = format!("{bounded:#}");
+        assert!(
+            diagnostic.contains(&format!("holder pid={} ", holder.id())),
+            "{diagnostic}"
+        );
+        assert!(diagnostic.contains("holder argument"), "{diagnostic}");
+        drop(holder.stdin.take());
+        assert!(holder.wait().unwrap().success());
+        let message = error.to_string();
+        assert!(
+            message.contains(&format!("holder pid={} ", holder.id())),
+            "{message}"
+        );
+        assert!(message.contains("holder argument"), "{message}");
+    }
+
     // AC4: with max_compile_concurrency=2 a third job waits until one ends.
     // trace:TASK-3911 | ai:claude
     #[test]
