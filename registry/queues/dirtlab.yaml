@@ -808,7 +808,7 @@
   requirement_id: 01a22d57-3a8a-7412-881d-7f5a292abd72
   position: 1936000
   added_by: dirtlab
-  note: auto-queued by `aida pr` (01a22d31); covers 1 spec
-  added_at: 2026-11-30T16:44:08.672390156Z
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-11-30T16:48:42.887091504Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
