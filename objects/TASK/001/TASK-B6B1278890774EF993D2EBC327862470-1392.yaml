@@ -46,6 +46,13 @@ comments:
   created_at: 2026-11-30T11:26:35.833238123Z
   modified_at: 2026-11-30T11:26:35.833238123Z
   session_id: 01a22c196559
+- id: 01a22c36-10a5-73d0-94b9-a01ca91fffe1
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4956 @ac2dc2620df: PASS, +148/-32 vs integration (review_watch.rs, advisor_loop_service.rs tests, task_1993 tests). Production change: the Attempt record''s pickup_retries and pickup_retry_at move into a flattened PickupRetry {#[serde(default)] both}, which is skipped only when BOTH are unused. Before, a zero counter was dropped while a deadline was kept, so they could be persisted apart; now they are written together once either carries retry state. Rollover: old records with either field, or neither, deserialize through the defaults, and records with unknown ''future'' fields (top-level and nested) load in the new tests for the review-watch attempts, the advisor-loop service receipt (binding) and the failures file. All call sites move to attempt.pickup.*. Note for the review: confirm Attempt has no #[serde(deny_unknown_fields)], which is incompatible with flatten; FAST will also catch it. It changes a persisted state format, so it needs an independent review rather than self-approval.'
+  created_at: 2026-11-30T11:27:27.066577164Z
+  modified_at: 2026-11-30T11:27:27.066577164Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22c36-5938-7ed2-8cc3-69025d5df58a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3892-p65` at head `ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a`.'
