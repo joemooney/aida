@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073Z
-modified_at: 2026-11-30T13:30:58.756667572Z
+modified_at: 2026-11-30T13:48:54.971127161Z
 req_type: Task
 tags:
 - review
@@ -826,6 +826,12 @@ comments:
   modified_at: 2026-11-30T13:30:58.756667572Z
   session_id: 01a22c91ec57
   harness_version: codex-cli 0.167.0
+- id: 01a22cb7-393b-7153-b65e-65008b1b86f8
+  author: aida-publication-done
+  content: Implementer push a58a5427e128 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T13:48:54.971126582Z
+  modified_at: 2026-11-30T13:48:54.971126582Z
+  session_id: 01a22c91ec57
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
@@ -1195,6 +1201,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22cb7-393b-7153-b65e-64f72cdc601b
+  author: aida-publication-done
+  timestamp: 2026-11-30T13:48:54.971123107Z
+  session_id: 01a22c91ec57
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
