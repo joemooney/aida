@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3686",
+  "publishes": [
+    {
+      "at": "2026-11-30T22:12:36.007915928Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T19:33:14.673626565Z",
+      "spec": "TASK-3686",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4982,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c3228f7329bc85019968fbcbcdbdc81992850bd4"
+      }
+    },
+    {
+      "ts": "2026-11-30T19:33:20.067040589Z",
+      "spec": "TASK-3686",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3686 has one criterion inferred from the worksheet's linked description.\nAC1 — Document or test AGY entering print mode from piped stdin without a flag (or use a working explicit flag): verified by the committed AGY 1.5.18 live note and implementer probe report (PONG, exit 0, with piped stdin and no print flag), plus source inspection of the stdin and argv assertions in cargo test -p aida-cli-lib --lib s3a_runner_spawn_contract.\nRequest changes because the separate explicit AGY challenger containment fixture still requires the removed flag. FULL CI was pending at the reviewed head. No tests were run locally. The finding applies to both the original head and the landing tree on pinned main 9d4159600c0d, one commit ahead of the PR base. The intervening commit does not affect the finding.",
+        "recovery_hint": "address the review findings, move TASK-3686 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T19:33:54.612716667Z",
+      "spec": "TASK-3686",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T20:15:15.674478615Z",
+      "spec": "TASK-3686",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4982,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b169b64778ad1f4e48a7c329aa696e759ebe82cb"
+      }
+    },
+    {
+      "ts": "2026-11-30T22:07:43.467027163Z",
+      "spec": "TASK-3686",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4982
+      }
+    },
+    {
+      "ts": "2026-11-30T22:12:35.743560101Z",
+      "spec": "TASK-3686",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d73fdf65d9d13056a39c7f1b83afb17a84515462",
+        "pr": 4982,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
