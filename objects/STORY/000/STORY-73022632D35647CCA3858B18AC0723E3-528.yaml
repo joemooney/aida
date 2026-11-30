@@ -35,6 +35,11 @@ comments:
   content: 'Auto-completed: PR #4974 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-11-30T17:46:51.704676286Z
   modified_at: 2026-11-30T17:46:51.704676286Z
+- id: 01a22d94-8f42-7300-a90b-834605608847
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #4974 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-11-30T17:50:40.450681259Z
+  modified_at: 2026-11-30T17:50:40.450681259Z
 history:
 - id: 01a22d44-f843-7440-8893-d44f1b4b7274
   author: dirtlab
@@ -43,6 +48,13 @@ history:
 - id: 01a22d91-11b8-7291-a022-d72d10cc775b
   author: aida-auto-bump
   timestamp: 2026-11-30T17:46:51.704680692Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a22d94-8f42-7300-a90b-833647aa405e
+  author: aida-auto-bump
+  timestamp: 2026-11-30T17:50:40.450667229Z
   changes:
   - field_name: status
     old_value: Draft
