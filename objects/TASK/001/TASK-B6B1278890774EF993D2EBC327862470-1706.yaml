@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-29T23:36:32.282989843Z
+modified_at: 2026-11-30T00:08:45.858282868Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -40,6 +40,15 @@ comments:
     Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 and native working diff. Merge-base diff empty; no untracked additions. AC1: [evidence: behavioral-test] gate/unset_mode.rs:571 applies protected_path_reason using the committed and operator floor for explicit drains. AC2: [evidence: behavioral-test] tests/story_2824_train_check_tests.rs:51 includes a non-floor strict-tier path that remains eligible. AC3: [evidence: behavioral-test] the same test compares train check rows with admission refusals and checks the path and supervision label. Probe findings: reused path normalization and NUL-delimited diff; one path read across modes; missing diff, malformed configuration and unreadable operator protection refuse. Corrected moved-head diagnostic for both drain sources. Supervised terminal and existing mandate authorization follow the established gates. Ratchet manifest and seven structural tests passed. Launcher validation in progress; no published PR head yet.
   created_at: 2026-11-29T23:36:32.282989843Z
   modified_at: 2026-11-29T23:36:32.282989843Z
+  session_id: 01a229a7e038
+  harness_version: codex-cli 0.167.0
+- id: 01a229c8-5e16-74e1-b548-2d53b65fb28f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d9b5d8048f806acf5e53436a9afdf8f01ffb6b3 plus final native diff (6 files, 158 changed lines). AC1: [evidence: behavioral-test] gate/unset_mode.rs:571 screens resolved drains and refuses unknown evidence. AC2: [evidence: behavioral-test] tests/story_2824_train_check_tests.rs:51 admits an ordinary file under aida-cli-lib/src. AC3: [evidence: behavioral-test] that test compares the train check report with the admission reason for gate, config, and configured protected paths. Fixed the frozen outside-read inventory at gate/orchestrator_leaves.rs:390 after STORY-1888 caught the missing entry. Launcher results: 52 floor tests, 17 mode tests, 4 explicit-drain tests, 1 moved-head test and 51 CI-guard tests passed. Structural guards: 7 passed. Ratchet manifest: 257 matched. Final make check-ci-fast: exit 0, including workspace formatting. Launcher flagged its build overlay stale after the final no-build gate. Local validation complete; publication, PR CI and human merge remain host-side.
+  created_at: 2026-11-30T00:08:45.858282868Z
+  modified_at: 2026-11-30T00:08:45.858282868Z
   session_id: 01a229a7e038
   harness_version: codex-cli 0.167.0
 history:
