@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T08:40:05.635685729Z
+modified_at: 2026-11-30T09:13:13.376929055Z
 req_type: Task
 tags:
 - review
@@ -668,6 +668,21 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `21ae9f54f4ce9c6c3b75e27c92c32ff0057d1b49`.'
   created_at: 2026-11-30T08:32:55.258220412Z
   modified_at: 2026-11-30T08:32:55.258220412Z
+- id: 01a22bba-d413-7d93-97e1-85b29fdf2249
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5320cb123f54 plus the uncommitted native-lane patch. Inspected the origin/main merge-base diff, git diff HEAD and untracked inventory (empty).
+    AC1: [evidence: behavioral-test] review_prepare.rs:5378 checks named exclusions for nonregular entries.
+    AC2: [evidence: behavioral-test] review_prepare.rs:5446 checks trusted spec resolution and unknown-ID refusal.
+    AC3: [evidence: behavioral-test] review_prepare.rs:5480 exercises pinned-root reads/writes during a concurrent symlink swap.
+    AC4: [evidence: behavioral-test] review_prepare.rs:5614 checks distinct newline and space filenames with a shared invalid byte and backtick in runner input, report, anchoring and byte-exact SARIF. The root-commit fixture checks reversible tab and newline escaping. The trusted CodeGraph fixture checks excluded edges in both directions and preserves an allowed signature in runner context.
+    Probes checked escape/decode agreement, Markdown delimiters, multiple files and edges, and exclusion of raw edge paths before sampling, rendering or reading. B1 and B3 reproduced on main with synthetic data. Steps and observed results are in PR 4766 under Pre-existing (for a separate STRICT bug). Findings 5–8 remain deferred by the pickup brief.
+    Final validation: review_prepare 56 passed, review_engine 46 passed, ci-guards 51 passed. cargo fmt --all -- --check, git diff --check, ratchet-set (276 matched), and make check-ci-fast passed. Exact published-head CI awaits host publication.
+  created_at: 2026-11-30T09:13:13.376929055Z
+  modified_at: 2026-11-30T09:13:13.376929055Z
+  session_id: 01a22b9c3a5a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe

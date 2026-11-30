@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T08:44:07.294766428Z
+modified_at: 2026-11-30T09:12:57.897721395Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -287,6 +287,23 @@ comments:
     Probes: inspected both render and size paths, filename encodings, policy checks before reads, repeated and disjoint snippets, fence growth and zero/one/multiple coverage acknowledgments. The plan hash remains independent of runner responses. The documented non-UTF-8 directory scope and rename numstat decisions are deferred by the pickup brief. No authority-grant or sandbox change. Docs and inventory rows inspected. Earlier lane validation executed 56 review_prepare, 45 review_engine and 51 CI guard tests, and 48 fast gates passed. Final worktree reruns are in the launcher queue. No candidate-head forge CI exists before host publication.
   created_at: 2026-11-30T08:44:07.294766428Z
   modified_at: 2026-11-30T08:44:07.294766428Z
+  session_id: 01a22b88fddf
+  harness_version: codex-cli 0.167.0
+- id: 01a22bba-9835-75d2-aad5-f9276e777f55
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f2f4275dd9b3 plus the final unpublished working tree. Compared origin/main...HEAD, git diff HEAD, and untracked additions (none). Round 4 changes exactly 300 lines across six files: 215 additions, 85 deletions.
+
+    AC1: [evidence: behavioral-test] review_prepare.rs:4427 and :4672 passed. The runner checks its actual input size, and repeated snippets and disjoint hunks are anchored within their target spans.
+    AC2: [evidence: behavioral-test] review_prepare.rs:4427 and :4695 passed, including failed coverage, exit 6, a named unsuccessful SARIF invocation, a binary rename with an undecodable source name, and a non-UTF-8 textual patch.
+    AC3: [evidence: behavioral-test] review_prepare.rs:4427 checks the separate inventory buckets and Markdown counts. The core review_engine suite checks the denominator and policy exemptions.
+    AC4: [evidence: behavioral-test] review_prepare.rs:4427 passed for a tracked over-cap diff and an indivisible line. Live batches matched the ledger plan.
+    AC5: [evidence: behavioral-test] review_prepare.rs:3792 checks the outside-repository SARIF refusal.
+
+    Final validation: review_prepare 56 passed, review_engine 45 passed, aida-ci-guards 51 passed. make check-ci-fast passed all 48 gates. Workspace formatting, the 274-test ratchet inventory, git diff --check, and both updated document inventory digests passed. Findings 7 and 8 remain deferred by the binding brief. The native publication declaration was accepted; commit, push and candidate-head CI follow on the host.
+  created_at: 2026-11-30T09:12:57.897721395Z
+  modified_at: 2026-11-30T09:12:57.897721395Z
   session_id: 01a22b88fddf
   harness_version: codex-cli 0.167.0
 history:
