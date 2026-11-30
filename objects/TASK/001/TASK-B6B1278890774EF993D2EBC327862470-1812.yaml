@@ -1,0 +1,31 @@
+id: 01a22c48-48ea-75d2-95d6-3ca6b0c9e99b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1812
+title: 'Review follow-up: Add criterion-level trace comments to the new regression tests. aida-cli-lib/src/advisor_l'
+description: |-
+  From TASK-3892
+  Reviewed sha: ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a
+
+  Add criterion-level trace comments to the new regression tests. aida-cli-lib/src/advisor_loop_service.rs:1697 and aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6208 currently use trace:TASK-3892 and need TASK-3892.AC1. The retry test in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6250 needs TASK-3892.AC2. The bare spec comments leave both behavioral criteria untraced in AIDA's criterion coverage report.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:47:44.490676284Z
+modified_at: 2026-11-30T11:47:44.490676284Z
+req_type: Task
+tags:
+- carried-from:TASK-3892
+- finding-hash:1981fac2
+- from-review:TASK-3892
+relationships:
+- rel_type: References
+  target_id: 01a21065-2eef-70e0-8110-047a080ae84f
+  created_at: 2026-11-30T11:47:44.490737778Z
+filed_at:
+  code_sha: ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a
+  branch: pr-4956
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 01603f9e2aa
+  vendor: claude
+  session: 01a22c44b71a
