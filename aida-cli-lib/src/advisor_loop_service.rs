@@ -90,6 +90,10 @@ struct Service {
     checked_at: Option<DateTime<Utc>>,
     retry_after: DateTime<Utc>,
     last_exit: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    worker_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_exit_error: Option<String>,
     /// The live worker runs a superseded image; its exit is an orderly
     /// promotion handoff, replaced without failure backoff.
     // trace:BUG-2645 | ai:claude
@@ -187,6 +191,8 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
             checked_at: None,
             retry_after: Utc::now(),
             last_exit: None,
+            worker_error: None,
+            last_exit_error: None,
             image_handoff: false,
         },
     };
@@ -276,7 +282,15 @@ pub(crate) fn command(action: &AdvisorLoopsCommand) -> Result<()> {
         AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => {
             // trace:BUG-2735 | ai:claude
             crate::forge_calls::set_caller(NAME);
-            worker(&root)
+            let result = worker(&root);
+            if TRAIN {
+                if let Err(error) = &result {
+                    if let Err(e) = train_service::note_worker_error(&root, error) {
+                        eprintln!("could not record auto-train exit error: {e:#}");
+                    }
+                }
+            }
+            result
         }
     }
 }
@@ -747,6 +761,8 @@ pub(crate) fn write_test_host_receipt(root: &Path, deputy: &str, pid: u32) {
         checked_at: None,
         retry_after: Utc::now(),
         last_exit: None,
+        worker_error: None,
+        last_exit_error: None,
         image_handoff: false,
     };
     write(&directory(root, true).unwrap().unwrap(), &state).unwrap();
@@ -1140,6 +1156,7 @@ fn tick_with_launcher(
         // persisted identity and grant while reviews may still descend from it.
         if let Some(status) = process.try_wait()? {
             state.last_exit = status.code();
+            state.last_exit_error = state.worker_error.take().filter(|_| !status.success());
             *child = None;
             true
         } else {
@@ -1258,6 +1275,7 @@ fn tick_with_launcher(
         }
         state.retired_grants.retain(|id| id != &grant.id);
         state.child_grant = Some(grant.id.clone());
+        state.worker_error = None;
         write(&dir, &state)?; // reserve before spawn; a crash retains ambiguity
         command
             .current_dir(root)

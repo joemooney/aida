@@ -7482,3 +7482,21 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
         }
     }
 }
+
+// trace:STORY-3131 | ai:codex
+#[test]
+fn landing_drought_dry_run_coverage() {
+    let mut checks = FakeChecks::new();
+    checks.read_only = true;
+    assert_eq!(
+        dry_run_coverage(&mut checks, 41).unwrap(),
+        "no active mandate"
+    );
+    checks.mandate_active = true;
+    let cover = fake_cover();
+    let expected = format!("covered by {}", cover.id);
+    checks.mandate = Ok(cover);
+    assert_eq!(dry_run_coverage(&mut checks, 41).unwrap(), expected);
+    checks.mandate = Err(Some(MemberGateError::Refused("excluded".into())));
+    assert_eq!(dry_run_coverage(&mut checks, 41).unwrap_err(), "excluded");
+}

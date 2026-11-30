@@ -154,6 +154,18 @@ fn story_3131_defaults_when_section_absent() {
             action: Action::Investigate,
         }
     );
+    let custom: toml::Value = toml::from_str("[landing_watchdog]\ndrought_minutes = 37").unwrap();
+    assert_eq!(Policy::read(Some(&custom)).unwrap().escalation_minutes, 74);
+    for minutes in [36, 37] {
+        let invalid =
+            format!("[landing_watchdog]\ndrought_minutes = 37\nescalation_minutes = {minutes}")
+                .parse()
+                .unwrap();
+        assert!(Policy::read(Some(&invalid))
+            .unwrap_err()
+            .to_string()
+            .contains("must exceed"));
+    }
     let other: toml::Value = toml::from_str("[landing_health]\nenabled = false").unwrap();
     assert_eq!(Policy::read(Some(&other)).unwrap(), policy);
     let bad: toml::Value = toml::from_str("[landing_watchdog]\naction = \"page\"").unwrap();
@@ -754,11 +766,23 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
         ToolPaths::default(),
         std::sync::Arc::new(SystemClock::default()),
     );
+    use crate::review_watch::train_service;
+    train_service::write_test_host_receipt(root, "fixture", std::process::id());
+    let service_path = root.join(".aida/auto-train/service.json");
+    let mut service: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&service_path).unwrap()).unwrap();
+    service["last_exit"] = 23.into();
+    service["last_exit_error"] = "train pass failed".into();
+    std::fs::write(service_path, service.to_string()).unwrap();
+    crate::admission_owner::record_test_waiter(root, &[4]);
     let (policy, findings) = scan_listing(
         &exec,
         false,
         |_| Ok(prs),
-        |_, n, _| Ok(format!("refusal for #{n}")),
+        |_, n, timeout| {
+            assert_eq!(timeout, std::time::Duration::from_secs(10));
+            Ok(format!("refusal for #{n}"))
+        },
     )
     .unwrap();
     let rows: Vec<_> = findings
@@ -793,31 +817,44 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
         Some("3 landing-drought findings to investigate")
     );
     for f in findings.iter().filter(|f| f.id.starts_with("PR-")) {
+        assert!(f
+            .action
+            .contains("auto-train last exit: 23; last error: train pass failed"));
+        assert!(f.action.contains("operator train for #4 waiting since"));
         assert!(f.action.contains(&format!("refusal for #{}", &f.id[3..])));
     }
     drop(_lock);
     let config = root.join(".aida/config.toml");
     std::fs::write(&config, "[landing_watchdog]\nescalation_minutes = 180").unwrap();
-    let tick = |route| {
+    let tick = |route, numbers: &[u64]| {
         let (_, findings) = scan_listing(
             &exec,
             route,
-            |_| Ok(vec![row(4, "SUCCESS")]),
+            |_| Ok(numbers.iter().map(|n| row(*n, "SUCCESS")).collect()),
             |_, _, _| Ok("fixture refusal".into()),
         )
         .unwrap();
         failing(&findings)
     };
-    assert_eq!(tick(false), 2, "inspection leaves the alert armed");
-    assert_eq!(tick(true), 2);
-    assert_eq!(tick(true), 0);
+    assert_eq!(tick(false, &[4]), 2, "inspection leaves the alert armed");
+    assert_eq!(tick(true, &[4]), 2);
+    assert_eq!(tick(true, &[4]), 0);
+    assert_eq!(tick(true, &[4, 5]), 1, "route only the newcomer");
+    assert_eq!(tick(true, &[5]), 0);
+    assert_eq!(tick(true, &[4, 5]), 0, "a returning PR was already alerted");
+    let receipt = root.join(".aida/landing-drought.json");
+    for foreign in ["{", r#"{"foreign":true}"#] {
+        std::fs::write(&receipt, foreign).unwrap();
+        assert_eq!(tick(true, &[4]), 2);
+        assert_eq!(tick(true, &[4]), 0);
+    }
     std::fs::write(&config, "[landing_watchdog]\nescalation_minutes = 110").unwrap();
     assert_eq!(
-        tick(true),
+        tick(true, &[4]),
         2,
         "crossing the escalation threshold routes once"
     );
-    assert_eq!(tick(true), 0);
+    assert_eq!(tick(true, &[4]), 0);
     // A different landing re-arms even when the two timestamps coincide.
     assert!(crate::test_git::git_command()
         .current_dir(root)
@@ -826,8 +863,8 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
         .status()
         .unwrap()
         .success());
-    assert_eq!(tick(true), 2);
-    assert_eq!(tick(true), 0);
+    assert_eq!(tick(true, &[4]), 2);
+    assert_eq!(tick(true, &[4]), 0);
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex

@@ -4,6 +4,40 @@ use super::service::HostAuthority;
 const TRAIN: bool = true;
 include!("advisor_loop_service.rs");
 
+// trace:STORY-3131 | ai:codex
+pub(crate) fn drought_status(root: &Path) -> Result<String> {
+    let Some(service) = directory(root, false)?
+        .as_ref()
+        .map(read)
+        .transpose()?
+        .flatten()
+    else {
+        return Ok("auto-train controller: no service receipt".into());
+    };
+    let exit = service
+        .last_exit
+        .map_or_else(|| "unknown".into(), |code| code.to_string());
+    let error = service
+        .last_exit_error
+        .as_deref()
+        .unwrap_or("none recorded");
+    Ok(format!("auto-train last exit: {exit}; last error: {error}"))
+}
+
+// Attach the worker's own reason before the supervisor reaps it and records the exit.
+pub(super) fn note_worker_error(root: &Path, error: &anyhow::Error) -> Result<()> {
+    if let Some(dir) = directory(root, false)? {
+        let _lock = dir.admission_lock("recording auto-train exit error")?;
+        if let Some(mut service) = read(&dir)? {
+            if service.worker.as_ref() == Some(&Identity::current()?) {
+                service.worker_error = Some(bounded_diagnostic(&format!("{error:#}")));
+                write(&dir, &service)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 // trace:BUG-2746 | ai:codex
 #[test]
 fn bug2746_train_member_selection_alert() {

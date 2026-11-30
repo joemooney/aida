@@ -242,6 +242,28 @@ pub(crate) fn final_live_cover<'a>(
     fresh.live_cover().or_else(|| built.live_cover())
 }
 
+// trace:STORY-3131 | ai:codex
+fn dry_run_coverage(checks: &mut dyn MemberChecks, pr: u64) -> std::result::Result<String, String> {
+    if !checks.read_only() {
+        return Err("mandate preview requires read-only checks".into());
+    }
+    if !checks.mandate_active() {
+        return Ok("no active mandate".into());
+    }
+    let meta = checks.metadata(pr)?;
+    checks.fetch_head(&meta.head_ref)?;
+    let (subject, body) = checks.message(pr, &meta, &meta.head_sha)?;
+    let ids = checks.covered_ids(
+        pr,
+        &meta.head_ref,
+        member_spec_ids(&meta.head_ref, &meta.title, &subject, &body),
+    );
+    checks
+        .mandate_cover(pr, &ids, &meta.head_ref, &meta.head_sha)
+        .map(|cover| format!("covered by {}", cover.id))
+        .map_err(|why| why.map_or_else(|| "no active mandate".into(), MemberGateError::reason))
+}
+
 /// A member left off main, and why.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Ejected {
@@ -5861,6 +5883,16 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             request_full: !opts.dry_run,
             released_member: None,
         };
+        if opts.dry_run {
+            let mut preview = LiveChecks {
+                read_only: true,
+                actor_probe: None,
+                ..checks
+            };
+            let coverage = dry_run_coverage(&mut preview, pr)
+                .unwrap_or_else(|why| format!("coverage not established: {why}"));
+            println!("  #{pr} mandate coverage: {coverage}");
+        }
         // trace:TASK-3917 | ai:claude
         match admit_member(
             &mut checks,

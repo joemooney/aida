@@ -332,16 +332,12 @@ fn landable(r: &Ready) -> bool {
     r.approved && r.ci == Ci::Green && r.full_tier_gap.is_none() && !r.conflict && r.drift.is_none()
 }
 
-fn episode_seen(path: &Path, (base, tip, escalated): (&str, &str, bool)) -> Result<bool> {
-    match aida_core::seat_clone_detect::read_regular_file_result(path) {
-        Ok(body) => {
-            let (old_base, old_tip, old_escalated): (String, String, bool) =
-                serde_json::from_str(&body).context("invalid landing drought receipt")?;
-            Ok(old_base == base && old_tip == tip && (!escalated || old_escalated))
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(e) => Err(e.into()),
-    }
+#[derive(serde::Serialize, serde::Deserialize, PartialEq)]
+struct Episode {
+    base: String,
+    tip: String,
+    escalated: bool,
+    alerted: std::collections::BTreeSet<u64>,
 }
 
 fn train_diagnosis(
@@ -659,7 +655,7 @@ fn scan_listing(
     exec: &aida_core::exec_context::ExecContext,
     route_alerts: bool,
     list: impl FnOnce(&Path) -> Result<Vec<serde_json::Value>>,
-    diagnose: impl Fn(&Path, u64, std::time::Duration) -> Result<String>,
+    diagnose: impl Fn(&Path, u64, std::time::Duration) -> Result<String> + Sync,
 ) -> Result<(Policy, Vec<DoctorFinding>)> {
     let root = exec.project_root();
     let policy = Policy::read(crate::read_project_config_value(root).as_ref())?;
@@ -732,15 +728,40 @@ fn scan_listing(
     });
     let mut rows = waiting_findings(&ready, &policy, now, lock.as_ref());
     if policy.action == Action::Investigate && !rows.is_empty() {
-        // Share twenty seconds across the waiting PRs within the 60s job deadline.
-        let timeout = (std::time::Duration::from_secs(20)
-            / u32::try_from(rows.len()).unwrap_or(u32::MAX))
-        .min(std::time::Duration::from_secs(5));
-        for (pr, finding) in &mut rows {
-            finding.action.push_str(&format!(
-                "\ntrain --dry-run: {}",
-                diagnose(root, pr.number, timeout)?
-            ));
+        let controller = crate::review_watch::train_service::drought_status(&train_root)
+            .unwrap_or_else(|e| format!("auto-train controller unavailable: {e:#}"));
+        let mut waiters = crate::admission_owner::waiter_lines(&train_root);
+        if waiters.is_empty() {
+            waiters.push("none".into());
+        }
+        let context = format!(
+            "{controller}\nmanual admission waiters: {}",
+            waiters.join("; ")
+        );
+        // Four concurrent probes per wave share the scheduled job's 20s probe allowance.
+        let timeout = std::time::Duration::from_secs(20)
+            / u32::try_from(rows.len().div_ceil(4)).unwrap_or(u32::MAX);
+        for batch in rows.chunks_mut(4) {
+            std::thread::scope(|scope| -> Result<()> {
+                let mut workers = Vec::new();
+                for (pr, finding) in batch {
+                    let diagnose = &diagnose;
+                    let number = pr.number;
+                    workers.push((
+                        finding,
+                        scope.spawn(move || diagnose(root, number, timeout)),
+                    ));
+                }
+                for (finding, worker) in workers {
+                    let detail = worker
+                        .join()
+                        .map_err(|_| anyhow::anyhow!("train diagnosis worker panicked"))??;
+                    finding
+                        .action
+                        .push_str(&format!("\n{context}\ntrain --dry-run: {detail}"));
+                }
+                Ok(())
+            })?;
         }
     }
 
@@ -760,19 +781,38 @@ fn scan_listing(
     {
         let escalated = (now - landed).num_minutes() >= policy.escalation_minutes;
         let receipt = train_root.join(".aida/landing-drought.json");
-        let episode = (base.as_str(), tip.as_str(), escalated);
-        if episode_seen(&receipt, episode)? {
+        let old: Option<Episode> = aida_core::seat_clone_detect::read_regular_file(&receipt)
+            .and_then(|body| serde_json::from_str(&body).ok());
+        let same = old.as_ref().filter(|r| r.base == base && r.tip == tip);
+        let seen = same.is_some_and(|r| !escalated || r.escalated);
+        let mut episode = Episode {
+            base: base.clone(),
+            tip,
+            escalated: escalated || same.is_some_and(|r| r.escalated),
+            alerted: same
+                .filter(|_| seen)
+                .map(|r| r.alerted.clone())
+                .unwrap_or_default(),
+        };
+        if seen {
             finding.category = INFO_CATEGORY.into();
-            for (pr, finding) in &mut rows {
-                if landable(pr) {
-                    finding.category = INFO_CATEGORY.into();
-                }
+        } else if escalated {
+            finding.summary.push_str(" (escalated)");
+        }
+        for (pr, row) in &mut rows {
+            if landable(pr) && row.category == CATEGORY && !episode.alerted.insert(pr.number) {
+                row.category = INFO_CATEGORY.into();
             }
-        } else {
-            if escalated {
-                finding.summary.push_str(" (escalated)");
+        }
+        if old.as_ref() != Some(&episode) {
+            if old.is_none() && receipt.exists() {
+                finding.summary.push_str(&format!(
+                    " (replaced invalid receipt {})",
+                    receipt.display()
+                ));
             }
-            aida_core::fs_atomic::write_atomic(&receipt, serde_json::to_vec(&episode)?)?;
+            aida_core::fs_atomic::write_atomic(&receipt, serde_json::to_vec(&episode)?)
+                .with_context(|| format!("writing {}", receipt.display()))?;
         }
     }
     let mut findings: Vec<_> = rows.into_iter().map(|(_, f)| f).chain(drought).collect();
