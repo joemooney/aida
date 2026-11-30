@@ -3195,7 +3195,8 @@ git -C source rev-parse HEAD "$blob"
         expected.push(format!("{key}={git_dir}"));
     }
     expected.push(format!("GIT_WORK_TREE={}", source.display()));
-    (seen.sort(), expected.sort());
+    seen.sort();
+    expected.sort();
     assert_eq!(seen, expected);
     let local = || event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
     let clean = local();
