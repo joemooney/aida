@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T23:06:15.788494535Z
+modified_at: 2026-11-30T23:06:28.637293993Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -277,6 +277,25 @@ comments:
   content: 'DEFERRED, S2 (advisor aida-d3 2026-11-30 16:10 split ruling; recorded by product-15): #4947 shrinks to the AUTHORITY CORE (S1). S2, a NEW branch after S1 lands, covers the r3 review findings (2) refused-evidence handling (an invalid-publication projection must not become brief-only work or disable the rework guard), (3) WAITING selection must keep the latest FINAL PR findings and not revive obsolete waiting evidence, (4) the drain-failure rendering must not put deferred findings or reviewer prose under the authoritative open-items heading. The pre-shrink head is preserved on origin branch salvage/bug-2799-r3 (809521c3).'
   created_at: 2026-11-30T23:05:46.249824868Z
   modified_at: 2026-11-30T23:05:46.249824868Z
+- id: 01a22eb5-aedb-70d2-84b9-c961983416b8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4947):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 809521c3e3cb
+    Recorded: 2026-11-30T23:00:19.106596785+00:00
+    Findings:
+    1. BUG-2799.AC1 — Ordinary spec comments can still change which task the pickup treats as authoritative. At aida-cli-lib/src/rework_direction.rs:232–245 and 577–607, a later comment recognized by its advisor-brief heading supersedes the authenticated blocker block without verifying advisor authority. With no live review, the new handoff branch accepts a findings heading and a timestamp supplied in the comment body to demote a legitimate brief. It also considers handoffs for other changes. The regression at tests/rework_direction_tests.rs:441–464 omits the Recorded line from its forged comment and assigns authority to the timestamped example without checking provenance. Use authenticated, change-bound evidence for both decisions and test ordinary comments against both live and missing-review paths.
+    2. BUG-2799.AC1 — Refused evidence becomes brief-only work or disables the rework guard. The invalid-publication projection at aida-cli-lib/src/gate/review_publication.rs:1319–1323 is a synthetic RequestChanges tagged File. The resolver at rework_direction.rs:56–79 can ignore it in favor of the ledger or turn it into source None, and queue_cmd/work.rs:3577–3579 renders the latter as unavailable. Separately, a strict ledger error is swallowed by review_gates.rs:252–261, causing both guard callers to treat refusal as no blocker. Preserve failed verification and ledger reads as errors distinct from absence through dispatch, pickup and guards. Add regression coverage for a refused publication and an unreadable ledger.
+    3. BUG-2799.AC1 — WAITING selection can discard the latest final PR findings or revive obsolete waiting evidence. At aida-cli-lib/src/rework_direction.rs:43–65, a legacy or signed effective WAITING takes precedence even after its exact-source closure. The caller then drops the closed wait at queue_cmd/work.rs:3507–3517, and the independent local PR refusal is already lost. In the other direction, queue_cmd/work.rs:3635–3637 unconditionally refuses on an older spec WAITING beside a newer same-head change APPROVED, where the previous code ordered the reviews before checking the wait. Resolve wait admission and final findings separately, and cover the same-PR closed-wait/local-blocker and older-spec-wait/newer-PR-approval cases.
+    4. BUG-2799.AC1 — The drain failure still puts deferred findings and reviewer prose under the authoritative open-items heading. aida-cli-lib/src/review_verdict_display.rs:110–119 joins blockers and context into one reason, which phase_driver_trait.rs:223–283 and review_gates.rs:244–248 append after that heading. The standalone guard receives the same combined reason. Keep the open-items payload limited to blockers and present optional context independently, with a mixed-disposition regression on the emitted guard message.
+    5. BUG-2799.AC1 — An authenticated refusal with zero structured blockers still permits implementer dispatch and pickup. aida-cli-lib/src/review_verdict_display.rs:95–99 adds an advisory sentence, queue_cmd/work.rs:3577–3585 returns Available, queue_cmd/rework.rs:791–795 continues with no blocker, and review_gates.rs:260–261 disarms the guard. This includes a persisted sweep_pending delivery barrier. Preserve an explicit unresolved review state with no numbered work or commit demand, and stop ordinary implementer admission until the review state is resolved. The matrix currently expects a successful prompt after adding sweep_pending.
+    6. BUG-2799.AC3 (mixed case) — aida-cli-lib/src/tests/queue_rework_tests.rs:320–355 parses dispatch and builds two pickup plans, but forces the same Some(PR-1637) into both calls. The source matrix at tests/rework_direction_tests.rs:834–856 likewise supplies the change by construction. Both pass if the production handoff at queue_cmd/work.rs:5284–5303 or 5857–5870 drops or misroutes the selected change. Exercise the production branch selection and prompt handoff for queue-head and explicit-item work, and use a second change or spec record to expose a wrong selection. The merge-only half of AC3 remains deferred.
+    7. aida-cli-lib/src/gate/review_verdict.rs:1531–1541 still computes survival against every prior finding by text, including findings explicitly deferred at the previous head. A newly blocking finding with that same text is labeled unchanged open work and receives the repeat-round instructions in review_verdict_display.rs:56–70. Filter the historical side using the prior record's dispositions and test a deferred-to-blocking transition.
+    8. The binding r3 advisor signoff on BUG-2799 caps the slice at 300 changed lines and asks for a split if it exceeds the cap. The pinned landed diff changes 1,872 lines across 24 files, and the r3 commit itself changes 1,311 lines against its parent. Split the renderer and other follow-up work from the resolver slice, or obtain an updated scope decision.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T23:06:28.443295912Z
+  modified_at: 2026-11-30T23:06:28.443295912Z
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
