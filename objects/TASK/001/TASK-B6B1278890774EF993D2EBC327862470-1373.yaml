@@ -126,6 +126,13 @@ comments:
   created_at: 2026-11-30T13:02:33.022965680Z
   modified_at: 2026-11-30T13:02:33.022965680Z
   session_id: 01a22c6048ff
+- id: 01a22c8e-3318-7493-9c05-51992072f10e
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4959 merge round @f65d6d58ffc: PASS. It merged origin/integration (including #4956) and adopted attempt.pickup.{pickup_retries,pickup_retry_at} everywhere; no stray old-field uses remain. It now merges cleanly into integration. The real diff vs integration is unchanged in scope: review_watch.rs + task_1993 tests, +137/-43. The content pre-check from e7132671735 stands (queue_failure, last_log_line, the bounded log_tail, pickup_refusal, MAX_PICKUP_RETRIES, projected_retries). It changes review-watch behaviour, so it needs an independent review.'
+  created_at: 2026-11-30T13:03:44.549841429Z
+  modified_at: 2026-11-30T13:03:44.549841429Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
