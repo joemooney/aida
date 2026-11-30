@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-30T11:32:56.287287706Z
+modified_at: 2026-11-30T11:51:08.492225446Z
 req_type: Task
 tags:
 - admission
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-11-30T11:28:09.016554162Z
   modified_at: 2026-11-30T11:28:09.016554162Z
   session_id: 01a22c196559
+- id: 01a22c4b-c679-71e2-9be1-174d838e3f5e
+  author: joe
+  content: 'Merged #4956 to integration at the approved head ac2dc2620df (final verdict seq 5 approved, FAST green). The reviewer''s trace-comment nit (use TASK-3892.AC1 on the new tests) is deferred as a follow-up, non-blocking.'
+  created_at: 2026-11-30T11:51:08.492225446Z
+  modified_at: 2026-11-30T11:51:08.492225446Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a21066-b953-71e1-a83c-ffbccc90d6f9
   author: joe
