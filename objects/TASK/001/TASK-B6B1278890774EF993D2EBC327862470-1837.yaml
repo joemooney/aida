@@ -1,0 +1,31 @@
+id: 01a22cda-36ec-73c1-bc3a-a2c27a37b6d4
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1837
+title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5550 and aida-cli-lib/src/standalone_implementer.rs:162'
+description: |-
+  From BUG-2740
+  Reviewed sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
+
+  aida-cli-lib/src/queue_cmd/work.rs:5550 and aida-cli-lib/src/standalone_implementer.rs:1624–1629 — The standalone launch now measures memory before store sync and worktree setup. If headroom falls during setup, start_reserved only arms the timer and starts beneath the configured floor without a reasoned host override. Recheck the memory floor at the launch boundary against the existing reservation, preserving override audit and avoiding another slot wait.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T14:27:08.140037113Z
+modified_at: 2026-11-30T14:27:08.140037113Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:912b0467
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-11-30T14:27:29.610030954Z
+filed_at:
+  code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6e61a7e8c2c
+  vendor: claude
+  session: 01a22cd65cb7

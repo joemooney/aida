@@ -1,0 +1,31 @@
+id: 01a22cda-e375-74b3-a4d5-4f1e4bb29358
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1839
+title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5542–5546 and :5678–5685 — The typed early disk refusal'
+description: |-
+  From BUG-2740
+  Reviewed sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
+
+  aida-cli-lib/src/queue_cmd/work.rs:5542–5546 and :5678–5685 — The typed early disk refusal survives the pull and branch reconciliation unchanged and is applied before the duplicate-claim check at :6501–6509. A pickup can defer a row even if disk space recovered during the pull or the pull revealed that another machine claimed the spec. Recheck disk and duplicate-claim eligibility before persisting the deferral. This is a follow-up under the current review policy.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T14:27:52.309348085Z
+modified_at: 2026-11-30T14:27:52.309348085Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:c43b1096
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-11-30T14:28:13.877023380Z
+filed_at:
+  code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6e61a7e8c2c
+  vendor: claude
+  session: 01a22cd65cb7
