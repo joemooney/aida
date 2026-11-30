@@ -302,6 +302,9 @@ pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
         }
         for (key, entry) in &state.entries {
             for attempt in &entry.attempts {
+                if let Some(detail) = &attempt.failure_detail {
+                    println!("{key} queue failure ({}):\n{detail}", attempt.head);
+                }
                 if attempt.phase == Phase::RemoteHeld {
                     println!("{key}: reservation held at the admission hub");
                 } else if !active(attempt)

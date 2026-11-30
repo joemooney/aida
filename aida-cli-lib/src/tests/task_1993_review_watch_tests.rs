@@ -608,7 +608,7 @@ attempt = state['entries'][key]['attempts'][0]
 assert attempt['phase'] == 'running'
 assert attempt['identity']['pid'] == os.getppid()
 assert attempt['identity']['start'] and attempt['identity']['boot']
-assert sys.argv[1:] == ['queue', 'work', key, '--role', 'reviewer', '--no-human', '--fresh', '--vendor', 'claude']
+assert sys.argv[1:] == ['queue', 'work', key, '--role', 'reviewer', '--no-human', '--fresh', '--vendor', 'claude', '--format', 'json']
 for name in os.environ:
     assert not name.startswith(('AIDA_FROM_PR_', 'AIDA_AGENT_GATE_'))
     assert not name.startswith('AIDA_REVIEW_') or name in ['AIDA_REVIEW_WATCH_HEAD', 'AIDA_REVIEW_ROUND']
@@ -1098,12 +1098,27 @@ fn task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_head
             let refusing = temp.path().join("bin/queue-refusing");
             // trace:TASK-3883 | ai:codex
             let publisher = root.join(".aida/review-publisher.json");
+            let refusal = format!("reviewer lease is already held {}", "x".repeat(1350));
+            let recovery = "inspect the holder and retry after release";
+            let err = anyhow::anyhow!("secondary lock busy: PR-9.lock")
+                .context(format!("{refusal}\n{recovery}"));
+            let json = queue_error_json(&err).replace(
+                &format!("\"queue_error_pid\":{}", std::process::id()),
+                "\"queue_error_pid\":%s",
+            );
+            let long_field = "z".repeat(1500);
             crate::test_exec::write_executable(
                 &refusing,
                 &format!(
                     r#"#!/bin/sh
-printf '%s\n' 'setup chatter' 'Error: reviewer lease is already held' '    subprocess refused' '  second cause' 'error: nested failure' 'inspect the holder' 'retry after release' >> "{log}"
-case "{key}" in MR-*) echo '{{}}' > .aida/review-publisher.json ;; esac
+exec >> "{log}" 2>&1
+case "$*" in *"--format json") ;; *) exit 2 ;; esac
+echo 'Error: unrelated setup chatter'
+case "{key}" in
+MR-*) printf '{json}\n' "$$" >&2
+      echo '{{"{long_field}":0}}' > .aida/review-publisher.json ;;
+*) printf '%s\n' 'Error: {refusal}' '{recovery}' >&2 ;;
+esac
 exit 3
 "#
                 ),
@@ -1118,14 +1133,21 @@ exit 3
             let recorded = &store.load().unwrap().entries[&key].attempts[0];
             assert_eq!(recorded.phase, Phase::Failed);
             let receipt = recorded.diagnostic.as_deref().unwrap();
-            assert!(receipt.contains("Error: reviewer lease is already held\n    subprocess refused\n  second cause\nerror: nested failure\ninspect the holder\nretry after release"), "{receipt}");
-            assert!(!receipt.contains("setup chatter"));
+            assert!(receipt.starts_with("queue work exited exit status: 3: "));
+            assert!(!receipt.contains(['\n', '\r']));
+            let detail = recorded.failure_detail.as_ref().unwrap();
+            assert!(
+                detail.contains(&format!("{refusal}\n{recovery}")),
+                "{detail}"
+            );
+            assert!(!detail.contains("setup chatter"));
             if gitlab {
-                assert!(
-                    receipt.contains("admission finish failed: missing field"),
-                    "{receipt}"
-                );
+                assert!(detail.contains("secondary lock busy: PR-9.lock\nadmission finish failed:"));
+                assert!(detail.ends_with("...") && detail.len() == 2048);
                 std::fs::remove_file(publisher).unwrap();
+            } else {
+                assert!(detail.starts_with("(unparsed) Error:"));
+                assert!(detail.ends_with(&log));
             }
             assert!(store
                 .load()
@@ -1722,6 +1744,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                             vendor: None,
                             phase: Phase::Completed,
                             identity: Some(me.clone()),
+                            failure_detail: None,
                             diagnostic: None,
                             dispatcher: None,
                             spawning: false,
@@ -6703,29 +6726,13 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
 
 // trace:TASK-3883 | ai:codex
 #[test]
-fn task3883_multiline_queue_failure_receipt() {
-    let (_temp, store) = fixture();
-    let a = dispatch(select(&store, &change(1, 1, false), None, 1).unwrap());
-    let logs = Directory::open(&store.dir.path().join("logs")).unwrap();
-    let name = format!("PR-1-{}.log", a.token);
-    let mut log = logs.file(&name, true).unwrap();
-    writeln!(log, "{}\nunmarked refusal\nrecovery", "x".repeat(750)).unwrap();
-    let unmarked = queue_failure(&store, &name, DIAGNOSTIC_LIMIT).unwrap();
-    assert_eq!(unmarked, "unmarked refusal\nrecovery");
-    let refusal = "Error: review-watch lock busy: PR-1.lock; retry later";
-    writeln!(log, "{}\n{refusal}\ninspect the holder", "x".repeat(5000)).unwrap();
-    let reason = queue_failure(&store, &name, DIAGNOSTIC_LIMIT).unwrap();
-    execute_reservation(
-        &store,
-        "PR-1",
-        &a.token,
-        |_| Ok(()),
-        |_| anyhow::bail!("{reason}"),
-    )
-    .unwrap_err();
-    let state = store.load().unwrap();
-    let saved = state.entries["PR-1"].attempts[0].diagnostic.as_deref();
-    assert_eq!(saved.unwrap(), format!("{refusal}\ninspect the holder"));
+fn task_1993_structured_queue_failure_ignores_nested_processes() {
+    let err = anyhow::anyhow!("nested lock busy").context("refused\nrecover here");
+    let json = queue_error_json(&err);
+    let (summary, detail) = queue_failure(&json, std::process::id());
+    assert_eq!(summary, "refused");
+    assert_eq!(detail, "refused\nrecover here\nnested lock busy");
+    assert_eq!(queue_failure(&json, 0).0, "");
 }
 
 // trace:TASK-3883 | ai:codex

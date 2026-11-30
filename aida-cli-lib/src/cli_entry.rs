@@ -223,6 +223,8 @@ pub fn main_entry() {
             // trace:TASK-972
             if err.downcast_ref::<TypedPayloadEmitted>().is_some() {
                 // Print nothing on either channel. trace:BUG-1745 | ai:codex
+            } else if watch_queue_json(&argv) {
+                eprintln!("\n{}", crate::review_watch::queue_error_json(&err));
             } else if agent_output_mode() {
                 // Add refusals must survive stdout filters used to extract new
                 // spec IDs. Keep the structured diagnostic, on stderr.
@@ -319,6 +321,17 @@ pub fn main_entry() {
     if exit_code != 0 {
         std::process::exit(exit_code);
     }
+}
+
+// The watch dispatcher requests a JSON error receipt. Queue work's local --json
+// flag selects autonomous drain progress and requires a different launch mode.
+// trace:TASK-3883 | ai:codex
+fn watch_queue_json(argv: &[String]) -> bool {
+    argv.get(1..3).is_some_and(|args| args == ["queue", "work"])
+        && crate::output_format_is_json()
+        && aida_core::exec_context::Environment::capture()
+            .get(crate::review_watch::WATCH_HEAD)
+            .is_some()
 }
 
 pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
@@ -532,7 +545,9 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // silently fall back to prose. trace:BUG-1502 | ai:codex
     let mut dispatch_argv = after_alias_rewrites;
     let dispatch_len = dispatch_argv.len();
-    enforce_json_format_capability(&mut dispatch_argv)?;
+    if !watch_queue_json(&dispatch_argv) {
+        enforce_json_format_capability(&mut dispatch_argv)?;
+    }
     // Reparse only when capability materialization changed argv. This makes
     // the local `json` field authoritative for every downstream dispatcher.
     if dispatch_argv.len() != dispatch_len {
