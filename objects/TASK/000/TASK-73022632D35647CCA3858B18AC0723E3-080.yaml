@@ -218,6 +218,13 @@ comments:
   created_at: 2026-11-30T07:08:33.720210822Z
   modified_at: 2026-11-30T07:08:33.720210822Z
   session_id: 01a22b2adc8a
+- id: 01a22b4a-1a61-7613-ba5d-03f87e55eab4
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4927 r3 @c9417062dc6 (security lens): PASS against brief-TASK-3653-int-r3 (advisor 23:30/23:36). operator_layer_at canonicalizes ~/.aida/config.toml, and NotFound (absent or dangling) means an empty layer, as before. It opens the RESOLVED path with O_NOFOLLOW|O_NONBLOCK, so a symlink swapped in after resolution is refused and a FIFO can''t block, and fstat on the open fd requires a regular file, uid == euid, mode & 0o022 == 0 and len ≤ 1 MiB, with the cap re-enforced on read. Errors name ''link -> resolved''. The other callers of read_regular_file_result_with_limit are untouched. The test covers a dangling link (empty), a 0600 target that loads, a foreign uid refused with the resolved path named, 0620 refused, and a FIFO refused under a 5s watchdog. Edge, fail-closed and acceptable: under sudo with HOME kept, euid 0 refuses the user-owned target. The rest of the round''s stat is the integration merge (#4933-#4935), not this round. Ready for the advisor''s codex re-review (round 3).'
+  created_at: 2026-11-30T07:09:41.103283886Z
+  modified_at: 2026-11-30T07:09:41.103283886Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22b49-e395-7f52-8098-5a8e6a1f5f25
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3653-p62` at head `c9417062dc68ffbdc943fef38acfee238e5e5d11`.'
