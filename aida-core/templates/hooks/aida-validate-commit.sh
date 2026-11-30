@@ -57,13 +57,14 @@ commit_type=$(echo "$msg" | grep -oE '^(\[AI:[^\]]+\] )?(feat|fix|docs|style|ref
 case "$commit_type" in
     *feat*|*fix*)
         # Require requirement ID for features and fixes
+        # trace:TASK-3589 | ai:codex
         if ! echo "$msg" | grep -qE '\([A-Z]+(-[0-9]+){1,2}\)'; then
             cat >&2 <<EOF
 Commit blocked: Missing requirement ID
 
 Your feat/fix commit must reference a requirement:
   Format: type(scope): description (REQ-ID)
-  Example: feat(auth): add login validation (FR-0042)
+  Example: feat(auth): add login validation (TASK-12)
 
 Run 'aida list --status approved' to find requirement IDs.
 To skip validation, use 'chore' or 'docs' type instead.
