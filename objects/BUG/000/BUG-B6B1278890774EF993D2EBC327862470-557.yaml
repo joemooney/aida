@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:05:14.107833219Z
-modified_at: 2026-11-30T06:47:37.735717263Z
+modified_at: 2026-11-30T07:01:36.326482122Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -53,6 +53,13 @@ comments:
   created_at: 2026-11-30T04:48:34.744629489Z
   modified_at: 2026-11-30T04:48:34.744629489Z
   session_id: 01a22aa63a43
+- id: 01a22b42-a607-7002-a453-1902ad8bac4c
+  author: joe
+  content: 'FOLLOW-UP from the #4942 (TASK-3900) codex review, 2026-11-30 00:18. Integration then lagged main, so #4942''s review diff included this bug''s #4930 db_reconcile.rs change, and these findings are against #4930, not #4942. The advisor ruled them REAL and in this bug''s area. (1) TEST GAP: the Refs-retry regression needs a test through the real write path (not hand-written pre-upgrade JSON) that fails if HeldCompletion::of writes Some(false) for a Refs flip. (2) Closure projection on a refused Refs flip. (3) A transient git-log failure can erase held rows. Deferral record, not a lane instruction.'
+  created_at: 2026-11-30T07:01:36.326482122Z
+  modified_at: 2026-11-30T07:01:36.326482122Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a22aa6-7cc5-7122-8765-ff94258e0cd8
   author: aida-session-start
