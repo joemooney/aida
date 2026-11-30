@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T14:30:14.004524121Z
+modified_at: 2026-11-30T14:30:17.326844353Z
 req_type: Bug
 tags:
 - admission
@@ -484,6 +484,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2740 AC1 passes. Standalone cold-start admission precedes the store sync and setup, and the reported production-path regression exercises an independent db sync --pull while the pickup waits. AC2 is partial. The ordinary and bounded host diagnostics identify a visible holder with readable argv, but the fallback misses visible holders with unreadable argv and can surface stale history. Raw argv also crosses into the lane-readable store. Reviewed the full landed diff against protected main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3 and attested the original PR head. The head is one commit behind and none of the findings depends on the intervening trusted-config change. Exact-head FAST compile and gates passed, the merge-hold check remained pending, and the FULL shards were skipped. Review used source, existing CI and implementer-reported focused runs.. No triage reason was given.'
   created_at: 2026-11-30T14:30:14.004514873Z
   modified_at: 2026-11-30T14:30:14.004514873Z
+- id: 01a22cdd-1942-73e1-9415-d0d462a3e9d9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: be46ed4927eb
+    Recorded: 2026-11-30T14:26:59.196388972+00:00
+    Findings:
+    1. aida-core/src/db/store_lock.rs:171–201 — Holder diagnostics copy raw argv into .aida/store-writer-info.lock and timeout output. Debug formatting escapes control characters but preserves credential values and private argument bodies. The file is a new disclosure path: mediated launches bind the canonical store read-only (aida-cli-lib/src/launch/contained.rs:229–263), which does not prevent same-UID lanes from reading this file. An interrupted writer can also leave it behind. Render a credential-safe command before persisting or logging it, following the existing writer diagnostics in aida-core/src/mailbox_lifecycle/activation.rs:354–462. Cover that redaction in both the sidecar and the timeout.
+    2. BUG-2740 AC2, aida-core/src/db/store_lock.rs:154–186 and :205–221 — A matching /proc/locks row with an unreadable or empty cmdline reports command=<unavailable> even when the live writer recorded its own command. The fallback only runs when no row matches. Its unbound text can also name a killed predecessor if an older writer acquires the same lock without updating the file. Match the fallback to the observed holder when possible, label unverified history distinctly, and cover a visible holder with unavailable argv and a stale record. The new fallback test supplies only an empty lock listing with the current writer's record.
+    3. aida-cli-lib/src/queue_cmd/work.rs:5550 and aida-cli-lib/src/standalone_implementer.rs:1624–1629 — The standalone launch now measures memory before store sync and worktree setup. If headroom falls during setup, start_reserved only arms the timer and starts beneath the configured floor without a reasoned host override. Recheck the memory floor at the launch boundary against the existing reservation, preserving override audit and avoiding another slot wait.
+    4. aida-cli-lib/src/queue_cmd/work.rs:5550 and :5591–5596 — An implementer pickup with --rereview can still wait indefinitely on a saturated pool before receiving the existing invalid-role refusal. Move the validation ahead of the wait and retain rereview admission at its current boundary. This is a follow-up under the current review policy.
+    5. aida-cli-lib/src/queue_cmd/work.rs:5542–5546 and :5678–5685 — The typed early disk refusal survives the pull and branch reconciliation unchanged and is applied before the duplicate-claim check at :6501–6509. A pickup can defer a row even if disk space recovered during the pull or the pull revealed that another machine claimed the spec. Recheck disk and duplicate-claim eligibility before persisting the deferral. This is a follow-up under the current review policy.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:30:17.154520825Z
+  modified_at: 2026-11-30T14:30:17.154520825Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
