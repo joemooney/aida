@@ -10,12 +10,12 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
-status: Completed
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T04:04:54.661022519Z
+modified_at: 2026-11-30T04:05:21.967378054Z
 req_type: Story
 tags:
 - landing
@@ -879,6 +879,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a22aa0-f7af-7200-9af4-0b175a6ec1f1
+  author: joe
+  timestamp: 2026-11-30T04:05:21.967373636Z
+  changes:
+  - field_name: status
+    old_value: Completed
+    new_value: Approved
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
@@ -903,5 +910,5 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
-  completed_at: 2026-11-30T03:56:58.982512127Z
   completion_sha: bb1304248897349c09e6c74226f696edac7589ae
+  reopened_at_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
