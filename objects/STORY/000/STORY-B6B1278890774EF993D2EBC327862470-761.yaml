@@ -1174,6 +1174,13 @@ comments:
   created_at: 2026-11-30T18:17:56.521909898Z
   modified_at: 2026-11-30T18:17:56.521909898Z
   session_id: 01a22d74618a
+- id: 01a22daf-2487-75c0-a85a-f667597e2254
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b r6 @590982381fc: REQUEST CHANGES (scope), routed to the advisor. The reading was offloaded to a read-only codex exec with full files, then verified. The brief asked for a TINY (~60-line) removal round; r6''s own commit is 14 files, +376/-215. What it got right: the report reads only configured remotes, an existing origin prevents GitHub creation, native applies only with a positive scaffold decision plus branch/HEAD/config eligibility (declining leaves it unset), ''gh repo create'' no longer uses --push (so no pre-scaffold publish), a remote failure keeps the local commit and exits nonzero, and backups stay untracked. BLOCKING: the new attach_remotes CREATES the GitHub repository (or attaches the planned URLs) BEFORE the allowlist preview and the scaffold-commit decision, so a user who later declines has still had a remote repo created, and a fresh --github run still offers GitHub hosts (via the now-attached remote). SCOPE (not in the brief): defer_publication suppressing the normal push paths and hints; the hosted roster-seeding rewrite (its write can now abort init where r5 ignored seat-seeding errors); a finalize_config callback on finish_remote/publish_remotes, which can push code again after the store push; a git-maintenance-baseline entry removed and the store-writers inventory changed. MINOR: a staging or commit failure after the native apply can still leave the native edit uncommitted.'
+  created_at: 2026-11-30T18:19:21.919902816Z
+  modified_at: 2026-11-30T18:19:21.919902816Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
