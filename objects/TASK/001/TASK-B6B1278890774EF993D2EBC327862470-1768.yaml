@@ -1,0 +1,31 @@
+id: 01a22af3-fe3f-7931-b1fa-3ebdf81c962b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1768
+title: 'Review follow-up: TASK-3905''s own AC1 (TASK-b6b1278890774ef993d2ebc327862470-1420.AC1) is still reported unt'
+description: |-
+  From TASK-3905
+  Reviewed sha: 3d039b14b30b99d70a4ee9c6a2c0faea19d27a0b
+
+  TASK-3905's own AC1 (TASK-b6b1278890774ef993d2ebc327862470-1420.AC1) is still reported untraced by `aida criteria TASK-3905`. The new `trace:TASK-3905` comments in tests/test_closeout_audit_wording.py:8, aida-cli-lib/src/tests/task_492_brief_tests.rs:693 and aida-cli-lib/src/session/inline_tests.rs:5256 are bare spec traces, not criterion-qualified ones. AC1 is substantively met (verified by `aida criteria BUG-2731` showing both parent criteria traced), so this is a bookkeeping gap only: qualifying one of them as TASK-b6b1278890774ef993d2ebc327862470-1420.AC1 would let the criteria map credit it.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T05:36:03.135901159Z
+modified_at: 2026-11-30T05:36:03.135901159Z
+req_type: Task
+tags:
+- carried-from:TASK-3905
+- finding-hash:efa1d4d5
+- from-review:TASK-3905
+relationships:
+- rel_type: References
+  target_id: 01a211a2-dd8e-7933-a707-e1a2dc3a193c
+  created_at: 2026-11-30T05:36:33.246600301Z
+filed_at:
+  code_sha: 3d039b14b30b99d70a4ee9c6a2c0faea19d27a0b
+  branch: pr-4933
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ffa
+  vendor: claude
+  session: 01a22af0569b
