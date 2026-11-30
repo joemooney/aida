@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T07:44:38.049634129Z
+modified_at: 2026-11-30T07:44:41.308652354Z
 req_type: Task
 tags:
 - review-debt
@@ -233,6 +233,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL at 96f6eeb6a063171255f00e54b098442db7b4bb81. Reviewed all seven changed files against the PR''s integration merge base and the generated worksheet.. No triage reason was given.'
   created_at: 2026-11-30T07:44:38.049628523Z
   modified_at: 2026-11-30T07:44:38.049628523Z
+- id: 01a22b69-c28c-77c0-b98b-7240739ddc81
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3903):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 96f6eeb6a063
+    Recorded: 2026-11-30T07:42:13.964585953+00:00
+    Findings:
+    1. aida-cli-lib/src/maintenance_schedule.rs:933–942 — A healthy reassignment can leave zero watchers even with internally consistent refs. Start with both clones on watch_host=A. Advance both refs on A to watch_host=B and leave both refs on B at A. A skips for B and B skips for A. The current regression moves the two refs within each clone in lockstep across fixtures and never exercises one clone converged on B while the other still agrees on A. The watch fetches the advertised SHA without advancing the tracking branch (main_watch.rs:1676–1687) and cannot refresh anything once the scheduler removes the job. Require fresh ownership evidence or enforce a handoff that keeps an active watcher until the successor can run. Add a cross-clone regression with independently advancing refs. This leaves TASK-3233 and TASK-3903.AC1 open.
+    2. aida-cli-lib/src/landing_policy.rs:244–252 and aida-cli-lib/src/maintenance_schedule.rs:945–954 — An agreed nonempty value such as a checkout path or B followed by a space suppresses the watcher on every clone with a known node. The fixture at maintenance_schedule_tests.rs:1189–1192 explicitly expects suppression for an absolute path. The value is reported as configured, so bare doctor emits no warning about the outage. Validate the node token using the existing node-ID rules and use the project's identity semantics for matching. Before suppressing all other nodes, establish that the designation refers to an eligible owner or retain the fallback when the owner cannot be resolved. Test malformed and unmatched designations and the diagnostic. This leaves TASK-3233 and TASK-3903.AC1 open.
+    3. aida-cli-lib/src/maintenance_schedule.rs:945–954 and aida-cli-lib/src/main_watch.rs:805–849 — A successful owner change leaves the cursor, open episode, original observation time and journal on the old host. If A opened an episode and B takes over before recovery, B uses its own checkpoint and can open a second episode with a fresh clock, or bootstrap at a later green and omit the episode entirely. TASK-3233 explicitly calls for a single episode identity and stable observation time across handoff. Preserve or transfer the authoritative checkpoint and journal, or explicitly close that portion of the debt with applicable evidence. Test reassignment while an episode is open and check the metrics view. This leaves TASK-3903.AC1 open.
+    4. aida-cli-lib/src/maintenance_schedule.rs:2324–2347 and 1169–1176 — The documented emit-cron path freezes the current owner into the generated crontabs. A non-owner gets no watch entry, so it still has no invocation after becoming owner or when the designation is unset. The old owner's installed line then fails with 'no scheduled job named' each time it fires. Emit the entry for every otherwise eligible clone and make runtime host skipping a successful no-op for that named job, or explicitly migrate these drivers to the dynamic tick path. Test an already generated crontab across reassignment.
+    5. aida-cli-lib/src/maintenance_schedule.rs:933–942 uses trusted_config.rs:135–150, which guesses main or master when origin/HEAD is missing. In a repo with a different default and retained main refs, agreement on that stale branch can suppress the watch under policy from the wrong branch. Require positive default-branch evidence before suppressing. Also reject invalid UTF-8 in the policy snapshot instead of accepting lossy conversion in trusted_config.rs:156–162. Exercise absent default-branch evidence and unreadable policy.
+    6. aida-cli-lib/src/maintenance_schedule.rs:916–918 and 1109–1112 — Registry loads now run Git ref and blob probes before hook eligibility is evaluated. The shared helper is unbounded without a scoped deadline (trusted_config.rs:67–68 and forge_lookup.rs:87–94). In a partial clone the blob read can also lazy-fetch and wait on network or credentials, contrary to the hook tick's network-free contract. Keep these probes local-only with lazy fetching disabled, give the scheduler lookup a bounded deadline, and preserve the watch when evidence is unavailable. Cover a missing promised object or a stalled probe.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T07:44:41.100939462Z
+  modified_at: 2026-11-30T07:44:41.100939462Z
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
