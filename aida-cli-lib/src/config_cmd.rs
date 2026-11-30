@@ -902,6 +902,14 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             max_secs: 7 * 24 * 3600,
         },
     },
+    // trace:TASK-3903 | ai:codex
+    KnobSpec {
+        section: "landing",
+        key: "watch_host",
+        doc: "Node ID that schedules the red-main watch.",
+        default: "every clone",
+        edit: EditSafety::ReadOnly { reason: "set watch_host in the default branch project config" },
+    },
     // trace:TASK-3912 | ai:claude
     KnobSpec {
         section: "landing",
@@ -3572,6 +3580,10 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             header: "[landing]".to_string(),
             rows: vec![
                 row("mode", policy.mode.as_str().to_string()),
+                row(
+                    "watch_host",
+                    policy.watch_host.as_deref().unwrap_or("every clone").into(),
+                ),
                 // trace:STORY-2897 | ai:claude
                 row(
                     "red_main.fix_window",

@@ -15,6 +15,7 @@
 
 use super::*;
 use crate::gate::mandate::MandateRefusal;
+use crate::gate::mandate_gates::{load_human_gates_at, HumanGates};
 use std::time::{Duration, Instant};
 
 /// `aida pr train --check` options.
@@ -474,7 +475,7 @@ fn collect_before_deadline(
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
         if !observe_actors {
-            stack_report(main_worktree, base, &mut rows, expired);
+            stack_report(main_worktree, base, &mut rows, load_human_gates_at);
         }
         Ok(rows)
     })();
@@ -519,14 +520,27 @@ fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
 
 /// The train's offline build, dry: stack every eligible row on `base_tip` in
 /// the train's order ([`sort_for_stacking`]) with the step `build` runs per
-/// member ([`add_car`]), and turn a member the train would drop into a
+/// member ([`add_car_with_ledger`]), and turn a member the train would drop into a
 /// would-eject row carrying the train's own reason. Cars are unreferenced
 /// objects in `repo`; no ref moves. The deadline is read before every car.
 /// trace:TASK-3964 | ai:claude
+#[cfg(test)]
 fn stack_eligible(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    expired: impl FnMut() -> bool,
+) -> Result<()> {
+    stack_eligible_with(repo, base_tip, rows, ledger, |_| {}, expired)
+}
+
+fn stack_eligible_with(
+    repo: &Path,
+    base_tip: &str,
+    rows: &mut [Row],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    mut completed: impl FnMut(&Row),
     mut expired: impl FnMut() -> bool,
 ) -> Result<()> {
     let mut members: Vec<Member> = rows
@@ -547,27 +561,113 @@ fn stack_eligible(
         if expired() {
             let why = "not stacked: the time budget ran out".into();
             *row = stacked_row(row.pr, why, Evidence::NotChecked);
+            completed(row);
             continue;
         }
-        match add_car(repo, base_tip, &tip, member) {
+        match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
+            _ if expired() => {
+                *row = stacked_row(
+                    row.pr,
+                    "not stacked: the time budget ran out".into(),
+                    Evidence::NotChecked,
+                );
+            }
             Ok(car) => tip = car.commit,
             Err(why) => {
                 *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
             }
         }
+        completed(row);
     }
     Ok(())
 }
 
 /// Stack the report's eligible rows on origin's `base` tip; fail closed when
 /// the stack cannot be built. trace:TASK-3964 | ai:claude
-fn stack_report(repo: &Path, base: &str, rows: &mut [Row], out_of_time: impl FnMut() -> bool) {
+// trace:TASK-3653 | ai:codex
+fn stack_report(
+    repo: &Path,
+    base: &str,
+    rows: &mut [Row],
+    load: impl FnOnce(&Path, &str) -> Result<HumanGates> + Send + 'static,
+) {
     if !rows.iter().any(|r| r.eligible) {
         return;
     }
+    if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (repo, base, mut work) = (repo.to_owned(), base.to_owned(), rows.to_vec());
+        let worker = std::thread::Builder::new().spawn(move || {
+            crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+                stack_report_inner(&repo, &base, &mut work, load, |row| {
+                    let _ = tx.send((Instant::now(), row.clone()));
+                })
+            });
+        });
+        for row in rows.iter_mut().filter(|r| r.eligible) {
+            *row = match &worker {
+                Ok(_) => stacked_row(
+                    row.pr,
+                    "not stacked: the time budget ran out".into(),
+                    Evidence::NotChecked,
+                ),
+                Err(e) => stacked_row(row.pr, format!("not stacked: {e}"), Evidence::Unavailable),
+            };
+        }
+        collect_stack_results(rows, rx, deadline);
+    } else {
+        stack_report_inner(repo, base, rows, load, |_| {});
+    }
+}
+
+fn collect_stack_results(
+    rows: &mut [Row],
+    rx: std::sync::mpsc::Receiver<(Instant, Row)>,
+    deadline: Instant,
+) {
+    while let Ok((finished, result)) =
+        rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+    {
+        if finished >= deadline {
+            break;
+        }
+        if let Some(row) = rows.iter_mut().find(|r| r.pr == result.pr) {
+            *row = result;
+        }
+    }
+}
+
+fn stack_report_inner(
+    repo: &Path,
+    base: &str,
+    rows: &mut [Row],
+    load: impl FnOnce(&Path, &str) -> Result<HumanGates>,
+    mut completed: impl FnMut(&Row),
+) {
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
-        .and_then(|tip| stack_eligible(repo, &tip, rows, out_of_time));
+        .and_then(|tip| {
+            anyhow::ensure!(!expired(), "the time budget ran out");
+            let gates = load(repo, &tip);
+            anyhow::ensure!(!expired(), "the time budget ran out");
+            let ledger = gates
+                .as_ref()
+                .ok()
+                .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
+            stack_eligible_with(repo, &tip, rows, ledger, |row| completed(row), expired)?;
+            if let Err(error) = gates {
+                for row in rows
+                    .iter_mut()
+                    .filter(|r| r.gate == Some(STACKED_GATE) && r.evidence == Evidence::Read)
+                {
+                    if let Some(reason) = &mut row.reason {
+                        reason.push_str(&format!(" (ledger row merge disabled: {error:#})"));
+                        completed(row);
+                    }
+                }
+            }
+            Ok(())
+        });
     if let Err(e) = stacked {
         let evidence = if expired() {
             Evidence::NotChecked
@@ -576,6 +676,7 @@ fn stack_report(repo: &Path, base: &str, rows: &mut [Row], out_of_time: impl FnM
         };
         for row in rows.iter_mut().filter(|r| r.eligible) {
             *row = stacked_row(row.pr, format!("not stacked: {e:#}"), evidence);
+            completed(row);
         }
     }
 }
@@ -828,13 +929,13 @@ mod task3964_stacked_tests {
         let main = git(r, &["rev-parse", "main"]);
         for head in [&a, &b] {
             let mut alone = [eligible(9, head)];
-            stack_eligible(r, &main, &mut alone, || false).unwrap();
+            stack_eligible(r, &main, &mut alone, None, || false).unwrap();
             assert!(alone[0].eligible, "each PR rides alone: {:?}", alone[0]);
         }
         let refs = git(r, &["for-each-ref"]);
         // Listed #2 first: the train's order (numeric on a tie) still stacks #1 first.
         let mut rows = vec![eligible(2, &b), eligible(1, &a), eligible(3, &c)];
-        stack_eligible(r, &main, &mut rows, || false).unwrap();
+        stack_eligible(r, &main, &mut rows, None, || false).unwrap();
         assert!(rows[1].eligible, "{:?}", rows[1]);
         for (row, cause) in [(&rows[0], "conflicts"), (&rows[2], STACKED_DRIFT)] {
             assert!(!row.eligible);
@@ -855,6 +956,205 @@ mod task3964_stacked_tests {
         assert_eq!(git(r, &["for-each-ref"]), refs, "the dry run moved a ref");
     }
 
+    // trace:TASK-3653 | ai:codex
+    #[test]
+    fn task3653_stacked_plan_accepts_disjoint_store_writer_rows() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::gate::train_generated::{LEDGER, TRAIN_GENERATED};
+
+        let tmp = repo();
+        let r = tmp.path();
+        let ledger = |ids: &[&str]| {
+            let rows: String = ids
+                .iter()
+                .map(|id| format!("  {{ id = \"{id}\", disposition = \"blocked\" }},\n"))
+                .collect();
+            format!("version = 2\n\nwriter = [\n{rows}]\n")
+        };
+        std::fs::create_dir(r.join("scripts")).unwrap();
+        std::fs::write(r.join(LEDGER), ledger(&["a", "z"])).unwrap();
+        git(r, &["add", LEDGER]);
+        git(r, &["commit", "-qm", "ledger"]);
+        let main = git(r, &["rev-parse", "main"]);
+        let mut rows = Vec::new();
+        for (pr, id) in [(1, "b"), (2, "c")] {
+            git(r, &["checkout", "-qb", id, "main"]);
+            std::fs::write(r.join(LEDGER), ledger(&["a", id, "z"])).unwrap();
+            std::fs::write(r.join(format!("{id}.rs")), "// source\n").unwrap();
+            git(r, &["add", "."]);
+            git(r, &["commit", "-qm", id]);
+            rows.push(eligible(pr, &git(r, &["rev-parse", "HEAD"])));
+        }
+        let mut strict = rows.clone();
+        stack_eligible(r, &main, &mut strict, None, || false).unwrap();
+        assert!(!strict[1].eligible);
+        let entry = TRAIN_GENERATED
+            .iter()
+            .find(|e| e.name == "store-writers")
+            .unwrap();
+        stack_eligible(r, &main, &mut rows, Some(entry), || false).unwrap();
+        assert!(rows.iter().all(|r| r.eligible), "{rows:?}");
+
+        let members: Vec<_> = rows
+            .iter()
+            .map(|row| Member {
+                pr: row.pr,
+                head: row.head.clone().unwrap(),
+                ..Member::default()
+            })
+            .collect();
+        let plan = build_with(r, &main, &members, Some(entry)).unwrap();
+        assert_eq!(plan.cars.len(), 2);
+        let tip = plan.tip.clone();
+        let mut rails = LocalRails {
+            repo: r.to_owned(),
+            main: main.clone(),
+            ledger: Some(entry),
+            initial_plan: Some(plan),
+            history: Vec::new(),
+            check: Box::new(|checkout| {
+                assert_eq!(git(checkout, &["rev-parse", "HEAD"]), tip);
+                Ok(())
+            }),
+        };
+        let outcome = drive(&mut rails, members.clone()).unwrap();
+        assert_eq!(outcome.landed.len(), 2);
+        assert_eq!(rails.build(&main, &members).unwrap().cars.len(), 2);
+
+        // Keep the clone's origin/main stale while the remote changes policy.
+        let clone = tempfile::tempdir().unwrap();
+        git(r, &["clone", "-q", ".", clone.path().to_str().unwrap()]);
+        let home = tempfile::tempdir().unwrap();
+        let _home =
+            crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
+        git(r, &["checkout", "-q", "main"]);
+        std::fs::create_dir(r.join(".aida")).unwrap();
+        let config = ".aida/config.toml";
+        std::fs::write(
+            r.join(config),
+            format!("[mandate.human_gates]\nprotected_paths = [\"{LEDGER}\"]\n"),
+        )
+        .unwrap();
+        git(r, &["add", config]);
+        git(r, &["commit", "-qm", "protect ledger"]);
+        let mut stalled = rows.clone();
+        let entered = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let marker = entered.clone();
+        let start = Instant::now();
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(2), || {
+            stack_report(clone.path(), "main", &mut stalled, move |_, _| {
+                marker.store(true, std::sync::atomic::Ordering::SeqCst);
+                std::thread::sleep(Duration::from_secs(10));
+                anyhow::bail!("stalled lookup finished")
+            });
+        });
+        assert!(entered.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(stalled.iter().all(|r| !r.eligible
+            && r.evidence == Evidence::NotChecked
+            && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
+        let report = || {
+            let mut checked = rows.clone();
+            stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
+            assert!(checked[0].eligible, "{checked:?}");
+            checked
+        };
+        assert!(!report()[1].eligible);
+        assert_eq!(git(clone.path(), &["rev-parse", "origin/main"]), main);
+        git(r, &["revert", "--no-edit", "HEAD"]);
+        assert!(report()[1].eligible);
+        let (entered, marker) = std::sync::mpsc::channel();
+        let (release, blocked) = std::sync::mpsc::channel();
+        let mut staged = rows.clone();
+        let start = Instant::now();
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(3), || {
+            stack_report(clone.path(), "main", &mut staged, move |repo, tip| {
+                regen::BEFORE_LEDGER_MERGE.set(Some(Box::new(move || {
+                    entered.send(()).unwrap();
+                    let _: std::result::Result<(), _> =
+                        blocked.recv_timeout(Duration::from_secs(12));
+                })));
+                load_human_gates_at(repo, tip)
+            });
+        });
+        assert!(marker.try_recv().is_ok());
+        assert!(start.elapsed() < Duration::from_secs(7));
+        drop(release);
+        assert!(staged[0].eligible);
+        assert_eq!(
+            staged[1],
+            stacked_row(
+                staged[1].pr,
+                "not stacked: the time budget ran out".into(),
+                Evidence::NotChecked
+            )
+        );
+        std::fs::create_dir(home.path().join(".aida")).unwrap();
+        assert!(std::process::Command::new("mkfifo")
+            .arg(home.path().join(config))
+            .status()
+            .unwrap()
+            .success());
+        let checked = report();
+        assert!(!checked[1].eligible);
+        assert!(checked[1]
+            .reason
+            .as_deref()
+            .unwrap()
+            .contains("ledger row merge disabled"));
+        drop(_home);
+
+        // Delay just the E2 blob read and leave evidence that we reached it.
+        use std::os::unix::fs::PermissionsExt;
+        let bin = tempfile::tempdir().unwrap();
+        let wrapper = bin.path().join("git");
+        std::fs::write(
+            &wrapper,
+            r#"#!/bin/sh
+if [ "$3" = cat-file ] && [ "$4" = blob ]; then
+    touch "$2/entered-blob-read"
+    sleep 15
+    touch "$2/finished-blob-read"
+fi
+exec /usr/bin/git "$@"
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
+            stack_eligible(r, &main, &mut rows, Some(entry), expired).unwrap();
+        });
+        assert!(r.join("entered-blob-read").exists());
+        assert!(!r.join("finished-blob-read").exists());
+        assert!(rows[0].eligible);
+        assert_eq!(rows[1].evidence, Evidence::NotChecked);
+    }
+
+    // trace:TASK-3653 | ai:codex
+    #[test]
+    fn task3653_handoff_keeps_only_on_time_success() {
+        let deadline = Instant::now();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut rows = [1, 2].map(|pr| {
+            stacked_row(
+                pr,
+                "not stacked: the time budget ran out".into(),
+                Evidence::NotChecked,
+            )
+        });
+        let late = rows[1].clone();
+        tx.send((deadline - Duration::from_millis(1), eligible(1, "a")))
+            .unwrap();
+        tx.send((deadline + Duration::from_millis(1), eligible(2, "b")))
+            .unwrap();
+        collect_stack_results(&mut rows, rx, deadline);
+        assert!(rows[0].eligible);
+        assert_eq!(rows[1], late);
+    }
+
     /// AC2: the deadline is read before every car; a PR it cuts off is not
     /// reported eligible, and a refused row is left as it was.
     /// trace:TASK-3964 trace:TASK-3964.AC2 | ai:claude
@@ -867,16 +1167,27 @@ mod task3964_stacked_tests {
         let held = refused(4, Gate::Hold, "held".into(), Evidence::Read);
         let mut rows = vec![eligible(1, &a), held.clone(), eligible(2, &b)];
         let mut reads = 0;
-        stack_eligible(r, &main, &mut rows, || {
+        stack_eligible(r, &main, &mut rows, None, || {
             reads += 1;
-            reads > 1
+            reads > 2
         })
         .unwrap();
         assert!(rows[0].eligible);
         assert_eq!(rows[1], held);
         assert!(!rows[2].eligible);
         assert_eq!(rows[2].evidence, Evidence::NotChecked);
-        assert_eq!(reads, 2, "one deadline read per eligible PR");
+        assert_eq!(reads, 3);
+
+        let mut rows = [eligible(1, &a), eligible(2, &b)];
+        let mut reads = 0;
+        stack_eligible(r, &main, &mut rows, None, || {
+            reads += 1;
+            reads >= 2
+        })
+        .unwrap();
+        assert!(rows.iter().all(|r| !r.eligible
+            && r.evidence == Evidence::NotChecked
+            && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
     }
 
     /// Read-only: the base tip comes from origin, its objects arrive, and no
