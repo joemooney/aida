@@ -13,11 +13,24 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T11:23:57.878509632Z
+modified_at: 2026-11-30T11:36:54.461252395Z
 req_type: Task
 tags:
 - lanes
 - ship
+comments:
+- id: 01a22c3e-6176-7972-8573-9e54766bade2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 924eec1638f2061bace8e03560b0f1c6c56dd6e0 plus the three native working-tree edits. Merge-base diff empty, no untracked additions.
+    AC1: [evidence: behavioral-test] native_publication.rs:251 persists the trailer derived from declared status. The native ship handler test at bug_home_038_seat_publish_tests.rs:3106 checks the same input with and without --partial-slice.
+    AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2669 checks the host commit, pushed subject, forge title and store status for both declarations and an interrupted exit. Targeted task_2902 suite executed 8 tests, all passed.
+    Checked cross-reader consistency, body handling, one-spec validation, conflicting trailers, child veto and lease scope. The stale/mismatched declaration and lease/veto refusal tests passed. No actionable findings. Existing callers that used a handwritten Refs subject to signal partial work must now pass --partial-slice, as documented in docs/cli/04-git-lifecycle.md:143. Forge creation is simulated in the fixture. Formatting and ratchet-set checks passed.
+  created_at: 2026-11-30T11:36:54.461252395Z
+  modified_at: 2026-11-30T11:36:54.461252395Z
+  session_id: 01a22c31b1b1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
