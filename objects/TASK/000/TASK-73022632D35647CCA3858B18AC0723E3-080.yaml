@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T06:15:14.382950546Z
+modified_at: 2026-11-30T06:20:21.787081599Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -166,6 +166,13 @@ comments:
   created_at: 2026-11-30T06:15:14.382947136Z
   modified_at: 2026-11-30T06:15:14.382947136Z
   session_id: 01a22af12051
+- id: 01a22b1c-f046-7601-8b6a-792ae771e1e2
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4927 r2 @2fd18db8854 (security lens; the reading was offloaded to a read-only codex exec with full files, then verified): PASS on items 1-3. (1) The fetched origin_tip drives both the gate lookup and stacking, and the test keeps local origin/main stale while remote policy flips the second car. (2) The operator-config read follows the deadline check and goes through read_regular_file_result_with_limit: no final-symlink follow, a non-blocking open (FIFO-safe), a type check on the opened fd, and a 1 MiB cap. The FIFO test checks the strict fallback and its reason. (3) Expiry is checked after Ok as well as Err, and the test proves the first car becomes NotChecked. Gate-protected file (gate/mandate_gates.rs): no fail-open path found. Load errors still block mandate ship and dispatch and disable E2. FOR THE ADVISOR (new, from the round''s last pass): (a) BEHAVIOUR CHANGE: operator_layer() is shared, so a ~/.aida/config.toml that is a SYMLINK (common with dotfile managers) or over 1 MiB now fails to load. That fails closed, but it refuses mandate ship/dispatch and disables live E2. Our hosts are unaffected (the local file is regular, 269 bytes; dell1 has none). Accept the change, or allow a user-owned symlink? (b) An edge case: when origin''s default branch is not main, live E2 still reads policy from origin/main while --check uses the fetched base, so they can disagree. (c) Nit: with a broken config and a clean stack, the report doesn''t say E2 was disabled. The FIFO test has no watchdog, and the cap and deadline ordering are untested.'
+  created_at: 2026-11-30T06:20:21.787081599Z
+  modified_at: 2026-11-30T06:20:21.787081599Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
