@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T09:54:38.944487517Z
+modified_at: 2026-11-30T09:54:42.306536878Z
 req_type: Task
 tags:
 - review
@@ -706,6 +706,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item''s Refs wording predates that title. The PR body explicitly claims AC4.. No triage reason was given.'
   created_at: 2026-11-30T09:54:38.944478725Z
   modified_at: 2026-11-30T09:54:38.944478725Z
+- id: 01a22be0-cb4f-75f0-9906-fb9957f02776
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3869):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 235ea7b69250
+    Recorded: 2026-11-30T09:52:21.950833242+00:00
+    Findings:
+    1. TASK-3869 AC4 — Preserve exact byte identity for --path (lines 116, 1978–2027). The clap field is Vec<String>, so a raw non-UTF-8 path is rejected at argument parsing. The escaped inventory spelling also cannot select it: scan passes the spelling to Git as a literal pathspec, and range mode decodes only the candidate, then folds literal backslashes into separators on both sides. The latter can select a different file sharing the normalized name. Use a byte-preserving CLI path representation and exact component comparison for both scoped modes, and add scoped coverage alongside the existing unscoped SARIF regression.
+    2. The new batch exclusion check at lines 1246–1262 screens only the selected inventory path and its rename source. Git literal pathspecs still match descendants when either side of the comparison has a directory at that path. A directory-to-file transition can therefore send an excluded child's deleted hunk to the review runner. The PR describes this pre-existing failure, and the new check leaves it reachable in the reviewed landed tree. Enforce the policy on every actual old/new patch path before including patch content.
+    3. TASK-3869 AC1 — Preserve non-regular inventory evidence on both sides and when the checkout entry is missing (lines 1849–1877, 2002–2065). A non-regular old side replaced by a regular file is classified using only the new mode, allowing a type-change patch to carry the old symlink or gitlink record. A scan obtains names only, so an uninitialized tracked submodule whose path is missing is silently dropped rather than getting a named gitlink reason. The existing test covers a newly added link and an on-disk submodule directory. Use both diff modes and the tracked index mode, and exercise both omitted cases.
+    4. TASK-3869 AC1 — Require a regular blob at the pinned revision before reading auxiliary source (lines 2124–2142, 3497–3509 and 3569–3578). git show REV:PATH also reads symlink payloads and formats tree objects. The inventory's mode check is absent for dependency manifests and CodeGraph context. A manifest candidate that is a tree can put child names into a prompt without screening those child paths. Check the exact tree entry and read only its regular blob. Cover non-regular candidates through the auxiliary readers.
+    5. TASK-3869 AC3 — The existing race proof at lines 5480–5552 renames d to d.real inside the checkout and swaps in a symlink. It never moves the already-open directory across the repository boundary. confined_dir and the read/write callers (lines 948–962, 2184–2207 and 2260–2296) keep using the pinned child after it moves, so the code can access or create a leaf in a directory now outside the root. Exercise a cross-root re-parent between ancestor acquisition and leaf access for both reads and writes, and enforce the claimed root boundary for that case.
+    6. Telemetry exclusion policy still comes from the reviewed checkout by default (lines 298–325 and 1078–1089). A plain --telemetry-report takes HEAD's committed rules, so a topic commit that removes a protected-base exclusion can cause the report to open the excluded source and expose snippet-match information in its metric. This is the B3 case described in the PR. The new helper test explicitly passes compiled exclusions and does not exercise policy acquisition. Use trusted base policy on the report entry point and test the plain command from a topic checkout with differing rules.
+    7. Deleted source stops earning addressed credit (lines 2656–2692 and aida-cli-lib/src/review_prepare.rs:2099–2119). The reader returns the same None for a missing file, an excluded path, and an unreadable file. The new scorer drops all three from the denominator, so removing a defective file changes its result from addressed to unevaluable. Preserve verified deletion separately from policy refusals and read failures, and test a deletion together with a refused citation.
+    8. Review exclusion globs can suppress AIDA's own SARIF archives (lines 3078–3096). The JSONL ledger is read as internal telemetry, but its archive is read with repository-source exclusion globs. Excluding the telemetry directory now silently removes addressed-rate evidence for perfectly readable reports. Validate the archive beneath its expected archive directory and keep review-source exclusions on the cited source files.
+    9. CodeGraph exclusions are applied after the callee limit and are absent from file-level fan-in (lines 3230–3240, 3262–3288 and 3402–3446). Earlier excluded callees can exhaust all five SQL slots and suppress later eligible context. The same report can count excluded caller files in fan-in and its hub badge while omitting them from symbol-level callers. Apply the policy consistently before counting and before taking a capped, deduplicated sample.
+    10. The path representation change invalidates existing inputs for valid UTF-8 filenames containing literal backslashes or controls (lines 439–445, 467–474 and 1191–1210). Older findings and coverage JSON use the original path spelling, while the new inventory requires the encoded spelling verbatim. These inputs now fail membership or coverage verification. Define and document the input format transition and preserve unambiguous older inputs without allowing one spelling to select two files.
+    11. The pinned landed change exceeds TASK-3869's stated 300-line scope even counting additions alone: 625 insertions and 203 deletions in four files. The PR body still describes an earlier roughly 280-line diff. Split independent telemetry and CodeGraph work or obtain an explicit scope update, then update the PR's evidence summary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T09:54:42.127512329Z
+  modified_at: 2026-11-30T09:54:42.127512329Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
