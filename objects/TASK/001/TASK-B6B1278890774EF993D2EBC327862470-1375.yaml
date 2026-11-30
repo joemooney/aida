@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T21:13:56.051138753Z
+modified_at: 2026-11-30T21:14:01.037750652Z
 req_type: Task
 tags:
 - lanes
@@ -420,6 +420,22 @@ comments:
   created_at: 2026-11-30T20:55:32.435447316Z
   modified_at: 2026-11-30T20:55:32.435447316Z
   session_id: 01a22e19f148
+- id: 01a22e4e-b904-7563-ba9b-4cdf12a45a12
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4987):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cca91a349092
+    Recorded: 2026-11-30T21:11:51.051023759+00:00
+    Findings:
+    1. Numbered ship can send a stale completing squash subject after a retry. pr_cmd/mod.rs:2018–2054 derives the payload once before entering gate/landing_merge.rs:105–159. GitHub builds its argv once and reuses it across retries (forge.rs:2281–2311). GitLab can also wait on readiness before issuing its guarded REST request (forge.rs:4523–4617). If a slice child reopens or is added in one of those waits, a later attempt still sends the old completing trailer at the same pinned SHA. Refresh the payload at the per-attempt write boundary or refuse when its eligibility changes. Exercise a reopen between transport attempts.
+    2. The final ship metadata read can honor a new non-completing marker in the subject but drop it from the landed commit body. pr_cmd/mod.rs:2022–2026 derives from fresh PR metadata while :2047–2050 still uses the earlier declares_non_completing from :1462. If a PR adds aida: no-complete during the hold-gate wait, the subject can become plain prose and the old body is merely stripped of its trailers. The pull-side review-story implements fallback can still credit a covered spec because no non-completing marker, slice subject or Refs ID was landed (db_reconcile.rs:2625–2633, 2815–2861). Derive subject and body together from the same metadata or refuse the changed declaration.
+    3. The veto misses completing IDs in supported consecutive trailer groups. pr_service.rs:950–979 only vetoes IDs from the normalized final group, and :1005–1013 also reads only that group for train cars. Reconciliation walks every consecutive group (pr_lookup.rs:2353–2420). For fix: change (STORY-9107) (TASK-9109) (#42), with STORY-9107 open and TASK-9109 eligible, both landing paths leave STORY-9107 in a completing group. The converse also breaks sibling retention: when the final group is vetoed or split off as a pure Refs group, the parser stops at Refs and can lose the earlier eligible sibling. Use the landed subject grammar for both enumeration and rewriting and test both placements.
+    4. The landing rewrite leaves the original completing group in a promoted subject and appends a duplicate group. extract_trailing_spec_ids_from_subject recognizes [promotion N], but without_spec_trailer at pr_ship.rs:758–779 only peels (#N). For fix: change (STORY-9107 TASK-9109) [promotion 9] (#42), vetoing STORY-9107 leaves the original bare STORY-9107 and duplicates TASK-9109 in the appended group. The Refs filter can keep STORY-9107 from receiving credit, but the subject still carries the bare claim the veto was meant to move. Teach the rewriter to preserve the supported promotion and PR suffixes while replacing the actual claim group.
+    5. The new regression test at auto_bump_done_tests.rs:5915–5962 calls the two derivation helpers directly. It passes if direct ship never puts the refreshed subject/body in MergeOptions or if the train drops the new post-CI recheck. Exercise the production ship seam with a same-head change during a wait and inspect the outgoing squash subject and body. Exercise the production train build and final recheck so a changed child graph prevents merging the already-tested car.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T21:14:00.836635093Z
+  modified_at: 2026-11-30T21:14:00.836635093Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
