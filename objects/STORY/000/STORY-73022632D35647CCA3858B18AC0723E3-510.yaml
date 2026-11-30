@@ -1,0 +1,34 @@
+id: 01a22af4-ccd8-7831-a65a-fa40c233b9ad
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-510
+title: 'Review PR-4936: [AI:codex] feat(init): first-run aida init offers the sandbox allowlists and skips vendor files for agents that aren''t installed [slice 4] (Refs STORY-2838)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ad9`) for branch `story-2838-s4b-first-run-init`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4936>
+  - Branch: `story-2838-s4b-first-run-init` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-2838
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4936` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T05:36:56.024962638Z
+modified_at: 2026-11-30T05:36:56.024962638Z
+req_type: Story
+filed_at:
+  code_sha: d0e5b60f4cdef6534a0993a110b2f61f4296ccf8
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: d0e5b60f4c
+  session: 01a22ad94d4e
