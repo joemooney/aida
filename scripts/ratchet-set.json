@@ -12,6 +12,7 @@
       "tests": [
         "ab_arm_adversarial_requires_exact_arm_name",
         "s1_runner_findings_sarif_and_threshold",
+        "consolidate_keeps_higher_severity_primary_regardless_of_order",
         "s6_polyglot_and_hdl_playbooks_match_and_carry_checklists",
         "s6_junit_and_testbench_companions_share_a_stem",
         "config_defaults_only_when_absent",
@@ -64,9 +65,11 @@
       "filter": "review_prepare::tests::",
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
+        "markdown_target_overrides_global_json",
         "s2_export_gate_checks_changed_paths",
         "s3a2_run_review_base_and_sanitized_diff",
         "s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage",
+        "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
         "s3a2_run_review_refuses_findings_outside_the_inventory",
         "s3fu_git_text_uses_host_git_hardening",
         "s4_adversarial_run_suppresses_but_gates_refuted_findings",
@@ -126,6 +129,7 @@
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
+        "report_preserves_optional_context_and_reports_written_sarif",
         "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",

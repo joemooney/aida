@@ -30,6 +30,16 @@ impl Change {
         format!("{}-{}", if self.gitlab { "MR" } else { "PR" }, self.id)
     }
 }
+// trace:TASK-3888 | ai:codex
+#[derive(Debug)]
+pub(crate) struct WatchThrottle(pub String);
+impl std::fmt::Display for WatchThrottle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "discovery throttled: {}", self.0)
+    }
+}
+impl std::error::Error for WatchThrottle {}
+
 pub(crate) struct Repository {
     pub identity: String,
     kind: ForgeKind,
@@ -233,7 +243,7 @@ impl Repository {
                 "--repo",
                 &format!("{}/{}", self.host, self.project),
                 "--json",
-                "number,headRefOid,headRefName,baseRefName,isDraft,state,author",
+                "number,headRefOid,headRefName,baseRefName,isDraft,state,author,title",
             ]);
         } else {
             program = "glab";
@@ -281,7 +291,7 @@ impl Repository {
     // trace:BUG-2735 | ai:codex
     pub fn discover_for_watch(&self, root: &Path) -> Result<Vec<Change>> {
         if let Some(reason) = crate::forge::watcher_backoff(root, self.kind, Some(self)) {
-            anyhow::bail!("{reason}");
+            return Err(WatchThrottle(reason).into());
         }
         self.discover(root)
     }
