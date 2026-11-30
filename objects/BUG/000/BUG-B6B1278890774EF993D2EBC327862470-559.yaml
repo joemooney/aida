@@ -116,6 +116,13 @@ comments:
   modified_at: 2026-11-30T19:20:40.530236975Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22de7-c914-7a00-b819-66dbb974ee0f
+  author: joe
+  content: 'ADVISOR CORRECTION to the previous comment (a shell-quoting gap dropped the command name): item (2) reads: the scope override is an explicit flag on `aida queue rework`, namely `--scope merge-only|blocking` (default blocking), recorded with the caller identity and honoured by every pickup path and the drain rework guard. Note: that flag does not exist on main today; it is what #4947 adds (if it was split, it is the next slice).'
+  created_at: 2026-11-30T19:21:12.270606687Z
+  modified_at: 2026-11-30T19:21:12.270606687Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
