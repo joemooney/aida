@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T04:57:35.908922675Z
+modified_at: 2026-11-30T05:26:53.446879523Z
 req_type: Story
 tags:
 - containment
@@ -939,6 +939,20 @@ comments:
   modified_at: 2026-11-30T04:57:35.908922675Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22aeb-9d07-7f11-9b8c-443500b221b3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d0e5b60f4cdef6534a0993a110b2f61f4296ccf8 plus the native worktree diff. origin/main...HEAD is empty. Eight tracked files changed, zero untracked additions.
+    AC1: [evidence: behavioral-test] init_allowlist_report_tests.rs:447 exercises injected yes, no, JSON and an empty plan. init_cmd.rs:5857 passes the resolved Full selection after setup. The empty-PATH dispatcher test checks the noninteractive hint.
+    AC2: [evidence: behavioral-test] init_cmd_bug_2513_run_init_tests_inline_tests.rs:97 runs first init twice in an isolated child, verifies skipped paths and neutral files with empty PATH, then explicit Codex outputs. Probe fix: the later-setup hint names the existing config menu which actually installs the profile.
+    AC3: [evidence: behavioral-test] config_cmd.rs:5940 checks Native and Bypass with absent and pre-existing Codex flags. The selection API bypass-refusal regression also passed.
+    Deep pass covered empty and explicit selections, already-populated/missing tables, prompt and JSON routing, and upstream bypass refusal. The config-trust guard caught a display-only filename, now inventoried as prose. Writer hardening is deferred to STORY-3289 under the advisor ruling. No reviewer verdict.
+    Launcher validation: 100 init tests, 56 config tests, 51 CI-guard tests and 48 make check-ci-fast gates passed. Ratchet-set, rustfmt and diff whitespace checks passed. Independent review and publication to integration belong to the host.
+  created_at: 2026-11-30T05:26:53.446879523Z
+  modified_at: 2026-11-30T05:26:53.446879523Z
+  session_id: 01a22ad94d4e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
