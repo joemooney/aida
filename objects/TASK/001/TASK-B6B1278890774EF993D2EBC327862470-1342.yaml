@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T06:53:09.465819175Z
+modified_at: 2026-11-30T06:53:12.876247445Z
 req_type: Task
 tags:
 - review
@@ -585,6 +585,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: ambiguous-spec: PR #4766 round 5: I dispute treating finding 1 (escaped --path scopes) and finding 2 (noncanonical backslash spellings in inventory, content cache and coverage ledger) as blockers for this merge-only round. Both limitations were explicitly deferred in TASK-3869 comment 50. The round header requires changes or a punt, while the pickup brief forbids addressing either finding. HEAD 5cce4c2d49 already has origin/main 3711531e52 as its second parent and the worktree is clean.. No triage reason was given.'
   created_at: 2026-11-30T06:53:09.465812562Z
   modified_at: 2026-11-30T06:53:09.465812562Z
+- id: 01a22b3a-a28b-7063-8126-a4c0dd29cb38
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5cce4c2d492b
+    Recorded: 2026-11-30T06:47:46.213422221+00:00
+    Findings:
+    1. TASK-3869: Configured path exclusions can be bypassed in the runner patch and before workspace opens. review_engine.rs:808 classifies the encoded display name. Its glob matcher interprets escape backslashes as separators, so it can miss an exclusion that matches the raw path. For example, the previously excluded literal-backslash path private\notes.rs fails the private/* match after its backslash is doubled. review_prepare.rs:2089 screens the raw path and refuses the content-cache read, but that refusal leaves the file reviewable. batch_prompt at :1236–1246 independently decodes the name and emits the Git diff, and worktree_entries at :2041–2049 opens the leaf after only the encoded check. Apply one raw-path-aware policy to both rename sides before inventory admission, to patch generation, and before any workspace leaf open. Add a command-level check that excluded contents never reach the runner and a leaf-open regression using a configured glob.
+    2. TASK-3869 AC4: Legal non-UTF-8 names can silently disappear from inventory. classify_path_exclusion in review_engine.rs:819 and :851 sees a synthetic separator in the escaped spelling. A directory whose first bytes are target followed immediately by a non-UTF-8 byte is treated as the top-level target/ build directory. This is a false policy exclusion, so the file cannot reach the batch, anchoring or SARIF and does not count as unreviewed. Give policy and playbook glob matching a representation that preserves real path component boundaries and test a reviewable non-UTF-8 component whose prefix resembles a built-in exclusion.
+    3. TASK-3869 reviewer-reader contract: the SARIF-cited file reader at review_prepare.rs:2099–2112 passes an empty exclusion list. The telemetry path enters before review rules are loaded at :302–305 and calls the reader at :3078–3088, so a SARIF location can cause the tool to open a file covered by a trusted project exclusion. Built-in filters still apply. Supply the applicable trusted exclusion policy at this entry point and add a SARIF regression with a project exclusion, including a check that a refused read cannot count as evidence of remediation.
+    4. Deferred follow-up from TASK-3869 comment 50. The escaped display form cannot select a non-UTF-8 directory with --path. Diff mode compares a decoded candidate with literal scope bytes at review_prepare.rs:1962–1978. Scan mode sends the literal scope to Git at :1986–2014. Define and document a consistent byte-preserving scope input.
+    5. Deferred follow-up from TASK-3869 comment 50. Findings and coverage ledgers require the canonical display spelling, while decode_path also accepts alternate spellings for the same bytes. A hand-authored spelling with a single literal backslash can fail inventory admission, coverage verification or anchoring. Canonicalize at the findings and ledger input boundaries or document the required spelling. See review_prepare.rs:1181 and review_engine.rs:1271.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T06:53:12.715074842Z
+  modified_at: 2026-11-30T06:53:12.715074842Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
