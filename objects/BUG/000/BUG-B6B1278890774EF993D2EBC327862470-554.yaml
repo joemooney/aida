@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T07:12:38.589589832Z
+modified_at: 2026-11-30T07:26:11.499993454Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -229,6 +229,12 @@ comments:
   modified_at: 2026-11-30T07:12:38.589589832Z
   session_id: 01a22b37f51d
   harness_version: codex-cli 0.167.0
+- id: 01a22b58-d42b-7e80-bb35-e2d8f0d3724d
+  author: aida-publication-done
+  content: Implementer push e4c3bef568f6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T07:26:11.499992554Z
+  modified_at: 2026-11-30T07:26:11.499992554Z
+  session_id: 01a22b37f51d
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
@@ -317,6 +323,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22b58-d42b-7e80-bb35-e2c727aa6cbb
+  author: aida-publication-done
+  timestamp: 2026-11-30T07:26:11.499989502Z
+  session_id: 01a22b37f51d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
