@@ -22869,7 +22869,10 @@ review and how they are grouped, without running an agent.
 
 Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
 match; 4 the --adversarial challenger was unavailable; 5 nothing to review
-(no changed files), which is not a pass.
+(no changed files), which is not a pass; 6 some changed files could not be
+reviewed (too large, binary, or not a regular file), which is not a pass.
+Without --run-review, 6 means no changed file can be reviewed at all. When
+more than one applies, 1 wins, then 6, then 4.
 
 Usage: aida review prepare [OPTIONS]
 
