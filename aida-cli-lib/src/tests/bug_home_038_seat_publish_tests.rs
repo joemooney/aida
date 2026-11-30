@@ -787,8 +787,29 @@ fn bug_2756_snapshot_warning_is_recorded_on_leased_spec() {
     let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
     std::fs::create_dir_all(clone.join(golden).parent().unwrap()).unwrap();
     std::fs::write(clone.join(golden), "resolved help\n").unwrap();
+    git_ok(&clone, &["config", "user.name", "Seat"]);
+    git_ok(&clone, &["config", "user.email", "seat@example.com"]);
     git_ok(&clone, &["add", golden]);
-    git_ok(&clone, &["commit", "-qm", "fixture golden"]);
+    // Exercise the fixture commit without access to an operator's Git identity.
+    let commit = crate::test_git::git_command()
+        .current_dir(&clone)
+        .env_clear()
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args([
+            "-c",
+            "user.useConfigOnly=true",
+            "commit",
+            "-qm",
+            "fixture golden",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        commit.status.success(),
+        "{}",
+        String::from_utf8_lossy(&commit.stderr)
+    );
     let output = std::process::Command::new("python3")
         .args([
             "-c",
