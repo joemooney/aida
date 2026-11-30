@@ -8,19 +8,13 @@ description: |-
   Acceptance criteria:
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
   - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T22:43:18.919084857Z
+modified_at: 2026-11-30T22:49:29.336959041Z
 req_type: Bug
-relationships:
-- rel_type:
-    custom: implemented-by
-  target_id: 01a22ea0-476c-75f0-a394-79db7b5423c5
-  created_at: 2026-11-30T22:43:18.919068960Z
-  created_by: dirtlab
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
   author: lane-recovery
@@ -77,18 +71,22 @@ comments:
   modified_at: 2026-11-30T22:28:10.528392406Z
   session_id: 01a22e782905
   harness_version: 2.1.319 (Claude Code)
-- id: 01a22e9c-c6b5-70d3-9288-874fe6e46488
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `bug-2802-dirfd-confinement` at head `eacc044300ccfd4f21930c530c7c027d177a070c`.'
-  created_at: 2026-11-30T22:39:16.149151901Z
-  modified_at: 2026-11-30T22:39:16.149151901Z
-  session_id: 01a22e782905
 - id: 01a22e9d-9b6f-7793-af86-b390a2b04fbe
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-11-30T22:40:10.607697780Z
   modified_at: 2026-11-30T22:40:10.607697780Z
   session_id: 01a22e9ad3b4
+- id: 01a22ea6-7b1b-7e22-bd80-6fbf2f722e34
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-11-30 15:55, binding; clarifies AC1/AC2): when a pinned confined directory has been moved OUTSIDE the repository, every subsequent operation through it must REFUSE. Acting via the moved handle violates AC2 ("nothing appears outside the checkout").
+    Mechanism: immediately before each read/write/create/rename/unlink beneath a confined dir, verify the pinned dir fd is still a descendant of the repository root by walking parents with openat(fd, "..", O_DIRECTORY|O_NOFOLLOW) and comparing (st_dev, st_ino) against the root's pinned (st_dev, st_ino) (bounded depth); if the root is not reached, refuse with an error naming the confined path. Re-verify after the operation for writes; if the post-check fails, report the write as unconfined (an error). Document the residual check-to-use window in a code comment; it is acceptable for this threat model (a concurrent mover in the same checkout).
+    Test (AC2): move the pinned dir outside the repo between pin and use → the read, write, create and rename each refuse; nothing is created or modified outside the checkout; the report is not modified.
+  created_at: 2026-11-30T22:49:29.336959041Z
+  modified_at: 2026-11-30T22:49:29.336959041Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
@@ -166,3 +164,16 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-30T22:28:42.871035175Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on BUG-2802. The full pinned landing diff was reviewed against the generated completing-spec worksheet.
+    BUG-b6b1278890774ef993d2ebc327862470-562.AC1 — unverified. Source verifies the dirfd-relative conversion and removal of /proc/self/fd path re-resolution. The moved-directory test demonstrates that those operations still succeed outside the checkout.
+    BUG-b6b1278890774ef993d2ebc327862470-562.AC2 — unverified. The regression moves the pinned directory outside the checkout between pin and use, then asserts the outside effects the criterion requires it to prevent.
+    BUG-2802 (bug protocol), the PR touches at least one test file — met. The protocol counts the added inline Rust test in aida-cli-lib/src/review_prepare.rs.
+    The original head is two commits behind the pinned main base c0249497a19212ca68554e94e79a7ef670cd7d54. Neither finding depends on code changed by those base commits. CI was pending at the exact reviewed head and the fast gates had passed. Assessment used source and existing CI evidence.
+  recovery_hint: address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T22:40:10.367677232Z
