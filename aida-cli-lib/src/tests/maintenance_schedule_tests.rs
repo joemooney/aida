@@ -1119,6 +1119,9 @@ enabled = true
 // trace:TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 | ai:codex
 #[test]
 fn watch_host_requires_agreement_and_a_known_node() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let a = tempfile::tempdir().unwrap();
     let b = tempfile::tempdir().unwrap();
     for (dir, node) in [(&a, "A"), (&b, "B")] {
@@ -1130,6 +1133,7 @@ fn watch_host_requires_agreement_and_a_known_node() {
         sync_local(dir.path());
         check(dir.path(), (node == "B").then_some("A"));
     }
+    crate::main_watch::tests::assert_scheduled_red_alert(a.path());
     tracking(a.path(), Some("B"));
     sync_local(a.path());
     check(a.path(), Some("B"));
@@ -1138,21 +1142,104 @@ fn watch_host_requires_agreement_and_a_known_node() {
     check(b.path(), None);
     sync_local(b.path());
     check(b.path(), None);
-    for root in [a.path(), b.path()] {
-        for invalid in ["/checkout/B", "B ", "b", ""] {
-            tracking(root, Some(invalid));
-            sync_local(root);
-            check(root, None);
-        }
-    }
+    crate::main_watch::tests::assert_scheduled_red_alert(b.path());
     let root = a.path();
+    for invalid in ["/checkout/B", "B ", "bad.token!", ""] {
+        tracking(root, Some(invalid));
+        sync_local(root);
+        check(root, None);
+    }
     tracking(root, Some("B"));
     sync_local(root);
     git(
         root,
+        &["update-ref", "refs/heads/origin/main", "refs/heads/main"],
+    );
+    tracking(root, Some("A"));
+    sync_local(root);
+    {
+        let bin = tempfile::tempdir().unwrap();
+        crate::test_exec::write_executable(
+            &bin.path().join("git"),
+            "#!/bin/sh\n[ \"$GIT_NO_LAZY_FETCH\" = 1 ] || exit 1\nexec /usr/bin/git \"$@\"\n",
+        );
+        let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        assert_eq!(agreed_watch_host(root).as_deref(), Some("A"));
+    }
+    git(
+        root,
         &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
     );
+    assert!(agreed_watch_host(root).is_none());
     check(root, None);
+    tracking(root, Some("B"));
+    sync_local(root);
+    let config = root.join(".aida/config.toml");
+    let original = std::fs::read_to_string(&config).unwrap();
+    let job = |cmd, enabled| {
+        format!("[[schedule.jobs]]\nname='same'\ncommand='{cmd}'\nevery='5m'\nenabled={enabled}\n")
+    };
+    let watch = job("land watch", false);
+    let other = job("doctor", true);
+    for jobs in [format!("{watch}{other}"), format!("{other}{watch}")] {
+        std::fs::write(&config, jobs).unwrap();
+        let seen = Rc::default();
+        let lines = run_now(root, Some("same"), ok_exec(Rc::clone(&seen))).unwrap();
+        assert_eq!(*seen.borrow(), ["doctor"]);
+        assert!(lines.contains(&"skipped: watch_host is B".into()));
+    }
+    std::fs::write(config, original).unwrap();
+    let identity = store_root(root).join(".aida/node.toml");
+    std::fs::remove_file(&identity).unwrap();
+    check(root, None);
+    std::fs::write(identity, "[").unwrap();
+    check(root, None);
+
+    fn check(root: &Path, skip: Option<&str>) {
+        let registry = load_registry(root).unwrap().unwrap();
+        assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
+        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12)).unwrap();
+        let row = rows.iter().find(|r| r.name == "renamed-watch").unwrap();
+        assert_eq!(row.enabled, skip.is_none());
+        if let Some(host) = skip {
+            assert_eq!(row.status, format!("skipped: watch_host is {host}"));
+        }
+        let mut cron = Vec::new();
+        emit_cron(root, &mut cron).unwrap();
+        assert!(String::from_utf8(cron).unwrap().contains("renamed-watch"));
+    }
+}
+
+fn git(root: &Path, args: &[&str]) {
+    assert!(crate::test_git::git_command()
+        .current_dir(root)
+        .args(args)
+        .status()
+        .unwrap()
+        .success());
+}
+fn init_watch_node(root: &Path, node: &str) {
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    let store = store_root(root);
+    std::fs::create_dir(&store).unwrap();
+    crate::test_git::commit_fixture(&store);
+    std::fs::create_dir(store.join(".aida")).unwrap();
+    let identity = store.join(".aida/node.toml");
+    std::fs::write(
+        &identity,
+        format!("node_id='{node}'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'"),
+    )
+    .unwrap();
+}
+fn tracking(root: &Path, host: Option<&str>) {
+    let mut body = String::from(
+        "[[schedule.jobs]]\nname='renamed-watch'\ncommand='land watch'\nevery='5m'\nenabled=true\n",
+    );
+    if let Some(host) = host {
+        body.push_str(&format!("[landing]\nwatch_host = '{host}' # designation\n"));
+    }
+    std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+    crate::review_blocking::commit_config_for_test(root);
     git(
         root,
         &[
@@ -1161,88 +1248,12 @@ fn watch_host_requires_agreement_and_a_known_node() {
             "refs/remotes/origin/main",
         ],
     );
-    let identity = store_root(root).join(".aida/node.toml");
-    std::fs::remove_file(&identity).unwrap();
-    check(root, None);
-    std::fs::write(identity, "[").unwrap();
-    check(root, None);
-
-    fn git(root: &Path, args: &[&str]) {
-        assert!(crate::test_git::git_command()
-            .current_dir(root)
-            .args(args)
-            .status()
-            .unwrap()
-            .success());
-    }
-    fn init_watch_node(root: &Path, node: &str) {
-        std::fs::create_dir(root.join(".aida")).unwrap();
-        let store = store_root(root);
-        std::fs::create_dir(&store).unwrap();
-        crate::test_git::commit_fixture(&store);
-        std::fs::create_dir(store.join(".aida")).unwrap();
-        let identity = store.join(".aida/node.toml");
-        std::fs::write(
-            &identity,
-            format!(
-                "node_id='{node}'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'"
-            ),
-        )
-        .unwrap();
-        std::fs::create_dir_all(store.join("registry")).unwrap();
-        std::fs::write(store.join("registry/nodes.toml"), ["A", "B"].map(|id|
-            format!("[[nodes]]\nid='{id}'\nuser_id=0\nhostname=''\nregistered='2026-01-01T00:00:00Z'\n")
-        ).concat()).unwrap();
-    }
-    fn tracking(root: &Path, host: Option<&str>) {
-        let mut body = String::from(
-            "[[schedule.jobs]]\nname='renamed-watch'\ncommand='land watch'\nevery='5m'\nenabled=true\n",
-        );
-        if let Some(host) = host {
-            body.push_str(&format!("[landing]\nwatch_host = '{host}' # designation\n"));
-        }
-        std::fs::write(root.join(".aida/config.toml"), body).unwrap();
-        crate::review_blocking::commit_config_for_test(root);
-        git(
-            root,
-            &[
-                "symbolic-ref",
-                "refs/remotes/origin/HEAD",
-                "refs/remotes/origin/main",
-            ],
-        );
-    }
-    fn sync_local(root: &Path) {
-        git(
-            root,
-            &["update-ref", "refs/heads/main", "refs/remotes/origin/main"],
-        );
-    }
-    fn check(root: &Path, skip: Option<&str>) {
-        let registry = load_registry(root).unwrap().unwrap();
-        assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
-        let listed = all_tasks(root).unwrap();
-        let row = status_row(
-            listed.iter().find(|t| is_land_watch(t)).unwrap(),
-            None,
-            None,
-            Utc::now(),
-        );
-        assert_eq!(row.enabled, skip.is_none());
-        if let Some(host) = skip {
-            assert_eq!(row.status, format!("skipped: watch_host is {host}"));
-        }
-        let display = load_display_registry(root).unwrap().unwrap();
-        assert!(cron_lines(root, &display)
-            .iter()
-            .any(|line| line.contains("renamed-watch")));
-        if skip.is_some() {
-            assert_eq!(
-                run_now(root, Some("renamed-watch")).unwrap(),
-                vec![row.status]
-            );
-        }
-    }
+}
+fn sync_local(root: &Path) {
+    git(
+        root,
+        &["update-ref", "refs/heads/main", "refs/remotes/origin/main"],
+    );
 }
 
 /// The install path's stopgap retirement removes the marker line on the

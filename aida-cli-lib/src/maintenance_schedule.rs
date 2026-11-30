@@ -516,7 +516,7 @@ pub(crate) fn handle_schedule_command(
             }
         }
         MaintenanceScheduleCommand::Run { name } => {
-            let outcome = run_now(project_root, name.as_deref())?;
+            let outcome = run_now(project_root, name.as_deref(), run_aida_command)?;
             if outcome.is_empty() {
                 println!("No scheduled jobs configured.");
             } else {
@@ -531,7 +531,9 @@ pub(crate) fn handle_schedule_command(
             due(project_root, seat.as_deref(), *json)?
         }
         MaintenanceScheduleCommand::Done { job, note } => done(project_root, job, note.as_deref())?,
-        MaintenanceScheduleCommand::EmitCron => emit_cron(project_root)?,
+        MaintenanceScheduleCommand::EmitCron => {
+            emit_cron(project_root, &mut std::io::stdout().lock())?
+        }
         MaintenanceScheduleCommand::InstallCron => {
             install_driver_command(project_root, crate::schedule_driver::Driver::Cron)?
         }
@@ -931,15 +933,24 @@ fn is_land_watch(task: &Task) -> bool {
 
 // Both clones can skip during reassignment until the successor's next landing or sync fetch.
 fn agreed_watch_host(root: &Path) -> Option<String> {
-    let branch = crate::trusted_config::origin_head_branch(root)?;
-    let designation = |reference: String| {
-        let sha = crate::trusted_config::rev_parse_commit(root, &reference)?;
-        let body = crate::trusted_config::read_config_at_sha(root, &sha)?;
+    let read = |args: &[&str]| {
+        let mut git = ProcessCommand::new("git");
+        git.current_dir(root)
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .args(args);
+        let out = crate::forge_lookup::deadline_output(git, ProcessCommand::output).ok()?;
+        out.status.success().then_some(())?;
+        String::from_utf8(out.stdout).ok()
+    };
+    let target = read(&["symbolic-ref", "refs/remotes/origin/HEAD"])?;
+    let remote = target.trim_end_matches('\n');
+    let branch = remote.strip_prefix("refs/remotes/origin/")?;
+    let designation = |reference: &str| {
+        let body = read(&["show", &format!("{reference}:.aida/config.toml")])?;
         crate::landing_policy::from_body(Some(&body)).watch_host
     };
-    let local = designation(format!("refs/heads/{branch}"))?;
-    let remote = designation(format!("refs/remotes/origin/{branch}"))?;
-    (local == remote && crate::landing_policy::registered_watch_host(root, &local)).then_some(local)
+    let host = designation(remote)?;
+    (designation(&format!("refs/heads/{branch}"))? == host).then_some(host)
 }
 
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
@@ -948,8 +959,7 @@ fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
             eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }
         Ok(Some(node)) if aida_core::node::validate_node_id(&node).is_ok() && node != host => {
-            for task in tasks.iter_mut().filter(|t| t.enabled && is_land_watch(t)) {
-                task.enabled = false;
+            for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
                 task.watch_skip = Some(format!("skipped: watch_host is {host}"));
             }
         }
@@ -1166,28 +1176,21 @@ fn run_tick(
     })
 }
 
-fn run_now(project_root: &Path, only: Option<&str>) -> Result<Vec<String>> {
+fn run_now(
+    project_root: &Path,
+    only: Option<&str>,
+    exec: impl Fn(&Path, &ScheduledCommand) -> Result<TaskOutcome>,
+) -> Result<Vec<String>> {
     let Some(config) = load_display_registry(project_root)? else {
         return Ok(vec![]);
     };
     if let Some(name) = only {
-        let Some(task) = config.tasks.iter().find(|task| task.name == name) else {
+        if !config.tasks.iter().any(|task| task.name == name) {
             anyhow::bail!("no scheduled job named '{name}'");
-        };
-        if let Some(reason) = &task.watch_skip {
-            return Ok(vec![reason.clone()]);
         }
     }
     let mut state = load_state(project_root)?;
-    let now = Utc::now();
-    run_with_executor(
-        project_root,
-        config,
-        &mut state,
-        now,
-        only,
-        run_aida_command,
-    )
+    run_with_executor(project_root, config, &mut state, Utc::now(), only, exec)
 }
 
 /// Test seam kept from STORY-1047: a tick with a fixed clock and executor,
@@ -1568,6 +1571,12 @@ where
         if only.is_some_and(|name| task.name != name) {
             continue;
         }
+        if let Some(reason) = &task.watch_skip {
+            if only.is_some() {
+                lines.push(reason.clone());
+            }
+            continue;
+        }
         if only.is_none() && (!task.enabled || task.kind != JobKind::Substrate) {
             continue;
         }
@@ -1806,7 +1815,7 @@ fn due_reason(
     local: Option<&TaskState>,
     now: DateTime<Utc>,
 ) -> Option<String> {
-    if !task.enabled {
+    if !task.enabled || task.watch_skip.is_some() {
         return None;
     }
     if let Some(reason) = ledger.and_then(|l| l.due_since.map(|_| l.due_reason.clone())) {
@@ -1867,7 +1876,7 @@ fn status_row(
             .map(format_duration)
             .unwrap_or_else(|| "-".to_string()),
         command: task.what(),
-        enabled: task.enabled,
+        enabled: task.enabled && task.watch_skip.is_none(),
         status: status.to_string(),
         last_run: last_run_at
             .map(|t| t.to_rfc3339())
@@ -2324,38 +2333,36 @@ fn due(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
     Ok(())
 }
 
-fn emit_cron(project_root: &Path) -> Result<()> {
+fn emit_cron(project_root: &Path, out: &mut impl std::io::Write) -> Result<()> {
     let Some(config) = load_display_registry(project_root)? else {
-        println!("# No scheduled jobs configured.");
+        writeln!(out, "# No scheduled jobs configured.")?;
         return Ok(());
     };
-    println!("# AIDA scheduled maintenance. Paste into crontab with `crontab -e`.");
-    println!("# Run from: {}", project_root.display());
-    println!("# Seat jobs are delivered to the seat, not cron'd; only substrate jobs with `every` appear.");
-    for line in cron_lines(project_root, &config) {
-        println!("{line}");
-    }
-    Ok(())
-}
-
-fn cron_lines(project_root: &Path, config: &LoadedScheduleConfig) -> Vec<String> {
-    let mut lines = Vec::new();
-    for task in config.tasks.iter().filter(|task| {
-        (task.enabled || task.watch_skip.is_some()) && task.kind == JobKind::Substrate
-    }) {
+    writeln!(
+        out,
+        "# AIDA scheduled maintenance. Paste into crontab with `crontab -e`."
+    )?;
+    writeln!(out, "# Run from: {}", project_root.display())?;
+    writeln!(out, "# Seat jobs are delivered to the seat, not cron'd; only substrate jobs with `every` appear.")?;
+    for task in config
+        .tasks
+        .iter()
+        .filter(|task| task.enabled && task.kind == JobKind::Substrate)
+    {
         // A `while`-gated job needs the tick to evaluate its gate; a raw cron
         // line would run it ungated. trace:STORY-1917 | ai:claude
         let (Some(interval), None) = (task.interval, &task.while_) else {
             continue;
         };
-        lines.push(format!(
+        writeln!(
+            out,
             "{} cd {} && aida schedule run {}",
             cron_interval(interval),
             shell_quote(&project_root.display().to_string()),
             shell_quote(&task.name)
-        ));
+        )?;
     }
-    lines
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

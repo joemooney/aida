@@ -373,17 +373,20 @@ fn a_red_opens_one_episode_mails_the_advisor_once_with_evidence_without_initiati
 }
 
 // trace:TASK-3903 | ai:codex
-#[test]
-fn maintenance_schedule_fresh_owner_alerts_on_still_red_main() {
-    let (previous, mut forge) = red_on_green();
-    run(previous.path(), &mut forge);
-    assert_eq!(count(previous.path(), "red_start"), 1);
-    assert_eq!(forge.mails.len(), 1);
-    let successor = tempfile::tempdir().unwrap();
-    forge.mails.clear(); // Independent local mailbox and checkpoint.
-    run(successor.path(), &mut forge);
-    assert_eq!(count(successor.path(), "red_start"), 1);
-    assert_eq!(forge.mail_keys(), vec![format!("main-red-{}", sha(2))]);
+pub(crate) fn assert_scheduled_red_alert(root: &Path) {
+    let (_, forge) = red_on_green();
+    let fake = std::cell::RefCell::new(forge);
+    crate::maintenance_schedule::tick_project_registry_for_test(root, chrono::Utc::now(), &|cmd| {
+        assert_eq!(cmd, "land watch");
+        run(root, &mut fake.borrow_mut());
+        Ok(0)
+    })
+    .unwrap();
+    assert_eq!(count(root, "red_start"), 1);
+    assert_eq!(
+        fake.borrow().mail_keys(),
+        vec![format!("main-red-{}", sha(2))]
+    );
 }
 
 #[test]

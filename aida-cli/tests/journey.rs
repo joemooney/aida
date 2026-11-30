@@ -967,20 +967,12 @@ fn task_1417_relationship_collapse_declares_view_limit_at_threshold() {
 #[test]
 fn doctor_watch_host_advisory() {
     let (_tmp, repo, home) = init_repo();
+    let unset = "no landing-watch host is designated";
     for (policy, needle, expected) in [
-        ("[landing]\n", "no landing-watch host is designated", 1),
-        (
-            "[landing]\nwatch_host='B'\n",
-            "no landing-watch host is designated",
-            0,
-        ),
+        ("[landing]\n", unset, 1),
+        ("[landing]\nwatch_host='B'\n", unset, 0),
         ("[landing]\nwatch_host='/checkout/B'\n", "/checkout/B", 1),
         ("[landing]\nwatch_host='B '\n", "is not a node id", 1),
-        (
-            "[landing]\nwatch_host='unregistered'\n",
-            "no active node registration",
-            1,
-        ),
     ] {
         std::fs::write(repo.join(".aida/config.toml"), policy).unwrap();
         git(&repo, &["add", "-f", ".aida/config.toml"]);

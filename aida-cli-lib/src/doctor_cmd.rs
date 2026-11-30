@@ -530,9 +530,7 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     let project_root = main_worktree_root_from(&invoking_root);
     // trace:TASK-3903 | ai:codex
     if opts.category.is_none() && !opts.quiet_output {
-        if let Some(message) =
-            crate::landing_policy::load(&project_root).watch_host_advisory(&project_root)
-        {
+        if let Some(message) = crate::landing_policy::load(&project_root).watch_host_advisory() {
             eprintln!("{message}");
         }
     }
