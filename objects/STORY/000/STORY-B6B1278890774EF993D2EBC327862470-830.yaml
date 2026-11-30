@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T05:31:44.196230829Z
+modified_at: 2026-11-30T05:31:49.865545807Z
 req_type: Story
 tags:
 - landing
@@ -671,6 +671,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES at c3e9f0d9a3ff. The head is 3 commits behind main; the base delta (#4910, #4606, #4914) does not touch landing_drought.rs, doctor_cmd.rs, maintenance_schedule.rs or config.toml, so no finding depends on it. The PR completes STORY-3131, so every AC was checked. AC1 [behavioral-test]: verified. The [landing_watchdog] knobs, defaults, report|investigate action and scheduler job are covered by story_3131_defaults_when_section_absent, story_3131_report_vs_investigate and the cause tests. The new once-per-episode receipt, keyed on (base, tip SHA, escalated) under an exclusive flock, is covered by task_3931_scheduled_job_reports_every_cause_through_scan: an inspection run leaves the alert armed, it fires once, repeats are suppressed, escalation re-fires once, and a new same-timestamp commit re-arms it. AC2 [behavioral-test]: partial. The per-waiting-PR `aida pr train --dry-run` refusal is added to each finding and tested via the injected diagnose closure and train_diagnosis (exact argv, whitespace preserved, timeout named). pr train honours --dry-run with no admission, journal lock or landing. Still missing: the auto-train controller''s last exit and error, mandate coverage, and admission waiters. The advisor''s ''18:18 ruling'' that might narrow this is not recorded on the spec, so it was not verified. AC3 [behavioral-test]: verified by maintenance_schedule_tests story_3131_landing_drought_has_own_timeout and story_3131_landing_drought_timeout_alerts_the_advisor. The added dry-run probes are capped at 20s total, inside the 60s ceiling. Deep pass: the output cap reads cap+1, so the truncation note is reachable. A diagnose error and a lock error fail loudly. CI full tier is green at head. One unmet-claimed-ac blocker; four p3/test-gap follow-ups.. No triage reason was given.'
   created_at: 2026-11-30T05:31:44.196222564Z
   modified_at: 2026-11-30T05:31:44.196222564Z
+- id: 01a22af0-2004-7812-9fc4-2f83059e3ad5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3131):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c3e9f0d9a3ff
+    Recorded: 2026-11-30T05:27:51.964940757+00:00
+    Findings:
+    1. AC2 is still only partly met although the title completes STORY-3131. scan_listing (aida-cli-lib/src/landing_drought.rs:733-745) now adds each waiting PR's `aida pr train --dry-run` output, which closes the dry-run part of AC2. The diagnosis still does not gather the auto-train controller's last exit and its error, or mandate coverage. It also lacks 'any manual train waiting on admission' from the advisor's 2026-11-25 disposition. rg finds no controller-exit, mandate or admission-waiter reads in the module, and no test covers them. Guard health (AC3 route) and the lock holder pid/command (S2 lock cause) are already present. The advisor's 21:05 reopen comment points to an '18:18 ruling' that may narrow AC2 to the dry-run reason. That ruling is not on the spec, the PR body or the commit, so this review cannot verify it. Fix: add the controller last exit/error and mandate coverage (plus admission waiters) to the investigate diagnosis, with a behavioural test. Alternatively, record the narrowing ruling on STORY-3131 or retitle the PR as Refs.
+    2. landing_drought.rs:736-738 gives each dry-run child min(20s/n, 5s): 5s for one PR, 2s for ten. A real `aida pr train --dry-run N` does forge and ledger reads plus mergeability checks, and nothing shows it finishes in that budget. The only test is a fake `sh` fixture (landing_drought_preserves_dry_run_refusal_and_names_timeout). With several waiting PRs, the diagnosis may routinely read 'timed out after N ms' instead of the refusal reason. This is not silent, but it weakens AC2's value. Follow-up: measure real dry-run latency, or run the dry-runs concurrently inside the 60s job ceiling.
+    3. Once an episode receipt matches, landing_drought.rs:764-770 downgrades every landable PR row to landing-drought-info. That includes PRs that became landable after the episode's alert was routed, so a PR that gets stuck later in the same drought is never routed until escalation or a main move. This may be intended ('once per episode'), but neither the code nor a test states it. Follow-up: include the set of alerted PR numbers in the receipt, or document the choice.
+    4. A malformed or foreign .aida/landing-drought.json makes episode_seen (landing_drought.rs:335-345) return 'invalid landing drought receipt' on every scan. The scheduled job then fails and routes on every tick until someone deletes the file by hand. That is loud rather than silent (AC3 holds), but it does not self-heal, and the error does not name the file path. Follow-up: name the path in the error, or treat an unreadable receipt as an unseen episode and overwrite it.
+    5. Test gap (reporting code): Policy::read's new check that escalation_minutes must exceed drought_minutes (landing_drought.rs:68-72) has no test. Neither does the default of escalation_minutes = 2 x drought_minutes for a non-default drought_minutes. story_3131_defaults_when_section_absent covers only the 60/120 default.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T05:31:49.636615080Z
+  modified_at: 2026-11-30T05:31:49.636615080Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
