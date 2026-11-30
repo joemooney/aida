@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T11:59:57.957973527Z
+modified_at: 2026-11-30T12:38:43.824845181Z
 req_type: Bug
 tags:
 - admission
@@ -385,6 +385,15 @@ comments:
     Reviewed HEAD: a32abb51ee36b1b92fdc8507f06e9056372c0e70 and the native working diff. AC1: [evidence: behavioral-test] The initial focused run passed the occupied-slot writer/spawn, post-wait claim refusal, and saturated WIP/cap checks. The killed-waiter fixture encountered its 60 GiB disk floor first; it now supplies sufficient disk in the child. The new integration regression launches the real CLI with pull enabled, checks the pre-pull store HEAD, working state, code refs, worktrees and leases, and requires an independent db sync subprocess to fetch a remote-only marker before the slot is released. Final test results pending. AC2: [evidence: behavioral-test] Initial contention test passed for the ordinary timeout and bounded Busy error chain. The final implementation shares the existing device/inode flock parser, excludes waiting PIDs and escapes bounded argv. Unobservable PIDs and missing cmdline remain best-effort. Pre-wait cap inspection does not delete or reserve slots. Acquisition rechecks under the existing serializer. The disk refusal preserves implicit queue-row creation and annotation. No new authority or claim is issued during the wait. CI guards 51/51, ratchet-set 274, store-writer inventory and formatting passed; final validation in progress.
   created_at: 2026-11-30T11:59:57.957973527Z
   modified_at: 2026-11-30T11:59:57.957973527Z
+  session_id: 01a22c428bb9
+  harness_version: codex-cli 0.167.0
+- id: 01a22c76-f983-7ac0-87cd-eac0580d3e12
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a32abb51ee36b1b92fdc8507f06e9056372c0e70 plus the final native working diff and untracked-file check. AC1: [evidence: behavioral-test] story_1662_queue_work_wiring.rs:408 passed with a real pull-enabled pickup waiting on a full private network-namespace slot pool. The store HEAD/status, code refs, worktree list and lease inventory showed no pickup setup before a separate credential-free aida db sync --pull fetched the remote-only marker. Job j20261130T123136119-2-0. Saturated WIP, cap exit 34, queued and unqueued disk deferrals, killed waiter and post-wait claim refusal passed in 38 pickup-entry tests. AC2: [evidence: behavioral-test] lane_admission.rs:617 verified the exclusive holder PID and command argument under ordinary timeout and bounded admission, retaining top-level Busy. The existing flock parser excludes blocked waiters and matches device and inode. Unobservable /proc data remains explicitly unavailable. Adversarial review covered stale receipts, no/one/multiple holders, escaped argv, and both pre-wait and authoritative post-admission checks. Fixed fixture disk headroom, isolated sockets from unrelated launchers, cleared both subprocess environments, and restored Linux-specific test annotations. Lane admission 11/11, queue work 229/229, flock parser 2/2, CI guards 51/51, formatting, ratchet set and store-writer inventory passed. Final make check-ci-fast passed (j20261130T123145588-2-0). The real integration fixture requires Linux user and network namespaces.
+  created_at: 2026-11-30T12:38:43.824845181Z
+  modified_at: 2026-11-30T12:38:43.824845181Z
   session_id: 01a22c428bb9
   harness_version: codex-cli 0.167.0
 history:
