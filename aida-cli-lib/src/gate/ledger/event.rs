@@ -296,8 +296,10 @@ fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
         event
             .head
             .as_deref()
-            .filter(|_| local.is_some())
-            .and_then(|head| crate::forge::review_risk_pr_base(root, change.number, head))
+            .zip(local.as_ref().and_then(|local| local.origin_url()))
+            .and_then(|(head, origin)| {
+                crate::forge::review_risk_pr_base(root, &origin, change.number, head)
+            })
     } else {
         event.base_tip.clone()
     };

@@ -1,6 +1,6 @@
 //! Versioned, advisory-only review risk. No gate consumes this assessment.
 // trace:STORY-2698 | ai:codex
-use std::{fs::symlink_metadata as lstat, path::Path, process::Command};
+use std::{fs::symlink_metadata as lstat, path::Path, process::Command, time::Instant};
 
 const CLASSIFIER_VERSION: u32 = 1;
 const LARGE_DIFF_LINES: u64 = 500;
@@ -48,10 +48,9 @@ impl LocalRepo {
         }
         let deadline = crate::forge_lookup::forge_lookup_deadline()?;
         let (done, scan) = std::sync::mpsc::channel();
-        let packs = objects.join("pack");
-        let scanner = move || done.send(promisor_free(&packs, deadline));
+        let scanner = move || done.send(self_contained(&objects, deadline));
         std::thread::Builder::new().spawn(scanner).ok()?;
-        let wait = deadline.checked_duration_since(std::time::Instant::now())?;
+        let wait = deadline.checked_duration_since(Instant::now())?;
         scan.recv_timeout(wait).ok()??;
         let repo = Self(root);
         let keys = risk_git_output(
@@ -90,6 +89,11 @@ impl LocalRepo {
         (Some(base.to_owned()), tip, patch)
     }
 
+    // Read through the admitted checkout, never ambient Git routing or config.
+    pub(crate) fn origin_url(&self) -> Option<String> {
+        self.read_line(&["remote", "get-url", "origin"])
+    }
+
     fn merge_base(&self, base: &str, head: &str) -> Option<String> {
         [base, head]
             .iter()
@@ -105,12 +109,18 @@ impl LocalRepo {
     }
 }
 
-// A promisor pack marks a partial clone even when its config is clean.
-fn promisor_free(packs: &Path, deadline: std::time::Instant) -> Option<()> {
-    for (i, pack) in packs.read_dir().ok()?.enumerate() {
-        let promisor = pack.ok()?.path().extension() == Some("promisor".as_ref());
-        if promisor || i + 1 >= PACK_ENTRY_LIMIT || std::time::Instant::now() >= deadline {
-            return None;
+// Object storage stays inside the checkout: no symlinked entry under objects/ or
+// objects/pack (a symlinked pack dir is itself an entry), and no promisor pack,
+// which marks a partial clone even when its config is clean.
+fn self_contained(objects: &Path, deadline: Instant) -> Option<()> {
+    for dir in [objects.to_owned(), objects.join("pack")] {
+        for (i, entry) in dir.read_dir().ok()?.enumerate() {
+            let entry = entry.ok()?;
+            let promisor = entry.path().extension() == Some("promisor".as_ref());
+            let linked = entry.file_type().ok()?.is_symlink();
+            if promisor || linked || i + 1 >= PACK_ENTRY_LIMIT || Instant::now() >= deadline {
+                return None;
+            }
         }
     }
     Some(())
@@ -120,34 +130,28 @@ fn absent(path: &Path) -> bool {
     lstat(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
 }
 
-pub(crate) const ISOLATED_ENV: [(&str, &str); 10] = [
-    ("PATH", "/usr/bin:/bin"),
-    ("LC_ALL", "C"),
-    ("GIT_CONFIG_NOSYSTEM", "1"),
-    ("GIT_CONFIG_GLOBAL", "/dev/null"),
-    ("GIT_ALLOW_PROTOCOL", ""),
-    ("GIT_NO_LAZY_FETCH", "1"),
-    ("GIT_NO_REPLACE_OBJECTS", "1"),
-    ("GIT_TERMINAL_PROMPT", "0"),
-    ("GIT_OPTIONAL_LOCKS", "0"),
-    ("GIT_ATTR_SOURCE", EMPTY_TREE), // no in-tree .gitattributes reaches the evidence
-];
-const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+// GIT_ATTR_SOURCE is the empty tree: no in-tree .gitattributes reaches the evidence.
+const ISOLATED_ENV: &str = "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
+    GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+#[cfg(test)]
+thread_local!(pub(crate) static TEST_GIT: std::cell::RefCell<std::path::PathBuf> = std::cell::RefCell::new("git".into()));
 
 // The whole child environment: nothing inherited, Git bound to this checkout.
-pub(crate) fn isolate(cmd: &mut Command, root: &Path) {
-    cmd.env_clear()
-        .envs(ISOLATED_ENV)
-        .env("GIT_DIR", root.join(".git"))
-        .env("GIT_COMMON_DIR", root.join(".git"))
-        .env("GIT_WORK_TREE", root)
-        .current_dir(root);
-}
-
 fn local_git(root: &Path) -> Command {
     // raw-git-ok(TASK-3874): local review evidence with all transports disabled.
+    #[cfg(not(test))]
     let mut cmd = Command::new("git");
-    isolate(&mut cmd, root);
+    #[cfg(test)] // Tests observe every risk child through a recording shim.
+    let mut cmd = Command::new(TEST_GIT.with_borrow(Clone::clone));
+    let allowed = ISOLATED_ENV
+        .split_whitespace()
+        .filter_map(|kv| kv.split_once('='));
+    cmd.env_clear().envs(allowed).current_dir(root);
+    cmd.env("GIT_DIR", root.join(".git"))
+        .env("GIT_COMMON_DIR", root.join(".git"))
+        .env("GIT_WORK_TREE", root);
     for config in "fsmonitor=false hooksPath=/dev/null attributesFile=/dev/null".split(' ') {
         cmd.arg("-c").arg(format!("core.{config}"));
     }

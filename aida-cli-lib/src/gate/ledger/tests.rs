@@ -3161,6 +3161,12 @@ printf '#!/bin/sh\ntouch "%s/transport"\nexec git-upload-pack "%s/source"\n' "$P
 chmod +x fixture-ssh
 blob=$(git -C source rev-parse HEAD:.gitmodules)
 git -C linked rev-list --objects --missing=print HEAD | grep -Fxq "?$blob"
+git -C source remote add origin https://github.com/own/repo
+git -C source repack -adq
+printf '#!/bin/sh\n{ echo "$*"; tr "\\0" "\\n" </proc/$$/environ; echo; } >>"%s/git.log"
+exec git "$@"\n' "$PWD" >rec-git
+printf '#!/bin/sh\necho "$*" >"%s/gh.log"\nexit 1\n' "$PWD" >rec-gh
+chmod +x rec-git rec-gh
 git -C source rev-parse HEAD "$blob"
 "#;
     let fixture = std::process::Command::new("/bin/sh")
@@ -3177,7 +3183,7 @@ git -C source rev-parse HEAD "$blob"
         ("GIT_NO_LAZY_FETCH", Some("0")),
     ]);
     let linked = root.join("linked");
-    env.set_key("AIDA_TEST_GH_BINARY", root.join("fixture-ssh"));
+    env.set_key("AIDA_TEST_GH_BINARY", root.join("rec-gh"));
     let mut rec = record("approved", &ts(0), None);
     rec.insert("reviewed_sha".into(), head.into());
     let source = root.join("source");
@@ -3185,37 +3191,61 @@ git -C source rev-parse HEAD "$blob"
     env.set_key("GIT_CONFIG_KEY_0", "remote.injected.promisor");
     env.set_key("GIT_CONFIG_VALUE_0", "true");
     env.set_key("GIT_DIR", linked.join(".git"));
-    // The risk Git child's whole environment is the allowlist plus the pinned checkout.
-    let mut probe = std::process::Command::new("/usr/bin/env");
-    crate::review_risk::isolate(&mut probe, &source);
-    let seen = String::from_utf8(probe.output().unwrap().stdout).unwrap();
-    let mut seen: Vec<_> = seen.lines().collect();
-    let git_dir = source.join(".git").display().to_string();
-    let mut expected = Vec::from(crate::review_risk::ISOLATED_ENV.map(|(k, v)| format!("{k}={v}")));
-    for key in ["GIT_DIR", "GIT_COMMON_DIR"] {
-        expected.push(format!("{key}={git_dir}"));
-    }
-    expected.push(format!("GIT_WORK_TREE={}", source.display()));
-    seen.sort();
-    expected.sort();
-    assert_eq!(seen, expected);
-    let local = || event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
-    let clean = local();
+    env.set_key("GIT_OBJECT_DIRECTORY", root.join("partial/.git/objects"));
+    // Every Git child verdict_event spawns is observed through a recording shim.
+    crate::review_risk::TEST_GIT.set(root.join("rec-git"));
+    let clean = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
     assert!(clean.base_ref.as_deref() == Some("main") && clean.patch_id.is_some());
+    // A bound PR's origin comes from the admitted checkout, not the ambient GIT_DIR.
+    event::verdict_event(&source, ChangeKey::pr(7), &rec, None);
+    let gh_log = root.join("gh.log");
+    let gh = std::fs::read_to_string(&gh_log).unwrap();
+    assert!(gh.contains("--repo github.com/own/repo"), "{gh}");
+    std::fs::remove_file(&gh_log).unwrap();
+    let dir = source.canonicalize().unwrap().display().to_string();
+    let expected = format!(
+        "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+         GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 \
+         GIT_OPTIONAL_LOCKS=0 GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904 \
+         GIT_DIR={dir}/.git GIT_COMMON_DIR={dir}/.git GIT_WORK_TREE={dir} \
+         AIDA_TEST_SCOPED_DEADLINE_SPAWN=1" // test-only: each child ran under the deadline
+    );
+    let mut expected: Vec<_> = expected.split(' ').collect();
+    expected.sort();
+    let log = std::fs::read_to_string(root.join("git.log")).unwrap();
+    let mut issued = String::new();
+    for child in log.split("\n\n").filter(|child| !child.is_empty()) {
+        let (args, env) = child.split_once('\n').unwrap();
+        let mut seen: Vec<_> = env.lines().collect();
+        seen.sort();
+        assert_eq!(seen, expected, "{args}");
+        issued = issued + args + "\n";
+    }
+    for args in ["config --includes", "patch-id", "--patch", "get-url origin"] {
+        assert!(issued.contains(args), "{args} not issued:\n{issued}");
+    }
     env.unset_key("GIT_DIR");
     env.unset_key("GIT_CONFIG_COUNT");
+    env.unset_key("GIT_OBJECT_DIRECTORY");
     let refused = |at: &Path, pr| {
         let v = event::verdict_event(at, ChangeKey::pr(pr), &rec, None);
         v.risk.unwrap()["tier"] == "STRICT" && v.base_ref.or(v.base_tip).or(v.patch_id).is_none()
     };
-    for checkout in ["linked", "partial"] {
+    for at in ["linked", "partial"] {
         assert!(
-            refused(&root.join(checkout), 1) && !marker.exists(),
-            "{checkout}"
+            refused(&root.join(at), 1) && !marker.exists() && !gh_log.exists(),
+            "{at}"
         );
     }
     git(&linked, &["cat-file", "blob", blob]);
     assert!(marker.exists());
+    // A symlinked pack directory holding a complete external pack is not self-contained.
+    let (pack, external) = (source.join(".git/objects/pack"), root.join("pack"));
+    std::fs::rename(&pack, &external).unwrap();
+    std::os::unix::fs::symlink(&external, &pack).unwrap();
+    assert!(refused(&source, 0), "symlinked pack directory");
+    std::fs::remove_file(&pack).unwrap();
+    std::fs::rename(&external, &pack).unwrap();
     // Git directory indirection out of the checkout records nothing: commondir, gitfile, symlink.
     std::fs::write(source.join(".git/commondir"), "../../partial/.git").unwrap();
     assert!(refused(&source, 0));

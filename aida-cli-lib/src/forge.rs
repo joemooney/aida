@@ -7385,14 +7385,15 @@ pub(crate) fn pr_state_batch(
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
 // trace:BUG-2737 | ai:codex
-pub(crate) fn review_risk_pr_base(root: &Path, number: u64, head: &str) -> Option<String> {
-    let (host, project) = pr_state_repository(root).ok()?;
+// `url` is origin read through the admitted checkout (TASK-3874), not ambient Git.
+pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -> Option<String> {
+    let (host, project) = pr_state_remote(url).ok()?;
     let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
     pr_state_pin(&mut cmd, root, &host);
     cmd.args([
         "pr",
         "view",
-        &number.to_string(),
+        &pr.to_string(),
         "--repo",
         &format!("{host}/{project}"),
         "--json",
@@ -7416,12 +7417,14 @@ fn pr_state_repository(root: &Path) -> Result<(String, String)> {
     let out = crate::command_output_with_timeout(git, std::time::Duration::from_millis(500))
         .context("repository probe failed or timed out")?;
     anyhow::ensure!(out.status.success(), "cannot resolve PR state repository");
-    let remote = String::from_utf8(out.stdout)?;
-    anyhow::ensure!(detect_forge_kind(remote.trim()) == ForgeKind::GitHub,
+    pr_state_remote(String::from_utf8(out.stdout)?.trim())
+}
+fn pr_state_remote(remote: &str) -> Result<(String, String)> {
+    anyhow::ensure!(detect_forge_kind(remote) == ForgeKind::GitHub,
         "PR state batch collection currently supports GitHub; unsupported forge requires advisor routing");
     Ok((
-        forge_host_of(remote.trim()).context("missing forge host")?,
-        project_path_of(remote.trim()).context("missing forge project")?,
+        forge_host_of(remote).context("missing forge host")?,
+        project_path_of(remote).context("missing forge project")?,
     ))
 }
 fn pr_state_pin(cmd: &mut Command, root: &Path, host: &str) {
