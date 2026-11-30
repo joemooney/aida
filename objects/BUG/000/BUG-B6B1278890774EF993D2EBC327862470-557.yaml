@@ -1,0 +1,26 @@
+id: 01a22aa0-d8fb-7962-ac15-9d6cc51cafe7
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-557
+agreed_id: BUG-2797
+title: A merge with only a (Refs SPEC) trailer auto-completed an In Progress story, and the 'returned to Approved' recovery didn't persist
+description: |-
+  Advisor aida-d3 2026-11-29 21:08 (filed by product-15). Merge bb13042488 (#4896, '[AI:codex] test(scheduler): verify landing-drought timeout alerts (Refs STORY-3131)') auto-completed STORY-3131 while it was In Progress (comment: 'Auto-completion warning: STORY-3131 was In Progress when merge bb1304248… completed it'). A second comment then said 'Reference merge bb1304248… left unfinished work with no lease or open PR; returned to Approved', but the status STAYED completed. Two of the story's ACs were unmet, so a follow-up lane was refused as 'already terminal'.
+
+  ## Acceptance
+  - AC1: a merge whose trailer is only (Refs SPEC) never completes that spec; only a completing trailer (SPEC) or an explicit Done does. Find and fix why it completed here.
+  - AC2: when the recovery path decides 'returned to Approved', the status change persists (no later writer reasserts completed); find why it didn't.
+  - AC3: tests: a Refs merge on an In Progress spec leaves its status unchanged; the recovery path persists its status.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T04:05:14.107833219Z
+modified_at: 2026-11-30T04:05:14.107833219Z
+req_type: Bug
+execution_mode: drain
+filed_at:
+  code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bf8954334d4
+  vendor: claude
