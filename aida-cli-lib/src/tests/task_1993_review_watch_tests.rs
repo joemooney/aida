@@ -5256,7 +5256,8 @@ if verb in ("pr edit", "label create"):
     sys.exit(0)
 sys.exit(1)
 "#,
-            DISCOVERY_FIELDS = "number,headRefOid,headRefName,baseRefName,isDraft,state,author",
+            DISCOVERY_FIELDS =
+                "number,headRefOid,headRefName,baseRefName,isDraft,state,author,title",
         ),
     );
     // The approval of that head, as `aida review record` stamps it from an
