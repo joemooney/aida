@@ -1,0 +1,31 @@
+id: 01a22d26-edda-7b71-89f2-02e3221be2ee
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1843
+title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5550 and :5592 — An implementer invocation with --rerev'
+description: |-
+  From BUG-2740
+  Reviewed sha: 01df2c763c1715e735d1f69a48b5de83fe7d4943
+
+  aida-cli-lib/src/queue_cmd/work.rs:5550 and :5592 — An implementer invocation with --rereview waits for cold-start capacity before role validation rejects the flag. On a saturated host this can delay a refusal indefinitely. Validate the flag's role and target before waiting and retain the existing authority check for actual rereview admission.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T15:50:55.706793036Z
+modified_at: 2026-11-30T15:50:55.706793036Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:57613e66
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-11-30T15:51:19.245127205Z
+filed_at:
+  code_sha: 01df2c763c1715e735d1f69a48b5de83fe7d4943
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: e703398a0bc
+  vendor: claude
+  session: 01a22d2164e0
