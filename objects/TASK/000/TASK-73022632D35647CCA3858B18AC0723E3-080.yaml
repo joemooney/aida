@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T11:35:29.796270406Z
+modified_at: 2026-11-30T12:00:12.314385964Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -337,6 +337,12 @@ comments:
   modified_at: 2026-11-30T11:35:29.796270406Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22c53-b302-7673-823b-090127412e07
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T12:00:12.546100152Z
+  modified_at: 2026-11-30T12:00:12.546100152Z
+  session_id: 01a22c4f4058
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
@@ -524,6 +530,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22c53-b302-7673-823b-08f376f22515
+  author: aida-orchestrator
+  timestamp: 2026-11-30T12:00:12.546096319Z
+  session_id: 01a22c4f4058
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
@@ -534,3 +548,23 @@ filed_at:
   vendor: claude
   session: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3653 — FAIL at 101cc6df658beaa083f8ab947e33257c3551b16d. I reviewed all six changed files against integration merge base d297bc848cc. The head is one commit behind origin/integration; ced4a9d685f changes reviewer pickup state and does not affect the findings. The worksheet has no Acceptance section, so the first three criteria below come from the task and its approval comment. The remaining lines cover the rework and advisor criteria. Test evidence refers to fixture source and the implementer’s recorded results; no local tests were run. Exact-head FAST gates passed; FAST compile and merge-hold-gate were pending at review time.
+
+    - Dry-run uses E2 under the live ledger gate — verified by the dry-run handler's ledger_gate → build_with wiring and the strict-versus-E2 fixture.
+    - Stacked --check uses E2 when its pinned policy permits it — verified by the fetched-base load_human_gates_at → ledger_entry → add_car_with_ledger path and the stale-ref fixture that protects and then unprotects the ledger. The non-main live-policy discrepancy remains advisor-deferred.
+    - Exercise store-writers-only overlap — verified by cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows; the fixture creates disjoint ledger rows and separate source edits, and checks strict ejection versus two E2 cars.
+    - Local CI checks the printed plan tip and uses E2 for subsequent builds — verified by LocalRails::initial_plan and the same fixture’s checkout SHA and rebuild assertions.
+    - E2 Git calls observe their scoped deadline — verified by deadline_output wiring and the delayed cat-file section of the same fixture, which checks that the first car survives and the interrupted car is NotChecked.
+    - Resolve E2 policy at the fetched base, preserve remote-tracking refs and bound the E2 policy load from the report thread — verified by origin_tip, the stale-ref fixture and its injected stalled-loader section.
+    - Accept a valid operator config symlink and refuse unsafe final targets, distinguishing absent config from a dangling config symlink — verified by cargo test -p aida-cli-lib task3653_operator_symlink_validates_opened_target and the stacked report's FIFO fallback case. The symlink fixture checks ownership, mode, regular-file type, target diagnostics, and acceptance at exactly 1 MiB versus refusal above it.
+    - Refuse a file that grows beyond 1 MiB after metadata inspection — verified by the same symlink fixture's deterministic growth hook. The first excess byte stays valid UTF-8, and the next is invalid, so removing either the capped read or its post-read length check changes the outcome.
+    - Return a bounded report when in-process E2 work stalls and preserve earlier cars — verified by the report-level post-blob stall section of cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows.
+    - Enforce the original report deadline for completed cars and return NotChecked for a car crossing it — unverified. The per-car postcheck fixture covers the worker’s own clock, but the real worker can extend the caller’s deadline and the result channel can then accept a late eligible row.
+  recovery_hint: address the review findings, move TASK-3653 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T12:00:12.314385964Z
