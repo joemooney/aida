@@ -17,8 +17,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T09:30:07.733601908Z
-modified_at: 2026-11-30T16:03:43.990422407Z
+modified_at: 2026-11-30T16:28:26.130045462Z
 req_type: Bug
+comments:
+- id: 01a22d49-4687-75c1-9946-e8170a22e440
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f064c805bfa6cd29826f55543a495304cede0150 plus the native working-tree diff. The origin/main merge-base diff was empty and there were no untracked additions.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/review_prepare.rs:1376 filters each emitted file section before caching or windowing. The capture-runner regression at line 6141 received the replacement file and neither the excluded child name nor its synthetic contents.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/review_prepare.rs:3433 pins the trusted default branch before loading exclusions. The telemetry regression at line 7581 observed a public citation read and no audit.txt read after the reviewed branch cleared its rules.
+    Deep pass: checked both rename endpoints, Git quoting of spaces, controls and non-UTF-8 bytes, empty and multi-section patches, repeated headers, ordinary and windowed prompts, missing trusted refs, malformed policy and explicit additional exclusions. A missing expected header makes a nonempty patch unreadable. An unresolved trusted default skips archive and cited-source reads. No new vendor literals or authority grants. Both tests use isolated HOME and Git fixtures. Fixed a cross-batch canned response by giving the directory replacement its own capture runner. Existing tests retained.
+    Validation: review_prepare 62 passed, review_engine 46 passed, CI guards 51 passed. Workspace fmt and diff whitespace checks passed. Ratchet source set matched 282 tests. First fast gate passed 48 checks. No published PR-head CI exists in this native lane. Changes total 183 lines across the review module and ratchet manifest.
+  created_at: 2026-11-30T16:28:26.130045462Z
+  modified_at: 2026-11-30T16:28:26.130045462Z
+  session_id: 01a22d31b2ca
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22bca-cd01-7e41-abc6-22d6b75aea6a
   author: joe
