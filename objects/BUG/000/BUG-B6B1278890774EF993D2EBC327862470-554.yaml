@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-29T17:35:27.680633121Z
+modified_at: 2026-11-30T02:45:20.560757702Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -128,6 +128,13 @@ comments:
   created_at: 2026-11-29T17:35:27.680627222Z
   modified_at: 2026-11-29T17:35:27.680627222Z
   session_id: 01a22845ed1b
+- id: 01a22a57-b430-7172-bd75-aad06206788e
+  author: lane-recovery
+  content: Reference merge `3a6d30bc14a1333998bb9efc53b444d83c3f5585` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-11-30T02:45:20.560749421Z
+  modified_at: 2026-11-30T02:45:20.560749421Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
@@ -167,6 +174,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22a57-b430-7172-bd75-aae4b9d4298e
+  author: lane-recovery
+  timestamp: 2026-11-30T02:45:20.560757573Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
