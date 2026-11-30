@@ -65,6 +65,7 @@
       "filter": "review_prepare::tests::",
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
+        "markdown_target_overrides_global_json",
         "s2_export_gate_checks_changed_paths",
         "s3a2_run_review_base_and_sanitized_diff",
         "s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage",
@@ -128,6 +129,7 @@
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
+        "report_preserves_optional_context_and_reports_written_sarif",
         "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
