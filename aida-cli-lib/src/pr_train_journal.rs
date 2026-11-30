@@ -603,16 +603,23 @@ impl Parked {
             && !cars.is_empty()
             && cars == parked
     }
+}
 
-    pub(crate) fn describe(&self) -> String {
-        let at = |t: &Time| t.with_timezone(&chrono::Local).format("%H:%M").to_string();
-        let train = self
-            .change_id
-            .map_or(self.branch.clone(), |id| format!("PR #{id}"));
-        format!(
-            "auto-train recovery of train {train} parked since {} waiting on CI (position {}, expires {}; holds no lock)",
-            at(&self.parked_at), at(&self.position), at(&self.expires_at)
-        )
+const PARKED_BYTES: u64 = 16 * 1024;
+
+fn read_parked(path: &Path) -> Result<Option<String>> {
+    match aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, PARKED_BYTES) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error)
+            if error
+                .get_ref()
+                .is_some_and(|cause| cause.is::<std::str::Utf8Error>()) =>
+        {
+            Ok(Some(String::new()))
+        }
+        result => result
+            .map(Some)
+            .context("the parked recovery record is unreadable"),
     }
 }
 
@@ -623,14 +630,19 @@ impl Parked {
 /// record with an unsupported version also withholds nothing and follows the
 /// ordinary expiry/dead-owner cleanup. Read errors other than NotFound
 /// propagate to train admission. trace:TASK-3920 | ai:codex
+#[cfg_attr(not(test), allow(dead_code))] // S1b admission reader
 pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked>> {
     let path = dir.join(PARKED);
-    let body = match aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, 16384)
-    {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        body => body.context("the parked recovery record is unreadable")?,
+    let Some(body) = read_parked(&path)? else {
+        return Ok(None);
     };
-    let row = serde_json::from_str::<Parked>(&body).ok();
+    let row = serde_json::from_str::<Parked>(&body).ok().filter(|r| {
+        r.position <= r.parked_at
+            && r.parked_at <= now
+            && r.parked_at <= r.deadline
+            && r.deadline <= r.expires_at
+            && r.expires_at - r.parked_at <= chrono::Duration::seconds(PARK_MAX_LIFETIME)
+    });
     let stale = row.as_ref().map_or_else(
         || {
             let modified = std::fs::metadata(&path).and_then(|meta| meta.modified());
@@ -647,13 +659,7 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
             _ => {}
         }
     }
-    let max = chrono::Duration::seconds(PARK_MAX_LIFETIME);
-    Ok(row.filter(|row| {
-        row.version == 1
-            && !stale
-            && row.expires_at.signed_duration_since(now) <= max
-            && row.expires_at.signed_duration_since(row.parked_at) <= max
-    }))
+    Ok(row.filter(|row| row.version == 1 && !stale))
 }
 
 /// Persist durably (temporary file, fsync, rename, directory fsync), or
@@ -664,7 +670,9 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
 pub(super) fn park(dir: &Path, record: Option<&Parked>, token: &str) -> Result<bool> {
     let path = dir.join(PARKED);
     let Some(record) = record else {
-        let body = aida_core::seat_clone_detect::read_regular_file(&path).unwrap_or_default();
+        let Some(body) = read_parked(&path)? else {
+            return Ok(false);
+        };
         if serde_json::from_str::<Parked>(&body).is_ok_and(|r| r.token == token) {
             std::fs::remove_file(&path)?;
             File::open(dir)?.sync_all()?;
@@ -672,6 +680,11 @@ pub(super) fn park(dir: &Path, record: Option<&Parked>, token: &str) -> Result<b
         }
         return Ok(false);
     };
+    let bytes = serde_json::to_vec_pretty(record)?;
+    anyhow::ensure!(
+        bytes.len() as u64 <= PARKED_BYTES,
+        "parked recovery record exceeds 16 KiB"
+    );
     std::fs::create_dir_all(dir)?;
     let temporary = dir.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
     let result = (|| -> Result<()> {
@@ -679,7 +692,7 @@ pub(super) fn park(dir: &Path, record: Option<&Parked>, token: &str) -> Result<b
             .write(true)
             .create_new(true)
             .open(&temporary)?;
-        file.write_all(&serde_json::to_vec_pretty(record)?)?;
+        file.write_all(&bytes)?;
         file.sync_all()?;
         std::fs::rename(&temporary, &path)?;
         Ok(File::open(dir)?.sync_all()?)
@@ -1072,6 +1085,61 @@ mod run_lock_tests {
 #[cfg(test)]
 mod task3920_parked_tests {
     use super::*;
+
+    fn live() -> Parked {
+        test_parked(
+            aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap(),
+            0,
+            60,
+        )
+    }
+
+    #[test]
+    fn malformed_bytes_and_contradictory_times_follow_grace() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let path = dir.join(PARKED);
+        let row = live();
+        let mut inverted = row.clone();
+        inverted.expires_at = row.parked_at - chrono::Duration::seconds(1);
+        let mut late_position = row.clone();
+        late_position.position = row.parked_at + chrono::Duration::seconds(1);
+        for body in [
+            vec![0xff],
+            serde_json::to_vec(&inverted).unwrap(),
+            serde_json::to_vec(&late_position).unwrap(),
+        ] {
+            std::fs::write(&path, body).unwrap();
+            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None);
+            File::open(&path)
+                .unwrap()
+                .set_modified(std::time::SystemTime::UNIX_EPOCH)
+                .unwrap();
+            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None);
+            assert!(!path.exists());
+        }
+        std::fs::create_dir(&path).unwrap();
+        assert!(parked(dir, row.parked_at, true).is_err());
+        assert!(park(dir, None, &row.token).is_err());
+    }
+
+    #[test]
+    fn exact_size_limit_round_trips_and_oversize_preserves_slot() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let mut row = live();
+        let padding = PARKED_BYTES as usize - serde_json::to_vec_pretty(&row).unwrap().len();
+        row.branch.push_str(&"a".repeat(padding));
+        park(dir, Some(&row), "").unwrap();
+        let mut large = row.clone();
+        large.branch.push('b');
+        assert!(park(dir, Some(&large), "").is_err());
+        assert_eq!(parked(dir, row.parked_at, true).unwrap(), Some(row.clone()));
+        assert!(park(dir, None, &row.token).unwrap());
+        park(dir, Some(&row), "").unwrap();
+        assert_eq!(parked(dir, row.expires_at, true).unwrap(), None);
+        assert!(!dir.join(PARKED).exists());
+    }
 
     /// Q1: a parked record matches its entry only with the exact car set and
     /// heads; it is read by no journal reader and removed only by its token.

@@ -6253,18 +6253,12 @@ pub(crate) fn admission_train_running(root: &Path) -> Result<bool> {
     journal::lock_held(&root.join(".aida/train"))
 }
 
-/// The parked auto-train recovery in effect, if any; `prune` only under the
-/// admission serializer. trace:TASK-3920 | ai:claude
-pub(crate) fn parked_recovery(root: &Path, prune: bool) -> Result<Option<Parked>> {
-    journal::parked(&root.join(".aida/train"), chrono::Utc::now(), prune)
-}
-
 /// Park, or with `None` unpark the record carrying `token`, under the
-/// admission serializer: acquirers' check-then-claim is ordered against it.
+/// admission serializer held by the caller.
 #[cfg_attr(not(test), allow(dead_code))] // the park point (slice 2) calls it
 pub(crate) fn park_recovery(root: &Path, record: Option<&Parked>, token: &str) -> Result<bool> {
     let dir = root.join(".aida/train");
-    crate::admission_owner::serialized(root, || journal::park(&dir, record, token))
+    journal::park(&dir, record, token)
 }
 
 /// A parked record owned by `owner`, parked `age` seconds ago, expiring in
@@ -6283,14 +6277,6 @@ pub(crate) fn test_parked(
         "member_heads": [[11, format!("{:040}", 11)], [12, format!("{:040}", 12)]], "owner": owner,
         "position": at, "parked_at": at, "deadline": to, "expires_at": to}))
     .unwrap()
-}
-
-/// The `train-status` / `--check` line for a parked recovery. Read-only.
-pub(crate) fn parked_line(root: &Path) -> Option<String> {
-    parked_recovery(root, false)
-        .ok()
-        .flatten()
-        .map(|p| p.describe())
 }
 
 /// Whether a journaled train awaits recovery: the auto-train's unclaimed
