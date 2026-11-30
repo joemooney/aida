@@ -100,7 +100,6 @@
         "bug2783_unconfined_runner_review_is_never_posted",
         "bug_2783_bwrap_confined_codex_never_reads_the_canary",
         "task3955_signed_out_codex_is_refused_before_any_batch",
-        "task3670_unstartable_sandbox_refuses_before_any_batch",
         "forge_head_and_shallow_parent",
         "git_inventory_and_content_errors_propagate",
         "invalid_review_rules_errors",
@@ -113,12 +112,14 @@
         "task3953_clean_workspace_says_nothing_to_review",
         "bug2793_unreviewed_message_escapes_control_characters",
         "bug2793_unreviewed_files_are_never_a_pass_in_any_output",
+        "bug2793_packs_whole_hunks_then_splits_large_hunks",
         "bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif",
         "s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
         "task3969_user_gitignore_lines_are_never_rewritten",
-        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes"
+        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes",
+        "task3670_unstartable_sandbox_refuses_before_any_batch"
       ],
       "scope": "module"
     },
