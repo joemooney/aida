@@ -185,13 +185,10 @@ fn drain_default_matrix() {
                 assert_eq!(mode.label(), m.to_string());
             }
         }
-        // An explicit drain stays drain, even on a protected path (the
-        // mandate's own path gate governs that, unchanged).
-        let mode = at_change(
-            p.resolve(Some(ExecutionMode::Drain), req),
-            protected_change.clone(),
-        );
-        assert_eq!(mode, EffectiveMode::from(Some(ExecutionMode::Drain)));
+        // trace:TASK-3976 | ai:codex
+        let explicit = p.resolve(Some(ExecutionMode::Drain), req);
+        assert!(at_change(explicit.clone(), protected_change.clone()).requires_supervision());
+        assert!(!at_change(explicit, ordinary_change.clone()).requires_supervision());
     }
     for (name, req) in &sensitive {
         for change in [ordinary_change.clone(), protected_change.clone()] {
@@ -278,6 +275,24 @@ fn unreadable_protection_withdraws_every_default() {
     assert!(mode.is_project_default());
     assert!(at_change(mode.clone(), paths(&["src/ops/a.rs"])).requires_supervision());
     assert!(!at_change(mode, paths(&["src/a.rs"])).requires_supervision());
+}
+
+// trace:TASK-3976 | ai:codex
+#[test]
+fn explicit_drain_refuses_unreadable_protection() {
+    for p in [
+        policy("[mandate"),
+        policy("").with_operator_layer(Err(anyhow::anyhow!("unreadable operator config"))),
+    ] {
+        let mode = at_change(
+            p.resolve(Some(ExecutionMode::Drain), &plain_bug()),
+            paths(&["src/list.rs"]),
+        );
+        assert!(mode.requires_supervision());
+        assert!(mode
+            .label()
+            .contains("protected gate paths could not be read"));
+    }
 }
 
 // The changed paths are read only when some spec takes the default.

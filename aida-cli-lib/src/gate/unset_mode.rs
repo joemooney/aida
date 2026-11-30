@@ -13,7 +13,8 @@
 //! sets, never applies to a sensitive spec (the classes a mandate excludes or
 //! treats as always-human), and is withdrawn for a change that touches a
 //! protected gate path ([`withdraw_defaults_for_change`]). Every other
-//! merge gate still applies.
+//! merge gate still applies. Explicit drain modes also require the change to
+//! clear the protected gate paths at admission.
 //!
 //! The protected gate paths are read from the same trusted commit as the
 //! setting (its `[mandate.human_gates] protected_paths`), plus the operator
@@ -221,21 +222,18 @@ impl UnsetModePolicy {
         match body.map(|b| (b, b.parse::<toml::Value>())) {
             Some((text, Ok(value))) => {
                 let mut policy = Self::from_config(Some(&value));
-                if policy.drains_any() {
-                    policy.protected = crate::gate::mandate_gates::parse_layer(
-                        text,
-                        "the default branch's config",
-                    )
-                    .map(|layer| {
-                        let mut protected = ProtectedPaths::floor();
-                        protected.extend(PathSource::Committed, layer.protected_paths);
-                        protected
-                    })
-                    .map_err(|e| format!("{e:#}"));
-                }
+                policy.protected =
+                    crate::gate::mandate_gates::parse_layer(text, "the default branch's config")
+                        .map(|layer| {
+                            let mut protected = ProtectedPaths::floor();
+                            protected.extend(PathSource::Committed, layer.protected_paths);
+                            protected
+                        })
+                        .map_err(|e| format!("{e:#}"));
                 policy
             }
             Some((_, Err(e))) => Self {
+                protected: Err(format!("invalid trusted config: {e}")),
                 warnings: vec![format!(
                     "the default branch's .aida/config.toml does not parse ({e}); an unset \
                      execution mode stays supervised"
@@ -258,9 +256,12 @@ impl UnsetModePolicy {
 
     fn load_at(root: &Path, base: Option<&str>) -> Self {
         let body = base.and_then(|sha| crate::trusted_config::read_config_at_sha(root, sha));
-        let policy = Self::from_body(body.as_deref());
-        if !policy.drains_any() {
-            return policy;
+        let mut policy = Self::from_body(body.as_deref());
+        if body.is_none()
+            && base.and_then(|sha| crate::trusted_config::config_present_at_sha(root, sha))
+                != Some(false)
+        {
+            policy.protected = Err("the trusted configuration could not be read".into());
         }
         policy.with_operator_layer(crate::gate::mandate_gates::operator_layer())
     }
@@ -296,6 +297,13 @@ impl UnsetModePolicy {
         gating: Option<ExecutionMode>,
         req: &Requirement,
     ) -> EffectiveMode {
+        // trace:TASK-3976 | ai:codex
+        if gating == Some(ExecutionMode::Drain) {
+            return EffectiveMode {
+                mode: gating,
+                source: ModeSource::ExplicitDrain(self.protected.clone()),
+            };
+        }
         // Landing remains supervised until each forge attempt revalidates approved-small.
         if self.default == UnsetDefault::ApprovedSmall {
             return EffectiveMode::from(gating);
@@ -481,6 +489,8 @@ const STRICT_PATHS: &[&str] = &[
 pub(crate) enum ModeSource {
     /// The spec's own mode, or its carrier's.
     Spec,
+    ExplicitDrain(Result<ProtectedPaths, String>),
+    SupervisedDrain(String),
     /// No mode set; the project's `[gate.unset_mode]` drain default applies.
     /// `protected`: the protected gate paths read with the setting, which a
     /// change must not touch for the default to stand.
@@ -491,7 +501,9 @@ pub(crate) enum ModeSource {
     },
     /// No mode set and no default applies. `withheld` says why when the
     /// project has a drain default that did not apply.
-    Unset { withheld: Option<String> },
+    Unset {
+        withheld: Option<String>,
+    },
 }
 
 /// The mode a merge gate decides on, with its provenance.
@@ -506,6 +518,7 @@ impl From<Option<ExecutionMode>> for EffectiveMode {
     /// A mode as set on the spec (unset stays unset, supervised).
     fn from(mode: Option<ExecutionMode>) -> Self {
         let source = match mode {
+            Some(ExecutionMode::Drain) => ModeSource::ExplicitDrain(Ok(ProtectedPaths::floor())),
             Some(_) => ModeSource::Spec,
             None => ModeSource::Unset { withheld: None },
         };
@@ -526,6 +539,7 @@ impl EffectiveMode {
     // trace:STORY-2884 | ai:claude
     pub(crate) fn label(&self) -> String {
         match (&self.source, self.mode) {
+            (ModeSource::SupervisedDrain(why), _) => format!("drain (supervised: {why})"),
             (ModeSource::ProjectDefault { req_type, .. }, _) => {
                 format!("drain (project default for unset {req_type})")
             }
@@ -555,6 +569,18 @@ impl EffectiveMode {
     /// `None` when unknown) touch a protected gate path read with the setting.
     // trace:STORY-2884 | ai:claude
     pub(crate) fn withdraw_for_change(&mut self, paths: Option<&[String]>) {
+        // trace:TASK-3976 | ai:codex
+        if let ModeSource::ExplicitDrain(protected) = &self.source {
+            let reason = match protected {
+                Ok(paths_policy) => protected_path_reason(paths, paths_policy),
+                Err(e) => Some(format!("the protected gate paths could not be read ({e})")),
+            };
+            if let Some(why) = reason {
+                self.mode = None;
+                self.source = ModeSource::SupervisedDrain(why);
+            }
+            return;
+        }
         let ModeSource::ProjectDefault {
             protected,
             safe_paths,
@@ -564,7 +590,7 @@ impl EffectiveMode {
             return;
         };
         if let Some(why) = protected_path_reason(paths, protected) {
-            self.withdraw(why);
+            self.withdraw(format!("not defaulted, {why}"));
         } else if let (Some(patterns), Some(paths)) = (safe_paths, paths) {
             let options = glob::MatchOptions {
                 require_literal_separator: true,
@@ -606,31 +632,30 @@ pub(crate) fn protected_path_reason(
     protected: &ProtectedPaths,
 ) -> Option<String> {
     match paths {
-        None => Some("not defaulted, the change's files could not be read".into()),
+        None => Some("the change's files could not be read".into()),
         Some(paths) => crate::gate::mandate_gates::touches_gates(paths, protected)
-            .map(|hit| format!("not defaulted, the change touches {}", hit.describe())),
+            .map(|hit| format!("the change touches {}", hit.describe())),
     }
 }
 
-/// Withdraw every project-default drain in `modes` when the change touches a
+/// Withdraw explicit and project-default drains when the change touches a
 /// protected gate path (as read with the setting) or its files cannot be
 /// read. `paths` (the change's files; `None` when unknown) is called only
-/// when some mode is a project default, so a project without the setting
-/// pays no git read.
+/// when at least one mode needs a drain path check.
 // trace:STORY-2884 | ai:claude
 pub(crate) fn withdraw_defaults_for_change<'a>(
     modes: impl IntoIterator<Item = &'a mut EffectiveMode>,
     paths: impl FnOnce() -> Option<Vec<String>>,
 ) {
-    let mut defaulted: Vec<&mut EffectiveMode> = modes
+    let mut drains: Vec<&mut EffectiveMode> = modes
         .into_iter()
-        .filter(|m| m.is_project_default())
+        .filter(|m| m.is_project_default() || matches!(m.source, ModeSource::ExplicitDrain(_)))
         .collect();
-    if defaulted.is_empty() {
+    if drains.is_empty() {
         return;
     }
     let paths = paths();
-    for mode in &mut defaulted {
+    for mode in &mut drains {
         mode.withdraw_for_change(paths.as_deref());
     }
 }
@@ -663,8 +688,7 @@ impl CheckedHeads {
         let pinned = preflight.map(str::trim).filter(|p| !p.is_empty());
         let moved = heads.iter().find(|h| Some(h.as_str()) != pinned)?;
         Some(format!(
-            "PR-{pr} head moved after its unset execution mode took the project's drain \
-             default: checked at {}, preflight at {}. Re-run ship so the new head's files \
+            "PR-{pr} head moved after the drain path check: checked at {}, preflight at {}. Re-run ship so the new head's files \
              are checked.",
             short_sha(moved),
             pinned.map(short_sha).unwrap_or("an unknown head")

@@ -387,6 +387,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::pr_lookup::branch_name_references_spec",
             "crate::forge_lookup::deadline_output",
             "crate::trusted_config::local_trusted_default_branch_sha",
+            // trace:TASK-3976 | ai:codex
+            "crate::trusted_config::config_present_at_sha",
             "crate::trusted_config::read_config_at_sha",
         ],
     ),

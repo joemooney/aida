@@ -46,6 +46,45 @@ fn a_member_the_train_admits_is_eligible_at_its_head() {
     );
 }
 
+// trace:TASK-3976 | ai:codex
+#[test]
+fn explicit_drain_at_train_admission_checks_the_protected_floor() {
+    use crate::gate::unset_mode::UnsetModePolicy;
+    let policy = UnsetModePolicy::from_body(Some(
+        "[mandate.human_gates]\nprotected_paths = [\"payments/\"]",
+    ));
+    let req = aida_core::Requirement::new("sort".into(), "description".into());
+    for (path, reason) in [
+        (
+            Some("aida-cli-lib/src/gate/ship.rs"),
+            Some("aida-cli-lib/src/gate/ship.rs"),
+        ),
+        (Some("payments/api.rs"), Some("payments/")),
+        (Some(".aida/config.toml"), Some(".aida/config.toml")),
+        (None, Some("could not be read")),
+        (Some("aida-cli-lib/src/list.rs"), None),
+    ] {
+        let mut checks = FakeChecks::shipping("TASK-9", &[], None);
+        checks.records[0].2 = policy.resolve(Some(aida_core::ExecutionMode::Drain), &req);
+        checks.paths = path.map(|p| vec![p.to_owned()]);
+        let row = checked(&mut checks);
+        checks.read_only = false;
+        let result = gate_member_with(&mut checks, "main", 41);
+        if let Some(reason) = reason {
+            let why = result.unwrap_err();
+            assert_eq!(row.gate, Some("spec-policy"));
+            assert_eq!(row.reason.as_deref(), Some(why.as_str()));
+            assert!(
+                why.contains("drain (supervised:") && why.contains(reason),
+                "{why}"
+            );
+        } else {
+            result.unwrap();
+            assert!(row.eligible);
+        }
+    }
+}
+
 // Acceptance 1: a refused PR names the first gate that stopped it, with the
 // train's reason and a remedy.
 #[test]

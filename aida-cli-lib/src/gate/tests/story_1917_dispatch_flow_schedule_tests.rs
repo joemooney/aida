@@ -3436,9 +3436,7 @@ sys.exit(1)
             "the default check read the PR head (H1): {text}\ngh calls:\n{calls}"
         );
         assert!(
-            text.contains(
-                "head moved after its unset execution mode took the project's drain default"
-            ),
+            text.contains("head moved after the drain path check"),
             "{text}\ngh calls:\n{calls}"
         );
         assert!(text.contains(&h1[..12]), "names the checked head: {text}");
