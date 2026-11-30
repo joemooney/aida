@@ -5547,7 +5547,7 @@ pub(crate) fn handle_queue_work(
                             }
                             Err(error) => return Err(error),
                             Ok(()) => {
-                                let slot = Startup::reserve_pickup(&project_root, &plan.scope)?;
+                                let slot = Startup::reserve_pickup()?;
                                 *admitted = Some((plan.scope.clone(), id.clone(), slot));
                                 return Ok(());
                             }

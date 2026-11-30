@@ -159,32 +159,81 @@ fn describe_observed_holder(
             meta.ino(),
         ))
     });
+    let record = recorded_holder(root);
     if pids.is_empty() {
-        return recorded_holder(root);
+        return record.map_or_else(
+            || "holder unavailable".into(),
+            |record| {
+                format!(
+                    "unverified last recorded holder pid={} command={}",
+                    record.pid, record.command
+                )
+            },
+        );
     }
     pids.into_iter()
-        .map(describe_pid)
+        .map(|pid| describe_pid(pid, live_command(pid), record.as_ref()))
         .collect::<Vec<_>>()
         .join(", ")
 }
 
-fn describe_pid(pid: u32) -> String {
+fn describe_pid(pid: u32, live: Option<String>, record: Option<&HolderRecord>) -> String {
+    let command = live
+        .as_deref()
+        .or_else(|| record.filter(|r| r.pid == pid).map(|r| r.command.as_str()));
+    format!(
+        "holder pid={pid} command={}",
+        command.unwrap_or("<unavailable>")
+    )
+}
+
+// Only expose recognized command words. Arbitrary positionals can contain
+// prompts, comment bodies and credentials even without a sensitive flag.
+fn command_summary(argv: &[u8]) -> Option<String> {
+    let mut args = argv.strip_suffix(&[0]).unwrap_or(argv).split(|&b| b == 0);
+    let program = std::str::from_utf8(args.next()?).ok()?;
+    let program = Path::new(program).file_name()?.to_str()?;
+    let mut command: String = program
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || "._-".contains(*c))
+        .take(256)
+        .collect();
+    if command.is_empty() {
+        return None;
+    }
+    for arg in args {
+        let word = match arg {
+            b"db" | b"sync" | b"--pull" | b"queue" | b"work" | b"edit" | b"comment" | b"add"
+            | b"cache" | b"refresh" => std::str::from_utf8(arg).ok()?,
+            _ => "<redacted>",
+        };
+        if command.len() + 1 + word.len() > 256 {
+            break;
+        }
+        command.push(' ');
+        command.push_str(word);
+        if word == "<redacted>" {
+            break;
+        }
+    }
+    Some(command)
+}
+
+fn live_command(pid: u32) -> Option<String> {
     use std::io::Read;
     let mut args = Vec::new();
-    let command = File::open(format!("/proc/{pid}/cmdline"))
-        .and_then(|file| file.take(4096).read_to_end(&mut args))
-        .ok()
-        .filter(|&len| len > 0)
-        .map(|_| {
-            args.strip_suffix(&[0])
-                .unwrap_or(&args)
-                .split(|&byte| byte == 0)
-                .map(|arg| format!("{:?}", String::from_utf8_lossy(arg)))
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .unwrap_or_else(|| "<unavailable>".into());
-    format!("holder pid={pid} command={command}")
+    File::open(format!("/proc/{pid}/cmdline"))
+        .ok()?
+        .take(4096)
+        .read_to_end(&mut args)
+        .ok()?;
+    command_summary(&args)
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct HolderRecord {
+    pid: u32,
+    command: String,
 }
 
 // A killed writer can leave a record. Never use it for admission or reclamation.
@@ -193,32 +242,49 @@ fn holder_path(root: &Path) -> PathBuf {
 }
 
 fn record_holder(root: &Path) -> std::io::Result<()> {
-    use std::io::Write;
+    let pid = std::process::id();
+    persist_holder(
+        root,
+        &HolderRecord {
+            pid,
+            command: live_command(pid).unwrap_or_else(|| "<unavailable>".into()),
+        },
+    )
+}
+
+fn persist_holder(root: &Path, record: &HolderRecord) -> std::io::Result<()> {
     let mut staged = tempfile::Builder::new()
         .suffix(".lock")
         .tempfile_in(root.join(".aida"))?;
-    staged.write_all(describe_pid(std::process::id()).as_bytes())?;
+    serde_json::to_writer(&mut staged, record)?;
     staged.persist(holder_path(root))?;
     Ok(())
 }
 
-fn recorded_holder(root: &Path) -> String {
+fn recorded_holder(root: &Path) -> Option<HolderRecord> {
     use std::io::Read;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-    let read = || -> std::io::Result<String> {
+    let read = || -> std::io::Result<HolderRecord> {
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
             .open(holder_path(root))?;
         let meta = file.metadata()?;
-        if !meta.is_file() || meta.nlink() != 1 || meta.len() > 32768 {
+        if !meta.is_file() || meta.nlink() != 1 || meta.len() > 512 {
             return Err(std::io::ErrorKind::InvalidData.into());
         }
-        let mut info = String::new();
-        file.take(32768).read_to_string(&mut info)?;
-        Ok(format!("last recorded {}", info.escape_default()))
+        let record: HolderRecord = serde_json::from_reader(file.take(513))?;
+        if record.command.len() > 256
+            || !record
+                .command
+                .bytes()
+                .all(|c| c.is_ascii_graphic() || c == b' ')
+        {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(record)
     };
-    read().unwrap_or_else(|_| "holder unavailable".into())
+    read().ok()
 }
 
 /// Acquire the store write lock for the git store rooted at `root`.
@@ -809,4 +875,35 @@ fn bug_2740_missed_scan_and_namespace_hidden_holder() {
     );
     drop(guard);
     assert!(!holder_path(root.path()).exists());
+}
+
+#[cfg(test)]
+#[test]
+fn bug_2740_private_argv_and_stale_holder_record() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join(".aida")).unwrap();
+    for secret in [
+        "--token\0private",
+        "--key=private",
+        "CREDENTIAL=private",
+        "private comment",
+    ] {
+        let argv = format!("/bin/aida\0db\0sync\0{secret}\0");
+        let command = command_summary(argv.as_bytes()).unwrap();
+        assert_eq!(command, "aida db sync <redacted>");
+        persist_holder(root.path(), &HolderRecord { pid: 17, command }).unwrap();
+        assert!(!std::fs::read_to_string(holder_path(root.path()))
+            .unwrap()
+            .contains("private"));
+        let record = recorded_holder(root.path());
+        assert_eq!(
+            describe_pid(17, command_summary(b"\0"), record.as_ref()),
+            "holder pid=17 command=aida db sync <redacted>"
+        );
+        assert_eq!(
+            describe_pid(18, None, record.as_ref()),
+            "holder pid=18 command=<unavailable>"
+        );
+    }
+    assert_eq!(command_summary(&vec![b'x'; 300]).unwrap().len(), 256);
 }

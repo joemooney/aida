@@ -1515,8 +1515,7 @@ fn retained_merge(main: &Path, tree: &Path, outcome: &Outcome) -> Option<String>
 /// outcome's exit code (`Ok` only for an open PR).
 #[cfg(test)]
 pub(crate) fn run_for_test(launch: Launch<'_>) -> Result<()> {
-    let root = crate::main_worktree_root_from(launch.project_root);
-    let slot = crate::lane_admission::Startup::reserve_pickup(&root, launch.spec)?;
+    let slot = crate::lane_admission::Startup::reserve_pickup()?;
     run_recorded(launch, slot, None, None, None)
 }
 
@@ -1625,7 +1624,8 @@ fn run(
     // Host limits hold under `--over-wip`; only the explicit, reasoned
     // host-limit override passes them, and it is recorded.
     // trace:BUG-2682 | ai:claude
-    let startup = crate::lane_admission::Startup::start_reserved(slot)?;
+    let startup =
+        crate::lane_admission::Startup::start_reserved(&main_root, Some(launch.spec), slot)?;
     claim_spec(launch.project_root, launch.spec);
     let worktree = lease_worktree(launch.project_root, launch.lease_id);
     // Resolve transport now, but retain the prior veto until command policy

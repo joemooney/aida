@@ -224,7 +224,7 @@ fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
 /// Take a cold-start slot, waiting (`on_wait`) while every slot is held, and
 /// refuse below the memory floor. With `over`, a full cap or a memory
 /// shortfall is passed and named instead.
-fn admit(
+fn reserve_capacity(
     settings: &Settings,
     prefix: &str,
     memory: impl Fn() -> Result<u64>,
@@ -247,14 +247,34 @@ fn admit(
                 settings.max_concurrent_cold_starts
             ));
         }
-        if let Some(why) = memory_shortfall(settings, &memory) {
-            if !over {
-                anyhow::bail!("lane launch refused: {why}");
-            }
-            overridden.push(format!("memory floor: {why}"));
-        }
         return Ok(Admitted { slot, overridden });
     }
+}
+
+fn check_launch_memory(
+    admitted: &mut Admitted,
+    settings: &Settings,
+    memory: impl Fn() -> Result<u64>,
+    over: bool,
+) -> Result<()> {
+    if let Some(why) = memory_shortfall(settings, &memory) {
+        anyhow::ensure!(over, "lane launch refused: {why}");
+        admitted.overridden.push(format!("memory floor: {why}"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+fn admit(
+    settings: &Settings,
+    prefix: &str,
+    memory: impl Fn() -> Result<u64>,
+    over: bool,
+    on_wait: impl FnMut(),
+) -> Result<Admitted> {
+    let mut admitted = reserve_capacity(settings, prefix, &memory, over, on_wait)?;
+    check_launch_memory(&mut admitted, settings, memory, over)?;
+    Ok(admitted)
 }
 
 #[cfg(test)]
@@ -276,7 +296,10 @@ struct Slot {
     released: Condvar,
 }
 
-pub(crate) struct Reservation(Option<UnixDatagram>);
+pub(crate) struct Reservation {
+    admitted: Admitted,
+    over: Option<HostOverride>,
+}
 
 pub(crate) struct Startup(Arc<Slot>);
 
@@ -332,24 +355,20 @@ impl Startup {
         spec: Option<&str>,
         over: Option<&HostOverride>,
     ) -> Result<Self> {
-        Self::start_reserved(Self::reserve(root, spec, over)?)
+        Self::start_reserved(root, spec, Self::reserve(over)?)
     }
 
-    pub(crate) fn reserve_pickup(root: &Path, spec: &str) -> Result<Reservation> {
+    pub(crate) fn reserve_pickup() -> Result<Reservation> {
         anyhow::ensure!(
             !aida_core::db::any_store_write_lock_held(),
             "cold-start pickup holds the store writer"
         );
-        Self::reserve(root, Some(spec), HostOverride::from_env()?.as_ref())
+        Self::reserve(HostOverride::from_env()?.as_ref())
     }
 
     // Pickup owns the socket through setup. Start the cold-start timer at
     // the existing launch boundary. trace:BUG-2740 | ai:codex
-    fn reserve(
-        root: &Path,
-        spec: Option<&str>,
-        over: Option<&HostOverride>,
-    ) -> Result<Reservation> {
+    fn reserve(over: Option<&HostOverride>) -> Result<Reservation> {
         #[cfg(test)]
         if let Some(mut host) = TEST_HOST.with(|h| h.borrow_mut().take()) {
             let settings = Settings {
@@ -358,7 +377,7 @@ impl Startup {
                 ..Settings::default()
             };
             let memory = host.memory_gib.clone();
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 &host.prefix,
                 || Ok(memory.get() * KIB_PER_GIB),
@@ -366,7 +385,10 @@ impl Startup {
                 &mut host.on_wait,
             );
             TEST_HOST.with(|h| *h.borrow_mut() = Some(host));
-            return Self::admitted(root, spec, over, admitted?);
+            return Ok(Reservation {
+                admitted: admitted?,
+                over: over.cloned(),
+            });
         }
         #[cfg(test)]
         {
@@ -378,20 +400,23 @@ impl Startup {
                 ..Settings::default()
             };
             let prefix = PREFIX.get_or_init(TestHost::prefix);
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 prefix,
                 || Ok(u64::MAX),
                 over.is_some(),
                 || thread::sleep(Duration::from_millis(10)),
             )?;
-            return Self::admitted(root, spec, over, admitted);
+            return Ok(Reservation {
+                admitted,
+                over: over.cloned(),
+            });
         }
         #[cfg(not(test))]
         {
             let settings = Settings::load()?;
             let mut announced = false;
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 SLOT_PREFIX,
                 memory_headroom,
@@ -407,16 +432,44 @@ impl Startup {
                     thread::sleep(Duration::from_secs(1));
                 },
             )?;
-            Self::admitted(root, spec, over, admitted)
+            Ok(Reservation {
+                admitted,
+                over: over.cloned(),
+            })
         }
     }
 
-    fn admitted(
+    pub(crate) fn start_reserved(
         root: &Path,
         spec: Option<&str>,
-        over: Option<&HostOverride>,
-        admitted: Admitted,
-    ) -> Result<Reservation> {
+        reservation: Reservation,
+    ) -> Result<Self> {
+        let Reservation { mut admitted, over } = reservation;
+        #[cfg(not(test))]
+        check_launch_memory(
+            &mut admitted,
+            &Settings::load()?,
+            memory_headroom,
+            over.is_some(),
+        )?;
+        #[cfg(test)]
+        TEST_HOST.with(|h| {
+            let host = h.borrow();
+            let settings = Settings {
+                min_memory_headroom_gib: host.as_ref().map_or(1, |h| h.min_memory_headroom_gib),
+                ..Settings::default()
+            };
+            check_launch_memory(
+                &mut admitted,
+                &settings,
+                || {
+                    Ok(host
+                        .as_ref()
+                        .map_or(u64::MAX, |h| h.memory_gib.get() * KIB_PER_GIB))
+                },
+                over.is_some(),
+            )
+        })?;
         if let Some(over) = over {
             if admitted.overridden.is_empty() {
                 eprintln!(
@@ -449,11 +502,7 @@ impl Startup {
                 eprintln!("lane launch: {line}");
             }
         }
-        Ok(Reservation(admitted.slot))
-    }
-
-    pub(crate) fn start_reserved(slot: Reservation) -> Result<Self> {
-        Self::with_timeout(slot.0, STARTUP_TIMEOUT)
+        Self::with_timeout(admitted.slot, STARTUP_TIMEOUT)
     }
 
     fn with_timeout(slot: Option<UnixDatagram>, timeout: Duration) -> Result<Self> {
@@ -627,7 +676,7 @@ mod tests {
         let mut holder = Command::new("python3")
             .args(["-c", "import fcntl,sys; f=open(sys.argv[1],'w'); fcntl.flock(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read()"])
             .arg(path)
-            .arg("holder argument")
+            .args(["--token", "private-test-token", "API_CREDENTIAL=private-test-value"])
             .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let mut ready = String::new();
         BufReader::new(holder.stdout.take().unwrap())
@@ -643,7 +692,10 @@ mod tests {
             diagnostic.contains(&format!("holder pid={} ", holder.id())),
             "{diagnostic}"
         );
-        assert!(diagnostic.contains("holder argument"), "{diagnostic}");
+        assert!(
+            diagnostic.contains("python3") && !diagnostic.contains("private-test"),
+            "{diagnostic}"
+        );
         drop(holder.stdin.take());
         assert!(holder.wait().unwrap().success());
         let message = error.to_string();
@@ -651,7 +703,10 @@ mod tests {
             message.contains(&format!("holder pid={} ", holder.id())),
             "{message}"
         );
-        assert!(message.contains("holder argument"), "{message}");
+        assert!(
+            message.contains("python3") && !message.contains("private-test"),
+            "{message}"
+        );
     }
 
     // AC4: with max_compile_concurrency=2 a third job waits until one ends.
@@ -877,6 +932,30 @@ mod tests {
             thread::sleep(Duration::from_millis(1));
         })
         .unwrap();
+    }
+
+    #[test]
+    fn bug_2740_memory_can_fall_after_reserving_a_slot() {
+        let prefix = TestHost::prefix();
+        let memory = std::rc::Rc::new(std::cell::Cell::new(8));
+        TEST_HOST.with(|h| {
+            *h.borrow_mut() = Some(TestHost {
+                max_concurrent_cold_starts: 1,
+                min_memory_headroom_gib: 4,
+                prefix: prefix.clone(),
+                memory_gib: memory.clone(),
+                on_wait: Box::new(|| panic!("second slot wait")),
+            })
+        });
+        let reservation = Startup::reserve(None).unwrap();
+        memory.set(1);
+        let root = tempfile::tempdir().unwrap();
+        let error = Startup::start_reserved(root.path(), Some("BUG-2740"), reservation)
+            .err()
+            .expect("launch below floor");
+        assert!(error.to_string().contains("below the 4 GiB floor"));
+        let _returned = TestHost::hold(&prefix, 0);
+        TEST_HOST.with(|h| h.borrow_mut().take());
     }
 
     #[test]
