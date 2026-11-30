@@ -8,18 +8,17 @@ description: |
   ## Acceptance
   - AC1: Unknown-field regression tests (an extra field still loads) for each persisted reader: advisor_loop_service Service / Binding / Failures, the review_watch_pause journal, and the admission Hub deserializer; make each tolerate unknown fields where it does not yet.
   - AC2: (F4) pickup_retry_at is not written before the pickup_retries counter is non-zero (or both are gated together). Test.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-30T11:51:08.492225446Z
+modified_at: 2026-11-30T14:59:39.129402458Z
 req_type: Task
 tags:
 - admission
 - review-watch
 - rollover
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -109,6 +108,20 @@ history:
   author: dirtlab
   timestamp: 2026-11-30T11:33:02.760437563Z
   changes: []
+- id: 01a22cf7-fbb0-72b0-a795-89ace3537a3b
+  author: aida-auto-bump
+  timestamp: 2026-11-30T14:59:39.056533984Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22cf7-fbf9-7923-b189-5a3604f74a38
+  timestamp: 2026-11-30T14:59:39.129398002Z
+  agent: aida
+  commit_sha: a0753940b7f1c59d7fb56f593cb01e077d5849a1
+  summary: 'Advisor promotion approval (p65): patch-ids verified. TASK-3892 pick 61305748c008 == #4956''s approved diff; TASK-3903 pick 12e402a86399 == #4929''s approved diff (e0c8be385b5). trusted_config.rs untouched. FAST green; full tier required before train.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 260a82ae939faf34a8e6505a6f765f2151655610
@@ -117,3 +130,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: dc27cf1f4cb
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T14:59:39.056525819Z
+  completion_sha: a0753940b7f1c59d7fb56f593cb01e077d5849a1
