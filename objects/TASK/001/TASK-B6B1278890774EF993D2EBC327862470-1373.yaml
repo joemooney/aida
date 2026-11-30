@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T14:23:06.662599317Z
+modified_at: 2026-11-30T14:23:09.945920316Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -203,6 +203,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the generated worksheet and all three changed files against the forge base c5cdaa069839b0babaa0bfaa5adf04a94865268f. AC1 remains incomplete because the live diagnostic can lose queue refusal, cause, and recovery text.. No triage reason was given.'
   created_at: 2026-11-30T14:23:06.662593219Z
   modified_at: 2026-11-30T14:23:06.662593219Z
+- id: 01a22cd6-93d4-7b80-beff-f143ce535be9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3883):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ad802f959d57
+    Recorded: 2026-11-30T14:21:06.539304500+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — aida-cli-lib/src/review_watch.rs:2914–2921 and :1394–1396. The final 512-byte cap still gives the queue exit wrapper and admission error first claim on the budget. A marked 500-byte refusal including recovery fits alone but loses its end even with a successful admission finish. A long admission error can consume the whole receipt and hide the queue refusal. Budget queue evidence before wrapper text and bound the admission error independently so both observations survive when both operations fail.
+    2. TASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — aida-cli-lib/src/review_watch.rs:2796–2812 and :5079–5081, aida-cli-lib/src/cli_entry.rs:226–235, and aida-cli-lib/src/agent_errors.rs:33–55. The live dispatcher redirects the child's stdout into a log and leaves the output mode unpinned, so the child defaults to agent rendering. That renderer takes only the first line of the outer error and flattens inner causes. Its own single-cause test shows a multiline error losing its second line before queue_failure can read it. Capture a complete queue-failure record before presentation or explicitly choose a lossless child rendering, and verify the production route.
+    3. TASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — aida-cli-lib/src/review_watch.rs:3035–3069. The first generic Error:/error: in a combined stdout/stderr tail can belong to earlier setup or subprocess output. When there is no header, the last held/lock line can be a continuation, so selecting it drops an earlier relevant refusal line even when both fit. Use an explicit boundary for the terminal queue failure and exercise earlier error-like chatter and unmarked continuation lines.
+    4. TASK-b6b1278890774ef993d2ebc327862470-1373.AC1 — aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:1092–1131 and :6706–6729. The dispatcher assertions only cover short synthetic blocks, and the helper test feeds the pre-extracted reason around the dispatcher wrapper. The 750- and 5000-byte fixtures pad setup chatter while the refusal remains short. Add a live-path regression that asserts a queue refusal and recovery near the receipt limit survive, including when admission finish also fails.
+    5. aida-cli-lib/src/review_watch.rs:1763–1774, :1823–1840, and :5850–5864. Pickup classification and the lock-name probe now read the whole combined diagnostic, including admission-finish errors and all nested queue causes. A generic queue refusal can be classified as retryable or exhausted because a secondary error contains a lock-busy or held-tree phrase. The specific lock probe can likewise use a lock name from the wrong observation. Separate the queue pickup classification input from the multi-source diagnostic shown to operators.
+    6. aida-cli-lib/src/review_watch.rs:1740–1745, :2167–2169, and :3729–3743. The short held-attempt pass reason splits only on semicolons or opening parentheses. A persisted multiline refusal now sends raw continuation lines into pass summaries and makes them appear as separate output rows. Keep the multiline receipt and format a single-line reason at the summary boundary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:23:09.780051485Z
+  modified_at: 2026-11-30T14:23:09.780051485Z
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
