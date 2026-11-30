@@ -2952,8 +2952,13 @@ impl MemberChecks for LiveChecks<'_> {
     }
     // trace:STORY-2809 | ai:claude
     fn request_full_tier(&mut self, pr: u64) -> Option<std::result::Result<bool, String>> {
-        self.request_full
-            .then(|| crate::full_tier::request_full_ci(self.project_root, pr))
+        self.request_full.then(|| {
+            crate::full_tier::request_full_ci(
+                self.project_root,
+                pr,
+                crate::full_tier::FORGE_TIMEOUT,
+            )
+        })
     }
 }
 

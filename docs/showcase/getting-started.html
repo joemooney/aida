@@ -81,7 +81,7 @@ aida review prepare --from main --specs &lt;ID&gt;</code></pre>
 <li><strong>Token-Budgeted Semantic Review Batches</strong>: the files grouped into pieces small enough for one reviewer pass.</li>
 <li><strong>Active Path-Scoped Review Playbooks</strong>: the checklist that applies to each kind of file, such as Python or general code.</li>
 </ul>
-<p>To have an agent review the batches, add <code>--run-review</code>: <code>aida review prepare --run-review --from main</code>. It uses Claude Code by default (<code>--agent codex</code> selects the Codex CLI), so that agent&#x27;s CLI must be installed, on your <code>PATH</code> and signed in.</p>
+<p>To have an agent review the batches, add <code>--run-review</code>: <code>aida review prepare --run-review --from main</code>. It uses Claude Code by default (<code>--agent codex</code> selects the Codex CLI), so that agent&#x27;s CLI must be installed, on your <code>PATH</code> and signed in. The Codex CLI runs inside a bubblewrap sandbox, so <code>bwrap</code> must be installed and your system must allow unprivileged user namespaces; when it does not, the review refuses before it starts, and <code>aida doctor --fix-sandbox</code> shows the steps.</p>
 <h2 id="5-start-with-a-conversation">5. Start with a conversation</h2>
 <p>Tell your AIDA-aware agent what you want to build. For example:</p>
 <blockquote><p>Add a way to export invoices. Before implementing it, record the agreed behavior and acceptance criteria in AIDA. Ask me about choices that affect customers.</p></blockquote>
