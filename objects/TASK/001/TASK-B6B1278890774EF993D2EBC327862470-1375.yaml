@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T17:50:46.085430456Z
+modified_at: 2026-11-30T18:02:57.438631180Z
 req_type: Task
 tags:
 - lanes
@@ -259,6 +259,12 @@ comments:
   created_at: 2026-11-30T17:50:46.085421965Z
   modified_at: 2026-11-30T17:50:46.085421965Z
   session_id: 01a22d698560
+- id: 01a22d9f-cef2-7820-856f-e1dc3bd5f56d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T18:02:57.650421963Z
+  modified_at: 2026-11-30T18:02:57.650421963Z
+  session_id: 01a22d9c4641
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -408,6 +414,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22d9f-cef2-7820-856f-e1c29350ba79
+  author: aida-orchestrator
+  timestamp: 2026-11-30T18:02:57.650420199Z
+  session_id: 01a22d9c4641
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -416,3 +430,18 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3885 (completing claim) — FAIL
+    TASK-b6b1278890774ef993d2ebc327862470-1375.AC1: unverified
+    TASK-b6b1278890774ef993d2ebc327862470-1375.AC2: unverified
+
+    Reviewed all 14 files in the generated worksheet's pinned landing diff against main dfea02c5a483a0b684cdd483b15dcc0a1c293d21, landed tree 467e55fed4a83ed96ea8e7794055c1bf75c9f656. Attested head af4d63d643f305e2e754cefa445076e8c3837d82 is three commits behind. The base changes touch review reporting, the ReviewBench example, and an unrelated headless test fixture. No finding depends on those changes. FAST source gates passed, FAST compile and merge-hold-gate were pending, and the FULL test shards were skipped. Source review only. No local tests or builds were run.
+
+    The implementer self-review describes a pickup decision to use the store for completion. The canonical spec and generated worksheet still claim scope from the pickup brief or final summary, so the verdict uses those criteria. The supplied untraced-criteria list names both ACs. The added fixtures cover explicit ship inputs and store state, with the pickup fixture expecting the opposite of the required partial outcome.
+  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T18:02:57.438631180Z
