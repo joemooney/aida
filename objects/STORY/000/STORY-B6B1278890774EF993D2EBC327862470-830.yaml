@@ -10,12 +10,12 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T01:01:02.360978018Z
+modified_at: 2026-11-30T01:15:06.149921008Z
 req_type: Story
 tags:
 - landing
@@ -568,6 +568,12 @@ comments:
   created_at: 2026-11-30T01:01:02.360970060Z
   modified_at: 2026-11-30T01:01:02.360970060Z
   session_id: 01a229d96a52
+- id: 01a22a05-16dc-7572-9b87-2c1406d26125
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T01:15:06.332052509Z
+  modified_at: 2026-11-30T01:15:06.332052509Z
+  session_id: 01a22a023f57
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
@@ -781,6 +787,14 @@ history:
   timestamp: 2026-11-30T00:59:47.330209416Z
   session_id: 01a229d96a52
   changes: []
+- id: 01a22a05-16dc-7572-9b87-2c0359869cc6
+  author: aida-orchestrator
+  timestamp: 2026-11-30T01:15:06.332046495Z
+  session_id: 01a22a023f57
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -789,3 +803,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 33a7b137a89
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'PR-4913 (head b839d4c6b06d, 1 commit behind main; the base delta a5072f8e231 touches only scripts/benchmark_idle_pull.py and store-writers.toml, so no finding depends on it) adds only three criterion-trace comments to aida-cli-lib/src/tests/story_3131_landing_drought_tests.rs, but its title COMPLETES STORY-3131, so the whole acceptance list was checked against the landed tree. AC1: unverified/unmet. [landing_watchdog] drought_minutes (default 60) + action report|investigate (default investigate), run by the scheduler, is verified by story_3131_defaults_when_section_absent, story_3131_report_vs_investigate and story_3131_old_approval_reported_with_cause_fresh_one_not; the key rename from [landing.drought] max_minutes follows the advisor brief. But ''fires once per drought episode'' is not implemented: landing_drought::evaluate (landing_drought.rs:323-388) derives the drought finding afresh on every run and nothing suppresses repeats. No test covers it. AC2: unmet. Investigate mode routes per-PR cause classification to the advisor via CronJobFailed:landing-drought (story_3131_s2_supervised_outranks_a_busy_train_lock and the cause tests). The required diagnosis contents are absent: the per-PR `aida pr train --dry-run` refusal reason, the auto-train controller''s last exit and error, mandate coverage, the guard''s own health, and the admission holders from the advisor disposition. AC3: verified by story_3131_landing_drought_has_own_timeout and story_3131_landing_drought_timeout_alerts_the_advisor (maintenance_schedule_tests.rs:3853,3872). The 60s LANDING_DROUGHT_TIMEOUT routes a timeout to the advisor route, and its config prompt reports ''landing guard unhealthy''. The implementer''s own 2026-11-29 21:03 self-review named the AC1 and AC2 gaps. The closing slice did not fix them, and the 00:37 self-review does not address them. CI was pending at review time; this verdict does not depend on it.'
+  recovery_hint: address the review findings, move STORY-3131 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T01:15:06.149921008Z
