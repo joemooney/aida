@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T12:19:44.884139485Z
+modified_at: 2026-11-30T13:04:51.458312757Z
 req_type: Story
 tags:
 - containment
@@ -1041,6 +1041,15 @@ comments:
   modified_at: 2026-11-30T12:23:44.044939965Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22c8e-e4fc-7212-875d-46b9d3fc7036
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cc40f56e0edf441547ded51d2ec06954486329bc plus native working diff. S4b r3 only. AC1: [evidence: behavioral-test] codex_init.py runs full init at a terminal with stubbed GitHub creation and a new mirror host. It verifies the native setting and mirror allowance in the scaffold commit, GitHub in the offer, and clean status for a project with an initial README. The existing re-init trusted-branch and dirty-config cases passed. AC2: [evidence: behavioral-test] init_cmd module 104/104, including both hook repairs, saved empty-detection selection, and malformed old TOML fallback with filename warning. AC3: [evidence: manual-inspection] init_cmd.rs:2008 uses explicit first_run. At 2547 the existing precommit hook propagates remote failure. The bootstrap plan is consumed once, including the fallback for other footprints. No untracked additions. CI guards 51/51 and check-ci-fast passed. Broad init_ filter 194 passed, six shell-wrapper SIGINT failures outside init_cmd (inherited ignored SIGINT). Supplemental signal-reset rerun refused by lane runner. Adversarial probe found separately filed BUG-73022632d35647cca3858b18ac0723e3-006: with no initial README, the generated README stays untracked. Settings writer work remains STORY-3289.
+  created_at: 2026-11-30T13:04:51.458312757Z
+  modified_at: 2026-11-30T13:04:51.458312757Z
+  session_id: 01a22c74bf46
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
