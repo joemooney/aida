@@ -283,8 +283,8 @@ fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
         .head
         .as_ref()
         .and_then(|_| crate::review_risk::LocalRepo::probe(root));
-    if let Some(head) = event.head.as_deref().filter(|_| local.is_some()) {
-        (event.base_ref, event.base_tip, event.patch_id) = patch_identity(root, head);
+    if let (Some(local), Some(head)) = (&local, event.head.as_deref()) {
+        (event.base_ref, event.base_tip, event.patch_id) = local.patch_identity(head);
     }
     // Compute afresh on every verdict, including refusals and collected verdicts.
     // Keep this outside the signed body and delivery reconciliation identity.

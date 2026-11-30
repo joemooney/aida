@@ -28,6 +28,13 @@ pub(crate) struct RiskAssessment {
 // trace:TASK-3874 | ai:codex
 pub(crate) struct LocalRepo(std::path::PathBuf);
 
+pub(super) const PACK_ENTRY_LIMIT: usize = 4096;
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PATCH_IDENTITY_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl LocalRepo {
     pub(crate) fn probe(root: &Path) -> Option<Self> {
         let root = root.canonicalize().ok()?;
@@ -54,16 +61,33 @@ impl LocalRepo {
         {
             return None;
         }
-        for pack in objects.join("pack").read_dir().ok()? {
-            if pack
-                .ok()?
-                .path()
-                .extension()
-                .is_some_and(|e| e == "promisor")
-            {
-                return None;
-            }
-        }
+        // Directory iteration can block inside the filesystem. Stop waiting even
+        // if an individual readdir cannot return before the verdict deadline.
+        let deadline = crate::forge_lookup::forge_lookup_deadline()?;
+        let pack_dir = objects.join("pack");
+        let (done, scan) = std::sync::mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .spawn(move || {
+                let complete = || -> Option<()> {
+                    for (count, entry) in pack_dir.read_dir().ok()?.enumerate() {
+                        if count + 1 >= PACK_ENTRY_LIMIT
+                            || std::time::Instant::now() >= deadline
+                            || entry
+                                .ok()?
+                                .path()
+                                .extension()
+                                .is_some_and(|e| e == "promisor")
+                        {
+                            return None;
+                        }
+                    }
+                    Some(())
+                };
+                let _ = done.send(complete());
+            })
+            .ok()?;
+        scan.recv_timeout(deadline.checked_duration_since(std::time::Instant::now())?)
+            .ok()??;
         let keys = risk_git_output(
             &root,
             &["config", "--includes", "--null", "--name-only", "--list"],
@@ -77,6 +101,78 @@ impl LocalRepo {
             }
         }
         Some(Self(root))
+    }
+
+    pub(crate) fn patch_identity(
+        &self,
+        head: &str,
+    ) -> (Option<String>, Option<String>, Option<String>) {
+        #[cfg(test)]
+        PATCH_IDENTITY_CALLS.with(|calls| calls.set(calls.get() + 1));
+        let base = self.protected_base();
+        let tip = base.as_ref().and_then(|base| {
+            self.read_line(&[
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("refs/remotes/origin/{base}^{{commit}}"),
+            ])
+        });
+        let patch = tip.as_ref().and_then(|tip| {
+            if !matches!(head.len(), 40 | 64) || !head.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            let from = self.read_line(&["merge-base", "--all", tip, head])?;
+            let args = crate::gate::review_carryover::patch_diff_args(&from, head);
+            let diff = self.read(&args)?;
+            let mut cmd = aida_core::review_env::local_git(&self.0);
+            cmd.args(["patch-id", "--verbatim"]);
+            let out = crate::gate::kernel_deps::local_output_fed(cmd, diff).ok()?;
+            out.status
+                .success()
+                .then(|| crate::gate::review_carryover::parse_patch_id(&out.stdout))
+                .flatten()
+        });
+        (base, tip, patch)
+    }
+
+    fn read_line(&self, args: &[&str]) -> Option<String> {
+        let line = String::from_utf8(self.read(args)?).ok()?;
+        let line = line.strip_suffix('\n')?;
+        (!line.is_empty() && !line.contains('\n')).then(|| line.to_owned())
+    }
+
+    fn protected_base(&self) -> Option<String> {
+        crate::pr_train::before_train_forge_call("approval carry-over remote git").ok()?;
+        let origin = self.read_line(&["remote", "get-url", "origin"])?;
+        // A credential rewrite is keyed to the stored URL. With an existing
+        // insteadOf rewrite we cannot guarantee it wins, so omit the identity.
+        if aida_core::git_ops::split_http_url_userinfo(&origin)
+            .1
+            .is_some()
+            && self.read_line(&["config", "--get-all", "remote.origin.url"])? != origin
+        {
+            return None;
+        }
+        let mut cmd = aida_core::review_env::local_git(&self.0);
+        // Only the remote HEAD query needs transport. Configure credentials
+        // from this handle's origin, without a second ambient config lookup.
+        // Respect a caller's narrower transport policy on this remote query.
+        if let Some(protocols) =
+            aida_core::exec_context::Environment::capture().get("GIT_ALLOW_PROTOCOL")
+        {
+            cmd.env("GIT_ALLOW_PROTOCOL", protocols);
+        } else {
+            cmd.env_remove("GIT_ALLOW_PROTOCOL");
+        }
+        cmd.env("GIT_CONFIG_COUNT", "0");
+        aida_core::git_ops::apply_remote_credentials(&mut cmd, &self.0, &[origin], None, None);
+        cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
+        let out = crate::forge_lookup::forge_lookup_output(cmd).ok()??;
+        if !out.status.success() {
+            return None;
+        }
+        crate::gate::review_carryover::parse_protected_base(std::str::from_utf8(&out.stdout).ok()?)
     }
 
     pub(crate) fn read(&self, args: &[&str]) -> Option<Vec<u8>> {

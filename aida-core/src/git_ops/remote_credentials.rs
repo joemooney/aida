@@ -100,13 +100,24 @@ pub fn configure_remote_credentials_with(
     } else {
         Vec::new()
     };
+    apply_remote_credentials(cmd, dir, &stored_urls, url_hint, fallback);
+}
+
+/// Use URLs already observed inside the caller's repository boundary.
+pub fn apply_remote_credentials(
+    cmd: &mut Command,
+    dir: &Path,
+    stored_urls: &[String],
+    url_hint: Option<&str>,
+    fallback: Option<FallbackCredentials<'_>>,
+) {
     // TASK-1924: each stored token is paired with its OWN URL's host scope,
     // so a url on host A and a credentialed pushurl on host B never offer
     // B's token to A, and B keeps its token. The first token per host wins.
     // trace:TASK-1952 | trace:TASK-1924 | ai:claude
     let mut clean_stored: Option<String> = None;
     let mut scoped: Vec<(String, (String, String))> = Vec::new();
-    for stored in &stored_urls {
+    for stored in stored_urls {
         let (clean, creds) = split_http_url_userinfo(stored);
         if let Some(creds) = creds {
             // Only a credentialed URL is rewritten: a clean stored URL needs

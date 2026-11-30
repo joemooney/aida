@@ -323,6 +323,10 @@ pub(crate) fn protected_base(repo: &Path) -> Result<String, CarryOverRefusal> {
     };
     let out = origin_git(repo, &["ls-remote", "--symref", "origin", "HEAD"])
         .map_err(|_| unresolvable())?;
+    parse_protected_base(&out).ok_or_else(unresolvable)
+}
+
+pub(crate) fn parse_protected_base(out: &str) -> Option<String> {
     out.lines()
         .find_map(|l| {
             let rest = l.strip_prefix("ref:")?;
@@ -333,7 +337,6 @@ pub(crate) fn protected_base(repo: &Path) -> Result<String, CarryOverRefusal> {
                 .map(str::to_string)
         })
         .filter(|b| !b.is_empty())
-        .ok_or_else(unresolvable)
 }
 
 /// The carry-over `refusal` may get: `None` when the refusal is not a moved
@@ -846,20 +849,7 @@ pub(crate) fn patch_id_excluding(
         .iter()
         .map(|p| format!(":(top,literal,exclude){p}"))
         .collect();
-    let mut args = vec![
-        "diff",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--no-relative",
-        "--full-index",
-        "--binary",
-        "--diff-algorithm=myers",
-        from,
-        to,
-        "--",
-    ];
+    let mut args = patch_diff_args(from, to);
     args.extend(exclude.iter().map(String::as_str));
     let diff = git_raw(repo, &args)?;
     if !diff.status.success() {
@@ -889,12 +879,32 @@ pub(crate) fn patch_id_excluding(
             ),
         });
     }
-    String::from_utf8_lossy(&out.stdout)
+    parse_patch_id(&out.stdout).ok_or(CarryOverRefusal::EmptyDiff)
+}
+
+pub(crate) fn patch_diff_args<'a>(from: &'a str, to: &'a str) -> Vec<&'a str> {
+    vec![
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--no-relative",
+        "--full-index",
+        "--binary",
+        "--diff-algorithm=myers",
+        from,
+        to,
+        "--",
+    ]
+}
+
+pub(crate) fn parse_patch_id(stdout: &[u8]) -> Option<String> {
+    String::from_utf8_lossy(stdout)
         .split_whitespace()
         .next()
         .filter(|id| id.len() >= 40 && id.bytes().all(|c| c.is_ascii_hexdigit()))
         .map(str::to_string)
-        .ok_or(CarryOverRefusal::EmptyDiff)
 }
 
 /// `sha` resolved to a full commit id; a full sha missing locally is fetched

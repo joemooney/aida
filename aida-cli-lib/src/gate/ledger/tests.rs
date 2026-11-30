@@ -3138,12 +3138,36 @@ fn review_risk_refuses_partial_before_forge_and_bounds_resolver() {
         return;
     }
     let (_tmp, root) = root();
-    git(&root, &["init", "-q"]);
+    git(&root, &["init", "-q", "--initial-branch=main"]);
+    git(&root, &["config", "user.email", "test@example.com"]);
+    git(&root, &["config", "user.name", "Test"]);
+    git(&root, &["commit", "--allow-empty", "-qm", "base"]);
+    git(&root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let origin = tempfile::tempdir().unwrap();
+    git(
+        &root,
+        &["clone", "--bare", ".", origin.path().to_str().unwrap()],
+    );
+    std::fs::write(root.join("topic"), "topic").unwrap();
+    git(&root, &["add", "topic"]);
+    git(&root, &["commit", "-qm", "topic"]);
+    let head = crate::gate::review_carryover::resolve_commit(&root, "HEAD").unwrap();
     git(
         &root,
         &["remote", "add", "origin", "git@github.com:test/project.git"],
     );
-    git(&root, &["config", "core.sshCommand", "false"]);
+    let transport = root.join("carry-over-started");
+    let ssh = root.join("fixture-ssh");
+    crate::test_exec::write_executable(
+        &ssh,
+        format!(
+            "#!/bin/sh\ntouch '{}'\nexec git-upload-pack '{}'\n",
+            transport.display(),
+            origin.path().display()
+        ),
+    );
+    git(&root, &["config", "ssh.variant", "ssh"]);
+    git(&root, &["config", "core.sshCommand", ssh.to_str().unwrap()]);
     let marker = root.join("resolver-started");
     crate::test_exec::write_executable(
         &root.join("gh"),
@@ -3157,7 +3181,28 @@ fn review_risk_refuses_partial_before_forge_and_bounds_resolver() {
         "PATH",
         std::env::join_paths([root.as_path(), Path::new("/usr/bin"), Path::new("/bin")]).unwrap(),
     );
-    let rec = record("approved", &ts(0), None);
+    env.set_key("GIT_ALLOW_PROTOCOL", "ssh:file");
+    let mut rec = record("approved", &ts(0), None);
+    rec.insert("reviewed_sha".into(), head.into());
+    let control = || event::verdict_event(&root, ChangeKey::pr(0), &rec, None);
+    let clean = control();
+    assert_eq!(clean.base_ref.as_deref(), Some("main"));
+    assert!(clean.patch_id.is_some() && transport.exists());
+    {
+        let foreign = tempfile::tempdir().unwrap();
+        git(foreign.path(), &["init", "-q"]);
+        env.set_key("GIT_DIR", foreign.path().join(".git"));
+        env.set_key("GIT_OBJECT_DIRECTORY", foreign.path().join(".git/objects"));
+        let routed = control();
+        assert_eq!(
+            (routed.base_ref, routed.base_tip, routed.patch_id),
+            (clean.base_ref, clean.base_tip, clean.patch_id)
+        );
+    }
+    env.unset_key("GIT_DIR");
+    env.unset_key("GIT_OBJECT_DIRECTORY");
+    std::fs::remove_file(&transport).unwrap();
+    crate::review_risk::PATCH_IDENTITY_CALLS.with(|calls| calls.set(0));
     let verdict = || event::verdict_event(&root, ChangeKey::pr(1), &rec, None);
     git(&root, &["config", "remote.other.promisor", "true"]);
     let partial = verdict();
@@ -3177,6 +3222,20 @@ fn review_risk_refuses_partial_before_forge_and_bounds_resolver() {
         assert!(refused.base_ref.is_none() && !marker.exists(), "{relative}");
         std::fs::remove_file(path).unwrap();
     }
+    let pack = root.join(".git/objects/pack");
+    for i in 0..crate::review_risk::PACK_ENTRY_LIMIT {
+        std::fs::write(pack.join(i.to_string()), []).unwrap();
+    }
+    let capped = verdict();
+    assert_eq!(capped.risk.unwrap()["tier"], "STRICT");
+    assert!(capped.base_ref.is_none() && capped.base_tip.is_none() && capped.patch_id.is_none());
+    assert!(!transport.exists() && !marker.exists());
+    assert_eq!(
+        crate::review_risk::PATCH_IDENTITY_CALLS.with(|calls| calls.get()),
+        0
+    );
+    std::fs::remove_dir_all(&pack).unwrap();
+    std::fs::create_dir(&pack).unwrap();
     let start = std::time::Instant::now();
     assert_eq!(verdict().risk.unwrap()["tier"], "STRICT");
     assert!(marker.exists());
