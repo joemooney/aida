@@ -284,12 +284,21 @@ fn operator_layer_at(path: &Path, euid: u32) -> Result<GateLayer> {
     );
     anyhow::ensure!(md.mode() & 0o022 == 0, "{source}: group- or other-writable");
     anyhow::ensure!(md.len() <= LIMIT, "{source}: exceeds 1 MiB");
+    #[cfg(test)]
+    if let Some(grow) = BEFORE_OPERATOR_READ.take() {
+        grow();
+    }
     let mut text = String::new();
     file.take(LIMIT + 1)
         .read_to_string(&mut text)
         .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
     anyhow::ensure!(text.len() as u64 <= LIMIT, "{source}: exceeds 1 MiB");
     parse_layer(&text, &source)
+}
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_OPERATOR_READ: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
 }
 
 #[cfg(test)]
@@ -328,6 +337,19 @@ fn task3653_operator_symlink_validates_opened_target() {
         .unwrap()
         .ops
         .contains(&GateOp::Ship));
+    std::fs::write(&target, &padded[..padded.len() - 1]).unwrap();
+    let growing = target.clone();
+    BEFORE_OPERATOR_READ.set(Some(Box::new(move || {
+        use std::io::Write;
+        // The first extra byte is valid UTF-8. An uncapped read reaches 0xff.
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(growing)
+            .unwrap()
+            .write_all(&[b'x', b'x', 0xff])
+            .unwrap();
+    })));
+    refused(uid, "exceeds 1 MiB");
     padded.push(b'x');
     std::fs::write(&target, padded).unwrap();
     refused(uid, "exceeds 1 MiB");

@@ -524,11 +524,23 @@ fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
 /// would-eject row carrying the train's own reason. Cars are unreferenced
 /// objects in `repo`; no ref moves. The deadline is read before every car.
 /// trace:TASK-3964 | ai:claude
+#[cfg(test)]
 fn stack_eligible(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
     ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    expired: impl FnMut() -> bool,
+) -> Result<()> {
+    stack_eligible_with(repo, base_tip, rows, ledger, |_| {}, expired)
+}
+
+fn stack_eligible_with(
+    repo: &Path,
+    base_tip: &str,
+    rows: &mut [Row],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    mut completed: impl FnMut(&Row),
     mut expired: impl FnMut() -> bool,
 ) -> Result<()> {
     let mut members: Vec<Member> = rows
@@ -549,6 +561,7 @@ fn stack_eligible(
         if expired() {
             let why = "not stacked: the time budget ran out".into();
             *row = stacked_row(row.pr, why, Evidence::NotChecked);
+            completed(row);
             continue;
         }
         match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
@@ -564,6 +577,7 @@ fn stack_eligible(
                 *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
             }
         }
+        completed(row);
     }
     Ok(())
 }
@@ -580,36 +594,57 @@ fn stack_report(
     if !rows.iter().any(|r| r.eligible) {
         return;
     }
+    if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (repo, base, mut work) = (repo.to_owned(), base.to_owned(), rows.to_vec());
+        let worker = std::thread::Builder::new().spawn(move || {
+            crate::forge_lookup::with_forge_lookup_deadline(
+                deadline.saturating_duration_since(Instant::now()),
+                || {
+                    stack_report_inner(&repo, &base, &mut work, load, |row| {
+                        let _ = tx.send(row.clone());
+                    })
+                },
+            );
+        });
+        for row in rows.iter_mut().filter(|r| r.eligible) {
+            *row = match &worker {
+                Ok(_) => stacked_row(
+                    row.pr,
+                    "not stacked: the time budget ran out".into(),
+                    Evidence::NotChecked,
+                ),
+                Err(e) => stacked_row(row.pr, format!("not stacked: {e}"), Evidence::Unavailable),
+            };
+        }
+        while let Ok(result) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+            if let Some(row) = rows.iter_mut().find(|r| r.pr == result.pr) {
+                *row = result;
+            }
+        }
+    } else {
+        stack_report_inner(repo, base, rows, load, |_| {});
+    }
+}
+
+fn stack_report_inner(
+    repo: &Path,
+    base: &str,
+    rows: &mut [Row],
+    load: impl FnOnce(&Path, &str) -> Result<HumanGates>,
+    mut completed: impl FnMut(&Row),
+) {
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
         .and_then(|tip| {
             anyhow::ensure!(!expired(), "the time budget ran out");
-            let gates = if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
-                let (tx, rx) = std::sync::mpsc::channel();
-                let (repo, revision) = (repo.to_owned(), tip.clone());
-                std::thread::Builder::new().spawn(move || {
-                    let gates = crate::forge_lookup::with_forge_lookup_deadline(
-                        deadline.saturating_duration_since(Instant::now()),
-                        || load(&repo, &revision),
-                    );
-                    let _ = tx.send(gates);
-                })?;
-                match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                    Ok(gates) => gates,
-                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                        anyhow::bail!("the time budget ran out")
-                    }
-                    Err(error) => return Err(error.into()),
-                }
-            } else {
-                load(repo, &tip)
-            };
+            let gates = load(repo, &tip);
             anyhow::ensure!(!expired(), "the time budget ran out");
             let ledger = gates
                 .as_ref()
                 .ok()
                 .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
-            stack_eligible(repo, &tip, rows, ledger, expired)?;
+            stack_eligible_with(repo, &tip, rows, ledger, |row| completed(row), expired)?;
             if let Err(error) = gates {
                 for row in rows
                     .iter_mut()
@@ -617,6 +652,7 @@ fn stack_report(
                 {
                     if let Some(reason) = &mut row.reason {
                         reason.push_str(&format!(" (ledger row merge disabled: {error:#})"));
+                        completed(row);
                     }
                 }
             }
@@ -630,6 +666,7 @@ fn stack_report(
         };
         for row in rows.iter_mut().filter(|r| r.eligible) {
             *row = stacked_row(row.pr, format!("not stacked: {e:#}"), evidence);
+            completed(row);
         }
     }
 }
@@ -1018,6 +1055,32 @@ mod task3964_stacked_tests {
         assert_eq!(git(clone.path(), &["rev-parse", "origin/main"]), main);
         git(r, &["revert", "--no-edit", "HEAD"]);
         assert!(report()[1].eligible);
+        let (entered, marker) = std::sync::mpsc::channel();
+        let (release, blocked) = std::sync::mpsc::channel();
+        let mut staged = rows.clone();
+        let start = Instant::now();
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(3), || {
+            stack_report(clone.path(), "main", &mut staged, move |repo, tip| {
+                regen::BEFORE_LEDGER_MERGE.set(Some(Box::new(move || {
+                    entered.send(()).unwrap();
+                    let _: std::result::Result<(), _> =
+                        blocked.recv_timeout(Duration::from_secs(12));
+                })));
+                load_human_gates_at(repo, tip)
+            });
+        });
+        assert!(marker.try_recv().is_ok());
+        assert!(start.elapsed() < Duration::from_secs(7));
+        drop(release);
+        assert!(staged[0].eligible);
+        assert_eq!(
+            staged[1],
+            stacked_row(
+                staged[1].pr,
+                "not stacked: the time budget ran out".into(),
+                Evidence::NotChecked
+            )
+        );
         std::fs::create_dir(home.path().join(".aida")).unwrap();
         assert!(std::process::Command::new("mkfifo")
             .arg(home.path().join(config))

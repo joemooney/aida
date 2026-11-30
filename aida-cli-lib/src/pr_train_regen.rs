@@ -147,6 +147,11 @@ pub(crate) fn ledger_gate(project_root: &Path) -> Option<&'static tg::TrainEntry
     tg::ledger_entry(&gates.protected)
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(super) static BEFORE_LEDGER_MERGE: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
 /// E2's car tree: git's merge of `head` onto `tip` with the member's ledger
 /// edit taken out, plus the ledger row-merged by [`tg::ledger_merge`]. The
 /// ledger must be a regular 100644 blob at `fork`, `tip` and `head`; any other
@@ -181,6 +186,10 @@ pub(crate) fn ledger_car_tree(
         Ok((blob.to_string(), text))
     };
     let ((fork_blob, f), (_, t), (_, h)) = (text(fork)?, text(tip)?, text(head)?);
+    #[cfg(test)]
+    if let Some(stall) = BEFORE_LEDGER_MERGE.take() {
+        stall();
+    }
     let merged = tg::ledger_merge(&f, &t, &h)?;
     let cacheinfo = |blob: &str| format!("100644,{blob},{path}");
     run(&["read-tree", head])?;
