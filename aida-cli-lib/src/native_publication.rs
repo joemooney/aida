@@ -245,25 +245,14 @@ pub(crate) fn declare(
         !body.unwrap_or("").contains('\0'),
         "commit body contains NUL"
     );
-    // A hand-written `(Refs ID)` is the legacy partial-slice declaration:
-    // honor it (never complete against the author's stated intent), and
-    // point at the explicit flag. trace:BUG-2696 | ai:claude
-    let hand_refs =
-        !crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(subject).is_empty();
-    if hand_refs && !partial {
-        eprintln!(
-            "note: a hand-written `(Refs ID)` trailer is read as a partial-slice declaration. \
-             Write `(ID)` and pass --partial-slice instead; the trailer is derived from the \
-             declaration."
-        );
-    }
+    // The lane declares its slice status independently of the input trailer.
+    // trace:TASK-3885 | ai:codex
     let store = crate::load_store_for_lookup(&main);
-    let completes =
-        crate::publication_completion::completes_spec(store.as_ref(), &spec, partial || hand_refs);
+    let completes = crate::publication_completion::completes_spec(store.as_ref(), &spec, partial);
     let derived = crate::publication_completion::derive_trailer(subject, &spec, completes)?;
     let declaration = Declaration {
         binding: binding(&main, &lease)?,
-        subject: subject.to_string(),
+        subject: derived.clone(),
         body: body.map(str::to_string),
         completes_spec: Some(completes),
     };

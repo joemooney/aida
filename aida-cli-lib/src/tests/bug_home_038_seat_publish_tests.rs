@@ -2665,6 +2665,7 @@ fn bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks() {
 
 // trace:TASK-2902 | ai:codex
 #[test]
+// trace:TASK-3885 | ai:codex
 fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
     use crate::ship_from_seat::{post_exit_commit, PostExitCommit};
     let fx = fixture();
@@ -2676,12 +2677,12 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
             true,
             "[AI:codex] feat(seat): partial slice (Refs BUG-1)",
             "[AI:codex] feat(seat): partial slice (Refs BUG-1)",
-            false,
+            true,
             false,
         ),
         (
             true,
-            "[AI:codex] feat(seat): complete slice (BUG-1)",
+            "[AI:codex] feat(seat): complete slice (Refs BUG-1)",
             "[AI:codex] feat(seat): complete slice (BUG-1)",
             false,
             true,
@@ -3102,8 +3103,19 @@ fn task_2902_native_ship_message_records_only_and_dry_run_does_not_write() {
         .unwrap();
     run(&preview, &ctx).unwrap();
     assert!(!path.exists());
-    let declare = command()
+    // trace:TASK-3885 | ai:codex
+    let complete = command()
         .try_get_matches_from(["ship", "BUG-1", "-m", subject])
+        .unwrap();
+    run(&complete, &ctx).unwrap();
+    assert_eq!(
+        crate::native_publication::read(&fx.main, &clone, "BUG-1")
+            .unwrap()
+            .as_deref(),
+        Some("[AI:codex] feat(seat): partial slice (BUG-1)")
+    );
+    let declare = command()
+        .try_get_matches_from(["ship", "BUG-1", "-m", subject, "--partial-slice"])
         .unwrap();
     run(&declare, &ctx).unwrap();
     assert_eq!(
@@ -3122,6 +3134,7 @@ fn task_2902_native_ship_message_records_only_and_dry_run_does_not_write() {
             "ship",
             "-m",
             subject,
+            "--partial-slice",
             "--commit-body-file",
             body_file.to_str().unwrap(),
         ])
@@ -3348,7 +3361,7 @@ fn task_2902_rotation_retains_intent_and_lease_release_cleans_binding() {
         let clone = seat_with_publication_pending(&fx, "rotation", lease, "rotation");
         let requested = "[AI:codex] fix: partial rotation (Refs BUG-1)";
         crate::native_publication::prepare_generation(&fx.main, &clone, generation).unwrap();
-        crate::native_publication::declare(&clone, None, requested, false, false).unwrap();
+        crate::native_publication::declare(&clone, None, requested, true, false).unwrap();
         let expected = fx
             .main
             .join(format!(".aida/native-publications/{lease}.json"));

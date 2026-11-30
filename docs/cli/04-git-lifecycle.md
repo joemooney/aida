@@ -140,8 +140,8 @@ complete subject and exactly one live non-epic lease spec. The declaration
 records whether the publication completes the spec: it does unless you pass
 `--partial-slice` or the spec still has child slices that are not finished. The
 commit and PR trailer is derived from that answer, `(ID)` when it completes and
-`(Refs ID)` otherwise; a hand-written `(Refs ID)` is still read as a partial
-slice. `--dry-run` validates without recording.
+`(Refs ID)` otherwise. To declare a partial slice, pass `--partial-slice` even when
+the supplied subject already ends in `(Refs ID)`. `--dry-run` validates without recording.
 
 Only child specs count as a slice plan: a spec's outgoing parent links to its
 children (what `aida decompose` and `aida add --parent` record). A plan written
