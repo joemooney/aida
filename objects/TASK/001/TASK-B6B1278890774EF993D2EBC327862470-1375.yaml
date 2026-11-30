@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T18:49:19.050560237Z
+modified_at: 2026-11-30T19:03:23.734703410Z
 req_type: Task
 tags:
 - lanes
@@ -323,6 +323,12 @@ comments:
   modified_at: 2026-11-30T18:51:45.551258987Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22dd7-2d30-72b3-9139-bfd494e11e09
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T19:03:26.256340808Z
+  modified_at: 2026-11-30T19:03:26.256340808Z
+  session_id: 01a22dd26d74
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -502,6 +508,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22dd7-2d30-72b3-9139-bfcee8b1193c
+  author: aida-orchestrator
+  timestamp: 2026-11-30T19:03:26.256335014Z
+  session_id: 01a22dd26d74
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -510,3 +524,15 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3885 (TASK-b6b1278890774ef993d2ebc327862470-1375) is claimed complete. I used the generated worksheet and applied the binding 11:05 advisor amendment recorded on the spec. The worksheet still displays the superseded brief and exit-summary wording.
+    AC1 — unverified (fails). The store-based decision and structured downgrades work in the covered cases. Required Acceptance items can escape the parser, and incomplete work can still receive a completing PR title, squash trailer, or landing status on the paths in the findings.
+    AC2 — verified by source inspection of `cargo test -p aida-cli-lib task_2902_declared_subject_survives_host_commit_and_pr_title` and `cargo test -p aida-cli-lib task_3885_conventional_ship_title_and_done_follow_store`. The native fixture exercises registered ship dispatch, an open/closed child, both structured downgrades, host commit, Git push, simulated forge title and stored status. The conventional fixture exercises unchecked and checked Acceptance through ship and PR creation/reuse. The diff adds AC1 and AC2 traces to the native fixture; the reported untraced criteria were assessed against the amended wording. No local build or tests were run.
+    Reviewed the full landed diff against main 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a, tree c2f7e423b43e9476f36734cad44efd8c5aa66895. The reviewed head is one commit behind. That base commit changes showcase files only, and no finding depends on it. Exact-head FAST source gates passed. FAST compile and the merge-hold status were pending, with no reported CI failures at review time.
+  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T19:03:23.734703410Z
