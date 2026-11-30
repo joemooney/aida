@@ -19,8 +19,10 @@ use crate::vendors::review_runner::{
 };
 use crate::{detect_forge_from_origin, extract_acceptance_section, find_project_root, Storage};
 use aida_core::exec_context::Environment;
+#[cfg(test)]
+use aida_core::review_engine::classify_with_exclusions;
 use aida_core::review_engine::{
-    anchor_findings_with, bundle_review_batches, classify_with_exclusions,
+    anchor_findings_with, bundle_review_batches, classify_with_limits,
     compute_addressed_findings_with, compute_severity_weighted_score,
     consolidate_cross_batch_findings, estimate_review_cost_usd,
     extract_confirmed_findings_from_sarif, findings_to_sarif_json_with_telemetry,
@@ -33,6 +35,7 @@ use aida_core::review_engine::{
     ReviewBatch, ReviewTelemetryRecord, DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
 };
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
+use aida_core::review_engine::{estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -320,8 +323,9 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let excludes = compile_exclusions(&excludes)?;
 
     // 2. Collect raw diff or full-file scan entries from git.
-    let mut raw_entries = if mode == "scan" {
-        collect_git_scan_entries(&project_root, &args.path, &excludes)?
+    let (mut raw_entries, encoded_paths) = if mode == "scan" {
+        let entries = collect_git_scan_entries(&project_root, &args.path, &excludes)?;
+        (entries, BTreeSet::new())
     } else {
         collect_git_diff_entries(
             &project_root,
@@ -341,6 +345,36 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         .unwrap_or(DEFAULT_BATCH_TOKEN_BUDGET);
     let target_rev = head_ref.as_deref();
     let mut content_cache: BTreeMap<String, String> = BTreeMap::new();
+    let (base, head) = (merge_base.as_deref(), head_ref.as_deref());
+    let range = match (mode.as_str(), base, head) {
+        ("range" | "commit", Some(b), Some(h)) => format!("{b}..{h}"),
+        _ => base_ref.as_deref().unwrap_or("HEAD").to_owned(),
+    };
+    let mut chunks = BTreeMap::new();
+    for entry in &mut raw_entries {
+        if mode == "scan" || classify_compiled(entry, &excludes).is_some() {
+            continue;
+        }
+        let patch = if entry.kind == FileChangeKind::Untracked {
+            if estimate_file_tokens(entry.patch_bytes, entry.additions, 0) <= token_budget {
+                continue;
+            }
+            let Some(body) = read_file_at_revision(&project_root, None, &entry.path)? else {
+                continue;
+            };
+            let lines = body.strip_suffix('\n').unwrap_or(&body);
+            format!("\n@@ -0,0 +1 @@\n+{}", lines.replace('\n', "\n+"))
+        } else {
+            let old = entry.old_path.as_deref();
+            file_patch(&project_root, &range, &entry.path, old)?
+        };
+        entry.patch_bytes = patch.len();
+        if estimate_file_tokens(patch.len(), entry.additions, entry.deletions) > token_budget {
+            if let Some(parts) = split_review_patch(&patch, token_budget) {
+                chunks.insert(entry.path.clone(), parts);
+            }
+        }
+    }
     let mut read_error = None;
     let detect_trace =
         |rel_path: &str| match read_file_at_revision(&project_root, target_rev, rel_path) {
@@ -355,11 +389,11 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             }
             Ok(None) => false,
         };
-    let inventory = classify_with_exclusions(
+    let inventory = classify_with_limits(
         &raw_entries,
         &registry,
         &excludes,
-        token_budget,
+        |path| chunks.get(path).map_or(token_budget, |_| usize::MAX),
         detect_trace,
     );
     if let Some(err) = read_error {
@@ -386,7 +420,23 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let max_files = rules_cfg
         .max_files_per_batch
         .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
-    let batches = bundle_review_batches(&inventory.reviewable_files, token_budget, max_files)?;
+    let mut ordinary = inventory.reviewable_files.clone();
+    ordinary.retain(|f| !chunks.contains_key(&f.path));
+    let mut batches = bundle_review_batches(&ordinary, token_budget, max_files)?;
+    for file in &inventory.reviewable_files {
+        for part in chunks.remove(&file.path).into_iter().flatten() {
+            let batch_index = batches.len() + 1;
+            let label = format!("{}: target lines {}-{}", file.path, part.start, part.end);
+            batches.push(ReviewBatch {
+                batch_index,
+                label,
+                playbook_ids: vec![file.playbook_id.clone()],
+                files: vec![file.path.clone()],
+                estimated_tokens: part.tokens.max(32),
+                chunk: Some(part),
+            });
+        }
+    }
 
     // 5. Collect distinct resolved playbooks referenced by reviewable files and
     //    enrich each with diff/content-triggered facets (ANSSI / Tokio / Rust API).
@@ -506,11 +556,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
-        let (base, head) = (merge_base.as_deref(), head_ref.as_deref());
-        let range = match (mode.as_str(), base, head) {
-            ("range" | "commit", Some(b), Some(h)) => format!("{b}..{h}"),
-            _ => base_ref.as_deref().unwrap_or("HEAD").to_owned(),
-        };
         let renames = rename_sources(&inventory, &excludes);
         let prompt = |batch: &ReviewBatch| {
             batch_prompt_enriched(
@@ -814,7 +859,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                         "message": { "text": sarif_message_text(&text) },
                         "locations": [{
                             "physicalLocation": { "artifactLocation": {
-                                "uri": sarif_artifact_uri(&f.path),
+                                "uri": if encoded_paths.contains(&f.path) { f.path.clone() } else { sarif_artifact_uri(&f.path) },
                                 "uriBaseId": "%SRCROOT%",
                             } },
                         }],
@@ -904,7 +949,7 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
 
     let relative = if path.is_absolute() {
         path.strip_prefix(root)
-            .context("--write outside repository")?
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
     } else {
         path
     };
@@ -1205,6 +1250,46 @@ files listed below. Reply with JSON only: {\"findings\":[{\"path\":\"<listed fil
 \"message\":\"...\",\"existing_code\":\"verbatim lines from the new file\"}],\
 \"files\":[{\"path\":\"<listed file>\",\"status\":\"reviewed\"}]}\n\n";
 
+fn split_review_patch(patch: &str, cap: usize) -> Option<Vec<PatchWindow>> {
+    let mut parts: Vec<PatchWindow> = Vec::new();
+    for hunk in patch.split("\n@@ ").skip(1) {
+        let (header, body) = hunk.split_once('\n')?;
+        let ranges = parse_unified_diff_new_line_ranges(&format!("@@ {header}"));
+        let mut target = ranges.first().map_or(0, |r| r.0);
+        let mut new_window = true;
+        for line in body.lines() {
+            let weight = (line.len() + 1).div_ceil(4).max(12);
+            if weight.max(32) > cap {
+                return None;
+            }
+            if new_window || parts.last()?.tokens > cap - weight {
+                parts.push(PatchWindow {
+                    start: target,
+                    end: target,
+                    ..Default::default()
+                });
+                new_window = false;
+            }
+            let part = parts.last_mut()?;
+            part.tokens += weight;
+            part.body.push_str(line);
+            part.body.push('\n');
+            if line.starts_with(['+', ' ']) {
+                part.end = target;
+                target += 1;
+            }
+        }
+    }
+    (!parts.is_empty()).then_some(parts)
+}
+
+fn file_patch(root: &Path, range: &str, path: &str, old: Option<&str>) -> Result<String> {
+    let mut args = vec!["diff", "--no-ext-diff", "--no-color", "--find-renames"];
+    args.extend(["--end-of-options", range, "--", path]);
+    args.extend(old);
+    git_text(root, &args)
+}
+
 /// One batch's context: acceptance criteria, playbooks and each file's diff,
 /// from its old path for a rename. A failed diff is an error, never replaced
 /// by the whole file. `review_batches` prepends each pass's instructions.
@@ -1230,11 +1315,13 @@ fn batch_prompt(
         let (title, id, checklist) = (&pb.title, &pb.id, &pb.checklist);
         prompt.push_str(&format!("## Playbook {title} (`{id}`)\n{checklist}\n\n"));
     }
+    if let Some(part) = &batch.chunk {
+        let body = fenced(&part.body);
+        prompt.push_str(&format!("### File: {}\n{body}", batch.label));
+        return Ok(prompt);
+    }
     for path in &batch.files {
-        let mut args = vec!["diff", "--no-ext-diff", "--no-color", "--find-renames"];
-        args.extend(["--end-of-options", range, "--", path]);
-        args.extend(renames.get(path.as_str()));
-        let patch = git_text(root, &args)?;
+        let patch = file_patch(root, range, path, renames.get(path.as_str()).copied())?;
         let patch = if patch.trim().is_empty() {
             "(no textual change)\n"
         } else {
@@ -1291,6 +1378,9 @@ fn batch_prompt_enriched(
     } else {
         batch_prompt(root, range, batch, renames, playbooks, specs)?
     };
+    if batch.chunk.is_some() {
+        return Ok(prompt);
+    }
     if let Some(cg) = codegraph_context {
         let cg_md = format_codegraph_batch_context_markdown(cg, Some(&batch.files));
         if !cg_md.is_empty() {
@@ -1491,6 +1581,10 @@ fn review_batches(
     };
     let mut metrics = RunnerExecutionMetrics::default();
 
+    let mut remaining = BTreeMap::new();
+    for batch in batches.iter().filter(|b| b.chunk.is_some()) {
+        *remaining.entry(&batch.files[0]).or_insert(0usize) += 1;
+    }
     let mut contexts = Vec::with_capacity(batches.len());
     for batch in batches {
         contexts.push(prompt(batch)?);
@@ -1539,11 +1633,25 @@ fn review_batches(
             let (out, prompt_bytes) = finder_res?;
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (rows, files) = aida_core::review_engine::parse_runner_findings_json(&out)
+            let (mut rows, files) = aida_core::review_engine::parse_runner_findings_json(&out)
                 .map_err(anyhow::Error::msg)
                 .context("runner output rejected")
                 .map_err(|e| fail(call, "review batch", e))?;
             ensure_in_inventory(inventory, &rows)?;
+            if let Some(part) = &batch.chunk {
+                let target: String = part
+                    .body
+                    .split_inclusive('\n')
+                    .filter_map(|line| line.strip_prefix(['+', ' ']))
+                    .collect();
+                for row in &mut rows {
+                    if let Some(span) = row.existing_code.as_deref().and_then(|snippet| {
+                        aida_core::review_engine::anchor_snippet_lines(&target, snippet, None)
+                    }) {
+                        row.start_line = Some(part.start + span.start_line - 1);
+                    }
+                }
+            }
             // A batch's runner saw only its own files. trace:STORY-3120 | ai:claude
             for row in &rows {
                 anyhow::ensure!(
@@ -1600,6 +1708,16 @@ fn review_batches(
             };
             found.extend(rows);
             let reviewed = |e: &FileCoverageEntry| e.status == FileCoverageStatus::Reviewed;
+            if batch.chunk.is_some() {
+                let count = remaining.get_mut(&batch.files[0]).expect("planned chunk");
+                if files.files.len() != 1 || !reviewed(&files.files[0]) {
+                    continue;
+                }
+                *count -= 1;
+                if *count > 0 {
+                    continue;
+                }
+            }
             ledger
                 .files
                 .extend(files.files.into_iter().filter(reviewed));
@@ -1780,22 +1898,24 @@ fn collect_git_diff_entries(
     merge_base: Option<&str>,
     head_ref: Option<&str>,
     excludes: &[(&str, CompiledGlob)],
-) -> Result<Vec<RawDiffEntry>> {
+) -> Result<(Vec<RawDiffEntry>, BTreeSet<String>)> {
+    let mut encoded_paths = BTreeSet::new();
     let range = match (mode, merge_base, head_ref) {
         ("commit" | "range", Some(base), Some(head)) => format!("{base}..{head}"),
         _ => "HEAD".into(),
     };
     let diff = |flag: &str, renames: &str| {
-        git_text(
+        git_bytes(
             project_root,
             &["diff", "--no-ext-diff", renames, "-z", flag, &range, "--"],
         )
     };
     let mut stats = BTreeMap::new();
-    for row in diff("--numstat", "--no-renames")?.split_terminator('\0') {
-        let mut fields = row.splitn(3, '\t');
-        let added = fields.next().context("missing additions")?;
-        let removed = fields.next().context("missing deletions")?;
+    let numstat = diff("--numstat", "--no-renames")?;
+    for row in numstat.split(|b| *b == 0).filter(|row| !row.is_empty()) {
+        let mut fields = row.splitn(3, |b| *b == b'\t');
+        let added = std::str::from_utf8(fields.next().context("missing additions")?)?;
+        let removed = std::str::from_utf8(fields.next().context("missing deletions")?)?;
         let path = fields.next().context("missing numstat path")?;
         let binary = added == "-" && removed == "-";
         let counts = if binary {
@@ -1808,9 +1928,10 @@ fn collect_git_diff_entries(
     // `--raw` carries each side's mode, so a symlink or gitlink is named and
     // never read. trace:TASK-3869 | ai:claude
     let raw = diff("--raw", "--find-renames")?;
-    let mut fields = raw.split_terminator('\0');
+    let mut fields = raw.split(|b| *b == 0).filter(|field| !field.is_empty());
     let mut entries = Vec::new();
     while let Some(header) = fields.next() {
+        let header = std::str::from_utf8(header)?;
         let meta: Vec<&str> = header.trim_start_matches(':').split(' ').collect();
         let [old_mode, new_mode, _, _, code] = meta[..] else {
             anyhow::bail!("unexpected git diff --raw row {header:?}");
@@ -1820,7 +1941,7 @@ fn collect_git_diff_entries(
             Some(b'R') => (
                 FileChangeKind::Renamed,
                 fields.next().context("missing rename target")?,
-                Some(first.to_owned()),
+                Some(std::str::from_utf8(first)?.to_owned()),
             ),
             Some(b'A') => (FileChangeKind::Added, first, None),
             Some(b'D') => (FileChangeKind::Deleted, first, None),
@@ -1833,15 +1954,29 @@ fn collect_git_diff_entries(
             new_mode
         };
         let &(additions, deletions, is_binary) = stats.get(path).context("missing diff stats")?;
+        let non_regular = aida_core::review_engine::NonRegularKind::from_git_mode(entry_mode);
+        let path = match std::str::from_utf8(path) {
+            Ok(path) => path.to_owned(),
+            Err(_) if is_binary || non_regular.is_some() => {
+                let uri = aida_core::review_engine::sarif_artifact_uri(path);
+                anyhow::ensure!(
+                    !stats.contains_key(uri.as_bytes()),
+                    "ambiguous encoded path {uri}"
+                );
+                encoded_paths.insert(uri.clone());
+                uri
+            }
+            Err(err) => return Err(err.into()),
+        };
         entries.push(RawDiffEntry {
-            path: path.into(),
+            path,
             old_path,
             kind,
             additions,
             deletions,
             is_binary,
             patch_bytes: additions.saturating_add(deletions).saturating_mul(48),
-            non_regular: aida_core::review_engine::NonRegularKind::from_git_mode(entry_mode),
+            non_regular,
         });
     }
     if mode == "workspace" {
@@ -1856,7 +1991,7 @@ fn collect_git_diff_entries(
             excludes,
         )?);
     }
-    Ok(entries)
+    Ok((entries, encoded_paths))
 }
 
 /// Variables `git_text` keeps; GIT_DIR, GIT_CONFIG*, GIT_INDEX_FILE and the
@@ -1871,6 +2006,10 @@ fn git_env_kept(key: &std::ffi::OsStr) -> bool {
 /// `git_env_kept` part of the caller's environment.
 // trace:STORY-3120 | ai:claude
 fn git_text(root: &Path, args: &[&str]) -> Result<String> {
+    Ok(String::from_utf8(git_bytes(root, args)?)?)
+}
+
+fn git_bytes(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let out = git_command(root, args)
         .output()
         .with_context(|| format!("run git {}", args[0]))?;
@@ -1880,7 +2019,7 @@ fn git_text(root: &Path, args: &[&str]) -> Result<String> {
         args[0],
         String::from_utf8_lossy(&out.stderr).trim()
     );
-    Ok(String::from_utf8(out.stdout)?)
+    Ok(out.stdout)
 }
 
 /// The AI agents that wrote the change, from its commit messages. A failed
@@ -3540,10 +3679,10 @@ mod tests {
             .unwrap_err()
             .to_string();
         let want = format!(
-            "write SARIF {}: --write outside repository",
+            "write SARIF {}: output path outside repository",
             sarif.display()
         );
-        assert!(err.contains(&want), "{err}");
+        assert_eq!(err, want);
         assert!(!sarif.exists());
     }
 
@@ -3829,7 +3968,7 @@ mod tests {
             ..Default::default()
         };
         let (mode, _, head, base) = resolve_comparison_endpoints(root, &args).unwrap();
-        let entries =
+        let (entries, _) =
             collect_git_diff_entries(root, &mode, base.as_deref(), head.as_deref(), &[]).unwrap();
         let store = Storage::new(root.join("requirements.yaml"));
         assert!(
@@ -4025,6 +4164,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batch = ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "b".into(),
                 playbook_ids: Vec::new(),
@@ -4082,6 +4222,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let budget = DEFAULT_BATCH_TOKEN_BUDGET;
         let inventory = classify_with_exclusions(&[entry], &registry, &[], budget, |_| false);
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -4189,8 +4330,8 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
         std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
-        // ~1,100 lines: over the default 12,000-token batch cap.
-        let big: String = (0..1100).map(|i| format!("fn f{i}() {{}}\n")).collect();
+        // One line exceeds the default token cap even after windowing.
+        let big = format!("// {}\n", "unsplittable".repeat(5000));
         std::fs::write(root.join("big.rs"), big).unwrap();
         std::fs::write(root.join("Cargo.lock"), "# lock\nversion = 4\n").unwrap();
         std::fs::write(root.join("logo.bin"), b"\x00\x01\x02binary\x00").unwrap();
@@ -4198,9 +4339,19 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         crate::test_git::commit_fixture(&root);
 
         let (prompt, calls) = (temp.path().join("prompt"), temp.path().join("calls"));
-        let finder = r#"{"findings":[],"files":[{"path":"small.rs","status":"reviewed"}]}"#;
         let body = format!(
-            "#!/bin/sh\necho x >>{}; cat >>{}; echo '{finder}'\n",
+            r#"#!/bin/sh
+input=$(cat)
+echo x >> {}
+printf '%s\n' "$input" >> {}
+path=small.rs
+findings='[]'
+case "$input" in
+  *"+fn f1700()"*) path=big.rs; findings='[{{"path":"big.rs","category":"bug","severity":"low","message":"end","existing_code":"fn f1700() {{}}"}}]' ;;
+  *"+fn f1()"*) [ -e "{1}.skip" ] && {{ echo '{{"findings":[],"files":[]}}'; exit; }}; path=big.rs ;;
+esac
+printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$findings" "$path"
+"#,
             calls.display(),
             prompt.display()
         );
@@ -4242,7 +4393,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert!(msg.contains("logo.bin: binary file"), "{msg}");
         assert!(!msg.contains("Cargo.lock"), "{msg}");
         let sent = std::fs::read_to_string(&prompt).unwrap();
-        assert!(sent.contains("fn small()") && !sent.contains("fn f1099()"));
+        assert!(sent.contains("fn small()") && !sent.contains("unsplittable"));
 
         let out: serde_json::Value = serde_json::from_str(&read("out.json")).unwrap();
         let cov = &out["coverage_verification"];
@@ -4328,6 +4479,34 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             ..Default::default()
         })
         .unwrap();
+        // 20,400 estimated tokens, one hunk, two independently reviewed windows.
+        let large: String = (1..=1700).map(|i| format!("fn f{i}() {{}}\n")).collect();
+        std::fs::write(root.join("big.rs"), large).unwrap();
+        git_text(&root, &["add", "big.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let args = ReviewPrepareArgs {
+            path: vec!["big.rs".into()],
+            json: true,
+            write: Some("chunks.json".into()),
+            ..Default::default()
+        };
+        run(args.clone()).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&read("chunks.json")).unwrap();
+        let batches = out["batches"].as_array().unwrap();
+        assert_eq!(batches.len(), 2);
+        let sent = std::fs::read_to_string(&prompt).unwrap();
+        for batch in batches {
+            assert!(batch["estimated_tokens"].as_u64().unwrap() <= 12000);
+            assert!(sent.contains(batch["label"].as_str().unwrap()));
+        }
+        assert!(sent.contains("target lines 1-999") && sent.contains("target lines 1000-1700"));
+        assert_eq!(out["coverage_verification"]["reviewed_count"], 1);
+        assert_eq!(
+            out["anchored_findings"][0]["resolved_span"]["start_line"],
+            1700
+        );
+        std::fs::write(prompt.with_extension("skip"), "").unwrap();
+        assert!(run(args).unwrap_err().to_string().contains("big.rs"));
     }
 
     /// A plain listing (no --run-review) whose only changed files cannot be
@@ -4346,6 +4525,8 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         std::fs::write(root.join("small.rs"), "// base\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
+        use std::os::unix::ffi::OsStrExt;
+        std::fs::write(root.join(OsStr::from_bytes(b"raw #\xff.bin")), b"\0").unwrap();
         let odd = "my logo #1%é{x}.bin";
         std::fs::write(root.join(odd), b"\x00\x01binary\x00").unwrap();
         std::fs::write(root.join("Cargo.lock"), "# lock\n").unwrap();
@@ -4364,7 +4545,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         .unwrap_err();
         assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
         let msg = err.to_string();
-        assert!(msg.contains("1 changed file was NOT REVIEWED"), "{msg}");
+        assert!(msg.contains("2 changed files were NOT REVIEWED"), "{msg}");
         assert!(msg.contains(&format!("{odd}: binary file")), "{msg}");
         assert!(!msg.contains("Cargo.lock"), "{msg}");
 
@@ -4373,6 +4554,11 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 .unwrap();
         let run = &sarif["runs"][0];
         let note = &run["invocations"][0]["toolExecutionNotifications"][0];
+        let raw_note = &run["invocations"][0]["toolExecutionNotifications"][1];
+        assert_eq!(
+            raw_note["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "raw%20%23%FF.bin"
+        );
         let loc = &note["locations"][0]["physicalLocation"]["artifactLocation"];
         assert_eq!(
             loc["uri"], "my%20logo%20%231%25%C3%A9%7Bx%7D.bin",
@@ -5079,6 +5265,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         git_text(root, &["add", "-A"]).unwrap();
         let head = crate::test_git::commit_fixture(root);
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -5147,6 +5334,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             assert!(bad.is_err());
         }
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -5187,7 +5375,8 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let gitlink = format!("160000,{base},sub");
         git_text(&root, &["update-index", "--add", "--cacheinfo", &gitlink]).unwrap();
         let head = crate::test_git::commit_fixture(&root);
-        let diff = collect_git_diff_entries(&root, "range", Some(&base), Some(&head), &[]).unwrap();
+        let (diff, _) =
+            collect_git_diff_entries(&root, "range", Some(&base), Some(&head), &[]).unwrap();
         let kinds: Vec<_> = diff
             .iter()
             .map(|e| (e.path.as_str(), e.non_regular))
@@ -5546,6 +5735,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             },
             // Spec and playbook titles and ids render as code, too.
             batches: vec![ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "@batch **b**".into(),
                 playbook_ids: vec!["@pb".into()],

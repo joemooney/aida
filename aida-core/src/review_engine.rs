@@ -929,6 +929,18 @@ pub fn classify_with_exclusions(
     registry: &PlaybookRegistry,
     excludes: &[(&str, CompiledGlob)],
     token_cap: usize,
+    trace_detector: impl FnMut(&str) -> bool,
+) -> ClassifiedInventory {
+    let limit = |_: &str| token_cap;
+    classify_with_limits(entries, registry, excludes, limit, trace_detector)
+}
+
+// trace:BUG-2793 | ai:codex
+pub fn classify_with_limits(
+    entries: &[RawDiffEntry],
+    registry: &PlaybookRegistry,
+    excludes: &[(&str, CompiledGlob)],
+    limit: impl Fn(&str) -> usize,
     mut trace_detector: impl FnMut(&str) -> bool,
 ) -> ClassifiedInventory {
     let mut reviewable_files = Vec::new();
@@ -949,6 +961,7 @@ pub fn classify_with_exclusions(
     for entry in &sorted_entries {
         let estimated_tokens =
             estimate_file_tokens(entry.patch_bytes, entry.additions, entry.deletions);
+        let token_cap = limit(&entry.path);
         let reason = classify_compiled(entry, excludes)
             .map(|r| r.label())
             .or_else(|| {
@@ -988,9 +1001,20 @@ pub fn classify_with_exclusions(
     }
 }
 
+// trace:BUG-2793 | ai:codex
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PatchWindow {
+    pub start: usize,
+    pub end: usize,
+    pub body: String,
+    pub tokens: usize,
+}
+
 /// One token-bounded review batch produced by [`bundle_review_batches`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReviewBatch {
+    #[serde(skip)]
+    pub chunk: Option<PatchWindow>,
     pub batch_index: usize,
     pub label: String,
     pub playbook_ids: Vec<String>,
@@ -1182,6 +1206,7 @@ pub fn bundle_review_batches(
                 estimated_tokens = estimated_tokens.saturating_add(m.estimated_tokens);
             }
             ReviewBatch {
+                chunk: None,
                 batch_index: idx + 1,
                 label,
                 playbook_ids: playbooks.into_iter().collect(),
@@ -1660,9 +1685,9 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
 /// `%SRCROOT%`: every byte but `[A-Za-z0-9/-._~]` is percent-encoded, so a
 /// space, `#`, `%`, `\` or a non-ASCII byte stays part of the filename.
 // trace:STORY-3120 BUG-2793 | ai:claude
-pub fn sarif_artifact_uri(path: &str) -> String {
+pub fn sarif_artifact_uri(path: impl AsRef<[u8]>) -> String {
     let mut uri = String::new();
-    for byte in path.bytes() {
+    for &byte in path.as_ref() {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             uri.push(char::from(byte));
         } else {

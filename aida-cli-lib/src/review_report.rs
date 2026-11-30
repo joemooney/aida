@@ -1376,6 +1376,7 @@ mod tests {
                 inventory_sha256: "abcdef0123456789abcdef0123456789".into(),
             },
             batches: vec![ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "playbook:rust".into(),
                 playbook_ids: vec!["rust".into()],
