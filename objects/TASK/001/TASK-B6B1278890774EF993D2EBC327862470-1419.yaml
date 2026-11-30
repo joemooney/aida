@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:36:06.457164517Z
-modified_at: 2026-11-30T05:23:37.162921050Z
+modified_at: 2026-11-30T05:24:14.323538485Z
 req_type: Task
 tags:
 - review-debt
@@ -53,12 +53,13 @@ comments:
   created_at: 2026-11-30T05:20:53.263052320Z
   modified_at: 2026-11-30T05:20:53.263052320Z
   session_id: 01a22ac486c3
-- id: 01a22ae8-9c4a-7983-b155-8a50c4ba0f40
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-3904-p63` at head `9ec168edc11d6dd02a32f3eac97e239062807983`.'
-  created_at: 2026-11-30T05:23:37.162913820Z
-  modified_at: 2026-11-30T05:23:37.162913820Z
-  session_id: 01a22ac486c3
+- id: 01a22ae9-8884-72c3-99ee-e446200b5014
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4934 @9ec168edc11 (seat-clone security lens): PASS, test-only. prepare_rework_merge_with and publish_rework_merge are both #[cfg(test)], so the removed publication branch and the two mock BUG-2456 push tests never ran in production (TASK-3268: production stopped publishing in BUG-2726). The replacement test drives the PRODUCTION prepare_rework_merge_with_base against a concurrent remote advance. It asserts the refusal ''behind the PR head'', the local HEAD unchanged, and origin keeping the racer tip. The pickup test asserts the local merge advances while the bare origin keeps its head. No new operator or host git command and no hint pointing into a seat clone. TASK-3379 is cited as fixed in 8177ad276f (#4533), which I accept. Self-approval follows on FAST green, assuming the ratchet inventory passes for the renamed and removed tests.'
+  created_at: 2026-11-30T05:24:14.323538485Z
+  modified_at: 2026-11-30T05:24:14.323538485Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a211a2-a8c6-7fe2-b346-e38aabcb5a61
   author: joe
