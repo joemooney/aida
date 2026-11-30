@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T02:18:01.642274037Z
-modified_at: 2026-11-26T15:10:00.764903249Z
+modified_at: 2026-11-30T07:43:39.931621761Z
 req_type: Story
 tags:
 - landing
@@ -1595,6 +1595,13 @@ comments:
   content: 'Lane exit evidence: retained branch `story-2897-fresh` at head `unavailable`.'
   created_at: 2026-11-26T15:10:00.764889566Z
   modified_at: 2026-11-26T15:10:00.764889566Z
+- id: 01a22b69-2aca-7602-9baa-9708dad4fea4
+  author: joe
+  content: 'DEFERRED FOLLOW-UP (advisor 2026-11-30 00:58, from #4929 TASK-3903 r3; a deferral record, not a lane instruction). The [landing] watch_host designation leaves two gaps that a heartbeat-gated handoff would close: (1) the reassignment window, while clones disagree about the owner until their next fetch, which r4 accepts as bounded and documents; (2) a designated host that is DOWN, so no clone watches until the designation changes (the landing-drought watchdog is today''s backstop). Design: a non-owner skips only while the owner''s watch is provably alive (a fresh heartbeat). Also deferred: lossy UTF-8 decode of the origin config read, and unbounded git probes on scheduler registry loads.'
+  created_at: 2026-11-30T07:43:39.931621761Z
+  modified_at: 2026-11-30T07:43:39.931621761Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1ec73-22b7-7990-bdb1-18cb268aa6a5
   author: joe
