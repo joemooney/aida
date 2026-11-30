@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T05:29:32.085297947Z
+modified_at: 2026-11-30T05:29:48.326343381Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -127,6 +127,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 (TASK-73022632d35647cca3858b18ac0723e3-080) — FAIL. Reviewed the full four-file diff at 2a67398cfa73ffaee17ceb6c0d9d98f3340978f7 against the integration merge base. The generated worksheet points to the description. The approval comment supplies the first three criteria, and the prior review supplies the local-CI and timeout requirements.. No triage reason was given.'
   created_at: 2026-11-30T05:29:32.085296311Z
   modified_at: 2026-11-30T05:29:32.085296311Z
+- id: 01a22aee-14c3-70f3-b0c1-94abd7beb38b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3653):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2a67398cfa73
+    Recorded: 2026-11-30T05:24:37.633381510+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train_check.rs:582–590 — Stacked --check can make the opposite E2 decision from the live train. origin_tip fetches the current base without updating any tracking ref, then regen::ledger_gate reads the committed layer from local origin/main through mandate_gates.rs:205–232. The live train refreshes that ref through fetch_base when main is the default branch. If the remote main adds scripts/store-writers.toml to [mandate.human_gates].protected_paths while the local ref is stale, --check can mark two disjoint-row cars eligible even though the live build disables E2 and ejects the second. Removing the protection can produce the reverse false ejection. Resolve the same committed policy snapshot the live train would use, without moving refs in --check. Add a report-level regression with an older local origin/main and a newer remote main that changes ledger protection. The current test injects Some(entry) directly and misses this path.
+    2. aida-cli-lib/src/pr_train_check.rs:589 and aida-cli-lib/src/gate/mandate_gates.rs:237–244 — The new E2 gate lookup adds an unbounded operator-config read before stack_eligible checks the deadline. operator_layer calls read_to_string on the operator's .aida/config.toml without a file type check or a deadline. A config symlink to a FIFO without a writer can leave --check waiting indefinitely after it has found eligible rows, so no NotChecked report is emitted. Make this gate lookup respect the scoped deadline, reject non-regular input without blocking, and cover a stalled operator-config read through the report path.
+    3. aida-cli-lib/src/pr_train_check.rs:553–563 — The post-stack expiry check only runs for Err. A car returned successfully after the deadline is still counted eligible and advances the stack tip. The subprocess runner checks try_wait before timeout and can return Completed when exit and buffered output are observed after the deadline, so the pre-car check is insufficient. Apply the post-call expiry check to both outcomes before advancing the tip, as check_all already does for admission results. Add a deterministic case where the deadline flips during a successful stack step and verify that row and the remaining rows report NotChecked.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T05:29:35.683671049Z
+  modified_at: 2026-11-30T05:29:35.683671049Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
