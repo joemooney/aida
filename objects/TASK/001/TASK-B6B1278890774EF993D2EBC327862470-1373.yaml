@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, diagnostic fidelity) the live review-watch dispatcher persists the full relevant queue-work failure (not only the last nonempty line) for reviewer launches (review_watch.rs:1668/1706/2668/2773). Test.
   - AC2: (F3) a capped pickup projects retry_backoff=false/retry_exhausted=true so reconciliation stops re-observing a head that needs operator release (review_watch.rs:4686); (F4) ordinary reservations omit pickup_retries=0 so mixed-version readers with deny_unknown_fields still accept them (review_watch.rs:330/370). A test each.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T13:02:33.022969833Z
+modified_at: 2026-11-30T13:16:31.686663914Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -231,6 +231,13 @@ history:
   session_id: 01a22c6048ff
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22c99-acc0-7a62-b860-f82ae3082665
+  author: joe
+  timestamp: 2026-11-30T13:16:38.464703247Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 8a4c9ba4ba59688cb5f8b320e9b0c0bf19925dc0
