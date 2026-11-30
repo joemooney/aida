@@ -372,8 +372,9 @@ pub(crate) fn derive_squash_trailer(
     // completed it). An id named in any `(Refs …)` group of the title never
     // gains completion authority from another source either. Fail closed.
     // trace:BUG-2203 | ai:claude
-    let trailing_refs = extract_trailing_refs_spec_ids_from_subject(pr_title);
-    if !trailing_refs.is_empty() {
+    let (prose, claims, _) = squash_trailers(pr_title);
+    let trailing_refs = refs_spec_ids_in_text(&pr_title.trim()[prose.len()..]);
+    if !trailing_refs.is_empty() && claims.is_empty() {
         return SquashTrailer::none(vec![format!(
             "PR title ends in `(Refs {})` — a reference, not a completion trailer; \
              no spec is completed by this merge",
@@ -388,7 +389,7 @@ pub(crate) fn derive_squash_trailer(
             .any(|r| aida_core::id_identity::same_id(r, id))
     };
     let mut notes = Vec::new();
-    let title_ids: Vec<String> = extract_trailing_spec_ids_from_subject(pr_title)
+    let title_ids: Vec<String> = claims
         .into_iter()
         .filter(|id| resolves(id))
         .filter(|id| {
@@ -649,9 +650,12 @@ pub fn squash_subject_with_spec_ids(subject: &str, ids: &[String]) -> String {
     if ids.is_empty() || subject.is_empty() {
         return subject.to_string();
     }
-    // Refs suppress only the IDs they name. trace:TASK-3885 | ai:codex
-    let mut existing = extract_trailing_spec_ids_from_subject(subject);
-    existing.extend(refs_spec_ids_in_text(subject));
+    // BUG-2203: never turn a `(Refs X)` subject into a completing one.
+    // trace:BUG-2203 | ai:claude
+    if !extract_trailing_refs_spec_ids_from_subject(subject).is_empty() {
+        return subject.to_string();
+    }
+    let existing = extract_trailing_spec_ids_from_subject(subject);
     let missing: Vec<&String> = ids
         .iter()
         // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
@@ -748,34 +752,65 @@ pub(crate) fn derive_squash_subject_with_trailer(
         resolves,
         completion_held,
     );
-    let clean_base = without_spec_trailer(&base);
-    Some((
-        squash_subject_with_spec_ids(&clean_base, &trailer.ids),
-        trailer,
-    ))
+    Some((rewrite_squash_trailers(&base, &trailer.ids, &[]), trailer))
 }
 
-pub(crate) fn without_spec_trailer(subject: &str) -> String {
-    let (tail, suffix) = match trailing_paren_group(subject) {
-        Some((head, inner))
-            if inner
-                .strip_prefix('#')
-                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) =>
-        {
-            (head.trim_end(), format!(" ({inner})"))
+// trace:TASK-3885 | ai:codex
+pub(crate) fn squash_trailers(subject: &str) -> (&str, Vec<String>, Vec<&str>) {
+    let mut tail = subject.trim();
+    let mut groups = Vec::new();
+    let mut annotations = Vec::new();
+    loop {
+        if let Some(head) = crate::pr_lookup::peel_claim_annotation(tail) {
+            annotations.push(&tail[head.len()..]);
+            tail = head;
+            continue;
         }
-        _ => (subject, String::new()),
-    };
-    match trailing_paren_group(tail) {
-        Some((head, inner)) if !parse_spec_id_group(inner).is_empty() => {
-            let refs = refs_spec_ids_in_text(&format!("({inner})"));
-            if refs.is_empty() {
-                format!("{}{suffix}", head.trim_end())
-            } else {
-                format!("{} (Refs {}){suffix}", head.trim_end(), refs.join(" "))
-            }
+        let Some((head, inner)) = trailing_paren_group(tail) else {
+            break;
+        };
+        let mut ids = crate::pr_lookup::claim_group_ids(inner);
+        let refs = refs_spec_ids_in_text(&tail[head.len()..]);
+        if ids.is_empty() && refs.is_empty() {
+            break;
         }
-        _ => subject.to_string(),
+        ids.retain(|id| !refs.iter().any(|r| aida_core::id_identity::same_id(r, id)));
+        groups.push(ids);
+        tail = head.trim_end();
+    }
+    let ids = groups
+        .into_iter()
+        .rev()
+        .flatten()
+        .map(|id| aida_core::node_alias::expand_or_keep(&id.to_ascii_uppercase()))
+        .collect();
+    (tail, ids, annotations)
+}
+
+pub(crate) fn rewrite_squash_trailers(
+    subject: &str,
+    ids: &[String],
+    downgraded: &[String],
+) -> String {
+    let (prose, _, annotations) = squash_trailers(subject);
+    let suffix = annotations.into_iter().rev().collect::<String>();
+    let mut refs = refs_spec_ids_in_text(&subject.trim()[prose.len()..]);
+    for id in downgraded {
+        if !refs.iter().any(|r| aida_core::id_identity::same_id(r, id)) {
+            refs.push(id.clone());
+        }
+    }
+    let mut group = ids.join(" ");
+    if !refs.is_empty() {
+        if !group.is_empty() {
+            group.push(' ');
+        }
+        group.push_str(&format!("Refs {}", refs.join(" ")));
+    }
+    if group.is_empty() {
+        format!("{prose}{suffix}")
+    } else {
+        format!("{prose} ({group}){suffix}")
     }
 }
 
@@ -900,7 +935,7 @@ fn refs_group_spec_ids(inner: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
+fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
     if let Some((head, inner)) = trailing_paren_group(subject) {
         let pr_suffix = inner
             .strip_prefix('#')

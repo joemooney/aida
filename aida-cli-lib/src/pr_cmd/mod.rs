@@ -42,7 +42,7 @@ mod finish;
 mod gc;
 mod hold;
 mod rebase;
-mod shipping;
+pub(crate) mod shipping;
 mod slice;
 
 use cleanup::{
@@ -76,8 +76,8 @@ pub(crate) use shipping::{
     open_child_prs, pr_ship_ci_wait_skip_reason, pr_ship_create_pr, pr_ship_dry_run_output,
     pr_ship_dry_run_output_for_method, prepare_main_worktree_for_pr_ship_pull,
     repo_has_ci_workflows, run_optional_slice_stack_verifier,
-    seat_clone_post_merge_pull_skip_reason, ship_squash_body, ShipCheckpoint,
-    ShipDefaultBranchDisposition, NO_HOLD_RELEASED_NOTE,
+    seat_clone_post_merge_pull_skip_reason, ShipCheckpoint, ShipDefaultBranchDisposition,
+    NO_HOLD_RELEASED_NOTE,
 };
 #[cfg(test)]
 pub(crate) use shipping::{
@@ -1455,12 +1455,6 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             merge_method,
             final_slice,
         )?;
-        // TASK-1765: the forge's squash body is built from the commits, not
-        // the PR body, so a non-completing declaration would not reach main
-        // and the pull's review-story covers path would complete the covered
-        // specs. trace:TASK-1951 trace:TASK-1765 | ai:claude
-        let declares_non_completing =
-            no_complete || pr_ship::pr_body_declares_non_completing(&ship_meta.body);
         eprintln!(
             "  step 3: {}",
             pr_ship::format_trailer_provenance(&completion_trailer)
@@ -1556,25 +1550,15 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 ),
             },
         )?;
-        // trace:BUG-2635 | ai:codex
-        let checked_squash_body = checked_squash_body.map(|body| {
-            if declares_non_completing {
-                body
-            } else {
-                crate::trailer_coverage::restrict_body_to_claims(&body, &completion_trailer.ids)
-            }
-        });
-        let sanitized_squash_body =
-            ship_squash_body(merge_method, declares_non_completing, checked_squash_body);
         // trace:STORY-2733 | ai:codex
         let sanitized_squash_body =
             if let Some(audit) = mandate_cover.as_ref().ok().and_then(|c| c.gate_audit()) {
                 Some(format!(
                     "{}\n\n{audit}",
-                    sanitized_squash_body.unwrap_or_default()
+                    checked_squash_body.unwrap_or_default()
                 ))
             } else {
-                sanitized_squash_body
+                checked_squash_body
             };
         let mut merge_opts = crate::forge::MergeOptions {
             method: merge_method,
@@ -2015,46 +1999,19 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude
         // trace:TASK-3885 | ai:codex
-        if merge_method == crate::forge::MergeMethod::Squash {
-            let (subject, trailer) = (|| {
-                let head = head_sha.as_deref().context("squash head is unavailable")?;
-                merge_opts.match_head.get_or_insert_with(|| head.to_owned());
-                let meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
-                let msg = branch_head_commit_message(&project_root, head)
-                    .context("reading squash head")?;
-                let derive = derive_pr_ship_squash_subject_from_message;
-                derive(&project_root, &meta, &ship_branch, &msg, no_complete, true)
-            })()
-            .map_err(|e| {
-                let reason = refusal_with_mandate_rearm(
-                    format!("{e:#}"),
-                    mandate_release.is_some(),
-                    marker_reason.is_some(),
-                    || rearm_after_mandate_failure(&hold_root, hold_record.as_ref(), pr_number),
-                );
-                ledger_mandate_ship_failure(
-                    &main_worktree,
-                    mandate_release.as_ref(),
-                    pr_number,
-                    &reason,
-                );
-                crate::gate::ship::ShipRefusal::Review.error(reason)
-            })?;
-            if completion_trailer != trailer {
-                eprintln!("  step 3: {}", pr_ship::format_trailer_provenance(&trailer));
+        let caller = if merge_method == crate::forge::MergeMethod::Squash {
+            if merge_opts.match_head.is_none() {
+                merge_opts.match_head.clone_from(&head_sha);
             }
-            merge_opts.squash_subject = subject;
-            if !declares_non_completing {
-                merge_opts.squash_body = merge_opts.squash_body.map(|body| {
-                    crate::trailer_coverage::restrict_body_to_claims(&body, &trailer.ids)
-                });
-            }
-        }
+            crate::gate::landing_merge::Caller::ShipSquash { no_complete }
+        } else {
+            crate::gate::landing_merge::Caller::Ship
+        };
         let mut merge_sink = crate::network_retry::StderrSink;
         let merge_attempt = crate::gate::landing_merge::merge(
             crate::forge::forge_for(&project_root).as_ref(),
             &project_root,
-            crate::gate::landing_merge::Caller::Ship,
+            caller,
             &crate::gate::landing_merge::Entry {
                 policy: landing_entry.clone(),
                 floor: floor_authority,
@@ -4535,6 +4492,7 @@ mod story_1663_rebase_ship_tests {
     // trace:TASK-1951 trace:TASK-1765 | ai:claude
     #[test]
     fn task_1951_non_completing_squash_ship_writes_the_marker_into_the_body() {
+        use super::shipping::ship_squash_body;
         assert_eq!(non_completing_squash_body(""), "aida: no-complete");
         assert_eq!(
             non_completing_squash_body("* a\n\n* b\n"),

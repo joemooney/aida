@@ -992,7 +992,7 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     // was stripped). Otherwise, gh pr merge defaults to the PR title on multi-commit
     // PRs and can carry the withheld ID into the squash subject on main.
     // trace:BUG-1997 | ai:antigravity
-    let raw_title_ids = pr_ship::extract_trailing_spec_ids_from_subject(&pr.title);
+    let raw_title_ids = pr_ship::squash_trailers(&pr.title).1;
     let title_ids_withheld = raw_title_ids.iter().any(|id| !trailer.ids.contains(id));
     let ids_withheld = no_complete || !trailer.notes.is_empty() || title_ids_withheld;
     if normalized.is_empty() || (normalized == current_subject && !ids_withheld) {
@@ -1003,7 +1003,7 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
 
 // trace:TASK-3885 | ai:codex
 pub(crate) fn landing_squash_subject(root: &std::path::Path, subject: &str) -> Result<String> {
-    let mut ids = pr_ship::extract_trailing_spec_ids_from_subject(subject);
+    let mut ids = pr_ship::squash_trailers(subject).1;
     let mut subject = subject.to_owned();
     if !ids.is_empty() {
         let store = Storage::new(root.join(".aida-store")).load()?;
@@ -1022,13 +1022,53 @@ fn veto_squash_claims(
     let (refs, keep): (Vec<_>, Vec<_>) = ids.drain(..).partition(|id| veto(id));
     *ids = keep;
     if !refs.is_empty() {
-        let group = format!("{} Refs {}", ids.join(" "), refs.join(" "));
-        *subject = pr_ship::append_spec_ids_before_pr_suffix(
-            &pr_ship::without_spec_trailer(subject),
-            group.trim(),
-        );
+        *subject = pr_ship::rewrite_squash_trailers(subject, ids, &refs);
     }
     refs
+}
+
+// trace:TASK-3885 | ai:codex
+pub(crate) fn refresh_ship_squash(
+    forge: &dyn crate::forge::Forge,
+    root: &std::path::Path,
+    change: &crate::forge::ChangeRef,
+    attempt: &mut crate::forge::MergeOptions,
+    no_complete: bool,
+) -> Result<()> {
+    let head = attempt
+        .match_head
+        .as_deref()
+        .context("squash head is unavailable")?;
+    let (title, body) = forge.change_title_and_body(change.id)?;
+    let meta = PrShipMetadata {
+        title,
+        body,
+        number: Some(change.id),
+    };
+    let message = branch_head_commit_message(root, head).context("reading squash head")?;
+    let (subject, trailer) = derive_pr_ship_squash_subject_from_message(
+        root,
+        &meta,
+        &change.branch,
+        &message,
+        no_complete,
+        true,
+    )?;
+    let body = attempt
+        .squash_body
+        .as_deref()
+        .context("squash body is unavailable")?;
+    attempt.squash_subject =
+        subject.or_else(|| Some(pr_ship::derive_pr_title_from_commit(&message)));
+    let declares = no_complete || pr_ship::pr_body_declares_non_completing(&meta.body);
+    let body = if declares {
+        body.to_owned()
+    } else {
+        crate::trailer_coverage::restrict_body_to_claims(body, &trailer.ids)
+    };
+    attempt.squash_body =
+        crate::pr_cmd::shipping::ship_squash_body(attempt.method, declares, Some(body));
+    Ok(())
 }
 
 /// STORY-1663: method-aware subject + completion-trailer derivation.

@@ -5910,52 +5910,57 @@ fn bug_2696_sliced_spec_first_slice_landing_stays_open() {
     );
 }
 
-// trace:TASK-3885 TASK-b6b1278890774ef993d2ebc327862470-1375 | ai:codex
+// trace:TASK-3885 | ai:codex
 #[test]
-fn task_3885_ship_and_train_recheck_squash_claims_at_write() {
-    use crate::pr_service::{
-        derive_pr_ship_squash_subject_from_message as derive, landing_squash_subject,
-    };
+fn task_3885_veto_replaces_consecutive_and_promoted_trailers() {
     let (_tmp, root, _) = init_test_project();
     let path = root.join(".aida-store");
     let storage = crate::test_env::home_fixture_storage(&path);
     seed_spec_at(&path, "STORY-9107", "In Progress");
-    seed_spec_at(&path, "TASK-9108", "Completed");
+    seed_spec_at(&path, "TASK-9108", "Approved");
     seed_spec_at(&path, "TASK-9109", "In Progress");
     link_parent(&storage, "STORY-9107", "TASK-9108");
-    let title = "fix: preserve café prose (STORY-9107 TASK-9109) (#42)";
-    let pr = crate::pr_service::PrShipMetadata {
-        title: title.into(),
-        body: String::new(),
-        number: None,
-    };
-    let ship = |head, landing| derive(&root, &pr, "feature", head, false, landing);
-    let candidate = ship("fix: feature", false).unwrap().0.unwrap();
-    assert_eq!(
-        ship("fix: feature", true).unwrap().0.as_deref(),
-        Some(title)
-    );
-    assert_eq!(landing_squash_subject(&root, &candidate).unwrap(), title);
-
-    mutate_spec(&path, "TASK-9108", |r| {
-        r.status = RequirementStatus::Approved
-    });
-    let expected = "fix: preserve café prose (TASK-9109 Refs STORY-9107) (#42)";
-    assert_eq!(
-        ship("fix: feature", true).unwrap().0.as_deref(),
-        Some(expected)
-    );
-    assert_eq!(landing_squash_subject(&root, &candidate).unwrap(), expected);
-    assert_eq!(
-        crate::trailer_coverage::commit_completion_ids(expected),
-        ["TASK-9109"]
-    );
-    let (subject, trailer) = ship("fix: pushed (Refs TASK-9109)", true).unwrap();
-    assert_eq!(
-        subject.unwrap(),
-        "fix: preserve café prose (Refs STORY-9107 TASK-9109) (#42)"
-    );
-    assert!(trailer.ids.is_empty());
+    for (groups, suffix) in [
+        ("(STORY-9107) (TASK-9109)", " (#42)"),
+        ("(TASK-9109) (STORY-9107)", " (#42)"),
+        ("(TASK-9109) (Refs STORY-9107)", " (#42)"),
+        ("(STORY-9107 TASK-9109)", " [promotion 9] (#42)"),
+        ("(STORY-9107) [promotion 9] (TASK-9109)", " (#42)"),
+    ] {
+        let title = format!("fix: preserve café prose {groups}{suffix}");
+        let meta = crate::pr_service::PrShipMetadata {
+            title,
+            body: String::new(),
+            number: None,
+        };
+        let suffix = if groups.contains("[promotion 9]") {
+            " [promotion 9] (#42)"
+        } else {
+            suffix
+        };
+        let expected = format!("fix: preserve café prose (TASK-9109 Refs STORY-9107){suffix}");
+        let derive = crate::pr_service::derive_pr_ship_squash_subject_from_message;
+        let (subject, trailer) =
+            derive(&root, &meta, "feature", "fix: pushed", false, true).unwrap();
+        assert_eq!(subject.as_deref(), Some(expected.as_str()));
+        assert_eq!(trailer.ids, ["TASK-9109"]);
+        assert!(derive(
+            &root,
+            &meta,
+            "feature",
+            "fix: pushed (Refs TASK-9109)",
+            false,
+            true
+        )
+        .unwrap()
+        .1
+        .ids
+        .is_empty());
+        assert_eq!(
+            crate::trailer_coverage::commit_completion_ids(&expected),
+            ["TASK-9109"]
+        );
+    }
 }
 
 /// BUG-2696 round 7 (finding 1, AC6): a committed seat slice titled as a

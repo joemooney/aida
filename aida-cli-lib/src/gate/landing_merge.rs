@@ -21,6 +21,9 @@ use crate::gate::ship::ShipRefusal;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Caller {
     Ship,
+    ShipSquash {
+        no_complete: bool,
+    },
     Drain,
     Burndown,
     Release,
@@ -34,7 +37,7 @@ impl Caller {
     pub(crate) fn hand(self) -> crate::gate::merge_claim::Hand {
         use crate::gate::merge_claim::Hand;
         match self {
-            Self::Ship => Hand::Ship,
+            Self::Ship | Self::ShipSquash { .. } => Hand::Ship,
             Self::Drain => Hand::Drain,
             Self::Burndown => Hand::Burndown,
             Self::Release => Hand::Release,
@@ -140,7 +143,7 @@ pub(crate) fn merge(
     };
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let merged = {
-        let mut guard = || -> anyhow::Result<()> {
+        let mut guard = |attempt: &mut MergeOptions| -> anyhow::Result<()> {
             recheck(
                 root,
                 &subject,
@@ -149,6 +152,19 @@ pub(crate) fn merge(
                 entry.floor,
                 crate::gate::role_authority::has_integrity_floor_authority,
             )
+            .and_then(|()| {
+                if let Caller::ShipSquash { no_complete } = caller {
+                    crate::pr_service::refresh_ship_squash(
+                        forge,
+                        root,
+                        change,
+                        attempt,
+                        no_complete,
+                    )
+                    .map_err(|e| (ShipRefusal::Review, format!("{e:#}")))?;
+                }
+                Ok(())
+            })
             .map_err(|(kind, why)| {
                 let error = anyhow::anyhow!("{why}");
                 refusal = Some((kind, why));

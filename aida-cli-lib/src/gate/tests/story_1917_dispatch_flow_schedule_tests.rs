@@ -1572,10 +1572,11 @@ impl crate::forge::Forge for NetForge {
         c: &crate::forge::ChangeRef,
         opts: &crate::forge::MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
-        guard: &mut dyn FnMut() -> anyhow::Result<()>,
+        guard: &mut dyn FnMut(&mut crate::forge::MergeOptions) -> anyhow::Result<()>,
     ) -> anyhow::Result<crate::forge::MergeResult> {
-        guard()?;
-        self.merge_change(c, opts, sink)
+        let mut attempt = opts.clone();
+        guard(&mut attempt)?;
+        self.merge_change(c, &attempt, sink)
     }
     fn kind(&self) -> crate::forge::ForgeKind {
         crate::forge::ForgeKind::GitHub
@@ -3380,6 +3381,96 @@ sys.exit(1)
                 .filter(|l| l.starts_with("pr merge "))
                 .count()
         }
+    }
+
+    // trace:TASK-3885 | ai:codex
+    #[test]
+    fn task_3885_ship_refreshes_subject_and_body_on_same_head_retries() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (mut s, _, head) = UnsetShip::new(false, false);
+        let mut child = plain_req("TASK-101");
+        child.status = aida_core::RequirementStatus::Completed;
+        let mut parent: aida_core::Requirement = serde_yaml::from_str(
+            &std::fs::read_to_string(
+                s.f.store
+                    .join(aida_core::object_store::relative_object_path("BUG-100").unwrap()),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        parent.relationships.push(aida_core::Relationship {
+            rel_type: aida_core::RelationshipType::Parent,
+            target_id: child.id,
+            created_at: None,
+            created_by: None,
+        });
+        let mut sibling = plain_req("BUG-102");
+        sibling.req_type = aida_core::RequirementType::Bug;
+        sibling.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        parent.relationships.push(aida_core::Relationship {
+            rel_type: aida_core::RelationshipType::Supersedes,
+            target_id: sibling.id,
+            created_at: None,
+            created_by: None,
+        });
+        write_spec(&s.f.store, "BUG-102", &sibling);
+        write_spec(&s.f.store, "BUG-100", &parent);
+        write_spec(&s.f.store, "TASK-101", &child);
+        let child_path =
+            s.f.store
+                .join(aida_core::object_store::relative_object_path("TASK-101").unwrap());
+        let view = s.f._tmp.path().join("pr-view.json");
+        let sent = s.f._tmp.path().join("sent");
+        child.status = aida_core::RequirementStatus::Approved;
+        let hook = format!(
+            r#"if verb == "pr merge":
+    count = len(open({sent:?}).readlines()) if os.path.exists({sent:?}) else 0
+    open({sent:?}, "a").write(json.dumps([opt("--subject"), opt("--body"), opt("--match-head-commit")]) + "\n")
+    if count == 0:
+        open({child_path:?}, "w").write({reopened:?})
+    elif count == 1:
+        doc0["body"] = "aida: no-complete"
+        json.dump(doc0, open({view:?}, "w"))
+    if count < 2:
+        print("error connecting to api.github.com", file=sys.stderr)
+        sys.exit(1)
+"#,
+            reopened = serde_yaml::to_string(&child).unwrap()
+        );
+        let script = moving_head_gh(&s.calls, &view, &s.first_head)
+            .replace(
+                "if verb == \"pr view\":",
+                "doc0['title'] = 'fix(x): change (BUG-100) (BUG-102) [promotion 9]'\nif verb == \"pr view\":",
+            )
+            .replace("if verb in (", &(hook + "if verb in ("));
+        put_fake_gh_on_path(&mut s.f, &script);
+        s.ship().unwrap_or_else(|e| panic!("{e:#}\n{}", s.calls()));
+        let payloads: Vec<(String, String, String)> = std::fs::read_to_string(sent)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(payloads.len(), 3);
+        assert!(payloads.iter().all(|(_, _, pin)| pin == &head));
+        assert_eq!(
+            payloads[0].0,
+            "fix(x): change (BUG-100 BUG-102) [promotion 9]"
+        );
+        assert_eq!(
+            payloads[1].0,
+            "fix(x): change (BUG-102 Refs BUG-100) [promotion 9]"
+        );
+        assert!(!payloads[1].1.contains("(BUG-100)"), "{payloads:?}");
+        assert_eq!(payloads[2].0, "fix(x): change [promotion 9]");
+        assert!(
+            payloads[2]
+                .1
+                .lines()
+                .any(|line| line == "aida: no-complete"),
+            "{payloads:?}"
+        );
     }
 
     /// Control: with the head unchanged, the unset bug takes the drain default

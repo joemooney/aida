@@ -2336,86 +2336,52 @@ pub(crate) fn claim_group_tokens(inner: &str) -> impl Iterator<Item = &str> {
         .filter(|token| !token.is_empty())
 }
 
-/// Walk one commit-message line for trailing `(REQ-ID[, REQ-ID...])`
-/// groups and push the spec-id-shaped tokens into `out`. Skips `(#N)`
-/// PR-number groups (squash commits). A group whose tokens aren't ALL
-/// spec-id-shaped contributes nothing and stops the walk, so prose-y
-/// parens like `(1.2.3)`, `(foo BUG-23)`, or a conventional-commit
-/// `(scope)` don't false-match.
-///
-/// Collects EVERY consecutive trailing spec-id group, not just the last
-/// one — a cluster-PR squash subject like `fix: x (BUG-503) (BUG-504)
-/// (#794)` names one group per shipped spec, and both the `aida pull`
-/// auto-bump scan and `aida db reconcile-status` must graduate each.
-/// IDs are pushed in left-to-right subject order.
-/// trace:BUG-78 BUG-85 | ai:claude
-// trace:BUG-506 | ai:claude
+/// Strip one numeric forge or promotion annotation from a landed subject.
+// trace:BUG-2635 TASK-3885 | ai:codex
+pub(crate) fn peel_claim_annotation(tail: &str) -> Option<&str> {
+    let (head, number) = tail
+        .strip_suffix(')')
+        .and_then(|s| s.rsplit_once("(#"))
+        .or_else(|| tail.strip_suffix(']')?.rsplit_once(" [promotion "))?;
+    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then(|| head.trim_end())
+}
+
+/// A completing group must start with an ID. Subsequent IDs may be
+/// interspersed with prose, as in `(TASK-800 / STORY-610 slice 1a)`.
+// trace:BUG-546 TASK-3885 | ai:codex
+pub(crate) fn claim_group_ids(inner: &str) -> Vec<String> {
+    let mut tokens = claim_group_tokens(inner).peekable();
+    if !tokens.peek().is_some_and(|token| looks_like_spec_id(token)) {
+        return Vec::new();
+    }
+    tokens
+        .filter(|token| looks_like_spec_id(token))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Walk consecutive trailing claim groups in subject order, skipping
+/// numeric PR and promotion annotations. Other groups stop the walk.
+// trace:BUG-78 BUG-85 BUG-506 | ai:claude
 pub(crate) fn push_paren_spec_ids_from_line(line: &str, out: &mut Vec<String>) {
-    let mut tail: &str = line.trim();
-    let mut collected: Vec<String> = Vec::new();
+    let mut tail = line.trim();
+    let mut groups = Vec::new();
     loop {
-        // Promotion squashes put this annotation between the spec trailer
-        // and the forge's PR number. Keep walking only for the numeric shape.
-        // trace:BUG-2635 | ai:codex
-        if let Some((prefix, number)) = tail.rsplit_once(" [promotion ") {
-            if number
-                .strip_suffix(']')
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-            {
-                tail = prefix.trim_end();
-                continue;
-            }
-        }
-        if !tail.ends_with(')') {
-            break;
-        }
-        let Some(open_at) = tail.rfind('(') else {
-            break;
-        };
-        let inner = &tail[open_at + 1..tail.len() - 1];
-        // `(#N)` PR-number group (squash commits): skip it and keep walking.
-        if inner.starts_with('#')
-            && inner.len() > 1
-            && inner[1..].chars().all(|c| c.is_ascii_digit())
-        {
-            tail = tail[..open_at].trim_end();
+        if let Some(prefix) = peel_claim_annotation(tail) {
+            tail = prefix;
             continue;
         }
-        // Parse this group. BUG-546: a real trailer may carry MULTIPLE specs
-        // plus prose — `(TASK-800 / STORY-610 slice 1a)` — and the old
-        // all-tokens-must-be-ids rule extracted NEITHER spec, stranding the
-        // auto-bump / reconcile / review surfaces that share this parser. The
-        // discriminator that still rejects release-note prose like
-        // `(foo BUG-23)` or `(scope)`: the group must START with a spec-id
-        // token (the `(SPEC-ID …)` trailer convention). When it does, harvest
-        // EVERY spec-id-shaped token and skip the separators / prose
-        // (`/`, `slice`, `1a`, …); when it doesn't, the group contributes
-        // nothing and the walk stops, exactly as before. trace:BUG-546
-        let mut group: Vec<String> = Vec::new();
-        let mut first_token_is_id: Option<bool> = None;
-        for tok in claim_group_tokens(inner) {
-            let tok = tok.trim();
-            if tok.is_empty() {
-                continue;
-            }
-            let is_id = looks_like_spec_id(tok);
-            if first_token_is_id.is_none() {
-                first_token_is_id = Some(is_id);
-            }
-            if is_id {
-                group.push(tok.to_string());
-            }
-        }
-        // Reject the group unless it led with a spec-id (so `(foo BUG-23)`,
-        // `(scope)`, `(1.2.3)` still contribute nothing and stop the walk).
-        if first_token_is_id != Some(true) || group.is_empty() {
+        let Some((prefix, inner)) = tail.strip_suffix(')').and_then(|s| s.rsplit_once('(')) else {
+            break;
+        };
+        let group = claim_group_ids(inner);
+        if group.is_empty() {
             break;
         }
-        // Prepend: we walk right-to-left, but `out` keeps subject order.
-        collected.splice(0..0, group);
-        tail = tail[..open_at].trim_end();
+        groups.push(group);
+        tail = prefix.trim_end();
     }
-    out.extend(collected);
+    out.extend(groups.into_iter().rev().flatten());
 }
 
 /// Longest token [`looks_like_spec_id`] accepts. Node-local ids carry a

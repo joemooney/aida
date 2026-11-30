@@ -456,7 +456,7 @@ fn github_runs_the_guard_before_every_attempt_and_a_refusal_stops_the_retry() {
     let _path = crate::test_env::EnvVarGuard::set("PATH", &path);
     let forge = crate::forge::GitHubForge::new(&root);
     let mut guarded = 0;
-    let mut guard = || -> anyhow::Result<()> {
+    let mut guard = |_: &mut crate::forge::MergeOptions| -> anyhow::Result<()> {
         guarded += 1;
         anyhow::ensure!(guarded == 1, "authority lapsed during the retry wait");
         Ok(())
@@ -527,7 +527,7 @@ esac
         let forge = crate::forge::GitLabForge::new(&root);
         let marker = root.join("served-checking");
         let mut guarded = 0;
-        let mut guard = || -> anyhow::Result<()> {
+        let mut guard = |_: &mut crate::forge::MergeOptions| -> anyhow::Result<()> {
             guarded += 1;
             anyhow::ensure!(
                 !(refuse_after_wait && marker.exists()),

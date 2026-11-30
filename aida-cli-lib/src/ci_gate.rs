@@ -1305,10 +1305,11 @@ mod tests {
             c: &crate::forge::ChangeRef,
             opts: &crate::forge::MergeOptions,
             sink: &mut dyn crate::network_retry::RetrySink,
-            guard: &mut dyn FnMut() -> anyhow::Result<()>,
+            guard: &mut dyn FnMut(&mut crate::forge::MergeOptions) -> anyhow::Result<()>,
         ) -> anyhow::Result<crate::forge::MergeResult> {
-            guard()?;
-            self.merge_change(c, opts, sink)
+            let mut attempt = opts.clone();
+            guard(&mut attempt)?;
+            self.merge_change(c, &attempt, sink)
         }
         fn recorded_hold_labels(
             &self,

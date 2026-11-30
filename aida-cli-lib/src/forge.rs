@@ -1173,7 +1173,8 @@ pub trait Forge {
     ) -> Result<MergeResult>;
 
     /// [`Forge::merge_change`] with `guard` run immediately before EACH
-    /// mutating transport call, retries and post-wait attempts included: a
+    /// mutating transport call, with a fresh copy of the write options for
+    /// retries and post-wait attempts. A
     /// guard error stops the merge before that call is sent. The merge
     /// boundary passes its landing recheck here, so authority, policy or
     /// base that changed during a wait is judged again before the next
@@ -1187,7 +1188,7 @@ pub trait Forge {
         c: &ChangeRef,
         opts: &MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
-        guard: &mut dyn FnMut() -> Result<()>,
+        guard: &mut dyn FnMut(&mut MergeOptions) -> Result<()>,
     ) -> Result<MergeResult>;
 
     // trace:BUG-b6b1278890774ef993d2ebc327862470-179 | ai:codex
@@ -2230,7 +2231,7 @@ impl GitHubForge {
         opts: &MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
         mut train: Option<&mut crate::pr_train::VerifiedTrainMerge<'_>>,
-        mut guard: Option<&mut dyn FnMut() -> Result<()>>,
+        mut guard: Option<&mut dyn FnMut(&mut MergeOptions) -> Result<()>>,
     ) -> Result<MergeResult> {
         // STORY-516: route the pre-EPIC-35 `aida pr ship` / orchestrator merge
         // through here without changing behaviour. Two things the inline call
@@ -2278,7 +2279,6 @@ impl GitHubForge {
                 },
             )?;
         }
-        let args: Vec<String> = github_merge_argv(c.id, opts);
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let project_root = self.project_root.clone();
         let out = crate::network_retry::run_with_retry_checked(
@@ -2299,14 +2299,15 @@ impl GitHubForge {
                 }
                 // The caller's per-attempt guard (the merge boundary's landing
                 // recheck), before every attempt. trace:STORY-2903 | ai:claude
+                let mut attempt = opts.clone();
                 if let Some(guard) = guard.as_deref_mut() {
-                    guard().map_err(std::io::Error::other)?;
+                    guard(&mut attempt).map_err(std::io::Error::other)?;
                 }
                 crate::pr_train::before_train_forge_call("GitHub merge attempt")
                     .map_err(std::io::Error::other)?;
                 let mut cmd = Command::new("gh");
                 cmd.current_dir(&project_root)
-                    .args(args.iter().map(String::as_str));
+                    .args(github_merge_argv(c.id, &attempt));
                 Ok(cmd)
             },
         )
@@ -3686,7 +3687,7 @@ impl Forge for GitHubForge {
         c: &ChangeRef,
         opts: &MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
-        guard: &mut dyn FnMut() -> Result<()>,
+        guard: &mut dyn FnMut(&mut MergeOptions) -> Result<()>,
     ) -> Result<MergeResult> {
         self.merge_checked(c, opts, sink, None, Some(guard))
     }
@@ -4494,7 +4495,7 @@ impl Forge for GitLabForge {
         opts: &MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
     ) -> Result<MergeResult> {
-        self.merge_change_guarded(c, opts, sink, &mut || Ok(()))
+        self.merge_change_guarded(c, opts, sink, &mut |_| Ok(()))
     }
 
     // trace:STORY-2903 | ai:claude
@@ -4503,7 +4504,7 @@ impl Forge for GitLabForge {
         c: &ChangeRef,
         opts: &MergeOptions,
         _sink: &mut dyn crate::network_retry::RetrySink,
-        guard: &mut dyn FnMut() -> Result<()>,
+        guard: &mut dyn FnMut(&mut MergeOptions) -> Result<()>,
     ) -> Result<MergeResult> {
         // BUG-1774: the corpus half of the merge chokepoint, same contract as
         // the GitHub provider. trace:BUG-1774 | ai:claude
@@ -4589,7 +4590,7 @@ impl Forge for GitLabForge {
                         // The caller's guard immediately before every mutating
                         // call, after each wait (promotion 23 review r3).
                         // trace:STORY-2903 | ai:claude
-                        guard()?;
+                        guard(&mut opts.clone())?;
                         let rebased = self.glab_api_put(&request.path, &[])?;
                         anyhow::ensure!(
                             rebased.status.success(),
@@ -4600,9 +4601,11 @@ impl Forge for GitLabForge {
                         rebase_requested = true;
                         continue;
                     }
+                    let mut attempt_opts = opts.clone();
+                    guard(&mut attempt_opts)?;
                     let request = gitlab_merge_api_shape(
                         &path,
-                        opts,
+                        &attempt_opts,
                         false,
                         &snapshot.head_sha,
                         &snapshot.title,
@@ -4612,8 +4615,6 @@ impl Forge for GitLabForge {
                         .iter()
                         .map(|(key, value)| (key.as_str(), value.as_str()))
                         .collect();
-                    // trace:STORY-2903 | ai:claude
-                    guard()?;
                     let merged = self.glab_api_put(&request.path, &fields)?;
                     if merged.status.success() {
                         return Ok(MergeResult {
@@ -4888,10 +4889,11 @@ impl Forge for PureGitForge {
         c: &ChangeRef,
         opts: &MergeOptions,
         sink: &mut dyn crate::network_retry::RetrySink,
-        guard: &mut dyn FnMut() -> Result<()>,
+        guard: &mut dyn FnMut(&mut MergeOptions) -> Result<()>,
     ) -> Result<MergeResult> {
-        guard()?;
-        self.merge_change(c, opts, sink)
+        let mut attempt = opts.clone();
+        guard(&mut attempt)?;
+        self.merge_change(c, &attempt, sink)
     }
 
     fn merge_change(
@@ -6959,14 +6961,15 @@ pub(crate) mod fake {
             c: &ChangeRef,
             o: &MergeOptions,
             sink: &mut dyn crate::network_retry::RetrySink,
-            guard: &mut dyn FnMut() -> Result<()>,
+            guard: &mut dyn FnMut(&mut MergeOptions) -> Result<()>,
         ) -> Result<MergeResult> {
             let mut failing = self.transient_attempts;
             loop {
-                guard()?;
+                let mut attempt = o.clone();
+                guard(&mut attempt)?;
                 *self.attempts.lock().unwrap() += 1;
                 if failing == 0 {
-                    return self.merge_change(c, o, sink);
+                    return self.merge_change(c, &attempt, sink);
                 }
                 failing -= 1;
                 if let Some(wait) = &self.between_attempts {

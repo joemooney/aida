@@ -1177,6 +1177,11 @@ fixture_case!(
     bug2406_sealed_context_refuses,
     "authority-lost"
 );
+fixture_case!(
+    task_3885_train_refuses_car_when_child_appears_after_ci,
+    bug2406_sealed_context_refuses,
+    "child-reopens"
+);
 fn bug2406_sealed_context_refuses(fault: &str) {
     if crate::test_env::run_path_isolated_test() {
         return;
@@ -1268,6 +1273,24 @@ fn bug2406_sealed_context_refuses(fault: &str) {
             )
             .unwrap();
         }
+        "child-reopens" => {
+            assert!(train.cars[0].member.subject.ends_with("(BUG-2400)"));
+            let storage = crate::test_env::home_fixture_storage(&f.root().join(".aida-store"));
+            storage
+                .update_atomically(|store| {
+                    let mut child = aida_core::Requirement::new("Open slice".into(), String::new());
+                    child.spec_id = Some("TASK-9108".into());
+                    let parent = store.get_requirement_by_spec_id_mut("BUG-2400").unwrap();
+                    parent.relationships.push(aida_core::Relationship {
+                        rel_type: aida_core::RelationshipType::Parent,
+                        target_id: child.id,
+                        created_at: None,
+                        created_by: None,
+                    });
+                    store.requirements.push(child);
+                })
+                .unwrap();
+        }
         "metadata-change" => {
             let backend = aida_core::GitBackend::new(&f.root().join(".aida-store"))
                 .unwrap()
@@ -1308,8 +1331,21 @@ fn bug2406_sealed_context_refuses(fault: &str) {
             )
             .map(|_| ())
     };
-    assert!(result.is_err(), "{fault}");
+    let error = result.expect_err(fault);
+    if fault == "child-reopens" {
+        assert!(
+            format!("{error:#}").contains("train source head or ship metadata changed"),
+            "{error:#}"
+        );
+    }
     assert!(calls(f.root()).is_empty(), "{fault}");
+    drop(context);
+    if fault == "child-reopens" {
+        let members: Vec<_> = train.cars.iter().map(|car| car.member.clone()).collect();
+        let rebuilt = live.build(&train.base, &members).unwrap();
+        assert!(rebuilt.cars[0].member.subject.ends_with("(Refs BUG-2400)"));
+        assert!(rebuilt.cars[1].member.subject.ends_with("(STORY-2220)"));
+    }
     // Each adversarial case owns a fresh fixture: ordinary refusal holds and
     // append-only source history remain intact until that fixture is dropped.
 }
