@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T08:04:41.998219429Z
+modified_at: 2026-11-30T08:04:46.048963294Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -252,6 +252,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-2793 (BUG-b6b1278890774ef993d2ebc327862470-554). The generated worksheet and PR title identify a completing bug fix with no declared slice deferrals. Reviewed original head e4c3bef568f6d61febfd119c10e558452b7eb723 through the byte-matched full landing diff from protected base eb128a27e2c4d09177a5b06b446dff21de76b107 to tree ad56e2e5399f75ba9bdfd14ff0359615d04a4245. The head is two commits behind. Findings reference the landed tree. None depends on the intervening sandbox-check or ratchet changes.. No triage reason was given.'
   created_at: 2026-11-30T08:04:41.998212993Z
   modified_at: 2026-11-30T08:04:41.998212993Z
+- id: 01a22b7c-24af-77d0-b694-53621dd9f2e8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2793):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e4c3bef568f6
+    Recorded: 2026-11-30T08:03:21.710087671+00:00
+    Findings:
+    1. AC1/AC2, aida-cli-lib/src/review_prepare.rs:354–405. The tracked-file measurement and splitter are skipped when --run-review is absent. The same tracked 1,700-line fixture in the new runner test is consequently windowed by --run-review and rejected as oversize by the ordinary batch plan and --verify-coverage, even with a reviewed ledger row. In the other direction, a single 60 KB added line has a tiny numstat estimate and can pass ledger verification while the runner declares it unsplittable. Use the same patch classification and window planning for tracked changes in preparation and verification. Cover both directions with fixtures.
+    2. AC1, aida-cli-lib/src/review_prepare.rs:1684–1696. The chunk anchor searches a flattened string with no hint and overwrites the runner's start_line with the first matching quote. Two identical statements in one window collapse onto the first location even when the finding supplies the second statement's correct line. Consolidation can then suppress the second defect as a duplicate. Flattening also permits matching across the gaps between packed hunks. Anchor within contiguous target spans, preserve and validate location hints, and test repeated snippets and disjoint hunks.
+    3. AC1, aida-cli-lib/src/review_prepare.rs:1276–1307, 1347–1353, 2863–2867. The window budget measures raw diff lines while the runner gets dynamically fenced text. A changed line containing a 40,000-byte backtick run fits a 12,000-token window under the byte estimate and adds two fences of roughly 40,000 bytes each. The rendered patch alone then exceeds the cap by the implementation's own estimate. Budget the representation delivered to the runner and test the captured per-call prompt near the limit. The current test checks the planner's numeric estimate.
+    4. AC2, aida-cli-lib/src/review_prepare.rs:866–891, 923–944, 1755–1768. When one window omits or skips its coverage row, file-wide credit is withheld, but the file winds up only in unaccounted_files. It never enters the report's NOT REVIEWED file list, SARIF can still contain an empty successful-looking run, and the CLI uses generic exit 1 instead of the documented incomplete-review exit 6. The new skipped-window assertion only checks that the error mentions big.rs. Carry the incomplete window reason into all outputs and assert the coverage result, SARIF notification and exit code.
+    5. AC2, aida-cli-lib/src/review_prepare.rs:375–377, 1986–2012, 2053–2054. Known unreviewable changes can abort the entire run before rendering. The old path of a renamed binary is decoded as UTF-8 before the binary branch, so a Git-detected rename from a non-UTF-8 filename still emits a UTF-8 error. A regular file containing non-UTF-8 text bytes without NUL likewise fails string conversion of its patch before coverage exists. Preserve raw paths through discovery and represent undecodable changed files as per-file NOT REVIEWED evidence. Exercise a binary rename and a non-UTF-8 textual patch in a mixed change.
+    6. AC3, aida-core/src/review_engine.rs:964–982 and aida-cli-lib/src/review_prepare.rs:2479–2485, 2704–2722. An unsplittable oversize file stays in inventory.excluded_files. Markdown adds it to the Excluded files count and lists it alongside Cargo.lock, and JSON presents both in the same exclusion bucket. The coverage denominator adds oversize back correctly. Give oversize files a distinct unreviewed classification in the inventory and exclusion totals, and assert it in the existing mixed fixture.
+    7. aida-cli-lib/src/review_prepare.rs:378, 1272–1288, 1347–1353, 1956–1968. Numstat disables rename detection, so the destination of a 2,000-line rename is charged as 2,000 additions even if its actual rename patch changes one line. This sends a small rename through the window branch, which strips the rename headers and presents edits under the new name without telling the reviewer that the file moved. Use rename-aware churn for the sizing decision and retain relevant file-level metadata in chunk prompts. Cover a large file moved with a small edit.
+    8. aida-cli-lib/src/review_prepare.rs:338–340, 2002–2012, 2030–2037. Percent-encoded path display is used as file identity before --path filtering. A binary with an invalid byte under a valid UTF-8 directory such as café/ is stored under caf%C3%A9/, so --path café drops it and can report a clean pass for its neighboring files. The collision check also runs before workspace-only entries are appended. Keep raw identity and scope matching separate from display/SARIF URI formatting, and cover scoped mixed changes and tracked/untracked display-name collisions.
+    9. docs/review-process.md:294–298 still describes all over-cap changes as excluded and exit 6. Document when a tracked range is windowed, when the whole file is counted as reviewed, and when a file remains NOT REVIEWED.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T08:04:45.871601396Z
+  modified_at: 2026-11-30T08:04:45.871601396Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
