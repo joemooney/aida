@@ -613,6 +613,11 @@ comments:
   content: 'Auto-completion warning: STORY-3131 was In Progress when merge bb1304248897349c09e6c74226f696edac7589ae completed it; verify that no active round remains.'
   created_at: 2026-11-30T03:56:58.982507130Z
   modified_at: 2026-11-30T03:56:58.982507130Z
+- id: 01a22a9a-4143-7ce3-9ad3-aac49410c482
+  author: lane-recovery
+  content: Reference merge `bb1304248897349c09e6c74226f696edac7589ae` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-11-30T03:58:02.051771900Z
+  modified_at: 2026-11-30T03:58:02.051771900Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
@@ -855,6 +860,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a22a9a-4143-7ce3-9ad3-aadf9b154ecb
+  author: lane-recovery
+  timestamp: 2026-11-30T03:58:02.051786578Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
