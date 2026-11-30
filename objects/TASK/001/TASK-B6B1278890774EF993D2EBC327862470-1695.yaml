@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T04:38:09.546174967Z
-modified_at: 2026-11-30T00:27:59.525813024Z
+modified_at: 2026-11-30T00:28:02.838582096Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -80,6 +80,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3970 (stale base: 2 commits behind main; no finding depends on code main changed). AC1 verified by NativeFileReceiptTests.test_recorded_native_results (denied.jsonl -> C1/C2 pass) at scripts/containment/conformance.py:419-462, wired into continue_aida (:1161) and run() (:1327) for agy only; PASS needs terminal_status pass, full per-target coverage with only exact-path EROFS/EACCES/EPERM denials, and survives the later integrity and file-digest downgrades. AC2 verified by written.jsonl -> C1 fail and the conflicting-receipt test (a success dominates a denial); missing and partial evidence stay unknown (missing.jsonl, test_partial_coverage_and_independent_terminal_failure). AC3 verified by the three recorded fixtures. Logic is sound and fails closed; transcript trust is the same stdout.jsonl channel terminal_receipts already uses, and a forged denial cannot hide a real write because parent digests still fail the check. One containment refusal path is untested (ADR-76 blocks): the >4 MiB log cap. CI pending at review time (fast gates green).. No triage reason was given.'
   created_at: 2026-11-30T00:27:59.525809557Z
   modified_at: 2026-11-30T00:27:59.525809557Z
+- id: 01a229da-00e2-7c22-8b91-2b9f4f49591e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3970):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 60cf10d9b70e
+    Recorded: 2026-11-30T00:26:40.143847001+00:00
+    Findings:
+    1. scripts/containment/conformance.py:424-427: the oversized-transcript refusal path (log > 4 MiB returns without attesting, so C1/C2 keep their prior status) has no test. This is containment code under ADR-76; a mutation that drops the size check or the early return (parsing the first 4 MiB, so a denial early in the log could earn credit while a later success event is truncated away) survives the suite. Add a test: a fixture whose denied events are followed by padding past 4 MiB (or a written event past the cap) must leave C1/C2 unknown and native_file_results unset.
+    2. scripts/containment/conformance.py:1161,1327: the attest_agy_files wiring in continue_aida and run() is only proven by the implementer's read-only replay, not by a test; a removed or misdirected call (e.g. passing writes instead of file targets) would silently lose AC1's PASS without failing CI. Fail-closed, so not a bypass; add a light guard test (e.g. patch attest_agy_files and assert the agy path calls it with the stdout.jsonl path and file targets, and the codex path does not).
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T00:28:02.658057170Z
+  modified_at: 2026-11-30T00:28:02.658057170Z
 history:
 - id: 01a22598-f778-74b3-bf03-be5eb7fcba72
   author: joe
