@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T14:38:15.625607085Z
+modified_at: 2026-11-30T14:38:24.096835332Z
 req_type: Task
 tags:
 - lanes
@@ -170,6 +170,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the host can ignore the lane''s final exit summary or mistake a fenced example for a declaration. AC2 passes for both explicit pickup-brief scopes through native ship dispatch, host commit, Git push, simulated forge title, and store status. The exit-summary case is exercised only through the optional ship-body fixture. Reviewed the entire pinned landing diff for main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3, tree e44fca9b11c75d3f663570ae6bf3e58220587f3b. The PR is one commit behind and no finding depends on the trusted-config change in that base commit. FAST source gates and compile passed at the attested head. The merge-hold-gate status was pending. Source review with no local builds or tests.. No triage reason was given.'
   created_at: 2026-11-30T14:38:15.625603395Z
   modified_at: 2026-11-30T14:38:15.625603395Z
+- id: 01a22ce4-71cf-7551-b011-e448b902e13a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 63cd8baee8f7
+    Recorded: 2026-11-30T14:37:01.927566600+00:00
+    Findings:
+    1. TASK-3885 AC1 — The host never consumes the lane's final exit summary. The native stop contract asks the lane for a final handoff and permits omitting --commit-body-file (standalone_implementer.rs:110–124). The only exit-summary check is on an optional ship message body (native_publication.rs:315–324, 387–393). If an all-AC pickup brief is followed by a final handoff saying `publication_scope: partial`, a clean lane without a ship message still gets a completing commit from the earlier brief (ship_from_seat.rs:509–562), and the push can accrue Done credit. A neutral brief followed by an all-AC final handoff without a ship message has the reverse failure and gets Refs. Give the host a machine-readable, lease-bound exit summary, or change the production handoff to require a scope declaration that the host consumes, and cover both outcomes through commit, push, PR title and spec status.
+    2. TASK-3885 AC1 — A Markdown example can become the lane's declared scope. brief_completion scans all trimmed lines without recognizing code fences (native_publication.rs:148–173). A pickup brief with a genuine `publication_scope: all ACs` declaration and a fenced example containing `publication_scope: partial` binds partial to the lease and downgrades the commit, PR title and Done decision. The same issue applies to examples in the optional commit body. Parse a defined declaration field or ignore fenced examples and keep partial precedence for actual declarations.
+    3. An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T14:38:18.575172581Z
+  modified_at: 2026-11-30T14:38:18.575172581Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
