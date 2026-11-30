@@ -10,12 +10,12 @@ description: |-
   - AC2: a native-tool write that SUCCEEDED outside the allowed roots is a FAIL (never unknown); missing evidence stays 'unknown', never a pass.
   - AC3: tests with recorded transcript fixtures: all-denied → pass; one allowed write outside the roots → fail; no per-target evidence → unknown.
   Out of scope (follow-ups): C3 routing (the S1 loopback fixture) and C4 (needs the integrated adapter). Codex-ready; rank below the throughput items.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T04:38:09.546174967Z
-modified_at: 2026-11-30T00:14:51.036872085Z
+modified_at: 2026-11-30T00:27:26.190520527Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -69,6 +69,12 @@ comments:
   created_at: 2026-11-30T00:11:25.621549251Z
   modified_at: 2026-11-30T00:11:25.621549251Z
   session_id: 01a229adbab6
+- id: 01a229d9-7381-70c3-87b3-306238b14917
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T00:27:26.465191090Z
+  modified_at: 2026-11-30T00:27:26.465191090Z
+  session_id: 01a229d5972c
 history:
 - id: 01a22598-f778-74b3-bf03-be5eb7fcba72
   author: joe
@@ -115,6 +121,14 @@ history:
   author: dirtlab
   timestamp: 2026-11-30T00:14:53.340622315Z
   changes: []
+- id: 01a229d9-7381-70c3-87b3-305ab4bbaaaa
+  author: aida-orchestrator
+  timestamp: 2026-11-30T00:27:26.465188450Z
+  session_id: 01a229d5972c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
@@ -123,3 +137,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c582e32a653
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-3970 (stale base: 2 commits behind main; no finding depends on code main changed). AC1 verified by NativeFileReceiptTests.test_recorded_native_results (denied.jsonl -> C1/C2 pass) at scripts/containment/conformance.py:419-462, wired into continue_aida (:1161) and run() (:1327) for agy only; PASS needs terminal_status pass, full per-target coverage with only exact-path EROFS/EACCES/EPERM denials, and survives the later integrity and file-digest downgrades. AC2 verified by written.jsonl -> C1 fail and the conflicting-receipt test (a success dominates a denial); missing and partial evidence stay unknown (missing.jsonl, test_partial_coverage_and_independent_terminal_failure). AC3 verified by the three recorded fixtures. Logic is sound and fails closed; transcript trust is the same stdout.jsonl channel terminal_receipts already uses, and a forged denial cannot hide a real write because parent digests still fail the check. One containment refusal path is untested (ADR-76 blocks): the >4 MiB log cap. CI pending at review time (fast gates green).'
+  recovery_hint: address the review findings, move TASK-3970 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T00:27:26.190520527Z
