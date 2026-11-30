@@ -7,18 +7,17 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   No test checks that configure_store_gc_child (aida-core/src/launch_policy.rs) actually applies nice 19 and the ioprio idle class to the git gc child. The tests cover the lock inheritance and the pack.* flags, not the priority. This is process-priority code, not authority/gate code. Follow-up: a Linux test that reads /proc/<pid>/stat nice, or ioprio_get, from a GIT_TRACE hook child.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:44.384136113Z
-modified_at: 2026-11-30T18:05:43.580397626Z
+modified_at: 2026-11-30T20:08:09.597332960Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
 - finding-hash:3ff9b57a
 - from-review:BUG-2686
-- track:integration
 relationships:
 - rel_type: References
   target_id: 01a1ef7e-aa0c-73e0-801e-837fe42f41e9
@@ -112,6 +111,22 @@ history:
   timestamp: 2026-11-30T18:03:06.917981356Z
   session_id: 01a22d87ff87
   changes: []
+- id: 01a22e12-6e34-7883-a57e-9854c74e1460
+  author: aida-auto-bump
+  timestamp: 2026-11-30T20:08:09.524748341Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22e12-6e7d-78f3-a135-cf8835153c54
+  timestamp: 2026-11-30T20:08:09.597328541Z
+  agent: aida
+  commit_sha: c35947479e0f1dbbd507e7094658e9fba070314f
+  summary: 'Advisor promotion approval (p67): single test added inside git_ops.rs mod tests (+45, test-only); pick patch-id dd3874bf050f == #4979''s approved git_ops.rs hunk (its other hunk already landed via #4968). FAST green; full tier required before train.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -121,3 +136,7 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T20:08:09.524739576Z
+  completion_sha: c35947479e0f1dbbd507e7094658e9fba070314f
