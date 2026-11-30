@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T08:06:04.987095922Z
+modified_at: 2026-11-30T10:58:07.878725075Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -498,6 +498,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22c1a-dd86-7173-af8c-d37ccdfffddc
+  author: aida-session-start
+  timestamp: 2026-11-30T10:58:07.878722649Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
