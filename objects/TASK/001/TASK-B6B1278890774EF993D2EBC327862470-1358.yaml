@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T16:12:46.189707153Z
+modified_at: 2026-11-30T16:13:02.479347444Z
 req_type: Task
 tags:
 - integration
@@ -601,6 +601,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22d3b-2d13-76e2-babe-04e0aa5265ae
+  author: joe
+  timestamp: 2026-11-30T16:13:02.611285714Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
