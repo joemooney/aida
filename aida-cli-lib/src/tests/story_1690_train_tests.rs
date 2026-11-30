@@ -1225,6 +1225,8 @@ fn regression_demo_two_green_prs_that_conflict_semantically_never_turn_main_red(
     let mut rails = LocalRails {
         repo: r.to_path_buf(),
         main: main.clone(),
+        ledger: None,
+        initial_plan: None,
         check: Box::new(guard_ci),
         history: Vec::new(),
     };

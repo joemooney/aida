@@ -252,8 +252,7 @@ fn host_git(dir: &Path, index: Option<&Path>, args: &[&OsStr]) -> Result<Vec<u8>
     if let Some(index) = index {
         cmd.env("GIT_INDEX_FILE", index);
     }
-    let out = cmd
-        .output()
+    let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output)
         .map_err(|e| format!("could not run git: {e}"))?;
     if !out.status.success() {
         return Err(format!(

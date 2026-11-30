@@ -551,6 +551,13 @@ fn stack_eligible(
             continue;
         }
         match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
+            Err(_) if expired() => {
+                *row = stacked_row(
+                    row.pr,
+                    "not stacked: the time budget ran out".into(),
+                    Evidence::NotChecked,
+                );
+            }
             Ok(car) => tip = car.commit,
             Err(why) => {
                 *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
@@ -873,6 +880,9 @@ mod task3964_stacked_tests {
     // trace:TASK-3653 | ai:codex
     #[test]
     fn task3653_stacked_plan_accepts_disjoint_store_writer_rows() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         use crate::gate::train_generated::{LEDGER, TRAIN_GENERATED};
 
         let tmp = repo();
@@ -907,6 +917,58 @@ mod task3964_stacked_tests {
             .unwrap();
         stack_eligible(r, &main, &mut rows, Some(entry), || false).unwrap();
         assert!(rows.iter().all(|r| r.eligible), "{rows:?}");
+
+        let members: Vec<_> = rows
+            .iter()
+            .map(|row| Member {
+                pr: row.pr,
+                head: row.head.clone().unwrap(),
+                ..Member::default()
+            })
+            .collect();
+        let plan = build_with(r, &main, &members, Some(entry)).unwrap();
+        assert_eq!(plan.cars.len(), 2);
+        let tip = plan.tip.clone();
+        let mut rails = LocalRails {
+            repo: r.to_owned(),
+            main: main.clone(),
+            ledger: Some(entry),
+            initial_plan: Some(plan),
+            history: Vec::new(),
+            check: Box::new(|checkout| {
+                assert_eq!(git(checkout, &["rev-parse", "HEAD"]), tip);
+                Ok(())
+            }),
+        };
+        let outcome = drive(&mut rails, members.clone()).unwrap();
+        assert_eq!(outcome.landed.len(), 2);
+        assert_eq!(rails.build(&main, &members).unwrap().cars.len(), 2);
+
+        // Delay just the E2 blob read and leave evidence that we reached it.
+        use std::os::unix::fs::PermissionsExt;
+        let bin = tempfile::tempdir().unwrap();
+        let wrapper = bin.path().join("git");
+        std::fs::write(
+            &wrapper,
+            r#"#!/bin/sh
+if [ "$3" = cat-file ] && [ "$4" = blob ]; then
+    touch "$2/entered-blob-read"
+    sleep 15
+    touch "$2/finished-blob-read"
+fi
+exec /usr/bin/git "$@"
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
+            stack_eligible(r, &main, &mut rows, Some(entry), expired).unwrap();
+        });
+        assert!(r.join("entered-blob-read").exists());
+        assert!(!r.join("finished-blob-read").exists());
+        assert!(rows[0].eligible);
+        assert_eq!(rows[1].evidence, Evidence::NotChecked);
     }
 
     /// AC2: the deadline is read before every car; a PR it cuts off is not
