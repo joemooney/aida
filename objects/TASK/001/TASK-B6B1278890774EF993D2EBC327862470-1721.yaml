@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3d4267647799922ec1d399e6586c4911a0ce7846
 
   AGY argv now carries no print-mode flag at all (vendors/review_runner.rs AGY.argv); print mode is assumed from piped non-TTY stdin. The only evidence is the doc comment; the test asserts only that '--print=' is absent. Add a fixture/live-note recording that agy enters print mode from stdin without a flag (or pass the correct bare flag).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:13:34.497435261Z
-modified_at: 2026-11-30T19:33:18.458702878Z
+modified_at: 2026-11-30T19:33:53.141904821Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -61,6 +61,11 @@ comments:
   created_at: 2026-11-30T19:33:18.647194889Z
   modified_at: 2026-11-30T19:33:18.647194889Z
   session_id: 01a22df028d6
+- id: 01a22df3-0d75-7182-99ff-7288dbeed25d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3686 has one criterion inferred from the worksheet''s linked description.. No triage reason was given.'
+  created_at: 2026-11-30T19:33:53.141903503Z
+  modified_at: 2026-11-30T19:33:53.141903503Z
 history:
 - id: 01a22877-3d77-7e63-9a44-b1c5694531ee
   author: joe
@@ -109,6 +114,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22df3-0d75-7182-99ff-7275c3385edd
+  author: joe
+  timestamp: 2026-11-30T19:33:53.141887870Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 3d4267647799922ec1d399e6586c4911a0ce7846
@@ -118,14 +130,3 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811c5e2
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3686 has one criterion inferred from the worksheet's linked description.
-    AC1 — Document or test AGY entering print mode from piped stdin without a flag (or use a working explicit flag): verified by the committed AGY 1.5.18 live note and implementer probe report (PONG, exit 0, with piped stdin and no print flag), plus source inspection of the stdin and argv assertions in cargo test -p aida-cli-lib --lib s3a_runner_spawn_contract.
-    Request changes because the separate explicit AGY challenger containment fixture still requires the removed flag. FULL CI was pending at the reviewed head. No tests were run locally. The finding applies to both the original head and the landing tree on pinned main 9d4159600c0d, one commit ahead of the PR base. The intervening commit does not affect the finding.
-  recovery_hint: address the review findings, move TASK-3686 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T19:33:18.458702878Z
