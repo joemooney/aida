@@ -1196,6 +1196,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T18:21:23.015784901Z
   modified_at: 2026-11-30T18:21:23.015784901Z
+- id: 01a22dc1-280e-7050-a110-273ffc94ac49
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b r7 @2ee9135b539 (CLAUDE lane): PASS, with one size note for the advisor. MECHANICS: r6 is reverted by c1d53168dce (a new commit, no force-push), then ONE commit with the two brief edits. FORBIDDEN AREAS untouched vs r5: no attach_remotes or any remote creation/attachment before the commit; no finish_remote, publish_remotes or publication-deferral change; no roster, git-maintenance-baseline.txt, store-writers.toml or config_cmd.rs change. EDIT 1: the first-run allowlist offer reads ONLY read_git_remotes (remotes attached at offer time); the planned_remotes() helper and its call site are deleted. EDIT 2: first-run native consent is still asked in the consent step but is APPLIED after the scaffold commit through the same setup_init_native_policy gate re-init uses (integration''s gate), so declining the scaffold commit leaves no native change. SIZE vs r5 (351f47809e3): production ~54 changed lines (init_allowlist_report 12, init_bootstrap -19 pure deletion, init_cmd 23), within the 60 budget; with the brief-required test updates (init_allowlist_report_tests 47, codex_init.py 25) the total is 126. Tests cover: an existing non-GitHub origin plus --github offers no GitHub host; a fresh --github offers no planned host; native accepted plus the commit declined leaves no native change. Ready for the advisor''s review under the only-regression-or-fail-open rule.'
+  created_at: 2026-11-30T18:39:02.469549838Z
+  modified_at: 2026-11-30T18:39:02.469549838Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22dca-a391-7971-a546-0c6b2734af49
   author: dirtlab
   content: |-
