@@ -1,0 +1,31 @@
+id: 01a22c94-d4f0-7ac2-8644-485492423f44
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1829
+title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5236–5245 and :7606–7609. The speculative pass exports '
+description: |-
+  From BUG-2740
+  Reviewed sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
+
+  aida-cli-lib/src/queue_cmd/work.rs:5236–5245 and :7606–7609. The speculative pass exports its resolved model to `AIDA_AGENT_MODEL` before waiting. The second pass treats that variable as a caller override (aida-cli-lib/src/session/headless.rs:874–878), so a configuration change during the wait is ignored. If the enabled vendor changes, the new vendor can receive the old vendor's model string. Preserve genuine caller overrides and export a config-derived model only on the pass that will launch.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T13:11:21.072376620Z
+modified_at: 2026-11-30T13:11:21.072376620Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:969f9032
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-11-30T13:11:21.072419729Z
+filed_at:
+  code_sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 1d42add4a7a
+  vendor: claude
+  session: 01a22c8ffe9b
