@@ -1,0 +1,31 @@
+id: 01a22b6e-2835-7db3-b0ac-093f576797af
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1784
+title: 'Review follow-up: Deferred follow-up from TASK-3869 comment 50. The escaped path shown by the report cannot '
+description: |-
+  From TASK-3869
+  Reviewed sha: ce74fd32e38aa00a1144a84408117e2544f7b818
+
+  Deferred follow-up from TASK-3869 comment 50. The escaped path shown by the report cannot be reused in --path. The diff matcher at aida-cli-lib/src/review_prepare.rs:1975–1994 compares raw candidate bytes with literal scope text, and scan at :1999–2026 sends literal scope text to Git. Define and document a byte-preserving scope input.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T07:49:29.269789469Z
+modified_at: 2026-11-30T07:49:29.269789469Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:eb6dca3f
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T07:49:29.269832433Z
+filed_at:
+  code_sha: ce74fd32e38aa00a1144a84408117e2544f7b818
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3711531e52b
+  vendor: claude
+  session: 01a22b696e0e

@@ -1,0 +1,31 @@
+id: 01a22b6e-2804-7f31-bc20-815c0dad81ea
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1783
+title: 'Review follow-up: aida-core/src/review_engine.rs:2664–2681 drops every missing read from telemetry’s address'
+description: |-
+  From TASK-3869
+  Reviewed sha: ce74fd32e38aa00a1144a84408117e2544f7b818
+
+  aida-core/src/review_engine.rs:2664–2681 drops every missing read from telemetry’s addressed-rate denominator. That fixes policy refusals being counted as remediation, but it also drops a finding when its source file was actually deleted, changing the previous deletion behavior. Distinguish confirmed absence from policy refusal, malformed URIs and read errors. Cover both deletion and refusal in telemetry evidence.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T07:49:29.220944828Z
+modified_at: 2026-11-30T07:49:29.220944828Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:0f170a6c
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T07:49:29.220995411Z
+filed_at:
+  code_sha: ce74fd32e38aa00a1144a84408117e2544f7b818
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3711531e52b
+  vendor: claude
+  session: 01a22b696e0e
