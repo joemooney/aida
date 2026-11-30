@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-30T07:14:53.849892129Z
+modified_at: 2026-11-30T07:26:06.108285580Z
 req_type: Bug
 tags:
 - authority
@@ -389,6 +389,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T07:10:47.999083074Z
   modified_at: 2026-11-30T07:10:47.999083074Z
+- id: 01a22b58-c132-71b3-ad2a-0308f3e2b836
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b429e328f1834555c254e6feb648340044edd953. Merge parents are reviewed PR head abb0176fb873 and origin/main c1ae2b34960b. Inspected git diff origin/main...HEAD, git diff HEAD and untracked paths. Clean worktree. All four named main landings are ancestors.
+    AC1: [evidence: behavioral-test] ownership/reader.rs:775 and queue_cmd/work.rs:4564 exercise wrong PID type, missing start identity, oversized input, truncated TOML, symlinks and FIFO. Invalid holder evidence returns Unknown and discovery refuses before branch selection.
+    AC2: [evidence: behavioral-test] ownership/reader.rs:777 checks a real child alive, then dead after kill and wait.
+    AC3: [evidence: behavioral-test] ownership/reader.rs:794 and queue_cmd/work.rs:4591 assert the path and read-only inspection command.
+    Probes covered session filename/ID binding, TOML and JSON parsing, missing/single/multiple leases, nonregular files, and force-claim preflight and teardown rechecks. Missing or ambiguous ownership refuses. Existing refusal tests retained. No actionable merge defect found. Targeted lane runs passed (2 force-claim, 1 reader, 13 uncertain-filter tests), as did all 51 CI guard tests, formatting and the 273-test ratchet selection. Store writer and execution-context regeneration produced no diff. Fresh independent review and forge CI remain host-side.
+  created_at: 2026-11-30T07:26:06.108285580Z
+  modified_at: 2026-11-30T07:26:06.108285580Z
+  session_id: 01a22b4e0b1c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052b-e0ab-7ea0-a55b-c9fa67d0683a
   author: joe
