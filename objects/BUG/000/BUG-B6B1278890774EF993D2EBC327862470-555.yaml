@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-11-30T02:54:04.543854833Z
+modified_at: 2026-11-30T03:17:12.185973585Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -88,6 +88,20 @@ comments:
   content: 'DEFERRED (#4907 CR @d7949a67; recorded by product-15): aida-cli-lib/src/doctor_cmd.rs:344,529,549 — The EDQUOT message advertises a host UID diagnostic, but the focused check resolves an AIDA project and loads its store before reading procfs. It fails before reporting quota from a plain shell directory or a checkout with an unreadable store. Route the focused check directly to the procfs probe so it can diagnose the advertised host condition independently.'
   created_at: 2026-11-30T00:39:34.933138692Z
   modified_at: 2026-11-30T00:39:34.933138692Z
+- id: 01a22a74-e21c-7e41-99ae-35f33799d3fd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 394f9c5052b77d6778819bd66b9f504e650ecd7f plus the seven-file native working-tree diff. Reviewed origin/main...HEAD and checked untracked files. Refs-only review round for PR #4907.
+    AC1: [evidence: behavioral-test] tests/test_store_mutation.py:154 checks ownership during work, successful and nonzero returns and raised exceptions through host_contained. Live broker launches now inherit a real synthetic grant. The three-cycle fork fixture reads charged key count after waitpid with independent links. It passed when exercised on the shared uid. Dedicated subordinate uid mapping was refused by this lane and that test skipped. During self-review I fixed the witness ring so linking the copy cannot replace the original key of the same description. The grant persistence and shell handoff tests at bug_1934_keyring_tests.rs:270 and grant_keyring.rs:532 executed with real keys. The rename failed with EISDIR and the multithreaded parent refused the handoff. Parent/sibling access and independent key/ring references distinguish rollback from loss of possession.
+    AC2: [evidence: behavioral-test] doctor_cmd.rs:127 routes the focused probe before project resolution. The CLI integration test at bug_1603_no_project_fallback.rs:138 passed in a plain directory and with an invalid project store. Quota parser boundary tests passed.
+    AC3: N/A in this Refs slice. Orphan inventory and GC remain outside the declaration.
+    AC4: [evidence: behavioral-test] contained_host.py:38 preserves EDQUOT, both recovery commands and the secondary denial in the exception rendered by the launcher. The combined-fault, lease-refusal and real-key rollback tests passed. Checked normalized category lookup, procfs field parsing, empty grants, multiple siblings, repeated runs, serial ownership and denied cleanup. Test-only hooks are absent from release builds.
+    Validation: 26 keyring tests, 3 focused Rust unit tests, 1 focused CLI test, 51 CI guard tests and 59 writer inventory tests passed. Store mutation suite passed 37, skipped 1. The 267-test ratchet manifest and workspace formatting passed. No hosted CI evidence exists for the unpublished working tree.
+  created_at: 2026-11-30T03:17:12.185973585Z
+  modified_at: 2026-11-30T03:17:12.185973585Z
+  session_id: 01a22a5f72af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
