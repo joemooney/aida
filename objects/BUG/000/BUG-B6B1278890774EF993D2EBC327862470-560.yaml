@@ -1,0 +1,29 @@
+id: 01a22b9d-0668-7651-bc89-8033802a7f7a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-560
+agreed_id: BUG-2800
+title: Trusted-config default-branch resolution can be shadowed by a local branch named origin/<b> when origin/HEAD is missing
+description: |-
+  Found 2026-11-30 while reviewing #4929 (TASK-3903) r4; the advisor asked for a separate hardening task.
+
+  On main, trusted_config::local_default_branch_ref (aida-cli-lib/src/trusted_config.rs) first runs 'git symbolic-ref --short refs/remotes/origin/HEAD'. That is safe, because Git disambiguates the short name. When origin/HEAD is missing, it falls back to rev-parse of the SHORT names 'origin/main', 'origin/master', 'main', 'master'. Git resolves refs/heads/<name> before refs/remotes/<name>, so a LOCAL branch literally named 'origin/main' (refs/heads/origin/main) shadows the remote-tracking ref. Every trusted-config reader then takes its 'trusted' config from that local branch: containment, bypass_confirm, codex_tool_env, gate dispatch deps, docs_sweep, ci_startup_monitor and agent_config. Whoever can create a branch in the primary checkout can steer which config counts as trusted.
+
+  ## Acceptance
+  - AC1: the shared resolver resolves remote-tracking refs by FULL refname (refs/remotes/origin/<b>), both in the origin/HEAD path and in the fallback. The bare-name fallbacks main and master are reviewed: either drop them or resolve them as refs/heads/... explicitly with a documented reason.
+  - AC2: a regression test in which a local refs/heads/origin/main pointing at a different commit (and config) does not change trusted_default_branch_sha or read_trusted_config_toml, with origin/HEAD both present and absent.
+  - AC3: every caller keeps its current behaviour when there is no shadowing branch.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T08:40:40.808231748Z
+modified_at: 2026-11-30T08:40:40.808231748Z
+req_type: Bug
+filed_at:
+  code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: eb128a27e2c
+  vendor: claude
+  session: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
