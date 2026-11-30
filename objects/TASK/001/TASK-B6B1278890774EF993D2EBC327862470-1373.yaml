@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T14:21:30.794261077Z
+modified_at: 2026-11-30T14:22:01.053739145Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -191,6 +191,13 @@ comments:
   created_at: 2026-11-30T14:21:31.012005389Z
   modified_at: 2026-11-30T14:21:31.012005389Z
   session_id: 01a22cd11569
+- id: 01a22cd5-dbb1-7322-a284-2fe388dafd9a
+  author: joe
+  content: 'DEFERRED (advisor 07:28, from the #4959 r1 review; a deferral record, not a lane instruction): pickup classification (pickup_refusal / held_tree) and the lock-name probe scan the WHOLE combined diagnostic, which now includes admission-finish errors and nested queue causes, so a generic queue refusal can be misclassified as a held tree or lock-busy (at worst a capped pickup retry). Classify on the primary refusal only.'
+  created_at: 2026-11-30T14:22:01.053739145Z
+  modified_at: 2026-11-30T14:22:01.053739145Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
