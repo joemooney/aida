@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3d4267647799922ec1d399e6586c4911a0ce7846
 
   AGY argv now carries no print-mode flag at all (vendors/review_runner.rs AGY.argv); print mode is assumed from piped non-TTY stdin. The only evidence is the doc comment; the test asserts only that '--print=' is absent. Add a fixture/live-note recording that agy enters print mode from stdin without a flag (or pass the correct bare flag).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:13:34.497435261Z
-modified_at: 2026-11-30T20:11:44.760633826Z
+modified_at: 2026-11-30T22:12:20.470986812Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -175,6 +175,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22e84-1f2f-7bb1-ad4e-9ba0a5f61f9c
+  author: aida-auto-bump
+  timestamp: 2026-11-30T22:12:20.399397795Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22e84-1f76-7d62-afcf-2497db185809
+  timestamp: 2026-11-30T22:12:20.470983095Z
+  agent: aida
+  commit_sha: d73fdf65d9d13056a39c7f1b83afb17a84515462
+  summary: 'Advisor approval at b169b647 (drain spec): the independent codex review at c3228f73 found exactly one blocker, the review_challenger.rs fixture still asserting --print=. r1 fixes only that fixture (13+/2-, inside mod tests); the main merge is clean (PR own-diff patch-id d4e7cd71b5a5 unchanged). No production change since the reviewed head.'
+  punted:
+  - 'punted: TASK-3686 has one criterion inferred from the worksheet''s linked description. AC1 — Document or test AGY entering print mode from piped stdin without a flag (or use a working explicit flag): verified by the committed AGY 1.5.18 live note and implementer probe report (PONG, exit 0, with piped stdin and no print flag), plus source inspection of the stdin and argv assertions in cargo test -p aida-cli-lib --lib s3a_runner_spawn_contract. Request changes because the separate explicit AGY challenger containment fixture still requires the removed flag. FULL CI was pending at the reviewed head. No tests were run locally. The finding applies to both the original head and the landing tree on pinned main 9d4159600c0d, one commit ahead of the PR base. The intervening commit does not affect the finding.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 3d4267647799922ec1d399e6586c4911a0ce7846
@@ -184,3 +200,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811c5e2
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T22:12:20.399390171Z
+  completion_sha: d73fdf65d9d13056a39c7f1b83afb17a84515462
