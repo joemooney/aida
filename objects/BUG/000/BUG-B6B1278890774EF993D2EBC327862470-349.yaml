@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-30T01:13:03.984221627Z
+modified_at: 2026-11-30T01:27:58.729424352Z
 req_type: Bug
 tags:
 - landing
@@ -355,6 +355,12 @@ comments:
   modified_at: 2026-11-30T01:13:03.984221627Z
   session_id: 01a229dce4ab
   harness_version: codex-cli 0.167.0
+- id: 01a22a10-e009-76e1-ab6b-907680b46043
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2584-s3-phase-durations` at head `01fe0724c2b26bb8430bb9aa6857ef8ceec112af`.'
+  created_at: 2026-11-30T01:27:58.729418963Z
+  modified_at: 2026-11-30T01:27:58.729418963Z
+  session_id: 01a229dce4ab
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
