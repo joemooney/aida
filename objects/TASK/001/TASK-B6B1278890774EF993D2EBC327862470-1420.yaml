@@ -59,6 +59,13 @@ comments:
   created_at: 2026-11-30T05:22:48.932881477Z
   modified_at: 2026-11-30T05:22:48.932881477Z
   session_id: 01a22ac85b52
+- id: 01a22ae8-688f-7fa3-a9ed-efde44edc117
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4933 @3d039b14b30: PASS. It only re-points trace comments: 3 assertions move from BUG-2731 to TASK-3905 plus the precise TASK-492 criterion IDs (AC1/AC2), with no code change. Self-approval follows on FAST green.'
+  created_at: 2026-11-30T05:23:00.461278096Z
+  modified_at: 2026-11-30T05:23:00.461278096Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a211a3-dbc1-7da1-977e-d391221aad37
   author: joe
