@@ -1,0 +1,31 @@
+id: 01a22c3d-385c-7ed0-8b14-2bf2a0b46dbd
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1807
+title: 'Review follow-up: TASK-3869''s worksheet retains a 300-line scope limit. The pinned diff has 726 insertions a'
+description: |-
+  From TASK-3869
+  Reviewed sha: 8f07cc87d34b806599f38758a49c8e225a04a916
+
+  TASK-3869's worksheet retains a 300-line scope limit. The pinned diff has 726 insertions and 220 deletions, while the PR body still describes approximately 280 lines. Update the evidence and document the scope exception or split independent work. Existing follow-up TASK-HOME-1796.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:35:39.356932468Z
+modified_at: 2026-11-30T11:35:39.356932468Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:7768b349
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T11:35:39.356981880Z
+filed_at:
+  code_sha: 8f07cc87d34b806599f38758a49c8e225a04a916
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 01603f9e2aa
+  vendor: claude
+  session: 01a22c371714

@@ -1,0 +1,31 @@
+id: 01a22c3d-2d3c-73f0-b1d5-12474ee85dbe
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1803
+title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:3150–3163. Applying repository-source exclusions to the'
+description: |-
+  From TASK-3869
+  Reviewed sha: 8f07cc87d34b806599f38758a49c8e225a04a916
+
+  aida-cli-lib/src/review_prepare.rs:3150–3163. Applying repository-source exclusions to the SARIF archive itself lets an exclusion for telemetry outputs suppress the report's own remediation evidence. Derive the archive path within the telemetry archive directory and apply source exclusions when resolving cited files. Existing follow-up TASK-HOME-1793.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:35:36.508733986Z
+modified_at: 2026-11-30T11:35:36.508733986Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:b16c7fd4
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T11:35:36.508793918Z
+filed_at:
+  code_sha: 8f07cc87d34b806599f38758a49c8e225a04a916
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 01603f9e2aa
+  vendor: claude
+  session: 01a22c371714
