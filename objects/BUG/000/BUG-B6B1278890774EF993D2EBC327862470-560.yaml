@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:40:40.808231748Z
-modified_at: 2026-11-30T09:52:46.143597602Z
+modified_at: 2026-11-30T09:52:52.101554821Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -61,6 +61,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of completing BUG-2800 (origin ID BUG-b6b1278890774ef993d2ebc327862470-560). Reviewed the full pinned landing diff against protected main 2bdfd219062ab0771a78f77f290bf2206326977d and attest original PR head 8517b2a8a1442e72bdb4ecfc6d52159f5d805571. The head is one commit behind. That base commit changes review help and getting-started content. All findings apply on both the head and the pinned base.. No triage reason was given.'
   created_at: 2026-11-30T09:52:46.143596214Z
   modified_at: 2026-11-30T09:52:46.143596214Z
+- id: 01a22bdf-14e8-7761-85c6-a041909277be
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2800):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8517b2a8a144
+    Recorded: 2026-11-30T09:51:49.776623469+00:00
+    Findings:
+    1. BUG-2800.AC3 — `trusted_config.rs:48-55,114-128` removes the committed local-default policy for repositories with no remote. Interactive `aida init --agent codex` writes and commits the native opt-in on main, but the next advisor launch refuses because the trusted reader cannot see it. FULL cli-1 confirms `bug_2752_codex_init_and_advisor_launch` fails at `aida-cli/tests/support/codex_init.py:60`; the local workflow is documented in `docs/cli/07-project-setup.md:845`. Preserve the supported no-remote workflow through an explicit, documented exact local-default lookup, or an equivalent scoped bootstrap path that retains the shadowing fix. Keep the existing integration assertion.
+    2. BUG-2800.AC3 — `gate/landing_merge.rs:57-60` snapshots default landing policy before the first fetch when origin is configured but its tracking refs are not present. The later fetch exposes the already-existing review-gated policy and `recheck` reports a false mode change from ci-gated to review-gated. FULL cli-1 confirms `review_gated_landing_refuses_a_ship_by_a_non_advisor` now reaches the policy-change refusal instead of the expected initial advisor authority refusal. Establish the trusted policy before capturing entry state, retain the recheck for genuine policy changes, and keep both ship regression cases.
+    3. BUG-2800.AC3 — `gate/landing_merge.rs:478-485` now refuses automatic train and `aida land run` before refreshing a reachable origin if neither origin/HEAD nor a conventional tracking ref has been populated. The caller used the local default branch name to reach the first fetch. Existing `aida-cli-lib/src/gate/tests/story_2903_review_gated_base_tests.rs` fixtures for `a_failed_policy_refresh_never_boards_an_automatic_train` and `the_auto_train_runs_only_under_a_readable_ci_gated_policy` start with a configured origin and no tracking refs. Resolve the branch name for fetching independently from accepting its policy, then require the exact fetched commit for the policy decision.
+    4. ADR-76 — The regression at `trusted_config.rs:269-307` covers the original short-name collision, but would still pass if `exact_commit` were replaced by ordinary revision parsing of the full candidate. Its absent-tracking-ref case has no local ambiguity for that fully qualified candidate, and the no-origin fixture does not exercise successful forge discovery. Add coverage that detects loss of exact namespace checking when the tracking ref is absent, including the forge-selected candidate, and assert that the SHA and config readers refuse.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T09:52:49.896559631Z
+  modified_at: 2026-11-30T09:52:49.896559631Z
 history:
 - id: 01a22b9f-30be-7e42-a430-c966372b0b85
   author: joe
