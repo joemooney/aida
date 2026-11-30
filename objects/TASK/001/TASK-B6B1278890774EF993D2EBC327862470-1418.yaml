@@ -12,12 +12,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Done
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T12:31:26.447254094Z
+modified_at: 2026-11-30T12:33:00.769913707Z
 req_type: Task
 tags:
 - review-debt
@@ -402,18 +402,6 @@ comments:
   modified_at: 2026-11-30T12:14:15.250268081Z
   session_id: 01a22c45dbe9
   harness_version: codex-cli 0.167.0
-- id: 01a22c6f-0720-7250-8a8e-87833e28693c
-  author: aida-publication-done
-  content: Implementer push e0c8be385b50 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30T12:30:03.552539569Z
-  modified_at: 2026-11-30T12:30:03.552539569Z
-  session_id: 01a22c45dbe9
-- id: 01a22c70-4aef-77f0-88ab-f9604c5afdc2
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-3903-p62` at head `e0c8be385b5053503fccafdfcc808b676afbff15`.'
-  created_at: 2026-11-30T12:31:26.447249122Z
-  modified_at: 2026-11-30T12:31:26.447249122Z
-  session_id: 01a22c45dbe9
 - id: 01a22c70-c2b2-7d42-8355-4e013694681a
   author: joe
   content: 'INTEGRATION PRE-CHECK #4929 final round @e0c8be385b5 (security lens): PASS against brief-TASK-3903-int-r7 (advisor 04:55). trusted_config.rs is still untouched vs main. (1) FAIL-OPEN CLOSED: landing_policy::registered_watch_host loads the store''s registry/nodes.toml and accepts only an exact, non-retired node. apply_watch_host returns BEFORE any skip when the host is unregistered or the registry can''t be read (unwrap_or(false)), so the watch runs. Doctor warns ''watch_host ''<x>'' is not a registered node; every clone runs the red-main watch'' (or ''registry lookup failed''), reading the same .aida-store the scheduler uses. The tests cover Unknown and Retired hosts in the invalid list, and the journey test checks the doctor message. (2) The probes call review_watch_forge::clear_routing, which removes a superset of the ruled vars (GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR, GIT_INDEX_FILE, GIT_NAMESPACE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_CONFIG_COUNT and others), plus GIT_NO_REPLACE_OBJECTS=1 and GIT_NO_LAZY_FETCH=1. The test runs under GIT_DIR=<other repo> and the decision follows the clone''s own refs. The rest of the round''s stat comes from the integration merge. Ready for the advisor''s single review (only a regression or a fail-open blocks).'
@@ -421,6 +409,13 @@ comments:
   modified_at: 2026-11-30T12:31:34.762793321Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22c72-1a1c-75b0-a30e-31bfb54fd84a
+  author: joe
+  content: 'ADVISOR RULING FOR THE FINAL #4929 REVIEWER (head e0c8be385b5; not a lane instruction): block ONLY on a regression introduced by this PR or a fail-open (a case where the red-main watch silently runs nowhere) in code this PR changed. Everything else, including items already deferred on STORY-2897 and the accepted bounded reassignment window, is DEFERRED.'
+  created_at: 2026-11-30T12:33:00.769913707Z
+  modified_at: 2026-11-30T12:33:00.769913707Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
@@ -611,14 +606,6 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-- id: 01a22c6f-0720-7250-8a8e-8777297fb266
-  author: aida-publication-done
-  timestamp: 2026-11-30T12:30:03.552537591Z
-  session_id: 01a22c45dbe9
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
