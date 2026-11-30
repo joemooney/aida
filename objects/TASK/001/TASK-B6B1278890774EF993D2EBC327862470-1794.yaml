@@ -1,0 +1,31 @@
+id: 01a22bde-c782-7d10-92d4-8c6fcc4d2dbd
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1794
+title: 'Review follow-up: CodeGraph exclusions are applied after the callee limit and are absent from file-level fan'
+description: |-
+  From TASK-3869
+  Reviewed sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+
+  CodeGraph exclusions are applied after the callee limit and are absent from file-level fan-in (lines 3230–3240, 3262–3288 and 3402–3446). Earlier excluded callees can exhaust all five SQL slots and suppress later eligible context. The same report can count excluded caller files in fan-in and its hub badge while omitting them from symbol-level callers. Apply the policy consistently before counting and before taking a capped, deduplicated sample.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T09:52:30.082908727Z
+modified_at: 2026-11-30T09:52:30.082908727Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:d55d66ff
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T09:52:30.082952972Z
+filed_at:
+  code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: aac174900b4
+  vendor: claude
+  session: 01a22bda59f6

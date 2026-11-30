@@ -1,0 +1,31 @@
+id: 01a22bde-c84a-78d0-8c3c-e94e92ea115b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1796
+title: 'Review follow-up: The pinned landed change exceeds TASK-3869''s stated 300-line scope even counting additions'
+description: |-
+  From TASK-3869
+  Reviewed sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+
+  The pinned landed change exceeds TASK-3869's stated 300-line scope even counting additions alone: 625 insertions and 203 deletions in four files. The PR body still describes an earlier roughly 280-line diff. Split independent telemetry and CodeGraph work or obtain an explicit scope update, then update the PR's evidence summary.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T09:52:30.282920360Z
+modified_at: 2026-11-30T09:52:30.282920360Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:195572ab
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T09:52:30.282964511Z
+filed_at:
+  code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: aac174900b4
+  vendor: claude
+  session: 01a22bda59f6

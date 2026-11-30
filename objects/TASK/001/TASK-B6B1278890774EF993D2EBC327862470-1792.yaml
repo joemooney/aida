@@ -1,0 +1,31 @@
+id: 01a22bde-c6a4-7292-af14-b96044786b1d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1792
+title: 'Review follow-up: Deleted source stops earning addressed credit (lines 2656–2692 and aida-cli-lib/src/review'
+description: |-
+  From TASK-3869
+  Reviewed sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+
+  Deleted source stops earning addressed credit (lines 2656–2692 and aida-cli-lib/src/review_prepare.rs:2099–2119). The reader returns the same None for a missing file, an excluded path, and an unreadable file. The new scorer drops all three from the denominator, so removing a defective file changes its result from addressed to unevaluable. Preserve verified deletion separately from policy refusals and read failures, and test a deletion together with a refused citation.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T09:52:29.860590232Z
+modified_at: 2026-11-30T09:52:29.860590232Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:4991b8ae
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T09:52:29.860645990Z
+filed_at:
+  code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: aac174900b4
+  vendor: claude
+  session: 01a22bda59f6
