@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073Z
-modified_at: 2026-11-30T14:06:09.456495587Z
+modified_at: 2026-11-30T15:50:48.270760243Z
 req_type: Task
 tags:
 - review
@@ -1222,6 +1222,29 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22d26-d018-7c40-8ba0-ae8aa749790e
+  author: aida-auto-bump
+  timestamp: 2026-11-30T15:50:48.088812937Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22d26-d0ce-7c71-93ff-d4d2a25d45c6
+  timestamp: 2026-11-30T15:50:48.270755708Z
+  agent: aida
+  commit_sha: dcd6da648b54bf136950294bc562cfd80b836de6
+  summary: Reviewed the full pinned landed diff for TASK-3869 against the generated worksheet. Protected main was 6e61a7e8c2c57413c48401e67a4225fd0b936d4c and the landed tree was 5c68fefd0267eec442932d1303e47e2fc2f0d84d. The current completion trailer was evaluated under the advisor's recorded scope exception. AC1 — verified by `cargo test -p aida-cli-lib --lib t3869_non_regular_entries_skipped_with_named_reason` in the reported lane run and source inspection of both-side Git mode screening, index-mode handling, no-follow worktree classification, and the regular-blob check before auxiliary reads. Window construction occurs downstream of inventory classification, and prompt rendering screens both rename paths before the window branch. Deleted non-regular entry labeling is deferred to BUG-2802. AC2 — verified by `cargo test -p aida-cli-lib --lib t3869_specs_resolve_only_through_store_and_refuse_unknown` in the reported lane run and the store-only resolution path, including unknown-ID and unreadable-store refusal. AC3 — verified by `cargo test -p aida-cli-lib --lib t3869_pinned_root_survives_concurrent_symlink_swap` in the reported lane run for concurrent in-checkout re-parenting and symlink substitution during reads and writes. Moving an already opened directory across the root boundary is deferred to BUG-2802. AC4 — verified by `cargo test -p aida-core --lib t3869_path_text_form_is_lossless_and_injective`, `cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif`, and `cargo test -p aida-cli-lib --lib t3869_window_heading_quotes_encoded_filename` in the reported lane run. Evidence covers distinct escaped bytes through inventory, runner prompt, anchoring and SARIF, plus the shared window heading formatter. Byte-preserving --path inputs and legacy filename spellings remain deferred. Other recorded deferrals remain with BUG-2801 for directory-to-file descendant patches and telemetry policy selection, and with the advisor's follow-up scope for the telemetry denominator, archive exclusions, and CodeGraph fan-in and sampling limits. The three final-round paths were checked by source inspection and the reported lane regressions. One scan reporting regression is eligible for a follow-up under the blocking policy. Exact-head fast gates passed. CI was pending at review time, with fast compile and merge-hold evidence still pending. Review used source and existing evidence.
+  punted:
+  - 'punted: Advisor ruling (finalizing the stalled sweep-pending review): one rework round on both findings.'
+  - 'punted: Advisor fix-first so the codex conflict-repair round can claim it.'
+  - 'punted: Request changes for TASK-3869 at PR head ce74fd32e38aa00a1144a84408117e2544f7b818. Reviewed all four files in landed tree 45a92979986d8c046ffce93c6602de67ff768e3c against pinned protected base eb128a27e2c4d09177a5b06b446dff21de76b107. AC4 is the declared delivery; AC1–AC3 previously landed. Findings are present in the pinned landed code and none depends on either intervening base commit. Fast gates passed, fast compile was pending, and the merge hold was awaiting clearance at review time. Evidence comes from source inspection and existing evidence; no local tests or builds were run. AC1: not-applicable-because the inventory criterion was delivered in PR #4739; the newly reachable revision-context case is listed separately. AC2: not-applicable-because trusted-store ID resolution and unknown-ID refusal were delivered in PR #4739. AC3: not-applicable-because pinned-root read/write swap proof was delivered in PR #4739 and is retained. AC4: unverified. The codec and ordinary runner-to-SARIF route are covered in source by cargo test -p aida-core --lib t3869_path_text_form_is_lossless_and_injective and cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif. A legal non-UTF-8 path that also contains a control byte does not retain its identity in the human report and can break the batch prompt’s file header.'
+  - 'punted: Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item''s Refs wording predates that title. The PR body explicitly claims AC4. AC1 — unverified. The existing t3869_non_regular_entries_skipped_with_named_reason fixture covers an added symlink, gitlink, FIFO and symlinked ancestor, but old-side type changes, missing tracked gitlinks and non-regular auxiliary revision reads remain open. AC2 — verified by source inspection of resolve_linked_specs and its t3869_specs_resolve_only_through_store_and_refuse_unknown regression. The explicit IDs resolve through the supplied store and unknown IDs or a store load failure return errors. AC3 — unverified. t3869_pinned_root_survives_concurrent_symlink_swap covers the within-checkout rename and symlink swap for reads and writes. It leaves cross-root re-parenting of an already-pinned ancestor uncovered. AC4 — unverified. t3869_path_text_form_is_lossless_and_injective and t3869_non_utf8_path_round_trips_to_sarif exercise the codec and unscoped command through anchored SARIF. Explicit non-UTF-8 path scoping remains broken. Exact-head GitHub FAST source gates, compilation and Build (ubuntu-latest) passed. Merge-hold-gate was pending at review time. No Cargo or local tests were run under the reviewer policy. The PR head is one commit behind the pinned base. The base-only change touches review help and documentation and none of the findings depends on it. Existing defects still reachable on the reviewed path are identified in the findings. The in-worktree claim command was refused by the read-only filesystem, and the verdict is supplied through the standalone draft handoff.'
+  - 'punted: Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria. AC1 — unverified. The non-regular fixture covers both-side type changes, an absent indexed gitlink and pinned auxiliary reads. Deletion still loses the non-regular reason in classification. AC2 — verified by source inspection of trusted-store resolution and the existing `cargo test -p aida-cli-lib --lib t3869_specs_resolve_only_through_store_and_refuse_unknown` fixture, which checks known IDs, unknown IDs and a failed store load. AC3 — not-applicable-because the earlier in-checkout symlink-swap proof landed separately and the advisor explicitly deferred the cross-root re-parent case to BUG-2802 in TASK-3869 comment 71. AC4 — verified by the existing `cargo test -p aida-core t3869_path_text_form_is_lossless_and_injective` and `cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif` fixtures. They cover injective escape encoding, distinct control and printable bytes, raw Git arguments, snippet anchoring and byte-exact SARIF URIs. Scope input and legacy alternate spellings have explicit follow-up deferrals. The PR head is one protected-base commit behind. That commit changes full-CI label handling and the default vendor, and none of the findings depends on it. Exact-head FAST gates, compile and aggregate build passed. Full shards were skipped under FAST, and merge-hold-gate was pending. Reviewed source and existing CI and implementer evidence. No local tests or builds were run.'
+  - 'punted: Advisor fix-first; supersedes the advisor approval at 8f07cc87, which could not clear the confinement merge hold anyway.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
@@ -1230,11 +1253,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Advisor fix-first; supersedes the advisor approval at 8f07cc87, which could not clear the confinement merge hold anyway.
-  recovery_hint: address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T11:40:32.600375Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T15:50:48.088805521Z
+  completion_sha: dcd6da648b54bf136950294bc562cfd80b836de6
