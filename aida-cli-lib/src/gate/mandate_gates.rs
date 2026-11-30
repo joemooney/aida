@@ -243,11 +243,88 @@ pub(crate) fn operator_layer() -> Result<GateLayer> {
     let home = crate::gate::kernel_deps::aida_home_dir()
         .context("cannot locate the user's home directory")?;
     let path = home.join(".aida").join("config.toml");
-    match aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, 1024 * 1024) {
-        Ok(text) => parse_layer(&text, &path.display().to_string()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(GateLayer::default()),
-        Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
-    }
+    // SAFETY: geteuid only reads the current process credentials.
+    self::operator_layer_at(&path, unsafe { libc::geteuid() })
+}
+
+// trace:TASK-3653 | ai:codex
+fn operator_layer_at(path: &Path, euid: u32) -> Result<GateLayer> {
+    use std::io::{ErrorKind, Read};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    const LIMIT: u64 = 1024 * 1024;
+    let resolved = match path.canonicalize() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(GateLayer::default()),
+        result => result.with_context(|| format!("cannot resolve {}", path.display()))?,
+    };
+    let source = format!("{} -> {}", path.display(), resolved.display());
+    let file = match std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(&resolved)
+    {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(GateLayer::default()),
+        result => result.map_err(|e| anyhow::anyhow!("{source}: {e}"))?,
+    };
+    let md = file
+        .metadata()
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
+    anyhow::ensure!(md.is_file(), "{source}: not a regular file");
+    anyhow::ensure!(
+        md.uid() == euid,
+        "{source}: owned by uid {}, expected {euid}",
+        md.uid()
+    );
+    anyhow::ensure!(md.mode() & 0o022 == 0, "{source}: group- or other-writable");
+    anyhow::ensure!(md.len() <= LIMIT, "{source}: exceeds 1 MiB");
+    let mut text = String::new();
+    file.take(LIMIT + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
+    anyhow::ensure!(text.len() as u64 <= LIMIT, "{source}: exceeds 1 MiB");
+    parse_layer(&text, &source)
+}
+
+#[cfg(test)]
+#[test]
+// trace:TASK-3653 | ai:codex
+fn task3653_operator_symlink_validates_opened_target() {
+    use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("dotfile");
+    let link = dir.path().join("config.toml");
+    symlink("dotfile", &link).unwrap();
+    let uid = dir.path().metadata().unwrap().uid();
+    assert_eq!(operator_layer_at(&link, uid).unwrap(), GateLayer::default());
+    std::fs::write(&target, "[mandate.human_gates]\nops = ['ship']").unwrap();
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(operator_layer_at(&link, uid)
+        .unwrap()
+        .ops
+        .contains(&GateOp::Ship));
+    let refused = |uid, reason: &str| {
+        let err = operator_layer_at(&link, uid).unwrap_err().to_string();
+        assert!(
+            err.contains(target.to_str().unwrap()) && err.contains(reason),
+            "{err}"
+        );
+    };
+    refused(uid ^ 1, "owned by uid");
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o620)).unwrap();
+    refused(uid, "group- or other-writable");
+    std::fs::remove_file(&target).unwrap();
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&target)
+        .status()
+        .unwrap()
+        .success());
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(operator_layer_at(&link, uid)).unwrap());
+    let err = rx
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("FIFO open blocked")
+        .unwrap_err();
+    assert!(err.to_string().contains("not a regular file"));
 }
 
 /// Both layers, unioned. `Err` = treat every op as gated.
