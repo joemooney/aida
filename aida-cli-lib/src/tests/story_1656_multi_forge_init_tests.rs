@@ -310,7 +310,7 @@ impl FakeForges {
                 "#!/bin/sh\n\
                  printf 'gh %s\\n' \"$*\" >> '{rec}'\n\
                  if [ \"$1\" = repo ] && [ \"$2\" = create ]; then\n\
-                   git remote add origin '{bare}' && git push --quiet -u origin HEAD\n\
+                   git remote add origin '{bare}'\n\
                    exit $?\n\
                  fi\n\
                  exit 0\n",
@@ -450,7 +450,7 @@ fn init_github_plus_gitlab_creates_both_and_publishes_in_order() {
     let forges = FakeForges::new();
     let _env = forges.env(Some("glpat-fake"));
 
-    let hubs = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project)
+    let hubs = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project, || Ok(()))
         .expect("publish to both forges")
         .expect("two hubs");
     assert_eq!(hubs, vec!["origin".to_string(), "gitlab".to_string()]);
@@ -458,7 +458,7 @@ fn init_github_plus_gitlab_creates_both_and_publishes_in_order() {
     assert_eq!(
         forges.calls(),
         vec![
-            "gh repo create proj --private --source . --remote origin --push",
+            "gh repo create proj --private --source . --remote origin",
             "push github refs/heads/main",
             "glab api --hostname gitlab.example.test namespaces/ai",
             "glab api --hostname gitlab.example.test -X POST projects -f name=proj -f path=proj -f namespace_id=42 -f visibility=private",
@@ -498,7 +498,7 @@ fn non_refusal_push_error_never_creates_project() {
     std::fs::write(forges.gitlab_root.join(".deny"), "").unwrap();
     let _env = forges.env(Some("glpat-fake"));
 
-    let err = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project)
+    let err = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project, || Ok(()))
         .expect_err("a denied push fails the run")
         .to_string();
     assert!(err.contains("Permission denied"), "{err}");
@@ -522,7 +522,7 @@ fn no_token_prints_manual_recipe_and_keeps_github_repo() {
     let forges = FakeForges::new();
     let _env = forges.env(None);
 
-    let err = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project)
+    let err = crate::init_bootstrap::publish_remotes(&forges.plan(), &forges.project, || Ok(()))
         .expect_err("no token must fail the run")
         .to_string();
     assert!(err.contains("no GitLab token"), "{err}");
@@ -531,7 +531,7 @@ fn no_token_prints_manual_recipe_and_keeps_github_repo() {
     let calls = forges.calls();
     assert_eq!(
         calls[0],
-        "gh repo create proj --private --source . --remote origin --push"
+        "gh repo create proj --private --source . --remote origin"
     );
     assert!(!calls.iter().any(|c| c.starts_with("glab")), "{calls:?}");
     assert_eq!(
@@ -862,7 +862,7 @@ fn gitlab_only_init_publishes_to_origin_with_upstream() {
     let mut plan = forges.plan();
     plan.github = false;
 
-    let hubs = crate::init_bootstrap::publish_remotes(&plan, &forges.project)
+    let hubs = crate::init_bootstrap::publish_remotes(&plan, &forges.project, || Ok(()))
         .expect("publish to GitLab")
         .expect("one hub");
     assert_eq!(hubs, vec!["origin".to_string()]);

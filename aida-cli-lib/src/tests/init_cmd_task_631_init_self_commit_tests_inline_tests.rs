@@ -823,7 +823,8 @@ fn commit_scaffolding_commits_remainder_when_one_path_is_gitignored() {
     // The guard holds the shared env lock and restores the prior value.
     // trace:BUG-1666 | ai:claude
     let env = crate::test_env::EnvVarGuard::set("AIDA_INIT_COMMIT_SCAFFOLD", "1");
-    let committed = commit_init_scaffolding(root, crate::cli::InitFootprint::Full, false).unwrap();
+    let committed =
+        commit_init_scaffolding(root, crate::cli::InitFootprint::Full, false, None).unwrap();
     drop(env);
 
     // The remainder was committed → onboarding task is de-stranded.

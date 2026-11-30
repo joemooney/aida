@@ -434,11 +434,14 @@ impl ScaffoldCommit {
     }
 }
 
+type FirstRunOffer<'a> = &'a dyn Fn(&mut dyn FnMut() -> bool);
+
 #[derive(Clone, Copy)]
 pub(crate) struct InitScaffoldCommit<'a> {
     mode: ScaffoldCommit,
     first_run: bool,
-    first_run_offer: Option<&'a dyn Fn() -> Result<()>>,
+    first_run_offer: Option<FirstRunOffer<'a>>,
+    defer_publication: bool,
 }
 
 impl From<ScaffoldCommit> for InitScaffoldCommit<'_> {
@@ -447,6 +450,7 @@ impl From<ScaffoldCommit> for InitScaffoldCommit<'_> {
             mode,
             first_run: false,
             first_run_offer: None,
+            defer_publication: false,
         }
     }
 }
@@ -1624,6 +1628,7 @@ fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
     commit_requested: bool,
+    first_run_offer: Option<FirstRunOffer<'_>>,
 ) -> Result<bool> {
     use aida_core::git_ops;
 
@@ -1647,11 +1652,22 @@ fn commit_init_scaffolding(
         println!("    {}", row.dimmed());
     }
 
-    let proceed = match decision {
-        Some(proceed) => proceed,
-        None => prompt_yes_no(&format!("  Commit them to `{branch}` now? [y/N] "), false)
-            .unwrap_or(false),
+    // The first-run native offer needs the commit decision before writing
+    // policy. Cache the decision so staging follows the same answer.
+    let mut proceed = None;
+    let mut confirm_commit = || {
+        *proceed.get_or_insert_with(|| {
+            decision.unwrap_or_else(|| {
+                prompt_yes_no(&format!("  Commit them to `{branch}` now? [y/N] "), false)
+                    .unwrap_or(false)
+            })
+        })
     };
+    if let Some(offer) = first_run_offer {
+        offer(&mut confirm_commit);
+    }
+    let proceed = confirm_commit();
+    let paths = init_scaffold_commit_paths(root, footprint);
 
     if !proceed {
         // Name only stageable paths: one gitignored path makes the whole
@@ -1917,9 +1933,9 @@ fn complete_init_scaffolding<'a>(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, None).unwrap_or(false)
         };
-        if scaffolding_committed {
+        if scaffolding_committed && !scaffold_commit.defer_publication {
             use aida_core::git_ops;
             if let Ok(branch) = git_ops::current_branch(root) {
                 let has_origin = git_ops::has_remote(root, "origin");
@@ -1963,9 +1979,9 @@ fn complete_init_scaffolding<'a>(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, None).unwrap_or(false)
         };
-        if scaffolding_committed {
+        if scaffolding_committed && !scaffold_commit.defer_publication {
             use aida_core::git_ops;
             if let Ok(branch) = git_ops::current_branch(root) {
                 let has_origin = git_ops::has_remote(root, "origin");
@@ -2541,10 +2557,10 @@ fn complete_init_scaffolding<'a>(
     // leave the working tree uncommitted, and tell the operator. The commit is
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
-    if let Some(offer) = scaffold_commit.first_run_offer {
-        offer()?;
-    }
     let scaffolding_committed = if suppress_scaffold_commit {
+        if let Some(offer) = scaffold_commit.first_run_offer {
+            offer(&mut || false);
+        }
         let paths = init_scaffold_commit_paths(root, footprint);
         if !paths.is_empty() {
             println!(
@@ -2555,12 +2571,18 @@ fn complete_init_scaffolding<'a>(
         }
         false
     } else {
-        commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+        commit_init_scaffolding(
+            root,
+            footprint,
+            commit_requested,
+            scaffold_commit.first_run_offer,
+        )
+        .unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly
     // whether it is pushed. Local refs only — no network on the init path.
-    if scaffolding_committed {
+    if scaffolding_committed && !scaffold_commit.defer_publication {
         use aida_core::git_ops;
         if let Ok(branch) = git_ops::current_branch(root) {
             let has_origin = git_ops::has_remote(root, "origin");
@@ -3551,15 +3573,34 @@ pub(crate) fn handle_init_distributed_worktree(
         let current_user = crate::current_user_id(None);
         seeded_user = current_user.clone();
         std::fs::create_dir_all(store_path.join("registry")).ok();
-        // Seed default seats
-        for seat in &[
+        let seats = [
             "advisor",
             "implementer",
             "product",
             "reviewer",
             "integrator",
-        ] {
-            let _ = crate::team::allow_seat_cas(&store_path, &current_user, seat);
+        ];
+        if scaffold_commit.defer_publication {
+            // Keep the initial roster on the store branch until the hosted
+            // bootstrap publishes the code leg. Use the same guarded member
+            // update as the regular CAS path. trace:STORY-2838 | ai:codex
+            let nodes = aida_core::team::load_node_roster(&store_path);
+            aida_core::team::write_member_seats(
+                &store_path,
+                &current_user,
+                Some(&nodes),
+                |current| {
+                    let mut allowed = current.unwrap_or_default().to_vec();
+                    allowed.extend(seats.iter().map(|seat| (*seat).to_string()));
+                    allowed.sort();
+                    allowed.dedup();
+                    Some(allowed)
+                },
+            )?;
+        } else {
+            for seat in seats {
+                let _ = crate::team::allow_seat_cas(&store_path, &current_user, seat);
+            }
         }
         roster_seeded = true;
     }
@@ -3612,7 +3653,7 @@ pub(crate) fn handle_init_distributed_worktree(
     // GitHub already defaults to main via repo-create, so (a) is harmless there;
     // (b) is a no-op reassert. Live end-to-end verification against GitHub +
     // GitLab is a manual maintainer step. trace:TASK-844 trace:BUG-559 | ai:claude
-    if git_ops::has_remote(&cwd, "origin") {
+    if !scaffold_commit.defer_publication && git_ops::has_remote(&cwd, "origin") {
         // The code branch is the main-repo's current branch (orphan-worktree
         // creation didn't switch it). Push-to-create = origin has no heads yet.
         let code_branch = git_ops::current_branch(&cwd).ok();
@@ -5639,23 +5680,64 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
     };
-    let first_run_offer = || {
-        let native_consent = dedicated_native_offer
-            && match config_cmd::init_native_default_branch(&init_root)
-                .and_then(|_| config_cmd::init_native_policy_consent(&init_root, ask_native))
-            {
-                Ok(doc) => doc.is_some(),
+    // Keep the local scaffold usable if creation or attachment fails.
+    // Report the original error once local setup has finished.
+    let hosted = bootstrap
+        .as_ref()
+        .filter(|plan| init_bootstrap::manages_publication(plan));
+    let attach_error = std::cell::RefCell::new(None);
+    let first_run_offer = |confirm_commit: &mut dyn FnMut() -> bool| {
+        use aida_core::git_ops;
+        if let Some(plan) = hosted {
+            *attach_error.borrow_mut() = init_bootstrap::attach_remotes(plan, &init_root).err();
+        }
+        let native_consent = || {
+            let branch = config_cmd::init_native_default_branch(&init_root)?;
+            let head = git_ops::head_sha(&init_root)?;
+            anyhow::ensure!(
+                !config_commit::config_is_tracked(&init_root)
+                    || config_commit::config_is_clean(&init_root) == Some(true),
+                "review and commit .aida/config.toml before opting in"
+            );
+            Ok::<_, anyhow::Error>(
+                config_cmd::init_native_policy_consent(&init_root, ask_native)?
+                    .map(|doc| (branch, head, doc)),
+            )
+        };
+        let accepted = if dedicated_native_offer {
+            match native_consent() {
+                Ok(accepted) => accepted,
                 Err(error) => {
                     eprintln!("  Native sandbox opt-in skipped: {error}");
-                    false
+                    None
                 }
-            };
+            }
+        } else {
+            None
+        };
         offer_posture();
-        if native_consent {
-            if let Err(error) =
-                config_cmd::offer_init_codex_native(&init_root, true, true, || Ok(true))
-            {
-                eprintln!("  Native sandbox opt-in skipped: {error}");
+        if let Some((branch, head, doc)) = accepted {
+            if confirm_commit() {
+                let apply = || {
+                    anyhow::ensure!(
+                        config_cmd::init_native_default_branch(&init_root)? == branch
+                            && git_ops::head_sha(&init_root)? == head,
+                        "trusted default branch changed after native sandbox consent; rerun init"
+                    );
+                    let paths = [config_commit::CONFIG_REL_PATH.to_string()];
+                    anyhow::ensure!(
+                        partition_scaffold_paths_by_gitignore(&init_root, &paths)
+                            .1
+                            .is_empty()
+                            && (!config_commit::config_is_tracked(&init_root)
+                                || config_commit::config_is_clean(&init_root) == Some(true)),
+                        "project config cannot be included in the scaffold commit"
+                    );
+                    config_cmd::apply_init_native_policy(&init_root, doc)
+                };
+                if let Err(error) = apply() {
+                    eprintln!("  Native sandbox opt-in skipped: {error}");
+                }
             }
         }
         if let Some(selection) = init_selection {
@@ -5666,20 +5748,16 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 selection,
                 json,
                 *no_agent_config || dedicated_native_offer,
-                bootstrap
-                    .as_ref()
-                    .map(init_bootstrap::planned_remotes)
-                    .unwrap_or_default(),
             ) {
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }
         }
-        Ok(())
     };
     let scaffold_commit = InitScaffoldCommit {
         first_run,
         mode: ScaffoldCommit::from_flag(*commit_scaffold),
         first_run_offer: first_run.then_some(&first_run_offer),
+        defer_publication: hosted.is_some(),
     };
     // Default: distributed (git-canonical) mode per EPIC-1-001.
     // --sibling implies distributed-sibling. --centralized opts into
@@ -5924,26 +6002,36 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // (provider refresh, capabilities); snapshot its state first.
     let cfg_root = statusline_project_root();
     let cfg_was_clean = config_commit::config_is_clean(&cfg_root);
-    // STORY-780: remote + ordered pushes, only for a bootstrap init and
-    // only now that the store branch exists. trace:STORY-780 | ai:claude
+    let finalize_config = || {
+        // trace:STORY-1467 | ai:claude
+        project_capabilities::record_and_report(&cfg_root);
+        // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
+        if let Some(width) = id_width {
+            write_ids_widths(&cfg_root, Some(*width), Some(*width))?;
+            println!("  Spec IDs: numbers padded to {width} digit(s) ([ids] in .aida/config.toml)");
+        }
+        // trace:BUG-1938 | ai:claude
+        config_commit::finish_init_refresh(
+            &cfg_root,
+            cfg_was_clean,
+            scaffold_commit.defer_publication,
+        );
+        Ok(())
+    };
+    // Publish only after the scaffold decision and any accepted writes.
+    // trace:STORY-780 trace:STORY-2838 | ai:codex
     if let Some(plan) = bootstrap.as_ref() {
-        if let Err(error) = init_bootstrap::finish_remote(plan) {
+        let result = match attach_error.into_inner() {
+            Some(error) => Err(error),
+            None => init_bootstrap::finish_remote(plan, finalize_config),
+        };
+        if let Err(error) = result {
             eprintln!("Warning: remote setup failed: {error:#}");
             return Err(error);
         }
+    } else {
+        finalize_config()?;
     }
-    // STORY-1467: classify forge / CI / local-only capabilities now that
-    // any bootstrap remote exists, record them under
-    // `[project.capabilities]`, and print them so forge-dependent features
-    // degrade explicitly. Best-effort. trace:STORY-1467 | ai:claude
-    project_capabilities::record_and_report(&statusline_project_root());
-    // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-    if let Some(width) = id_width {
-        write_ids_widths(&statusline_project_root(), Some(*width), Some(*width))?;
-        println!("  Spec IDs: numbers padded to {width} digit(s) ([ids] in .aida/config.toml)");
-    }
-    // trace:BUG-1938 | ai:claude
-    config_commit::finish_init_refresh(&cfg_root, cfg_was_clean);
     // Register the initialized project in the machine-global project
     // registry after bootstrap remote setup, so `repo` reflects the final
     // origin URL when one was configured. Best-effort because this writes

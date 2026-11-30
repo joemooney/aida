@@ -42,8 +42,8 @@ fn github_repo_create_argv_is_private_by_default() {
     assert_eq!(argv[0], "gh");
     assert!(argv.contains(&"--private".to_string()));
     assert!(!argv.contains(&"--public".to_string()));
-    // --source/--push: pushes the CURRENT branch so the caller owns ordering.
-    assert!(argv.contains(&"--push".to_string()));
+    // Attachment must leave branch publication to init.
+    assert!(!argv.contains(&"--push".to_string()));
 
     let public = crate::forge::ForgeKind::GitHub
         .repo_create_argv("myproj", true)
@@ -74,7 +74,7 @@ fn forge_profile_github_uses_existing_repo_create_shape() {
     assert_eq!(argv[3], "joe/myproj");
     assert!(argv.contains(&"--public".to_string()));
     assert!(argv.contains(&"--source".to_string()));
-    assert!(argv.contains(&"--push".to_string()));
+    assert!(!argv.contains(&"--push".to_string()));
 }
 
 // trace:TASK-1748 | ai:antigravity

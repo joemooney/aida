@@ -585,7 +585,7 @@ pub(crate) fn run_report_allowlists(
         selection,
         json,
         write,
-        None,
+        false,
         skip_native,
         &mut ask_at_terminal,
     )
@@ -607,7 +607,6 @@ pub(crate) fn offer_first_run_allowlists(
     selection: AgentSelection,
     json: bool,
     skip_native: bool,
-    planned_remotes: Vec<(String, String)>,
 ) -> Result<()> {
     use std::io::IsTerminal;
     if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
@@ -626,7 +625,7 @@ pub(crate) fn offer_first_run_allowlists(
         selection,
         false,
         false,
-        Some(&planned_remotes),
+        true,
         skip_native,
         &mut ask_at_terminal,
     )
@@ -637,13 +636,11 @@ fn run_report_allowlists_with(
     selection: AgentSelection,
     json: bool,
     write: bool,
-    first_run_remotes: Option<&[(String, String)]>,
+    first_run: bool,
     skip_native: bool,
     ask: &mut dyn FnMut() -> Result<bool>,
 ) -> Result<()> {
-    let mut remotes = read_git_remotes(project_root);
-    let first_run = first_run_remotes.is_some();
-    remotes.extend_from_slice(first_run_remotes.unwrap_or_default());
+    let remotes = read_git_remotes(project_root);
     let mut report = build_allowlist_report(selection, forge_hosts_from_remotes(&remotes));
     if skip_native {
         for agent in &mut report.agents {
