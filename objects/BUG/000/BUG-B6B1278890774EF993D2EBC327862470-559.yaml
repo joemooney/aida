@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T22:23:29.973057407Z
+modified_at: 2026-11-30T22:35:33.513226523Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -257,6 +257,13 @@ comments:
     The lane passed queue_rework 70/70, rework_direction 20/20 including the source matrix, CI guards 51/51, change-key tests 5/5, no-op tests 20/20, and all 48 fast gates including formatting. The source ratchet matches 282 tests. The initial verdict run passed 161 tests and stopped one process fixture because the matching CLI binary was absent. The matching CLI build, verdict retry, and final fixture reruns are with the lane runner. The native Refs-only declaration remains recorded.
   created_at: 2026-11-30T22:23:29.973057407Z
   modified_at: 2026-11-30T22:23:29.973057407Z
+  session_id: 01a22e5afe8c
+  harness_version: codex-cli 0.167.0
+- id: 01a22e99-64a1-7012-9c7b-de0ff246a749
+  author: dirtlab
+  content: Final lane validation for the native r3 working tree at 8d8fb8c9b0. The matching CLI build passed. Review verdicts passed 162/162, the relocated rework direction suite passed 20/20, and the standalone rework guard passed 9/9 after the fixture explicitly cleared carried findings. Queue rework passed 70/70, waiting passed 26/26, CI guards passed 51/51, and the fast gate passed 48/48. The Refs-only host declaration remains in effect.
+  created_at: 2026-11-30T22:35:33.513226523Z
+  modified_at: 2026-11-30T22:35:33.513226523Z
   session_id: 01a22e5afe8c
   harness_version: codex-cli 0.167.0
 history:
