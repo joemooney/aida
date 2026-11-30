@@ -2,6 +2,6 @@ job: landing-drought-route
 due_since: 2026-11-26T06:42:42.582579708Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-11-30T15:04:34.117728398Z
+  trip_id: landing-drought@2026-11-30T15:52:19.219729999Z
   job: landing-drought
   error: 'exit 1: '
