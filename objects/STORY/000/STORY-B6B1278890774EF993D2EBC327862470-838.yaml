@@ -10,12 +10,12 @@ description: |-
   - [ ] **Rich ANSI Terminal Card Renderer (`--format human` at a TTY)**: When outputting to a terminal (`--format human` or default when `stdout.is_terminal()` and `--write` is not set, respecting `NO_COLOR` / `colored` policy), render a compact header box (Mode, Merge Base..Head, Inventory SHA-256, Coverage Pass badge, Finder + Challenger vendor/effort summary), color-coded finding cards (severity pill + category badge, bold file:line anchor, word-wrapped explanation, line-numbered `existing_code` snippet with all raw control characters and ANSI CSI sequences stripped/escaped from untrusted strings), and a collapsed/dimmed "Suppressed by Challenger (N)" summary section for refuted findings.
   - [ ] **Standalone Interactive HTML Report (`--html <PATH>`)**: Add `--html <PATH>` (confined to the repository root via `write_output` just like `--write` and `--sarif`) generating a self-contained, zero-external-dependency HTML report styled after `docs/showcase/code-review.html` and `docs/showcase/reviewbench-report.html` (Paper/Terminal dark-mode toggle, KPI summary strip, interactive severity filter pills, file inventory table with `trace:` badges, confirmed finding cards with line-numbered code blocks, expandable "Refuted by Challenger" drawer, and telemetry token/cost/latency metrics).
   - [ ] **Security & Backward Compatibility**: Strip/escape raw control characters (`\x00`..`\x1f` except `\n`/`\t`, plus `\x7f`..`\x9f`) from LLM/repo strings before terminal coloring, HTML-escape all dynamic strings in `--html`, and preserve 100% backward compatibility for `render_bundle_markdown`, `--write <file.md>`, `--format toon`, `--format json` / `--json`, `--sarif <PATH>`, and `--post-comment`.
-status: InProgress
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T02:58:15.196111293Z
-modified_at: 2026-11-30T01:18:32.931183489Z
+modified_at: 2026-11-30T05:10:53.478701453Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -110,6 +110,11 @@ comments:
   content: 'ADVISOR 2026-11-29 15:10: mode unset -> drain (drain-by-default). Touch set of #4854: review_report.rs, review_prepare.rs, lib.rs, the help golden, ratchet-set.json. No gate/ or trust-config path. Independently approved at 0ad58a50 with the must-fixes verified.'
   created_at: 2026-11-29T22:08:48.835963992Z
   modified_at: 2026-11-29T22:08:48.835963992Z
+- id: 01a22adc-f474-72b0-bdf6-9e0e7b102b94
+  author: aida-auto-bump
+  content: 'Auto-completion warning: STORY-3283 was In Progress when merge 258d7ea873a3f692f5981d4ab69986518222da4f completed it; verify that no active round remains.'
+  created_at: 2026-11-30T05:10:53.300078743Z
+  modified_at: 2026-11-30T05:10:53.300078743Z
 history:
 - id: 01a2258d-d1e1-7953-ba22-6e672a4bf885
   author: joe
@@ -173,6 +178,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22adc-f474-72b0-bdf6-9e16eb65b810
+  author: aida-auto-bump
+  timestamp: 2026-11-30T05:10:53.300087597Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a22adc-f526-7591-8495-aeea8d605c54
+  timestamp: 2026-11-30T05:10:53.478697257Z
+  agent: aida
+  commit_sha: 258d7ea873a3f692f5981d4ab69986518222da4f
+  summary: 'STORY-3283 PASS at 0ad58a50 (7 commits behind main; no finding depends on code that changed on base). AC1: review_report.rs render_bundle_human_cards renders the header box (mode, range, inventory SHA, coverage badge, finder->challenger seats), severity pills, category badges, file:line anchors, wrapped text, line-numbered snippets, suggested fixes, and a dimmed ''Suppressed by Challenger (N)'' section. Every dynamic string passes through sanitize_terminal_text (CSI/OSC/8-bit CSI, C0/C1 and bidi controls stripped); colour comes from the colored crate''s policy. AC2: --html goes through the repo-confined write_output (confinement is tested in review_prepare.rs story3283_human_cards_and_html_sanitize_escapes_and_confine_writes). The report is self-contained with a restrictive CSP and no remote assets (tested), and includes the theme toggle, a 6-cell KPI strip, severity filter, inventory table with trace badges, refuted drawer and telemetry table. AC3: escape_html_text covers every interpolation (script and quote-breaking payload test); Markdown is kept for --write, toon, non-TTY stdout and post-comment; JSON is kept for --json. Earlier rework items are fixed: rendering moved to the new review_report module; the vendor argv/codex binary change is gone; the HTML has no internal spec ID (tested); cards truncate refs on char boundaries (non-ASCII test); refuted rows fall back to start_line and are numbered D1; cards now include the linked-spec, batch, playbook and excluded-file sections. Five new review_report tests and one integration test are registered in ratchet-set.json. Fast-tier CI is green (fast compile, fast gates, build); merge-hold-gate is pending clearance. Three non-blocking follow-ups (p3/style): see findings.'
+  punted:
+  - 'punted: STORY-3283 (completing). AC1 (ANSI cards): implemented in render_bundle_human_cards. The header box, severity/category pills, bold anchor, wrapped text, line-numbered sanitized snippet and dimmed Suppressed section are all present. It is only partly verified by the omnibus test, and the non-ASCII ref slice panics. AC2 (HTML report): implemented in render_bundle_html, confined via write_output and tested for confinement and message/reason escaping. The no-remote-asset, interactive-element and path/rule-id escaping checks are unverified, and the advisor-required CSP is absent. AC3 (security/back-compat): control-char stripping and HTML escaping are implemented and unit-tested, but back-compat is unverified and broken for --write and stdout under a JSON format pin. The advisor''s approval conditions are also unmet: the rendering was not moved to a new module, no CSP was added, and the required test set is missing. Stale base (1 commit behind; c582e32 touches containment only) does not affect any finding. CI pending at review time.'
+  - 'punted: STORY-3283 rich terminal cards and --html report: rendering logic and escaping are mostly sound (sanitize_terminal_text strips CSI/OSC/C1/bidi; escape_html_text covers & < > " ''; --html confined via write_output with a test). Blocked by: an out-of-scope confinement change (resolve_native_codex_binary swaps the binary bwrap executes, happy-path test only); unmet advisor approval conditions (separate review_report.rs module, CSP meta tag, required escaping/no-remote-asset/golden/stdout-mode tests); plus p2s (byte-slice panic on non-ASCII refs, unverified agy --print removal, red CI at head). Head is 2 commits behind main; no finding depends on base changes. CI red at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 0edafa78810238a6b4eab6d34365901d55578e48
@@ -181,11 +203,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7fa860dea89
   vendor: antigravity
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'STORY-3283 rich terminal cards and --html report: rendering logic and escaping are mostly sound (sanitize_terminal_text strips CSI/OSC/C1/bidi; escape_html_text covers & < > " ''; --html confined via write_output with a test). Blocked by: an out-of-scope confinement change (resolve_native_codex_binary swaps the binary bwrap executes, happy-path test only); unmet advisor approval conditions (separate review_report.rs module, CSP meta tag, required escaping/no-remote-asset/golden/stdout-mode tests); plus p2s (byte-slice panic on non-ASCII refs, unverified agy --print removal, red CI at head). Head is 2 commits behind main; no finding depends on base changes. CI red at review time.'
-  recovery_hint: address the review findings, move STORY-3283 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T06:47:22.476798756Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T05:10:53.300084703Z
+  completion_sha: 258d7ea873a3f692f5981d4ab69986518222da4f
