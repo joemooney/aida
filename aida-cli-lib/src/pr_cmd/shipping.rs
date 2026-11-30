@@ -25,7 +25,11 @@ pub(crate) fn latest_merged_pr_for_branch(
     }
 }
 
-pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) -> Result<u64> {
+pub(crate) fn pr_ship_create_pr(
+    project_root: &std::path::Path,
+    branch: &str,
+    publication: Option<&super::finish::FinishPublication<'_>>,
+) -> Result<u64> {
     // STORY-516: PR-number parsing now lives in GitHubForge::open_change, so
     // `parse_pr_number_from_create_output` is no longer needed here.
     use pr_ship::{derive_pr_body_from_commit, derive_pr_title_from_commit};
@@ -65,6 +69,11 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
     if title.is_empty() {
         anyhow::bail!("could not derive a non-empty PR title from the latest commit");
     }
+
+    let title = match publication {
+        Some(publication) => publication.title(&title, branch),
+        None => title,
+    };
 
     // TASK-1277: the typed-protocol check runs at PR creation too; its
     // per-item report lands in the PR body under a `## Protocol` heading, and
@@ -117,6 +126,9 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
             "`gh pr create` succeeded but no PR number found in its output: {}",
             change.url
         );
+    }
+    if let Some(publication) = publication {
+        publication.align_existing(project_root, branch, &change)?;
     }
     // STORY-1480: a PR opened interactively records the same PhaseDonePr the
     // drain's implementer phase records, so the timeline's work-done boundary

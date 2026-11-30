@@ -770,6 +770,103 @@ fn without_spec_trailer(subject: &str) -> String {
     }
 }
 
+/// Apply conventional ship's Done decision to the title's spec trailers.
+// trace:TASK-3885 | ai:codex
+pub(crate) fn title_for_publication(
+    title: &str,
+    branch: &str,
+    tip_subject: &str,
+    spec: &str,
+    completes: bool,
+    store: Option<&aida_core::RequirementsStore>,
+) -> String {
+    let req = store.and_then(|store| store.get_requirement_unambiguous(spec).ok().flatten());
+    let names_spec = |id: &str| {
+        aida_core::id_identity::same_id(spec, id)
+            || req.is_some_and(|req| {
+                store
+                    .and_then(|store| store.get_requirement_unambiguous(id).ok().flatten())
+                    .is_some_and(|other| req.id == other.id)
+            })
+    };
+    let title = title.trim();
+    let mut claims = extract_trailing_spec_ids_from_subject(title);
+    let title_completes = claims.iter().any(|id| names_spec(id));
+    let title_refs = refs_spec_ids_in_text(title).iter().any(|id| names_spec(id));
+    if (completes && title_completes && !title_refs)
+        || (!completes && title_refs && !title_completes)
+    {
+        return title.to_string();
+    }
+
+    // An explicit --spec alone supplies no title credit. A Refs trailer can
+    // still affect landing when that spec already has a Done record.
+    if !completes
+        && !title_completes
+        && !extract_authorship_spec_ids_from_subject(tip_subject)
+            .iter()
+            .chain(extract_spec_ids_from_text(branch).iter())
+            .any(|id| names_spec(id))
+    {
+        return title.to_string();
+    }
+
+    let base = without_spec_trailer(title);
+    let (mut prefix, suffix) = match trailing_paren_group(&base) {
+        Some((head, inner))
+            if inner
+                .strip_prefix('#')
+                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) =>
+        {
+            (head.trim_end(), format!(" ({inner})"))
+        }
+        _ => (base.as_str(), String::new()),
+    };
+    let mut refs = Vec::new();
+    if let Some((head, group)) = trailing_paren_group(prefix) {
+        refs = refs_group_spec_ids(group);
+        if !refs.is_empty() {
+            prefix = head.trim_end();
+        }
+    }
+    // Keep reference IDs from mixed claim/reference groups as well.
+    if base != title {
+        if let Some((_, group)) = trailing_paren_group(title.strip_suffix(&suffix).unwrap_or(title))
+        {
+            refs.extend(refs_spec_ids_in_text(&format!("({group})")));
+        }
+    }
+    claims.retain(|id| !names_spec(id));
+    refs.retain(|id| !names_spec(id));
+    let spec = req
+        .map(aida_core::Requirement::display_id)
+        .unwrap_or_else(|| spec.to_string());
+    if completes {
+        claims.push(spec);
+    } else {
+        refs.push(spec);
+    }
+
+    let mut result = prefix.to_string();
+    if !refs.is_empty() {
+        result.push_str(&format!(" (Refs {})", refs.join(", ")));
+    }
+    if !claims.is_empty() {
+        result.push_str(&format!(" ({})", claims.join(", ")));
+    }
+    result.push_str(&suffix);
+    // A previously authored title can embed a Refs veto in its prose. The
+    // completing tip is already verified and supplies a consistent title.
+    if completes
+        && refs_spec_ids_in_text(&result)
+            .iter()
+            .any(|id| names_spec(id))
+    {
+        return tip_subject.to_string();
+    }
+    result
+}
+
 /// Extract the exact shape the auto-bump scanner recognizes: a trailing
 /// `(SPEC-ID[, SPEC-ID...])` group, optionally followed by GitHub's `(#N)`.
 // trace:BUG-339 | ai:codex

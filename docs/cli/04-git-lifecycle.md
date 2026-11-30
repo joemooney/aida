@@ -90,8 +90,9 @@ After successful PR creation or reuse, explicitly run
 To drive the independent review pipeline from there, run `aida pr review <N>`
 (the same pipeline as `aida queue work PR-N --auto-complete`).
 Read the outcome before reporting a handoff; policy skips can exit zero.
-Creation derives title/body from the latest commit, so inspect and enrich the
-PR with linked specs and actual validation evidence.
+Creation derives the title and body from the latest commit and sets the title
+trailer from the publication decision. Include actual validation evidence in
+the PR body.
 
 Full `aida ship` continues into CI, merge, sync, and cleanup through the
 lower-level `aida pr ship` tail. It requires an authorized finish-and-merge
@@ -133,19 +134,23 @@ author titles remain unchanged. If the spec cannot be read, a descriptive commit
 subject remains usable, but the generic rework subject refuses publication.
 <!-- trace:TASK-2891 | ai:codex -->
 
-A native Codex seat cannot commit: Codex keeps the clone's `.git` read-only
-inside its sandbox. In that seat, `aida ship -m '[AI:codex] feat(scope): work (<spec-id>)'`
-records a publication declaration without committing or publishing. Supply the
-complete subject and exactly one live non-epic lease spec. A `(Refs ID)` group
-in the subject or the `--partial-slice` flag requests partial publication.
-The host uses a completing trailer when the spec has no open child slices or
-unchecked non-advisory Acceptance items and the lane exits successfully without
-requesting a partial publication. With no ship message, the host supplies the
-subject and applies the same store checks. Briefs, final summaries and commit
-bodies provide context only. An unchecked post-deployment measurement item is
-advisory.
+A native Codex seat records its publication subject with
+`aida ship -m '[AI:codex] feat(scope): work (<spec-id>)'`. Git metadata is
+read-only in the seat, so the launcher commits and publishes after exit.
+Supply the complete subject and exactly one live non-epic lease spec. To ship
+a slice, pass `--partial-slice` or end the `ship -m` subject with `(Refs ID)`.
+For a clean exit, the host uses the store to choose the trailer. Open child
+slices or unchecked non-advisory Acceptance items require `(Refs ID)`.
+Either explicit downgrade also requires `(Refs ID)`. With neither downgrade,
+the store decides, including when the host supplies a missing subject.
+Briefs, final summaries and commit bodies provide context only. An unchecked
+post-deployment measurement item is advisory.
+
+Conventional `aida ship` uses the same store check for the PR title and the
+Done transition. For a conventional slice, use a `(Refs ID)` commit subject.
 A `closure:pending` hold allows finished work to land at Done pending release.
-`--dry-run` validates without recording.
+`--dry-run` validates a native declaration without recording it.
+<!-- trace:TASK-3885 | ai:codex -->
 
 Only child specs count as a slice plan: a spec's outgoing parent links to its
 children (what `aida decompose` and `aida add --parent` record). A plan written
@@ -163,8 +168,10 @@ on a spec that is not Done leaves it open and adds a note to the spec for
 triage. Landing-time status changes are pushed to the shared store at once;
 if that push is rejected or the remote is unreachable, the change stays local,
 the scan reports it, and the push is retried on the next scan until it succeeds.
-<!-- trace:BUG-2696 | ai:claude --> A missing message retains the native publication refusal. The seat
-leaves its edits uncommitted. When an implementer lane's Codex process exits,
+<!-- trace:BUG-2696 | ai:claude -->
+
+Inside the native seat, a direct `aida ship` invocation without `-m` refuses.
+The seat leaves its edits uncommitted. When an implementer lane's Codex process exits,
 the launcher commits that pending work in the seat clone. An operator can also
 commit and publish it with
 `aida ship <SPEC> --from-seat <clone> --commit-pending '<subject> (<SPEC>)'`.
@@ -218,13 +225,10 @@ its host-recorded lease/spec and a fresh launch token. Standalone, drain/resume,
 foreground and background launches clear prior declarations. Supervised rotation
 retains the same token and declaration after generation one. Lease release removes
 the host binding. The host validates scope and declaration before any commit or
-forge probe; stale, mismatched or invalid declarations refuse. Clean exits use the current lease's declared scope and store checks. Legacy
-seats without a binding or declaration consult the forge for their default
-subject. The standalone native implementer writes the final handoff scope to the
-launch-specific JSON path printed in its prompt, even when it omits a ship
-message. The host reads the JSON string `"partial"` as a veto on completion.
-`"all ACs"` preserves the existing publication decision. Malformed handoffs
-refuse publication. Failed exits always use Refs. Punt
+forge probe. Stale, mismatched or invalid declarations refuse publication.
+Clean exits use the store and any explicit `--partial-slice` or `(Refs ID)`
+downgrade. Legacy seats without a binding or declaration consult the forge
+for their default subject. Failed exits always use Refs. Punt
 and hold signals veto publication before declaration validation and report that
 pending work remains uncommitted. Post-exit trailers use the store's canonical
 display ID, never a friendly node alias.

@@ -1242,6 +1242,8 @@ fn bug_2493_native_prompts_name_safe_body_file_surface() {
     ] {
         // trace:TASK-3876 | ai:codex
         assert!(text.contains("`--partial-slice` or end the subject with `(Refs "));
+        // trace:TASK-3885 | ai:codex
+        assert!(text.contains("Briefs and final handoffs provide context only."));
         assert!(
             text.contains("non-advisory Acceptance items")
                 || text.contains("non-advisory\n   Acceptance items")

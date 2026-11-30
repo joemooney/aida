@@ -6,7 +6,7 @@ pub(crate) struct HumanFinishOptions {
     /// Explicit spec to finish; `None` ⇒ resolve from the branch / lease.
     pub(crate) spec: Option<String>,
     /// Commit subject when there is uncommitted work; `None` ⇒ a conventional
-    /// default. The `(SPEC-ID)` trailer is always ensured.
+    /// default. The subject carries a completion or Refs trailer.
     pub(crate) message: Option<String>,
     /// `--no-merge` — stop after opening the PR.
     pub(crate) no_merge: bool,
@@ -18,6 +18,47 @@ pub(crate) struct HumanFinishOptions {
     pub(crate) dry_run: bool,
     /// `--no-trailer-check` — forwarded to the finish tail's trailer guard.
     pub(crate) no_trailer_check: bool,
+}
+
+/// The store decision that controls both Done and the conventional ship title.
+// trace:TASK-3885 | ai:codex
+pub(crate) struct FinishPublication<'a> {
+    spec: &'a str,
+    completes: bool,
+    tip_subject: &'a str,
+    store: Option<aida_core::RequirementsStore>,
+}
+
+impl FinishPublication<'_> {
+    pub(super) fn title(&self, title: &str, branch: &str) -> String {
+        pr_ship::title_for_publication(
+            title,
+            branch,
+            self.tip_subject,
+            self.spec,
+            self.completes,
+            self.store.as_ref(),
+        )
+    }
+
+    pub(super) fn align_existing(
+        &self,
+        project: &std::path::Path,
+        branch: &str,
+        change: &crate::forge::ChangeRef,
+    ) -> Result<()> {
+        let forge = crate::forge::forge_for(project);
+        let title = match &change.title {
+            Some(title) => title.clone(),
+            None => forge.change_title_and_body(change.id)?.0,
+        };
+        let desired = self.title(&title, branch);
+        if desired != title {
+            forge.set_change_title(change.id, &desired, branch)?;
+            eprintln!("  retitled PR-{} to match the push: {desired}", change.id);
+        }
+        Ok(())
+    }
 }
 
 /// Resume this session's handed-off branch at its recorded PR head or a
@@ -185,8 +226,8 @@ pub(crate) fn ship_branch(
 /// The finish TAIL (PR / CI / squash-merge / `aida pull` auto-bump /
 /// worktree-cleanup) is NOT reimplemented — it delegates to
 /// [`pr_ship_handler`] (TASK-458), the same machinery `aida pr ship` drives.
-/// Only the human-implementer PREFIX is new here: commit the human's
-/// uncommitted work with the `(SPEC-ID)` trailer, rebase onto current
+/// The human-implementer prefix commits the human's uncommitted work
+/// with a spec trailer, rebases onto current
 /// `origin/main`, and push. Phase-1 (implement) is done by the human instead
 /// of a spawned agent.
 // trace:STORY-720 | ai:claude — plain `//` keeps the marker out of any doc surface.
@@ -249,7 +290,7 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
         branch
     );
 
-    // ---- Step 1: commit uncommitted work with the (SPEC-ID) trailer. ----
+    // ---- Step 1: commit uncommitted work with a spec trailer. ----
     if dirty {
         let subject = ship::commit_subject(&spec, opts.message.as_deref());
         eprintln!("  step 1: committing uncommitted work — {}", subject);
@@ -384,15 +425,27 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
     // D3 (BUG-2696): a push whose tip completes the spec marks it Done.
     // trace:BUG-2696 | ai:claude
     // F1: the hardened host git command; a failed read sets nothing (A2).
-    let subject = crate::pr_merge_gate::branch_tip_subject(&project_root, "HEAD").ok();
-    if let (Some(subject), Ok(tip)) = (subject, aida_core::git_ops::head_sha(&project_root)) {
+    let tip_and_subject = aida_core::git_ops::head_sha(&project_root).and_then(|tip| {
+        let subject = crate::pr_merge_gate::branch_tip_subject(&project_root, &tip)?;
+        Ok((tip, subject))
+    });
+    let completes = tip_and_subject.as_ref().is_ok_and(|(tip, subject)| {
         crate::publication_completion::mark_done_after_push_reported(
             &main_worktree,
             &spec,
-            &subject,
-            &tip,
-        );
-    }
+            subject,
+            tip,
+        )
+    });
+    let publication = FinishPublication {
+        spec: &spec,
+        completes,
+        tip_subject: tip_and_subject
+            .as_ref()
+            .map(|(_, subject)| subject.as_str())
+            .unwrap_or_default(),
+        store: crate::load_store_for_lookup(&main_worktree),
+    };
 
     // ---- Finish: branch on the resolved mode. ----
     match mode {
@@ -408,6 +461,7 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
             // Open the PR (or reuse an existing one for this branch), then stop.
             let pr = match change_lookup_for_branch(&project_root, &branch) {
                 crate::forge::ChangeLookup::Found(c) => {
+                    publication.align_existing(&project_root, &branch, &c)?;
                     eprintln!("  step 4: found open PR-{} for branch {}", c.id, branch);
                     c.id
                 }
@@ -415,7 +469,7 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
                     // TASK-1442 (containment for BUG-1510): `spec` here is the
                     // already-resolved spec this ceremony is shipping for.
                     run_pr_open_spec_guard(&project_root, &branch, &spec);
-                    let n = pr_ship_create_pr(&project_root, &branch)?;
+                    let n = pr_ship_create_pr(&project_root, &branch, Some(&publication))?;
                     eprintln!(
                         "  {} created PR-{}",
                         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -448,7 +502,7 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
             // `aida pull` (Done → Completed auto-bump), and removes the
             // worktree. --keep-worktree maps to `pr ship`'s --no-cleanup.
             eprintln!("  step 4: finishing (CI → squash-merge → pull → cleanup)");
-            pr_ship_handler(
+            pr_ship_with_method_and_dispatch_ctx(
                 None,                  // resolve / create the PR for this branch
                 false,                 // no_pull — run `aida pull`
                 opts.keep_worktree,    // no_cleanup
@@ -460,7 +514,12 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
                 false,                 // override_stale_check — not exposed on `aida ship` yet
                 false, // override_stale_approval — not exposed on `aida ship` (TASK-1448)
                 None,  // wait — not exposed on `aida ship`
-                false, // no_complete — not exposed on `aida ship` (BUG-1919)
+                false, // no_complete — the aligned title carries the Refs veto
+                crate::forge::MergeMethod::Squash,
+                false, // final_slice
+                false, // allow_stacked_base
+                None,  // dispatch_ctx
+                Some(&publication),
             )
         }
     }

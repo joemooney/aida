@@ -300,6 +300,7 @@ fn ship_preflight_gates(
     .map_err(|(kind, refusal)| kind.error(refusal))
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn pr_ship_handler(
     n: Option<u64>,
@@ -386,6 +387,7 @@ pub(crate) fn pr_ship_with_method(
         final_slice,
         false,
         None,
+        None,
     )
 }
 
@@ -408,6 +410,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     final_slice: bool,
     allow_stacked_base: bool,
     dispatch_ctx: Option<&crate::gate::dispatch_auth::DispatchExecutionContext>,
+    publication: Option<&finish::FinishPublication<'_>>,
 ) -> Result<()> {
     use pr_ship::{
         branch_pr_resolution_from_lookup, format_activity_event, format_dry_run_plan_with_method,
@@ -554,6 +557,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     // BUG-733: keep the found ChangeRef so the stacked-guard
                     // below resolves the PR's real head branch.
                     if let crate::forge::ChangeLookup::Found(c) = lookup {
+                        if let Some(publication) = publication {
+                            publication.align_existing(&project_root, &branch, &c)?;
+                        }
                         target_change = Some(c);
                     }
                     eprintln!("  step 1: found open PR-{} for branch {}", existing, branch);
@@ -620,7 +626,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                         {
                             run_pr_open_spec_guard(&project_root, &branch, &expected);
                         }
-                        let new_n = pr_ship_create_pr(&project_root, &branch)?;
+                        let new_n = pr_ship_create_pr(&project_root, &branch, publication)?;
                         eprintln!(
                             "  {} created PR-{}",
                             crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -1446,7 +1452,10 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // branch-name fallback or non-final rebase slice never completes a spec
         // silently. Rebase merges produce no squash subject.
         // trace:BUG-1919 trace:STORY-1663 | ai:antigravity
-        let ship_meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
+        let mut ship_meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
+        if let Some(publication) = publication {
+            ship_meta.title = publication.title(&ship_meta.title, &ship_branch);
+        }
         let (explicit_squash_subject, completion_trailer) = derive_pr_ship_subject_for_method_from(
             &project_root,
             &ship_meta,
@@ -2702,6 +2711,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
                 resolved_method,
                 *final_slice,
                 *allow_stacked_base,
+                None,
                 None,
             )
         }

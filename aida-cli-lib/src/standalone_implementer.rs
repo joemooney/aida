@@ -116,7 +116,8 @@ Do not run `aida pr ship` or `aida review record`. For a design fork or manual g
 run `aida punt`; existing punt or hold signals remain publication vetoes. \
 Declare the publication subject with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\"`. \
-For an intentionally partial slice, pass `--partial-slice` or end the subject with `(Refs SPEC-ID)`. \
+When shipping a slice, pass `--partial-slice` or end the subject with `(Refs SPEC-ID)`. \
+Briefs and final handoffs provide context only. \
 The host derives the PR title and checks for open child slices and unchecked non-advisory Acceptance items. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \

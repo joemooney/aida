@@ -48,8 +48,9 @@ changed files, validation results and blockers. Do not run `aida queue done`
 from the seat. After the child process exits, the host launcher commits and
 publishes; the host must finish queue completion after publication. Every
 native lane should declare its descriptive publication subject before exiting:
-`aida ship -m '[AI:codex] type(scope): subject (ID)'`. For an intentionally
-partial slice, pass `--partial-slice` or end the subject with `(Refs ID)`.
+`aida ship -m '[AI:codex] type(scope): subject (ID)'`. When shipping a slice,
+pass `--partial-slice` or end the subject with `(Refs ID)`.
+Briefs and final handoffs provide context only.
 The host also uses Refs when the store has open child slices or unchecked
 non-advisory Acceptance items. A completing push marks the spec Done on every
 rework round. This records a lease-bound declaration for the host, which

@@ -1,5 +1,42 @@
 use super::*;
 
+// trace:TASK-3885 | ai:codex
+#[test]
+fn task_3885_title_rewrites_only_the_shipped_spec() {
+    let completing = "fix: preserve sibling claim (BUG-001, TASK-2) (#77)";
+    let partial = "fix: preserve sibling claim (Refs BUG-1) (TASK-2) (#77)";
+    assert_eq!(
+        title_for_publication(completing, "bug-1", completing, "BUG-1", false, None),
+        partial
+    );
+    assert_eq!(
+        title_for_publication(partial, "bug-1", completing, "BUG-1", true, None),
+        "fix: preserve sibling claim (TASK-2, BUG-1) (#77)"
+    );
+    assert_eq!(
+        title_for_publication(
+            "fix: unrelated",
+            "topic",
+            "fix: work (TASK-2)",
+            "BUG-1",
+            false,
+            None
+        ),
+        "fix: unrelated"
+    );
+    assert_eq!(
+        title_for_publication(
+            "fix: preliminary (Refs BUG-1) change",
+            "bug-1",
+            "fix: complete (BUG-1)",
+            "BUG-1",
+            true,
+            None,
+        ),
+        "fix: complete (BUG-1)"
+    );
+}
+
 #[test]
 fn ship_wait_cli_accepts_optional_seconds() {
     use clap::Parser;

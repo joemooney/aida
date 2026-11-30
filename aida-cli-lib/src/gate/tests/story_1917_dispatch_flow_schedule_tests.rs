@@ -2239,6 +2239,7 @@ fn story_1917_native_pr_ship_entry_checkpoint_refuses_before_any_side_effect() {
         false,
         false,
         Some(&ctx),
+        None,
     )
     .unwrap_err();
     assert!(
@@ -2358,6 +2359,7 @@ fn story_1917_dispatch_context_dropped_on_the_way_into_ship_or_train_is_refused(
             false,
             false,
             dispatch_ctx,
+            None,
         )
     };
     let opts = crate::pr_train::TrainOptions {
@@ -2878,6 +2880,7 @@ impl NativeShip {
                     false,
                     false,
                     Some(&self.ctx),
+                    None,
                 )
             },
         );
@@ -3364,6 +3367,7 @@ sys.exit(1)
                         crate::forge::MergeMethod::Squash,
                         false,
                         false,
+                        None,
                         None,
                     )
                 },

@@ -105,8 +105,8 @@ fn spec_id_from_scope(scope: &str) -> Option<String> {
 }
 
 /// Build the commit subject used when `aida ship` commits the human's
-/// uncommitted work. Guarantees the `(SPEC-ID)` trailer is present so the
-/// merge auto-bumps the spec (and the client-side trailer guard passes).
+/// uncommitted work. Supplies a `(SPEC-ID)` trailer unless the subject
+/// already names the spec, including through an explicit Refs trailer.
 ///
 ///   * a `custom` subject is used verbatim, with ` (SPEC-ID)` appended unless
 ///     it already names the spec;
@@ -119,15 +119,16 @@ pub(crate) fn commit_subject(spec: &str, custom: Option<&str>) -> String {
     ensure_spec_trailer(&base, spec)
 }
 
-/// Append a ` (SPEC-ID)` trailer to `subject` unless the parenthesized trailer
-/// is already present (so `feat: x (STORY-720)` is left untouched and a double
-/// trailer is never produced). Keys off the `(SPEC)` form — the shape the
-/// merge auto-bump and the client-side trailer guard recognize — not a bare
-/// substring, so a default subject that names the spec in prose still gets its
-/// trailer.
+/// Add a completion trailer when the subject has neither a parenthesized
+/// completion claim nor a Refs reference for the spec.
+// trace:TASK-3885 | ai:codex
 fn ensure_spec_trailer(subject: &str, spec: &str) -> String {
     let subject = subject.trim();
-    if subject.contains(&format!("({spec})")) {
+    if subject.contains(&format!("({spec})"))
+        || crate::pr_ship::refs_spec_ids_in_text(subject)
+            .iter()
+            .any(|id| aida_core::id_identity::same_id(id, spec))
+    {
         subject.to_string()
     } else {
         format!("{subject} ({spec})")
@@ -481,6 +482,12 @@ mod tests {
             commit_subject("BUG-42", Some("fix(api): handle null response")),
             "fix(api): handle null response (BUG-42)"
         );
+    }
+
+    #[test]
+    fn commit_subject_preserves_explicit_refs() {
+        let subject = "fix: publish a slice (Refs BUG-1)";
+        assert_eq!(commit_subject("BUG-1", Some(subject)), subject);
     }
 
     #[test]

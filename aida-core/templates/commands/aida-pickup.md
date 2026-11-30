@@ -23,7 +23,8 @@ Follow the workflow in `.claude/skills/aida-pickup/SKILL.md`:
    leave edits uncommitted, write a final handoff with changed files, validation results and
    any blockers, then exit. The host launcher commits, pushes and opens the PR after exit;
    Declare the subject with `aida ship -m '[AI:codex] type(scope): subject (ID)'`.
-   For an intentionally partial slice, pass `--partial-slice` or end the subject with `(Refs ID)`.
+   When shipping a slice, pass `--partial-slice` or end the subject with `(Refs ID)`.
+   Briefs and final handoffs provide context only.
    The host also uses Refs when the store has open child slices or unchecked non-advisory
    Acceptance items. A completing push marks the spec Done.
    This only records a lease-bound declaration; failed exits always retain Refs.

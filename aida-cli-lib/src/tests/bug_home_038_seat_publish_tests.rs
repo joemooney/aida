@@ -2677,8 +2677,9 @@ fn declare_for_test(
 }
 
 // trace:TASK-2902 | ai:codex
+// trace:TASK-3885.AC1 | ai:codex
+// trace:TASK-3885.AC2 | ai:codex
 #[test]
-// trace:TASK-3885 | ai:codex
 fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
     use crate::ship_from_seat::{post_exit_commit, PostExitCommit};
     if crate::test_env::run_path_isolated_test() {
@@ -2832,6 +2833,129 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
             aida_core::RequirementStatus::Approved
         };
         assert_eq!(status, want, "{requested}");
+    }
+}
+
+// trace:TASK-3885 | ai:codex
+#[cfg(unix)]
+#[test]
+fn task_3885_conventional_ship_title_and_done_follow_store() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    std::env::set_current_dir(&fx.main).unwrap();
+    std::fs::create_dir_all(fx.main.join(".aida")).unwrap();
+    std::fs::write(
+        fx.main.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    let bin = fx.root.join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let title_path = bin.join("title");
+    crate::test_exec::write_executable(
+        &bin.join("gh"),
+        r##"#!/bin/sh
+title_file="$(dirname "$0")/title"
+case "$1 $2" in
+  '--version ') printf '%s\n' 'gh version 2.0.0' ;;
+  'pr list')
+    if [ -f "$title_file" ]; then
+      printf '77\t%s\thttps://github.com/test/test/pull/77\tbug-1\n' "$(cat "$title_file")"
+    fi ;;
+  'pr view')
+    case "$*" in
+      *headRefName,isCrossRepository*) printf '%s\n' '{"headRefName":"bug-1","isCrossRepository":false}' ;;
+      *baseRefName*) printf '%s\n' main ;;
+      *) exit 23 ;;
+    esac ;;
+  'pr create'|'pr edit')
+    command="$2"
+    while [ "$#" -gt 1 ] && [ "$1" != '--title' ]; do shift; done
+    [ "$1" = '--title' ] || exit 23
+    printf '%s\n' "$2" > "$title_file"
+    if [ "$command" = create ]; then
+      printf '%s\n' 'https://github.com/test/test/pull/77'
+    fi ;;
+  *) exit 23 ;;
+esac
+"##,
+    );
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        aida_core::exec_context::Environment::capture()
+            .var("PATH")
+            .unwrap_or_default()
+    );
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_CONTAINMENT_POSTURE", None),
+        ("AIDA_STANDALONE_IMPLEMENTER", None),
+        ("PATH", Some(&path)),
+    ]);
+
+    let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+    git_ok(&fx.main, &["switch", "-qc", "bug-1"]);
+    // Use a real, already committed change so the regression also covers a
+    // ship that cannot rely on changing its newly created commit subject.
+    std::fs::write(fx.main.join("README.md"), "finished\n").unwrap();
+    git_ok(&fx.main, &["commit", "-qam", "fix: finish work (BUG-1)"]);
+    for (checkbox, expected_title, expected_status) in [
+        (
+            "[ ]",
+            "fix: finish work (Refs BUG-1)",
+            aida_core::RequirementStatus::Approved,
+        ),
+        (
+            "[x]",
+            "fix: finish work (BUG-1)",
+            aida_core::RequirementStatus::Done,
+        ),
+        (
+            "[ ]",
+            "fix: finish work (Refs BUG-1)",
+            aida_core::RequirementStatus::Approved,
+        ),
+    ] {
+        let mut store = aida_core::RequirementsStore::new();
+        let mut req = title_spec("Finish work");
+        req.status = aida_core::RequirementStatus::Approved;
+        req.description = format!("## Acceptance\n- {checkbox} Validate the result");
+        store.requirements.push(req);
+        storage.save(&store).unwrap();
+        let matches = (crate::pr_cmd::SHIP.command)()
+            .try_get_matches_from(["ship", "BUG-1", "--no-merge"])
+            .unwrap();
+        let crate::cmdkit::Handler::Early(run) = crate::pr_cmd::SHIP.run else {
+            panic!("ship must dispatch early")
+        };
+        run(
+            &matches,
+            &crate::cmdkit::DispatchCtx {
+                globals: None,
+                store: None,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(
+            std::fs::read_to_string(&title_path).unwrap().trim(),
+            expected_title
+        );
+        assert_eq!(
+            storage
+                .load()
+                .unwrap()
+                .get_requirement_by_spec_id("BUG-1")
+                .unwrap()
+                .status,
+            expected_status,
+        );
+        assert_eq!(
+            git_ok(&fx.origin, &["log", "-1", "--format=%s", "bug-1"]),
+            "fix: finish work (BUG-1)",
+        );
     }
 }
 
