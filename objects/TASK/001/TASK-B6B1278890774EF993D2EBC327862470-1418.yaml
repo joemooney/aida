@@ -12,12 +12,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:34:48.778919352Z
-modified_at: 2026-11-30T06:25:11.038657746Z
+modified_at: 2026-11-30T06:42:35.192530101Z
 req_type: Task
 tags:
 - review-debt
@@ -169,6 +169,12 @@ comments:
   modified_at: 2026-11-30T06:25:11.038657746Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22b30-eadf-7530-a08c-75be96dfb844
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T06:42:35.871106647Z
+  modified_at: 2026-11-30T06:42:35.871106647Z
+  session_id: 01a22b2a87f8
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
@@ -239,6 +245,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22b30-eadf-7530-a08c-75af549f3f07
+  author: aida-orchestrator
+  timestamp: 2026-11-30T06:42:35.871104557Z
+  session_id: 01a22b2a87f8
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -250,3 +264,20 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: d0e5b60f4cdef6534a0993a110b2f61f4296ccf8
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    FAIL. Full sweep of all six files in the PR diff against its integration merge base, at e0c5b10c2cd92440165c0a0b4613b475fd6304cb. The head is two commits behind origin/integration. Those commits touch dev_build, its tests, and seat_clone. None changes the matching, local policy read, or doctor paths cited in these findings.
+
+    TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 (each of the three listed findings is fixed with a test or explicitly closed with evidence that it no longer applies): unverified
+
+    - TASK-3175 was explicitly closed in the implementer self-review. a16f3592f01 removed attention-item completion from the observational watch. main_watch.rs:1–7 and close() at :1360 verify that there is no completion event to emit on this path.
+    - TASK-3233 is partially addressed. Source for `cargo test -p aida-cli-lib watch_host_controls_registry_list_and_doctor_advisory` covers unset, a local path, a matching node, a nonmatching node with a visible skip reason, and a malformed identity that preserves the watch. It uses one checkout and leaves the two multi-clone cases in the findings uncovered. The supplied untraced AC1 remains open.
+    - TASK-3276 is already fixed by 4e140498bc8. close() propagates PassDeadline before clearing the episode. The existing `cargo test -p aida-cli-lib closing_range_deadline_retries_same_green` fixture checks that the episode and cursor survive the deadline and the next pass records one recovered outcome.
+
+    The key is registered as trusted policy, shown read-only in config, and unset in the repository config. Exact-head FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate are green. The full test shard was skipped. The implementer reported 85 scheduler tests passing against the source prepared for this head. I inspected source and existing evidence without running local builds or tests.
+  recovery_hint: address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T06:42:35.192530101Z
