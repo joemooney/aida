@@ -1,0 +1,32 @@
+id: 01a22c59-3116-7152-9c17-fe4a713f54cc
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-522
+title: 'Review PR-4959: [AI:codex] fix(review-watch): preserve pickup failures and project retry exhaustion (TASK-3883)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22c35`) for branch `task-3883-p65`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4959>
+  - Branch: `task-3883-p65` → `integration`
+
+  ## Covers
+
+  - TASK-3883
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4959` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T12:06:12.502817986Z
+modified_at: 2026-11-30T12:06:12.502817986Z
+req_type: Story
+filed_at:
+  code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
+  branch: main
+  dirty: true
+  aida_version: 0.16.0
+  aida_build_sha: eb128a27e2
+  session: 01a22c35cc58
