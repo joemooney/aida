@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T02:06:33.632925465Z
+modified_at: 2026-11-30T02:53:32.179672493Z
 req_type: Story
 tags:
 - containment
@@ -835,6 +835,13 @@ comments:
   created_at: 2026-11-30T02:06:33.632921466Z
   modified_at: 2026-11-30T02:06:33.632921466Z
   session_id: 01a22a2e7067
+- id: 01a22a5f-844e-7ce3-8a46-d3942fe3d65e
+  author: joe
+  content: 'ADVISOR RULING 2026-11-29 19:55: STOP #4892 S4a (past the round cap, round 5 also punted). Each pinning fix (path chmod → O_NOFOLLOW → O_PATH//proc → the BSD order) exposes the next unpinned step: on BSD a chmod before the type/owner check, on Linux the later staging steps. That''s the sign the settings writer needs a DESIGN, not more patches. Actions: (1) close #4892 with a comment pointing at its branch; nothing from it lands on main; main keeps p58/p59''s writer, which has the accepted same-user residuals and none of the new cross-user surface r4 added. (2) File a STRICT story: "Transactional settings writer: dirfd-relative and fully pinned (open parent O_DIRECTORY|O_NOFOLLOW; every later step via *at() on that dirfd or fd-based calls; staging created with mkdirat at its final mode, never chmod by path; identity verified on the open fd before any mutation; Linux only, other unix refuses --write until designed)". Needs-sketch; an advisor-signed sketch before any lane. Fold in #4892''s tests as the acceptance suite (TOCTOU swap, symlink swap, restrictive umask, foreign uid/gid). (3) S4b proceeds WITHOUT touching the writer.'
+  created_at: 2026-11-30T02:53:32.179672493Z
+  modified_at: 2026-11-30T02:53:32.179672493Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
