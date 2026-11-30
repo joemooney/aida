@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T21:15:49.934238840Z
+modified_at: 2026-11-30T21:43:37.961526762Z
 req_type: Task
 tags:
 - lanes
@@ -436,6 +436,30 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T21:14:00.836635093Z
   modified_at: 2026-11-30T21:14:00.836635093Z
+- id: 01a22e63-f129-79b2-92a3-6d652cf54995
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 1f51a9f702ec9358f5a577a0634edb01ce530069 plus native working-tree patch e43863fa4e71d3ea1fd10028c147d7884e3a7a78. Reviewed the merge-base diff and working-tree changes. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The numbered ship fixture task_3885_ship_refreshes_subject_and_body_on_same_head_retries records actual outgoing GitHub argv. The merge guard refreshes both fields from one forge metadata read and the live store while retaining the head pin. GitLab builds the REST message after its guard. The train fixture task_3885_train_refuses_car_when_child_appears_after_ci uses the real train build, CI proof and verified GitHub consumer. It checks refusal before a merge is sent after a child is added and the rebuilt car's Refs subject.
+
+    AC2: [evidence: behavioral-test] task_3885_veto_replaces_consecutive_and_promoted_trailers checks both claim positions, a pure Refs group, promotion and PR annotations, a pinned-head downgrade, and the actual completion reader. The retry fixture additionally checks sibling retention and a late no-complete marker in the outgoing body.
+
+    Checked matching grammar between landing and reconciliation, suffix and Refs parsing, multiple claim groups, title and body coherence, and head-pin and refusal paths. The store and forge are independent, so the last store read and remote write are separate operations. The resulting PR diff has 634 changed lines, above the requested cap of 200. The native seat recorded a Refs-only publication declaration. Git commit and push belong to the launcher.
+
+    Validation so far: 664 ship, train, landing-gate and reconciliation tests passed, including the three Round 8 regressions in their first form. All 51 CI-guard tests passed. Formatting, git diff --check and the 280-test ratchet inventory passed. The fast gate and rerun with the strengthened assertions are running through the lane launcher.
+  created_at: 2026-11-30T21:37:10.956357566Z
+  modified_at: 2026-11-30T21:37:10.956357566Z
+  session_id: 01a22e501d36
+  harness_version: codex-cli 0.167.0
+- id: 01a22e69-d8fd-7fc2-9775-24946fe910d6
+  author: dirtlab
+  content: Final Round 8 validation for working-tree patch e43863fa4e71d3ea1fd10028c147d7884e3a7a78. The rerun passed all 664 tests, including the outgoing same-head squash payload with sibling retention, the late no-complete marker, and the train refusal and rebuilt car. All 51 CI-guard tests and 48 fast gates passed. Formatting, git diff --check and the 280-test ratchet inventory passed.
+  created_at: 2026-11-30T21:43:37.961526762Z
+  modified_at: 2026-11-30T21:43:37.961526762Z
+  session_id: 01a22e501d36
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
