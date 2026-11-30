@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T23:26:06.858501901Z
+modified_at: 2026-11-30T23:26:09.680861658Z
 req_type: Story
 tags:
 - containment
@@ -1286,6 +1286,25 @@ comments:
   modified_at: 2026-11-30T23:25:18.778450791Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22ec7-b44c-7391-be0c-e9fb0ca72597
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4936):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 10a12550a999
+    Recorded: 2026-11-30T23:20:56.571828924+00:00
+    Findings:
+    1. STORY-2838 ace3ebfc. At init_cmd.rs:5645–5658 and :5731–5734, the initial native prompt checks the current TOML, then drops that snapshot and retains only a boolean. An edit during the later scaffold-commit prompt on the same branch can be included in the scaffold commit and pass setup_init_native_policy's later clean-config check. The unconditional consent callback then authorizes native on a different committed config. Take consent after the scaffold commit or bind it to the candidate's config and branch/HEAD and refuse drift before writing. Add dispatcher-level coverage of config or branch changes between consent and application.
+    2. STORY-2838 ace3ebfc. At init_cmd.rs:5602–5605 and :5662–5667, non-interactive Codex init sets neither dedicated_native_offer nor skip_native by default. The first-run replay at init_allowlist_report.rs:597–607 and :619–627 therefore sends the user through the report writer with its native scalar enabled. The same replay writes native even with no forge hosts, and the writer at :655–671 has no dedicated native consent, trusted default branch, or clean tracked-config check. Restrict first-run allowlist replay to host edits and route native through the dedicated gate. Cover headless replay with Codex selected and no opt-out flag.
+    3. The newly introduced project-local backup destination at config_cmd.rs:1547–1554 and :1594–1604 follows a symlink in .aida/posture-backups. With a normal .aida directory and .codex/config.toml, an existing linked backup directory redirects the copy and atomic replacement outside the project accepted in the posture prompt. The backup can contain private settings. Use a project-local destination pinned against symlinked ancestors and create the copy with owner-only permissions. Cover the linked backup directory and verify the outside file stays untouched.
+    4. The newly advertised shell retry commands interpolate the current Git branch verbatim at init_bootstrap.rs:266–270 and :604–610. Git branch names can contain shell metacharacters, so pasting the prescribed retry can execute shell syntax in the operator's shell instead of treating the ref as data. Shell-quote each dynamic argument and make the project directory explicit for retries issued after positional init. Cover a valid branch name that requires quoting.
+    5. Publication retry can still stop after the first leg. An already attached origin whose code push fails at init_bootstrap.rs:426–432 or :454–461 gets only the code-push instruction from git_push_in, so following it leaves the required aida-store push at :552–557 undone. The new gh partial-create helper covers the origin store leg but skips a requested GitLab hub and later mirror/verification steps. Print a target-scoped bootstrap retry that resumes all remaining requested steps under the original store push policy. The current fixture tests the presence of a code retry or the text of the helper, without verifying recovery of all requested refs.
+    6. The new DIR replay at init_allowlist_report.rs:597–607 shell-quotes the path but omits the option terminator. A legitimate relative directory starting with a dash can be passed to the original init as a positional argument after an option terminator. The generated replay is parsed as an option and fails. Insert the terminator before DIR and extend the existing parser round-trip fixture.
+    7. The new guide promises that --commit commits accepted edits before remote publication. A failed scaffold stage or commit at init_cmd.rs:1715–1746 is converted to false, and :2547–2559 and :5921–5927 still let positional bootstrap publish the old code HEAD and aida-store. An accepted local allowlist is then missing from a remote reported ready. Carry scaffold commit failure to the publication boundary when the operator requests --commit, and cover a failing commit with a remote that would otherwise accept the pushes.
+    8. The new guide at lines 27–35 describes the offer as part of first full setup. The supported minimal-to-full expansion enters complete_init_scaffolding at init_cmd.rs:3416–3456 but the existing config makes first_run false at :5581–5588, so that first full setup receives neither offer nor replay hint. Clarify that the offer applies to fresh initialization or include expansion in the offer and cover that entry point.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T23:26:09.484551215Z
+  modified_at: 2026-11-30T23:26:09.484551215Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
