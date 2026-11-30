@@ -48,6 +48,8 @@ pub(crate) const STOPGAP_CRON_MARKER: &str = "# aida-store-reconcile";
 pub(crate) struct StoreLocal {
     pub(crate) bridge: bool,
     pub(crate) bridge_every: Option<String>,
+    // trace:BUG-2686 | ai:codex
+    pub(crate) scheduled_compaction: bool,
     /// `None` = no restriction (every configured hub may receive the store).
     pub(crate) push_hubs: Option<Vec<String>>,
 }
@@ -140,7 +142,17 @@ pub(crate) fn parse_entry(body: &str, key: &str) -> Result<StoreLocal> {
         ),
         Some(_) => anyhow::bail!("[repo.\"{key}\"] push_hubs must be an array of remote names"),
     };
+    let scheduled_compaction = entry
+        .get("scheduled_compaction")
+        .map(|value| {
+            value
+                .as_bool()
+                .context("scheduled_compaction must be true or false")
+        })
+        .transpose()?
+        .unwrap_or(false);
     Ok(StoreLocal {
+        scheduled_compaction,
         bridge,
         bridge_every,
         push_hubs,
@@ -166,6 +178,11 @@ pub(crate) fn load(project_root: &Path) -> Result<StoreLocal> {
         return Ok(StoreLocal::default());
     }
     load_from(&path, &clone_key(project_root))
+}
+
+// trace:BUG-2686 | ai:codex
+pub(crate) fn scheduled_compaction_enabled(project_root: &Path) -> Result<bool> {
+    Ok(is_primary_checkout(project_root) && load(project_root)?.scheduled_compaction)
 }
 
 /// This clone's push policy for the store.
