@@ -327,13 +327,23 @@ fn stale_migration_temps_of_dead_owners_are_swept() {
         }
         path
     };
-    // pid 4194304 is above Linux's pid_max ceiling, so never alive.
-    let dead_stale = write(".cache-db-migrate.4194304.1", Some(old));
-    let dead_recent = write(".cache-db-migrate.4194304.2", None);
-    let live_stale = write(
-        &format!(".cache-db-migrate.{}.3", std::process::id()),
-        Some(old),
-    );
+    let id = crate::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+    let node = crate::proc_identity::local_node_id().unwrap();
+    let reused = |node: &str, ns| {
+        format!(
+            "{MIGRATION_TEMP_PREFIX}v2.{node}.{}.{ns}.{}.{}.{}",
+            id.boot_id,
+            id.pid,
+            id.starttime + 1,
+            uuid::Uuid::new_v4()
+        )
+    };
+    let live_stale = write(&migration_temp_name(), Some(old));
+    let dead_stale = write(&reused(&node, id.pidns_inode), Some(old));
+    let dead_recent = write(&reused(&node, id.pidns_inode), None);
+    let foreign_node = write(&reused("foreign", id.pidns_inode), Some(old));
+    let foreign_ns = write(&reused(&node, id.pidns_inode ^ 1), Some(old));
+    let legacy = write(".cache-db-migrate.4194304.1", Some(old));
 
     assert_eq!(
         migrate_legacy_cache_layout(&aida),
@@ -342,7 +352,16 @@ fn stale_migration_temps_of_dead_owners_are_swept() {
     assert!(!dead_stale.exists(), "dead owner's stale temp is swept");
     assert!(dead_recent.exists(), "a recent temp is never swept");
     assert!(live_stale.exists(), "a live owner's temp is never swept");
+    assert!(foreign_node.exists() && foreign_ns.exists() && legacy.exists());
     assert_eq!(marker(&cache_dir_in(&aida).join("cache.db")), "legacy-row");
+}
+
+// trace:TASK-3367 | ai:codex
+#[test]
+fn versioned_migration_temp_is_skipped_by_the_pid_only_sweeper() {
+    let name = migration_temp_name();
+    let owner = name.strip_prefix(MIGRATION_TEMP_PREFIX).unwrap();
+    assert!(owner.split('.').next().unwrap().parse::<u32>().is_err());
 }
 
 /// Racing migrators publish exactly one database and leave no temp copies.

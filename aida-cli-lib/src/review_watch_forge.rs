@@ -646,13 +646,12 @@ pub(super) fn sweep_probe_refs(root: &Path) -> usize {
             .is_none()
             .then(|| loose_ref_mtime(root, name))
             .flatten();
-        // Fetch-worker artifacts are not work ownership. Legacy PID-only
-        // ref names still need the worker's process-death check to be swept.
-        // This restored artifact-only compatibility site is inventoried in
-        // proc_identity_legacy_baseline.json as well as the ownership ratchet.
-        // trace:STORY-2325 | ai:codex
+        // Keep PID-only refs when the worker's death cannot be established.
+        // Timestamped refs keep their own age policy.
+        // trace:TASK-3367 | ai:codex
         if probe_ref_in_use(&probe, now, mtime, |pid| {
-            crate::process_probe::pid_is_alive(pid)
+            use aida_core::proc_identity::{observe_legacy_registry, Verdict};
+            !matches!(observe_legacy_registry(pid, None, None), Verdict::Dead(_))
         }) {
             continue;
         }

@@ -978,31 +978,53 @@ fn task_2712_commit_pending_refusals_commit_nothing() {
     // A lease held by another live process (a competing owner).
     let lease = crate::lease_path(&fx.main, "c0ffee271211");
     let text = std::fs::read_to_string(&lease).unwrap();
+    std::fs::write(&lease, format!("{text}holder_record = 'malformed'\n")).unwrap();
+    refused(&clone, "holder has no recorded worker PID");
     let mut owner = std::process::Command::new("sleep")
         .arg("30")
         .spawn()
         .unwrap();
-    let start = aida_core::liveness::process_start_identity(owner.id()).unwrap();
-    std::fs::write(
-        &lease,
-        format!(
-            "{text}active_pid = {}\nactive_pid_start_time = {}\n",
-            owner.id(),
-            aida_core::toml_quote::toml_string(&start)
-        ),
-    )
-    .unwrap();
+    let id = aida_core::proc_identity::ProcIdentity::capture_child(&owner).unwrap();
+    // trace:TASK-3367 | ai:codex
+    let write_worker = |pid, ns, ticks, extra: &str| {
+        std::fs::write(
+            &lease,
+            format!(
+                "{text}active_pid = {pid}\nactive_pid_ns = '{ns}'\n\
+                 active_pid_start_time = 'linux-starttime:{ticks}'\n{extra}"
+            ),
+        )
+        .unwrap();
+    };
+    write_worker(id.pid, id.pidns_inode, id.starttime, "");
     refused(&clone, "held by live process");
+    write_worker(id.pid, id.pidns_inode ^ 1, id.starttime, "");
+    refused(&clone, "could not be verified");
+    write_worker(
+        id.pid,
+        id.pidns_inode,
+        id.starttime + 1,
+        "holder_record = 'malformed'\n",
+    );
+    refused(&clone, "could not be verified");
+    // Even an in-chain PID cannot bypass an unobservable namespace.
+    write_worker(std::process::id(), id.pidns_inode ^ 1, id.starttime, "");
+    refused(&clone, "could not be verified");
+    let preflight = || {
+        crate::ship_from_seat::pending_commit_preflight(&fx.main, &clone, Some("BUG-1"), message)
+    };
+    write_worker(0, id.pidns_inode, id.starttime, "");
+    refused(&clone, "could not be verified");
+    let me = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+    write_worker(me.pid, me.pidns_inode, me.starttime, "");
+    assert!(preflight().is_ok(), "the verified caller can proceed");
+    write_worker(id.pid, id.pidns_inode, id.starttime + 1, "");
+    assert!(preflight().is_ok());
+    write_worker(id.pid, id.pidns_inode, id.starttime, "");
     let _ = owner.kill();
     let _ = owner.wait();
     // Once that owner is gone, the same lease no longer refuses.
-    assert!(crate::ship_from_seat::pending_commit_preflight(
-        &fx.main,
-        &clone,
-        Some("BUG-1"),
-        message
-    )
-    .is_ok());
+    assert!(preflight().is_ok());
 
     // An ended lease no longer vouches for the clone.
     std::fs::remove_file(&lease).unwrap();

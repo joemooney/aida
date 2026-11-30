@@ -27,6 +27,7 @@
 use std::path::{Path, PathBuf};
 
 use aida_core::git_ops::RemoteCredentialsExt as _;
+use aida_core::proc_identity::{self, HolderRefusal, Verdict};
 use anyhow::{Context, Result};
 use colored::Colorize as _;
 
@@ -223,8 +224,7 @@ pub(crate) struct PendingCommit {
 /// - `clone` itself is a symbolic link (only the real clone path is named);
 /// - `clone` is not a seat clone `main` recorded (a foreign clone, a path
 ///   with no `clone` lease) or its lease has ended;
-/// - the lease's worker is a live process other than this one (a competing
-///   owner may still be writing);
+/// - the lease's worker may still be writing outside the caller's process chain;
 /// - `message` has no `(SPEC-ID)` / `(Refs SPEC-ID)` trailer, names a spec
 ///   that does not resolve, or does not name `explicit_spec`.
 // trace:TASK-2712 | ai:claude
@@ -244,7 +244,33 @@ pub(crate) fn pending_commit_preflight(
     )
 }
 
-// trace:TASK-2879 | ai:codex
+// trace:TASK-3367 | ai:codex
+fn seat_worker_verdict(lease: &crate::SessionLease, pid: u32) -> Option<Verdict> {
+    if pid <= 1 || pid > i32::MAX as u32 {
+        return None;
+    }
+    if let Some(raw) = lease.holder_record.as_deref() {
+        let record = crate::leases::bound_lease_holder(lease, raw).ok()?;
+        match record.refusal() {
+            None => return record.observe().ok(),
+            Some(HolderRefusal::EvidenceUnavailable(_)) => {}
+            Some(_) => return None,
+        }
+    }
+    // Standalone launches without a cooperative handoff still stamp the
+    // worker's PID, start and namespace into the host-recorded clone lease.
+    let namespace = match lease.active_pid_ns.as_deref() {
+        Some(ns) => Some(ns.parse().ok()?),
+        None => lease.pid_namespace,
+    };
+    Some(proc_identity::observe_legacy_registry(
+        pid,
+        lease.active_pid_start_time.as_deref(),
+        namespace,
+    ))
+}
+
+// trace:TASK-2879 trace:TASK-3367 | ai:codex
 fn seat_write_preflight(
     main: &Path,
     clone: &Path,
@@ -268,19 +294,29 @@ fn seat_write_preflight(
              vouches for the clone). {unchanged}"
         )
     })?;
+    anyhow::ensure!(
+        lease.active_pid.is_some() || lease.holder_record.is_none(),
+        "refusing to {action}: the lease holder has no recorded worker PID. {unchanged}"
+    );
     if let Some(pid) = lease.active_pid {
-        let own = crate::agent_launch::agent_codex_background::own_process_chain();
-        anyhow::ensure!(
-            own.contains(&pid)
-                || !aida_core::liveness::process_identity_is_alive(
-                    pid,
-                    lease.active_pid_start_time.as_deref()
-                ),
-            "refusing to {action} in {}: its lease is held by live \
-             process {pid}, which may still be writing. Let that lane finish (or end its \
-             lease), then rerun. {unchanged}",
-            seat.root.display()
-        );
+        let reason = match seat_worker_verdict(&lease, pid) {
+            Some(Verdict::Dead(_)) => None,
+            Some(Verdict::Alive)
+                if crate::agent_launch::agent_codex_background::own_process_chain()
+                    .contains(&pid) =>
+            {
+                None
+            }
+            Some(Verdict::Alive) => Some(format!("its lease is held by live process {pid}")),
+            _ => Some(format!("the lease worker {pid} could not be verified")),
+        };
+        if let Some(reason) = reason {
+            anyhow::bail!(
+                "refusing to {action} in {}: {reason}. Let that lane finish (or end its \
+                 lease), then rerun. {unchanged}",
+                seat.root.display()
+            );
+        }
     }
     // trace:BUG-2648 | ai:codex — wrappers cannot commit around a lane veto.
     refuse_publication_veto(&seat.main, &seat.root, &lease.scope)?;
