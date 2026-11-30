@@ -1,0 +1,31 @@
+id: 01a22e00-6b4d-7bf3-ba51-cabea7469130
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1858
+title: 'Review follow-up: scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rot'
+description: |-
+  From TASK-3692
+  Reviewed sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0
+
+  scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rotation needs no lock. Update the append and wrapper entries to describe the sidecar lock and its scope across the size check, rename, and write.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T19:48:29.133814463Z
+modified_at: 2026-11-30T19:48:29.133814463Z
+req_type: Task
+tags:
+- carried-from:TASK-3692
+- finding-hash:d8f609a0
+- from-review:TASK-3692
+relationships:
+- rel_type: References
+  target_id: 01a22821-3118-7713-9428-e690ce9477b8
+  created_at: 2026-11-30T19:48:29.133861717Z
+filed_at:
+  code_sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0
+  branch: pr-4985
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 397e2f9c65e
+  vendor: claude
+  session: 01a22dfe7820
