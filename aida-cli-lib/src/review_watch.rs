@@ -3309,6 +3309,24 @@ pub(crate) fn run_with_program(
         }
         let changes = match observe_pass_input(&root, "discovery", repo.discover_for_watch(&root)) {
             Ok(changes) => changes,
+            // trace:TASK-3888 | ai:codex
+            Err(error) if error.is::<forge::WatchThrottle>() => {
+                let reason = error.to_string();
+                eprintln!("review-watch: {reason}");
+                service::record_pass(
+                    &root,
+                    &service::PassCounts {
+                        stopped: Some(reason),
+                        ..Default::default()
+                    },
+                    &[],
+                );
+                if args.once {
+                    return Err(error);
+                }
+                idle_yielding(&root, &store, args.interval, &mut admission)?;
+                continue;
+            }
             Err(error) if !args.once => {
                 eprintln!("review-watch discovery refused: {error:#}");
                 // A worker that never gets past discovery still reports it.
@@ -3784,7 +3802,7 @@ fn reviewable_changes(
 // trace:STORY-b6b1278890774ef993d2ebc327862470-418.ac8cff0f | ai:codex
 fn observe_pass_input<T>(root: &Path, label: &str, result: Result<T>) -> Result<T> {
     if let Err(error) = &result {
-        if !is_busy(error) {
+        if !is_busy(error) && !error.is::<forge::WatchThrottle>() {
             service::controller_pass(root, Some(&format!("{label}: {error:#}")))?;
         }
     }

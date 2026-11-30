@@ -648,6 +648,7 @@ pub(crate) fn wait_for_ci_terminal(
 
     let started = std::time::Instant::now();
     let mut last_progress = started;
+    let mut throttle_started = None;
     let mut last_fingerprint: Option<String> = None;
     let retry_config = crate::network_retry::RetryConfig::load(git_root);
     let mut consecutive_probe_failures = 0_u32;
@@ -658,11 +659,16 @@ pub(crate) fn wait_for_ci_terminal(
         // the process cwd can silently switch a GitLab wait to GitHub when the
         // driven worktree is not the agent's cwd. trace:TASK-1273 | ai:codex
         let forge_kind = crate::forge::resolve_forge_kind(git_root);
+        let now = std::time::Instant::now();
+        if let Some(since) = throttle_started.take() {
+            resume_idle_clock(&mut last_progress, since, now);
+        }
         if let Some(reason) = crate::forge::watcher_backoff(git_root, forge_kind, None) {
+            throttle_started = Some(now);
             eprintln!("CI watcher: {reason}");
             if ci_wait_verdict(
                 started.elapsed().as_secs(),
-                last_progress.elapsed().as_secs(),
+                0,
                 idle_window,
                 absolute_ceiling,
             ) != CiWaitVerdict::Continue
@@ -917,3 +923,22 @@ pub(crate) fn first_run_id_from_gh_json(json: &str) -> Option<String> {
 #[cfg(test)]
 #[path = "tests/task1165_events_root_tests.rs"]
 mod task1165_events_root_tests;
+
+// trace:TASK-3888 | ai:codex
+fn resume_idle_clock(
+    progress: &mut std::time::Instant,
+    since: std::time::Instant,
+    now: std::time::Instant,
+) {
+    *progress += now.duration_since(since);
+}
+
+#[test]
+fn task3888_throttle_preserves_prior_idle_time() {
+    use std::time::{Duration, Instant};
+    let mut progress = Instant::now();
+    let since = progress + Duration::from_secs(8);
+    let now = since + Duration::from_secs(120);
+    resume_idle_clock(&mut progress, since, now);
+    assert_eq!(now.duration_since(progress), Duration::from_secs(8));
+}
