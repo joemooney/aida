@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3684",
+  "publishes": [
+    {
+      "at": "2026-11-30T22:12:34.767301278Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T19:38:16.946732361Z",
+      "spec": "TASK-3684",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4983,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "362ab0fe7f0611601d24216ec03814b5bcd040d7"
+      }
+    },
+    {
+      "ts": "2026-11-30T19:38:22.494206044Z",
+      "spec": "TASK-3684",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "❌ FAIL — TASK-3684 is marked Done and this head was published as completing it. The worksheet has no separate Acceptance or Verify section, so the following checklist comes from the requirement description. The implementer self-review identifies a worker-only scope, but the completion declaration and worksheet do not defer the other named paths.\n\n- Advisor review-watch worker label — verified by source inspection of the isolated regression `cargo test -p aida-cli-lib --lib task3684_worker_entrypoint_labels_forge_calls` and the implementer's reported targeted pass.\n- Advisor auto-train worker label — verified by the same regression's independent train-service inclusion and the implementer's reported targeted pass.\n- `Repository::pin_command` appends a correctly labeled forge-call record — verified by the same regression's exact two-line log assertion, including integer timestamps and labels before and after worker entry.\n- Standalone `review_watch::run` caller label — unverified\n- `main_watch::live_pass` scoped caller label — unverified\n- `ci_watch::watch_ci_terminal` scoped caller label — unverified\n- `forge::watcher_command` appends a forge-call record — unverified\n\nReviewed the full diff against protected base 9d4159600c0df8c9093e3e94da8e0420ed4cadc5, one commit ahead of the PR's base. None of the findings depends on the intervening base changes. Full CI was pending at review time. No local tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3684 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T19:39:04.260140313Z",
+      "spec": "TASK-3684",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T20:31:44.336637815Z",
+      "spec": "TASK-3684",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4983,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7b712b88cc1b761b459ea7f4198b8b65a96ad129"
+      }
+    },
+    {
+      "ts": "2026-11-30T22:07:47.477193562Z",
+      "spec": "TASK-3684",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4983
+      }
+    },
+    {
+      "ts": "2026-11-30T22:12:34.521586415Z",
+      "spec": "TASK-3684",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f7042e2750a2e325ca982e6e9cf34110364fa5ea",
+        "pr": 4983,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
