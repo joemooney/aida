@@ -90,6 +90,13 @@ comments:
   content: Implementer push b8a6149e8da0 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T04:30:37.592830132Z
   modified_at: 2026-11-30T04:30:37.592830132Z
+- id: 01a22aba-9e18-7ab3-a7d1-d547a2c7fe28
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4929 @b8a6149e8da: REQUEST CHANGES (one blocking operational finding). The code does what it says: outside the bridge-primary clone, any ''land watch'' job is dropped from the merged registry after binding validation, and the test covers both the non-owner refusal and renamed-job admission on the owner. TASK-3276 and TASK-3175 are cited as already fixed (4e140498bc, a16f3592f0), which I accept. BLOCKING: as deployed today NO clone is the bridge primary. ''aida schedule list'' on the local primary (~/ai/aida) and on dell1 shows NO store-bridge-reconcile job, and both run red-main-watch every 5m. The hubs are bridged by the home cron (''aida remote reconcile --execute''), not by a marked clone. So landing this would silently stop the red-main watch everywhere (STORY-2897''s only red-main detector) with no notice. Options, for the advisor: (a) admit ''land watch'' on a clone explicitly designated for it (a config key or the existing bridge marker) AND emit a doctor/schedule warning when no clone in the project holds the designation; or (b) operator first marks the intended host as bridge primary (store_local::write_bridge), then this lands. The self-review notes ''the existing local bridge designation assumes one configured owner across hosts'', which is the crux. The .aida/config.toml change is comment-only; the protected-path mandate is active.'
+  created_at: 2026-11-30T04:32:57.933690184Z
+  modified_at: 2026-11-30T04:32:57.933690184Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a211a1-b3e1-77c3-a96b-0208fe79b72c
   author: joe
