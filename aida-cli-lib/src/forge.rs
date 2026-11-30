@@ -253,8 +253,8 @@ impl ForgeKind {
     /// STORY-780: argv for creating a brand-new hosted repo from an existing
     /// local one (`aida init <DIR> --github`) — the repo-creation analog of
     /// `create_cmd`, kept here so init does not grow a direct `gh` call site.
-    /// `--source . --remote origin` attaches the repo for a later push.
-    /// GitLab returns None: its native path
+    /// `--source . --push` pushes the CURRENT branch, so the caller controls
+    /// the code-leg/store-leg ordering. GitLab returns None: its native path
     /// is push-to-create, served by `aida init <DIR> --remote <url>`.
     // trace:STORY-780 | ai:claude
     pub fn repo_create_argv(self, name: &str, public: bool) -> Option<Vec<String>> {
@@ -270,6 +270,7 @@ impl ForgeKind {
                     ".",
                     "--remote",
                     "origin",
+                    "--push",
                 ]
                 .iter()
                 .map(|s| s.to_string())

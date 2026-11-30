@@ -182,7 +182,7 @@ pub(crate) fn init_refresh_mode() -> CommitMode {
 /// provider refresh, capabilities record) wrote to the config. Best-effort;
 /// never fails init.
 // trace:BUG-1938 | ai:claude
-pub(crate) fn finish_init_refresh(root: &Path, was_clean: Option<bool>, publishing: bool) {
+pub(crate) fn finish_init_refresh(root: &Path, was_clean: Option<bool>) {
     // trace:TASK-3664 | ai:claude
     if init_refresh_already_covered(
         INIT_SCAFFOLD_HINT_COVERS_CONFIG.load(Ordering::SeqCst),
@@ -196,10 +196,7 @@ pub(crate) fn finish_init_refresh(root: &Path, was_clean: Option<bool>, publishi
         init_refresh_mode(),
         "[AI:aida] chore(init): refresh project config",
     );
-    if outcome == ConfigChangeOutcome::Committed
-        && !publishing
-        && aida_core::git_ops::has_remote(root, "origin")
-    {
+    if outcome == ConfigChangeOutcome::Committed && aida_core::git_ops::has_remote(root, "origin") {
         println!("  push it so every hub has it: git push");
     }
 }

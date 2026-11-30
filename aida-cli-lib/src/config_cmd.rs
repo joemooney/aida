@@ -1875,23 +1875,10 @@ pub(crate) fn offer_init_codex_native(
     if !selected || !interactive {
         return Ok(false);
     }
-    let Some(doc) = init_native_policy_consent(project_root, consent)? else {
+    let Some(mut doc) = init_native_policy_consent(project_root, consent)? else {
         return Ok(false);
     };
-    apply_init_native_policy(project_root, doc)?;
-    Ok(true)
-}
-
-// trace:STORY-2838 | ai:codex
-pub(crate) fn apply_init_native_policy(
-    project_root: &std::path::Path,
-    mut doc: DocumentMut,
-) -> Result<()> {
     let path = crate::config_path_for_project(project_root);
-    anyhow::ensure!(
-        load_edit_doc(&path)?.to_string() == doc.to_string(),
-        "project config changed after native sandbox consent; rerun init"
-    );
     let contained = ensure_root_table(&mut doc, "contained");
     if !contained.contains_key("vendors") {
         contained.insert("vendors", Item::Table(Table::new()));
@@ -1902,7 +1889,7 @@ pub(crate) fn apply_init_native_policy(
         .insert(crate::vendors::native_setup::KEY, value("native"));
     save_edit_doc(&path, &doc)?;
     eprintln!("  {}", crate::vendors::native_setup::WRITTEN);
-    Ok(())
+    Ok(true)
 }
 
 pub(crate) fn init_native_policy_consent(

@@ -3,8 +3,8 @@
 //! AIDA owns the SEQUENCE and its ordering: create the directory, scaffold the
 //! language project (delegated to the NATIVE tool — AIDA ships no templates),
 //! ensure a git repo with a first commit, run the standard `aida init` inside
-//! it, attach the remotes for discovery, then push the code branch and
-//! `aida-store` in that order. The ordering is the value: creating the remote first (with a
+//! it, then create/attach the remote and push the code branch and `aida-store`
+//! in that order. The ordering is the value: creating the remote first (with a
 //! README) leaves divergent history on day one, and pushing the store leg last
 //! or never is a silent failure that surfaces as a missing store on the second
 //! clone. Each step no-ops when already done, so a failed run is re-runnable.
@@ -267,10 +267,7 @@ fn git_push_in(dir: &Path, remote: &str, args: &[&str]) -> Result<()> {
         bail!(
             "Push failed in {}. Retry with `git {}`",
             dir.display(),
-            args.iter()
-                .map(|arg| crate::cast_recording::shell_quote(arg))
-                .collect::<Vec<_>>()
-                .join(" ")
+            args.join(" ")
         );
     }
     if let Some(branch) = upstream_branch {
@@ -371,59 +368,39 @@ fn current_branch(dir: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+fn origin_exists(dir: &Path) -> bool {
+    aida_core::git_ops::host_git_command(dir)
+        .args(["remote", "get-url", "origin"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 // trace:STORY-2838 | ai:codex
-pub(crate) fn attach_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<()> {
-    use aida_core::git_ops::probe_remote;
-    if !probe_remote(dir, "origin")? {
-        if plan.github {
-            let name = repo_name(&plan.dir);
-            let repo = plan.github_repo.as_deref().unwrap_or(&name);
-            let argv = crate::forge::ForgeKind::GitHub
-                .repo_create_argv(repo, plan.public)
-                .expect("github forge always yields a create argv");
-            let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
-            run_in(dir, &argv[0], &args).with_context(|| match probe_remote(dir, "origin") {
-                Ok(false) => "Retry remote creation with `aida remote create`, then rerun init",
-                _ => "Rerun the same `aida init` command to resume remote setup",
-            })?;
-            anyhow::ensure!(
-                probe_remote(dir, "origin")?,
-                "gh repo create did not attach origin; attach the repository and rerun init"
-            );
-        } else if let Some(url) = &plan.remote {
-            run_in(dir, "git", &["remote", "add", "origin", url])?;
-        }
+pub(crate) fn planned_remotes(plan: &BootstrapPlan) -> Vec<(String, String)> {
+    let mut remotes = Vec::new();
+    if plan.github {
+        remotes.push(("origin".into(), "https://github.com".into()));
+    } else if let Some(url) = &plan.remote {
+        remotes.push(("origin".into(), url.clone()));
     }
     if let Some(hub) = &plan.gitlab {
-        let remote = gitlab_remote(plan);
-        if !probe_remote(dir, remote)? {
-            let url = hub.remote_url(&repo_name(&plan.dir));
-            run_in(dir, "git", &["remote", "add", remote, &url])?;
-        }
+        let name = if remotes.is_empty() {
+            "origin"
+        } else {
+            crate::gitlab_project_create::GITLAB_HUB_REMOTE
+        };
+        remotes.push((name.into(), hub.remote_url(&repo_name(&plan.dir))));
     }
-    Ok(())
+    remotes
 }
 
-pub(crate) fn manages_publication(plan: &BootstrapPlan) -> bool {
-    plan.github || plan.remote.is_some() || plan.gitlab.is_some()
-}
-
-fn gitlab_remote(plan: &BootstrapPlan) -> &'static str {
-    if plan.github || plan.remote.is_some() {
-        crate::gitlab_project_create::GITLAB_HUB_REMOTE
-    } else {
-        "origin"
-    }
-}
-
-/// Publish after local scaffolding and finish any config refresh before checking
-/// that the hubs agree with the final local tips.
-pub(crate) fn finish_remote(
-    plan: &BootstrapPlan,
-    finalize_config: impl FnOnce() -> Result<()>,
-) -> Result<()> {
+/// Steps 6–8, run AFTER the standard init created the `aida-store` branch:
+/// create/attach the remote, push the code branch, push the store branch —
+/// in that order, every time. cwd is already the project dir here.
+pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
     let dir = std::env::current_dir().context("no current dir")?;
-    let Some(hubs) = publish_remotes(plan, &dir, finalize_config)? else {
+    let Some(hubs) = publish_remotes(plan, &dir)? else {
         let branch = current_branch(&dir)?;
         println!();
         println!(
@@ -459,36 +436,75 @@ pub(crate) fn finish_remote(
 /// recipe and an already-created GitHub repo is reported, never rolled back.
 // trace:STORY-780 | ai:claude
 // trace:STORY-1656 | ai:claude
-pub(crate) fn publish_remotes(
-    plan: &BootstrapPlan,
-    dir: &Path,
-    finalize_config: impl FnOnce() -> Result<()>,
-) -> Result<Option<Vec<String>>> {
-    if !manages_publication(plan) {
-        finalize_config()?;
-        return Ok(None);
-    }
-
-    attach_remotes(plan, dir)?;
+pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option<Vec<String>>> {
     let branch = current_branch(dir)?;
-    let published_head = aida_core::git_ops::head_sha(dir)?;
-    let mut hubs = Vec::new();
+    let name = repo_name(&plan.dir);
+    let repo_arg = plan.github_repo.as_deref().unwrap_or(&name).to_string();
+    let mut hubs: Vec<String> = Vec::new();
 
-    if plan.github || plan.remote.is_some() {
+    if plan.github {
+        if origin_exists(dir) {
+            println!(
+                "  {} origin already configured — skipping repo creation",
+                "Note:".dimmed()
+            );
+            git_push_in(dir, "origin", &["push", "-u", "origin", &branch])?;
+        } else {
+            let argv = crate::forge::ForgeKind::GitHub
+                .repo_create_argv(&repo_arg, plan.public)
+                .expect("github forge always yields a create argv");
+            let argv_refs: Vec<&str> = argv.iter().map(String::as_str).collect();
+            run_in(dir, argv_refs[0], &argv_refs[1..]).with_context(|| {
+                if origin_exists(dir) {
+                    format!("Retry with `git push -u origin {branch}`")
+                } else {
+                    "Retry remote setup with `aida remote create`".to_string()
+                }
+            })?;
+            println!(
+                "  {} created {} GitHub repo `{}` and pushed `{}`",
+                "+".green(),
+                if plan.public { "public" } else { "private" },
+                repo_arg,
+                branch
+            );
+        }
+        hubs.push("origin".to_string());
+    } else if let Some(url) = &plan.remote {
+        if !origin_exists(dir) {
+            run_in(dir, "git", &["remote", "add", "origin", url])?;
+        }
+        // Works for hosts with push-to-create (GitLab): the first push
+        // creates the project.
         git_push_in(dir, "origin", &["push", "-u", "origin", &branch])?;
-        println!("  {} pushed `{branch}` to origin", "+".green());
+        println!("  {} pushed `{}` to {}", "+".green(), branch, url);
         hubs.push("origin".to_string());
     }
 
+    // The GitLab hub: origin when it is the only forge, else a mirror hub.
     // trace:STORY-1656 | ai:claude
-    let mut gitlab_mirror = None;
-    if plan.gitlab.is_some() {
-        let remote = gitlab_remote(plan);
-        let url = aida_core::git_ops::remote_url(dir, remote)
-            .with_context(|| format!("could not read the attached remote `{remote}`"))?;
+    let mut gitlab_mirror: Option<String> = None;
+    if let Some(hub) = &plan.gitlab {
+        let remote = if hubs.is_empty() {
+            "origin".to_string()
+        } else {
+            crate::gitlab_project_create::GITLAB_HUB_REMOTE.to_string()
+        };
+        let url = match aida_core::git_ops::remote_url(dir, &remote) {
+            Some(existing) => existing,
+            None => {
+                let url = hub.remote_url(&name);
+                run_in(
+                    dir,
+                    "git",
+                    &["remote", "add", remote.as_str(), url.as_str()],
+                )?;
+                url
+            }
+        };
         if let Err(e) = crate::gitlab_project_create::push_with_create_fallback(
             dir,
-            remote,
+            &remote,
             &url,
             &branch,
             remote == "origin",
@@ -496,14 +512,14 @@ pub(crate) fn publish_remotes(
         ) {
             if plan.github {
                 eprintln!(
-                    "  {} the origin repository has `{branch}` — it is left in place; \
+                    "  {} the GitHub repo `{repo_arg}` was created and `{branch}` pushed — it is left in place; \
                      re-run once the GitLab project exists",
                     "Note:".dimmed()
                 );
             }
             return Err(e);
         }
-        println!("  {} pushed `{branch}` to {remote}", "+".green());
+        println!("  {} pushed `{}` to {}", "+".green(), branch, url);
         // CI diagnostics must not roll back an already published project.
         // trace:STORY-2701 | ai:codex
         if let Err(error) = crate::gitlab_project_create::check_project_ci(
@@ -514,9 +530,13 @@ pub(crate) fn publish_remotes(
             eprintln!("GitLab CI/CD setup incomplete: {error:#}. Ask a project/group administrator to review CI/CD policy and runner access; no organizational restrictions were changed.");
         }
         if remote != "origin" {
-            gitlab_mirror = Some(remote);
+            gitlab_mirror = Some(remote.clone());
         }
-        hubs.push(remote.to_string());
+        hubs.push(remote);
+    }
+
+    if hubs.is_empty() {
+        return Ok(None);
     }
 
     // Bootstrap runs the standard `aida init` before a hosted remote may exist,
@@ -576,15 +596,6 @@ pub(crate) fn publish_remotes(
         .with_context(|| format!("Retry mirror setup with `aida remote mirror {mirror}`"))?;
     }
 
-    finalize_config()?;
-    if aida_core::git_ops::head_sha(dir)? != published_head {
-        // A follow-up config commit (e.g. mirror fan-out) is part of the
-        // finished scaffold. Publish it before reporting the hubs ready.
-        for hub in &hubs {
-            git_push_in(dir, hub, &["push", hub, &branch])?;
-        }
-    }
-
     let mut disagreements =
         crate::gitlab_project_create::hub_disagreements(dir, &hubs, &[branch.as_str()]);
     disagreements.extend(crate::gitlab_project_create::hub_disagreements(
@@ -594,7 +605,7 @@ pub(crate) fn publish_remotes(
     ));
     if !disagreements.is_empty() {
         bail!(
-            "the hubs do not agree after publishing:\n  {}\nRun `aida remote status` and rerun the same aida init command after resolving the differences.",
+            "the hubs do not agree after publishing:\n  {}\nRun `aida remote status` for the full picture.",
             disagreements.join("\n  ")
         );
     }
