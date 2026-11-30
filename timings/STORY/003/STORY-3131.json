@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3131",
+  "publishes": [
+    {
+      "at": "2026-11-30T03:57:21.910147113Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-25T17:36:20.645931657Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "19 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-26T06:31:55.260756277Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "10 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-26T21:32:24.301756993Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "14 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-27T02:24:46.379138717Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "10 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-29T12:28:54.859699162Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "12 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-29T20:47:24.898717663Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "21 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-30T00:26:24.929080053Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "26 changes are open and the limit is 10; STORY-3131 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-11-30T03:57:21.755380478Z",
+      "spec": "STORY-3131",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bb1304248897349c09e6c74226f696edac7589ae",
+        "pr": 4896,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
