@@ -294,9 +294,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let total_start = std::time::Instant::now();
     let prepare_start = std::time::Instant::now();
     let project_root = find_project_root()?;
-    if args.telemetry_report {
-        return handle_telemetry_report(&project_root, args);
-    }
     // 1. Resolve comparison mode and git endpoints.
     let (mode, base_ref, head_ref, merge_base) = resolve_comparison_endpoints(&project_root, args)?;
     // trace:STORY-3120 | ai:claude
@@ -319,6 +316,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     excludes.extend(args.exclude.iter().cloned());
 
     let excludes = compile_exclusions(&excludes)?;
+
+    if args.telemetry_report {
+        anyhow::ensure!(
+            base_ref.is_some(),
+            "cannot resolve committed telemetry policy"
+        );
+        return handle_telemetry_report(&project_root, args, &excludes);
+    }
 
     // 2. Collect raw diff or full-file scan entries from git.
     let mut raw_entries = if mode == "scan" {
@@ -1172,9 +1177,7 @@ fn rename_sources<'a>(
 ) -> BTreeMap<&'a str, &'a str> {
     (inventory.reviewable_files.iter())
         .filter_map(|f| Some((f.path.as_str(), f.old_path.as_deref()?)))
-        .filter(|(_, old)| {
-            aida_core::review_engine::classify_path_exclusion(old, excludes).is_none()
-        })
+        .filter(|(_, old)| !raw_review_path_excluded(&decode_path(old), excludes))
         .collect()
 }
 
@@ -1187,7 +1190,8 @@ fn ensure_in_inventory(inventory: &ClassifiedInventory, found: &[RawReviewFindin
     for finding in found {
         // trace:TASK-3320 STORY-3120 | ai:claude
         anyhow::ensure!(
-            !aida_core::review_engine::is_credential_path(&finding.path),
+            aida_core::review_engine::classify_raw_path_exclusion(&decode_path(&finding.path), &[])
+                != Some(aida_core::review_engine::ExclusionReason::SecretSensitivePath),
             "finding cites a credential path, which review never reads: {:?}",
             finding.path
         );
@@ -1215,6 +1219,7 @@ fn batch_prompt(
     range: &str,
     batch: &ReviewBatch,
     renames: &BTreeMap<&str, &str>,
+    excludes: &[(&str, CompiledGlob)],
     playbooks: &[ResolvedPlaybook],
     specs: &[LinkedSpecAcceptance],
 ) -> Result<String> {
@@ -1232,14 +1237,17 @@ fn batch_prompt(
         prompt.push_str(&format!("## Playbook {title} (`{id}`)\n{checklist}\n\n"));
     }
     for path in &batch.files {
+        let paths = std::iter::once(path.as_str()).chain(renames.get(path.as_str()).copied());
+        anyhow::ensure!(
+            !paths
+                .clone()
+                .any(|p| raw_review_path_excluded(&decode_path(p), excludes)),
+            "excluded path in review batch"
+        );
         let mut args = vec!["diff", "--no-ext-diff", "--no-color", "--find-renames"];
         args.extend(["--end-of-options", range, "--"]);
         let mut args: Vec<std::ffi::OsString> = args.into_iter().map(Into::into).collect();
-        args.extend(
-            std::iter::once(path.as_str())
-                .chain(renames.get(path.as_str()).copied())
-                .map(path_arg),
-        );
+        args.extend(paths.map(path_arg));
         let args: Vec<&OsStr> = args.iter().map(|a| a.as_os_str()).collect();
         // The patch is prompt text only; its header names the file escaped.
         // trace:TASK-3869 | ai:claude
@@ -1298,7 +1306,7 @@ fn batch_prompt_enriched(
         }
         p
     } else {
-        batch_prompt(root, range, batch, renames, playbooks, specs)?
+        batch_prompt(root, range, batch, renames, excludes, playbooks, specs)?
     };
     if let Some(cg) = codegraph_context {
         let cg_md = format_codegraph_batch_context_markdown(cg, Some(&batch.files));
@@ -2065,8 +2073,7 @@ fn worktree_entries(
 /// The one reader for reviewed-repository content (diff batches, CodeGraph
 /// symbol bodies, dependency manifests, SARIF-cited files). `path` is an
 /// `encode_path` text form; it is decoded once, and the credential and
-/// exclusion screen runs on the exact bytes that are then opened (as their
-/// canonical encoding, their lossy text and the given text), so no caller can
+/// exclusion screen runs on the exact bytes that are then opened, so no caller can
 /// pass the screen with one name and read another. A refused path reads as
 /// `None`. trace:TASK-3869 | ai:claude
 fn read_review_source(
@@ -2075,28 +2082,19 @@ fn read_review_source(
     path: &str,
     excludes: &[(&str, CompiledGlob)],
 ) -> Result<Option<String>> {
-    if review_path_excluded(path, excludes) {
-        return Ok(None);
-    }
     read_file_at_revision(root, rev, &decode_path(path), excludes)
-}
-
-fn review_path_excluded(path: &str, excludes: &[(&str, CompiledGlob)]) -> bool {
-    aida_core::review_engine::is_credential_path(path)
-        || aida_core::review_engine::classify_path_exclusion(path, excludes).is_some()
 }
 
 fn raw_review_path_excluded(path: &[u8], excludes: &[(&str, CompiledGlob)]) -> bool {
     path.split(|&b| b == b'/')
         .any(|part| part.is_empty() || part == b"." || part == b"..")
         || path.contains(&0)
-        || review_path_excluded(&encode_path(path), excludes)
-        || review_path_excluded(&String::from_utf8_lossy(path), excludes)
+        || aida_core::review_engine::classify_raw_path_exclusion(path, excludes).is_some()
 }
 
 /// SARIF artifact locations contain percent-encoded raw path bytes.
 // trace:TASK-3869 | ai:codex
-fn read_cited_file(root: &Path, uri: &str) -> Option<String> {
+fn read_cited_file(root: &Path, uri: &str, excludes: &[(&str, CompiledGlob)]) -> Option<String> {
     let mut path = Vec::with_capacity(uri.len());
     let mut bytes = uri.bytes();
     while let Some(byte) = bytes.next() {
@@ -2108,7 +2106,9 @@ fn read_cited_file(root: &Path, uri: &str) -> Option<String> {
             path.push(byte);
         }
     }
-    read_file_at_revision(root, None, &path, &[]).ok().flatten()
+    read_file_at_revision(root, None, &path, excludes)
+        .ok()
+        .flatten()
 }
 
 /// `path` is raw bytes, opened as given: no escape is decoded here. Reviewed
@@ -3060,7 +3060,11 @@ fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
 /// and print the A/B telemetry comparison report.
 // trace:STORY-3120 | ai:antigravity
-fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Result<()> {
+fn handle_telemetry_report(
+    project_root: &Path,
+    args: &ReviewPrepareArgs,
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<()> {
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let mut records: Vec<ReviewTelemetryRecord> = Vec::new();
     let mut malformed_rows = 0usize;
@@ -3077,19 +3081,17 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
             };
             if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
                 if let Ok(Some(sarif_bytes)) =
-                    read_workspace_file(project_root, sarif_rel.as_bytes(), &[])
+                    read_workspace_file(project_root, sarif_rel.as_bytes(), excludes)
                 {
                     if let Ok(sarif_val) = serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
                     {
                         let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
                         let (addressed, evaluable, rate) =
                             compute_addressed_findings_with(&confirmed, |rel_path| {
-                                read_cited_file(project_root, rel_path)
+                                read_cited_file(project_root, rel_path, excludes)
                             });
-                        if evaluable > 0 {
-                            rec.addressed_findings = Some(addressed);
-                            rec.addressed_rate_pct = rate;
-                        }
+                        rec.addressed_findings = (evaluable > 0).then_some(addressed);
+                        rec.addressed_rate_pct = rate;
                     }
                 }
             }
@@ -3974,8 +3976,27 @@ mod tests {
         // Diff batch / SARIF reader: an inventory text decoding to a
         // credential or excluded path is refused.
         assert_eq!(read_review_source(root, None, escaped, &[]).unwrap(), None);
-        assert_eq!(read_cited_file(root, "%2Eaws/creds.rs"), None);
-        assert_eq!(read_cited_file(root, "t%61rget/Cargo.toml"), None);
+        assert_eq!(read_cited_file(root, "%2Eaws/creds.rs", &[]), None);
+        assert_eq!(read_cited_file(root, "t%61rget/Cargo.toml", &[]), None);
+        write(".aida/review-rules.toml", "exclude = ['private/*']");
+        write(r"private\notes.rs", "remediated");
+        git_text(root, &["add", "-f", ".aida/review-rules.toml"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let rules = committed_review_rules(root, Some("HEAD")).unwrap();
+        let excludes = compile_exclusions(&rules.exclude).unwrap();
+        let finding: RawReviewFinding = serde_json::from_value(serde_json::json!({
+            "path": "private%5Cnotes.rs", "existing_code": "old defect",
+            "severity": "high", "category": "bug", "message": "m"
+        }))
+        .unwrap();
+        LEAF_OPENS.with(|o| o.borrow_mut().clear());
+        assert_eq!(
+            compute_addressed_findings_with(&[finding], |uri| read_cited_file(
+                root, uri, &excludes
+            )),
+            (0, 0, None)
+        );
+        assert!(LEAF_OPENS.with(|o| o.take()).is_empty());
         // Manifests: a batch dir decoding to `target/` reads no manifest.
         let manifests = |files: &[&str]| {
             let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
@@ -3996,7 +4017,7 @@ mod tests {
             Some("fn ok() {}\n")
         );
         assert_eq!(
-            read_cited_file(root, "%5Cx41.rs").as_deref(),
+            read_cited_file(root, "%5Cx41.rs", &[]).as_deref(),
             Some("fn literal() {}\n")
         );
         // Pinned to a revision, too.
@@ -5249,7 +5270,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         };
         let renames = BTreeMap::from([("n.rs", "o[1]")]);
         let range = format!("{base}..{head}");
-        let prompt = batch_prompt(root, &range, &batch, &renames, &[], &[]).unwrap();
+        let prompt = batch_prompt(root, &range, &batch, &renames, &[], &[], &[]).unwrap();
         for hit in ["+new .e*", "+new a[b]", "+new x?", "rename from o[1]"] {
             assert!(prompt.contains(hit), "{hit} missing:\n{prompt}");
         }
@@ -5316,11 +5337,12 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             estimated_tokens: 1,
         };
         let none = BTreeMap::new();
-        let prompt = batch_prompt(root, &format!("{mb}..{head}"), &batch, &none, &[], &[]).unwrap();
+        let prompt =
+            batch_prompt(root, &format!("{mb}..{head}"), &batch, &none, &[], &[], &[]).unwrap();
         assert!(prompt.contains("-old\n+new\n"), "{prompt}");
         assert!(!marker.exists(), "textconv driver ran");
         let missing = format!("{mb}..{}", "f".repeat(40));
-        assert!(batch_prompt(root, &missing, &batch, &none, &[], &[]).is_err());
+        assert!(batch_prompt(root, &missing, &batch, &none, &[], &[], &[]).is_err());
         for key in ["GIT_DIR", "GIT_CONFIG_GLOBAL", "GIT_INDEX_FILE", "GH_TOKEN"] {
             assert!(!git_env_kept(key.as_ref()), "{key}");
         }
@@ -5522,11 +5544,12 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             .unwrap();
         std::os::unix::fs::symlink(root.join(".env"), root.join("id_rsa")).unwrap();
         std::fs::write(root.join("api.generated.rs"), "gen\n").unwrap();
-        std::fs::write(root.join("skip.rs"), "skip\n").unwrap();
+        std::fs::write(root.join(r"private\notes.rs"), "skip\n").unwrap();
         std::fs::write(root.join("ok.rs"), "fn ok() {}\n").unwrap();
-        let patterns = ["skip.rs".to_string()];
+        let patterns = ["private/*".to_string()];
         let excludes = compile_exclusions(&patterns).unwrap();
-        let listed = ".env\0.env.local\0.env.prod\0id_rsa\0api.generated.rs\0skip.rs\0ok.rs\0";
+        let listed =
+            ".env\0.env.local\0.env.prod\0id_rsa\0api.generated.rs\0private\\notes.rs\0ok.rs\0";
         LEAF_OPENS.with(|o| o.borrow_mut().clear());
         let entries =
             worktree_entries(root, listed.as_bytes(), FileChangeKind::Scanned, &excludes).unwrap();
@@ -5550,7 +5573,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 ("api.generated.rs", Some("generated_or_lockfile".into())),
                 ("id_rsa", secret),
                 ("ok.rs", None),
-                ("skip.rs", Some("user_excluded:skip.rs".into())),
+                (r"private\\notes.rs", Some("user_excluded:private/*".into())),
             ]
         );
         // A diff-mode secret-named symlink keeps the path label too.
@@ -5577,10 +5600,17 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
         let store = Storage::new(root.join("requirements.yaml"));
         git_text(&root, &["init", "-q"]).unwrap();
-        std::fs::write(root.join("keep.txt"), "x\n").unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = ['private/*']",
+        )
+        .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
-        let latin1 = OsStr::from_bytes(b"caf\xe9.rs");
+        let latin1 = OsStr::from_bytes(b"target\xe9/src.rs");
+        std::fs::create_dir(root.join(OsStr::from_bytes(b"target\xe9"))).unwrap();
+        std::fs::write(root.join(r"private\notes.rs"), "excluded-marker").unwrap();
         std::fs::write(root.join(latin1), "// a\nfn latin() {}\n").unwrap();
         std::fs::write(root.join("naïve.rs"), "// b\nfn utf8() {}\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
@@ -5591,7 +5621,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 r#"{{"path":"{p}","severity":"low","category":"bug","message":"m","existing_code":"{code}"}}"#
             )
         };
-        let (escaped, utf8) = (r"caf\\xE9.rs", "naïve.rs");
+        let (escaped, utf8) = (r"target\\xE9/src.rs", "naïve.rs");
         let finder = format!(
             r#"{{"findings":[{},{}],"files":[{{"path":"{escaped}","status":"reviewed"}},{{"path":"{utf8}","status":"reviewed"}}]}}"#,
             row(escaped, "fn latin() {}"),
@@ -5619,8 +5649,12 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         };
         handle_review_prepare(&args, &store).unwrap();
         let sent = std::fs::read_to_string(&prompt).unwrap();
+        assert!(!sent.contains("excluded-marker"), "{sent}");
         let report = std::fs::read_to_string(root.join("out.md")).unwrap();
-        for (name, added) in [(r"caf\xE9.rs", "+fn latin"), ("naïve.rs", "+fn utf8")] {
+        for (name, added) in [
+            (r"target\xE9/src.rs", "+fn latin"),
+            ("naïve.rs", "+fn utf8"),
+        ] {
             let header = format!("### File: `{name}`");
             assert!(sent.contains(&header) && sent.contains(added), "{sent}");
             assert!(report.contains(name), "{report}");
@@ -5641,7 +5675,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             uris.insert(raw, uri.to_owned());
         }
         assert_eq!(uris.len(), 2, "{sarif}");
-        assert_eq!(uris[&b"caf\xe9.rs"[..]], "caf%E9.rs");
+        assert_eq!(uris[&b"target\xe9/src.rs"[..]], "target%E9/src.rs");
         assert!(uris.contains_key("naïve.rs".as_bytes()));
     }
 

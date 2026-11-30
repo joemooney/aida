@@ -82,6 +82,21 @@ pub fn decode_path(text: &str) -> Vec<u8> {
     out
 }
 
+/// Git forbids NUL in paths. Represent each invalid byte by one NUL for
+/// character globbing, preserving separators and valid Unicode literally.
+/// Display escapes must never participate in policy matching.
+fn policy_path(raw: &[u8]) -> std::borrow::Cow<'_, str> {
+    if let Ok(text) = std::str::from_utf8(raw) {
+        return text.into();
+    }
+    let mut text = String::with_capacity(raw.len());
+    for chunk in raw.utf8_chunks() {
+        text.push_str(chunk.valid());
+        text.extend(chunk.invalid().iter().map(|_| '\0'));
+    }
+    text.into()
+}
+
 /// Raw entry describing one changed path discovered from git.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RawDiffEntry {
@@ -492,15 +507,17 @@ impl PlaybookRegistry {
 
     /// Resolve the effective base playbook for a relative repository path.
     pub fn resolve(&self, rel_path: &str) -> ResolvedPlaybook {
+        let raw = decode_path(rel_path);
+        let rel_path = policy_path(&raw);
         let builtin = self
             .builtin_rules
             .iter()
-            .find(|(glob, _)| glob.matches(rel_path))
+            .find(|(glob, _)| glob.matches(&rel_path))
             .map(|(_, rule)| rule)
             .unwrap_or(&self.default_playbook);
 
         for (index, (glob, custom)) in self.custom_rules.iter().enumerate() {
-            if glob.matches(rel_path) {
+            if glob.matches(&rel_path) {
                 if custom.merge_builtin {
                     return ResolvedPlaybook {
                         id: format!("{}+{}", builtin.id, custom.id),
@@ -727,7 +744,7 @@ fn expand_braces(pattern: &str) -> Vec<String> {
 }
 
 fn glob_to_regex(pat: &str) -> String {
-    let mut out = String::from("^");
+    let mut out = String::from("(?s)^");
     let chars: Vec<char> = pat.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -805,7 +822,7 @@ pub fn classify_compiled(
     // entry is excluded and never read. trace:TASK-3869 | ai:claude
     std::iter::once(entry.path.as_str())
         .chain(entry.old_path.as_deref())
-        .find_map(|path| classify_path_exclusion(path, user_excludes))
+        .find_map(|path| classify_raw_path_exclusion(&decode_path(path), user_excludes))
         .or(entry.non_regular.map(ExclusionReason::NonRegular))
 }
 
@@ -816,6 +833,14 @@ pub fn classify_path_exclusion(
     path: &str,
     user_excludes: &[(&str, CompiledGlob)],
 ) -> Option<ExclusionReason> {
+    classify_raw_path_exclusion(path.as_bytes(), user_excludes)
+}
+
+pub fn classify_raw_path_exclusion(
+    raw: &[u8],
+    user_excludes: &[(&str, CompiledGlob)],
+) -> Option<ExclusionReason> {
+    let path = policy_path(raw);
     let norm = path.replace('\\', "/");
     let file_name = Path::new(&norm)
         .file_name()
@@ -2636,9 +2661,9 @@ where
         if trimmed_existing.is_empty() {
             continue;
         }
-        evaluable += 1;
         match read_current_file(&f.path) {
             Some(current_body) => {
+                evaluable += 1;
                 let still_has_defect =
                     anchor_snippet_lines(&current_body, trimmed_existing, f.start_line).is_some();
                 if !still_has_defect {
@@ -2653,9 +2678,7 @@ where
                     }
                 }
             }
-            None => {
-                addressed += 1;
-            }
+            None => continue,
         }
     }
 
