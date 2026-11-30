@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T06:36:16.859789026Z
+modified_at: 2026-11-30T06:51:58.908261816Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -203,6 +203,15 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T06:33:44.475558205Z
   modified_at: 2026-11-30T06:33:44.475558205Z
+- id: 01a22b39-8443-7743-babb-f459e7bcbedb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2e8eee026d85a565fb4217c085374b36ea5dbca7 plus the native working-tree diff. AC1: [evidence: behavioral-test] mandate_gates.rs:291 exercises the shared reader with a valid symlink, missing target, injected foreign UID, writable target and FIFO timeout. Refusals identify the resolved target. At mandate_gates.rs:251 final-component replacement with a link is refused, metadata and bytes use one descriptor, and growth is bounded to 1 MiB plus one sentinel byte. The shared parser retains TOML semantics. Reviewed generated show/edit routes and checked for untracked additions. Lane tests passed: mandate_gates 53, task3653 2, aida-ci-guards 51, fast CI 48 gates. Foreign ownership was simulated by substituting the expected UID. Host publication and remote CI pending.
+  created_at: 2026-11-30T06:51:58.908261816Z
+  modified_at: 2026-11-30T06:51:58.908261816Z
+  session_id: 01a22b2adc8a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
