@@ -5604,7 +5604,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         && std::io::stdin().is_terminal()
         && std::io::stdout().is_terminal();
     let ask_native = || crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false);
-    let pending_remote = std::cell::Cell::new(bootstrap.as_ref());
     let offer_posture = || {
         // TASK-698 / TASK-1233: first-machine setup plus existing-project
         // posture repair. The first-machine prompt writes GLOBAL ~/.aida/ and,
@@ -5640,7 +5639,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
     };
-    let remote_failure = std::cell::Cell::new(None);
     let first_run_offer = || {
         let native_consent = dedicated_native_offer
             && match config_cmd::init_native_default_branch(&init_root)
@@ -5660,12 +5658,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 eprintln!("  Native sandbox opt-in skipped: {error}");
             }
         }
-        if let Some(plan) = pending_remote.take() {
-            if let Err(error) = init_bootstrap::finish_remote(plan) {
-                eprintln!("Warning: remote setup failed: {error:#}");
-                remote_failure.set(Some(error));
-            }
-        }
         if let Some(selection) = init_selection {
             let json =
                 ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
@@ -5674,6 +5666,10 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 selection,
                 json,
                 *no_agent_config || dedicated_native_offer,
+                bootstrap
+                    .as_ref()
+                    .map(init_bootstrap::planned_remotes)
+                    .unwrap_or_default(),
             ) {
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }
@@ -5733,9 +5729,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             node_name.as_deref(),
             Some(init_footprint),
         )?;
-    }
-    if let Some(error) = remote_failure.take() {
-        return Err(error.context("Retry remote setup with `aida remote create`"));
     }
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
@@ -5933,8 +5926,11 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     let cfg_was_clean = config_commit::config_is_clean(&cfg_root);
     // STORY-780: remote + ordered pushes, only for a bootstrap init and
     // only now that the store branch exists. trace:STORY-780 | ai:claude
-    if let Some(plan) = pending_remote.take() {
-        init_bootstrap::finish_remote(plan)?;
+    if let Some(plan) = bootstrap.as_ref() {
+        if let Err(error) = init_bootstrap::finish_remote(plan) {
+            eprintln!("Warning: remote setup failed: {error:#}");
+            return Err(error);
+        }
     }
     // STORY-1467: classify forge / CI / local-only capabilities now that
     // any bootstrap remote exists, record them under

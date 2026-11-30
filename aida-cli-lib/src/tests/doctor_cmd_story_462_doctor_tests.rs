@@ -3336,7 +3336,10 @@ fn permission_posture_heal_applies_contained_writer() {
         "{codex}"
     );
     assert!(dir.path().join(".aida/agents.toml.bak").exists());
-    assert!(dir.path().join(".codex/config.toml.bak").exists());
+    assert!(dir
+        .path()
+        .join(".aida/posture-backups/config.toml.bak")
+        .exists());
 }
 
 #[test]

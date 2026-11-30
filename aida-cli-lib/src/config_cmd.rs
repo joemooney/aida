@@ -1538,13 +1538,19 @@ fn write_permission_posture(
     let mut edited_paths = Vec::new();
     let mut backup_paths = Vec::new();
 
-    backup_paths.push(backup_file(&paths.agents)?);
+    backup_paths.push(backup_file(&paths.agents, backup_path(&paths.agents))?);
     write_agents_posture(&paths.agents, tier, codex)?;
     edited_paths.push(paths.agents);
 
     // trace:STORY-2838 | ai:claude
     if codex {
-        backup_paths.push(backup_file(&paths.codex)?);
+        let backup = match scope {
+            PermissionPostureScope::Local => {
+                project_root.join(".aida/posture-backups/config.toml.bak")
+            }
+            PermissionPostureScope::User => backup_path(&paths.codex),
+        };
+        backup_paths.push(backup_file(&paths.codex, backup)?);
         write_codex_posture(&paths.codex, tier)?;
         edited_paths.push(paths.codex);
     }
@@ -1585,8 +1591,7 @@ fn permission_posture_paths(
     }
 }
 
-fn backup_file(path: &std::path::Path) -> Result<std::path::PathBuf> {
-    let backup = backup_path(path);
+fn backup_file(path: &std::path::Path, backup: std::path::PathBuf) -> Result<std::path::PathBuf> {
     if let Some(parent) = backup.parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("failed to create {}", parent.display()))?;
@@ -5829,7 +5834,10 @@ mod bug_533_config_show_tests {
             Some(true)
         );
         assert!(dir.path().join(".aida/agents.toml.bak").exists());
-        assert!(dir.path().join(".codex/config.toml.bak").exists());
+        assert!(dir
+            .path()
+            .join(".aida/posture-backups/config.toml.bak")
+            .exists());
         assert_eq!(first.edited_paths.len(), 2);
         assert_eq!(first.backup_paths.len(), 2);
     }
@@ -5853,7 +5861,9 @@ mod bug_533_config_show_tests {
             std::fs::create_dir_all(config.parent().unwrap()).unwrap();
             std::fs::write(&config, legacy).unwrap();
 
-            apply_permission_posture(dir.path(), ConfigPermissionTier::Contained, scope).unwrap();
+            let repair =
+                apply_permission_posture(dir.path(), ConfigPermissionTier::Contained, scope)
+                    .unwrap();
 
             let body = std::fs::read_to_string(&config).unwrap();
             let parsed: toml::Value = toml::from_str(&body).unwrap();
@@ -5873,7 +5883,7 @@ mod bug_533_config_show_tests {
                 Some("aida")
             );
             assert_eq!(
-                std::fs::read_to_string(backup_path(&config)).unwrap(),
+                std::fs::read_to_string(&repair.backup_paths[1]).unwrap(),
                 legacy
             );
 
@@ -6293,6 +6303,7 @@ mod bug_1667_bypass_gate_tests {
         );
         assert!(!base.join(".aida/agents.toml.bak").exists());
         assert!(!base.join(".codex/config.toml.bak").exists());
+        assert!(!base.join(".aida/posture-backups/config.toml.bak").exists());
     }
 
     fn assert_bypass_written(base: &std::path::Path) {

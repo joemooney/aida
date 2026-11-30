@@ -264,7 +264,11 @@ fn git_push_in(dir: &Path, remote: &str, args: &[&str]) -> Result<()> {
         .status_retrying_etxtbsy()
         .context("could not launch `git`")?;
     if !status.success() {
-        bail!("`git {}` failed in {}", args.join(" "), dir.display());
+        bail!(
+            "Push failed in {}. Retry with `git {}`",
+            dir.display(),
+            args.join(" ")
+        );
     }
     if let Some(branch) = upstream_branch {
         aida_core::git_ops::repair_push_upstream(dir, remote, Some(branch), branch);
@@ -372,6 +376,25 @@ fn origin_exists(dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
+// trace:STORY-2838 | ai:codex
+pub(crate) fn planned_remotes(plan: &BootstrapPlan) -> Vec<(String, String)> {
+    let mut remotes = Vec::new();
+    if plan.github {
+        remotes.push(("origin".into(), "https://github.com".into()));
+    } else if let Some(url) = &plan.remote {
+        remotes.push(("origin".into(), url.clone()));
+    }
+    if let Some(hub) = &plan.gitlab {
+        let name = if remotes.is_empty() {
+            "origin"
+        } else {
+            crate::gitlab_project_create::GITLAB_HUB_REMOTE
+        };
+        remotes.push((name.into(), hub.remote_url(&repo_name(&plan.dir))));
+    }
+    remotes
+}
+
 /// Steps 6–8, run AFTER the standard init created the `aida-store` branch:
 /// create/attach the remote, push the code branch, push the store branch —
 /// in that order, every time. cwd is already the project dir here.
@@ -431,7 +454,13 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
                 .repo_create_argv(&repo_arg, plan.public)
                 .expect("github forge always yields a create argv");
             let argv_refs: Vec<&str> = argv.iter().map(String::as_str).collect();
-            run_in(dir, argv_refs[0], &argv_refs[1..])?;
+            run_in(dir, argv_refs[0], &argv_refs[1..]).with_context(|| {
+                if origin_exists(dir) {
+                    format!("Retry with `git push -u origin {branch}`")
+                } else {
+                    "Retry remote setup with `aida remote create`".to_string()
+                }
+            })?;
             println!(
                 "  {} created {} GitHub repo `{}` and pushed `{}`",
                 "+".green(),
@@ -563,7 +592,8 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
             mirror,
             None,
             crate::config_commit::CommitMode::Never,
-        )?;
+        )
+        .with_context(|| format!("Retry mirror setup with `aida remote mirror {mirror}`"))?;
     }
 
     let mut disagreements =
