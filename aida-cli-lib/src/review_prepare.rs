@@ -307,6 +307,9 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let total_start = std::time::Instant::now();
     let prepare_start = std::time::Instant::now();
     let project_root = find_project_root()?;
+    if args.telemetry_report {
+        return handle_telemetry_report(&project_root, args);
+    }
     // 1. Resolve comparison mode and git endpoints.
     let (mode, base_ref, head_ref, merge_base) = resolve_comparison_endpoints(&project_root, args)?;
     // trace:STORY-3120 | ai:claude
@@ -329,14 +332,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     excludes.extend(args.exclude.iter().cloned());
 
     let excludes = compile_exclusions(&excludes)?;
-
-    if args.telemetry_report {
-        anyhow::ensure!(
-            base_ref.is_some(),
-            "cannot resolve committed telemetry policy"
-        );
-        return handle_telemetry_report(&project_root, args, &excludes);
-    }
 
     // 2. Collect raw diff or full-file scan entries from git.
     let mut raw_entries = if mode == "scan" {
@@ -1301,7 +1296,10 @@ files listed below. Reply with JSON only: {\"findings\":[{\"path\":\"<listed fil
 
 fn window_context(path: &str, start: usize, end: usize, patch: &str) -> String {
     let body = fenced(patch);
-    format!("### File: `{path}`\ntarget lines {start}-{end}\n{body}")
+    format!(
+        "### File: {}\ntarget lines {start}-{end}\n{body}",
+        code_span(path)
+    )
 }
 
 fn split_review_patch(patch: &str, path: &str, cap: usize) -> Option<Vec<PatchWindow>> {
@@ -2247,27 +2245,29 @@ fn collect_git_scan_entries(
             .collect();
         git_bytes(project_root, &args)
     };
-    let tracked = list(&["--stage"])?;
+    let tracked = list(&["-t", "--stage"])?;
+    let mut names = list(&["--others", "--exclude-standard"])?;
     let mut modes = BTreeMap::new();
     for row in tracked.split(|&b| b == 0).filter(|r| !r.is_empty()) {
         let tab = row
             .iter()
             .position(|&b| b == b'\t')
             .context("invalid index entry")?;
-        let mode = std::str::from_utf8(&row[..tab])?
-            .split(' ')
-            .next()
-            .unwrap_or("");
-        let kind = aida_core::review_engine::NonRegularKind::from_git_mode(mode);
-        modes
-            .entry(&row[tab + 1..])
-            .and_modify(|old: &mut Option<_>| *old = old.or(kind))
-            .or_insert(kind);
-    }
-    let mut names = list(&["--others", "--exclude-standard"])?;
-    for path in modes.keys() {
+        let (tag, header) = std::str::from_utf8(&row[..tab])?
+            .split_once(' ')
+            .context("missing index tag")?;
+        let path = &row[tab + 1..];
         names.extend_from_slice(path);
         names.push(0);
+        let mode = header.split(' ').next().unwrap_or("");
+        let kind = aida_core::review_engine::NonRegularKind::from_git_mode(mode);
+        if tag == "S" && kind.is_none() {
+            continue; // A missing skip-worktree regular file is expected.
+        }
+        modes
+            .entry(path)
+            .and_modify(|old: &mut Option<_>| *old = old.or(kind))
+            .or_insert(kind);
     }
     worktree_entries_with_index(
         project_root,
@@ -3357,11 +3357,7 @@ fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
 /// and print the A/B telemetry comparison report.
 // trace:STORY-3120 | ai:antigravity
-fn handle_telemetry_report(
-    project_root: &Path,
-    args: &ReviewPrepareArgs,
-    excludes: &[(&str, CompiledGlob)],
-) -> Result<()> {
+fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Result<()> {
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let mut records: Vec<ReviewTelemetryRecord> = Vec::new();
     let mut malformed_rows = 0usize;
@@ -3372,27 +3368,39 @@ fn handle_telemetry_report(
             if trimmed.is_empty() {
                 continue;
             }
-            let Ok(mut rec) = serde_json::from_str::<ReviewTelemetryRecord>(trimmed) else {
+            let Ok(rec) = serde_json::from_str::<ReviewTelemetryRecord>(trimmed) else {
                 malformed_rows += 1;
                 continue;
             };
-            if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
-                if let Ok(Some(sarif_bytes)) =
-                    read_workspace_file(project_root, sarif_rel.as_bytes(), excludes)
-                {
-                    if let Ok(sarif_val) = serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
+            records.push(rec);
+        }
+    }
+
+    if records.iter().any(|rec| rec.sarif_archive_path.is_some()) {
+        let (_, base, _, merge_base) = resolve_comparison_endpoints(project_root, args)?;
+        if let Some(revision) = merge_base.as_deref().or(base.as_deref()) {
+            let mut patterns = committed_review_rules(project_root, Some(revision))?.exclude;
+            patterns.extend(args.exclude.iter().cloned());
+            let excludes = compile_exclusions(&patterns)?;
+            for rec in &mut records {
+                if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
+                    if let Ok(Some(sarif_bytes)) =
+                        read_workspace_file(project_root, sarif_rel.as_bytes(), &excludes)
                     {
-                        let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
-                        let (addressed, evaluable, rate) =
-                            compute_addressed_findings_with(&confirmed, |rel_path| {
-                                read_cited_file(project_root, rel_path, excludes)
-                            });
-                        rec.addressed_findings = (evaluable > 0).then_some(addressed);
-                        rec.addressed_rate_pct = rate;
+                        if let Ok(sarif_val) =
+                            serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
+                        {
+                            let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
+                            let (addressed, evaluable, rate) =
+                                compute_addressed_findings_with(&confirmed, |rel_path| {
+                                    read_cited_file(project_root, rel_path, &excludes)
+                                });
+                            rec.addressed_findings = (evaluable > 0).then_some(addressed);
+                            rec.addressed_rate_pct = rate;
+                        }
                     }
                 }
             }
-            records.push(rec);
         }
     }
 
@@ -7394,6 +7402,107 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let _ = std::fs::remove_file(&global_agents);
         assert_eq!(default_vendor.as_deref(), Some("claude"));
         assert_eq!(named_vendors, vec!["claude".to_string()]);
+    }
+
+    #[test]
+    fn t3869_window_heading_quotes_encoded_filename() {
+        let path = encode_path(b"bad\xff``file.rs");
+        let batch = ReviewBatch {
+            chunk: Some(PatchWindow {
+                start: 2,
+                end: 4,
+                body: "+changed".into(),
+                target_lines: vec![2, 4],
+                tokens: 1,
+            }),
+            batch_index: 0,
+            label: path.clone(),
+            playbook_ids: vec![],
+            files: vec![path],
+            estimated_tokens: 1,
+        };
+        let prompt = batch_prompt(
+            Path::new("."),
+            "",
+            &batch,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(prompt.starts_with("### File: ```bad\\xFF``file.rs```\ntarget lines 2-4\n"));
+    }
+
+    #[test]
+    fn t3869_sparse_scan_omits_absent_regular_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::create_dir(root.join("hidden")).unwrap();
+        std::fs::write(root.join("hidden/file.rs"), "fn f() {}").unwrap();
+        git_text(root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        git_text(root, &["sparse-checkout", "set", "--cone", "visible"]).unwrap();
+        assert!(!root.join("hidden/file.rs").exists());
+        std::fs::write(root.join("present.rs"), "fn present() {}").unwrap();
+        let store = Storage::new(root.join(".aida-store"));
+        let args = ReviewPrepareArgs {
+            scan: true,
+            write: Some("report.md".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let report = std::fs::read_to_string(root.join("report.md")).unwrap();
+        assert!(
+            report.contains("present.rs") && !report.contains("NOT REVIEWED"),
+            "{report}"
+        );
+        std::os::unix::fs::symlink("missing", root.join("link")).unwrap();
+        std::fs::remove_file(root.join("report.md")).unwrap();
+        handle_review_prepare(&args, &store).unwrap();
+        let report = std::fs::read_to_string(root.join("report.md")).unwrap();
+        assert!(
+            report.contains("NOT REVIEWED")
+                && report.contains("`link`: not a regular file (symlink)"),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn t3869_unborn_scan_telemetry_report() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}").unwrap();
+        let store = Storage::new(root.join(".aida-store"));
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                scan: true,
+                record_telemetry: true,
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                telemetry_report: true,
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.join(".aida/review-telemetry/reviews.jsonl"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
     }
 
     /// Run `review prepare --record-telemetry` twice in a fresh repo whose
