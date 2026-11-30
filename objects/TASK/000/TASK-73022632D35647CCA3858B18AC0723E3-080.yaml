@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3966.
   Branch: task-3966-train-regen-s2  ·  Commit: 1da917295d  ·  PR #4851
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T07:19:55.723574026Z
+modified_at: 2026-11-30T07:21:03.620603908Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -237,6 +237,11 @@ comments:
   created_at: 2026-11-30T07:19:55.957705852Z
   modified_at: 2026-11-30T07:19:55.957705852Z
   session_id: 01a22b505380
+- id: 01a22b54-2184-7352-9381-a983e095a029
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 — PARTIAL. Reviewed all six files in the integration merge-base diff at c9417062dc68ffbdc943fef38acfee238e5e5d11. The generated worksheet has no Acceptance section, so the criteria below come from the task description, approval comment, earlier rework findings, and advisor ruling.. No triage reason was given.'
+  created_at: 2026-11-30T07:21:03.620602161Z
+  modified_at: 2026-11-30T07:21:03.620602161Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
@@ -380,6 +385,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22b54-2184-7352-9381-a976d973ec54
+  author: joe
+  timestamp: 2026-11-30T07:21:03.620590740Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 1da917295d629e4738f7bbaeafee718fb8f4be7d
@@ -390,27 +402,3 @@ filed_at:
   vendor: claude
   session: 01a2250e8b2f
   harness_version: 2.1.319 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3653 — PARTIAL. Reviewed all six files in the integration merge-base diff at c9417062dc68ffbdc943fef38acfee238e5e5d11. The generated worksheet has no Acceptance section, so the criteria below come from the task description, approval comment, earlier rework findings, and advisor ruling.
-
-    - Dry-run passes the live E2 ledger gate — verified by pr_train.rs:5957–5958 and LiveTrainForge::build at pr_train.rs:4114–4132.
-    - Stacked --check uses the live row-merge algorithm — verified by pr_train_check.rs:553 and the shared add_car_with_ledger at pr_train.rs:481.
-    - Disjoint store-writers edits have regression coverage — verified by cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows. The fixture checks strict ejection and E2 acceptance.
-    - Dry-run local CI tests the printed tip and retains E2 on rebuilds — verified by pr_train.rs:1824–1832, 5982–5990 and the checkout SHA and two-car assertions in the same fixture.
-    - E2 Git reads honor the scoped deadline and interrupted cars report NotChecked — verified by pr_train_regen.rs:255 and the delayed blob read assertions in the same fixture.
-    - Stacked --check uses fetched policy without moving the local tracking ref — verified by pr_train_check.rs:576–585, 613–634 and the stale-origin/main protection flip in the same fixture.
-    - A late successful car and remaining unchecked cars report NotChecked — verified by cargo test -p aida-cli-lib task3964_stacked_dry_run_stops_at_the_deadline and pr_train_check.rs:553–561.
-    - The operator policy lookup respects the scoped --check deadline — unverified. The filesystem operations still run synchronously without a deadline. FIFO refusal alone does not bound them.
-    - The operator config follows a symlink to an euid-owned regular target and refuses foreign-owned, group/other-writable and nonregular targets with resolved-path diagnostics — verified by cargo test -p aida-cli-lib task3653_operator_symlink_validates_opened_target and the stacked-report FIFO refusal in the disjoint-row fixture.
-    - The opened operator config is limited to 1 MiB — verified by the metadata-size and post-read limits at mandate_gates.rs:279–284. Behavioral coverage of the size refusal is missing.
-    - Non-main default-branch policy parity — not-applicable-because the advisor deferred this to the parent.
-    - A standalone diagnostic when E2 is disabled and all cars stack, and a watchdog on the report-level FIFO fixture — not-applicable-because the advisor deferred both to the parent.
-
-    Named tests are cited as source evidence, with earlier native-lane pass reports on the task. No local tests were run in this review. FAST gates passed and FAST compile was pending at the reviewed head. The head is four commits behind integration. The intervening project config edit changes the default vendor and does not affect either finding.
-  recovery_hint: address the review findings, move TASK-3653 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T07:19:55.723574026Z
