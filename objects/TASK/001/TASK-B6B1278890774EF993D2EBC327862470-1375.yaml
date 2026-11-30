@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T19:05:05.320314399Z
+modified_at: 2026-11-30T19:05:08.254761001Z
 req_type: Task
 tags:
 - lanes
@@ -330,6 +330,23 @@ comments:
   modified_at: 2026-11-30T19:03:15.394427507Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22dd8-bacd-7a20-a758-c3decf93de43
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4d561bc20c7b
+    Recorded: 2026-11-30T19:02:21.545462630+00:00
+    Findings:
+    1. TASK-3885 AC1. Description checkboxes disagree with the Markdown parser used for the acceptance_criteria field. At criteria.rs:420–443, a real unchecked item `- [\t] Validate the result` (literal tab inside brackets) misses the `[ ]` check, so a clean native ship can emit `(SPEC)` and mark Done with that item open. At lines 390–405 indentation is stripped before recognition, so `## Acceptance` followed by a blank line and a four-space indented `- [ ] example` incorrectly withholds completion for a code sample. Share Markdown task-list detection between the two inputs while preserving the supported section boundaries, and test both forms through publication.
+    2. TASK-3885 AC1. The new publication gate uses the existing shallow post-deployment reporting heuristic as a completion exemption (criteria.rs:219–237, 305–307 and 342–345). Any occurrence of `once deployed` exempts the whole checkbox. An unchecked item such as `Add the regression test before merging and measure false positives once deployed` still has required work before publication, but both Acceptance inputs exempt it and ship can mark Done. Exempt an item only when its obligation is advisory, and add coverage for an item with both required and post-deployment work.
+    3. TASK-3885 AC1. An existing native PR with a multi-spec completion title can retain a claim the host has just vetoed. For example, a rework push for BUG-1 with an unchecked required item correctly gets `(Refs BUG-1)` and the Done decision returns false. `finish_published` (lines 2624–2649) then calls `aligned_title` (lines 2711–2716), which declines `fix: work (BUG-1, TASK-2)` because it has two IDs. The PR still advertises BUG-1 as completing. Apply the downgrade to the owning ID while preserving sibling title evidence, and test a native reuse of an existing PR with a mixed-scope title.
+    4. TASK-3885 AC1. Conventional full ship reuses a completion decision made just after push (pr_cmd/finish.rs:428–447) when writing the squash subject after review and CI (pr_cmd/mod.rs:1455–1466). If an Acceptance item is unchecked in the live store during that wait, the PR SHA can remain unchanged and the saved true decision still produces `(SPEC)`. The later squash derivation checks resolution, coverage and legacy closure holds, but does not reapply the Acceptance veto (pr_service.rs:933–948). Re-evaluate the current store for the gated head at the merge boundary and cover a checkbox reopened during the wait.
+    5. TASK-3885 AC1. A publication correctly downgraded to Refs for a required Acceptance item can still complete a spec already marked Done. For example, a prior completing push marks BUG-1 Done, then an Acceptance box is unchecked while its status stays Done. The next ship writes a Refs PR title and leaves the status unchanged. On landing, `refs_landed` proposes a Done-to-Completed flip (db_reconcile.rs:2757–2777) and the outstanding-work filter checks only child slices (lines 2915–2935). A required item under Acceptance has no legacy Closure hold. Carry the Acceptance veto through landing and the locked status write, and cover the prior-Done case without changing ordinary eligible Refs landings.
+    6. Conventional title alignment can silently discard a descriptive author title and rewrite sibling completion claims. At pr_ship.rs:858–865, aligning `fix: selected changes (Refs BUG-1) after verification (TASK-2)` with a completing tip `fix: follow-up (BUG-1, TASK-3)` replaces the entire existing title with the tip. It removes TASK-2 and adds TASK-3 as a potential completion claim. Rewrite only BUG-1’s reference in the existing title and verify sibling claims and title prose survive.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T19:05:08.045083817Z
+  modified_at: 2026-11-30T19:05:08.045083817Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
