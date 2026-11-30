@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T21:59:41.273949985Z
+modified_at: 2026-11-30T22:01:04.332531772Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -38,6 +38,24 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2802-dirfd-confinement` at head `9ef1a7fe6fcfe20c0c1bd0cd28be86cf9de02c46`.'
   created_at: 2026-11-30T21:55:31.836871Z
   modified_at: 2026-11-30T21:55:31.836871Z
+- id: 01a22e79-ce4c-7713-9d43-80cb104473cb
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit, review_prepare::tests):** confined_dir/open_child_dir (mkdirat+openat O_NOFOLLOW|O_DIRECTORY), locate_confined (statat SYMLINK_NOFOLLOW), open_confined_leaf (openat O_NOFOLLOW), replace_output (openat O_EXCL|O_NOFOLLOW tmp + renameat) and append_output_at (openat O_APPEND|O_NOFOLLOW) all act relative to the pinned fd via rustix; the /proc/self/fd path helper is removed. Same POSIX dirfd APIs on every unix target (no Linux-only refusal needed).
+    - **AC2 (unit):** bug_2802_directory_move_preserves_handle_identity_and_refuses_leaf_links pins repo/d, renames it OUTSIDE the repository, plants a decoy at the old in-repo path, then read/replace/append/mkdir via the handle act on the moved inode and never touch the old in-repo path; a symlinked leaf is refused for read, replace and append.
+
+    ### Expected files
+    - aida-cli-lib/src/review_prepare.rs, aida-cli-lib/Cargo.toml, Cargo.lock (dependency edge only: rustix 1.1.4 already in the lock via tempfile/crossterm), scripts/ratchet-set.json
+
+    ### Ambiguities / conflicts as questions
+    - AC2 says nothing appears outside the checkout; the pickup brief (binding) allows acting on the moved directory via the handle. Following the brief: once the directory is moved, the write follows the inode the tool pinned, never a path re-resolved from the root.
+  created_at: 2026-11-30T22:01:04.332531772Z
+  modified_at: 2026-11-30T22:01:04.332531772Z
+  session_id: 01a22e782905
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
