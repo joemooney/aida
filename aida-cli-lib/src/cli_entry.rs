@@ -221,10 +221,19 @@ pub fn main_entry() {
             // The exit code is unchanged (this only moves the OUTPUT channel),
             // and the human-at-a-TTY path below is byte-identical to before.
             // trace:TASK-972
+            if watch_queue_json(&argv) {
+                use std::io::Write;
+                use std::os::fd::AsFd;
+                if let Ok(fd) = std::io::stdin().as_fd().try_clone_to_owned() {
+                    if let Err(error) = std::fs::File::from(fd)
+                        .write_all(crate::review_watch::queue_error_json(&err).as_bytes())
+                    {
+                        eprintln!("could not write watch error record: {error}");
+                    }
+                }
+            }
             if err.downcast_ref::<TypedPayloadEmitted>().is_some() {
                 // Print nothing on either channel. trace:BUG-1745 | ai:codex
-            } else if watch_queue_json(&argv) {
-                eprintln!("\n{}", crate::review_watch::queue_error_json(&err));
             } else if agent_output_mode() {
                 // Add refusals must survive stdout filters used to extract new
                 // spec IDs. Keep the structured diagnostic, on stderr.
@@ -326,9 +335,11 @@ pub fn main_entry() {
 // The watch dispatcher requests a JSON error receipt. Queue work's local --json
 // flag selects autonomous drain progress and requires a different launch mode.
 // trace:TASK-3883 | ai:codex
+pub(crate) const WATCH_ERROR_JSON: &str = "--watch-error-json";
+
 fn watch_queue_json(argv: &[String]) -> bool {
     argv.get(1..3).is_some_and(|args| args == ["queue", "work"])
-        && crate::output_format_is_json()
+        && argv.last().is_some_and(|arg| arg == WATCH_ERROR_JSON)
         && aida_core::exec_context::Environment::capture()
             .get(crate::review_watch::WATCH_HEAD)
             .is_some()
@@ -339,7 +350,10 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // knows the command is `show`. trace:BUG-2221 | ai:claude
     let run_started = std::time::Instant::now();
     crate::gate::seat_authority::ensure_commit_authority_resolver_registered();
-    let raw_args: Vec<String> = std::env::args().collect();
+    let mut raw_args: Vec<String> = std::env::args().collect();
+    if watch_queue_json(&raw_args) {
+        raw_args.pop();
+    }
     // Intercept --version / -V before clap so we can include the build-time
     // banner (build.rs stamps build time + git sha + dirty flag). Clap's
     // built-in #[clap(version)] only knows the package version, which can't
@@ -545,9 +559,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // silently fall back to prose. trace:BUG-1502 | ai:codex
     let mut dispatch_argv = after_alias_rewrites;
     let dispatch_len = dispatch_argv.len();
-    if !watch_queue_json(&dispatch_argv) {
-        enforce_json_format_capability(&mut dispatch_argv)?;
-    }
+    enforce_json_format_capability(&mut dispatch_argv)?;
     // Reparse only when capability materialization changed argv. This makes
     // the local `json` field authoritative for every downstream dispatcher.
     if dispatch_argv.len() != dispatch_len {

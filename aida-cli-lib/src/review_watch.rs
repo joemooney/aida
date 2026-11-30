@@ -358,8 +358,6 @@ struct Attempt {
     identity: Option<Identity>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     diagnostic: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    failure_detail: Option<String>,
     // The spawned dispatcher, recorded by the parent so any watcher can see
     // a reservation whose dispatcher exited before claiming it.
     // trace:TASK-1993 | ai:claude
@@ -903,18 +901,18 @@ impl Store {
         let live: BTreeSet<String> = state
             .entries
             .iter()
-            .flat_map(|(key, e)| {
-                e.attempts
-                    .iter()
-                    .map(move |a| format!("{key}-{}.log", a.token))
-            })
+            .flat_map(|(key, e)| e.attempts.iter().map(move |a| format!("{key}-{}", a.token)))
             .collect();
         let Ok(entries) = std::fs::read_dir(logs.path()) else {
             return;
         };
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name.ends_with(".log") && !live.contains(&name) {
+            if name
+                .strip_suffix(".log")
+                .or_else(|| name.strip_suffix(".failure.json"))
+                .is_some_and(|stem| !live.contains(stem))
+            {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
@@ -1315,14 +1313,14 @@ impl Store {
         phase: Phase,
         diagnostic: Option<String>,
     ) -> Result<Attempt> {
-        self.transition_classified(key, token, phase, diagnostic, true, None)
+        self.transition_classified(key, token, phase, diagnostic, true)
     }
     /// A textual conflict routed to rework in preflight is a deliberate exit,
     /// not a queue setup failure: record it Exited without the setup
     /// conversion, so it spends no retry and is never phase=failed.
     // trace:STORY-2763 | ai:claude
     fn transition_routed(&self, key: &str, token: &str, diagnostic: String) -> Result<Attempt> {
-        self.transition_classified(key, token, Phase::Exited, Some(diagnostic), false, None)
+        self.transition_classified(key, token, Phase::Exited, Some(diagnostic), false)
     }
     fn transition_classified(
         &self,
@@ -1331,7 +1329,6 @@ impl Store {
         phase: Phase,
         diagnostic: Option<String>,
         setup_conversion: bool,
-        detail: Option<&str>,
     ) -> Result<Attempt> {
         let me = Identity::current()?;
         self.transaction(key, |state| {
@@ -1347,7 +1344,6 @@ impl Store {
                 && phase != Phase::Running
                 && attempt.identity.as_ref() == Some(&me)
             {
-                attempt.failure_detail = detail.map(str::to_owned);
                 if let Some(d) = diagnostic {
                     attempt.diagnostic = Some(bounded_diagnostic(&d));
                 }
@@ -1387,7 +1383,6 @@ impl Store {
             // This diagnostic also identifies the setup conversion on the next
             // tick; ordinary Failed transitions remain freely retryable.
             // trace:TASK-3112 | ai:codex
-            attempt.failure_detail = detail.map(str::to_owned);
             attempt.diagnostic = diagnostic.map(|d| bounded_diagnostic(&d)).or_else(|| {
                 setup_failed.then(|| "queue setup exited without a diagnostic".to_string())
             });
@@ -2199,7 +2194,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, failure_detail: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
+        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -2880,8 +2875,12 @@ fn child_with_program(
         },
         |attempt| {
             let mut cmd = watch_command(repo, root, program);
-            cmd.args(queue_args(key, attempt.vendor.as_deref()))
-                .args(["--format", "json"])
+            // Empty stdin still reads EOF. Its private descriptor also carries the
+            // terminal JSON record back without mixing it with rendered log lines.
+            let failure = tempfile::tempfile()?;
+            cmd.stdin(failure.try_clone()?)
+                .args(queue_args(key, attempt.vendor.as_deref()))
+                .arg(crate::cli_entry::WATCH_ERROR_JSON)
                 .env(WATCH_HEAD, &attempt.head)
                 .env("AIDA_REVIEW_ROUND", round.get().to_string());
             // Mark spawning first, then record the child: a crash between the
@@ -2907,22 +2906,13 @@ fn child_with_program(
                 // trace:TASK-1993 | ai:claude
                 let log = format!("{key}-{token}.log");
                 // trace:TASK-3883 | ai:codex
-                let tail = log_tail(&store, &log).unwrap_or_default();
-                let (summary, mut detail) = queue_failure(&tail, child.id());
-                if let Err(error) = admission {
-                    detail.push_str(&format!("\nadmission finish failed: {error:#}"));
+                let reason = last_log_line(&store, &log).unwrap_or_default();
+                if let Err(error) =
+                    write_failure(&store, &log, failure, child.id(), admission.err())
+                {
+                    eprintln!("could not save queue failure for {log}: {error:#}");
                 }
-                let pointer = format!("full log: .aida/review-watch/logs/{log}");
-                detail.push_str(&format!("\n{pointer}"));
-                detail.retain(|c| !c.is_control() || matches!(c, '\n' | '\t'));
-                if detail.len() > 2048 {
-                    detail = format!("{}...", &detail[..detail.floor_char_boundary(2045)]);
-                }
-                return Err(QueueExit {
-                    summary: format!("queue work exited {status}: {summary} ({pointer})"),
-                    detail,
-                }
-                .into());
+                anyhow::bail!("queue work exited {status}: {reason} (full log: .aida/review-watch/logs/{log})");
             }
             admission
         },
@@ -3000,20 +2990,8 @@ fn execute_reservation(
         // The exit was observed in-process, so it is not ambiguous: record it
         // terminally with its reason. Only a lost dispatcher stays Running.
         // trace:TASK-1993 | ai:claude
-        let detail = error
-            .downcast_ref::<QueueExit>()
-            .map(|exit| exit.detail.as_str());
-        retry_busy(|| {
-            store.transition_classified(
-                key,
-                token,
-                Phase::Exited,
-                Some(format!("{error:#}")),
-                true,
-                detail,
-            )
-        })
-        .with_context(|| format!("{error:#}"))?;
+        retry_busy(|| store.transition_with(key, token, Phase::Exited, Some(format!("{error:#}"))))
+            .with_context(|| format!("{error:#}"))?;
         return Err(error);
     }
     retry_busy(|| store.transition(key, token, Phase::Completed))?;
@@ -3039,27 +3017,19 @@ fn retry_busy<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {
 /// The last non-empty line of a dispatcher log: queue work's refusal reason.
 // trace:TASK-1993 | ai:claude
 fn last_log_line(store: &Store, name: &str) -> Option<String> {
-    log_tail(store, name)?
-        .lines()
+    use std::io::{Seek, SeekFrom};
+    let logs = Directory::existing(&store.dir.path().join("logs")).ok()??;
+    let mut file = logs.file(name, false).ok()?;
+    let len = file.metadata().ok()?.len();
+    file.seek(SeekFrom::Start(len.saturating_sub(4096))).ok()?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    text.lines()
         .map(str::trim)
         .rfind(|line| !line.is_empty())
         .map(bounded_diagnostic)
 }
-
-// Keep the refusal and its recovery lines together within the receipt budget.
-// trace:TASK-3883 | ai:codex
-#[derive(Debug)]
-struct QueueExit {
-    summary: String,
-    detail: String,
-}
-
-impl std::fmt::Display for QueueExit {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.summary)
-    }
-}
-impl std::error::Error for QueueExit {}
 
 #[derive(Serialize, Deserialize)]
 struct QueueError {
@@ -3069,11 +3039,21 @@ struct QueueError {
     causes: String,
 }
 
+fn redact_failure_lines(s: &str) -> String {
+    s.lines()
+        .map(crate::db_reconcile::redact_secrets)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub(crate) fn queue_error_json(err: &anyhow::Error) -> String {
     let outer = err.to_string();
     let (message, recovery) = outer.split_once('\n').unwrap_or((&outer, ""));
     // Each section carries enough text to fill the receipt even after JSON escaping.
-    let section = |s: &str| s[..s.floor_char_boundary(2052)].to_owned();
+    let section = |s: &str| {
+        let safe = redact_failure_lines(s);
+        safe[..safe.floor_char_boundary(4096)].to_owned()
+    };
     serde_json::to_string(&QueueError {
         queue_error_pid: std::process::id(),
         message: section(message),
@@ -3089,52 +3069,53 @@ pub(crate) fn queue_error_json(err: &anyhow::Error) -> String {
     .expect("string fields serialize")
 }
 
-fn queue_failure(tail: &str, pid: u32) -> (String, String) {
-    if let Some(record) = tail
-        .lines()
-        .rev()
-        .filter_map(|line| serde_json::from_str::<QueueError>(line).ok())
-        .find(|r| r.queue_error_pid == pid)
-    {
-        let detail = [&record.message, &record.recovery, &record.causes]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .map(String::as_str)
-            .collect::<Vec<_>>()
-            .join("\n");
-        return (record.message, detail);
+// trace:TASK-3883 | ai:codex
+fn write_failure(
+    store: &Store,
+    log: &str,
+    mut failure: File,
+    pid: u32,
+    admission: Option<anyhow::Error>,
+) -> Result<()> {
+    use std::io::Seek;
+    failure.rewind()?;
+    let record = serde_json::from_reader::<_, QueueError>(failure.take(3 * 4096 * 6 + 256))
+        .ok()
+        .filter(|r| r.queue_error_pid == pid);
+    let (message, recovery, causes) = record
+        .map(|r| (r.message, r.recovery, r.causes))
+        .unwrap_or_else(|| {
+            (
+                format!("no structured error; see log {log}"),
+                String::new(),
+                String::new(),
+            )
+        });
+    let mut fields = [
+        redact_failure_lines(&message),
+        redact_failure_lines(&recovery),
+        redact_failure_lines(&causes),
+        redact_failure_lines(&admission.map(|e| format!("{e:#}")).unwrap_or_default()),
+    ];
+    let log_name = redact_failure_lines(log);
+    loop {
+        let bytes = serde_json::to_vec(
+            &serde_json::json!({"message":fields[0],"recovery":fields[1],"causes":fields[2],"admission_error":fields[3],"log":log_name}),
+        )?;
+        if bytes.len() <= 4096 {
+            let logs = Directory::existing(&store.dir.path().join("logs"))?
+                .context("missing watch logs")?;
+            return logs.write(
+                &format!("{}.failure.json", log.trim_end_matches(".log")),
+                &bytes,
+            );
+        }
+        let longest = fields.iter_mut().max_by_key(|s| s.len()).unwrap();
+        *longest = format!(
+            "{}...",
+            &longest[..longest.floor_char_boundary(longest.len() / 2)]
+        );
     }
-    let mut lines = tail.lines().collect::<Vec<_>>();
-    let start = lines
-        .iter()
-        .rposition(|line| line.starts_with("Error:"))
-        .unwrap_or(lines.len());
-    let refusal = lines.split_off(start);
-    (
-        refusal.first().unwrap_or(&"").to_string(),
-        format!("(unparsed) {}", refusal.join("\n")),
-    )
-}
-
-fn log_tail(store: &Store, name: &str) -> Option<String> {
-    use std::io::{Seek, SeekFrom};
-    let logs = Directory::existing(&store.dir.path().join("logs")).ok()??;
-    let mut file = logs.file(name, false).ok()?;
-    let len = file.metadata().ok()?.len();
-    // Three 2052-byte fields can expand sixfold when JSON-escaped.
-    let offset = len.saturating_sub(64 * 1024);
-    file.seek(SeekFrom::Start(offset)).ok()?;
-    let mut bytes = Vec::new();
-    file.take(65536).read_to_end(&mut bytes).ok()?;
-    let tail = String::from_utf8_lossy(&bytes);
-    // A partial first line cannot establish a column-zero record boundary.
-    Some(if offset == 0 {
-        tail.into_owned()
-    } else {
-        tail.split_once('\n')
-            .map_or("", |(_, rest)| rest)
-            .to_owned()
-    })
 }
 
 const REVIEWER_POLICY: &str = "Review-watch policy: do not run Cargo or local test/build commands. Inspect source and existing CI evidence; record the ordinary attested verdict. Never merge or update the branch.";

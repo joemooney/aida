@@ -281,44 +281,73 @@ pub(crate) fn control_actor(root: &Path, control: &str) -> Result<String> {
     }
 }
 
-pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
-    if matches!(control, Control::Status) {
-        let journal = {
-            let _lock = store.dir.lock(LOCK)?;
-            observe_locked(store, Utc::now())?
-        };
-        if let Some(receipt) = journal.active() {
-            println!(
-                "Paused until {} by {} ({})",
-                receipt.expires_at, receipt.actor, receipt.reason
-            );
-        } else {
-            println!("Review-watch launch pause inactive.");
-        }
-        let state = store.load()?;
-        let holders = capacity_holders(&state);
-        if !holders.is_empty() {
-            println!("Outstanding review reservations: {holders}");
-        }
-        for (key, entry) in &state.entries {
-            for attempt in &entry.attempts {
-                if let Some(detail) = &attempt.failure_detail {
-                    println!("{key} queue failure ({}):\n{detail}", attempt.head);
+// trace:TASK-3883 | ai:codex
+fn failure_status(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
+    let Some(logs) = Directory::existing(&store.dir.path().join("logs"))? else {
+        return Ok(None);
+    };
+    let name = format!("{key}-{token}.failure.json");
+    let Some(bytes) = logs.read(&name)? else {
+        return Ok(None);
+    };
+    let record: serde_json::Value = serde_json::from_slice(&bytes)?;
+    let line = record["message"]
+        .as_str()
+        .context("missing queue failure message")?
+        .lines()
+        .next()
+        .unwrap_or_default();
+    Ok(Some(format!(
+        ".aida/review-watch/logs/{name}: {}",
+        crate::db_reconcile::redact_secrets(line)
+    )))
+}
+
+pub(super) fn status(store: &Store, output: &mut impl Write) -> Result<()> {
+    let journal = {
+        let _lock = store.dir.lock(LOCK)?;
+        observe_locked(store, Utc::now())?
+    };
+    if let Some(receipt) = journal.active() {
+        writeln!(
+            output,
+            "Paused until {} by {} ({})",
+            receipt.expires_at, receipt.actor, receipt.reason
+        )?;
+    } else {
+        writeln!(output, "Review-watch launch pause inactive.")?;
+    }
+    let state = store.load()?;
+    let holders = capacity_holders(&state);
+    if !holders.is_empty() {
+        writeln!(output, "Outstanding review reservations: {holders}")?;
+    }
+    for (key, entry) in &state.entries {
+        for attempt in &entry.attempts {
+            if matches!(attempt.phase, Phase::Failed | Phase::Exited) {
+                if let Some(line) = failure_status(store, key, &attempt.token)? {
+                    writeln!(output, "{line}")?;
                 }
-                if attempt.phase == Phase::RemoteHeld {
-                    println!("{key}: reservation held at the admission hub");
-                } else if !active(attempt)
-                    && (!attempt.recorded().is_empty()
-                        || attempt.unrecorded_descendant()
-                        || attempt.pgid.is_some())
-                {
-                    if let Err(reason) = confirm(attempt) {
-                        println!("{key}: reviewer exit unconfirmed: {reason}");
-                    }
+            }
+            if attempt.phase == Phase::RemoteHeld {
+                writeln!(output, "{key}: reservation held at the admission hub")?;
+            } else if !active(attempt)
+                && (!attempt.recorded().is_empty()
+                    || attempt.unrecorded_descendant()
+                    || attempt.pgid.is_some())
+            {
+                if let Err(reason) = confirm(attempt) {
+                    writeln!(output, "{key}: reviewer exit unconfirmed: {reason}")?;
                 }
             }
         }
-        return Ok(());
+    }
+    Ok(())
+}
+
+pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
+    if matches!(control, Control::Status) {
+        return status(store, &mut std::io::stdout().lock());
     }
     let limits = limits(&store.root)?;
     let _lock = store.dir.lock(LOCK)?;
