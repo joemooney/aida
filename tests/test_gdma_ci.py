@@ -195,6 +195,14 @@ class ExecutionTests(unittest.TestCase):
                 "CI_COMMIT_BEFORE_SHA": before, "CI_PIPELINE_SOURCE": "push"})
         return code, root
 
+    # trace:TASK-3896 | ai:codex
+    def test_hosted_steps_refuse_self_hosted_variables(self):
+        for condition in ("true", "runner.environment == 'self-hosted' || true"):
+            for variable in ("GITHUB_WORKSPACE", "GITHUB_ENV"):
+                with self.subTest(condition=condition, variable=variable):
+                    with self.assertRaisesRegex(ValueError, f"Unsupported runner variables: {variable}"):
+                        self.run_workflow([{"if": condition, "run": f'echo "${variable}"'}])
+
     # trace:BUG-2668 | ai:codex
     def test_github_apt_cache_setup_is_skipped_on_gitlab(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
