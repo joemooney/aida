@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T14:44:55.148528063Z
+modified_at: 2026-11-30T14:58:49.350644122Z
 req_type: Bug
 tags:
 - admission
@@ -500,6 +500,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T14:30:17.154520825Z
   modified_at: 2026-11-30T14:30:17.154520825Z
+- id: 01a22cf7-3ebf-7390-b8eb-f07652344047
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 50d6fe803d4ac158a14c3532937d0faad99e1351 plus native working-tree changes. Reviewed the merge-base diff, working-tree diff and untracked file list.
+    AC1: [evidence: behavioral-test] The BUG-2740 CLI suite passed all 8 cases, including concurrent write during the wait, killed waiter, claim refusal, and low memory after reservation (lane_admission.rs:938). The standalone boundary checks the floor with the held slot before claim/spawn. Reasoned overrides use the existing recorded-event gate.
+    AC2: [evidence: behavioral-test] 16 store-lock tests passed, including hidden holder, empty command, stale PID, private argument and byte-cap cases (store_lock.rs:864,882). The cross-process timeout fixture also passed (lane_admission.rs:666). Only recognized argument words reach disk/output. When the holder is invisible, recorded history is marked unverified. PID matching is diagnostic only. Inventory passed for 3962 sink sites.
+    Per the binding pickup brief, rereview eligibility before waiting and disk/duplicate-claim revalidation remain deferred. Host publication pending.
+  created_at: 2026-11-30T14:58:49.350644122Z
+  modified_at: 2026-11-30T14:58:49.350644122Z
+  session_id: 01a22cea38c2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe

@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T14:47:44.130874400Z
+modified_at: 2026-11-30T14:56:19.405586299Z
 req_type: Task
 tags:
 - lanes
@@ -184,6 +184,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T14:38:18.575172581Z
   modified_at: 2026-11-30T14:38:18.575172581Z
+- id: 01a22cf4-f57b-7963-a78b-3ac1a3a4f931
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d4e125125e64315e647b75da655c54173701417d plus the native working tree. Reviewed the branch merge-base diff and working-tree edits. No untracked additions.
+    AC1: [evidence: behavioral-test] native_publication.rs:236 applies the current launch handoff on host reads with or without a ship message. The stale, malformed, and post-ship downgrade cases are in task_2902_final_handoff_checks_current_binding_after_ship. Scope declarations and publication criteria use the same fence-aware line filter. The mixed-length fence tests retain real partial declarations and unchecked criteria after the closing fence.
+    AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2847 exercises host commit, pushed branch subject, simulated forge title, and stored status with no ship message. An all-AC final handoff cannot upgrade a neutral pickup, per the binding brief.
+    Reviewed marker widths, duplicate declarations, launch-token isolation, invalid input, failed exits, child veto, and the locked Done check. Formatting, diff whitespace and the 274-test ratchet inventory passed. Launcher jobs pending. The forge fixture simulates PR creation.
+  created_at: 2026-11-30T14:56:19.405586299Z
+  modified_at: 2026-11-30T14:56:19.405586299Z
+  session_id: 01a22cecc95c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
