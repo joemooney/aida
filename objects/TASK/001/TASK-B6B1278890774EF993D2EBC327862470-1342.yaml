@@ -13,12 +13,12 @@ description: |
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T11:39:12.199951461Z
+modified_at: 2026-11-30T11:39:55.819229426Z
 req_type: Task
 tags:
 - review
@@ -767,6 +767,11 @@ comments:
   modified_at: 2026-11-30T11:39:12.199951461Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22c41-222b-7d81-b743-06e4ebe073c7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.. It was punted on: design-fork: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics, needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.. No triage reason was given.'
+  created_at: 2026-11-30T11:39:55.819219709Z
+  modified_at: 2026-11-30T11:39:55.819219709Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
@@ -1108,6 +1113,13 @@ history:
   timestamp: 2026-11-30T11:36:56.548949133Z
   session_id: 01a22c371714
   changes: []
+- id: 01a22c41-222b-7d81-b743-06dd23c3eb6c
+  author: joe
+  timestamp: 2026-11-30T11:39:55.819201576Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
@@ -1116,23 +1128,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics, needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.
-  lean: Preserve atomic nested output and authorize a kernel-enforced confinement boundary for all output operations.
-  raised_by: implementer
-  raised_at: 2026-11-30T10:09:00.437725535Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.
-    AC1 — unverified. The non-regular fixture covers both-side type changes, an absent indexed gitlink and pinned auxiliary reads. Deletion still loses the non-regular reason in classification.
-    AC2 — verified by source inspection of trusted-store resolution and the existing `cargo test -p aida-cli-lib --lib t3869_specs_resolve_only_through_store_and_refuse_unknown` fixture, which checks known IDs, unknown IDs and a failed store load.
-    AC3 — not-applicable-because the earlier in-checkout symlink-swap proof landed separately and the advisor explicitly deferred the cross-root re-parent case to BUG-2802 in TASK-3869 comment 71.
-    AC4 — verified by the existing `cargo test -p aida-core t3869_path_text_form_is_lossless_and_injective` and `cargo test -p aida-cli-lib --lib t3869_non_utf8_path_round_trips_to_sarif` fixtures. They cover injective escape encoding, distinct control and printable bytes, raw Git arguments, snippet anchoring and byte-exact SARIF URIs. Scope input and legacy alternate spellings have explicit follow-up deferrals.
-    The PR head is one protected-base commit behind. That commit changes full-CI label handling and the default vendor, and none of the findings depends on it. Exact-head FAST gates, compile and aggregate build passed. Full shards were skipped under FAST, and merge-hold-gate was pending. Reviewed source and existing CI and implementer evidence. No local tests or builds were run.
-  recovery_hint: address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T11:36:43.927980048Z
