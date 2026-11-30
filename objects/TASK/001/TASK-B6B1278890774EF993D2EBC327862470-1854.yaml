@@ -1,0 +1,31 @@
+id: 01a22d9f-95eb-7881-bc5c-0a835e930d43
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1854
+title: 'Review follow-up: The new unchecked-criterion veto also applies to conventional non-seat ship because the co'
+description: |-
+  From TASK-3885
+  Reviewed sha: af4d63d643f305e2e754cefa445076e8c3837d82
+
+  The new unchecked-criterion veto also applies to conventional non-seat ship because the common Done writer calls publication_outstanding (aida-cli-lib/src/publication_completion.rs:110, 260–267). The conventional ship caller ignores the completion decision and still creates or reuses a PR from the original completing subject (aida-cli-lib/src/pr_cmd/finish.rs:385–426). With an unchecked required item and a completing tip, this path now withholds Done but can still advertise completion in the PR. Scope the new veto to the host-published seat path or apply the same decision consistently to the conventional PR title and completion state.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T18:02:43.051415391Z
+modified_at: 2026-11-30T18:02:43.051415391Z
+req_type: Task
+tags:
+- carried-from:TASK-3885
+- finding-hash:891ea5bb
+- from-review:TASK-3885
+relationships:
+- rel_type: References
+  target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
+  created_at: 2026-11-30T18:02:43.051463212Z
+filed_at:
+  code_sha: af4d63d643f305e2e754cefa445076e8c3837d82
+  branch: pr-4958
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 50bfc7e48e4
+  vendor: claude
+  session: 01a22d9c4641

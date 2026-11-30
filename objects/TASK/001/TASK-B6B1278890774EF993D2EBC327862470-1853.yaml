@@ -1,0 +1,27 @@
+id: 01a22d9f-9578-7791-8abe-944dddce7192
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1853
+title: 'Review follow-up: The new unchecked Acceptance gate disagrees across its Markdown inputs (aida-cli-lib/src/c'
+description: "From TASK-3885\nReviewed sha: af4d63d643f305e2e754cefa445076e8c3837d82\n\nThe new unchecked Acceptance gate disagrees across its Markdown inputs (aida-cli-lib/src/criteria.rs:305–350, 390–443). In a description, '## Acceptance' followed by a blank line and '    - [ ] example' is an indented code block, yet trimming promotes the sample to a required criterion and falsely withholds completion. Conversely '- [\t] Validate the result' with a literal tab inside the brackets is an unchecked task list item in the custom-field Markdown parser and escapes the description veto, allowing completion. Use consistent Markdown task-list detection with the existing Acceptance section boundaries, and cover both cases at publication."
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T18:02:42.936792403Z
+modified_at: 2026-11-30T18:02:42.936792403Z
+req_type: Task
+tags:
+- carried-from:TASK-3885
+- finding-hash:7eab9c69
+- from-review:TASK-3885
+relationships:
+- rel_type: References
+  target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
+  created_at: 2026-11-30T18:02:42.936845219Z
+filed_at:
+  code_sha: af4d63d643f305e2e754cefa445076e8c3837d82
+  branch: pr-4958
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 50bfc7e48e4
+  vendor: claude
+  session: 01a22d9c4641
