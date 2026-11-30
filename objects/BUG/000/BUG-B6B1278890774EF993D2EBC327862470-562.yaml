@@ -2,56 +2,63 @@ id: 01a22c2d-4a4a-7ae0-b023-cdbeb0f6b125
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-562
 agreed_id: BUG-2802
 title: 'review prepare confined_dir: operations beneath a pinned directory must be dirfd-relative (an open directory moved outside the repo redirects writes)'
-description: |-
-  From TASK-3869 (#4766) B5, deferred by the advisor 2026-11-30. review prepare's confined_dir pins a directory and then its callers create, read or rename files beneath it by path. A userspace ancestry check cannot stop an already-opened directory being moved OUTSIDE the repository between the check and the caller's file operation, so a write or read can land outside the checkout.
+description: 'From TASK-3869 (#4766) B5, deferred by the advisor 2026-11-30. review prepare''s confined_dir pins a directory and then its callers create, read or rename files beneath it by path. A userspace ancestry check cannot stop an already-opened directory being moved OUTSIDE the repository between the check and the caller''s file operation, so a write or read can land outside the checkout.
+
 
   Acceptance criteria:
+
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
-  - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
+
+  - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller''s write/read/rename stays confined (or is refused) and nothing appears outside the checkout.'
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-30T11:18:15.370650161Z
-modified_at: 2026-11-30T21:56:16.926369703Z
+created_at: 2026-11-30 11:18:15.370650+00:00
+modified_at: 2026-11-30 21:56:16.926369+00:00
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2802-dirfd-confinement` at head `ebc6741800f796e842bed026eb8bd9bf02f2b7e4`.'
-  created_at: 2026-11-30T21:47:55.771605978Z
-  modified_at: 2026-11-30T21:47:55.771605978Z
+  created_at: 2026-11-30 21:47:55.771605+00:00
+  modified_at: 2026-11-30 21:47:55.771605+00:00
   session_id: 01a22e63eca5
 - id: 01a22e6e-1413-78b3-9efd-1996cec8f769
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-2802-dirfd-confinement` at head `ebc6741800f796e842bed026eb8bd9bf02f2b7e4`.'
-  created_at: 2026-11-30T21:48:15.763625716Z
-  modified_at: 2026-11-30T21:48:15.763625716Z
+  created_at: 2026-11-30 21:48:15.763625+00:00
+  modified_at: 2026-11-30 21:48:15.763625+00:00
   session_id: 01a22e63eca5
+- id: 01a22e74-225a-7eb0-a898-4d4ab8cc6fec
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2802-dirfd-confinement` at head `9ef1a7fe6fcfe20c0c1bd0cd28be86cf9de02c46`.'
+  created_at: 2026-11-30 21:54:52.634681+00:00
+  modified_at: 2026-11-30 21:54:52.634681+00:00
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
-  timestamp: 2026-11-30T11:19:26.008929016Z
+  timestamp: 2026-11-30 11:19:26.008929+00:00
   changes:
   - field_name: status
     old_value: Draft
     new_value: Approved
 - id: 01a22e64-2e9d-7401-8fe9-d46c5fd7c318
   author: aida-session-start
-  timestamp: 2026-11-30T21:37:27.197903944Z
+  timestamp: 2026-11-30 21:37:27.197903+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22e64-a46b-7d81-82b8-9807cd150a37
   author: dirtlab
-  timestamp: 2026-11-30T21:37:57.355878206Z
+  timestamp: 2026-11-30 21:37:57.355878+00:00
   session_id: 01a22e63eca5
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a22e75-6ca3-7813-9412-7e47855a73ec
   author: joe
-  timestamp: 2026-11-30T21:56:17.187414051Z
+  timestamp: 2026-11-30 21:56:17.187414+00:00
   changes:
   - field_name: status
     old_value: InProgress
