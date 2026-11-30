@@ -35,7 +35,11 @@ impl std::fmt::Display for DeadlineExceeded {
 impl std::error::Error for DeadlineExceeded {}
 
 pub(crate) const STDOUT_CAP: usize = 4 << 20;
-pub(crate) const STDERR_CAP: usize = 64 << 10;
+/// `codex exec` echoes the full stdin prompt banner to stderr before emitting
+/// its JSON output on stdout, so `STDERR_CAP` must accommodate multi-file
+/// batches with full target files, package manifests, and CodeGraph AST slices.
+// trace:TASK-3972 | ai:antigravity
+pub(crate) const STDERR_CAP: usize = 1 << 20;
 const RUNNER_CMD: &str = "AIDA_REVIEW_RUNNER_CMD";
 const BASE_ENV: [&str; 4] = ["PATH", "HOME", "LANG", "TERM"];
 /// The network route only: a proxied or sandboxed seat reaches its vendor API
