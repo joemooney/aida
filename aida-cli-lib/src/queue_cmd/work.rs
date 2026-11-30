@@ -4370,22 +4370,41 @@ fn inspect_queue_work_branch(
     // it too. It is never offered for `git worktree remove` (not a linked
     // worktree); ending its session salvages and removes it.
     // trace:TASK-2053 | ai:claude
-    let clones: Vec<_> = clone_seat_trees(root)
-        .into_iter()
-        .filter(|wt| wt.branch.as_deref() == Some(branch) && !adopted(&wt.path))
-        .collect();
-    // Validate the entire set before retiring any clone. Teardown still
-    // rechecks each owner and working tree to protect against later races.
-    // trace:BUG-2455 | ai:codex
-    if force_claim {
-        for clone in &clones {
-            check_exited_branch_clone(root, branch, &clone.path)?;
+    // trace:BUG-2715 | ai:codex
+    let leases = if force_claim {
+        crate::leases::list_clone_reclaim_leases(root).map_err(anyhow::Error::msg)?
+    } else {
+        list_leases(root)
+    };
+    let mut clones = Vec::new();
+    for lease in &leases {
+        let path = &lease.worktree_path;
+        if lease.tree_kind != crate::seat_clone::TreeKind::Clone
+            || lease.branch != branch
+            || adopted(path)
+        {
+            continue;
+        }
+        match path.symlink_metadata() {
+            Ok(m) if m.is_dir() => clones.push(path),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            other if force_claim => anyhow::bail!(
+                "cannot inspect clone {}; inspect with `stat -- {}`: {other:?}",
+                path.display(),
+                shell_quote(&path.to_string_lossy())
+            ),
+            _ => continue,
         }
     }
-    for clone in &clones {
+    if force_claim {
+        for path in &clones {
+            check_exited_branch_clone(root, branch, path)?;
+        }
+    }
+    for path in clones {
         if force_claim {
             if reclaim {
-                reclaim_exited_branch_clone(root, branch, &clone.path)?;
+                reclaim_exited_branch_clone(root, branch, path)?;
             }
             continue;
         }
@@ -4393,7 +4412,7 @@ fn inspect_queue_work_branch(
             "branch `{branch}` is held by a contained seat's private clone at {} before pickup \
              setup. Continue it in that seat, end that seat's session first (`aida session end`), \
              then retry pickup on this branch.",
-            clone.path.display()
+            path.display()
         );
     }
     let inventory = String::from_utf8_lossy(&out.stdout);
@@ -4401,7 +4420,7 @@ fn inspect_queue_work_branch(
         if wt.branch.as_deref() != Some(branch) || adopted(&wt.path) {
             continue;
         }
-        let leased = list_leases(root)
+        let leased = leases
             .iter()
             .any(|lease| lease.branch == branch || lease.worktree_path == wt.path);
         let live = aida_core::liveness::probe_live_agent_processes()
@@ -4434,7 +4453,8 @@ pub(crate) fn check_exited_branch_clone(
     branch: &str,
     path: &std::path::Path,
 ) -> Result<SessionLease> {
-    let leases: Vec<_> = list_leases(root)
+    let leases: Vec<_> = crate::leases::list_clone_reclaim_leases(root)
+        .map_err(anyhow::Error::msg)?
         .into_iter()
         .filter(|l| {
             crate::worktree::canonical_or_self(&l.worktree_path)
@@ -4538,6 +4558,40 @@ pub(crate) fn reclaim_exited_branch_clone(
 #[cfg(test)]
 mod force_claim_ownership_tests {
     use super::*;
+
+    // trace:BUG-2715 | ai:codex
+    #[test]
+    fn bug_2715_fifo_refuses_without_waiting_for_writer() {
+        let root = tempfile::tempdir().unwrap();
+        crate::test_git::commit_fixture(root.path());
+        for id in ["session", "lock-fifo", "symlink", "truncated"] {
+            let record = crate::lease_path(root.path(), id);
+            std::fs::create_dir_all(record.parent().unwrap()).unwrap();
+            if id == "truncated" {
+                std::fs::write(&record, "id = \"broken").unwrap();
+            } else if id == "symlink" {
+                std::os::unix::fs::symlink(root.path().join("missing"), &record).unwrap();
+            } else {
+                assert!(std::process::Command::new("mkfifo")
+                    .arg(&record)
+                    .status()
+                    .unwrap()
+                    .success());
+            }
+            let path = root.path().to_owned();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let result = inspect_queue_work_branch(&path, Some("rework"), None, true, true);
+                tx.send(result.unwrap_err().to_string()).unwrap();
+            });
+            let err = rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("FIFO read blocked");
+            let inspection = format!("stat -- '{}'", record.display());
+            assert!(err.contains(&inspection), "{err}");
+            std::fs::remove_file(record).unwrap();
+        }
+    }
 
     // Admission must refuse before touching an orphan or an ambiguous clone.
     // trace:BUG-2455 | ai:codex
