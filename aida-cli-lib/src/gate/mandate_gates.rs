@@ -253,19 +253,26 @@ fn operator_layer_at(path: &Path, euid: u32) -> Result<GateLayer> {
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 
     const LIMIT: u64 = 1024 * 1024;
-    let resolved = match path.canonicalize() {
+    match path.symlink_metadata() {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(GateLayer::default()),
+        result => result.with_context(|| format!("cannot inspect {}", path.display()))?,
+    };
+    let resolved = match path.canonicalize() {
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            let target = path
+                .read_link()
+                .with_context(|| format!("cannot resolve {}", path.display()))?;
+            let target = path.with_file_name(target);
+            bail!("{} -> {}: target missing", path.display(), target.display());
+        }
         result => result.with_context(|| format!("cannot resolve {}", path.display()))?,
     };
     let source = format!("{} -> {}", path.display(), resolved.display());
-    let file = match std::fs::OpenOptions::new()
+    let file = std::fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
         .open(&resolved)
-    {
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(GateLayer::default()),
-        result => result.map_err(|e| anyhow::anyhow!("{source}: {e}"))?,
-    };
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
     let md = file
         .metadata()
         .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
@@ -293,9 +300,13 @@ fn task3653_operator_symlink_validates_opened_target() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("dotfile");
     let link = dir.path().join("config.toml");
-    symlink("dotfile", &link).unwrap();
     let uid = dir.path().metadata().unwrap().uid();
     assert_eq!(operator_layer_at(&link, uid).unwrap(), GateLayer::default());
+    symlink("dotfile", &link).unwrap();
+    assert_eq!(
+        operator_layer_at(&link, uid).unwrap_err().to_string(),
+        format!("{} -> {}: target missing", link.display(), target.display())
+    );
     std::fs::write(&target, "[mandate.human_gates]\nops = ['ship']").unwrap();
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
     assert!(operator_layer_at(&link, uid)
@@ -309,6 +320,17 @@ fn task3653_operator_symlink_validates_opened_target() {
             "{err}"
         );
     };
+    let mut padded = std::fs::read(&target).unwrap();
+    padded.extend_from_slice(b"\n#");
+    padded.resize(1024 * 1024, b'x');
+    std::fs::write(&target, &padded).unwrap();
+    assert!(operator_layer_at(&link, uid)
+        .unwrap()
+        .ops
+        .contains(&GateOp::Ship));
+    padded.push(b'x');
+    std::fs::write(&target, padded).unwrap();
+    refused(uid, "exceeds 1 MiB");
     refused(uid ^ 1, "owned by uid");
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o620)).unwrap();
     refused(uid, "group- or other-writable");

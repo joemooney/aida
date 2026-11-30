@@ -15,6 +15,7 @@
 
 use super::*;
 use crate::gate::mandate::MandateRefusal;
+use crate::gate::mandate_gates::{load_human_gates_at, HumanGates};
 use std::time::{Duration, Instant};
 
 /// `aida pr train --check` options.
@@ -474,7 +475,7 @@ fn collect_before_deadline(
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
         if !observe_actors {
-            stack_report(main_worktree, base, &mut rows, expired);
+            stack_report(main_worktree, base, &mut rows, load_human_gates_at);
         }
         Ok(rows)
     })();
@@ -569,20 +570,46 @@ fn stack_eligible(
 
 /// Stack the report's eligible rows on origin's `base` tip; fail closed when
 /// the stack cannot be built. trace:TASK-3964 | ai:claude
-fn stack_report(repo: &Path, base: &str, rows: &mut [Row], mut out_of_time: impl FnMut() -> bool) {
+// trace:TASK-3653 | ai:codex
+fn stack_report(
+    repo: &Path,
+    base: &str,
+    rows: &mut [Row],
+    load: impl FnOnce(&Path, &str) -> Result<HumanGates> + Send + 'static,
+) {
     if !rows.iter().any(|r| r.eligible) {
         return;
     }
     let stacked = origin_tip(repo, base)
         .with_context(|| format!("origin's `{base}` tip could not be read"))
         .and_then(|tip| {
-            anyhow::ensure!(!out_of_time(), "the time budget ran out");
-            let gates = crate::gate::mandate_gates::load_human_gates_at(repo, &tip);
+            anyhow::ensure!(!expired(), "the time budget ran out");
+            let gates = if let Some(deadline) = crate::forge_lookup::forge_lookup_deadline() {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let (repo, revision) = (repo.to_owned(), tip.clone());
+                std::thread::Builder::new().spawn(move || {
+                    let gates = crate::forge_lookup::with_forge_lookup_deadline(
+                        deadline.saturating_duration_since(Instant::now()),
+                        || load(&repo, &revision),
+                    );
+                    let _ = tx.send(gates);
+                })?;
+                match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                    Ok(gates) => gates,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        anyhow::bail!("the time budget ran out")
+                    }
+                    Err(error) => return Err(error.into()),
+                }
+            } else {
+                load(repo, &tip)
+            };
+            anyhow::ensure!(!expired(), "the time budget ran out");
             let ledger = gates
                 .as_ref()
                 .ok()
                 .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
-            stack_eligible(repo, &tip, rows, ledger, &mut out_of_time)?;
+            stack_eligible(repo, &tip, rows, ledger, expired)?;
             if let Err(error) = gates {
                 for row in rows
                     .iter_mut()
@@ -596,7 +623,7 @@ fn stack_report(repo: &Path, base: &str, rows: &mut [Row], mut out_of_time: impl
             Ok(())
         });
     if let Err(e) = stacked {
-        let evidence = if out_of_time() {
+        let evidence = if expired() {
             Evidence::NotChecked
         } else {
             Evidence::Unavailable
@@ -965,9 +992,25 @@ mod task3964_stacked_tests {
         .unwrap();
         git(r, &["add", config]);
         git(r, &["commit", "-qm", "protect ledger"]);
+        let mut stalled = rows.clone();
+        let entered = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let marker = entered.clone();
+        let start = Instant::now();
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(2), || {
+            stack_report(clone.path(), "main", &mut stalled, move |_, _| {
+                marker.store(true, std::sync::atomic::Ordering::SeqCst);
+                std::thread::sleep(Duration::from_secs(10));
+                anyhow::bail!("stalled lookup finished")
+            });
+        });
+        assert!(entered.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(stalled.iter().all(|r| !r.eligible
+            && r.evidence == Evidence::NotChecked
+            && r.reason.as_deref() == Some("not stacked: the time budget ran out")));
         let report = || {
             let mut checked = rows.clone();
-            stack_report(clone.path(), "main", &mut checked, || false);
+            stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
             assert!(checked[0].eligible, "{checked:?}");
             checked
         };
