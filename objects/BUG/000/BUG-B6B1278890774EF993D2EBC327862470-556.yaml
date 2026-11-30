@@ -9,12 +9,12 @@ description: |-
   - AC1: the train releases its run lock / admission BEFORE any post-landing pull or local refresh; the next train can start immediately after the merge is confirmed.
   - AC2: the post-landing pull (if kept) runs after release, best-effort and bounded, and its failure never marks the landed train as failed.
   - AC3: a test: with a slow fake pull, a second train acquires the lock before the first's pull finishes.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-29T22:57:08.301484913Z
+modified_at: 2026-11-30T02:09:28.009610597Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -173,6 +173,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22a36-db81-79d0-9e8c-e956db847071
+  author: aida-auto-bump
+  timestamp: 2026-11-30T02:09:27.937403814Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22a36-dbc9-7ae2-89b5-7d6b798f0c24
+  timestamp: 2026-11-30T02:09:28.009606829Z
+  agent: aida
+  commit_sha: 042a46a648651f592aee396788c0db81c6021104
+  summary: 'BUG-2796 PASS. AC1: pr_train_handler drops member_reviews, the admission guard and the journal RunLock (whose Drop clears the RUN_LOCK duplicate and unlocks the flock) before the summary, complete_landed_specs and the post-landing pull (pr_train.rs ~6021). AC2: journal::post_landing_pull runs the pull in its own process group with stdin null, polls with a 600s deadline (6s under test), SIGKILLs the group on timeout and returns an error that the handler only prints as a warning, so the landed train still succeeds. The signal thread takes PULL first and reaps the child before exit; after the run lock is released it skips the journal checkpoint, so it never writes a journal another train now owns. The main thread never nests these locks, so the lock-order change (RUN_LOCK then LAST_SAVED) cannot deadlock. AC3: next_train_boards_while_landed_trains_pull_is_running blocks the fake pull until a second train subprocess lands #3, covering both the failing-exit and the timeout path; train_interrupt_reaps_the_pull_and_stops_its_group covers SIGINT/SIGTERM reaping. The 3 newer base commits do not touch pr_train.rs or pr_train_journal.rs. CI fast gates and fast compile green; merge-hold-gate pending clearance (not a review dependency). CI pending at review time for remaining checks.'
+  punted:
+  - 'punted: BUG-2796 (origin BUG-b6b1278890774ef993d2ebc327862470-556) — FAIL. Reviewed both files in the pinned landing diff and the production admission, journal and subprocess paths. BUG-2796.AC1 — unverified. Source inspection shows the journal unlock before refresh, but the cooperative admission receipt still blocks the next train through local completion and pull. BUG-2796.AC2 — unverified. The helper supplies a 600-second timeout and warns on nonzero exit, spawn failure or timeout, but the production pull begins before admission release. The new test does not verify the timeout or the landed handler result. BUG-2796.AC3 — unverified. The added slow fake pull test proves a second journal-lock acquisition in isolation. It bypasses train admission, where the real second train is blocked. The supplied untraced-criteria list identifies all three criteria. The diff adds traces for all three on one test, with the coverage limits above. Pending CI at review time, with no reported failures. No local tests or builds were run. Reviewed original head dacea2566c8d805f646cc55d015fdb9ec3f1e3e7 as it would land on protected base b2825078d76bc760c39d6b26dbaec23f02f53d47. The head is one commit behind. The intervening queue lease-diagnostics change does not affect any finding.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
@@ -181,3 +199,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: f2fc3173df8
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T02:09:27.937396688Z
+  completion_sha: 042a46a648651f592aee396788c0db81c6021104
