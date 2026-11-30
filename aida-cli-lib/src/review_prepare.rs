@@ -460,6 +460,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     // Producers of the findings that could read local files, by name: they
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
+    let mut runner_threshold_count = None;
     let anchored_findings = if let Some(findings_path) = &args.anchor_findings {
         // An imported file names no producer this run can verify, so its
         // findings may come from a runner that read local files.
@@ -590,6 +591,20 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         });
         let (found, ledger, refuted, unchallenged, metrics) =
             review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
+        // Count each original finding once, before consolidation can promote a primary.
+        if let Some(threshold) = args.fail_on.as_deref() {
+            let rows: Vec<_> = found
+                .iter()
+                .chain(refuted.iter().map(|r| &r.finding))
+                .chain(&unchallenged.rows)
+                .cloned()
+                .collect();
+            runner_threshold_count = Some(
+                aida_core::review_engine::findings_exceeding_threshold(&rows, threshold)
+                    .map_err(anyhow::Error::msg)?
+                    .len(),
+            );
+        }
         runner_metrics = metrics;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
@@ -685,18 +700,16 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         .as_ref()
         .map_or(&[][..], |a| &a.unchallenged);
     let reported: Vec<_> = findings.iter().chain(unchallenged).cloned().collect();
-    let gated: Vec<_> = (reported.iter().cloned())
-        .chain(suppressed.iter().map(|(f, _)| f.clone()))
-        .collect();
-    let exceeded = args
-        .fail_on
-        .as_deref()
-        .map(|threshold| {
-            aida_core::review_engine::findings_exceeding_threshold(&gated, threshold)
-                .map_err(anyhow::Error::msg)
-        })
-        .transpose()?;
-    let gate_failed = exceeded.as_ref().is_some_and(|m| !m.is_empty())
+    let exceeded = match (runner_threshold_count, args.fail_on.as_deref()) {
+        (Some(count), _) => count,
+        (None, Some(threshold)) => {
+            aida_core::review_engine::findings_exceeding_threshold(findings, threshold)
+                .map_err(anyhow::Error::msg)?
+                .len()
+        }
+        (None, None) => 0,
+    };
+    let gate_failed = exceeded > 0
         || bundle
             .coverage_verification
             .as_ref()
@@ -745,7 +758,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     }
 
     if let Some(write_path) = &args.write {
-        let rendered = if args.json || crate::output_format_is_json() {
+        let rendered = if write_json_report(write_path, args.json, crate::output_format_is_json()) {
             serde_json::to_string_pretty(&bundle)?
         } else {
             render_bundle_markdown(&bundle)
@@ -764,12 +777,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             ReviewPrepareStdoutMode::Markdown => render_bundle_markdown(&bundle),
         };
         println!("{rendered}");
-    }
-
-    if let Some(html_path) = &args.html {
-        let html_report = render_bundle_html(&bundle);
-        write_output(&project_root, html_path, &html_report)
-            .with_context(|| format!("write HTML report {}", html_path.display()))?;
     }
 
     if let Some(path) = &args.sarif {
@@ -825,6 +832,12 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
             .with_context(|| format!("write SARIF {}", path.display()))?;
     }
+    if let Some(html_path) = &args.html {
+        let html_report = render_bundle_html(&bundle, args.sarif.is_some());
+        write_output(&project_root, html_path, &html_report)
+            .with_context(|| format!("write HTML report {}", html_path.display()))?;
+    }
+
     // Outward-facing, so opt-in only and before the gates below: a failing
     // review is still published. trace:STORY-3120 | ai:claude
     if args.post_comment {
@@ -839,11 +852,10 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     if let Some(why) = bundle.nothing_to_review {
         return Err(NothingToReviewExit(why).into());
     }
-    if let (Some(threshold), Some(matches)) = (&args.fail_on, exceeded) {
+    if let Some(threshold) = &args.fail_on {
         anyhow::ensure!(
-            matches.is_empty(),
-            "{} findings meet or exceed --fail-on {threshold}",
-            matches.len()
+            exceeded == 0,
+            "{exceeded} findings meet or exceed --fail-on {threshold}"
         );
     }
 
@@ -876,6 +888,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     }
 
     Ok(())
+}
+
+// trace:TASK-3977 | ai:codex
+fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> bool {
+    let markdown = path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+    explicit_json || (global_json && !markdown)
 }
 
 // trace:TASK-3862 | ai:codex
@@ -3578,6 +3598,14 @@ mod tests {
         assert!(acceptance_block("- works").contains("```text"));
     }
 
+    // trace:TASK-3977 | ai:codex
+    #[test]
+    fn markdown_target_overrides_global_json() {
+        assert!(!write_json_report(Path::new("report.MD"), false, true));
+        assert!(write_json_report(Path::new("report.json"), false, true));
+        assert!(write_json_report(Path::new("report.md"), true, false));
+    }
+
     /// A top-level failure keeps its cause even under a plain `Display`.
     // trace:BUG-2779 | ai:claude
     #[test]
@@ -5135,6 +5163,57 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert_eq!(out["coverage_verification"]["passed"], false);
         install(r#"{"findings":[],"files":[{"path":"a.rs","status":"reviewed"}]}"#);
         handle_review_prepare(&args, &store).unwrap();
+    }
+
+    // trace:TASK-3623 | ai:codex
+    #[test]
+    fn promoted_doc_severity_counts_once_in_fail_on_diagnostic() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let runner = temp.path().join("runner");
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "max_files_per_batch = 1\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        for file in ["a.rs", "guide.md"] {
+            std::fs::write(root.join(file), "changed\n").unwrap();
+        }
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let script = r#"#!/bin/sh
+case "$(cat)" in
+    *'File: `a.rs`'*) path=a.rs; severity=low ;;
+    *) path=guide.md; severity=high ;;
+esac
+printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`alpha_fn` and `beta_fn`"}],"files":[{"path":"%s","status":"reviewed"}]}\n' "$path" "$severity" "$path"
+"#;
+        std::fs::write(&runner, script).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            fail_on: Some("high".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        assert_eq!(err.to_string(), "1 findings meet or exceed --fail-on high");
+        let report: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        let confirmed = report["anchored_findings"].as_array().unwrap();
+        assert_eq!(confirmed.len(), 1);
+        assert_eq!(confirmed[0]["path"], "a.rs");
+        assert_eq!(confirmed[0]["severity"], "high");
     }
 
     /// Repo-controlled names that are pathspec magic match only themselves:
