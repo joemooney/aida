@@ -71,6 +71,10 @@ impl std::error::Error for InstallError {}
 
 #[cfg(test)]
 thread_local! {
+    // Hold an independent link to each handoff allocation so losing possession
+    // through ring cleanup alone cannot make the key rollback test pass.
+    static HANDOFF_WITNESS: std::cell::Cell<Option<(libc::c_long, libc::c_long)>> =
+        const { std::cell::Cell::new(None) };
     /// Exercise contained key-install refusal even on kernels without keyctl.
     // trace:STORY-2326 | ai:codex
     pub(crate) static FORCE_AVAILABLE: std::cell::Cell<Option<bool>> =
@@ -319,6 +323,15 @@ mod sys {
             keyctl(KEYCTL_INVALIDATE, key, 0, 0);
             return Err(InstallError::new("cannot restrict the grant key", e));
         }
+        #[cfg(test)]
+        if to_parent && super::HANDOFF_WITNESS.get().is_some() {
+            let anchor = keyctl(KEYCTL_GET_KEYRING_ID, KEY_SPEC_THREAD_KEYRING, 1, 0);
+            for serial in [ring, key] {
+                assert_eq!(keyctl(KEYCTL_LINK, serial, anchor, 0), 0);
+                assert!(read(serial).is_some());
+            }
+            super::HANDOFF_WITNESS.set(Some((ring, key)));
+        }
         if to_parent && keyctl(KEYCTL_SESSION_TO_PARENT, 0, 0, 0) < 0 {
             let error = fail("cannot install the session keyring into the calling shell");
             invalidate(key);
@@ -512,6 +525,44 @@ mod tests {
     /// keyring with the previous one linked in.
     fn launch(id: &str) -> Result<(), InstallError> {
         sys::install(&description(id), b"secret", 30, false, None, &mut None).map(|_| ())
+    }
+
+    // trace:BUG-2794 | ai:codex
+    #[test]
+    fn bug_2794_refused_shell_handoff_invalidates_both_allocations() {
+        const CHILD: &str = "AIDA_TEST_BUG_2794_HANDOFF";
+        if let Ok(parent) = aida_core::exec_context::Environment::capture().var(CHILD) {
+            assert!(held(parent));
+            HANDOFF_WITNESS.set(Some((0, 0)));
+            let error = install_to_parent("refused-handoff", b"child", 60).unwrap_err();
+            assert!(
+                error.to_string().contains("into the calling shell"),
+                "{error}"
+            );
+            let (ring, key) = HANDOFF_WITNESS.take().unwrap();
+            assert!(ring > 0 && key > 0);
+            for serial in [ring, key] {
+                assert!(sys::read(serial).is_none(), "{serial} still readable");
+            }
+            return;
+        }
+        if !available() {
+            return;
+        }
+        let parent = uuid::Uuid::new_v4().to_string();
+        launch(&parent).unwrap();
+        let original = sys::session_keyring().unwrap();
+        // Linux refuses SESSION_TO_PARENT when the parent is multithreaded.
+        // The harness main thread and this test thread remain alive during wait.
+        let name = std::thread::current().name().unwrap().to_owned();
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &name])
+            .env(CHILD, &parent)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        assert_eq!(sys::session_keyring(), Some(original));
+        assert!(held(&parent));
     }
 
     #[test]

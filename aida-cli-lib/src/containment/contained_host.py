@@ -10,6 +10,7 @@ import fcntl
 import collections
 from contextlib import ExitStack, contextmanager
 from concurrent.futures import Future, wait
+from functools import partial
 import signal
 
 ECONNREFUSED_ERR = -errno.ECONNREFUSED
@@ -34,11 +35,14 @@ def checked_key(result, reason):
     return result
 
 
-def invalidate_owned_key(serial):
+def invalidate_owned_key(serial, exc_type, primary, traceback):
     if keyctl(KEYCTL_INVALIDATE, serial) < 0:
         error = C.get_errno()
         if error not in (errno.ENOKEY, errno.EKEYREVOKED, errno.EKEYEXPIRED):
-            raise OSError(error, 'cannot invalidate private lane key')
+            failure = OSError(error, 'cannot invalidate private lane key')
+            if primary is not None:
+                raise RuntimeError(f'{primary}; cleanup failed: {failure}') from primary
+            raise failure
 
 
 # trace:BUG-2794 | ai:codex
@@ -60,13 +64,13 @@ def isolate_keyring(grant, ttl):
     # searched above belongs to the launcher and may serve another worker.
     with ExitStack() as cleanup:
         ring = checked_key(keyctl(KEYCTL_JOIN, C.c_char_p(None)), 'cannot create the lane session keyring')
-        cleanup.callback(invalidate_owned_key, ring)
+        cleanup.push(partial(invalidate_owned_key, ring))
         checked_key(keyctl(KEYCTL_SETPERM, ring, POSSESSOR_ONLY), 'cannot restrict lane keyring')
         if payload is not None:
             key = checked_key(LIBC.syscall(248, C.c_char_p(b'user'), C.c_char_p(desc),
                                            C.c_char_p(payload), C.c_size_t(len(payload)), C.c_long(SESSION)),
                               'cannot install the child grant key')
-            cleanup.callback(invalidate_owned_key, key)
+            cleanup.push(partial(invalidate_owned_key, key))
             checked_key(keyctl(KEYCTL_SETPERM, key, POSSESSOR_ONLY), 'cannot restrict the child grant key')
             checked_key(keyctl(KEYCTL_TIMEOUT, key, max(1, int(ttl))), 'cannot set child grant key timeout')
         yield

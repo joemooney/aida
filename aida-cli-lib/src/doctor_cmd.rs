@@ -124,6 +124,22 @@ pub(crate) fn handle_doctor_command(
             // trace:STORY-3095 | ai:codex
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
+            #[cfg(target_os = "linux")]
+            if lone.as_deref() == Some("key-quota") && !all && !*sub_all {
+                let mut findings = Vec::new();
+                let usage = scan_key_quota(&mut findings);
+                let reason = (*fail_on_findings && !findings.is_empty())
+                    .then(|| findings[0].summary.clone());
+                let mut report = DoctorReport::from_findings(findings);
+                report.key_quota = usage;
+                return emit_doctor_report(
+                    report,
+                    reason,
+                    doctor_render_mode(*json),
+                    false,
+                    |_| {},
+                );
+            }
             if matches!(lone.as_deref(), Some("stalled-reviews" | "landing-drought")) {
                 let root = main_worktree_root_from(&find_project_root()?);
                 use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};

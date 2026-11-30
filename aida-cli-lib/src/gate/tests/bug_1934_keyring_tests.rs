@@ -265,6 +265,41 @@ fn child_grant_key_is_held_by_the_launcher() {
     );
 }
 
+// trace:BUG-2794 | ai:codex
+#[test]
+fn bug_2794_failed_grant_rename_invalidates_only_the_new_key() {
+    if !fresh_keyring() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = EnvVarsGuard::snapshot(&["AIDA_HOME", "AIDA_USER", GRANT_ENV, "AIDA_SESSION_ID"]);
+    env.set_key("AIDA_USER", SUBJECT);
+    env.unset_key("AIDA_SESSION_ID");
+    env.set_key("AIDA_HOME", tmp.path().to_str().unwrap());
+    let parent = test_support::mint_grant_for(tmp.path(), SUBJECT, "advisor", &["reviewer"]);
+    crate::grant_keyring::install(&parent, b"parent", 60).unwrap();
+    env.set_key(GRANT_ENV, &parent);
+    let sibling = issue_child(tmp.path(), "reviewer", SUBJECT).unwrap();
+    let id = Uuid::new_v4();
+    let path = grant_path(&id.to_string()).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    NEXT_CHILD_ID.set(Some(id));
+    let error =
+        issue_child_from(read_grant(&parent).unwrap(), "reviewer", SUBJECT, true).unwrap_err();
+    std::fs::remove_dir(path).unwrap();
+    assert_eq!(
+        error
+            .downcast_ref::<std::io::Error>()
+            .unwrap()
+            .raw_os_error(),
+        Some(libc::EISDIR)
+    );
+    use crate::grant_keyring::{read, KeyRead};
+    assert_eq!(read(&id.to_string()), KeyRead::NotHeld);
+    assert_eq!(read(&parent), KeyRead::Held(b"parent".to_vec()));
+    assert!(possession_token(&sibling).is_some());
+}
+
 /// TASK-2195 (round 3): a long-lived launcher keeps ONE session keyring.
 /// Every child launch adds its key to the keyring the first launch joined,
 /// so launches never pin one keyring each against the kernel key quota.

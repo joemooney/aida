@@ -42,6 +42,54 @@ class Identity:
         self.closed = True
 
 
+def charged_quota_cycles():
+    # Executed with the production helper globals under the fixture uid.
+    def charged():
+        with open('/proc/key-users') as rows:
+            row, = [line.split() for line in rows if line.split()[0] == f'{os.getuid()}:']
+        return int(row[3].split('/')[0])  # qnkeys, not nkeys or qnbytes
+
+    seed = keyctl(KEYCTL_JOIN, C.c_char_p(None))
+    assert seed >= 0, C.get_errno()
+    desc = C.c_char_p(b'aida-grant:fixture')
+    original = LIBC.syscall(248, C.c_char_p(b'user'), desc, C.c_char_p(b'x'), C.c_size_t(1),
+                            C.c_long(SESSION))
+    assert original >= 0, C.get_errno()
+    # Keep the witness links in a distinct ring: linking a copied key into
+    # seed itself would replace the original key with the same description.
+    anchor = LIBC.syscall(248, C.c_char_p(b'keyring'), C.c_char_p(b'witness'),
+                          C.c_void_p(None), C.c_size_t(0), C.c_long(seed))
+    assert anchor >= 0, C.get_errno()
+    baseline = charged()
+    for _ in range(3):
+        pid = os.fork()
+        if pid == 0:
+            try:
+                # A private thread ring retains possession of the parent's
+                # anchor across the join. Parent keeps independent links so
+                # process exit alone cannot release either charged object.
+                thread = keyctl(0, -1, 1)
+                assert thread >= 0
+                assert keyctl(8, seed, thread) == 0
+                with isolate_keyring('fixture', 60):
+                    ring = keyctl(0, SESSION, 0)
+                    key = keyctl(KEYCTL_SEARCH, ring, C.c_char_p(b'user'), desc)
+                    assert ring > 0 and key > 0 and key != original
+                    for serial in (ring, key):
+                        assert keyctl(8, serial, anchor) == 0
+                    assert charged() >= baseline + 2
+            except BaseException:
+                import traceback
+                traceback.print_exc()
+                os._exit(1)
+            os._exit(0)
+        assert os.waitpid(pid, 0)[1] == 0
+        deadline = time.monotonic() + 5
+        while charged() != baseline and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert charged() == baseline, (baseline, charged())
+
+
 class ContainedKeyringTests(unittest.TestCase):
     def test_kernel_unlinks_lane_keys_even_when_another_ring_retains_them(self):
         # Use a dedicated thread so changing its session keyring cannot
@@ -83,6 +131,25 @@ class ContainedKeyringTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=1) as worker:
             worker.submit(cycles).result()
 
+    def test_charged_quota_recovers_after_worker_process_exit(self):
+        # Use a subordinate host uid so other sessions cannot perturb the
+        # denominator. Pass source on stdin since this uid may not traverse
+        # the checkout. Refuse to measure against the invoking uid.
+        import secrets
+        uid = str(1 + secrets.randbelow(60000))
+        prefix = ['unshare', '--user', '--map-root-user', '--map-auto',
+                  '--setuid', uid, '--setgid', uid]
+        probe = subprocess.run(prefix + ['true'], capture_output=True, text=True)
+        if probe.returncode:
+            self.skipTest('subordinate uid fixture unavailable: ' + probe.stderr.strip())
+        source = '\n'.join((SOURCE / name).read_text() for name in
+                           ('containment/egress_probe.py', 'containment/contained_host.py'))
+        import inspect
+        source += '\n' + inspect.getsource(charged_quota_cycles) + '\ncharged_quota_cycles()'
+        result = subprocess.run(prefix + [sys.executable, '-I', '-'], input=source,
+                                capture_output=True, text=True, timeout=25)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     # trace:BUG-2794 | ai:codex
     def test_private_key_count_returns_to_baseline_across_launch_cycles(self):
         import ctypes
@@ -90,7 +157,7 @@ class ContainedKeyringTests(unittest.TestCase):
         parent = 100
         live = {parent}
         def keyctl(op, *args):
-            if op == 10:  # Search inherited grant
+            if op == 10:
                 return parent
             if op == 11:
                 return 1
@@ -98,29 +165,51 @@ class ContainedKeyringTests(unittest.TestCase):
                 live.add(101)
                 return 101
             if op == 21:
+                if failure == 'both':
+                    ctypes.set_errno(errno.EPERM)
+                    return -1
                 live.remove(args[0])
             return 0
 
-        def add_key(*args):
-            if failure == 'quota':
+        def syscall(number, *args):
+            if number == 444:
+                return 1
+            if number == 317:
+                args[-1]._obj[:] = [ctypes.sizeof(ns[t]) for t in ('Notification', 'Response', 'Data')]
+                return 0
+            self.assertEqual(number, 248)
+            if failure in ('quota', 'both'):
                 ctypes.set_errno(errno.EDQUOT)
                 return -1
             live.add(102)
             return 102
 
-        with patch.dict(ns, keyctl=keyctl, LIBC=Mock(syscall=add_key)):
-            for failure in ('', 'worker', 'quota') * 3:
-                def launch():
-                    with ns['isolate_keyring']('child', 120):
-                        self.assertEqual(live, {parent, 101, 102})
-                        if failure == 'worker':
-                            raise RuntimeError('worker failed')
-                if failure:
-                    with self.assertRaisesRegex(RuntimeError, 'kernel key quota' if failure == 'quota' else 'worker'):
-                        launch()
-                else:
-                    launch()
-                self.assertEqual(live, {parent})
+        def worker(cfg, receipt, acceptance):
+            self.assertEqual(live, {parent, 101, 102})
+            if failure == 'worker':
+                raise RuntimeError('worker failed')
+            return 17 if failure == 'nonzero' else 0
+
+        libc = Mock(syscall=syscall, prctl=Mock(return_value=0))
+        with patch.dict(ns, keyctl=keyctl, LIBC=libc, run_isolated_host=worker), \
+                patch.object(ns['platform'], 'machine', return_value='x86_64'):
+            def launch():
+                return ns['host_contained'](dict(grant='child', ttl=120), 4, 5)
+
+            for failure in ('', 'nonzero', 'worker', 'quota', 'both'):
+                with self.subTest(failure=failure):
+                    if failure == 'both':
+                        with self.assertRaisesRegex(RuntimeError, 'kernel key quota.*aida doctor check key-quota'
+                                                    '.*aida agent gc --dry-run.*cannot invalidate'):
+                            launch()
+                        self.assertEqual(live, {parent, 101})
+                    elif failure in ('worker', 'quota'):
+                        with self.assertRaisesRegex(RuntimeError, 'kernel key quota' if failure == 'quota' else 'worker'):
+                            launch()
+                    else:
+                        self.assertEqual(launch(), 17 if failure else 0)
+                    if failure != 'both':
+                        self.assertEqual(live, {parent})
 
 
 class ContainedHostShutdownTests(unittest.TestCase):
@@ -1052,6 +1141,14 @@ def live_helper(fault='none'):
     if precheck.returncode:
         print('LIVE_UNAVAILABLE: bwrap namespace prerequisite: ' + precheck.stderr.decode(), file=sys.stderr)
         return 77
+    # Seed the disposable launcher's session the same way grant issuance
+    # would. The real supervisor receives this ring through process inheritance.
+    import ctypes as C
+    seed = ns['keyctl'](ns['KEYCTL_JOIN'], C.c_char_p(None))
+    assert seed >= 0, C.get_errno()
+    original = ns['LIBC'].syscall(248, C.c_char_p(b'user'), C.c_char_p(b'aida-grant:synthetic-fixture-only'),
+                                  C.c_char_p(b'x'), C.c_size_t(1), C.c_long(seed))
+    assert original >= 0, C.get_errno()
     epoch = str(uuid.uuid4())
     endpoint = '/run/aida-mutation/%s/service' % epoch
     helper_auth, authority = socket.socketpair()
@@ -1091,9 +1188,7 @@ print('live-store-channel-ok',flush=True)
     lane_source = '\n'.join((SOURCE / name).read_text() for name in
                             ('containment/egress_probe.py', 'containment/contained_lane.py', 'store_mutation/client.py'))
     host_source = lane_source + '\n' + (SOURCE / 'store_mutation/service.py').read_text() + '\n' + (SOURCE / 'containment/contained_host.py').read_text()
-    # Only the fixture bypasses keyring issuance. Production code has no such
-    # selector, no test verb, and still uses the real isolated child keyring.
-    host_source += "\nfrom contextlib import nullcontext\nisolate_keyring = lambda grant, ttl: nullcontext()\nSOURCE = sys.argv[1]\nsys.exit(host_contained(json.loads(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])))"
+    host_source += "\nSOURCE = sys.argv[1]\nsys.exit(host_contained(json.loads(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])))"
     env = dict(os.environ, AIDA_STORE_MUTATION_ENDPOINT=endpoint)
     process = subprocess.Popen(['/usr/bin/python3', '-I', '-S', '-c', host_source, lane_source,
                                 json.dumps(cfg), str(receipt_w), str(acceptance_r)],

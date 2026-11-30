@@ -3107,6 +3107,11 @@ pub(crate) fn issue_child_from(
     issue_child_from_with_delegation(parent, requested_seat, child_subject, sandboxed, &[])
 }
 
+#[cfg(test)]
+thread_local! {
+    static NEXT_CHILD_ID: std::cell::Cell<Option<Uuid>> = const { std::cell::Cell::new(None) };
+}
+
 // trace:BUG-2467 | ai:codex
 fn issue_child_from_with_delegation(
     parent: SeatGrant,
@@ -3125,7 +3130,11 @@ fn issue_child_from_with_delegation(
         "cannot bind the child grant: this launcher's process start identity could not be read",
     )?;
     let now = Utc::now();
-    let id = Uuid::new_v4().to_string();
+    #[cfg(test)]
+    let id = NEXT_CHILD_ID.take().unwrap_or_else(Uuid::new_v4);
+    #[cfg(not(test))]
+    let id = Uuid::new_v4();
+    let id = id.to_string();
     // SKETCH v2: the launcher's session keyring holds the child's key before
     // it spawns or execs the worker, so the worker and its sandboxed tool
     // calls inherit it. When the keyring is unavailable the grant keeps only
