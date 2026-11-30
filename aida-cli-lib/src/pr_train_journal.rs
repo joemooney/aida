@@ -470,6 +470,10 @@ impl std::error::Error for TrainJournalBusy {}
 // trace:BUG-2622 | ai:codex
 #[derive(Debug)]
 pub(super) struct RunLock(File, PathBuf, std::time::Instant);
+#[cfg(all(test, unix))]
+thread_local! {
+    pub(super) static SIGTERM_TEST_DRIVER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 impl Drop for RunLock {
     fn drop(&mut self) {
         // Still under the lock, so appends never interleave.
@@ -501,8 +505,18 @@ pub(super) fn lock(dir: &Path) -> Result<RunLock> {
     }
     record_driver(&lock, record);
     // trace:BUG-2789 | ai:claude
-    #[cfg(all(unix, not(test)))]
-    install_signal_checkpoint()?;
+    #[cfg(unix)]
+    {
+        #[cfg(not(test))]
+        let install = true;
+        // Only the isolated driver child may change process-wide signal handling.
+        // trace:TASK-3636 | ai:codex
+        #[cfg(test)]
+        let install = SIGTERM_TEST_DRIVER.with(std::cell::Cell::get);
+        if install {
+            install_signal_checkpoint()?;
+        }
+    }
     *RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()) = Some(lock.try_clone()?);
     Ok(RunLock(lock, dir.to_path_buf(), std::time::Instant::now()))
 }
