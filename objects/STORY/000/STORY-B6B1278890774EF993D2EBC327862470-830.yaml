@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T09:52:20.289970237Z
+modified_at: 2026-11-30T09:53:37.277509573Z
 req_type: Story
 tags:
 - landing
@@ -774,6 +774,12 @@ comments:
   content: Implementer push 8a9bff0459c5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T09:52:20.289969700Z
   modified_at: 2026-11-30T09:52:20.289969700Z
+  session_id: 01a22baf146f
+- id: 01a22bdf-cdfd-7792-a87d-4332e7d68d04
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3131-episodes-and-diagnosis` at head `8a9bff0459c5ca88221a5bab4856b7facf556422`.'
+  created_at: 2026-11-30T09:53:37.277503984Z
+  modified_at: 2026-11-30T09:53:37.277503984Z
   session_id: 01a22baf146f
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
