@@ -1,0 +1,45 @@
+id: 01a22a04-3c7a-7f62-ae69-5665061b5e1d
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-497
+title: 'Review PR-4915: [AI:codex] fix(docs): hide the test note on the getting-started page (TASK-3609)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229f0`) for branch `task-3609-p60`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4915>
+  - Branch: `task-3609-p60` → `integration`
+
+  ## Covers
+
+  - TASK-3609
+  - STORY-3283
+  - BUG-2750
+  - STORY-3120
+  - BUG-2698
+  - BUG-2629
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2589
+  - STORY-3131
+  - TASK-3973
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4915` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T01:14:10.426315773Z
+modified_at: 2026-11-30T01:14:10.426315773Z
+req_type: Story
+filed_at:
+  code_sha: 258d7ea873a3f692f5981d4ab69986518222da4f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 258d7ea873
+  session: 01a229f0e1a6
