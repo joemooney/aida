@@ -3132,6 +3132,7 @@ fn bug_2517_local_review_survives_open_record_and_collect_without_binding() {
 mod bug_2543_shared_discovery;
 
 // trace:TASK-3874 | ai:codex
+#[cfg(unix)]
 #[test]
 fn review_risk_refuses_blobless_linked_checkout_before_transport() {
     if crate::test_env::run_path_isolated_test() {
