@@ -9,12 +9,12 @@ description: |-
   - AC1: queue rework carries only BLOCKING findings into the lane's 'to address' block. Findings the advisor or reviewer deferred (recorded as DEFERRED, or as deferrals on an approval) are listed separately as 'deferred: do not address', or omitted.
   - AC2: a brief-scope override (e.g. `aida queue rework SPEC --scope merge-only`, or a flag naming the findings to carry) lets the router send a merge-only or partial round without the lane's contract demanding the old findings.
   - AC3: tests: a CR with 2 deferred findings plus a merge-only override yields a pickup with no 'to address' findings; a CR with 1 blocking + 1 deferred carries only the blocking one.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T23:05:46.249824868Z
+modified_at: 2026-11-30T23:06:15.788494535Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -372,6 +372,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22eb5-a498-7970-b3c5-9fda7c11f0ef
+  author: joe
+  timestamp: 2026-11-30T23:06:25.816754507Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ecc3b93701f0de11bfa44200f5d5c41b1f694c6c
