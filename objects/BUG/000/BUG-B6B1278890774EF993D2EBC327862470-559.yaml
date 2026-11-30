@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T20:42:24.202112729Z
+modified_at: 2026-11-30T21:01:39.036714535Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -170,6 +170,21 @@ comments:
     Probes covered prefix lookalikes, untimed verdicts, legacy-only and newer-legacy files, alias ordering, matching array lengths with different content, and mixed waiting reviews. The selected source supplies both findings and disposition positions. Unavailable evidence supplies no findings and cannot borrow a spec comment timestamp. Formatting, diff checks and the ratchet manifest passed. Lane regression and CI jobs are in flight.
   created_at: 2026-11-30T20:42:24.202112729Z
   modified_at: 2026-11-30T20:42:24.202112729Z
+  session_id: 01a22e294441
+  harness_version: codex-cli 0.167.0
+- id: 01a22e43-6b1d-7ce0-ab35-a733340ec73e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bc85682e55d4cfaa7fced0b489bf0d5a545e740f plus the native working-tree changes. All three PR #4947 round-three regressions passed.
+
+    AC1: [evidence: behavioral-test] rework_without_live_evidence_ignores_forged_and_pre_upgrade_handoffs, rework_requires_the_selected_ledger_record_for_both_keys, and rework_disagreeing_finding_aliases_do_not_suppress_a_blocker passed. The resolver preserves source and ordering evidence from the same read. Legacy files can still provide waiting evidence.
+    AC2: [evidence: behavioral-test] The authorized scope flag remains the follow-up slice.
+    AC3: [evidence: behavioral-test] The mixed-disposition queue dispatch and pickup regression passed. The two-deferred merge-only dispatch case depends on AC2.
+
+    Validation passed: rework filter 372 passed and 1 ignored, review_verdict filter 162 passed, waiting-review filter 36 passed, aida-ci-guards 51 passed, and check-ci-fast 48 gates passed. Formatting, git diff --check, and the 280-test ratchet inventory passed. The standalone reviewer fixture needed a matching CLI built in the lane before the verdict suite retry passed. Native publication was declared Refs-only for the host to commit and push.
+  created_at: 2026-11-30T21:01:39.036714535Z
+  modified_at: 2026-11-30T21:01:39.036714535Z
   session_id: 01a22e294441
   harness_version: codex-cli 0.167.0
 history:
