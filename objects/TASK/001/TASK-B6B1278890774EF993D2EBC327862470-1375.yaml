@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T12:02:37.096889521Z
+modified_at: 2026-11-30T12:12:46.797670211Z
 req_type: Task
 tags:
 - lanes
@@ -54,6 +54,12 @@ comments:
   content: Implementer push cd2952b154d1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T12:01:35.322486881Z
   modified_at: 2026-11-30T12:01:35.322486881Z
+- id: 01a22c5f-3648-73b3-ba4a-ad8c4a3e79a8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T12:12:47.048502666Z
+  modified_at: 2026-11-30T12:12:47.048502666Z
+  session_id: 01a22c5c241e
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -83,6 +89,14 @@ history:
   author: dirtlab
   timestamp: 2026-11-30T12:02:40.331605965Z
   changes: []
+- id: 01a22c5f-3648-73b3-ba4a-ad7433f36b9a
+  author: aida-orchestrator
+  timestamp: 2026-11-30T12:12:47.048499359Z
+  session_id: 01a22c5c241e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -91,3 +105,18 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-b6b1278890774ef993d2ebc327862470-1375 (TASK-3885) is claimed complete in the PR title.
+    TASK-b6b1278890774ef993d2ebc327862470-1375.AC1 unverified
+    TASK-b6b1278890774ef993d2ebc327862470-1375.AC2 unverified
+
+    The source and fixtures show correct trailer rewriting once the native caller supplies the partial-slice flag. The lane brief or exit summary is not carried into that decision by the ship path, and the tests start after that missing handoff. The implementer reports eight passing focused tests on the working diff. CI checks at the attested head were still running with no failures observed. No local tests were run.
+
+    Reviewed the full landed diff against pinned main 1d42add4a7a975ba7922a015ad8a6ee2624e374a, landed tree 7c30a3c23b16f0f4377a86e37fa2ffa6b0466bac. The one intervening base commit affects review tooling and inventory, and neither finding depends on changed base code.
+  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T12:12:46.797670211Z
