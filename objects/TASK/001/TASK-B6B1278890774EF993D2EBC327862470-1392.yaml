@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T01:49:56.335137299Z
-modified_at: 2026-11-30T11:26:35.833238663Z
+modified_at: 2026-11-30T11:28:09.016559645Z
 req_type: Task
 tags:
 - admission
@@ -45,6 +45,12 @@ comments:
   content: Implementer push ac2dc2620dfb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T11:26:35.833238123Z
   modified_at: 2026-11-30T11:26:35.833238123Z
+  session_id: 01a22c196559
+- id: 01a22c36-5938-7ed2-8cc3-69025d5df58a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3892-p65` at head `ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a`.'
+  created_at: 2026-11-30T11:28:09.016554162Z
+  modified_at: 2026-11-30T11:28:09.016554162Z
   session_id: 01a22c196559
 history:
 - id: 01a21066-b953-71e1-a83c-ffbccc90d6f9
