@@ -11,12 +11,12 @@ description: |-
   - AC3: 'oversize' is never classified alongside policy exclusions (generated/vendored/lockfiles); coverage verification counts oversize files as reviewable.
   - AC4: tests: a 20k-token single-file diff is chunked and reviewed (a fake runner records the batches); an unsplittable over-cap hunk yields NOT REVIEWED + non-zero exit + Passed: false; policy exclusions unchanged.
   - AC5 (minor, same PR if small): `--sarif <path outside repo>` fails with a plain message ('--sarif must be inside the repository' or allow it), not 'prefix not found'.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T08:03:50.673381544Z
+modified_at: 2026-11-30T08:04:41.998219429Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -247,6 +247,11 @@ comments:
   created_at: 2026-11-30T08:03:51.056478236Z
   modified_at: 2026-11-30T08:03:51.056478236Z
   session_id: 01a22b764c64
+- id: 01a22b7c-158e-7862-97bc-dcd6b645a1f4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-2793 (BUG-b6b1278890774ef993d2ebc327862470-554). The generated worksheet and PR title identify a completing bug fix with no declared slice deferrals. Reviewed original head e4c3bef568f6d61febfd119c10e558452b7eb723 through the byte-matched full landing diff from protected base eb128a27e2c4d09177a5b06b446dff21de76b107 to tree ad56e2e5399f75ba9bdfd14ff0359615d04a4245. The head is two commits behind. Findings reference the landed tree. None depends on the intervening sandbox-check or ratchet changes.. No triage reason was given.'
+  created_at: 2026-11-30T08:04:41.998212993Z
+  modified_at: 2026-11-30T08:04:41.998212993Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
@@ -351,6 +356,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22b7c-158e-7862-97bc-dccadd6ac43f
+  author: joe
+  timestamp: 2026-11-30T08:04:41.998194642Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -362,20 +374,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ecc3b93701f0de11bfa44200f5d5c41b1f694c6c
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes for BUG-2793 (BUG-b6b1278890774ef993d2ebc327862470-554). The generated worksheet and PR title identify a completing bug fix with no declared slice deferrals. Reviewed original head e4c3bef568f6d61febfd119c10e558452b7eb723 through the byte-matched full landing diff from protected base eb128a27e2c4d09177a5b06b446dff21de76b107 to tree ad56e2e5399f75ba9bdfd14ff0359615d04a4245. The head is two commits behind. Findings reference the landed tree. None depends on the intervening sandbox-check or ratchet changes.
-
-    AC1 — unverified
-    AC2 — unverified
-    AC3 — unverified
-    AC4 — verified by source inspection of `cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output` and `cargo test -p aida-cli-lib bug2793_packs_whole_hunks_then_splits_large_hunks`. The fake runner receives both windows of the 20,400-token fixture and the test asserts an anchored line 1700, exit 6 and Passed false for unsplittable input, and unchanged Cargo.lock exclusion.
-    AC5 — verified by source inspection of `cargo test -p aida-cli-lib bug2779_top_level_error_keeps_its_cause`. It asserts the exact plain outside-repository SARIF error and that no file was created.
-
-    Compared the supplied untraced-criteria list with the landed diff. The new AC4 and AC5 assertions are visible in source. The blocking findings name AC1–AC3 cases missing from the diff's tests. Exact-head FAST gates, compilation and aggregate Build succeeded. Test shards were skipped and merge-hold-gate was pending. No local tests or builds were run.
-  recovery_hint: address the review findings, move BUG-2793 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T08:03:50.673381544Z
