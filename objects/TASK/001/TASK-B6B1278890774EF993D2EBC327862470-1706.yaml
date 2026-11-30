@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-11-30T01:52:44.301036064Z
+modified_at: 2026-11-30T01:54:01.740699866Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -119,6 +119,12 @@ comments:
   content: Implementer push bf4da6710c7b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T01:52:44.301035547Z
   modified_at: 2026-11-30T01:52:44.301035547Z
+  session_id: 01a22a044666
+- id: 01a22a28-b98c-7a72-aafb-4c53b3a86659
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3976-explicit-drain-floor` at head `bf4da6710c7b470072b2e78064594a06c4b20810`.'
+  created_at: 2026-11-30T01:54:01.740696571Z
+  modified_at: 2026-11-30T01:54:01.740696571Z
   session_id: 01a22a044666
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
