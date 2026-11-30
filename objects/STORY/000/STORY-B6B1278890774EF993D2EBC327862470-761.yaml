@@ -48,12 +48,12 @@ description: |-
   - [ ] `aida init --agent codex` does not create `.claude/settings.json` and documents/configures `[contained.vendors] codex = "native"` when contained posture is chosen.
   - [ ] `aida init` on a brand-new repo (no `origin` remote yet) detects custom forge hosts from `GH_HOST` / `GITLAB_HOST`, `git config` `insteadOf`, or `~/.config/gh/hosts.yml` / `~/.config/glab-cli/config.yml` and includes them in `[contained] allowed_hosts` (and `.claude/settings.json` when Claude is enabled).
   - [ ] `aida scaffold upgrade` and `aida scaffold refresh` additively merge missing `[contained] allowed_hosts` into `.claude/settings.json`'s `sandbox.network.allowedDomains` without clobbering existing user domains.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T13:26:42.450635387Z
+modified_at: 2026-11-30T13:28:29.319432141Z
 req_type: Story
 tags:
 - containment
@@ -1352,6 +1352,13 @@ history:
 - id: 01a22c6b-18f4-73a1-aa63-998e46d4a9f4
   author: joe
   timestamp: 2026-11-30T12:25:45.972859727Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a22ca4-8615-7ce1-9bbf-4c3640b51201
+  author: joe
+  timestamp: 2026-11-30T13:28:29.461540652Z
   changes:
   - field_name: status
     old_value: InProgress
