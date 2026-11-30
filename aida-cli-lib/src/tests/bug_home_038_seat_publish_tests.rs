@@ -6324,6 +6324,7 @@ fn run_refused_launch(
             child_grant: &grant,
             host_main: Some(&launch.fx.main),
         },
+        crate::lane_admission::Startup::reserve_pickup(&launch.fx.main, "BUG-1").unwrap(),
         attempt,
         None,
         None,

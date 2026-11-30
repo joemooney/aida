@@ -276,6 +276,8 @@ struct Slot {
     released: Condvar,
 }
 
+pub(crate) struct Reservation(Option<UnixDatagram>);
+
 pub(crate) struct Startup(Arc<Slot>);
 
 pub(crate) struct Release(Weak<Slot>);
@@ -330,6 +332,24 @@ impl Startup {
         spec: Option<&str>,
         over: Option<&HostOverride>,
     ) -> Result<Self> {
+        Self::start_reserved(Self::reserve(root, spec, over)?)
+    }
+
+    pub(crate) fn reserve_pickup(root: &Path, spec: &str) -> Result<Reservation> {
+        anyhow::ensure!(
+            !aida_core::db::any_store_write_lock_held(),
+            "cold-start pickup holds the store writer"
+        );
+        Self::reserve(root, Some(spec), HostOverride::from_env()?.as_ref())
+    }
+
+    // Pickup owns the socket through setup. Start the cold-start timer at
+    // the existing launch boundary. trace:BUG-2740 | ai:codex
+    fn reserve(
+        root: &Path,
+        spec: Option<&str>,
+        over: Option<&HostOverride>,
+    ) -> Result<Reservation> {
         #[cfg(test)]
         if let Some(mut host) = TEST_HOST.with(|h| h.borrow_mut().take()) {
             let settings = Settings {
@@ -396,7 +416,7 @@ impl Startup {
         spec: Option<&str>,
         over: Option<&HostOverride>,
         admitted: Admitted,
-    ) -> Result<Self> {
+    ) -> Result<Reservation> {
         if let Some(over) = over {
             if admitted.overridden.is_empty() {
                 eprintln!(
@@ -429,7 +449,11 @@ impl Startup {
                 eprintln!("lane launch: {line}");
             }
         }
-        Self::with_timeout(admitted.slot, STARTUP_TIMEOUT)
+        Ok(Reservation(admitted.slot))
+    }
+
+    pub(crate) fn start_reserved(slot: Reservation) -> Result<Self> {
+        Self::with_timeout(slot.0, STARTUP_TIMEOUT)
     }
 
     fn with_timeout(slot: Option<UnixDatagram>, timeout: Duration) -> Result<Self> {

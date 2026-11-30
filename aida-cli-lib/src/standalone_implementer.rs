@@ -1475,12 +1475,15 @@ fn retained_merge(main: &Path, tree: &Path, outcome: &Outcome) -> Option<String>
 /// outcome's exit code (`Ok` only for an open PR).
 #[cfg(test)]
 pub(crate) fn run_for_test(launch: Launch<'_>) -> Result<()> {
-    run_recorded(launch, None, None, None)
+    let root = crate::main_worktree_root_from(launch.project_root);
+    let slot = crate::lane_admission::Startup::reserve_pickup(&root, launch.spec)?;
+    run_recorded(launch, slot, None, None, None)
 }
 
-// trace:STORY-2690 | ai:codex
+// trace:STORY-2690 BUG-2740 | ai:codex
 pub(crate) fn run_recorded(
     launch: Launch<'_>,
+    slot: crate::lane_admission::Reservation,
     attempt: Option<&crate::lane_result::Attempt>,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
@@ -1509,7 +1512,7 @@ pub(crate) fn run_recorded(
         }
     }
     let spec = launch.spec;
-    let result = run(launch, attempt, on_started, on_delivery);
+    let result = run(launch, slot, attempt, on_started, on_delivery);
     // Explicit signals outrank later publication/wait failures. Never reuse a
     // previous attempt's veto when this attempt never spawned.
     // trace:STORY-2690 | ai:codex
@@ -1569,6 +1572,7 @@ pub(crate) fn run_recorded(
 // trace:STORY-2690 | ai:codex
 fn run(
     launch: Launch<'_>,
+    slot: crate::lane_admission::Reservation,
     attempt: &crate::lane_result::Attempt,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
@@ -1581,11 +1585,7 @@ fn run(
     // Host limits hold under `--over-wip`; only the explicit, reasoned
     // host-limit override passes them, and it is recorded.
     // trace:BUG-2682 | ai:claude
-    let startup = crate::lane_admission::Startup::acquire(
-        &main_root,
-        Some(launch.spec),
-        crate::lane_admission::HostOverride::from_env()?.as_ref(),
-    )?;
+    let startup = crate::lane_admission::Startup::start_reserved(slot)?;
     claim_spec(launch.project_root, launch.spec);
     let worktree = lease_worktree(launch.project_root, launch.lease_id);
     // Resolve transport now, but retain the prior veto until command policy

@@ -4882,7 +4882,11 @@ pub(crate) fn handle_queue_work(
     } else {
         None
     };
-    let result = (|| -> Result<()> {
+    // Restart read-only route selection with the cold-start reservation in hand.
+    // trace:BUG-2740 | ai:codex
+    use crate::lane_admission::{Reservation, Startup};
+    let mut pickup = |admitted: &mut Option<(String, String, Reservation)>| -> Result<()> {
+        let reserved = admitted.take();
         refuse_retired_steal(steal)?;
         let role_override = role_input.pickup;
         // STORY-132: validate a caller-minted --session-id up front — before
@@ -5042,6 +5046,12 @@ pub(crate) fn handle_queue_work(
         } else {
             None
         };
+        let selected_id = session_id.or_else(|| {
+            reserved
+                .as_ref()
+                .filter(|_| resume.is_none())
+                .map(|(_, id, _)| id.as_str())
+        });
         let launch: Option<QueueWorkLaunch> = if no_launch {
             None
         } else {
@@ -5049,11 +5059,26 @@ pub(crate) fn handle_queue_work(
                 &plan.anchor_display,
                 resume,
                 fresh,
-                session_id,
+                selected_id,
                 adopt_orphan.as_ref().map(|l| l.worktree_path.as_path()),
             )?)
         };
 
+        if let Some((scope, _, _)) = &reserved {
+            anyhow::ensure!(
+                scope == &plan.scope
+                    && implementer_route
+                    && matches!(launch, Some(QueueWorkLaunch::Fresh(_))),
+                "pickup route changed during cold-start admission; retry pickup"
+            );
+        }
+        if implementer_route && !dry_run && !list_sessions && reserved.is_none() {
+            if let Some(QueueWorkLaunch::Fresh(id)) = &launch {
+                let slot = Startup::reserve_pickup(&find_main_worktree_root()?, &plan.scope)?;
+                *admitted = Some((plan.scope.clone(), id.clone(), slot));
+                return Ok(());
+            }
+        }
         // trace:BUG-2699 | ai:codex
         let brief_pickup = role == "implementer"
             && plan.mode != QueueWorkMode::Cluster
@@ -7081,6 +7106,7 @@ pub(crate) fn handle_queue_work(
                             child_grant,
                             host_main: host_main.as_deref(),
                         },
+                        reserved.context("missing cold-start reservation")?.2,
                         attempt.as_ref(),
                         Some(&|| agent.starting()),
                         on_brief_delivery,
@@ -7492,7 +7518,12 @@ pub(crate) fn handle_queue_work(
             );
         }
         setup_result
-    })();
+    };
+    let mut admitted = None;
+    let mut result = pickup(&mut admitted);
+    if result.is_ok() && admitted.is_some() {
+        result = pickup(&mut admitted);
+    }
     if let Some(attempt) = &attempt {
         attempt.finish_result(&result)?;
     }
