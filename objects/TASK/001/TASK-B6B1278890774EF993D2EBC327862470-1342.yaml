@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T06:26:12.439902003Z
+modified_at: 2026-11-30T06:30:41.368929005Z
 req_type: Task
 tags:
 - review
@@ -574,6 +574,12 @@ comments:
   modified_at: 2026-11-30T06:18:21.867206141Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22b26-03d8-78d0-8d88-186525a10932
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `5cce4c2d492b96cb6d7dbffbf0b98be4fbd79694`.'
+  created_at: 2026-11-30T06:30:41.368924894Z
+  modified_at: 2026-11-30T06:30:41.368924894Z
+  session_id: 01a22b207359
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
