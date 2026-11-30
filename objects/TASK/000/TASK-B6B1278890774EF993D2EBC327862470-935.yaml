@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T22:11:11.172510967Z
+modified_at: 2026-11-30T22:37:11.436104189Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -368,6 +368,26 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T22:07:10.497172709Z
   modified_at: 2026-11-30T22:07:10.497172709Z
+- id: 01a22e9a-e1a7-7991-8401-e4edce1154d5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: acb597c46325a7fb3103c167960d06d954dfff45. Reviewed the merge-base PR diff and the native working-tree changes. There were no untracked additions.
+
+    Finding 1 [evidence: behavioral-test] — The unwrapped standalone launcher captures the generation from its retained Child before finish can reap it (session/headless.rs:2877). The lease writer keeps the existing stamp under its write lock only after confirmed exit and exact boot, PID, start-time and namespace agreement (session/lease_lock.rs:198). task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp exercises both stamps and a real child exit. The host commit succeeds with the first stamp preserved. Deleting the stamp produces IdentityChanged and keeps the commit callback untouched.
+
+    Finding 2 [evidence: behavioral-test] — task_2712_commit_pending_refusals_commit_nothing runs the commit adapter against matching foreign namespace stamps and a separate canonical stamp for another boot (tests/bug_home_038_seat_publish_tests.rs:1094). A local exact control passes. Both foreign records refuse before the commit callback.
+
+    Deep pass — Checked canonical start and namespace formats, missing and conflicting stamps, explicit holder refusals, and concurrent lease mutation. The retained Child and locked reread bind the preservation decision to the earlier host stamp. Compatibility evidence remains subject to the shared observer and the seat gate. The first test run exposed a malformed shell fixture that exited before the first stamp. Corrected the fixture, verified its signal barrier, and reran the suite.
+
+    Validation — Targeted lease stamp, standalone launcher, ship-from-seat, seat publication and TASK-1750 liveness tests passed (187 passed, one pre-existing ignored). aida-ci-guards passed (51 tests), make check-ci-fast passed (48 gates), cargo fmt --all -- --check passed, check-ratchets.py --only-set matched 282 tests, and the Python ownership-liveness ratchet passed (2 tests).
+
+    Residual — The native seat has read-only Git metadata. The host owns the round-three commit and PR push. CI for that head is pending publication.
+  created_at: 2026-11-30T22:37:11.436104189Z
+  modified_at: 2026-11-30T22:37:11.436104189Z
+  session_id: 01a22e82aac6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
