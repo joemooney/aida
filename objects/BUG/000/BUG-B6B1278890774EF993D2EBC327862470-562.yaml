@@ -8,12 +8,12 @@ description: |-
   Acceptance criteria:
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
   - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T22:01:04.332531772Z
+modified_at: 2026-11-30T22:28:42.871035175Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -54,6 +54,21 @@ comments:
     - AC2 says nothing appears outside the checkout; the pickup brief (binding) allows acting on the moved directory via the handle. Following the brief: once the directory is moved, the write follows the inode the tool pinned, never a path re-resolved from the root.
   created_at: 2026-11-30T22:01:04.332531772Z
   modified_at: 2026-11-30T22:01:04.332531772Z
+  session_id: 01a22e782905
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22e92-9ea0-7760-9dec-5b027a417787
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eacc044300 (git diff origin/main...HEAD; 5 files, +177/-89).
+    AC1: [evidence: behavioral-test] review_prepare.rs: confined_dir/open_child_dir use mkdirat + openat(O_NOFOLLOW|O_DIRECTORY) on the previous fd; locate_confined uses statat(SYMLINK_NOFOLLOW); open_confined_leaf openat(O_NOFOLLOW|O_NONBLOCK) + fstat recheck; replace_output creates the temp via openat(O_CREAT|O_EXCL|O_NOFOLLOW) and publishes with renameat on the same dirfd; append_output_at openat(O_APPEND|O_NOFOLLOW) + is_file recheck. /proc/self/fd path helper removed; no path is re-resolved from root after the root open. Same POSIX dirfd calls on every unix target (dropped the salvage's Linux-only refusal).
+    AC2: [evidence: behavioral-test] bug_2802_directory_move_preserves_handle_identity_and_refuses_leaf_links: pins repo/d, renames it outside the repository, plants a decoy dir at the old path; read/replace/append/mkdir act on the moved inode, the old in-repo dir contains only the untouched decoy, and a symlinked leaf is refused for read, replace and append.
+    Probes: (1) cross-ref n/a; (3) multiplicity: 0 parent components opens root only, N walked per component; (4) symlink leaf, FIFO leaf (NONBLOCK + is_file), dir leaf (statat refuses, renameat EISDIR on race); (5) fail-open: statat errors other than ENOENT propagate; temp unlinked on write/rename failure; no tests weakened.
+    Fixes during review: store-writer inventory regenerated (renamed sinks).
+    Validation: review_prepare 63 passed; aida-ci-guards 51 passed; cargo fmt --check, check-ratchets --only-set (283), git diff --check, make check-ci-fast exit 0.
+    Residual risk: per brief, a moved directory is followed by handle (the write lands in the inode pinned inside the repo at pin time, which may now be outside); write_output's .git metadata check is still a path-prefix check (pre-existing, not an operation).
+  created_at: 2026-11-30T22:28:10.528392406Z
+  modified_at: 2026-11-30T22:28:10.528392406Z
   session_id: 01a22e782905
   harness_version: 2.1.319 (Claude Code)
 history:
@@ -98,6 +113,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22e93-1dad-7703-9187-dd888202a937
+  author: dirtlab
+  timestamp: 2026-11-30T22:28:43.053214550Z
+  session_id: 01a22e782905
+  harness_version: 2.1.319 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 01603f9e2aaf9def56523809adf93a8d61aee03b
@@ -108,3 +132,7 @@ filed_at:
   vendor: claude
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+implementation_info:
+  implemented: true
+  implemented_at: 2026-11-30T22:28:42.871035175Z
+  implemented_by: dirtlab
