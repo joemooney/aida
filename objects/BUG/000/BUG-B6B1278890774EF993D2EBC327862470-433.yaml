@@ -767,6 +767,10 @@ history:
   author: joe
   timestamp: 2026-11-26T07:34:08.372083653Z
   changes: []
+- id: 01a22c97-899d-7ac0-b5f5-202dd31b5d2d
+  author: joe
+  timestamp: 2026-11-30T13:14:18.397435825Z
+  changes: []
 - id: 01a22c9a-30b4-7e92-a500-5d7b454305c6
   author: aida-session-start
   timestamp: 2026-11-30T13:17:12.244233668Z
@@ -783,7 +787,7 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
-execution_mode: drain
+execution_mode: drive
 filed_at:
   code_sha: ffd2af9f2f6f4ef92f64bb4f77170d8b6a3fa6da
   branch: main
