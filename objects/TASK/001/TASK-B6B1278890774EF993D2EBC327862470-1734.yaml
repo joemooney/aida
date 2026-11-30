@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   No test checks that configure_store_gc_child (aida-core/src/launch_policy.rs) actually applies nice 19 and the ioprio idle class to the git gc child. The tests cover the lock inheritance and the pack.* flags, not the priority. This is process-priority code, not authority/gate code. Follow-up: a Linux test that reads /proc/<pid>/stat nice, or ioprio_get, from a GIT_TRACE hook child.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:44.384136113Z
-modified_at: 2026-11-30T17:51:42.213000890Z
+modified_at: 2026-11-30T18:02:02.639036561Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -41,6 +41,12 @@ comments:
   modified_at: 2026-11-30T17:51:42.213000890Z
   session_id: 01a22d87ff87
   harness_version: codex-cli 0.167.0
+- id: 01a22d9e-f80f-7e10-9b18-9e7198e88c57
+  author: aida-publication-done
+  content: Implementer push 3985dc5b2a6a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T18:02:02.639036Z
+  modified_at: 2026-11-30T18:02:02.639036Z
+  session_id: 01a22d87ff87
 history:
 - id: 01a22904-f596-7db0-be58-fce7e01754a7
   author: joe
@@ -75,6 +81,14 @@ history:
   session_id: 01a22d87ff87
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22d9e-f80f-7e10-9b18-9e6caedecc04
+  author: aida-publication-done
+  timestamp: 2026-11-30T18:02:02.639034462Z
+  session_id: 01a22d87ff87
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
