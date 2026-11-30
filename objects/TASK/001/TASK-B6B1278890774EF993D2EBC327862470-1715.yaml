@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 651ddf31f3b607ed044ca815137468a3896efca3
 
   docs/showcase/reviewbench-report.html:638 cites `--ab-arm adversarial-codegraph-v3` for a run it describes as feeding both the Pass-1 Finder and Pass-2 Challenger prompts. Under the old substring match that label implied Pass 2. After this change, rerunning the documented command without --adversarial silently runs single-pass. Add --adversarial to the cited command, or note that custom arm labels no longer imply Pass 2.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:48:23.455835266Z
-modified_at: 2026-11-30T15:59:42.426681181Z
+modified_at: 2026-11-30T16:19:48.591967912Z
 req_type: Task
 tags:
 - carried-from:TASK-3616
@@ -32,6 +32,12 @@ comments:
   modified_at: 2026-11-30T15:59:42.426681181Z
   session_id: 01a22d2421e6
   harness_version: codex-cli 0.167.0
+- id: 01a22d41-5eef-7b42-8565-0bf14e83408d
+  author: aida-publication-done
+  content: Implementer push 345faf68a16a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T16:19:48.591967281Z
+  modified_at: 2026-11-30T16:19:48.591967281Z
+  session_id: 01a22d2421e6
 history:
 - id: 01a22877-8791-7300-a428-46ef5f9b05e7
   author: joe
@@ -59,6 +65,14 @@ history:
   session_id: 01a22d2421e6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22d41-5eef-7b42-8565-0be22142d215
+  author: aida-publication-done
+  timestamp: 2026-11-30T16:19:48.591963541Z
+  session_id: 01a22d2421e6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 651ddf31f3b607ed044ca815137468a3896efca3
