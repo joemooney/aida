@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T19:39:02.884454043Z
+modified_at: 2026-11-30T19:39:06.111367535Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -72,6 +72,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: ❌ FAIL — TASK-3684 is marked Done and this head was published as completing it. The worksheet has no separate Acceptance or Verify section, so the following checklist comes from the requirement description. The implementer self-review identifies a worker-only scope, but the completion declaration and worksheet do not defer the other named paths.. No triage reason was given.'
   created_at: 2026-11-30T19:39:02.884452516Z
   modified_at: 2026-11-30T19:39:02.884452516Z
+- id: 01a22df7-d344-78e1-998c-cd35a87dff15
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3684):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 362ab0fe7f06
+    Recorded: 2026-11-30T19:38:11.846047175+00:00
+    Findings:
+    1. TASK-3684 — aida-cli-lib/src/review_watch.rs:3228. Standalone review_watch::run sets its own caller label. The new test enters the service worker and exits before the watch loop, so removal of the standalone label would pass. Exercise run with an isolated log and assert the emitted review-watch label, or defer this criterion through a declared Refs-only slice.
+    2. TASK-3684 — aida-cli-lib/src/main_watch.rs:1792. There is no hermetic log assertion for the main-watch caller scope in live_pass. Exercise that entrypoint and assert the main-watch label on its emitted record, or defer this criterion through a declared Refs-only slice.
+    3. TASK-3684 — aida-cli-lib/src/ci_watch.rs:15. There is no hermetic log assertion for the seat-watcher caller scope in watch_ci_terminal. Exercise that entrypoint and assert the seat-watcher label on its emitted record, or defer this criterion through a declared Refs-only slice.
+    4. TASK-3684 — aida-cli-lib/src/forge.rs:2509. The new assertions exercise Repository::pin_command only. Removing the distinct record call in the closure returned by forge::watcher_command would still pass. Use a hermetic fixture and assert the record added by invoking that closure, or defer this criterion through a declared Refs-only slice.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T19:39:05.924376986Z
+  modified_at: 2026-11-30T19:39:05.924376986Z
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
   author: joe
