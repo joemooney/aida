@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T17:17:17.851542130Z
+modified_at: 2026-11-30T17:49:53.331719523Z
 req_type: Bug
 tags:
 - admission
@@ -563,6 +563,12 @@ comments:
   modified_at: 2026-11-30T17:17:17.851542130Z
   session_id: 01a22d72180f
   harness_version: codex-cli 0.167.0
+- id: 01a22d93-d733-7f21-b500-9723f5b538cf
+  author: aida-publication-done
+  content: Implementer push e3e19a80fa76 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T17:49:53.331718850Z
+  modified_at: 2026-11-30T17:49:53.331718850Z
+  session_id: 01a22d72180f
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -845,6 +851,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22d93-d733-7f21-b500-971ecee2a1d4
+  author: aida-publication-done
+  timestamp: 2026-11-30T17:49:53.331716781Z
+  session_id: 01a22d72180f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
