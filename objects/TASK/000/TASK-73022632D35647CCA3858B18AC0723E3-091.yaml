@@ -2,12 +2,12 @@ id: 01a22b8f-b372-7c81-b81d-34b3a38d7f14
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-091
 title: Make three BUG-044 headless rework fixtures independent of the lane disk floor
 description: During BUG-2799 validation, the pushed, parked and committed-but-unpushed rework tests in aida-cli-lib/src/tests/bug_044_headless_background_tests.rs reached the production 60 GiB disk admission check. Job j20261130T080940102-2-0 reported 31.3 GiB free on its private /tmp and stopped before testing publication behavior. Other fixtures in that file set a fixture-specific disk floor. Branch bug-2799-rework-blocking-only, reviewed HEAD eb128a27e2c4.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:26:07.602670101Z
-modified_at: 2026-11-30T15:40:07.836618754Z
+modified_at: 2026-11-30T17:50:17.322386206Z
 req_type: Task
 tags:
 - from-implementer:BUG-2799
@@ -84,6 +84,20 @@ history:
   timestamp: 2026-11-30T15:38:57.866355229Z
   session_id: 01a22cfb99d3
   changes: []
+- id: 01a22d94-34a3-7e90-81d7-86206b3091d5
+  author: aida-auto-bump
+  timestamp: 2026-11-30T17:50:17.251167868Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22d94-34ea-70a2-b6a4-d2bd588f0f69
+  timestamp: 2026-11-30T17:50:17.322381561Z
+  agent: aida
+  commit_sha: d9191ae84772d98612d1369cad75157127a71018
+  summary: PASS — TASK-73022632D35647CCA3858B18AC0723E3-091. The generated worksheet has no formal acceptance section. The requirement title and incident description establish one criterion. Verify that the parked, committed-but-unpushed, and pushed rework fixtures reach their publication assertions independently of the production 60 GiB floor — verified by the landed source and the implementer-reported passing rework_round run (seven tests, including all three cases, lane job j20261130T150512540-2-0). Fixture::rework adds a 1 GiB floor to each case's fresh project config, which the launch preflight reads. The fixture still requires 1 GiB free. The original assertions cover resume with uncommitted work, refusal to ship an unpushed commit, and successful publication despite forge lag. Reviewed the entire landed diff on pinned main f064c805bfa6cd29826f55543a495304cede0150 at tree 34bacda77c66a2a42764dab0b7bd5b66f274ebe8. The PR is one commit behind. The intervening commit affects review preparation and its ratchet and has no bearing on this conclusion. GitHub FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed at the exact PR head. The FULL test shard was skipped by FAST. No local tests or builds were run. No actionable defects found.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -91,3 +105,7 @@ filed_at:
   vendor: codex
   session: 01a22b70a6b2
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T17:50:17.251160600Z
+  completion_sha: d9191ae84772d98612d1369cad75157127a71018
