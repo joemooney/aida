@@ -1,0 +1,32 @@
+id: 01a22a21-2a07-7af1-90d7-59d7b8de0ecb
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-500
+title: 'Review PR-4919: [AI:codex] fix(init): bound MCP registration subprocesses (TASK-3604)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229fe`) for branch `task-3604-p60`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4919>
+  - Branch: `task-3604-p60` → `integration`
+
+  ## Covers
+
+  - TASK-3604
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4919` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T01:45:46.247297301Z
+modified_at: 2026-11-30T01:45:46.247297301Z
+req_type: Story
+filed_at:
+  code_sha: a5072f8e231ea8aa840b4a0aa9d938f96ef4eb5e
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: a5072f8e23
+  session: 01a229feb097
