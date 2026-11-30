@@ -1,0 +1,31 @@
+id: 01a22d44-cf18-7e90-adfc-0dada750e482
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-528
+title: 'Review PR-4974: [AI:codex] fix(review): correct the SARIF suppressions badge (TASK-3679)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3679-sarif-wording`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4974>
+  - Branch: `task-3679-sarif-wording` → `main`
+
+  ## Covers
+
+  - TASK-3679
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4974` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T16:23:33.912465116Z
+modified_at: 2026-11-30T16:23:33.912465116Z
+req_type: Story
+filed_at:
+  code_sha: f064c805bfa6cd29826f55543a495304cede0150
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: f064c805bf
