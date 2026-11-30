@@ -1153,6 +1153,13 @@ fn watch_host_controls_registry_list_and_doctor_advisory() {
         assert_eq!(crate::landing_policy::load(root).watch_host_advisory(),
             host.is_none().then_some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)"));
     }
+
+    // The configured host is elsewhere, but a failed lookup leaves the watch running.
+    std::fs::write(store.join(".aida/node.toml"), "[").unwrap();
+    let registry = load_registry(root).unwrap().unwrap();
+    let watch = registry.tasks.iter().find(|t| is_land_watch(t)).unwrap();
+    assert!(watch.enabled);
+    assert!(watch.watch_skip.is_none());
 }
 
 /// The install path's stopgap retirement removes the marker line on the

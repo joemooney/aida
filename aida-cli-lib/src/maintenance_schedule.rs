@@ -930,19 +930,20 @@ fn is_land_watch(task: &Task) -> bool {
 }
 
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
-    if host != crate::store_local::clone_key(root)
-        && aida_core::allocation_authority::clone_node_id(&store_root(root))
-            .unwrap_or_else(|err| {
-                eprintln!("warning: could not identify landing watch node: {err:#}");
-                None
-            })
-            .as_deref()
-            != Some(host)
-    {
-        for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
-            task.enabled = false;
-            task.watch_skip = Some(format!("skipped: watch_host is {host}"));
+    if host == crate::store_local::clone_key(root) {
+        return;
+    }
+    match aida_core::allocation_authority::clone_node_id(&store_root(root)) {
+        Err(err) => {
+            eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }
+        Ok(node) if node.as_deref() != Some(host) => {
+            for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
+                task.enabled = false;
+                task.watch_skip = Some(format!("skipped: watch_host is {host}"));
+            }
+        }
+        Ok(_) => {}
     }
 }
 
