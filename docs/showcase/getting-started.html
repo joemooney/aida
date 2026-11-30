@@ -61,7 +61,6 @@ aida init</code></pre>
 <p>Operators can follow the <a href="setup.html">supported setup and storage guide</a>.</p>
 <p>Before creating specs in a fresh clone of an <a href="../../README.md#cloning-an-existing-aida-project">existing AIDA project</a>, run <code>aida init</code> (or <code>aida node acquire</code>) in the clone to establish its local identity. Follow the project&#x27;s onboarding guidance and preserve existing adoption/configuration choices. Operators can consult the <a href="../cli/07-project-setup.md">setup reference</a> and <a href="../cli/10-storage.md">storage reference</a>. The <a href="../first-project.md">first-project walkthrough</a> is a detailed command-oriented exercise for operators and agents; ordinary users can start with the steps below.</p>
 <h2 id="3-record-your-first-spec">3. Record your first spec</h2>
-<p>     tests/test_getting_started_commands.py. Keep them working as written. --&gt;</p>
 <p>A spec records one piece of intended behaviour and how you will know it is done. Your agent normally writes specs for you, but you can add one yourself:</p>
 <pre><code>aida add &quot;Greet by name with a configurable greeting&quot; --description &quot;## Acceptance
 - greet() takes an optional greeting and defaults to Hello&quot;
