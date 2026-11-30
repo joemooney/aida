@@ -1801,7 +1801,11 @@ pub(crate) fn scan_permission_posture_findings(
 }
 
 // trace:BUG-2752 | ai:codex
-pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool) -> Result<()> {
+pub(crate) fn setup_init_native_policy(
+    root: &std::path::Path,
+    initialized: bool,
+    consent: impl FnOnce() -> Result<bool>,
+) -> Result<()> {
     use crate::config_commit::{self, CommitMode};
     let vendor = crate::vendors::native_setup::KEY;
     let default = crate::forge::default_branch_of(root);
@@ -1826,7 +1830,7 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
             initialized || config_commit::init_refresh_mode() == CommitMode::Auto,
             "finish committing the scaffold, then rerun `aida init --agent {vendor}` on {default}"
         );
-        crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false)
+        consent()
     })? {
         config_commit::finish_config_change(
             root,
@@ -1852,8 +1856,29 @@ pub(crate) fn offer_init_codex_native(
     if !selected || !interactive {
         return Ok(false);
     }
+    let Some(mut doc) = init_native_policy_consent(project_root, consent)? else {
+        return Ok(false);
+    };
     let path = crate::config_path_for_project(project_root);
-    let mut doc = load_edit_doc(&path)?;
+    let contained = ensure_root_table(&mut doc, "contained");
+    if !contained.contains_key("vendors") {
+        contained.insert("vendors", Item::Table(Table::new()));
+    }
+    contained["vendors"]
+        .as_table_like_mut()
+        .expect("validated table")
+        .insert(crate::vendors::native_setup::KEY, value("native"));
+    save_edit_doc(&path, &doc)?;
+    eprintln!("  {}", crate::vendors::native_setup::WRITTEN);
+    Ok(true)
+}
+
+pub(crate) fn init_native_policy_consent(
+    project_root: &std::path::Path,
+    consent: impl FnOnce() -> Result<bool>,
+) -> Result<Option<DocumentMut>> {
+    let path = crate::config_path_for_project(project_root);
+    let doc = load_edit_doc(&path)?;
     if let Some(contained) = doc.get("contained") {
         anyhow::ensure!(
             contained.is_table(),
@@ -1872,26 +1897,16 @@ pub(crate) fn offer_init_codex_native(
         .and_then(|v| v.get(crate::vendors::native_setup::KEY))
         .is_some()
     {
-        return Ok(false);
+        return Ok(None);
     }
     if !consent()? {
-        return Ok(false);
+        return Ok(None);
     }
     anyhow::ensure!(
         load_edit_doc(&path)?.to_string() == doc.to_string(),
         "project config changed during the native sandbox prompt; rerun init"
     );
-    let contained = ensure_root_table(&mut doc, "contained");
-    if !contained.contains_key("vendors") {
-        contained.insert("vendors", Item::Table(Table::new()));
-    }
-    contained["vendors"]
-        .as_table_like_mut()
-        .expect("validated table")
-        .insert(crate::vendors::native_setup::KEY, value("native"));
-    save_edit_doc(&path, &doc)?;
-    eprintln!("  {}", crate::vendors::native_setup::WRITTEN);
-    Ok(true)
+    Ok(Some(doc))
 }
 
 /// Offer the contained-posture repair at a terminal. `codex` is whether the

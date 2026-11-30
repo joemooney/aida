@@ -209,7 +209,7 @@ pub(crate) fn handle_init_command(
     verbose: bool,
     _name: Option<&str>,
     footprint: Option<crate::cli::InitFootprint>,
-    commit_scaffold: bool,
+    scaffold_commit: InitScaffoldCommit,
 ) -> Result<()> {
     eprintln!(
         "{}: --centralized initializes a SQLite-canonical store, which is deprecated.",
@@ -282,7 +282,7 @@ pub(crate) fn handle_init_command(
         footprint,
         // Legacy centralized first-init: commit only when asked.
         // trace:BUG-570 trace:TASK-3952 | ai:claude
-        ScaffoldCommit::from_flag(commit_scaffold),
+        scaffold_commit,
     )
 }
 
@@ -430,6 +430,21 @@ impl ScaffoldCommit {
             Self::Commit
         } else {
             Self::Ask
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct InitScaffoldCommit<'a> {
+    mode: ScaffoldCommit,
+    first_run_offer: Option<&'a dyn Fn()>,
+}
+
+impl From<ScaffoldCommit> for InitScaffoldCommit<'_> {
+    fn from(mode: ScaffoldCommit) -> Self {
+        Self {
+            mode,
+            first_run_offer: None,
         }
     }
 }
@@ -1565,6 +1580,37 @@ pub(crate) fn write_enabled_agent_selection(
     )
 }
 
+// Re-init can regenerate the storage template before scaffolding runs.
+// Carry the user's original TOML spelling through that rewrite on empty detection.
+// trace:STORY-2838 | ai:codex
+fn write_init_storage_config(
+    path: &std::path::Path,
+    generated: String,
+    agent: Option<&str>,
+) -> Result<()> {
+    if agent == Some("") {
+        match std::fs::read_to_string(path) {
+            Ok(old) => {
+                let old = old.parse::<toml_edit::DocumentMut>()?;
+                if let Some(agents) = old.get("agents").filter(|a| a.get("enabled").is_some()) {
+                    let mut agents = agents.clone();
+                    if let Some(table) = agents.as_table_mut() {
+                        table.retain(|key, _| key == "enabled");
+                    } else if let Some(table) = agents.as_inline_table_mut() {
+                        table.retain(|key, _| key == "enabled");
+                    }
+                    let mut new = generated.parse::<toml_edit::DocumentMut>()?;
+                    new["agents"] = agents;
+                    return Ok(aida_core::write_config_atomic(path, new.to_string())?);
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(aida_core::write_config_atomic(path, generated)?)
+}
+
 fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
@@ -1798,7 +1844,7 @@ if [ "$2" = "{slow}" ]; then exec sleep 15; fi
 /// distributed init paths after their respective storage setup is complete.
 // trace:EPIC-1-001 | ai:claude
 #[allow(clippy::too_many_arguments)]
-fn complete_init_scaffolding(
+fn complete_init_scaffolding<'a>(
     root: &std::path::Path,
     store: &RequirementsStore,
     agent: Option<&str>,
@@ -1818,10 +1864,11 @@ fn complete_init_scaffolding(
     // commits its own scaffolding as before. trace:BUG-570 | ai:claude
     // TASK-3952: first-init now leaves its files uncommitted unless asked
     // (`Ask`), and commits only on `--commit` (`Commit`).
-    scaffold_commit: ScaffoldCommit,
+    scaffold_commit: impl Into<InitScaffoldCommit<'a>>,
 ) -> Result<()> {
-    let suppress_scaffold_commit = scaffold_commit == ScaffoldCommit::Suppress;
-    let commit_requested = scaffold_commit == ScaffoldCommit::Commit;
+    let scaffold_commit = scaffold_commit.into();
+    let suppress_scaffold_commit = scaffold_commit.mode == ScaffoldCommit::Suppress;
+    let commit_requested = scaffold_commit.mode == ScaffoldCommit::Commit;
     write_init_footprint(root, footprint)?;
     if footprint == crate::cli::InitFootprint::MemoryLane {
         ensure_minimal_cache(root, &db_path);
@@ -1947,7 +1994,9 @@ fn complete_init_scaffolding(
             crate::vendors::init_allowlists::skipped_surfaces(with_mcp, no_skills, no_hooks)
         );
     }
-    write_enabled_agent_selection(root, selection)?;
+    if selection != AgentSelection::default() || scaffold_commit.first_run_offer.is_some() {
+        write_enabled_agent_selection(root, selection)?;
+    }
     let mut config = ScaffoldConfig::default();
     selection.apply_to_scaffold_config(&mut config, with_mcp);
     // Captured before `config` moves into the Scaffolder; read at the codex
@@ -2483,6 +2532,9 @@ fn complete_init_scaffolding(
     // leave the working tree uncommitted, and tell the operator. The commit is
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
+    if let Some(offer) = scaffold_commit.first_run_offer {
+        offer();
+    }
     let scaffolding_committed = if suppress_scaffold_commit {
         let paths = init_scaffold_commit_paths(root, footprint);
         if !paths.is_empty() {
@@ -3182,7 +3234,7 @@ pub(crate) fn handle_init_distributed_worktree(
     git_init: bool,
     // BUG-570: forwarded to the bootstrap-clone path so `--commit-scaffold`
     // can opt into a deliberate scaffold commit on a clone. trace:BUG-570
-    commit_scaffold: bool,
+    scaffold_commit: InitScaffoldCommit,
     // STORY-652: friendly node name for the auto-acquire at init time. None →
     // computed default (`<host>-<user>-<seq>`); at a TTY we prompt with the
     // default pre-filled. trace:STORY-652
@@ -3304,7 +3356,7 @@ pub(crate) fn handle_init_distributed_worktree(
             with_mcp,
             no_hooks,
             verbose,
-            commit_scaffold,
+            scaffold_commit,
             node_name,
             Some(footprint),
         )
@@ -3346,7 +3398,7 @@ pub(crate) fn handle_init_distributed_worktree(
                 with_mcp,
                 no_hooks,
                 verbose,
-                commit_scaffold,
+                scaffold_commit,
                 node_name,
                 Some(footprint),
             )
@@ -3390,7 +3442,7 @@ pub(crate) fn handle_init_distributed_worktree(
                 verbose,
                 crate::cli::InitFootprint::Full,
                 // trace:TASK-3952 | ai:claude
-                ScaffoldCommit::from_flag(commit_scaffold),
+                scaffold_commit,
             )?;
             return Ok(false);
         }
@@ -3781,7 +3833,7 @@ pub(crate) fn handle_init_distributed_worktree(
     let config_content =
         crate::project_capabilities::with_init_config_section(&cwd, config_content);
     // trace:STORY-1741 | ai:claude
-    aida_core::write_config_atomic(&aida_dir.join("config.toml"), &config_content)?;
+    write_init_storage_config(&aida_dir.join("config.toml"), config_content, agent)?;
 
     // STORY-511: surface the auto-detected forge so the operator sees the
     // inference instead of having to read .aida/config.toml. EPIC-35 init UX.
@@ -3824,7 +3876,7 @@ pub(crate) fn handle_init_distributed_worktree(
         footprint,
         // Genuinely-new first-init: commit only when asked (`--commit`), else
         // leave the files uncommitted. trace:BUG-570 trace:TASK-3952 | ai:claude
-        ScaffoldCommit::from_flag(commit_scaffold),
+        scaffold_commit,
     )?;
 
     // Sharing + teammate onboarding are real, but premature for a solo
@@ -3997,10 +4049,13 @@ fn maybe_repair_codex_hooks_on_reinit(
         maybe_scaffold_codex_hooks_on_init(project_root, false);
     }
     // trace:TASK-1744 | ai:antigravity
-    if agent == Some("") {
-        return Ok(());
-    }
     let antigravity_selected = match agent {
+        Some("") => {
+            project_root
+                .join(aida_core::vendors::hooks::AGY_LAYOUT.wiring)
+                .is_file()
+                && aida_core::scaffolding::codex_hooks::antigravity_hooks_wired(project_root)
+        }
         Some(agent) => parse_agent_selection(agent)?.antigravity,
         None => {
             if project_root
@@ -4197,7 +4252,7 @@ fn handle_init_post_clone(
     // written scaffold files on a clone. Default false → leave them uncommitted
     // so a clone never pushes a scaffold dump to the shared default branch.
     // trace:BUG-570 | ai:claude
-    commit_scaffold: bool,
+    scaffold_commit: InitScaffoldCommit,
     // STORY-652: friendly node name for the clone's node acquisition. None →
     // computed default; prompted at a TTY. trace:STORY-652
     node_name: Option<&str>,
@@ -4289,7 +4344,7 @@ fn handle_init_post_clone(
     // trace:STORY-1467 | ai:claude
     let config_content = crate::project_capabilities::with_init_config_section(cwd, config_content);
     // trace:STORY-1741 | ai:claude
-    aida_core::write_config_atomic(&aida_dir.join("config.toml"), &config_content)?;
+    write_init_storage_config(&aida_dir.join("config.toml"), config_content, agent)?;
     println!(
         "  {} {}",
         "Done".green(),
@@ -4336,10 +4391,13 @@ fn handle_init_post_clone(
         // BUG-570: bootstrap-clone → suppress the scaffold commit by default.
         // Only `--commit` opts into a deliberate code-branch commit.
         // trace:BUG-570 | ai:claude
-        if commit_scaffold {
-            ScaffoldCommit::Commit
-        } else {
-            ScaffoldCommit::Suppress
+        InitScaffoldCommit {
+            mode: if scaffold_commit.mode == ScaffoldCommit::Ask {
+                ScaffoldCommit::Suppress
+            } else {
+                scaffold_commit.mode
+            },
+            ..scaffold_commit
         },
     )?;
 
@@ -4528,7 +4586,7 @@ pub(crate) fn handle_init_distributed_sibling(
     verbose: bool,
     name: Option<&str>,
     footprint: Option<crate::cli::InitFootprint>,
-    commit_scaffold: bool,
+    scaffold_commit: InitScaffoldCommit,
 ) -> Result<()> {
     use aida_core::git_ops;
 
@@ -4892,7 +4950,7 @@ pub(crate) fn handle_init_distributed_sibling(
     let config_content =
         crate::project_capabilities::with_init_config_section(&cwd, config_content);
     // trace:STORY-1741 | ai:claude
-    aida_core::write_config_atomic(&aida_dir.join("config.toml"), &config_content)?;
+    write_init_storage_config(&aida_dir.join("config.toml"), config_content, agent)?;
 
     // Fresh init leaves docs/plans/ to the first plan-writing surface
     // (TASK-1193); an existing plan archive may still gain a missing
@@ -4925,7 +4983,7 @@ pub(crate) fn handle_init_distributed_sibling(
         footprint,
         // Genuinely-new sibling first-init: commit only when asked.
         // trace:BUG-570 trace:TASK-3952 | ai:claude
-        ScaffoldCommit::from_flag(commit_scaffold),
+        scaffold_commit,
     )?;
 
     println!();
@@ -5505,7 +5563,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             *verbose,
             name.as_deref(),
             *git_init,
-            *commit_scaffold,
+            ScaffoldCommit::from_flag(*commit_scaffold).into(),
             node_name.as_deref(),
             *footprint,
         )
@@ -5532,6 +5590,74 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     let mut initialized = false;
     let resolved_agent = init_selection.map(|selection| selection.names().join(","));
     let agent = resolved_agent.as_deref().or(agent.as_deref());
+    let dedicated_native_offer = !*no_agent_config
+        && init_selection.is_some_and(|selection| selection.codex)
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal();
+    let ask_native = || crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false);
+    let native_consent = std::cell::Cell::new(false);
+    let offer_posture = || {
+        // TASK-698 / TASK-1233: first-machine setup plus existing-project
+        // posture repair. The first-machine prompt writes GLOBAL ~/.aida/ and,
+        // for contained, the matching ~/.codex/config.toml sandbox table. A
+        // re-init over existing config never re-prompts unless the read-only
+        // posture report already flags an incoherent state, and even then only
+        // at a TTY. Non-interactive / --no-agent-config init writes nothing.
+        // trace:TASK-698 trace:TASK-1233 | ai:codex
+        if !*no_agent_config && init_footprint == cli::InitFootprint::Full {
+            if let Err(e) = maybe_prompt_agent_posture() {
+                eprintln!(
+                    "  {} agent permission posture skipped: {}",
+                    "Note:".dimmed(),
+                    e
+                );
+            }
+            if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(
+                &statusline_project_root(),
+                init_selection.is_none_or(|selection| selection.codex),
+            ) {
+                eprintln!(
+                    "  {} agent permission posture check skipped: {}",
+                    "Note:".dimmed(),
+                    e
+                );
+            }
+            if let Err(e) = maybe_prompt_confirm_bypass() {
+                eprintln!(
+                    "  {} bypass confirmation setting skipped: {}",
+                    "Note:".dimmed(),
+                    e
+                );
+            }
+        }
+    };
+    let first_run_offer = || {
+        if dedicated_native_offer {
+            // Collect consent in offer order. Apply it through the usual clean-config
+            // and trusted-branch checks only after the scaffold commit succeeds.
+            match config_cmd::init_native_policy_consent(&init_root, ask_native) {
+                Ok(doc) => native_consent.set(doc.is_some()),
+                Err(error) => eprintln!("  Native sandbox opt-in skipped: {error}"),
+            }
+        }
+        offer_posture();
+        if let Some(selection) = init_selection {
+            let json =
+                ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
+            if let Err(error) = init_allowlist_report::offer_first_run_allowlists(
+                &init_root,
+                selection,
+                json,
+                *no_agent_config || dedicated_native_offer,
+            ) {
+                eprintln!("Sandbox allowlist setup skipped: {error}");
+            }
+        }
+    };
+    let scaffold_commit = InitScaffoldCommit {
+        mode: ScaffoldCommit::from_flag(*commit_scaffold),
+        first_run_offer: first_run.then_some(&first_run_offer),
+    };
     // Default: distributed (git-canonical) mode per EPIC-1-001.
     // --sibling implies distributed-sibling. --centralized opts into
     // the deprecated SQLite-canonical path.
@@ -5547,7 +5673,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             *verbose,
             name.as_deref(),
             Some(init_footprint),
-            *commit_scaffold,
+            scaffold_commit,
         )?;
     } else if *sibling || store_path.is_some() {
         // STORY-676: --store-path implies the sibling storage model at an
@@ -5564,7 +5690,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             *verbose,
             name.as_deref(),
             Some(init_footprint),
-            *commit_scaffold,
+            scaffold_commit,
         )?;
     } else {
         initialized = self::handle_init_distributed_worktree(
@@ -5576,7 +5702,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             *verbose,
             name.as_deref(),
             *git_init,
-            *commit_scaffold,
+            scaffold_commit,
             node_name.as_deref(),
             Some(init_footprint),
         )?;
@@ -5584,12 +5710,14 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
     // trace:BUG-2752 | ai:codex
-    let dedicated_native_offer = !*no_agent_config
-        && init_selection.is_some_and(|selection| selection.codex)
-        && std::io::stdin().is_terminal()
-        && std::io::stdout().is_terminal();
-    if dedicated_native_offer {
-        if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized) {
+    if dedicated_native_offer && (!first_run || native_consent.get()) {
+        if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized, || {
+            if first_run {
+                Ok(true)
+            } else {
+                ask_native()
+            }
+        }) {
             eprintln!("  Native sandbox opt-in skipped: {error}");
         }
     }
@@ -5632,38 +5760,8 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
         }
     }
-    // TASK-698 / TASK-1233: first-machine setup plus existing-project
-    // posture repair. The first-machine prompt writes GLOBAL ~/.aida/ and,
-    // for contained, the matching ~/.codex/config.toml sandbox table. A
-    // re-init over existing config never re-prompts unless the read-only
-    // posture report already flags an incoherent state, and even then only
-    // at a TTY. Non-interactive / --no-agent-config init writes nothing.
-    // trace:TASK-698 trace:TASK-1233 | ai:codex
-    if !*no_agent_config && init_footprint == cli::InitFootprint::Full {
-        if let Err(e) = maybe_prompt_agent_posture() {
-            eprintln!(
-                "  {} agent permission posture skipped: {}",
-                "Note:".dimmed(),
-                e
-            );
-        }
-        if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(
-            &statusline_project_root(),
-            init_selection.is_none_or(|selection| selection.codex),
-        ) {
-            eprintln!(
-                "  {} agent permission posture check skipped: {}",
-                "Note:".dimmed(),
-                e
-            );
-        }
-        if let Err(e) = maybe_prompt_confirm_bypass() {
-            eprintln!(
-                "  {} bypass confirmation setting skipped: {}",
-                "Note:".dimmed(),
-                e
-            );
-        }
+    if !first_run {
+        offer_posture();
     }
     // trace:TASK-3961 | ai:claude — a setting the user never chose: verbose only.
     if *verbose && init_footprint == cli::InitFootprint::Full {
@@ -5858,17 +5956,6 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         };
         if let Err(e) = self::run_post_init_hooks(&context) {
             eprintln!("  {} post-init hooks skipped: {}", "Note:".dimmed(), e);
-        }
-    }
-    if let Some(selection) = init_selection.filter(|_| first_run) {
-        let json = ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
-        if let Err(error) = init_allowlist_report::offer_first_run_allowlists(
-            &init_root,
-            selection,
-            json,
-            *no_agent_config || dedicated_native_offer,
-        ) {
-            eprintln!("Sandbox allowlist setup skipped: {error}");
         }
     }
     return Ok(());

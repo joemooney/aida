@@ -30,7 +30,17 @@ fn init_at_non_tty_writes_no_team_roster() {
     // trace:BUG-2017 | ai:codex — positive initializer fixture models HOME.
     crate::test_env::enroll_synthetic_home(root).unwrap();
     super::handle_init_distributed_worktree(
-        false, false, None, false, false, false, None, false, false, None, None,
+        false,
+        false,
+        None,
+        false,
+        false,
+        false,
+        None,
+        false,
+        ScaffoldCommit::Ask.into(),
+        None,
+        None,
     )
     .expect("init should succeed");
 

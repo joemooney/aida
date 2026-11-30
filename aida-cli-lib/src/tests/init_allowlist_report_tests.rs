@@ -4,7 +4,7 @@
 use super::*;
 
 fn git(root: &Path, args: &[&str]) {
-    let status = std::process::Command::new("git")
+    let status = crate::test_git::git_command()
         .arg("-C")
         .arg(root)
         .args(args)
@@ -490,4 +490,56 @@ fn init_declining_native_then_accepting_allowlists_keeps_native_unset() {
     let config = read(root, ".aida/config.toml");
     assert!(config.contains("api.github.com"));
     assert!(!config.contains("native"));
+}
+
+// trace:STORY-2838 | ai:codex
+#[test]
+fn init_accepted_allowlists_are_in_the_scaffold_commit() {
+    use super::super::{complete_init_scaffolding, InitScaffoldCommit, ScaffoldCommit};
+    let dir = seeded_repo();
+    let root = dir.path();
+    git(root, &["config", "user.name", "test"]);
+    git(root, &["config", "user.email", "test@example.org"]);
+    std::fs::write(root.join("README.md"), "# Project\n").unwrap();
+    git(root, &["add", "README.md"]);
+    git(root, &["commit", "-qm", "existing project"]);
+    crate::gitignore_entries::add_aida_gitignore_entries(root, ".aida-store").unwrap();
+    let selection = parse_agent_selection("claude").unwrap();
+    complete_init_scaffolding(
+        root,
+        &Default::default(),
+        Some("claude"),
+        false,
+        true,
+        true,
+        false,
+        root.join(".aida-store"),
+        "test store",
+        false,
+        crate::cli::InitFootprint::Full,
+        InitScaffoldCommit {
+            mode: ScaffoldCommit::Commit,
+            first_run_offer: Some(&|| {
+                run_report_allowlists_with(root, selection, false, false, true, true, &mut || {
+                    Ok(true)
+                })
+                .unwrap()
+            }),
+        },
+    )
+    .unwrap();
+    for path in [".aida/config.toml", ".claude/settings.json"] {
+        git(root, &["grep", "-q", "api.github.com", "HEAD", "--", path]);
+    }
+    let status = crate::test_git::git_command()
+        .current_dir(root)
+        .args(["status", "--porcelain"])
+        .output()
+        .unwrap();
+    assert!(status.status.success());
+    assert!(
+        status.stdout.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&status.stdout)
+    );
 }

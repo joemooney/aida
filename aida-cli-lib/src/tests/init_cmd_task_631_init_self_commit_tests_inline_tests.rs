@@ -485,6 +485,12 @@ fn reinit_repairs_missing_antigravity_hook_handlers_without_force() {
 
     maybe_repair_codex_hooks_on_reinit(root, None, false).unwrap();
 
+    assert!(root.join(".agents/hooks").is_dir());
+    git_in(root, &["init", "-q"]);
+    git_in(root, &["add", ".agents/hooks.json"]);
+    std::fs::remove_dir_all(root.join(".agents/hooks")).unwrap();
+    maybe_repair_codex_hooks_on_reinit(root, Some(""), false).unwrap();
+
     for name in aida_core::scaffolding::codex_hooks::antigravity_handler_names() {
         assert!(
             root.join(".agents/hooks").join(&name).is_file(),
@@ -1130,4 +1136,43 @@ fn commit_flag_and_old_alias_parse() {
         assert!(args.commit_scaffold, "{flag} should request the commit");
     }
     assert!(!InitArgs::try_parse_from(["init"]).unwrap().commit_scaffold);
+}
+
+// trace:STORY-2838 | ai:codex
+#[test]
+fn init_empty_detection_preserves_existing_selection() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = TempDir::new().unwrap();
+    let root = dir.path();
+    let saved = "[agents]\nenabled = ['claude',  'codex'] # keep formatting\n";
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let config = root.join(".aida/config.toml");
+    std::fs::write(&config, saved).unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", "")]);
+    let agents = detected_agent_selection().names().join(",");
+    assert!(agents.is_empty());
+    write_init_storage_config(
+        &config,
+        distributed_worktree_config_head(".aida-store", "aida-store"),
+        Some(&agents),
+    )
+    .unwrap();
+    complete_init_scaffolding(
+        root,
+        &Default::default(),
+        Some(&agents),
+        false,
+        true,
+        true,
+        false,
+        root.join(".aida-store"),
+        "test store",
+        false,
+        crate::cli::InitFootprint::Full,
+        ScaffoldCommit::Suppress,
+    )
+    .unwrap();
+    assert!(std::fs::read_to_string(config).unwrap().contains(saved));
 }
