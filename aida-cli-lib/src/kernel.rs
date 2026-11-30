@@ -297,7 +297,17 @@ pub(crate) fn resolve_forge_binary(
     test_env: &str,
     debug_env: &str,
 ) -> Option<std::path::PathBuf> {
-    resolve_forge_binary_before(exe_base, test_env, debug_env, None)
+    resolve_forge_binary_before(exe_base, test_env, debug_env, None, None)
+}
+
+// trace:TASK-3874 | ai:codex
+pub(crate) fn resolve_risk_gh(host: &str) -> Option<std::path::PathBuf> {
+    let test_env = if cfg!(test) {
+        "AIDA_TEST_GH_BINARY"
+    } else {
+        ""
+    };
+    resolve_forge_binary_before("gh", test_env, "AIDA_DEBUG_GH", None, Some(host))
 }
 
 /// Preserve ordinary fallback resolution; scoped spec lookup supplies one
@@ -308,6 +318,7 @@ pub(crate) fn resolve_forge_binary_before(
     test_env: &str,
     debug_env: &str,
     deadline: Option<std::time::Instant>,
+    risk_host: Option<&str>,
 ) -> Option<std::path::PathBuf> {
     let scoped = crate::forge_lookup::forge_lookup_deadline();
     let deadline = match (deadline, scoped) {
@@ -352,6 +363,9 @@ pub(crate) fn resolve_forge_binary_before(
                 return None;
             }
             let mut cmd = std::process::Command::new(candidate);
+            if let Some(host) = risk_host {
+                aida_core::review_env::pin_forge(&mut cmd, host);
+            }
             cmd.arg("--version");
             let output = match deadline {
                 Some(d) => command_output_with_timeout(

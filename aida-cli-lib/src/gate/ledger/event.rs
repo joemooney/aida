@@ -271,7 +271,19 @@ pub(crate) fn verdict_event(
         event.spec = Some(spec.label.clone());
         event.spec_key = spec.key;
     }
-    if let Some(head) = event.head.as_deref() {
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
+        record_risk_evidence(root, change, &mut event)
+    });
+    event
+}
+
+// trace:TASK-3874 | ai:codex
+fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
+    let local = event
+        .head
+        .as_ref()
+        .and_then(|_| crate::review_risk::LocalRepo::probe(root));
+    if let Some(head) = event.head.as_deref().filter(|_| local.is_some()) {
         (event.base_ref, event.base_tip, event.patch_id) = patch_identity(root, head);
     }
     // Compute afresh on every verdict, including refusals and collected verdicts.
@@ -281,20 +293,19 @@ pub(crate) fn verdict_event(
     // yields STRICT through assess; carryover retains its protected base.
     // trace:BUG-2737 | ai:codex
     let risk_base = if change.forge == super::ChangeForge::Pr && change.number != 0 {
-        event
-            .head
-            .as_deref()
-            .and_then(|head| crate::forge::review_risk_pr_base(root, change.number, head))
+        event.head.as_deref().and_then(|head| {
+            crate::forge::review_risk_pr_base(local.as_ref()?, root, change.number, head)
+        })
     } else {
         event.base_tip.clone()
     };
     event.risk = serde_json::to_value(crate::review_risk::assess(
         root,
+        local.as_ref(),
         risk_base.as_deref(),
         event.head.as_deref(),
     ))
     .ok();
-    event
 }
 
 /// The `verdict` event for `record` on `spec`'s unbound ledger: `change` is

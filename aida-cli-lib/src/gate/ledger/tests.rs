@@ -3130,3 +3130,55 @@ fn bug_2517_local_review_survives_open_record_and_collect_without_binding() {
 // trace:BUG-2543 BUG-2551 | ai:claude — one shared, re-validated discovery.
 #[path = "bug_2543_shared_discovery_tests.rs"]
 mod bug_2543_shared_discovery;
+
+// trace:TASK-3874 | ai:codex
+#[test]
+fn review_risk_refuses_partial_before_forge_and_bounds_resolver() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = root();
+    git(&root, &["init", "-q"]);
+    git(
+        &root,
+        &["remote", "add", "origin", "git@github.com:test/project.git"],
+    );
+    git(&root, &["config", "core.sshCommand", "false"]);
+    let marker = root.join("resolver-started");
+    crate::test_exec::write_executable(
+        &root.join("gh"),
+        format!(
+            "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\ntouch '{}'\nexec sleep 30\n",
+            marker.display()
+        ),
+    );
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_TEST_GH_BINARY", None)]);
+    env.set_key(
+        "PATH",
+        std::env::join_paths([root.as_path(), Path::new("/usr/bin"), Path::new("/bin")]).unwrap(),
+    );
+    let rec = record("approved", &ts(0), None);
+    let verdict = || event::verdict_event(&root, ChangeKey::pr(1), &rec, None);
+    git(&root, &["config", "remote.other.promisor", "true"]);
+    let partial = verdict();
+    assert_eq!(partial.risk.unwrap()["tier"], "STRICT");
+    assert!(partial.patch_id.is_none() && !marker.exists());
+    git(&root, &["config", "--unset", "remote.other.promisor"]);
+    for relative in [
+        ".git/objects/info/alternates",
+        ".git/objects/pack/test.promisor",
+        aida_core::seat_clone_detect::MARKER_RELATIVE,
+    ] {
+        let path = root.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "").unwrap();
+        let refused = verdict();
+        assert_eq!(refused.risk.unwrap()["tier"], "STRICT");
+        assert!(refused.base_ref.is_none() && !marker.exists(), "{relative}");
+        std::fs::remove_file(path).unwrap();
+    }
+    let start = std::time::Instant::now();
+    assert_eq!(verdict().risk.unwrap()["tier"], "STRICT");
+    assert!(marker.exists());
+    assert!(start.elapsed() < std::time::Duration::from_secs(22));
+}

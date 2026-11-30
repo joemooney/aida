@@ -25,11 +25,82 @@ pub(crate) struct RiskAssessment {
     pub reasons: Vec<String>,
 }
 
+// trace:TASK-3874 | ai:codex
+pub(crate) struct LocalRepo(std::path::PathBuf);
+
+impl LocalRepo {
+    pub(crate) fn probe(root: &Path) -> Option<Self> {
+        let root = root.canonicalize().ok()?;
+        if aida_core::git_ops::refused_seat_clone(&root).is_some()
+            || aida_core::git_ops::is_store_tree(&root)
+            || !root.join(".git").try_exists().ok()?
+        {
+            return None;
+        }
+        let objects = risk_git_output(
+            &root,
+            &[
+                "rev-parse",
+                "--path-format=absolute",
+                "--git-path",
+                "objects",
+            ],
+        )?;
+        let objects = Path::new(std::str::from_utf8(&objects).ok()?.strip_suffix('\n')?);
+        if std::fs::symlink_metadata(objects.join("info/alternates"))
+            .err()?
+            .kind()
+            != std::io::ErrorKind::NotFound
+        {
+            return None;
+        }
+        for pack in objects.join("pack").read_dir().ok()? {
+            if pack
+                .ok()?
+                .path()
+                .extension()
+                .is_some_and(|e| e == "promisor")
+            {
+                return None;
+            }
+        }
+        let keys = risk_git_output(
+            &root,
+            &["config", "--includes", "--null", "--name-only", "--list"],
+        )?;
+        for key in keys.split(|&b| b == 0) {
+            if key == b"extensions.partialclone"
+                || (key.starts_with(b"remote.")
+                    && (key.ends_with(b".promisor") || key.ends_with(b".partialclonefilter")))
+            {
+                return None;
+            }
+        }
+        Some(Self(root))
+    }
+
+    pub(crate) fn read(&self, args: &[&str]) -> Option<Vec<u8>> {
+        risk_git_output(&self.0, args)
+    }
+}
+
+fn risk_git_output(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
+    let mut cmd = aida_core::review_env::local_git(root);
+    cmd.args(args);
+    let out = crate::forge_lookup::forge_lookup_output(cmd).ok()??;
+    out.status.success().then_some(out.stdout)
+}
+
 // Never consult working-tree files, config-supplied commands, or incoming
 // reviewer claims. Disabling rename detection exposes BOTH old and new paths
 // as delete/add entries; raw mode evidence includes executable/symlink changes.
 // trace:STORY-2698 | ai:codex
-pub(crate) fn assess(repo: &Path, base: Option<&str>, head: Option<&str>) -> RiskAssessment {
+pub(crate) fn assess(
+    repo: &Path,
+    local: Option<&LocalRepo>,
+    base: Option<&str>,
+    head: Option<&str>,
+) -> RiskAssessment {
     let mut result = RiskAssessment {
         classifier_version: CLASSIFIER_VERSION,
         advisory_only: true,
@@ -52,29 +123,28 @@ pub(crate) fn assess(repo: &Path, base: Option<&str>, head: Option<&str>) -> Ris
         {
             return None;
         }
-        let mb = crate::gate::review_carryover::single_merge_base(repo, base, head).ok()?;
+        let local = local?;
+        let bases = local.read(&["merge-base", "--all", base, head])?;
+        let mb = std::str::from_utf8(&bases).ok()?.strip_suffix('\n')?;
+        if mb.contains('\n') {
+            return None;
+        }
         let diff = |format| {
-            let out = std::process::Command::new("git")
-                .arg("-C")
-                .arg(repo)
-                .args([
-                    "diff",
-                    "--no-ext-diff",
-                    "--no-textconv",
-                    "--no-renames",
-                    "--no-relative",
-                    "--no-color",
-                    "--ignore-submodules=none",
-                    format,
-                    "-z",
-                    &mb,
-                    head,
-                    "--",
-                ])
-                .stdin(std::process::Stdio::null())
-                .output()
-                .ok()?;
-            out.status.success().then_some(out.stdout)
+            local.read(&[
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-renames",
+                "--no-relative",
+                "--no-color",
+                "--ignore-submodules=none",
+                "--submodule=short",
+                format,
+                "-z",
+                mb,
+                head,
+                "--",
+            ])
         };
         Some((diff("--raw")?, diff("--numstat")?, diff("--patch")?))
     };
@@ -449,7 +519,7 @@ mod tests {
             assert_eq!(classify(&raw, &stats).0, Tier::Strict);
         }
         assert_eq!(
-            assess(Path::new("/nonexistent"), None, None).tier,
+            assess(Path::new("/nonexistent"), None, None, None).tier,
             Tier::Strict
         );
     }
