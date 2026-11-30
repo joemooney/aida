@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-11-30T15:39:14.353095915Z
+modified_at: 2026-11-30T16:12:46.189707153Z
 req_type: Task
 tags:
 - integration
@@ -450,6 +450,11 @@ comments:
   created_at: 2026-11-30T15:39:14.353088973Z
   modified_at: 2026-11-30T15:39:14.353088973Z
   session_id: 01a22ceb8e29
+- id: 01a22d3a-ecee-7b60-a525-e8cf7f426c59
+  author: joe
+  content: 'DEFERRED, S1b (advisor aida-d3 2026-11-30 09:20 split ruling; recorded by product-15): #4964 (+459/-59, 12 files, over the cap) splits. S1a = #4964 shrunk to LOCAL risk-evidence isolation (review_risk.rs LocalRepo, gate/ledger event+tests, gate/review_carryover.rs). S1b = FORGE-resolution bounding, moved off #4949: aida-cli-lib/src/kernel.rs (resolver), aida-cli-lib/src/forge.rs, aida-cli-lib/src/pr_lookup.rs, aida-core/src/review_env.rs (+ aida-core/src/git_ops/remote_credentials.rs if it belongs to the lookup). Its pre-split code is preserved on origin branch salvage/task-3874-s1b-base (= #4964 head 6f3244e6). S1b fixes: (B1) executable lookup under the deadline (worker or a pre-resolved path); (B3) pass the OBSERVED origin URL to ls-remote, never the name origin; (4) the network lookup env; (5) a byte cap on child output. DRIVE; a NEW branch after S1a lands; independent review. Also deferred on TASK-3874: (6) submodule flags; (9) per-verdict budget.'
+  created_at: 2026-11-30T16:12:46.189707153Z
+  modified_at: 2026-11-30T16:12:46.189707153Z
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
