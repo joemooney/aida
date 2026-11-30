@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, diagnostic fidelity) the live review-watch dispatcher persists the full relevant queue-work failure (not only the last nonempty line) for reviewer launches (review_watch.rs:1668/1706/2668/2773). Test.
   - AC2: (F3) a capped pickup projects retry_backoff=false/retry_exhausted=true so reconciliation stops re-observing a head that needs operator release (review_watch.rs:4686); (F4) ordinary reservations omit pickup_retries=0 so mixed-version readers with deny_unknown_fields still accept them (review_watch.rs:330/370). A test each.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T16:39:46.271905064Z
+modified_at: 2026-11-30T16:41:10.885124726Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -291,6 +291,12 @@ comments:
   modified_at: 2026-11-30T16:39:46.271905064Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22d54-f0fd-7780-ad20-9ebc817448f0
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-11-30T16:41:11.165168163Z
+  modified_at: 2026-11-30T16:41:11.165168163Z
+  session_id: 01a22d50a35a
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
@@ -469,6 +475,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22d54-f0fd-7780-ad20-9eaeb979f0f3
+  author: aida-orchestrator
+  timestamp: 2026-11-30T16:41:11.165165868Z
+  session_id: 01a22d50a35a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 8a4c9ba4ba59688cb5f8b320e9b0c0bf19925dc0
@@ -484,7 +498,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: Reviewed TASK-3883 at the pinned head. AC1 fails because long failures can drop recovery and admission evidence, and the new detail can prevent terminal state writes or expose raw subprocess error content through status. AC2 passes zero-retry omission, with existing rollover coverage; capped projection fails when queue error context hides the lock cause from the classifier. FAST source gates, FAST workspace/test compilation, and aggregate Build passed. Merge-hold clearance remains pending. Source review only; no local tests run. The head is six commits behind integration; these findings do not depend on newer base changes.
+  detail: 'TASK-3883 AC1 FAIL: the new failure file can expose URL credentials, truncate queue evidence that fits on its own, and has no end-to-end coverage of the production CLI emitter. AC2 PASS by source inspection: capped pickup projects retry_exhausted=true and retry_backoff=false, and ordinary reservations omit zero pickup counters with an existing rollover assertion. Exact-head CI was pending at review time and no local tests or builds were run. The pinned head is three commits behind origin/integration; the findings are independent of the newer base commits and the writer inventory.'
   recovery_hint: address the review findings, move TASK-3883 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-11-30T15:26:08.963405801Z
+  shelved_at: 2026-11-30T16:41:10.885124726Z
