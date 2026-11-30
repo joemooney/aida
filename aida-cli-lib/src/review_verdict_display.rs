@@ -90,14 +90,22 @@ pub fn rework_findings_comment(
         ));
     }
 
+    // Keep original positions so a mixed verdict still points to the same findings.
+    // trace:BUG-2799.AC1 | ai:codex
+    let blocking: Vec<_> = items
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| verdict.deferred_positions.binary_search(&(i + 1)).is_err())
+        .collect();
+    if blocking.is_empty() {
+        out.push_str(
+            "\nThe review still requires action. Inspect the recorded verdict before proceeding.",
+        );
+        return Some(out);
+    }
     out.push_str("\nFindings:");
-    for (idx, item) in items.iter().enumerate() {
-        let n = idx + 1;
-        out.push_str(&format!("\n{n}. "));
-        if verdict.deferred_positions.binary_search(&n).is_ok() {
-            out.push_str("Deferred follow-up: ");
-        }
-        out.push_str(&item.replace('\n', "\n    "));
+    for (idx, item) in &blocking {
+        out.push_str(&format!("\n{}. {}", idx + 1, item.replace('\n', "\n    ")));
     }
     // STORY-1391: a finding that survives a round is evidence about the BRIEF,
     // not about the implementer. The wording below is load-bearing and is the
@@ -105,10 +113,15 @@ pub fn rework_findings_comment(
     // escalating firmness that demonstrably failed three times, so this says
     // what to DO — establish implementability — and never says "again".
     // trace:STORY-1391 | ai:claude
-    if !verdict.surviving_findings.is_empty() {
+    let survivors: Vec<_> = verdict
+        .surviving_findings
+        .iter()
+        .filter(|s| blocking.iter().any(|(_, item)| item == s))
+        .collect();
+    if !survivors.is_empty() {
         out.push_str("\nSurvived the previous round:");
-        for item in &verdict.surviving_findings {
-            out.push_str(&format!("\n- {}", item.replace('\n', "\n    ")));
+        for item in survivors {
+            out.push_str(&format!("\n- {item}"));
         }
         out.push_str(
             "\nThese were raised before and are unchanged. Restating them more firmly will not \
@@ -121,7 +134,22 @@ pub fn rework_findings_comment(
     out.push_str(
         "\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.",
     );
-    Some(crate::rework_direction::apply_comment_deferrals(&out, &[]))
+    Some(out)
+}
+
+/// Preserve the review label and ordinal when several changes contribute context.
+pub(crate) fn deferred_rework_context(review_ref: &str, verdict: &RecordedVerdict) -> String {
+    verdict
+        .deferred_positions
+        .iter()
+        .map(|&n| {
+            format!(
+                "- {review_ref} #{n}: {}",
+                verdict.findings[n - 1].replace('\n', "\n    ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// BUG-2136: the one outcome line `aida review record` prints, e.g.

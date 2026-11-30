@@ -152,7 +152,6 @@ pub(crate) struct ReworkFlags<'a> {
     pub status: Option<&'a str>,
     pub reason: Option<&'a str>,
     pub ruling: Option<&'a str>,
-    pub merge_only: bool,
     /// BUG-2785: rework although the open PR is approved at its head.
     pub despite_approval: Option<&'a str>,
     pub resume: bool,
@@ -167,9 +166,6 @@ impl ReworkFlags<'_> {
     /// The spec-scoped flags that were passed, as their CLI spellings.
     pub(crate) fn spec_scoped(&self) -> Vec<&'static str> {
         let mut v = Vec::new();
-        if self.merge_only {
-            v.push("--scope");
-        }
         if self.work {
             v.push("--work");
         }
@@ -237,7 +233,6 @@ pub(crate) fn handle_rework_entry(
             record_rework_ruling(storage, id, ruling)?;
         }
         return handle_queue_rework(
-            flags.merge_only,
             storage,
             id,
             flags.work,
@@ -514,8 +509,8 @@ pub(crate) fn rework_triage_loop(
             match line.trim().to_ascii_lowercase().as_str() {
                 "r" if preview.offerable() => {
                     match handle_queue_rework(
-                        false, storage, &did, false, None, tail, None, None, false, false, false,
-                        None, false, user,
+                        storage, &did, false, None, tail, None, None, false, false, false, None,
+                        false, user,
                     ) {
                         Ok(()) => requeued += 1,
                         Err(e) => println!("  {} {e}", "error:".red()),
@@ -557,7 +552,6 @@ pub(crate) fn rework_triage_loop(
 /// trace:TASK-218 | ai:claude
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_queue_rework(
-    merge_only: bool,
     storage: &Storage,
     id: &str,
     work: bool,
@@ -769,12 +763,7 @@ pub(crate) fn handle_queue_rework(
     // A reviewer RequestChanges/Rejection is the actual acceptance delta for a
     // rework pickup. Persist it onto the spec before queueing so every later
     // pickup surface sees the same blocking context. trace:BUG-814 | ai:codex
-    use crate::rework_direction::{merge_scope, DEFAULT_SCOPE, MERGE_ONLY};
-    let mut pending_findings = if merge_only {
-        Some(MERGE_ONLY.into())
-    } else {
-        merge_scope(&req.comments).map(|_| DEFAULT_SCOPE.into())
-    };
+    let mut pending_findings = None;
     if let Ok(root) = find_project_root() {
         // BUG-2430: a review keyed by the spec's open PR counts too.
         // trace:BUG-2430 | ai:claude
@@ -799,7 +788,12 @@ pub(crate) fn handle_queue_rework(
             &spec_id,
             open_change.as_deref(),
         ) {
-            Ok(crate::rework_direction::ReviewResult::Available(block)) => Some(block),
+            Ok(crate::rework_direction::ReviewResult::Available { blocking, deferred }) => {
+                if !deferred.is_empty() {
+                    println!("Deferred — do not address\n{deferred}");
+                }
+                Some(blocking)
+            }
             Ok(_) => None,
             Err(super::work::ReworkReviewError::Waiting(why))
                 if for_role_resolved.as_deref() != Some("reviewer") =>
@@ -815,8 +809,7 @@ pub(crate) fn handle_queue_rework(
                 None
             }
         };
-        if let Some(block) = findings.filter(|_| !merge_only) {
-            let block = crate::rework_direction::apply_comment_deferrals(&block, &req.comments);
+        if let Some(block) = findings {
             // Decide from existing evidence without recording a round before
             // the status transition succeeds. trace:TASK-3777 | ai:codex
             let recurred = findings_recur_consecutively(&req.comments, &block);
@@ -1288,9 +1281,6 @@ pub(crate) struct ReworkArgs {
     /// User ID (defaults to AIDA_USER or system user).
     #[clap(long)]
     pub user: Option<String>,
-    /// Use merge-only to merge the base and push without carrying findings.
-    #[clap(long, hide_possible_values = true, value_parser = ["merge-only"])]
-    pub scope: Option<String>,
 }
 
 pub(crate) fn run_rework(
@@ -1318,7 +1308,6 @@ pub(crate) fn run_rework(
                     status,
                     reason,
                     ruling,
-                    scope,
                     despite_approval,
                     resume,
                     force,
@@ -1339,7 +1328,6 @@ pub(crate) fn run_rework(
                             status: status.as_deref(),
                             reason: reason.as_deref(),
                             ruling: ruling.as_deref(),
-                            merge_only: scope.is_some(),
                             despite_approval: despite_approval.as_deref(),
                             resume: *resume,
                             force: *force,
@@ -1370,7 +1358,6 @@ pub(crate) fn run_rework(
                     status,
                     reason,
                     ruling,
-                    scope,
                     despite_approval,
                     resume,
                     force,
@@ -1390,7 +1377,6 @@ pub(crate) fn run_rework(
                             status: status.as_deref(),
                             reason: reason.as_deref(),
                             ruling: ruling.as_deref(),
-                            merge_only: scope.is_some(),
                             despite_approval: despite_approval.as_deref(),
                             resume: *resume,
                             force: *force,
@@ -1441,7 +1427,6 @@ pub(super) fn handle_queue_command(
             status,
             reason,
             ruling,
-            scope,
             despite_approval,
             resume,
             force,
@@ -1469,7 +1454,6 @@ pub(super) fn handle_queue_command(
                     status: status.as_deref(),
                     reason: reason.as_deref(),
                     ruling: ruling.as_deref(),
-                    merge_only: scope.is_some(),
                     despite_approval: despite_approval.as_deref(),
                     resume: *resume,
                     force: *force,

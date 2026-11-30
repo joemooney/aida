@@ -74,6 +74,31 @@ fn parses_review_comment_metadata_for_rework() {
     ));
 }
 
+// trace:BUG-2799.AC1 trace:BUG-2799.AC3 | ai:codex
+#[test]
+fn rework_deferrals_follow_ledger_positions_even_for_identical_text() {
+    let later =
+        serde_json::json!({"disposition":"deferred","severity":"minor","rationale":"later (2)"});
+    let mut record = serde_json::json!({
+        "verdict":"RequestChanges",
+        "findings":["Deferred follow-up: identical", "Deferred follow-up: identical"],
+        "finding_dispositions":[later, null],
+    });
+    let render = |record: &serde_json::Value| {
+        let verdict = parse_recorded_verdict(&record.to_string()).unwrap();
+        rework_findings_comment("BUG-2799", "PR-1", &verdict)
+    };
+    let mixed = render(&record).unwrap();
+    assert!(mixed.contains("2. Deferred follow-up: identical"));
+    assert!(!mixed.contains("1. Deferred follow-up: identical"));
+    record["finding_dispositions"][1] = later.clone();
+    assert!(render(&record).is_none());
+    record["finding_dispositions"] = serde_json::json!([later]);
+    let malformed = render(&record).unwrap();
+    assert!(malformed.contains("1. Deferred follow-up: identical"));
+    assert!(malformed.contains("2. Deferred follow-up: identical"));
+}
+
 #[test]
 fn notice_line_is_one_readable_line() {
     let v = rc("RequestChanges", Some("e49317ecafe0deadbeef"));

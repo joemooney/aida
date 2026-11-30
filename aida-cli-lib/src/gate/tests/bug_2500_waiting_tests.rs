@@ -332,7 +332,6 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
     let before = serde_json::to_value(backend.load().unwrap()).unwrap();
     for _ in 0..3 {
         assert!(crate::queue_cmd::handle_queue_rework(
-            false,
             &storage,
             "BUG-2500",
             false,
@@ -356,7 +355,6 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
         assert!(!root.join(".aida/merge-holds").exists());
     }
     crate::queue_cmd::handle_queue_rework(
-        false,
         &storage,
         "BUG-2500",
         false,
@@ -406,7 +404,6 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
     }
     assert!(resolve_rework_findings(root, "BUG-2501", "BUG-2501", None).is_err());
     crate::queue_cmd::handle_queue_rework(
-        false,
         &storage,
         "BUG-2501",
         false,

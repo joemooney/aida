@@ -3188,7 +3188,7 @@ pub(crate) fn resolve_rework_findings(
 ) -> Result<Option<String>, String> {
     resolve_rework_review(project_root, display_id, spec_id, open_change)
         .map(|review| match review {
-            ReviewResult::Available(findings) => Some(findings),
+            ReviewResult::Available { blocking, .. } => Some(blocking),
             _ => None,
         })
         .map_err(|error| match error {
@@ -3300,6 +3300,27 @@ fn resolve_rework_review_inner(
 ) -> Result<ReviewResult<String>, ReworkReviewError> {
     use crate::gate::review_alias::{select_verdict, spec_labels, AliasSelection};
     use crate::gate::review_verdict::RecordedVerdict;
+    let render = |label: &str, key: &str, verdict: &RecordedVerdict| {
+        crate::review_verdict_display::rework_findings_comment(label, key, verdict).map(
+            |blocking| {
+                (
+                    blocking,
+                    crate::review_verdict_display::deferred_rework_context(key, verdict),
+                )
+            },
+        )
+    };
+    let aggregate = |sections: Vec<(String, String)>| {
+        let (blocking, deferred): (Vec<_>, Vec<_>) = sections.into_iter().unzip();
+        ReviewResult::Available {
+            blocking: blocking.join("\n\n"),
+            deferred: deferred
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join("\n"),
+        }
+    };
     let ids = [display_id, spec_id];
     let labels = spec_labels(&ids);
     // Refs-only batches do not complete the spec, but their terminal reviews
@@ -3398,12 +3419,10 @@ fn resolve_rework_review_inner(
                     let findings = candidates
                         .iter()
                         .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                        .filter_map(|(key, v)| {
-                            crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                        })
+                        .filter_map(|(key, v)| render(&shown, key, v))
                         .collect::<Vec<_>>();
                     if !findings.is_empty() {
-                        return Ok(ReviewResult::Available(findings.join("\n\n")));
+                        return Ok(aggregate(findings));
                     }
                     for (_, v) in &candidates {
                         waiting_rework_error(&shown, v)?;
@@ -3479,21 +3498,17 @@ fn resolve_rework_review_inner(
                 let mut findings = bound
                     .iter()
                     .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                    .filter_map(|(key, v)| {
-                        crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                    })
+                    .filter_map(|(key, v)| render(&shown, key, v))
                     .collect::<Vec<_>>();
                 if let Some((v, _)) = &spec_keyed {
                     if !v.is_closed() && v.kind.requires_changes() {
-                        if let Some(block) = crate::review_verdict_display::rework_findings_comment(
-                            &shown, &shown, v,
-                        ) {
+                        if let Some(block) = render(&shown, &shown, v) {
                             findings.push(block);
                         }
                     }
                 }
                 if !findings.is_empty() {
-                    return Ok(ReviewResult::Available(findings.join("\n\n")));
+                    return Ok(aggregate(findings));
                 }
                 for (_, v) in &bound {
                     waiting_rework_error(&shown, v)?;
@@ -3526,8 +3541,8 @@ fn resolve_rework_review_inner(
     // Only an explicit approval clears durable findings; an unknown verdict
     // supplies no authoritative clearance.
     // trace:BUG-2509 | ai:codex
-    let classify = |v: &RecordedVerdict, findings: Option<String>| match findings {
-        Some(findings) => ReviewResult::Available(findings),
+    let classify = |v: &RecordedVerdict, findings: Option<(String, String)>| match findings {
+        Some((blocking, deferred)) => ReviewResult::Available { blocking, deferred },
         None if v.kind.approves() => ReviewResult::ClearedByApproval,
         None => ReviewResult::Unavailable,
     };
@@ -3535,20 +3550,12 @@ fn resolve_rework_review_inner(
         let review_ref = review_ref_from_verdict_filename(
             &crate::gate::review_verdict::verdict_path(project_root, key),
         );
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(display_id, &review_ref, v),
-        )
+        classify(v, render(display_id, &review_ref, v))
     };
     // Named by the caller's first label, not the answering partition's: the
     // recurrence guard compares whole blocks, so the same findings must
     // render the same whichever label recorded them.
-    let render_spec = |v: &RecordedVerdict| {
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(&shown, &shown, v),
-        )
-    };
+    let render_spec = |v: &RecordedVerdict| classify(v, render(&shown, &shown, v));
     // trace:BUG-2500 | ai:codex
     let refuse_wait = |v: &RecordedVerdict| waiting_rework_error(&shown, v);
     Ok(match (spec_keyed, change_keyed) {

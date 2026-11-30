@@ -27132,9 +27132,6 @@ Options:
       --user <USER>
           User ID (defaults to AIDA_USER or system user)
 
-      --scope <SCOPE>
-          Use merge-only to merge the base and push without carrying findings
-
   -h, --help
           Print help (see a summary with '-h')
 ===== aida queue recover
@@ -27837,9 +27834,6 @@ Options:
 
       --user <USER>
           User ID (defaults to AIDA_USER or system user)
-
-      --scope <SCOPE>
-          Use merge-only to merge the base and push without carrying findings
 
   -h, --help
           Print help (see a summary with '-h')
@@ -60786,11 +60780,6 @@ Working on aida itself
         "help": "Record an advisor ruling on the spec. The next pickup prompt leads with the latest ruling, so a relaunched lane works from it rather than from the description alone"
       },
       {
-        "name": "scope",
-        "takes_value": true,
-        "help": "Use merge-only to merge the base and push without carrying findings"
-      },
-      {
         "name": "status",
         "takes_value": true,
         "help": "Override the smart target status. Pass any status string (`in-progress`, `approved`, `planned`, …); the smart table above is bypassed"
@@ -61511,11 +61500,6 @@ Working on aida itself
         "name": "ruling",
         "takes_value": true,
         "help": "Record an advisor ruling the next pickup prompt leads with"
-      },
-      {
-        "name": "scope",
-        "takes_value": true,
-        "help": "Use merge-only to merge the base and push without carrying findings"
       },
       {
         "name": "status",

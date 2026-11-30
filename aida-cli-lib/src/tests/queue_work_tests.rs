@@ -4206,7 +4206,6 @@ fn requeued_spec_reenters_queue_wide_drain_head() {
     );
 
     handle_queue_rework(
-        false,
         &storage,
         "STORY-52",
         false,
@@ -4252,7 +4251,6 @@ fn requeued_dependent_still_skipped_by_blocked_by_gate() {
 
     let queue_before = serde_json::to_value(storage.queue_list("u", false).unwrap()).unwrap();
     let refusal = handle_queue_rework(
-        false,
         &storage,
         "NFR-56",
         false,

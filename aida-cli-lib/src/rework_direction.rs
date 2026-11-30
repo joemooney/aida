@@ -70,107 +70,6 @@ pub(crate) fn latest_matching(
         .max_by_key(|c| c.created_at)
 }
 
-// trace:BUG-2799 | ai:codex
-pub(crate) const MERGE_ONLY: &str = "Rework scope: merge-only. Contract: merge the base and push.";
-pub(crate) const DEFAULT_SCOPE: &str = "Rework scope: standard.";
-const DEFERRED: &str = "Deferred (do not address in this round):";
-
-pub(crate) fn merge_scope(comments: &[aida_core::Comment]) -> Option<&aida_core::Comment> {
-    latest_matching(comments, |text| {
-        matches!(text, MERGE_ONLY | DEFAULT_SCOPE)
-            || crate::review_verdict_display::is_findings_block(text)
-            || text.starts_with(DEFERRED)
-    })
-    .filter(|c| c.content == MERGE_ONLY)
-}
-
-/// Apply explicit deferrals to the numbered entries of a canonical handoff.
-/// Preserve original numbers so a later deferral still names the same item.
-pub(crate) fn apply_comment_deferrals(block: &str, comments: &[aida_core::Comment]) -> String {
-    use crate::review_verdict_display::FINDINGS_BLOCK_PREFIX;
-    let delimiter = format!("\n\n{FINDINGS_BLOCK_PREFIX}");
-    let multi = block.contains(&delimiter);
-    let sections = block.match_indices(&delimiter).map(|(i, _)| i + 2);
-    let mut start = 0;
-    let mut rendered = Vec::new();
-    for end in sections.chain(std::iter::once(block.len())) {
-        let section = block[start..end].trim_end();
-        rendered.push(filter_verdict_section(section, comments, multi));
-        start = end;
-    }
-    rendered.sort_by_key(|s| s.starts_with(DEFERRED));
-    rendered.join("\n\n")
-}
-
-fn filter_verdict_section(block: &str, comments: &[aida_core::Comment], multi: bool) -> String {
-    let Some((header, rest)) = block.split_once("\nFindings:\n") else {
-        return block.into();
-    };
-    let Some((entries, contract)) = rest.split_once("\nContract:") else {
-        return block.into();
-    };
-    let at = last_verdict_at(Some(block), comments);
-    let sha_label = "Reviewed commit: ";
-    let sha = header.lines().find_map(|l| l.strip_prefix(sha_label));
-    use {regex::Regex, std::sync::LazyLock};
-    static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@([0-9a-f]{7,40})\b").unwrap());
-    let notes: Vec<_> = flatten(comments)
-        .into_iter()
-        .filter(|c| at.is_some_and(|t| c.created_at > t))
-        .map(|c| c.content.trim().to_ascii_lowercase())
-        .filter(|s| s.split(|c: char| !c.is_alphanumeric()).next() == Some("deferred"))
-        .filter(|s| {
-            HEAD.captures(s).map_or(!multi, |c| {
-                sha.is_some_and(|v| v.starts_with(&c[1]) || c[1].starts_with(v))
-            })
-        })
-        .collect();
-    let survivor = "\nSurvived the previous round:";
-    let (entries, survived) = entries.split_at(entries.find(survivor).unwrap_or(entries.len()));
-    let mut blocking = Vec::new();
-    let mut deferred = Vec::new();
-    static ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^([1-9][0-9]*)\. ").unwrap());
-    let mut markers = ITEM.find_iter(entries).peekable();
-    while let Some(marker) = markers.next() {
-        let n = marker.as_str().trim_end_matches(". ");
-        let end = markers.peek().map_or(entries.len(), |m| m.start());
-        let text = entries[marker.end()..end].trim_end();
-        let normalized = text.to_ascii_lowercase();
-        let by_number = format!("finding {n}");
-        if normalized.starts_with("deferred follow-up:")
-            || normalized.starts_with("deferred follow-up from ")
-            || notes.iter().any(|s| {
-                let tagged = s
-                    .split_once("):")
-                    .map_or(&s["deferred".len()..], |(_, body)| body);
-                let body = tagged.trim_start_matches(':').trim();
-                !normalized.is_empty() && body.starts_with(&normalized)
-                    || body.contains(&format!("({n})"))
-                    || body
-                        .strip_prefix(&by_number)
-                        .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
-            })
-        {
-            deferred.push(text.trim_start_matches("Deferred follow-up: "));
-        } else {
-            blocking.push(format!("{n}. {text}"));
-        }
-    }
-    if deferred.is_empty() {
-        return block.into();
-    }
-    let later = format!("{DEFERRED}\n- {}", deferred.join("\n- "));
-    if blocking.is_empty() {
-        return later;
-    }
-    let mut surviving = survived;
-    if deferred.iter().any(|text| survived.contains(*text)) {
-        surviving = "";
-    }
-    let blocking = blocking.join("\n");
-    format!("{header}\nFindings:\n{blocking}{surviving}\nContract:{contract}\n{later}")
-}
-
 /// The verdict time a findings block carries on its `Recorded:` line.
 fn parse_recorded_line(findings: &str) -> Option<DateTime<Utc>> {
     let raw = findings
@@ -527,7 +426,7 @@ fn append_before_skill_line(prompt: String, block: &str) -> String {
 // trace:BUG-2509 | ai:codex
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ReviewResult<T> {
-    Available(T),
+    Available { blocking: T, deferred: T },
     ClearedByApproval,
     Unavailable,
 }
@@ -535,7 +434,9 @@ pub(crate) enum ReviewResult<T> {
 impl ReviewResult<String> {
     pub(crate) fn as_deref(&self) -> ReviewResult<&str> {
         match self {
-            Self::Available(value) => ReviewResult::Available(value.as_str()),
+            Self::Available { blocking, deferred } => {
+                ReviewResult::Available { blocking, deferred }
+            }
             Self::ClearedByApproval => ReviewResult::ClearedByApproval,
             Self::Unavailable => ReviewResult::Unavailable,
         }
@@ -543,7 +444,7 @@ impl ReviewResult<String> {
 
     pub(crate) fn findings(&self) -> Option<&str> {
         match self {
-            Self::Available(value) => Some(value),
+            Self::Available { blocking, .. } => Some(blocking),
             _ => None,
         }
     }
@@ -577,20 +478,14 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // visible as well as using it to order advisor direction.
     // trace:BUG-2509 | ai:codex
     let review_findings = match inputs.review_findings {
-        ReviewResult::Available(findings) => Some(findings),
+        ReviewResult::Available { blocking, .. } => Some(blocking),
         ReviewResult::ClearedByApproval => None,
-        ReviewResult::Unavailable => latest_matching(inputs.spec_comments, |s| {
-            crate::review_verdict_display::is_findings_block(s) || s.starts_with(DEFERRED)
-        })
+        ReviewResult::Unavailable => latest_matching(
+            inputs.spec_comments,
+            crate::review_verdict_display::is_findings_block,
+        )
         .map(|comment| comment.content.as_str()),
     };
-    let scoped = merge_scope(inputs.spec_comments).filter(|c| {
-        last_verdict_at(review_findings, inputs.spec_comments).is_none_or(|t| c.created_at >= t)
-    });
-    let filtered = review_findings.map(|f| apply_comment_deferrals(f, inputs.spec_comments));
-    let review_findings = filtered
-        .as_deref()
-        .filter(|text| scoped.is_none() && !text.starts_with(DEFERRED));
     let implementer_item = !inputs.role.eq_ignore_ascii_case("reviewer")
         && !inputs.plan_only
         && !inputs.guided
@@ -599,9 +494,6 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
         let mut direction = resolve_direction(inputs.spec_comments, review_findings);
-        if let Some(scope) = scoped {
-            direction.brief = Some((scope, BriefStanding::Binding));
-        }
         // A local clearance also retires the historical verdict timestamp.
         if matches!(inputs.review_findings, ReviewResult::ClearedByApproval) {
             if let Some((_, standing)) = &mut direction.brief {
@@ -639,6 +531,12 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         )
     } else {
         prompt
+    };
+    let prompt = match inputs.review_findings {
+        ReviewResult::Available { deferred, .. } if !deferred.is_empty() => {
+            format!("{prompt}\n\nDeferred — do not address\n{deferred}")
+        }
+        _ => prompt,
     };
     // Preserve leading slash invocations for native expansion and skill inlining.
     // Append after assembly so existing rework context ordering is unchanged.
