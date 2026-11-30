@@ -1,0 +1,31 @@
+id: 01a22c53-6de4-7f43-ae91-d5e592d2259c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1813
+title: 'Review follow-up: Deferred follow-up. aida-cli-lib/src/pr_train_check.rs:600–624 and aida-cli-lib/src/pr_tra'
+description: |-
+  From TASK-3653
+  Reviewed sha: 101cc6df658beaa083f8ab947e33257c3551b16d
+
+  Deferred follow-up. aida-cli-lib/src/pr_train_check.rs:600–624 and aida-cli-lib/src/pr_train_regen.rs:167–168,219–221 — The detached worker owns the E2 TempDir. When the one-shot CLI exits after timeout while that worker is still blocked, Rust never drops its TempDir, leaving scratch directories and potentially the index and staged ledger in TMPDIR. Arrange cleanup for interrupted report runs without reintroducing a blocking wait on the report thread.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:59:54.852544456Z
+modified_at: 2026-11-30T11:59:54.852544456Z
+req_type: Task
+tags:
+- carried-from:TASK-3653
+- finding-hash:3f1ba95c
+- from-review:TASK-3653
+relationships:
+- rel_type: References
+  target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
+  created_at: 2026-11-30T11:59:54.852605763Z
+filed_at:
+  code_sha: 101cc6df658beaa083f8ab947e33257c3551b16d
+  branch: pr-4927
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 924eec1638f
+  vendor: claude
+  session: 01a22c4f4058
