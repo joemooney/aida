@@ -1,0 +1,31 @@
+id: 01a22c3d-e957-7282-b0b3-b5d6cd10ced9
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1809
+title: 'Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:857–861,1691–1699. A skipped watch remains visibl'
+description: |-
+  From TASK-3903
+  Reviewed sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
+
+  aida-cli-lib/src/maintenance_schedule.rs:857–861,1691–1699. A skipped watch remains visible in schedule list, but schedule done reports that no such job exists. The removal also allows the lookup to fall through to a different same-named task where one exists. Defer a follow-up to preserve lookup identity while explicitly reporting the host skip and leaving its cadence untouched.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T11:36:24.663661162Z
+modified_at: 2026-11-30T11:36:24.663661162Z
+req_type: Task
+tags:
+- carried-from:TASK-3903
+- finding-hash:2f37d2eb
+- from-review:TASK-3903
+relationships:
+- rel_type: References
+  target_id: 01a211a0-ecca-7332-aafe-d4b89f34b62d
+  created_at: 2026-11-30T11:36:24.663714815Z
+filed_at:
+  code_sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
+  branch: pr-4929
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 01603f9e2aa
+  vendor: claude
+  session: 01a22c37afad
