@@ -2604,49 +2604,38 @@ fn finish_published(
             // Repair titles left by older rework publishers without overwriting
             // a descriptive title an author has already chosen.
             // trace:TASK-2891 | ai:codex
-            let mut current = change.title.clone();
-            if let Some(subject) = change
-                .title
-                .as_deref()
-                .filter(|title| generic_rework_title(title))
-            {
-                let metadata =
-                    forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
-                require_publication_change(
-                    branch,
-                    &metadata.head_ref,
-                    metadata.is_cross_repository,
-                )?;
-                let title = publication_title(main, spec, subject)?;
-                forge.set_change_title(change.id, &title, branch)?;
-                current = Some(title);
-            }
-            // D2 (BUG-2696): the PR title's trailer follows the publication's
-            // derived trailer, so a rework round that changes the declared
-            // completeness changes what the squash merge says. F2: read past
-            // a host reconciliation merge; an unreadable subject retitles
-            // nothing.
-            // trace:BUG-2696 | ai:claude
-            let tip_subject = publication_subject(main, tip).unwrap_or_default();
-            let store = crate::load_store_for_lookup(main);
-            if let Some(title) = current.as_deref().and_then(|title| {
-                aligned_title(
-                    store.as_ref(),
-                    title,
-                    spec,
-                    &tip_subject,
-                    publication.completes,
-                )
-            }) {
-                let metadata =
-                    forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
-                require_publication_change(
-                    branch,
-                    &metadata.head_ref,
-                    metadata.is_cross_repository,
-                )?;
-                eprintln!("  retitled PR-{} to match the push: {title}", change.id);
-                forge.set_change_title(change.id, &title, branch)?;
+            if let Some(current) = change.title.as_deref() {
+                let tip_subject = publication_subject(main, tip).unwrap_or_default();
+                let align = |title: &str| {
+                    let store = crate::load_store_for_lookup(main);
+                    aligned_title(
+                        store.as_ref(),
+                        title,
+                        spec,
+                        &tip_subject,
+                        publication.completes,
+                    )
+                };
+                let generic = generic_rework_title(current);
+                if generic || align(current).is_some() {
+                    let metadata =
+                        forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+                    require_publication_change(
+                        branch,
+                        &metadata.head_ref,
+                        metadata.is_cross_repository,
+                    )?;
+                    let title = if generic {
+                        publication_title(main, spec, current)?
+                    } else {
+                        current.to_string()
+                    };
+                    let title = align(&title).unwrap_or(title);
+                    if title != current {
+                        eprintln!("  retitled PR-{} to match the push: {title}", change.id);
+                        forge.set_change_title(change.id, &title, branch)?;
+                    }
+                }
             }
             // trace:STORY-2492 | ai:claude — a rework push is a new head; its
             // author sessions travel with it so a remote re-review can publish.
@@ -2693,13 +2682,10 @@ fn finish_published(
     Ok(())
 }
 
-/// D2 (BUG-2696): `title` with its single-spec trailer switched to the form
-/// the pushed tip carries, or `None` when they already agree, the title
-/// names more than this spec, or the tip names neither form. The tip
-/// completes only when its subject does AND `host_completes`, the host's own
-/// decision for the push (round-7 finding 1): a host veto turns a completing
-/// subject into a `(Refs SPEC)` title, never the reverse.
+/// Align the owning spec's title trailer with the pushed subject and the
+/// current slice graph. Keep any sibling completion and reference claims.
 // trace:BUG-2696 | ai:claude
+// trace:TASK-3885 | ai:codex
 pub(crate) fn aligned_title(
     store: Option<&aida_core::RequirementsStore>,
     title: &str,
@@ -2707,32 +2693,37 @@ pub(crate) fn aligned_title(
     tip_subject: &str,
     host_completes: bool,
 ) -> Option<String> {
-    let req = store?.get_requirement_unambiguous(spec).ok()??;
-    let completing = crate::pr_ship::extract_trailing_spec_ids_from_subject(title);
-    let refs = crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(title);
-    let single = match (completing.as_slice(), refs.as_slice()) {
-        ([id], []) | ([], [id]) => id.clone(),
-        _ => return None,
+    let req = store.and_then(|store| store.get_requirement_unambiguous(spec).ok().flatten());
+    let names_spec = |id: &str| {
+        aida_core::id_identity::same_id(spec, id)
+            || req.is_some_and(|req| {
+                store
+                    .and_then(|store| store.get_requirement_unambiguous(id).ok().flatten())
+                    .is_some_and(|other| req.id == other.id)
+            })
     };
-    let names = |id: &str| {
-        store
-            .and_then(|s| s.get_requirement_unambiguous(id).ok().flatten())
-            .is_some_and(|r| r.id == req.id)
-    };
-    if !names(&single) {
-        return None;
-    }
-    let subject_completes =
-        crate::publication_completion::subject_completes(store, tip_subject, req);
-    let tip_completes = subject_completes && host_completes;
-    let tip_refs = crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(tip_subject)
+    if !crate::pr_ship::extract_authorship_spec_ids_from_subject(title)
         .iter()
-        .any(|id| names(id));
-    let title_completes = !completing.is_empty();
-    if tip_completes == title_completes || !(subject_completes || tip_refs) {
+        .any(|id| names_spec(id))
+        || !crate::pr_ship::extract_authorship_spec_ids_from_subject(tip_subject)
+            .iter()
+            .any(|id| names_spec(id))
+    {
         return None;
     }
-    crate::publication_completion::derive_trailer(title, &single, tip_completes).ok()
+    let completes = host_completes
+        && crate::publication_completion::subject_can_complete(store, spec, tip_subject);
+    if completes {
+        let refs = crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(title);
+        if !matches!(refs.as_slice(), [id] if names_spec(id))
+            || crate::pr_ship::refs_spec_ids_in_text(title).len() != 1
+        {
+            return None;
+        }
+    }
+    let desired =
+        crate::pr_ship::title_for_publication(title, "", tip_subject, spec, completes, store);
+    (desired != title).then_some(desired)
 }
 
 /// Why a lookup that neither found nor ruled out an open change failed.
@@ -2776,22 +2767,13 @@ fn open_seat_pr(
     let message = git_text(main, &["log", "-1", "--format=%B", tip])?;
     let subject = git_text(main, &["log", "-1", "--format=%s", tip])?;
     let title = publication_title(main, spec, &subject)?;
-    // Round 7 (finding 1): a host veto downgrades a completing title.
-    // trace:BUG-2696 | ai:claude
-    let title = if completes {
-        title
-    } else {
-        let store = crate::load_store_for_lookup(main);
-        let tip_subject = publication_subject(main, tip).unwrap_or_default();
-        aligned_title(store.as_ref(), &title, spec, &tip_subject, false).unwrap_or(title)
-    };
     let seat_name = seat
         .root
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let req = crate::forge::OpenChange {
+    let mut req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
         base: match crate::queue_cmd::launcher_track().as_str() {
@@ -2802,6 +2784,18 @@ fn open_seat_pr(
         body: seat_pr_body(&message, &seat_name),
         draft: false,
     };
+    // Recheck the store after preparing the PR request. A push veto also
+    // continues to withhold completion.
+    // trace:BUG-2696 | ai:claude
+    let tip_subject = publication_subject(main, tip).unwrap_or_default();
+    let store = crate::load_store_for_lookup(main);
+    if !completes
+        || !crate::publication_completion::subject_can_complete(store.as_ref(), spec, &tip_subject)
+    {
+        if let Some(title) = aligned_title(store.as_ref(), &req.title, spec, &tip_subject, false) {
+            req.title = title;
+        }
+    }
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
         .map_err(crate::forge::open_change_error)?;
     if change.id == 0 {

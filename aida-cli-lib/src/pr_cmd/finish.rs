@@ -20,24 +20,85 @@ pub(crate) struct HumanFinishOptions {
     pub(crate) no_trailer_check: bool,
 }
 
-/// The store decision that controls both Done and the conventional ship title.
+/// Publication evidence from the confirmed conventional ship push.
 // trace:TASK-3885 | ai:codex
 pub(crate) struct FinishPublication<'a> {
     spec: &'a str,
+    /// A push veto stays in effect when later evidence is checked.
     completes: bool,
     tip_subject: &'a str,
-    store: Option<aida_core::RequirementsStore>,
 }
 
-impl FinishPublication<'_> {
-    pub(super) fn title(&self, title: &str, branch: &str) -> String {
+impl<'a> FinishPublication<'a> {
+    pub(super) fn for_pushed_subject(spec: &'a str, completes: bool, tip_subject: &'a str) -> Self {
+        Self {
+            spec,
+            completes,
+            tip_subject,
+        }
+    }
+
+    pub(super) fn title(
+        &self,
+        project: &std::path::Path,
+        title: &str,
+        branch: &str,
+        tip_subject: &str,
+    ) -> String {
+        let store = crate::load_store_for_lookup(&main_worktree_root_from(project));
+        let completes = self.completes
+            && crate::publication_completion::subject_can_complete(
+                store.as_ref(),
+                self.spec,
+                tip_subject,
+            );
         pr_ship::title_for_publication(
             title,
             branch,
-            self.tip_subject,
+            tip_subject,
             self.spec,
-            self.completes,
-            self.store.as_ref(),
+            completes,
+            store.as_ref(),
+        )
+    }
+
+    pub(super) fn squash_subject(
+        &self,
+        project: &std::path::Path,
+        pr: &crate::pr_service::PrShipMetadata,
+        branch: &str,
+        head: &str,
+        no_complete: bool,
+    ) -> Result<(Option<String>, pr_ship::SquashTrailer)> {
+        let subject =
+            crate::pr_merge_gate::branch_tip_subject(project, head).with_context(|| {
+                format!("could not read gated head {head} to derive the squash subject")
+            })?;
+        crate::pr_service::derive_pr_ship_squash_subject_with_title(
+            project,
+            pr,
+            branch,
+            &subject,
+            no_complete,
+            |store, tip_subject| {
+                let completes = self.completes
+                    && crate::publication_completion::subject_can_complete(
+                        Some(store),
+                        self.spec,
+                        tip_subject,
+                    );
+                // An existing Refs title stays partial through the merge.
+                (!completes).then(|| {
+                    pr_ship::title_for_publication(
+                        &pr.title,
+                        branch,
+                        tip_subject,
+                        self.spec,
+                        false,
+                        Some(store),
+                    )
+                })
+            },
         )
     }
 
@@ -52,7 +113,7 @@ impl FinishPublication<'_> {
             Some(title) => title.clone(),
             None => forge.change_title_and_body(change.id)?.0,
         };
-        let desired = self.title(&title, branch);
+        let desired = self.title(project, &title, branch, self.tip_subject);
         if desired != title {
             forge.set_change_title(change.id, &desired, branch)?;
             eprintln!("  retitled PR-{} to match the push: {desired}", change.id);
@@ -225,7 +286,8 @@ pub(crate) fn ship_branch(
 ///
 /// The finish TAIL (PR / CI / squash-merge / `aida pull` auto-bump /
 /// worktree-cleanup) is NOT reimplemented — it delegates to
-/// [`pr_ship_handler`] (TASK-458), the same machinery `aida pr ship` drives.
+/// [`pr_ship_with_method_and_dispatch_ctx`] (TASK-458), the same machinery
+/// `aida pr ship` drives.
 /// The human-implementer prefix commits the human's uncommitted work
 /// with a spec trailer, rebases onto current
 /// `origin/main`, and push. Phase-1 (implement) is done by the human instead
@@ -437,15 +499,14 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
             tip,
         )
     });
-    let publication = FinishPublication {
-        spec: &spec,
+    let publication = FinishPublication::for_pushed_subject(
+        &spec,
         completes,
-        tip_subject: tip_and_subject
+        tip_and_subject
             .as_ref()
             .map(|(_, subject)| subject.as_str())
             .unwrap_or_default(),
-        store: crate::load_store_for_lookup(&main_worktree),
-    };
+    );
 
     // ---- Finish: branch on the resolved mode. ----
     match mode {

@@ -2901,28 +2901,37 @@ esac
     // ship that cannot rely on changing its newly created commit subject.
     std::fs::write(fx.main.join("README.md"), "finished\n").unwrap();
     git_ok(&fx.main, &["commit", "-qam", "fix: finish work (BUG-1)"]);
-    for (checkbox, expected_title, expected_status) in [
+    let mut req = title_spec("Finish work");
+    req.description = "## Acceptance\n- [ ] Validate the result".into();
+    let mut child = aida_core::Requirement::new("Slice".into(), String::new());
+    child.spec_id = Some("TASK-2".into());
+    req.relationships.push(aida_core::Relationship {
+        rel_type: aida_core::RelationshipType::Parent,
+        target_id: child.id,
+        created_at: None,
+        created_by: None,
+    });
+    for (child_status, expected_title, expected_status) in [
         (
-            "[ ]",
+            aida_core::RequirementStatus::Approved,
             "fix: finish work (Refs BUG-1)",
             aida_core::RequirementStatus::Approved,
         ),
         (
-            "[x]",
+            aida_core::RequirementStatus::Completed,
             "fix: finish work (BUG-1)",
             aida_core::RequirementStatus::Done,
         ),
         (
-            "[ ]",
+            aida_core::RequirementStatus::Approved,
             "fix: finish work (Refs BUG-1)",
             aida_core::RequirementStatus::Approved,
         ),
     ] {
         let mut store = aida_core::RequirementsStore::new();
-        let mut req = title_spec("Finish work");
         req.status = aida_core::RequirementStatus::Approved;
-        req.description = format!("## Acceptance\n- {checkbox} Validate the result");
-        store.requirements.push(req);
+        child.status = child_status;
+        store.requirements.extend([req.clone(), child.clone()]);
         storage.save(&store).unwrap();
         let matches = (crate::pr_cmd::SHIP.command)()
             .try_get_matches_from(["ship", "BUG-1", "--no-merge"])
@@ -2969,21 +2978,8 @@ fn task_3885_store_governs_host_when_ship_message_is_missing() {
     for (description, field, trailer, status) in [
         ("", None, "(BUG-1)", Done),
         (
-            "## Acceptance\n- [ ]\tValidate the result",
-            None,
-            "(Refs BUG-1)",
-            Approved,
-        ),
-        (
-            "## Acceptance\n- [ ] Measure the result after this ships",
-            Some("- [ ] Follow up once deployed"),
-            "(BUG-1)",
-            Done,
-        ),
-        ("", Some("- [ ] Validate the result"), "(Refs BUG-1)", Approved),
-        (
-            "## Acceptance\n- [x] Validate the result\n~~~md\n- [ ] example\n~~~\n- [ ] outside the section",
-            None,
+            "## Acceptance\n- [ ] Validate the result",
+            Some("- [ ] Add tests"),
             "(BUG-1)",
             Done,
         ),
@@ -2994,7 +2990,8 @@ fn task_3885_store_governs_host_when_ship_message_is_missing() {
                 req.status = Approved;
                 req.description = description.into();
                 if let Some(field) = field {
-                    req.custom_fields.insert("acceptance_criteria".into(), field.into());
+                    req.custom_fields
+                        .insert("acceptance_criteria".into(), field.into());
                 } else {
                     req.custom_fields.remove("acceptance_criteria");
                 }
@@ -3050,27 +3047,42 @@ fn task_3885_ship_request_uses_store_at_host_exit() {
     let clone = seat_with_publication_pending(&fx, "live-scope", "c0ffee388502", "live-scope");
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
     let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
-    let set_acceptance = |description: &str| {
+    let mut child = aida_core::Requirement::new("Slice".into(), String::new());
+    child.spec_id = Some("TASK-2".into());
+    storage
+        .update_atomically(|s| {
+            s.get_requirement_by_spec_id_mut("BUG-1")
+                .unwrap()
+                .relationships
+                .push(aida_core::Relationship {
+                    rel_type: aida_core::RelationshipType::Parent,
+                    target_id: child.id,
+                    created_at: None,
+                    created_by: None,
+                });
+            s.requirements.push(child);
+        })
+        .unwrap();
+    let set_slice = |status| {
         storage
             .update_atomically(|s| {
-                s.get_requirement_by_spec_id_mut("BUG-1")
-                    .unwrap()
-                    .description = description.into();
+                s.get_requirement_by_spec_id_mut("TASK-2").unwrap().status = status;
             })
             .unwrap();
     };
+    use aida_core::RequirementStatus::{Approved, Completed};
     let read = || crate::native_publication::read(&fx.main, &clone, "BUG-1").unwrap();
     let complete = "fix: repair (BUG-1)";
     let partial = "fix: repair (Refs BUG-1)";
 
-    set_acceptance("## Acceptance\n- [ ] Validate the result");
+    set_slice(Approved);
     declare_for_test(&clone, None, complete, false, false).unwrap();
     assert_eq!(read().as_deref(), Some(partial));
-    set_acceptance("## Acceptance\n- [x] Validate the result");
+    set_slice(Completed);
     assert_eq!(read().as_deref(), Some(complete));
-    set_acceptance("## Acceptance\n- [ ] Validate again");
+    set_slice(Approved);
     assert_eq!(read().as_deref(), Some(partial));
-    set_acceptance("");
+    set_slice(Completed);
     declare_for_test(
         &clone,
         None,
@@ -3082,6 +3094,72 @@ fn task_3885_ship_request_uses_store_at_host_exit() {
     assert_eq!(
         read().as_deref(),
         Some("fix: start (Refs BUG-1) verification (Refs BUG-1)")
+    );
+}
+
+// trace:TASK-3885 | ai:codex
+#[test]
+fn task_3885_native_ship_rechecks_slices_before_reusing_multi_spec_title() {
+    use aida_core::RequirementStatus::{Approved, Completed, Done};
+    let fx = fixture();
+    let branch = "multi-spec";
+    let clone = seat_with_publication_pending(&fx, branch, "c0ffee388503", branch);
+    let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+    let mut child = aida_core::Requirement::new("Slice".into(), String::new());
+    child.spec_id = Some("TASK-3".into());
+    child.status = Completed;
+    let mut sibling = aida_core::Requirement::new("Sibling".into(), String::new());
+    sibling.spec_id = Some("TASK-2".into());
+    storage
+        .update_atomically(|s| {
+            let req = s.get_requirement_by_spec_id_mut("BUG-1").unwrap();
+            req.status = Approved;
+            req.relationships.push(aida_core::Relationship {
+                rel_type: aida_core::RelationshipType::Parent,
+                target_id: child.id,
+                created_at: None,
+                created_by: None,
+            });
+            s.requirements.extend([child, sibling]);
+        })
+        .unwrap();
+    test_commit(&fx.main, &clone, branch, "fix: finishing the slice (BUG-1)")
+        .unwrap()
+        .unwrap();
+    let forge = crate::forge::fake::RecordingForge {
+        open_for_branch: crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
+            id: 77,
+            url: "https://example.test/pull/77".into(),
+            branch: branch.into(),
+            base: "main".into(),
+            title: Some("fix: shared work (BUG-1 TASK-2)".into()),
+        }),
+        metadata_branch: branch.into(),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    crate::ship_from_seat::run_from(
+        &fx.main,
+        opts(&clone, false, false),
+        &crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|_| {
+                assert_eq!(bug_1_status(&fx), Done);
+                storage
+                    .update_atomically(|s| {
+                        s.get_requirement_by_spec_id_mut("TASK-3").unwrap().status = Approved;
+                    })
+                    .unwrap();
+                Box::new(forge.clone())
+            },
+            after_open: &|_, _| {},
+        },
+    )
+    .unwrap();
+    assert!(forge.opened.lock().unwrap().is_empty());
+    assert_eq!(
+        forge.retitled.lock().unwrap().as_slice(),
+        [(77, "fix: shared work (Refs BUG-1) (TASK-2)".to_string())],
     );
 }
 

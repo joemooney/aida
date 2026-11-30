@@ -1452,34 +1452,30 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // branch-name fallback or non-final rebase slice never completes a spec
         // silently. Rebase merges produce no squash subject.
         // trace:BUG-1919 trace:STORY-1663 | ai:antigravity
-        let mut ship_meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
-        if let Some(publication) = publication {
-            ship_meta.title = publication.title(&ship_meta.title, &ship_branch);
-        }
-        let (explicit_squash_subject, completion_trailer) = derive_pr_ship_subject_for_method_from(
-            &project_root,
-            &ship_meta,
-            &ship_branch,
-            no_complete,
-            merge_method,
-            final_slice,
-        )?;
-        // TASK-1765: the forge's squash body is built from the commits, not
-        // the PR body, so a non-completing declaration would not reach main
-        // and the pull's review-story covers path would complete the covered
-        // specs. trace:TASK-1951 trace:TASK-1765 | ai:claude
+        let ship_meta = fetch_pr_ship_metadata_via_forge(&project_root, pr_number)?;
+        // The squash body is built separately from the commits.
+        // trace:TASK-1951 trace:TASK-1765 | ai:claude
         let declares_non_completing =
             no_complete || pr_ship::pr_body_declares_non_completing(&ship_meta.body);
-        eprintln!(
-            "  step 3: {}",
-            pr_ship::format_trailer_provenance(&completion_trailer)
-        );
-        if let Some(subject) = &explicit_squash_subject {
-            eprintln!(
-                "  step 3: preserving spec ID in squash subject: {}",
-                subject
-            );
-        }
+        let (prepared_subject, match_head) = if publication.is_some() {
+            // Pin the head now and derive the squash payload after the hold gate settles.
+            // trace:TASK-3885 | ai:codex
+            let head = head_sha
+                .as_deref()
+                .filter(|sha| crate::forge::is_full_commit_sha(sha))
+                .context("could not pin the conventional ship head")?;
+            (None, match_head.or_else(|| Some(head.to_string())))
+        } else {
+            let subject = derive_pr_ship_subject_for_method_from(
+                &project_root,
+                &ship_meta,
+                &ship_branch,
+                no_complete,
+                merge_method,
+                final_slice,
+            )?;
+            (Some(subject), match_head)
+        };
 
         // STORY-516: route the merge through the Forge trait instead of an inline
         // `gh pr merge`. GitHubForge::merge_change reuses the SPEC-410-pinned
@@ -1565,30 +1561,10 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 ),
             },
         )?;
-        // trace:BUG-2635 | ai:codex
-        let checked_squash_body = checked_squash_body.map(|body| {
-            if declares_non_completing {
-                body
-            } else {
-                crate::trailer_coverage::restrict_body_to_claims(&body, &completion_trailer.ids)
-            }
-        });
-        let sanitized_squash_body =
-            ship_squash_body(merge_method, declares_non_completing, checked_squash_body);
-        // trace:STORY-2733 | ai:codex
-        let sanitized_squash_body =
-            if let Some(audit) = mandate_cover.as_ref().ok().and_then(|c| c.gate_audit()) {
-                Some(format!(
-                    "{}\n\n{audit}",
-                    sanitized_squash_body.unwrap_or_default()
-                ))
-            } else {
-                sanitized_squash_body
-            };
         let mut merge_opts = crate::forge::MergeOptions {
             method: merge_method,
-            squash_subject: explicit_squash_subject.clone(),
-            squash_body: sanitized_squash_body, // trace:TASK-1330 | ai:claude
+            squash_subject: None,
+            squash_body: None,
             delete_branch,
             match_head, // trace:TASK-1458 | ai:claude
         };
@@ -2020,6 +1996,76 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 return Err(crate::gate::ship::ShipRefusal::Review.error(refusal));
             }
         }
+        // Recheck publication against the gated head after the CI and hold waits.
+        // trace:TASK-3885 | ai:codex
+        let (explicit_squash_subject, completion_trailer) = match publication {
+            Some(publication) => {
+                let head = head_sha
+                    .as_deref()
+                    .context("missing gated conventional ship head")?;
+                match publication.squash_subject(
+                    &project_root,
+                    &ship_meta,
+                    &ship_branch,
+                    head,
+                    no_complete,
+                ) {
+                    Ok(subject) => subject,
+                    Err(error) => {
+                        let refusal = refusal_with_mandate_rearm(
+                            format!("could not prepare the conventional squash subject: {error:#}"),
+                            mandate_release.is_some(),
+                            marker_reason.is_some(),
+                            || {
+                                rearm_after_mandate_failure(
+                                    &hold_root,
+                                    hold_record.as_ref(),
+                                    pr_number,
+                                )
+                            },
+                        );
+                        ledger_mandate_ship_failure(
+                            &main_worktree,
+                            mandate_release.as_ref(),
+                            pr_number,
+                            &refusal,
+                        );
+                        return Err(error.context(refusal));
+                    }
+                }
+            }
+            None => prepared_subject.context("missing prepared ship subject")?,
+        };
+        eprintln!(
+            "  step 3: {}",
+            pr_ship::format_trailer_provenance(&completion_trailer)
+        );
+        if let Some(subject) = &explicit_squash_subject {
+            eprintln!("  step 3: preserving spec ID in squash subject: {subject}");
+        }
+        // trace:BUG-2635 | ai:codex
+        let checked_squash_body = checked_squash_body.map(|body| {
+            if declares_non_completing {
+                body
+            } else {
+                crate::trailer_coverage::restrict_body_to_claims(&body, &completion_trailer.ids)
+            }
+        });
+        let sanitized_squash_body =
+            ship_squash_body(merge_method, declares_non_completing, checked_squash_body);
+        // trace:STORY-2733 | ai:codex
+        let sanitized_squash_body =
+            if let Some(audit) = mandate_cover.as_ref().ok().and_then(|c| c.gate_audit()) {
+                Some(format!(
+                    "{}\n\n{audit}",
+                    sanitized_squash_body.unwrap_or_default()
+                ))
+            } else {
+                sanitized_squash_body
+            };
+        merge_opts.squash_subject = explicit_squash_subject;
+        // trace:TASK-1330 | ai:claude
+        merge_opts.squash_body = sanitized_squash_body;
         // The landing re-checks, after every wait and immediately before the
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude

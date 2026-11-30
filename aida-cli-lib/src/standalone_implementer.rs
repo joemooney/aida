@@ -118,7 +118,7 @@ Declare the publication subject with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\"`. \
 When shipping a slice, pass `--partial-slice` or end the subject with `(Refs SPEC-ID)`. \
 Briefs and final handoffs provide context only. \
-The host derives the PR title and checks for open child slices and unchecked non-advisory Acceptance items. \
+The host derives the PR title and checks for open child slices. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
 outside the checkout (for example under `/tmp`) and add `--commit-body-file <file>` \

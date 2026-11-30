@@ -665,7 +665,7 @@ pub fn squash_subject_with_spec_ids(subject: &str, ids: &[String]) -> String {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join(" ");
-    append_spec_ids_before_pr_suffix(subject, &joined)
+    append_spec_ids_before_claim_suffix(subject, &joined)
 }
 
 /// Choose the explicit squash-merge subject `aida pr ship` should pass.
@@ -744,33 +744,36 @@ pub(crate) fn derive_squash_subject_with_trailer(
         resolves,
         completion_held,
     );
-    let clean_base = without_spec_trailer(&base);
-    Some((
-        squash_subject_with_spec_ids(&clean_base, &trailer.ids),
-        trailer,
-    ))
+    let clean_base = canonicalize_node_label_ids(&without_spec_trailer(&base));
+    let normalized = if trailer.ids.is_empty() {
+        clean_base
+    } else {
+        // The derived IDs already exclude Refs claims. A sibling completion
+        // still belongs after a Refs group that survived removing the original
+        // completion group.
+        // trace:TASK-3885 | ai:codex
+        append_spec_ids_before_claim_suffix(&clean_base, &trailer.ids.join(" "))
+    };
+    Some((normalized, trailer))
 }
 
 fn without_spec_trailer(subject: &str) -> String {
-    let (tail, suffix) = match trailing_paren_group(subject) {
-        Some((head, inner))
-            if inner
-                .strip_prefix('#')
-                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) =>
-        {
-            (head.trim_end(), format!(" ({inner})"))
-        }
-        _ => (subject, String::new()),
-    };
+    let tail = subject_without_claim_suffix(subject);
     match trailing_paren_group(tail) {
         Some((head, inner)) if !parse_spec_id_group(inner).is_empty() => {
-            format!("{}{suffix}", head.trim_end())
+            let suffix = &subject[tail.len()..];
+            let refs = refs_spec_ids_in_text(&format!("({inner})"));
+            if refs.is_empty() {
+                format!("{}{suffix}", head.trim_end())
+            } else {
+                format!("{} (Refs {}){suffix}", head.trim_end(), refs.join(", "))
+            }
         }
         _ => subject.to_string(),
     }
 }
 
-/// Apply conventional ship's Done decision to the title's spec trailers.
+/// Apply the owning spec's publication decision to the title's trailers.
 // trace:TASK-3885 | ai:codex
 pub(crate) fn title_for_publication(
     title: &str,
@@ -811,29 +814,20 @@ pub(crate) fn title_for_publication(
         return title.to_string();
     }
 
-    let base = without_spec_trailer(title);
-    let (mut prefix, suffix) = match trailing_paren_group(&base) {
-        Some((head, inner))
-            if inner
-                .strip_prefix('#')
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) =>
-        {
-            (head.trim_end(), format!(" ({inner})"))
-        }
-        _ => (base.as_str(), String::new()),
-    };
-    let mut refs = Vec::new();
-    if let Some((head, group)) = trailing_paren_group(prefix) {
-        refs = refs_group_spec_ids(group);
-        if !refs.is_empty() {
+    let tail = subject_without_claim_suffix(title);
+    let suffix = &title[tail.len()..];
+    let (mut prefix, mut refs) = (tail, Vec::new());
+    if !claims.is_empty() {
+        if let Some((head, group)) = trailing_paren_group(tail) {
+            refs.extend(refs_spec_ids_in_text(&format!("({group})")));
             prefix = head.trim_end();
         }
     }
-    // Keep reference IDs from mixed claim/reference groups as well.
-    if base != title {
-        if let Some((_, group)) = trailing_paren_group(title.strip_suffix(&suffix).unwrap_or(title))
-        {
-            refs.extend(refs_spec_ids_in_text(&format!("({group})")));
+    if let Some((head, group)) = trailing_paren_group(prefix) {
+        let previous_refs = refs_group_spec_ids(group);
+        if !previous_refs.is_empty() {
+            refs.extend(previous_refs);
+            prefix = head.trim_end();
         }
     }
     claims.retain(|id| !names_spec(id));
@@ -854,7 +848,7 @@ pub(crate) fn title_for_publication(
     if !claims.is_empty() {
         result.push_str(&format!(" ({})", claims.join(", ")));
     }
-    result.push_str(&suffix);
+    result.push_str(suffix);
     // A previously authored title can embed a Refs veto in its prose. The
     // completing tip is already verified and supplies a consistent title.
     if completes
@@ -871,6 +865,14 @@ pub(crate) fn title_for_publication(
 /// `(SPEC-ID[, SPEC-ID...])` group, optionally followed by GitHub's `(#N)`.
 // trace:BUG-339 | ai:codex
 pub fn extract_trailing_spec_ids_from_subject(subject: &str) -> Vec<String> {
+    let tail = subject_without_claim_suffix(subject);
+    let Some((_, inner)) = trailing_paren_group(tail) else {
+        return Vec::new();
+    };
+    parse_spec_id_group(inner)
+}
+
+fn subject_without_claim_suffix(subject: &str) -> &str {
     let mut tail = subject.trim();
     if let Some((head, inner)) = trailing_paren_group(tail) {
         let pr_suffix = inner
@@ -889,10 +891,7 @@ pub fn extract_trailing_spec_ids_from_subject(subject: &str) -> Vec<String> {
             tail = prefix.trim_end();
         }
     }
-    let Some((_, inner)) = trailing_paren_group(tail) else {
-        return Vec::new();
-    };
-    parse_spec_id_group(inner)
+    tail
 }
 
 /// BUG-2199: the spec ids a commit subject names for AUTHORSHIP — its
@@ -917,15 +916,7 @@ pub(crate) fn extract_authorship_spec_ids_from_subject(subject: &str) -> Vec<Str
 /// Empty when the trailing group is anything else.
 // trace:BUG-2203 | ai:claude
 pub fn extract_trailing_refs_spec_ids_from_subject(subject: &str) -> Vec<String> {
-    let mut tail = subject.trim();
-    if let Some((head, inner)) = trailing_paren_group(tail) {
-        let pr_suffix = inner
-            .strip_prefix('#')
-            .filter(|digits| !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()));
-        if pr_suffix.is_some() {
-            tail = head.trim_end();
-        }
-    }
+    let tail = subject_without_claim_suffix(subject);
     match trailing_paren_group(tail) {
         Some((_, inner)) => refs_group_spec_ids(inner),
         None => Vec::new(),
@@ -988,16 +979,10 @@ fn refs_group_spec_ids(inner: &str) -> Vec<String> {
         .collect()
 }
 
-fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
-    if let Some((head, inner)) = trailing_paren_group(subject) {
-        let pr_suffix = inner
-            .strip_prefix('#')
-            .filter(|digits| !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()));
-        if pr_suffix.is_some() {
-            return format!("{} ({}) ({})", head.trim_end(), joined_ids, inner);
-        }
-    }
-    format!("{subject} ({joined_ids})")
+fn append_spec_ids_before_claim_suffix(subject: &str, joined_ids: &str) -> String {
+    let tail = subject_without_claim_suffix(subject);
+    let suffix = &subject[tail.len()..];
+    format!("{tail} ({joined_ids}){suffix}")
 }
 
 fn trailing_paren_group(line: &str) -> Option<(&str, &str)> {

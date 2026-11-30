@@ -51,8 +51,7 @@ native lane should declare its descriptive publication subject before exiting:
 `aida ship -m '[AI:codex] type(scope): subject (ID)'`. When shipping a slice,
 pass `--partial-slice` or end the subject with `(Refs ID)`.
 Briefs and final handoffs provide context only.
-The host also uses Refs when the store has open child slices or unchecked
-non-advisory Acceptance items. A completing push marks the spec Done on every
+The host also uses Refs when the store has open child slices. A completing push marks the spec Done on every
 rework round. This records a lease-bound declaration for the host, which
 commits and publishes after exit.
 <!-- trace:TASK-3876 | ai:codex -->

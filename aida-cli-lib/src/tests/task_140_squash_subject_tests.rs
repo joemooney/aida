@@ -15,6 +15,84 @@ fn git(root: &std::path::Path, args: &[&str]) {
     );
 }
 
+// trace:TASK-3885 | ai:codex
+#[test]
+fn task_3885_conventional_ship_rechecks_slices_for_gated_squash_head() {
+    use aida_core::RequirementStatus::{Approved, Completed};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    git(root, &["init", "-q", "-b", "bug-1"]);
+    git(root, &["config", "user.email", "t@t.t"]);
+    git(root, &["config", "user.name", "t"]);
+    let tip_subject = "fix: pushed work (BUG-1)";
+    git(root, &["commit", "-q", "--allow-empty", "-m", tip_subject]);
+    let head = aida_core::git_ops::head_sha(root).unwrap();
+    // The local ref can move without changing the gated forge head.
+    git(
+        root,
+        &[
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "unrelated move (Refs BUG-1)",
+        ],
+    );
+
+    let store_path = root.join(".aida-store");
+    let backend = crate::test_env::home_fixture_backend(&store_path).unwrap();
+    let mut parent = aida_core::Requirement::new("Parent".into(), String::new());
+    parent.spec_id = Some("BUG-1".into());
+    parent.status = Approved;
+    let mut child = aida_core::Requirement::new("Slice".into(), String::new());
+    child.spec_id = Some("TASK-2".into());
+    child.status = Completed;
+    parent.relationships.push(aida_core::Relationship {
+        rel_type: aida_core::RelationshipType::Parent,
+        target_id: child.id,
+        created_at: None,
+        created_by: None,
+    });
+    let store = aida_core::RequirementsStore {
+        requirements: vec![parent, child],
+        ..Default::default()
+    };
+    aida_core::DatabaseBackend::save(&backend, &store).unwrap();
+
+    let publication = finish::FinishPublication::for_pushed_subject("BUG-1", true, tip_subject);
+    let derive = || {
+        publication
+            .squash_subject(
+                root,
+                &PrShipMetadata {
+                    title: "fix: PR title (BUG-1)".into(),
+                    body: String::new(),
+                    number: None,
+                },
+                "bug-1",
+                &head,
+                false,
+            )
+            .unwrap()
+    };
+
+    let (subject, trailer) = derive();
+    assert_eq!(subject.as_deref(), Some("fix: PR title (BUG-1)"));
+    assert_eq!(trailer.ids, ["BUG-1"]);
+
+    Storage::new(store_path)
+        .update_atomically(|store| {
+            store
+                .get_requirement_by_spec_id_mut("TASK-2")
+                .unwrap()
+                .status = Approved;
+        })
+        .unwrap();
+    let (subject, trailer) = derive();
+    assert_eq!(subject.as_deref(), Some("fix: PR title (Refs BUG-1)"));
+    assert!(trailer.ids.is_empty(), "{trailer:?}");
+}
+
 /// TASK-140: the squash subject must come from the PR BRANCH's head, not the
 /// local cwd HEAD. Here cwd HEAD is `main` (an unrelated subject) while the
 /// PR branch carries the real one — the function must return the branch's.

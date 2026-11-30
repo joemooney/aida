@@ -9,6 +9,11 @@ fn task_3885_title_rewrites_only_the_shipped_spec() {
         title_for_publication(completing, "bug-1", completing, "BUG-1", false, None),
         partial
     );
+    let mixed = "fix: mixed (BUG-1 TASK-2 Refs TASK-3) [promotion 5] (#77)";
+    assert_eq!(
+        title_for_publication(mixed, "bug-1", completing, "BUG-1", false, None),
+        "fix: mixed (Refs TASK-3, BUG-1) (TASK-2) [promotion 5] (#77)"
+    );
     assert_eq!(
         title_for_publication(partial, "bug-1", completing, "BUG-1", true, None),
         "fix: preserve sibling claim (TASK-2, BUG-1) (#77)"
@@ -35,6 +40,21 @@ fn task_3885_title_rewrites_only_the_shipped_spec() {
         ),
         "fix: complete (BUG-1)"
     );
+}
+
+// trace:TASK-3885 | ai:codex
+#[test]
+fn task_3885_squash_preserves_sibling_completion_after_refs() {
+    for title in [
+        "fix: shared (Refs BUG-1) (TASK-2)",
+        "fix: shared (TASK-2 Refs BUG-1)",
+    ] {
+        let (subject, trailer) =
+            derive_squash_subject_with_trailer(title, "bug-1", "", "", false, |_| true, |_| None)
+                .unwrap();
+        assert_eq!(trailer.ids, ["TASK-2"]);
+        assert_eq!(subject, "fix: shared (Refs BUG-1) (TASK-2)");
+    }
 }
 
 #[test]

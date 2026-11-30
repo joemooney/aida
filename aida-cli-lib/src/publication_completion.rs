@@ -58,16 +58,6 @@ fn is_plan_followup(child: &Requirement) -> bool {
         .any(|t| t.starts_with(crate::plan_followups::FOLLOWUP_SRC_TAG_PREFIX))
 }
 
-// trace:TASK-3885 | ai:codex
-fn publication_outstanding(store: &RequirementsStore, req: &Requirement) -> bool {
-    slice_plan_outstanding(store, req)
-        || crate::criteria::has_unchecked_acceptance(&req.description)
-        || req
-            .custom_fields
-            .get("acceptance_criteria")
-            .is_some_and(|field| crate::criteria::acceptance_field_has_unchecked(field))
-}
-
 /// The slice-plan graph a completion decision rests on: every outgoing
 /// `Parent` edge of the spec with its child's status and archive flag
 /// (`None` when the child does not exist), sorted by child.
@@ -110,7 +100,7 @@ pub(crate) fn done_write_under_lock(
     let Some(parent) = locked.requirements.iter().find(|r| r.id == id) else {
         return false;
     };
-    if slice_evidence(locked, parent) != *evidence || publication_outstanding(locked, parent) {
+    if slice_evidence(locked, parent) != *evidence || slice_plan_outstanding(locked, parent) {
         return false;
     }
     match locked.requirements.iter_mut().find(|r| r.id == id) {
@@ -120,7 +110,7 @@ pub(crate) fn done_write_under_lock(
 }
 
 /// D1: whether a publication completes `spec`. False when the lane declared
-/// a partial slice or the spec has outstanding work, and (A2) whenever the
+/// a partial slice or the spec has outstanding slices, and (A2) whenever the
 /// host cannot establish that it has none: no store, or a spec it cannot
 /// resolve.
 pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, partial: bool) -> bool {
@@ -131,7 +121,7 @@ pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, part
         return false;
     };
     match store.get_requirement_unambiguous(spec) {
-        Ok(Some(req)) => !publication_outstanding(store, req),
+        Ok(Some(req)) => !slice_plan_outstanding(store, req),
         _ => false,
     }
 }
@@ -166,6 +156,24 @@ pub(crate) fn subject_completes(
     crate::pr_ship::extract_trailing_spec_ids_from_subject(subject)
         .iter()
         .any(|id| names(store, id, target))
+}
+
+/// Recheck the pushed subject against the current slice graph before publication.
+// trace:TASK-3885 | ai:codex
+pub(crate) fn subject_can_complete(
+    store: Option<&RequirementsStore>,
+    spec: &str,
+    subject: &str,
+) -> bool {
+    store.is_some_and(|store| {
+        store
+            .get_requirement_unambiguous(spec)
+            .ok()
+            .flatten()
+            .is_some_and(|req| {
+                subject_completes(Some(store), subject, req) && !slice_plan_outstanding(store, req)
+            })
+    })
 }
 
 fn names(store: Option<&RequirementsStore>, id: &str, target: &Requirement) -> bool {
@@ -260,7 +268,7 @@ pub(crate) fn push_completion_with(
     let (id, evidence) = match store.get_requirement_unambiguous(spec)? {
         Some(req)
             if subject_completes(Some(&store), subject, req)
-                && !publication_outstanding(&store, req) =>
+                && !slice_plan_outstanding(&store, req) =>
         {
             (req.id, slice_evidence(&store, req))
         }
@@ -515,39 +523,6 @@ mod tests {
         }
     }
 
-    // trace:TASK-3885 | ai:codex
-    #[test]
-    fn task_2902_unmet_store_criteria_withhold_publication() {
-        assert!(crate::criteria::has_unchecked_acceptance(
-            "**Acceptance:**\n\n- [ ] required"
-        ));
-        assert!(!crate::criteria::has_unchecked_acceptance(
-            "## Acceptance\n```\n- [ ] example\n```"
-        ));
-        let mut parent = spec("BUG-1", RequirementStatus::Approved);
-        parent.description = "## Acceptance Criteria (required)\n* [X] first\n+ [ ] second".into();
-        let (_dir, storage) = store_with(vec![parent]);
-        assert!(!completes_spec(
-            Some(&storage.load().unwrap()),
-            "BUG-1",
-            false
-        ));
-        assert!(!mark_done_after_push_in(&storage, "BUG-1", "fix: stale (BUG-1)", "a").unwrap());
-        storage
-            .update_atomically(|s| {
-                s.get_requirement_by_spec_id_mut("BUG-1")
-                    .unwrap()
-                    .description =
-                    "## Acceptance Criteria\n+ [x] second\n## Notes\n- [ ] unrelated".into();
-            })
-            .unwrap();
-        assert!(completes_spec(
-            Some(&storage.load().unwrap()),
-            "BUG-1",
-            false
-        ));
-    }
-
     // AC6 / D1: an outstanding child slice makes the publication partial.
     #[test]
     fn bug_2696_outstanding_slice_plan_withholds_completion() {
@@ -757,7 +732,10 @@ mod tests {
         );
         assert_eq!(align("fix: x (BUG-1)", "fix: rework (BUG-1)"), None);
         assert_eq!(align("fix: x (BUG-1)", "chore: no trailer"), None);
-        assert_eq!(align("fix: x (BUG-1 BUG-2)", "fix: (Refs BUG-1)"), None);
+        assert_eq!(
+            align("fix: x (BUG-1 BUG-2)", "fix: (Refs BUG-1)").as_deref(),
+            Some("fix: x (Refs BUG-1) (BUG-2)")
+        );
         assert_eq!(align("fix: x (BUG-2)", "fix: (Refs BUG-1)"), None);
     }
 

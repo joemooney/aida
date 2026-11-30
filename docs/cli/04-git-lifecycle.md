@@ -129,9 +129,10 @@ supplies `fix` for bugs, `docs` for docs/FAQs, `chore` for tasks, spikes,
 decisions and meta items, and `feat` for other types. A categorized feature
 supplies the scope. The commit's AI attribution and completing/reference trailers
 are preserved. Rework publication repairs the old generic “address CI failures
-and review findings” PR title while retaining its existing trailers; descriptive
-author titles remain unchanged. If the spec cannot be read, a descriptive commit
-subject remains usable, but the generic rework subject refuses publication.
+and review findings” PR title. For descriptive titles, rework updates the
+owning spec’s trailer. Other specs in a multi-spec title keep their completion
+or reference claims. If the spec cannot be read, a descriptive commit subject
+remains usable and a generic rework subject refuses publication.
 <!-- trace:TASK-2891 | ai:codex -->
 
 A native Codex seat records its publication subject with
@@ -139,15 +140,13 @@ A native Codex seat records its publication subject with
 read-only in the seat, so the launcher commits and publishes after exit.
 Supply the complete subject and exactly one live non-epic lease spec. To ship
 a slice, pass `--partial-slice` or end the `ship -m` subject with `(Refs ID)`.
-For a clean exit, the host uses the store to choose the trailer. Open child
-slices or unchecked non-advisory Acceptance items require `(Refs ID)`.
-Either explicit downgrade also requires `(Refs ID)`. With neither downgrade,
-the store decides, including when the host supplies a missing subject.
-Briefs, final summaries and commit bodies provide context only. An unchecked
-post-deployment measurement item is advisory.
+For a clean exit, the host uses `(Refs ID)` for open child slices or an
+explicit downgrade. The store also governs subjects supplied by the host.
+Briefs, final summaries and commit bodies provide context only.
 
 Conventional `aida ship` uses the same store check for the PR title and the
-Done transition. For a conventional slice, use a `(Refs ID)` commit subject.
+Done transition. It checks the store again for the gated head when it derives
+the squash subject. For a conventional slice, use a `(Refs ID)` commit subject.
 A `closure:pending` hold allows finished work to land at Done pending release.
 `--dry-run` validates a native declaration without recording it.
 <!-- trace:TASK-3885 | ai:codex -->

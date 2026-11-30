@@ -70,11 +70,6 @@ pub(crate) fn pr_ship_create_pr(
         anyhow::bail!("could not derive a non-empty PR title from the latest commit");
     }
 
-    let title = match publication {
-        Some(publication) => publication.title(&title, branch),
-        None => title,
-    };
-
     // TASK-1277: the typed-protocol check runs at PR creation too; its
     // per-item report lands in the PR body under a `## Protocol` heading, and
     // `[protocol] enforce = "refuse"` blocks creation unless the spec carries
@@ -104,6 +99,10 @@ pub(crate) fn pr_ship_create_pr(
     // `gh pr create --base main` fail with a GraphQL base-ref error. trace:BUG-417 | ai:claude
     let base = crate::forge::default_branch_of(project_root);
     eprintln!("  base branch: {}", base);
+    let title = match publication {
+        Some(publication) => publication.title(project_root, &title, branch, &title),
+        None => title,
+    };
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         base,

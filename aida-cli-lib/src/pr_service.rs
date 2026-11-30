@@ -922,7 +922,28 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     commit_msg: &str,
     no_complete: bool,
 ) -> Result<(Option<String>, pr_ship::SquashTrailer)> {
-    let current_subject = pr_ship::derive_pr_title_from_commit(&commit_msg);
+    derive_pr_ship_squash_subject_with_title(
+        project_root,
+        pr,
+        branch,
+        commit_msg,
+        no_complete,
+        |_, _| None,
+    )
+}
+
+/// Derive the squash subject with a publication-specific title adjustment
+/// based on the same store snapshot used for coverage.
+// trace:TASK-3885 | ai:codex
+pub(crate) fn derive_pr_ship_squash_subject_with_title(
+    project_root: &std::path::Path,
+    pr: &PrShipMetadata,
+    branch: &str,
+    commit_msg: &str,
+    no_complete: bool,
+    adjust_title: impl FnOnce(&aida_core::RequirementsStore, &str) -> Option<String>,
+) -> Result<(Option<String>, pr_ship::SquashTrailer)> {
+    let current_subject = pr_ship::derive_pr_title_from_commit(commit_msg);
     // A store read is required before granting an ID completion authority.
     // trace:TASK-1600 | ai:codex
     // This deliberately does NOT use `load_store_for_lookup` (the best-effort
@@ -933,13 +954,15 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     // trace:BUG-1957 | ai:claude
     let store_root = main_worktree_root_from(project_root);
     let store = Storage::new(store_root.join(".aida-store")).load()?;
+    let adjusted_title = adjust_title(&store, &current_subject);
+    let title = adjusted_title.as_deref().unwrap_or(&pr.title);
     // BUG-HOME-048: a title trailer completes only a spec this PR covers.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
     let coverage =
         crate::gate::trailer_coverage::pr_trailer_coverage(project_root, &store, branch, pr.number);
     let refusals = std::cell::RefCell::new(Vec::new());
     let (normalized, mut trailer) = pr_ship::derive_squash_subject_with_trailer(
-        &pr.title,
+        title,
         branch,
         &pr.body,
         commit_msg,
@@ -965,7 +988,8 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     // trace:BUG-1997 | ai:antigravity
     let raw_title_ids = pr_ship::extract_trailing_spec_ids_from_subject(&pr.title);
     let title_ids_withheld = raw_title_ids.iter().any(|id| !trailer.ids.contains(id));
-    let ids_withheld = no_complete || !trailer.notes.is_empty() || title_ids_withheld;
+    let ids_withheld =
+        no_complete || title != pr.title || !trailer.notes.is_empty() || title_ids_withheld;
     if normalized.is_empty() || (normalized == current_subject && !ids_withheld) {
         return Ok((None, trailer));
     }
