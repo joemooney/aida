@@ -119,6 +119,7 @@ pub(crate) const AUTO_TRAIN_SUPERVISED_KEY: &str = "auto_train_supervised_under_
 // trace:STORY-2897 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LandingPolicy {
+    pub(crate) watch_host: Option<String>,
     pub(crate) mode: LandingMode,
     pub(crate) ci_base_freshness: CiBaseFreshness,
     pub(crate) merger: Merger,
@@ -162,6 +163,7 @@ pub(crate) enum Origin {
 impl Default for LandingPolicy {
     fn default() -> Self {
         Self {
+            watch_host: None,
             mode: LandingMode::default(),
             ci_base_freshness: Default::default(),
             merger: Merger::default(),
@@ -182,11 +184,38 @@ fn owned(names: &[&str]) -> Vec<String> {
     names.iter().map(|s| s.to_string()).collect()
 }
 
+// trace:TASK-3903 | ai:codex
+pub(crate) fn registered_watch_host(store: &Path, host: &str) -> anyhow::Result<bool> {
+    let nodes = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml"))?;
+    Ok(nodes
+        .get(host)
+        .is_some_and(|entry| entry.retired_at.is_none()))
+}
+
 impl LandingPolicy {
     /// How many PRs the automatic train admits into one train.
     // trace:TASK-3912 | ai:claude
     pub(crate) fn auto_train_max(&self) -> usize {
         self.max_prs_per_train.unwrap_or(DEFAULT_AUTO_TRAIN_MAX)
+    }
+
+    // trace:TASK-3903 | ai:codex
+    pub(crate) fn watch_host_advisory(&self, store: &Path) -> Option<String> {
+        if let Some(warning) = self
+            .warnings
+            .iter()
+            .find(|w| w.starts_with("[landing] watch_host "))
+        {
+            return Some(warning.clone());
+        }
+        if let Some(host) = &self.watch_host {
+            return match registered_watch_host(store, host) {
+                Ok(true) => None,
+                Ok(false) => Some(format!("[landing] watch_host '{host}' is not a registered node; every clone runs the red-main watch")),
+                Err(err) => Some(format!("[landing] watch_host '{host}' registry lookup failed: {err}; every clone runs the red-main watch")),
+            };
+        }
+        Some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)".into())
     }
 
     pub(crate) fn clean_merge_train(&self) -> bool {
@@ -232,6 +261,21 @@ impl LandingPolicy {
                     }
                 }
             };
+        }
+        // trace:TASK-3903 | ai:codex
+        if let Some(value) = section.get("watch_host") {
+            if let Some(host) = value
+                .as_str()
+                .filter(|s| aida_core::node::validate_node_id(s).is_ok())
+            {
+                policy.watch_host = Some(host.to_owned());
+                policy.explicit.push("watch_host");
+            } else {
+                policy.invalid.push("watch_host");
+                policy
+                    .warnings
+                    .push(format!("[landing] watch_host {value} is not a node id; every clone runs the red-main watch"));
+            }
         }
         read!(mode, LandingMode, "mode");
         // Train routing is not part of `[landing]` yet: say so rather than
