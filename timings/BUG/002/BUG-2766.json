@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2766",
+  "publishes": [
+    {
+      "at": "2026-11-30T05:06:44.517812041Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-26T14:52:10.531002666Z",
+      "spec": "BUG-2766",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4606,
+        "verdict": "APPROVED",
+        "reviewed_sha": "58740fb4ce96577f40a2083d55173230f23da94a"
+      }
+    },
+    {
+      "ts": "2026-11-29T18:39:25.061388187Z",
+      "spec": "BUG-2766",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4606,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "58740fb4ce96577f40a2083d55173230f23da94a"
+      }
+    },
+    {
+      "ts": "2026-11-29T18:39:56.745167933Z",
+      "spec": "BUG-2766",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first so the codex conflict-repair round can claim it (BUG-2785 refuses a rework on a final-approved head). The approved content stands; only the base moved.",
+        "recovery_hint": "address the review findings, move BUG-2766 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T19:27:15.313486428Z",
+      "spec": "BUG-2766",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4606,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4ad68e3a4bc5c2e3a47003808cc5d529e62d7d96"
+      }
+    },
+    {
+      "ts": "2026-11-30T04:58:45.062936192Z",
+      "spec": "BUG-2766",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4606
+      }
+    },
+    {
+      "ts": "2026-11-30T05:06:44.202217850Z",
+      "spec": "BUG-2766",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1e351cc97760ab9fd49231cc87b37c2f385ad2da",
+        "pr": 4606,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
