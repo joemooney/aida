@@ -1265,7 +1265,10 @@ fn batch_prompt(
         } else {
             patch.as_str()
         };
-        prompt.push_str(&format!("### File: `{path}`\n````diff\n{patch}````\n\n"));
+        prompt.push_str(&format!(
+            "### File: {}\n````diff\n{patch}````\n\n",
+            code_span(path)
+        ));
     }
     Ok(prompt)
 }
@@ -1310,7 +1313,7 @@ fn batch_prompt_enriched(
                 .get(path)
                 .map(String::as_str)
                 .unwrap_or("(empty file)\n");
-            p.push_str(&format!("### File: `{path}`\n{}", fenced(body)));
+            p.push_str(&format!("### File: {}\n{}", code_span(path), fenced(body)));
         }
         p
     } else {
@@ -3355,6 +3358,9 @@ fn build_codegraph_review_context(
             }) {
                 for c in caller_rows.flatten() {
                     let (c_path, c_name, c_kind, c_line, c_sig, c_start, c_end) = c;
+                    if raw_review_path_excluded(&c_path, excludes) {
+                        continue;
+                    }
                     let dedup_key = (c_path.clone(), c_name.clone(), c_line);
                     if !seen_callers.insert(dedup_key) {
                         continue;
@@ -3406,6 +3412,9 @@ fn build_codegraph_review_context(
             }) {
                 for c in callee_rows.flatten() {
                     let (t_path, t_name, t_kind, t_line, t_sig, t_start, t_end) = c;
+                    if raw_review_path_excluded(&t_path, excludes) {
+                        continue;
+                    }
                     let dedup_key = (t_path.clone(), t_name.clone());
                     if !seen_callees.insert(dedup_key) {
                         continue;
@@ -3939,7 +3948,8 @@ mod tests {
             resolve_linked_specs(root, &store, &args, base.as_deref(), Some("missing")).is_err()
         );
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].path, path);
+        assert_eq!(entries[0].path, r" tab\x09and newline\x0A.rs");
+        assert_eq!(decode_path(&entries[0].path), path.as_bytes());
         assert_eq!(
             read_file_at_revision(root, head.as_deref(), path.as_bytes(), &[])
                 .unwrap()
@@ -5620,9 +5630,14 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
-        let latin1 = OsStr::from_bytes(b"target\xe9/src.rs");
+        let latin1 = OsStr::from_bytes(b"target\xe9/a`\n.rs");
         std::fs::create_dir(root.join(OsStr::from_bytes(b"target\xe9"))).unwrap();
         std::fs::write(root.join(r"private\notes.rs"), "excluded-marker").unwrap();
+        std::fs::write(
+            root.join(OsStr::from_bytes(b"target\xe9/a` .rs")),
+            "// c\nfn space() {}\n",
+        )
+        .unwrap();
         std::fs::write(root.join(latin1), "// a\nfn latin() {}\n").unwrap();
         std::fs::write(root.join("naïve.rs"), "// b\nfn utf8() {}\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
@@ -5633,9 +5648,10 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 r#"{{"path":"{p}","severity":"low","category":"bug","message":"m","existing_code":"{code}"}}"#
             )
         };
-        let (escaped, utf8) = (r"target\\xE9/src.rs", "naïve.rs");
+        let (escaped, utf8) = (r"target\\xE9/a`\\x0A.rs", "naïve.rs");
         let finder = format!(
-            r#"{{"findings":[{},{}],"files":[{{"path":"{escaped}","status":"reviewed"}},{{"path":"{utf8}","status":"reviewed"}}]}}"#,
+            r#"{{"findings":[{},{},{}],"files":[{{"path":"target\\xE9/a` .rs","status":"reviewed"}},{{"path":"{escaped}","status":"reviewed"}},{{"path":"{utf8}","status":"reviewed"}}]}}"#,
+            row(r"target\\xE9/a` .rs", "fn space() {}"),
             row(escaped, "fn latin() {}"),
             row(utf8, "fn utf8() {}")
         );
@@ -5664,10 +5680,11 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert!(!sent.contains("excluded-marker"), "{sent}");
         let report = std::fs::read_to_string(root.join("out.md")).unwrap();
         for (name, added) in [
-            (r"target\xE9/src.rs", "+fn latin"),
+            (r"target\xE9/a`\x0A.rs", "+fn latin"),
+            (r"target\xE9/a` .rs", "+fn space"),
             ("naïve.rs", "+fn utf8"),
         ] {
-            let header = format!("### File: `{name}`");
+            let header = format!("### File: {}", code_span(name));
             assert!(sent.contains(&header) && sent.contains(added), "{sent}");
             assert!(report.contains(name), "{report}");
         }
@@ -5686,8 +5703,9 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             }
             uris.insert(raw, uri.to_owned());
         }
-        assert_eq!(uris.len(), 2, "{sarif}");
-        assert_eq!(uris[&b"target\xe9/src.rs"[..]], "target%E9/src.rs");
+        assert!(uris.contains_key(&b"target\xe9/a` .rs"[..]));
+        assert_eq!(uris.len(), 3, "{sarif}");
+        assert_eq!(uris[&b"target\xe9/a`\n.rs"[..]], "target%E9/a%60%0A.rs");
         assert!(uris.contains_key("naïve.rs".as_bytes()));
     }
 
@@ -6704,6 +6722,14 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         )
         .unwrap();
         git_text(&primary, &["add", "src\\x41.rs"]).unwrap();
+        std::fs::create_dir_all(primary.join(".aida")).unwrap();
+        std::fs::write(
+            primary.join(".aida/review-rules.toml"),
+            "exclude = ['hidden.rs']",
+        )
+        .unwrap();
+        std::fs::write(primary.join("hidden.rs"), "excluded_body").unwrap();
+        git_text(&primary, &["add", "hidden.rs", ".aida/review-rules.toml"]).unwrap();
         let base = crate::test_git::commit_fixture(&primary);
 
         // Rule 1: A `.codegraph/codegraph.db` planted inside the checkout under review is NEVER read.
@@ -6721,7 +6747,10 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 "CREATE TABLE nodes (id TEXT PRIMARY KEY, kind TEXT, name TEXT, file_path TEXT, start_line INTEGER, end_line INTEGER, signature TEXT);
                  CREATE TABLE edges (source TEXT, target TEXT, kind TEXT, line INTEGER);
                  INSERT INTO nodes VALUES ('n1', 'function', 'run', 'src\\x41.rs', 1, 1, 'pub fn run() -> i32');
-                 INSERT INTO nodes VALUES ('n2','function','stable','src\\x41.rs',2,2,NULL);",
+                 INSERT INTO nodes VALUES ('n2','function','stable','src\\x41.rs',2,2,NULL);
+                 INSERT INTO nodes VALUES ('n3','function','hidden','hidden.rs',1,1,'excluded_signature'),
+                     ('n4','function','visible','visible.rs',1,1,'visible_signature');
+                 INSERT INTO edges VALUES ('n1','n3','calls',1), ('n3','n1','calls',1), ('n1','n4','calls',1);",
             )
             .unwrap();
         }
@@ -6771,6 +6800,15 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let symbols = &parsed.codegraph_context.as_ref().unwrap().touched_symbols;
         assert_eq!(symbols.len(), 1);
         assert_eq!(symbols[0].name, "run");
+        assert!(symbols[0].sample_callers.is_empty());
+        let context = format_codegraph_batch_context_markdown(
+            parsed.codegraph_context.as_ref().unwrap(),
+            None,
+        );
+        assert!(context.contains("visible_signature"), "{context}");
+        for hidden in ["hidden.rs", "excluded_signature", "excluded_body"] {
+            assert!(!context.contains(hidden), "{context}");
+        }
         assert!(!parsed
             .codegraph_context
             .as_ref()

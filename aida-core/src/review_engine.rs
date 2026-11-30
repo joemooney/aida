@@ -48,14 +48,24 @@ impl FileChangeKind {
     }
 }
 
-/// Lossless, injective text form of a raw git path: valid UTF-8 is kept,
-/// `\` becomes `\\` and each byte outside valid UTF-8 becomes `\xHH`.
+/// Lossless, injective text form of a raw git path: printable UTF-8 is kept,
+/// `\` becomes `\\` and each control or invalid UTF-8 byte becomes `\xHH`.
 /// `decode_path` returns the exact bytes. trace:TASK-3869 | ai:claude
 pub fn encode_path(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(bytes.len());
     for chunk in bytes.utf8_chunks() {
-        out.push_str(&chunk.valid().replace('\\', "\\\\"));
+        for ch in chunk.valid().chars() {
+            if ch.is_control() {
+                for b in ch.encode_utf8(&mut [0; 4]).bytes() {
+                    write!(out, "\\x{b:02X}").unwrap();
+                }
+            } else if ch == '\\' {
+                out.push_str("\\\\");
+            } else {
+                out.push(ch);
+            }
+        }
         for b in chunk.invalid() {
             write!(out, "\\x{b:02X}").unwrap();
         }
