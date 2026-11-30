@@ -890,6 +890,13 @@ comments:
   modified_at: 2026-11-30T03:46:22.732049106Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22a90-9f88-7c93-abe3-21d0ebce7869
+  author: joe
+  content: 'BINDING for #4892 S4a r5c (advisor 20:57, amending the 20:02 ruling; relayed by integration-30). Brief: .aida/tmp/brief-STORY-2838-S4a-r5c.md. All of r5b stays binding. The only change: the trusted ancestor-owner set is {euid, 0, overflowuid}, with overflowuid from /proc/sys/kernel/overflowuid (default 65534). The walk still covers every ancestor to /, with no early stop. Add a test that an overflowuid-owned (or injected) non-writable ancestor is accepted and another uid is refused. Add a PR-body userns residual line. The r5b seat work is published onto #4892 first via ship --from-seat --commit-pending. ≤~70 lines total.'
+  created_at: 2026-11-30T03:47:10.694577732Z
+  modified_at: 2026-11-30T03:47:10.694577732Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22a95-53d8-7811-80b0-c89bf11b4ffc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-2838-s4-first-run-init` at head `e33ce78dfa756ae41dec26f97a9d3b7042c46bba`.'
