@@ -292,12 +292,14 @@ fn bug_2500_waiting_sibling_cannot_hide_code_findings_in_either_order() {
 
 #[test]
 fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_proceed() {
-    if crate::test_env::run_path_isolated_test() {
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
+    let _ambient =
+        crate::test_env::AmbientGuard::hermetic_and(root, None, &[("AIDA_CONTAINED", None)]);
     std::fs::create_dir(root.join(".git")).unwrap();
     std::fs::create_dir(root.join(".aida")).unwrap();
     let store_root = root.join(".aida-store");
@@ -327,8 +329,6 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
         "reviewer",
     )
     .unwrap();
-    let original_cwd = std::env::current_dir().unwrap();
-    std::env::set_current_dir(root).unwrap();
     let before = serde_json::to_value(backend.load().unwrap()).unwrap();
     for _ in 0..3 {
         assert!(crate::queue_cmd::handle_queue_rework(
@@ -424,7 +424,6 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
         .unwrap()
         .iter()
         .any(|entry| entry.for_role.as_deref() == Some("implementer")));
-    std::env::set_current_dir(original_cwd).unwrap();
 }
 
 #[test]
