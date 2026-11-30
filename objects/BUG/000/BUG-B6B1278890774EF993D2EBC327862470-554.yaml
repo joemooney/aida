@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T06:42:16.660042417Z
+modified_at: 2026-11-30T06:42:37.849758334Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -191,6 +191,21 @@ comments:
   created_at: 2026-11-30T06:23:33.122493864Z
   modified_at: 2026-11-30T06:23:33.122493864Z
   session_id: 01a22af72419
+- id: 01a22b30-f15b-7040-ae96-68580967ecc3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2793):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8a21718cfa28
+    Recorded: 2026-11-30T06:40:27.372870207+00:00
+    Findings:
+    1. split_review_patch (aida-cli-lib/src/review_prepare.rs, new fn near line 1253) starts a new PatchWindow at every hunk (new_window=true per hunk), so an over-cap file with many small hunks becomes one runner batch per hunk (e.g. 400 scattered one-line hunks -> 400 LLM calls). Pack consecutive hunks into a window up to the cap.
+    2. Chunk prompts render the header as '### File: <path>: target lines A-B' (batch_prompt chunk branch). PROMPT_HEAD asks for path '<listed file>', so a runner may echo the whole label as the path; ensure_in_inventory then fails the entire run rather than one batch. Render the path and the line range on separate lines.
+    3. review_prepare now runs file_patch (one git diff) for every non-excluded tracked file before classification, including plain listing mode with no --run-review. batch_prompt then runs the same diff again for ordinary batches. Run it only when an estimate is near the cap, or cache the patch for batch_prompt.
+    4. Test gap: no test covers multi-hunk splitting (hunk boundaries, start/end per window) or the workspace-mode untracked synthetic patch ('@@ -0,0 +1 @@' path) for an over-cap untracked file. The only chunking test is a single-hunk committed file.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T06:42:37.531495571Z
+  modified_at: 2026-11-30T06:42:37.531495571Z
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
