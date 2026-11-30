@@ -491,68 +491,78 @@ fn now_secs() -> u64 {
 pub(crate) fn reconcile_key(project_root: &Path, store_path: &Path) -> Option<(String, String)> {
     use sha2::{Digest, Sha256};
     let code = aida_core::git_ops::head_sha(project_root).ok()?;
-    let observe = |args: &[&str]| {
-        aida_core::git_ops::host_git_command(store_path)
-            .args(args)
-            .output()
-            .ok()
-            .filter(|out| out.status.success())
-            .map(|out| out.stdout)
-    };
-    // A broken/unborn store cannot supply reusable reconcile evidence.
-    observe(&["rev-parse", "--verify", "HEAD^{tree}"])?;
+    let tree = effective_store_tree(store_path)?;
     let mut digest = Sha256::new();
-    let files = observe(&[
-        "ls-files",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-        "-z",
-    ])?;
-    let mut names: Vec<_> = files
-        .split(|b| *b == 0)
-        .filter(|name| !name.is_empty())
-        .collect();
-    names.sort_unstable();
-    names.dedup();
-    for name in names {
-        use std::os::unix::ffi::OsStrExt;
-        use std::os::unix::fs::PermissionsExt;
-        let path = store_path.join(std::ffi::OsStr::from_bytes(name));
-        let metadata = match std::fs::symlink_metadata(&path) {
-            Ok(metadata) => metadata,
-            // A tracked deletion is absent from the effective snapshot.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(_) => return None,
-        };
-        // The primary store tracks a .aida-store symlink. Hash its
-        // value, never its target (which may be absent on this host).
-        // trace:BUG-2593 | ai:codex
-        if metadata.file_type().is_symlink() {
-            digest.update(b"symlink");
-            digest.update((name.len() as u64).to_le_bytes());
-            digest.update(name);
-            let target = std::fs::read_link(&path).ok()?;
-            let bytes = target.as_os_str().as_bytes();
-            digest.update((bytes.len() as u64).to_le_bytes());
-            digest.update(bytes);
-            continue;
-        }
-        if !metadata.is_file() {
-            return None;
-        }
-        digest.update([u8::from(metadata.permissions().mode() & 0o111 != 0)]);
-        digest.update((name.len() as u64).to_le_bytes());
-        digest.update(name);
-        let content = std::fs::read(path).ok()?;
-        digest.update((content.len() as u64).to_le_bytes());
-        digest.update(content);
-    }
     // Local verdicts/ledgers can change without changing the store HEAD.
     // Include their inventory so a newly recorded wait cannot be hidden by
     // an otherwise current completion watermark.
     fingerprint_verdict_inputs(project_root, &mut digest)?;
-    Some((code, format!("v5-{:x}", digest.finalize())))
+    Some((code, format!("v6-{tree}-{:x}", digest.finalize())))
+}
+
+/// Reuse the committed tree for a clean checkout. For pending changes, stage
+/// the working files in a copy of the index and write objects to a temporary
+/// directory. The caller's staging area and object database remain untouched.
+// trace:BUG-2589 | ai:codex
+fn effective_store_tree(store: &Path) -> Option<String> {
+    use std::os::unix::ffi::OsStringExt;
+    let git = || aida_core::git_ops::host_fetch_git_command(store);
+    let output = |command: &mut std::process::Command| {
+        let out = command.output().ok()?;
+        out.status.success().then_some(out.stdout)
+    };
+    let path = |name: &str| {
+        let mut bytes =
+            output(git().args(["rev-parse", "--path-format=absolute", "--git-path", name]))?;
+        if bytes.pop()? != b'\n' {
+            return None;
+        }
+        Some(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
+    };
+    let head = output(git().args(["rev-parse", "--verify", "HEAD^{tree}"]))?;
+    // Git status deliberately hides skip-worktree and assume-unchanged files.
+    // Such an index cannot certify what a filesystem reader actually saw.
+    let tracked = output(git().args(["ls-files", "-v", "--stage", "-z"]))?;
+    if tracked.split(|&b| b == 0).any(|entry| {
+        !entry.is_empty()
+            && !(entry.starts_with(b"H 100644 ")
+                || entry.starts_with(b"H 100755 ")
+                || entry.starts_with(b"H 120000 "))
+    }) {
+        return None;
+    }
+    let changes = output(git().args([
+        "--no-optional-locks",
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--untracked-files=all",
+        "--ignore-submodules=all",
+    ]))?;
+    let tree = if changes.is_empty() {
+        head
+    } else {
+        aida_core::git_ops::refuse_embedded_repos(store).ok()?;
+        let scratch = tempfile::tempdir().ok()?;
+        let index = scratch.path().join("index");
+        std::fs::copy(path("index")?, &index).ok()?;
+        let objects = tempfile::tempdir().ok()?;
+        let existing = path("objects")?;
+        // Git interprets colons and a leading quote in the alternates list.
+        if existing.as_os_str().as_encoded_bytes().contains(&b':') {
+            return None;
+        }
+        let private = || {
+            let mut cmd = git();
+            cmd.env("GIT_INDEX_FILE", &index)
+                .env("GIT_OBJECT_DIRECTORY", objects.path())
+                .env("GIT_ALTERNATE_OBJECT_DIRECTORIES", &existing);
+            cmd
+        };
+        output(private().args(["add", "-A", "--", "."]))?;
+        output(private().arg("write-tree"))?
+    };
+    Some(String::from_utf8(tree).ok()?.trim().to_owned())
 }
 
 // Waiting reconciliation has narrower inputs than completion recovery. Pending
@@ -562,6 +572,16 @@ const WAITING_WATERMARK_STATE: &str = "aida-waiting-reconcile-watermark";
 
 fn fingerprint_verdict_inputs(project_root: &Path, digest: &mut sha2::Sha256) -> Option<()> {
     let ledger_root = crate::gate::ledger::store_root(project_root).ok()?;
+    let counter =
+        crate::gate::ledger::ledger_dir(&ledger_root).join(crate::gate::ledger::store::GENERATION);
+    let generation = match std::fs::symlink_metadata(counter) {
+        Ok(meta) if meta.is_file() => meta.len(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
+        _ => return None,
+    };
+    use sha2::Digest;
+    digest.update(generation.to_le_bytes());
+    // Legacy records and external writers can still bypass the counter.
     for (root, dir) in [
         (project_root, "review-verdicts"),
         (ledger_root.as_path(), "review-verdicts"),
@@ -689,6 +709,51 @@ pub(crate) fn parse_watermark(body: &str) -> Option<(String, String, u64)> {
     Some((code, store, at))
 }
 
+/// Resume from a completed scan when only code moved. A store or verdict
+/// change may make an older landing eligible again.
+// trace:BUG-2589 | ai:codex
+pub(crate) fn pull_scan_range(
+    project_root: &Path,
+    inputs: Option<&(String, String)>,
+    explicit: Option<&str>,
+) -> crate::db_reconcile::PullScanRange {
+    use crate::db_reconcile::PullScanRange::{Full, Recent, Since};
+    let fallback = explicit.map_or(Recent, |base| Since(base.to_owned()));
+    let Some((code, store)) = inputs else {
+        return fallback;
+    };
+    let lines =
+        crate::store_push_pull::read_reconcile_state_lines(project_root, RECONCILE_WATERMARK_STATE);
+    let Some((old, old_store, _)) = lines.first().and_then(|line| parse_watermark(line)) else {
+        return fallback;
+    };
+    if old.len() != code.len() || !old.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return fallback;
+    }
+    if old == *code {
+        return fallback;
+    }
+    let ancestor = |base: &str, tip: &str| {
+        aida_core::git_ops::host_git_command(project_root)
+            .args(["merge-base", "--is-ancestor", base, tip])
+            .status()
+            .is_ok_and(|s| s.success())
+    };
+    if !ancestor(&old, code) {
+        return Full;
+    }
+    if old_store != *store {
+        // Changed eligibility can make an earlier landing actionable.
+        return Full;
+    }
+    match explicit {
+        None => Since(old),
+        Some(base) if ancestor(base, &old) => fallback,
+        Some(base) if ancestor(&old, base) => Since(old),
+        Some(_) => Full,
+    }
+}
+
 /// True when a wide (no scan base) reconcile already ran against exactly this
 /// code HEAD and store input fingerprint within the TTL, so re-running it
 /// can only repeat the same forge lookups.
@@ -747,6 +812,7 @@ fn reconcile_is_current_with_environment(
 
 /// Record that a reconcile completed against the current code and store
 /// inputs (read after it ran, so its own store writes are included).
+#[cfg(test)]
 pub(crate) fn record_reconcile(project_root: &Path, store_path: &Path) {
     match reconcile_key(project_root, store_path) {
         Some((code, store)) => crate::store_push_pull::write_reconcile_state(

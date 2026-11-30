@@ -2,16 +2,16 @@
 // trace:STORY-1488 | ai:claude
 
 use crate::{
-    active_reviewer_unmerged_pr, ahead_behind_vs_ref, auto_bump_done_to_completed_with,
-    auto_bump_enabled, auto_merge_gate_enabled, branch_behind_main, branch_exists_anywhere,
-    change_lookup_for_branch, clear_store_mirror_fanout_failure, commit, config_lookup,
-    detect_default_branch_ref, detect_merged_pr_for_branch_via_forge,
-    ensure_no_spec_id_collisions_canonical, extract_plan_followups, first_run, git_arg_guard,
-    gitlab_mirror_link, list_leases, local_main_already_at_origin, mailbox_store,
-    maybe_auto_archive_sweep, orphan_branch_sync_state, plural, print_auto_bump_summary,
-    print_pull_summary, prompt_yes_no, pull_code_start_line, pull_noop_warning, pull_skip_warning,
-    pull_store_start_line, read_store_sync_config, record_store_mirror_fanout_failure,
-    remote_create, schedule_cmd, snapshot_known_project_configs, stacks, touch_last_fetch_ok,
+    active_reviewer_unmerged_pr, ahead_behind_vs_ref, auto_bump_enabled, auto_merge_gate_enabled,
+    branch_behind_main, branch_exists_anywhere, change_lookup_for_branch,
+    clear_store_mirror_fanout_failure, commit, config_lookup, detect_default_branch_ref,
+    detect_merged_pr_for_branch_via_forge, ensure_no_spec_id_collisions_canonical,
+    extract_plan_followups, first_run, git_arg_guard, gitlab_mirror_link, list_leases,
+    local_main_already_at_origin, mailbox_store, maybe_auto_archive_sweep,
+    orphan_branch_sync_state, plural, print_auto_bump_summary, print_pull_summary, prompt_yes_no,
+    pull_code_start_line, pull_noop_warning, pull_skip_warning, pull_store_start_line,
+    read_store_sync_config, record_store_mirror_fanout_failure, remote_create, schedule_cmd,
+    snapshot_known_project_configs, stacks, touch_last_fetch_ok,
     validate_and_restore_project_configs_after_pull, warn_if_periodic_auto_push,
     warn_if_pulled_binary_stale, write_last_fetch_entry, PrLookup, StoreAutoPushMode,
 };
@@ -3333,7 +3333,7 @@ pub(crate) fn read_reconcile_state_lines(
 // trace:BUG-1633 | ai:claude
 pub(crate) fn write_reconcile_state(project_root: &std::path::Path, name: &str, body: &str) {
     if let Some(p) = reconcile_state_path(project_root, name) {
-        let tmp = p.with_file_name(format!("{name}.tmp.{}", std::process::id()));
+        let tmp = p.with_file_name(format!("{name}.tmp.{}", uuid::Uuid::new_v4()));
         let res = std::fs::write(&tmp, format!("{body}\n")).and_then(|_| std::fs::rename(&tmp, &p));
         if let Err(e) = res {
             let _ = std::fs::remove_file(&tmp);
@@ -3472,10 +3472,15 @@ pub(crate) fn run_deferred_code_reconcile(
         #[cfg(test)]
         crate::store_pull_coalesce::note_reconcile_run();
         let reconcile_inputs = crate::store_pull_coalesce::reconcile_key(project_root, store_path);
-        match auto_bump_done_to_completed_with(
+        let range = crate::store_pull_coalesce::pull_scan_range(
+            project_root,
+            reconcile_inputs.as_ref(),
+            scan_pre,
+        );
+        match crate::db_reconcile::scan_pull_range(
             project_root,
             store_path,
-            scan_pre,
+            &range,
             &storage,
             extract_followups,
         ) {

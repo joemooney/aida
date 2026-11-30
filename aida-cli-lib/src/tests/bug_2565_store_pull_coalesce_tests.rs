@@ -1267,3 +1267,78 @@ fn bug_2609_db_sync_refreshes_cache_after_pull() {
         incoming.title
     );
 }
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn completion_marker_resumes_only_from_completed_ancestral_scan() {
+    let (_tmp, root, store) = project();
+    let key = reconcile_key(&root, &store).unwrap();
+    let base = key.0.clone();
+    // A process that exits after observing inputs has published no checkpoint.
+    assert!(!reconcile_is_current(&root, &store));
+    use crate::db_reconcile::PullScanRange;
+    assert_eq!(
+        pull_scan_range(&root, Some(&key), None),
+        PullScanRange::Recent
+    );
+    // Prevent atomic publication after the scan. Its successor sees exactly
+    // the persistent state that a crash before rename would leave behind.
+    let marker =
+        crate::store_push_pull::reconcile_state_path(&root, RECONCILE_WATERMARK_STATE).unwrap();
+    std::fs::create_dir(&marker).unwrap();
+    let runs = reconcile_runs();
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    std::fs::remove_dir(marker).unwrap();
+    assert!(!reconcile_is_current(&root, &store));
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    assert_eq!(reconcile_runs(), runs + 2);
+    commit(&root, "new-landing");
+    assert_eq!(
+        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        PullScanRange::Since(base)
+    );
+    git(&root, &["checkout", "--orphan", "rewritten"]);
+    commit(&root, "replacement");
+    assert_eq!(
+        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        PullScanRange::Full
+    );
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn local_ledger_append_forces_scan_with_fixed_heads() {
+    use crate::gate::{canon::GateSpec, ledger};
+    let (_tmp, root, store) = project();
+    let heads = || {
+        (
+            git(&root, &["rev-parse", "HEAD"]),
+            git(&store, &["rev-parse", "HEAD"]),
+        )
+    };
+    let before = heads();
+    record_reconcile(&root, &store);
+    let runs = reconcile_runs();
+    let verdict = serde_json::json!({"verdict":"waiting"});
+    ledger::store::append_unbound(
+        &root,
+        &GateSpec::with_key("BUG-2589", None),
+        verdict.as_object().unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        std::fs::metadata(ledger::ledger_dir(&root).join(ledger::store::GENERATION))
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(heads(), before);
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    assert_eq!(reconcile_runs(), runs + 1);
+    let counter = ledger::ledger_dir(&root).join(ledger::store::GENERATION);
+    std::fs::remove_file(&counter).unwrap();
+    std::os::unix::fs::symlink(store.join("objects/.keep"), counter).unwrap();
+    let other = GateSpec::with_key("BUG-2590", None);
+    assert!(ledger::store::append_unbound(&root, &other, verdict.as_object().unwrap()).is_err());
+    assert!(!reconcile_is_current(&root, &store));
+}

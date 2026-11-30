@@ -522,6 +522,27 @@ fn append_locked(
     Ok(pending)
 }
 
+/// File length is the local write generation. O_APPEND increments it without
+/// a cross-change read/modify/write race. Reserve a generation before an
+/// append so a crash cannot leave new evidence with the previous generation.
+// trace:BUG-2589 | ai:codex
+pub(crate) const GENERATION: &str = "verdict-generation.lock";
+
+fn advance_generation(root: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(ledger_dir(root).join(GENERATION))?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || meta.nlink() != 1 {
+        return Err(std::io::Error::other("invalid verdict generation file"));
+    }
+    file.write_all(&[1])?;
+    file.sync_data()
+}
+
 /// Bind `pending`'s specs to the change, stamp `seq`/`at`, append them in
 /// one write, then index their specs. The bindings are written ahead of the
 /// append, under the same locks, and a failed binding fails the append: an
@@ -554,6 +575,7 @@ fn write_events(
         lines.push('\n');
     }
     let mut file = open_append(&ledger_file(root, change))?;
+    advance_generation(root)?;
     file.write_all(lines.as_bytes())?;
     file.sync_data()?;
     for event in pending.iter() {
@@ -661,6 +683,7 @@ pub(crate) fn append_unbound_expected(
         let mut line = serde_json::to_string(&event).map_err(std::io::Error::other)?;
         line.push('\n');
         let mut out = open_append(&file)?;
+        advance_generation(root)?;
         out.write_all(line.as_bytes())?;
         out.sync_data()?;
         Ok(Delivered::Appended)

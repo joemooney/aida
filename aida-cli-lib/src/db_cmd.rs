@@ -553,8 +553,7 @@ fn run_db(
     // trace:TASK-3428 | ai:codex
     use crate::db_block::{handle_block_command, handle_db_check_collisions};
     use crate::db_reconcile::{
-        auto_bump_done_to_completed_with, auto_bump_enabled, handle_db_reconcile_status,
-        print_auto_bump_summary,
+        auto_bump_enabled, handle_db_reconcile_status, print_auto_bump_summary,
     };
     use crate::output_format::output_format_is_json;
     use crate::rel_cards::load_dispenser;
@@ -778,19 +777,29 @@ fn run_db(
                                     )
                                 }) {
                                     let storage = Storage::new(store_path);
-                                    match auto_bump_done_to_completed_with(
+                                    let before = crate::store_pull_coalesce::reconcile_key(
                                         project_root,
                                         store_path,
+                                    );
+                                    let range = crate::store_pull_coalesce::pull_scan_range(
+                                        project_root,
+                                        before.as_ref(),
                                         None,
+                                    );
+                                    match crate::db_reconcile::scan_pull_range(
+                                        project_root,
+                                        store_path,
+                                        &range,
                                         &storage,
                                         true,
                                     ) {
                                         Ok((flips, scanned)) => {
                                             print_auto_bump_summary(&flips);
                                             if scanned {
-                                                crate::store_pull_coalesce::record_reconcile(
+                                                crate::store_pull_coalesce::record_reconcile_if_unchanged(
                                                     project_root,
                                                     store_path,
+                                                    before,
                                                 );
                                             }
                                         }

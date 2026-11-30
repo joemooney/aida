@@ -2248,10 +2248,31 @@ pub(crate) fn auto_bump_done_to_completed_with(
     storage: &Storage,
     extract_followups: bool,
 ) -> Result<(Vec<AutoBumpFlip>, bool)> {
+    let range = pre_sha.map_or(PullScanRange::Recent, |base| {
+        PullScanRange::Since(base.to_owned())
+    });
+    scan_pull_range(project_root, store_path, &range, storage, extract_followups)
+}
+
+// trace:BUG-2589 | ai:codex
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum PullScanRange {
+    Recent,
+    Full,
+    Since(String),
+}
+
+pub(crate) fn scan_pull_range(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    range: &PullScanRange,
+    storage: &Storage,
+    extract_followups: bool,
+) -> Result<(Vec<AutoBumpFlip>, bool)> {
     scan_and_share(
         project_root,
         store_path,
-        ScanCommits::Head(pre_sha),
+        ScanCommits::Head(range),
         storage,
         extract_followups,
     )
@@ -2262,7 +2283,7 @@ pub(crate) fn auto_bump_done_to_completed_with(
 #[derive(Clone, Copy)]
 enum ScanCommits<'a> {
     /// Pull side: `pre..HEAD` (or the last 50) with HEAD on the default branch.
-    Head(Option<&'a str>),
+    Head(&'a PullScanRange),
     /// Landing side: exactly the commits the landing put on the default branch.
     Landed(&'a [String]),
 }
@@ -2367,20 +2388,18 @@ fn auto_bump_scan(
 
     // A landing names commits it proved are on the default branch, so HEAD is
     // moot; only full hex object names reach `git log`. trace:STORY-3006 | ai:claude
-    let pre_sha = match commits {
-        ScanCommits::Head(pre_sha) => {
+    match commits {
+        ScanCommits::Head(_) => {
             if !scan_head_is_default_branch(project_root) {
                 return Ok((Vec::new(), false));
             }
-            pre_sha
         }
         ScanCommits::Landed(landed) => {
             if !landed.iter().any(|sha| is_full_hex_sha(sha)) {
                 return Ok((Vec::new(), true));
             }
-            None
         }
-    };
+    }
 
     // A Refs-only merge never enters the completion flips below. Close its
     // waiting review even when there are no specs eligible for completion.
@@ -2434,14 +2453,15 @@ fn auto_bump_scan(
         "-z".to_string(),
         "--pretty=format:%H%x1f%B".to_string(),
     ];
-    match (commits, pre_sha) {
+    match commits {
         // trace:STORY-3006 | ai:claude
-        (ScanCommits::Landed(landed), _) => {
+        ScanCommits::Landed(landed) => {
             log_args.push("--no-walk=unsorted".to_string());
             log_args.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
         }
-        (ScanCommits::Head(_), Some(pre)) => log_args.push(format!("{}..HEAD", pre)),
-        (ScanCommits::Head(_), None) => {
+        ScanCommits::Head(PullScanRange::Since(pre)) => log_args.push(format!("{}..HEAD", pre)),
+        ScanCommits::Head(PullScanRange::Full) => log_args.push("HEAD".to_owned()),
+        ScanCommits::Head(PullScanRange::Recent) => {
             log_args.push("--max-count=50".to_string());
             log_args.push("HEAD".to_string());
         }
