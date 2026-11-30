@@ -1,0 +1,31 @@
+id: 01a22cc3-50b5-7a71-bf37-077646bc1029
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1834
+title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:2267–2270 and :2330–2334 turn an absent tracked regular'
+description: |-
+  From TASK-3869
+  Reviewed sha: a58a5427e128e56d9b156459caaac28cf6e35790
+
+  aida-cli-lib/src/review_prepare.rs:2267–2270 and :2330–2334 turn an absent tracked regular file into `non_regular:other` during `--scan`. Remove a tracked regular file from the worktree without staging the deletion and scan a directory that also contains a present file. The absent file now marks the review incomplete and reports that the path is non-regular. Protected main omitted absent files in full-file scans, and the new exception restores that behavior only for skip-worktree entries. Keep absent regular files out of the scan inventory while retaining named index evidence for absent symlinks and gitlinks. Extend the sparse-scan regression with an ordinary unstaged deletion.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T14:02:07.413116206Z
+modified_at: 2026-11-30T14:02:07.413116206Z
+req_type: Task
+tags:
+- carried-from:TASK-3869
+- finding-hash:2e83f678
+- from-review:TASK-3869
+relationships:
+- rel_type: References
+  target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
+  created_at: 2026-11-30T14:02:07.413170032Z
+filed_at:
+  code_sha: a58a5427e128e56d9b156459caaac28cf6e35790
+  branch: pr-4766
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 6e61a7e8c2c
+  vendor: claude
+  session: 01a22cbf17df
