@@ -1,0 +1,31 @@
+id: 01a229f4-ff52-7500-9648-615e5397d3da
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1759
+title: 'Review follow-up: advisor_loop_service.rs:1357 recover_closed_reviews throttle branch (logs and returns Ok i'
+description: |-
+  From TASK-3888
+  Reviewed sha: c484519e15cbe8f6d611484e171079bda26e59d3
+
+  advisor_loop_service.rs:1357 recover_closed_reviews throttle branch (logs and returns Ok instead of failing recovery) has no test; and the review-watch fixture (task_1993_review_watch_tests.rs ~5815) asserts the WatchThrottle error type but not the recorded pass report's distinct 'discovery throttled' stopped state nor the non-once idle-and-continue path. Follow-up: assert the pass report state and cover the advisor-loop recovery branch.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T00:57:31.730976878Z
+modified_at: 2026-11-30T00:57:31.730976878Z
+req_type: Task
+tags:
+- carried-from:TASK-3888
+- finding-hash:6782d2eb
+- from-review:TASK-3888
+relationships:
+- rel_type: References
+  target_id: 01a20f5f-71db-7ce1-bfae-697c98b6530e
+  created_at: 2026-11-30T00:57:51.119262760Z
+filed_at:
+  code_sha: c484519e15cbe8f6d611484e171079bda26e59d3
+  branch: pr-4910
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bb130424889
+  vendor: claude
+  session: 01a229f26084
