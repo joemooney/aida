@@ -159,6 +159,7 @@ impl ExcludedFile {
         self.reason.starts_with("oversize: ")
             || self.reason == ExclusionReason::BinaryFile.label()
             || self.reason.starts_with("non_regular:")
+            || self.reason.starts_with("unreadable")
     }
 }
 
@@ -166,6 +167,8 @@ impl ExcludedFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassifiedInventory {
     pub reviewable_files: Vec<ReviewableFile>,
+    #[serde(default)]
+    pub unreviewed_files: Vec<ExcludedFile>,
     pub excluded_files: Vec<ExcludedFile>,
     pub inventory_sha256: String,
 }
@@ -929,10 +932,11 @@ pub fn classify_with_exclusions(
     registry: &PlaybookRegistry,
     excludes: &[(&str, CompiledGlob)],
     token_cap: usize,
-    trace_detector: impl FnMut(&str) -> bool,
+    mut trace_detector: impl FnMut(&str) -> bool,
 ) -> ClassifiedInventory {
     let limit = |_: &str| token_cap;
-    classify_with_limits(entries, registry, excludes, limit, trace_detector)
+    let trace = |path: &str| Ok(trace_detector(path));
+    classify_with_limits(entries, registry, excludes, limit, trace)
 }
 
 // trace:BUG-2793 | ai:codex
@@ -941,7 +945,7 @@ pub fn classify_with_limits(
     registry: &PlaybookRegistry,
     excludes: &[(&str, CompiledGlob)],
     limit: impl Fn(&str) -> usize,
-    mut trace_detector: impl FnMut(&str) -> bool,
+    mut trace_detector: impl FnMut(&str) -> Result<bool, String>,
 ) -> ClassifiedInventory {
     let mut reviewable_files = Vec::new();
     let mut excluded_files = Vec::new();
@@ -969,16 +973,16 @@ pub fn classify_with_limits(
                     format!("oversize: {estimated_tokens} estimated tokens > cap {token_cap}")
                 })
             });
-        if let Some(reason_str) = reason {
+        let trace = reason.map_or_else(|| trace_detector(&entry.path), Err);
+        if let Err(reason_str) = trace {
             frame(&["excluded", &entry.path, &reason_str]);
             excluded_files.push(ExcludedFile {
                 path: entry.path.clone(),
                 kind: entry.kind,
                 reason: reason_str,
             });
-        } else {
+        } else if let Ok(has_trace_comment) = trace {
             let playbook = registry.resolve(&entry.path);
-            let has_trace_comment = trace_detector(&entry.path);
             frame(&["reviewable", &entry.path, entry.kind.as_str(), &playbook.id]);
             reviewable_files.push(ReviewableFile {
                 path: entry.path.clone(),
@@ -994,8 +998,12 @@ pub fn classify_with_limits(
     }
 
     let inventory_sha256 = format!("{:x}", hasher.finalize());
+    let (unreviewed_files, excluded_files) = excluded_files
+        .into_iter()
+        .partition(ExcludedFile::is_unreviewed);
     ClassifiedInventory {
         reviewable_files,
+        unreviewed_files,
         excluded_files,
         inventory_sha256,
     }
@@ -1310,6 +1318,7 @@ pub fn verify_coverage_ledger(
         .excluded_files
         .iter()
         .filter(|f| f.is_unreviewed())
+        .chain(&inventory.unreviewed_files)
         .cloned()
         .collect();
     let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
@@ -3437,15 +3446,15 @@ mod tests {
         entries[0].additions = 3;
         let inv =
             classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
-        assert_eq!(inv.excluded_files.len(), 1);
-        assert_eq!(inv.excluded_files[0].path, "large.rs");
+        assert_eq!(inv.unreviewed_files.len(), 1);
+        assert_eq!(inv.unreviewed_files[0].path, "large.rs");
         assert_eq!(
-            inv.excluded_files[0].reason,
+            inv.unreviewed_files[0].reason,
             "oversize: 36 estimated tokens > cap 32"
         );
         assert_eq!(
             verify_coverage_ledger(&inv, &CoverageLedger::default()).not_reviewable_by_batch,
-            inv.excluded_files
+            inv.unreviewed_files
         );
         let batches = bundle_review_batches(&inv.reviewable_files, 32, 2).unwrap();
         assert_eq!(batches.len(), 1);
@@ -4026,6 +4035,7 @@ mod tests {
                     has_trace_comment: true,
                 },
             ],
+            unreviewed_files: Vec::new(),
             excluded_files: Vec::new(),
             inventory_sha256: "abc".to_string(),
         };
