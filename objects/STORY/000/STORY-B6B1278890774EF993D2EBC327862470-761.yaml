@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T05:38:20.131234565Z
+modified_at: 2026-11-30T05:41:26.905391328Z
 req_type: Story
 tags:
 - containment
@@ -959,6 +959,13 @@ comments:
   created_at: 2026-11-30T05:38:20.131231195Z
   modified_at: 2026-11-30T05:38:20.131231195Z
   session_id: 01a22ad94d4e
+- id: 01a22af9-5a24-7cc2-8a39-514e2411d5f1
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b @9aed42bb962 (security lens; the reading was offloaded to a read-only codex exec with full files, then verified): PASS with 3 SHOULD-FIX items for the review. Scope: items 1-3 are implemented and tested, the settings writer is UNTOUCHED (no hunks in stage_and_publish_settings / write_settings_keeping_mode / write_atomic_mode_owner), and items 4-7 are absent as briefed. (1) The first-run Full init offers the allowlist write after the posture offers, defaults to No, and skips under --format json and when stdin or stdout isn''t a TTY, printing the apply hint instead. Failures don''t fail init. first_run = no .aida/config.toml (or requirements.db) before init. (2) Empty-PATH detection now yields an EMPTY selection (no all() fallback): vendor surfaces are skipped and listed, AGENTS.md is kept, and an explicit --agent still works. (3) Native and Bypass posture tiers skip the [agents.codex] table when codex is unselected, with a parameterized test, and the Bypass refusal stays. config-trust adds only a prose reader, with no new authority key. SHOULD-FIX: (a) the headless fallback hint drops the resolved --agent, so with --agent codex and an empty PATH, running the printed ''aida init --report-allowlists --write'' detects zero agents and writes nothing; include the selection in the hint. (b) A user who declines the dedicated Codex native-sandbox prompt (or passes --no-agent-config) is then offered contained.vendors.codex=''native'' again in the allowlist preview; drop that edit when it was declined. Launch authority still needs the committed config. (c) A narrow re-init regression: an existing checkout with no saved selection, no agent CLI on PATH and tracked Codex hook wiring no longer reaches maybe_repair_codex_hooks_on_reinit''s wiring-file fallback, because agent=Some('''') returns early, so missing ignored handlers stay missing. Let the wiring-file check run before the empty-selection return. NOT S4b: init --refresh calls ensure_contained_reviewer_config without a TTY check, which is pre-existing. It needs an independent review (init/permission surfaces, supervised spec).'
+  created_at: 2026-11-30T05:41:26.905391328Z
+  modified_at: 2026-11-30T05:41:26.905391328Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
