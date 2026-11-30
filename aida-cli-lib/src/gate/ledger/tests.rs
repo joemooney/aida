@@ -3193,7 +3193,7 @@ git -C source rev-parse HEAD "$blob"
     env.set_key("GIT_DIR", linked.join(".git"));
     env.set_key("GIT_OBJECT_DIRECTORY", root.join("partial/.git/objects"));
     // Every Git child verdict_event spawns is observed through a recording shim.
-    crate::review_risk::TEST_GIT.set(root.join("rec-git"));
+    crate::review_risk::test_hooks::GIT.set(root.join("rec-git"));
     let clean = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
     assert!(clean.base_ref.as_deref() == Some("main") && clean.patch_id.is_some());
     // A bound PR's origin comes from the admitted checkout, not the ambient GIT_DIR.

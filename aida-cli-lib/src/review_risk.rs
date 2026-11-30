@@ -135,16 +135,23 @@ const ISOLATED_ENV: &str = "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
     GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
     GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
+/// Tests observe every risk Git child through a recording shim (TASK-3874).
 #[cfg(test)]
-thread_local!(pub(crate) static TEST_GIT: std::cell::RefCell<std::path::PathBuf> = std::cell::RefCell::new("git".into()));
+pub(crate) mod test_hooks {
+    use std::{cell::RefCell, path::PathBuf};
+    thread_local!(pub(crate) static GIT: RefCell<PathBuf> = RefCell::new("git".into()));
+    pub(super) fn git() -> std::process::Command {
+        std::process::Command::new(GIT.with_borrow(Clone::clone))
+    }
+}
 
 // The whole child environment: nothing inherited, Git bound to this checkout.
 fn local_git(root: &Path) -> Command {
     // raw-git-ok(TASK-3874): local review evidence with all transports disabled.
     #[cfg(not(test))]
     let mut cmd = Command::new("git");
-    #[cfg(test)] // Tests observe every risk child through a recording shim.
-    let mut cmd = Command::new(TEST_GIT.with_borrow(Clone::clone));
+    #[cfg(test)]
+    let mut cmd = test_hooks::git();
     let allowed = ISOLATED_ENV
         .split_whitespace()
         .filter_map(|kv| kv.split_once('='));
