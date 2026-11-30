@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T17:10:40.018472493Z
+modified_at: 2026-11-30T17:10:43.004577723Z
 req_type: Bug
 tags:
 - admission
@@ -536,6 +536,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first: the approved head fails full CI on the no-direct-home guard; one-line test fix, then re-review is a formality.. No triage reason was given.'
   created_at: 2026-11-30T17:10:40.018467033Z
   modified_at: 2026-11-30T17:10:40.018467033Z
+- id: 01a22d6f-f989-7390-ba1b-ebbbadd3b8d0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 01df2c763c17
+    Recorded: 2026-11-30T17:09:58.868232449+00:00
+    Findings:
+    1. FULL CI RED (advisor fix-first): aida-testkit guard test_home::tests::no_direct_home_resolution_in_crate fails on aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:2094, which resolves a home directory directly. Use the shared test-home/config resolver helpers (aida-testkit test_home) instead. No other change.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T17:10:42.825288698Z
+  modified_at: 2026-11-30T17:10:42.825288698Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
