@@ -66,6 +66,13 @@ comments:
   created_at: 2026-11-30T05:27:41.611650669Z
   modified_at: 2026-11-30T05:27:41.611650669Z
   session_id: 01a22ad04bdf
+- id: 01a22aec-fa00-7203-8b69-78dd3ed507f2
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4935 @aa46904161c: PASS (docs/tests only, +13/-9). The doc comments on PromotionMeta and live_status_notes now say what each signal means: +dirty means tracked changes at build time, and .promoted records the --allow-dirty gate override. The test widens to both a clean and a +dirty banner, and the record still suppresses the dirty note. There''s no code change. Self-approval follows on FAST green.'
+  created_at: 2026-11-30T05:28:01.498975096Z
+  modified_at: 2026-11-30T05:28:01.498975096Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2119d-aaee-79c2-a0d5-b3f3e68f3160
   author: joe
