@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T21:28:49.778178670Z
+modified_at: 2026-11-30T21:52:16.769558968Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -229,6 +229,23 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T21:25:31.191312009Z
   modified_at: 2026-11-30T21:25:31.191312009Z
+- id: 01a22e71-c531-75b0-b566-b5a037c23d25
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8d8fb8c9b0f5db2efa46cfaf82530bb8c890b7d2 plus the native working tree.
+
+    AC1: [evidence: behavioral-test] The production prompt matrix at aida-cli-lib/src/gate/review_publication/tests/admission_tests.rs:1126 covers local ledger precedence, a signed receipt on a second node, absence, all-deferred pending delivery, duplicate text across rounds, and a refusal with prose but no structured findings. Pickup and both no-op guards consume the same position-aware direction. Rust execution is pending through the lane runner.
+    AC2: N/A for this Refs-only slice. Merge-only routing remains deferred.
+    AC3: [evidence: behavioral-test] The mixed case goes through the production pickup builder at aida-cli-lib/src/tests/queue_rework_tests.rs:246 for no-ID and explicit-ID plans. The two-deferred merge-only case remains deferred with AC2.
+
+    Probe findings and fixes. The selected change key is canonicalized and the signed path is tagged only after publication verification. The strict ledger reader preserves read refusals. Blank positions, duplicate text across rounds, reviewer prose, and all-deferred records cannot create a new numbered item or commit contract. Legacy handoff text can provide recency context for a brief, but cannot populate the findings. A genuine WAITING record retains admission priority over a refusal with no actionable findings.
+
+    Formatting, diff whitespace and the 282-test ratchet manifest pass. The initial fast gate flagged a moved environment-read site. The read is back in its tracked function and the exact environment ratchet test passed on retry. The full fast rerun and Rust filters are queued. The existing branch was already above the 300-line cap against origin/main. The native publication declaration preserves the Refs trailer and records the display cleanup as a follow-up.
+  created_at: 2026-11-30T21:52:16.769558968Z
+  modified_at: 2026-11-30T21:52:16.769558968Z
+  session_id: 01a22e5afe8c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
