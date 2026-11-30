@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T13:31:20.577659687Z
+modified_at: 2026-11-30T13:42:35.747836913Z
 req_type: Task
 tags:
 - lanes
@@ -128,6 +128,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T13:28:12.056422539Z
   modified_at: 2026-11-30T13:28:12.056422539Z
+- id: 01a22cb1-73e1-7d33-91bd-b73a7f8f10ba
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 81c017858141a1926d59237895136af0d282b257 plus the native working-tree diff against HEAD and the branch merge-base diff. No untracked additions.
+    AC1: [evidence: behavioral-test] native_publication.rs:148 binds explicit pickup scope at launch. The registered ship handler preserves Refs, including conflict with an all-AC brief. Host fallback uses bound scope when ship is absent. publication_completion.rs:520 exercises the shared Acceptance Criteria (required) reader; auto_bump_done_tests.rs:4264 checks closure:pending through Done, hold and release.
+    AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2682 starts from an explicit pickup brief, renders the prompt, prepares the lease, dispatches ship and checks the intent, host commit, pushed ref, simulated forge title and stored status. Includes clean all-AC, partial brief without flag, explicit Refs, child veto and failed exit. The missing-message fixture covers conflicting and absent declarations.
+    Checked authority at host binding equality, store reload, hold/punt and failed exit. Checked zero/multiple declarations, casing and older binding compatibility. Scope uses explicit declaration lines. Legacy seats without an issued binding retain forge fallback. Formatting, git diff --check and ratchet-set (274 tests inventoried) passed. Launcher test jobs and fast gate pending.
+  created_at: 2026-11-30T13:42:35.747836913Z
+  modified_at: 2026-11-30T13:42:35.747836913Z
+  session_id: 01a22ca6c015
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
