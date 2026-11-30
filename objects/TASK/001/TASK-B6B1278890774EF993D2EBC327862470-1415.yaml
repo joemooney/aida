@@ -10,12 +10,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:32:06.350719660Z
-modified_at: 2026-11-30T07:00:49.617595429Z
+modified_at: 2026-11-30T07:02:30.685087010Z
 req_type: Task
 tags:
 - review-debt
@@ -65,6 +65,11 @@ comments:
   created_at: 2026-11-30T07:00:49.876616596Z
   modified_at: 2026-11-30T07:00:49.876616596Z
   session_id: 01a22b3d2d30
+- id: 01a22b43-261d-7861-9f74-620f14514b89
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes after a full sweep of PR #4942 at ba8abd8c8928c7682efbb85afa189db3d357c6eb. The GitHub base is integration. I reviewed all seven files and all three commits against merge base d0e5b60f4c. The head is 639 commits behind origin/integration. The repair changes are already present on that base with identical file contents. The reconciliation and full-tier files used by the findings have the same pre-change contents at the merge base and current integration tip, so none of the findings depends on a base-only change. At the reviewed head, FAST gates and merge-hold-gate passed, and FAST compilation was running. PRs #4930 and #4908 had successful FULL CI at their respective source heads. No local tests or builds were run.. No triage reason was given.'
+  created_at: 2026-11-30T07:02:30.685084651Z
+  modified_at: 2026-11-30T07:02:30.685084651Z
 history:
 - id: 01a2119e-f469-78e2-bd00-addcde213ca0
   author: joe
@@ -115,6 +120,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22b43-261d-7861-9f74-61fda59a8983
+  author: joe
+  timestamp: 2026-11-30T07:02:30.685072092Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
@@ -123,21 +135,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes after a full sweep of PR #4942 at ba8abd8c8928c7682efbb85afa189db3d357c6eb. The GitHub base is integration. I reviewed all seven files and all three commits against merge base d0e5b60f4c. The head is 639 commits behind origin/integration. The repair changes are already present on that base with identical file contents. The reconciliation and full-tier files used by the findings have the same pre-change contents at the merge base and current integration tip, so none of the findings depends on a base-only change. At the reviewed head, FAST gates and merge-hold-gate passed, and FAST compilation was running. PRs #4930 and #4908 had successful FULL CI at their respective source heads. No local tests or builds were run.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1415.AC1 — unverified
-    BUG-b6b1278890774ef993d2ebc327862470-557.AC1 — verified by the locked-status race regression (cargo test -p aida-cli-lib bug_2797_refs_requires_done_at_the_locked_write), the legacy held-Refs regression, and the existing Done positive control. The new persisted retry path has a separate coverage finding.
-    BUG-b6b1278890774ef993d2ebc327862470-557.AC2 — verified by cargo test -p aida-cli-lib bug_2797_held_refs_retry_preserves_active_and_recovered_status, which checks the recovery comment, reloads Approved, and confirms Approved on replay. A legacy held row omitted the scan-time Done prerequisite and could reassert Completed after recovery.
-    BUG-b6b1278890774ef993d2ebc327862470-557.AC3 — verified by cargo test -p aida-cli-lib bug_2797_ and the assertions for In Progress and persisted Approved.
-    TASK-b6b1278890774ef993d2ebc327862470-1379.AC1 — verified by tests/test_repair_generated.py::RepairGenerationTests.test_cli_help_golden_regenerates_alongside_ledger and test_publish_snapshot_timeout_reports_diagnostic_and_restores_golden. They check the diagnostic tail on nonzero exit and timeout, the warning envelope, and golden restoration.
-    TASK-b6b1278890774ef993d2ebc327862470-1379.AC2 — verified by cargo test -p aida-cli-lib bug_2756_snapshot_warning_is_recorded_on_leased_spec. The real publish driver invokes Cargo in a fixture without a manifest, exits 75, and supplies the diagnostic that appears on the leased spec. The fixture supplies its own Git identity.
-
-    TASK-3900 source review found that the historical synchronous review-watch handoff is already gone at this head. The scheduled promotion's label edits use the bounded runner in review_watch.rs. The remaining train label-edit route is the production path changed here. The helper timeout test is relevant evidence for the mechanism, with the production wiring gap recorded below.
-  recovery_hint: address the review findings, move TASK-3900 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T07:00:49.617595429Z
