@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3903",
+  "publishes": [
+    {
+      "at": "2026-11-30T14:59:51.415283100Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T06:40:35.179516882Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e0c5b10c2cd92440165c0a0b4613b475fd6304cb"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:42:37.721430998Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL. Full sweep of all six files in the PR diff against its integration merge base, at e0c5b10c2cd92440165c0a0b4613b475fd6304cb. The head is two commits behind origin/integration. Those commits touch dev_build, its tests, and seat_clone. None changes the matching, local policy read, or doctor paths cited in these findings.\n\nTASK-b6b1278890774ef993d2ebc327862470-1418.AC1 (each of the three listed findings is fixed with a test or explicitly closed with evidence that it no longer applies): unverified\n\n- TASK-3175 was explicitly closed in the implementer self-review. a16f3592f01 removed attention-item completion from the observational watch. main_watch.rs:1–7 and close() at :1360 verify that there is no completion event to emit on this path.\n- TASK-3233 is partially addressed. Source for `cargo test -p aida-cli-lib watch_host_controls_registry_list_and_doctor_advisory` covers unset, a local path, a matching node, a nonmatching node with a visible skip reason, and a malformed identity that preserves the watch. It uses one checkout and leaves the two multi-clone cases in the findings uncovered. The supplied untraced AC1 remains open.\n- TASK-3276 is already fixed by 4e140498bc8. close() propagates PassDeadline before clearing the episode. The existing `cargo test -p aida-cli-lib closing_range_deadline_retries_same_green` fixture checks that the episode and cursor survive the deadline and the next pass records one recovered outcome.\n\nThe key is registered as trusted policy, shown read-only in config, and unset in the repository config. Exact-head FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate are green. The full test shard was skipped. The implementer reported 85 scheduler tests passing against the source prepared for this head. I inspected source and existing evidence without running local builds or tests.",
+        "recovery_hint": "address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:43:43.648469473Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:42:29.269401795Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "96f6eeb6a063171255f00e54b098442db7b4bb81"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:42:51.433702333Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL at 96f6eeb6a063171255f00e54b098442db7b4bb81. Reviewed all seven changed files against the PR's integration merge base and the generated worksheet.\n\nTASK-b6b1278890774ef993d2ebc327862470-1418.AC1 — unverified\n- TASK-3175 — not-applicable-because observational S3a removed attention-item completion (a16f3592f01, main_watch.rs:1–8 and 1361–1435). The reviewed close path records recovery without completing a requirement or attention item.\n- TASK-3276 — verified by 4e140498bc8 and source inspection of cargo test -p aida-cli-lib closing_range_deadline_retries_same_green. After a closing-range pass deadline the fixture expects the episode to stay open with no red_end and verifies a recovered outcome on the next pass.\n- TASK-3233 — unverified. The generated untraced list names AC1. The diff now adds direct traces to watch_host_requires_agreement_and_a_known_node and doctor_watch_host_advisory. These cover a settled owner, same-path clone identities, within-clone ref disagreement, missing or malformed node data and the real doctor entry point. The fixtures leave cross-clone convergence skew and episode handoff uncovered and currently expect every identified clone to suppress the job for an absolute-path selector. See the blocking findings.\n\nThe branch is three commits behind origin/integration. Those base-only commits do not change the paths the findings depend on. Exact-head FAST gates passed and FAST compile was pending at review time. I used source and existing evidence and ran no local builds or tests.",
+        "recovery_hint": "address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:44:39.393966292Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:40:15.000901976Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f48c3e11dd17a861c7514616fd5613cd397ad290"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:40:23.314275420Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor ruling on the last-round head: must not reach integration as-is. One surgical r5 authorized (revert the resolver, task-identity gating, drop the registration policy); the diff must not touch trusted_config.rs.",
+        "recovery_hint": "address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:41:45.101843774Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:36:30.990062023Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2e980199da3aef6f2b5344caa9bf292824f5ed9b"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:37:26.700843570Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL. Reviewed all nine files in the integration merge-base diff at 2e980199da3aef6f2b5344caa9bf292824f5ed9b against the generated worksheet. The head is three commits behind origin/integration. The pinned head and the locally observed integration tip have identical .aida/config.toml content. No finding depends on the newer base changes.\n\nTASK-b6b1278890774ef993d2ebc327862470-1418.AC1 unverified\n\nTASK-3175 is explicitly closed by the observational S3a contract in main_watch.rs:1–9 and the pinned close path at main_watch.rs:1361–1430, which records recovery without any attention-item completion. TASK-3276 is already fixed by 4e140498bc. The retained episode and successful attribution on retry are asserted by cargo test -p aida-cli-lib closing_range_deadline_retries_same_green. TASK-3233 remains open at the new ownership decision. The worksheet's untraced-criterion warning is partly addressed in the diff by AC1 traces on cargo test -p aida-cli-lib watch_host_requires_agreement_and_a_known_node and cargo test -p aida-cli --test journey doctor_watch_host_advisory. Source inspection confirms coverage of unset and malformed designations, a known owner and non-owner, cron inclusion, per-task named-run behavior, red alerts after handoff, and the exact origin-ref regression. The regression deletes only the origin ref. The local default-ref side and repository-routing boundaries below still lack coverage. The advisor accepted the cross-clone fetch gap and separate episode state on handoff for this slice. The shared trusted-config resolver is unchanged.\n\nFAST gates, FAST compile and Build (ubuntu-latest) passed on the pinned head. Full test shards were skipped and the merge-hold status awaited clearance. The recorded implementer checks cover earlier/fixup source. I did not run local tests or builds.",
+        "recovery_hint": "address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:42:24.219112569Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T12:43:21.173902156Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e0c8be385b5053503fccafdfcc808b676afbff15"
+      }
+    },
+    {
+      "ts": "2026-11-30T12:43:37.669027018Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL. Full sweep of the nine files in the integration merge-base diff at e0c8be385b5053503fccafdfcc808b676afbff15. The head is one commit behind origin/integration (ced4a9d685f, review-watch pickup retry persistence). No finding depends on that base change.\n\nTASK-b6b1278890774ef993d2ebc327862470-1418.AC1 — unverified\n- TASK-3175 was explicitly closed with evidence. The pinned S3a watch is observational (main_watch.rs:1–7) and its close path has no attention-item completion to emit. The observational change landed in a16f3592f01.\n- TASK-3276 is covered by the existing closing-range deadline retry in main_watch.rs:1397 and the fixture `cargo test -p aida-cli-lib closing_range_deadline_retries_same_green`, which verifies no red_end on timeout and one recovered outcome on retry.\n- TASK-3233 remains open. The launch's untraced-criteria list was checked against the diff. The diff adds AC1 traces and scheduler/doctor fixtures, but the scheduler fixture covers a lookalike remote ref only. It lacks the corresponding case with genuine origin evidence and a missing local default branch. That case can suppress the fallback watcher without valid local agreement. The accepted ordinary handoff window is separate.\n\nPinned-head CI fast gates passed, fast compile was running, and merge-hold-gate was pending at the last check. Existing evidence includes the implementer report of scheduler and doctor runs. The reviewer inspected source and CI and did not run local tests.",
+        "recovery_hint": "address the review findings, move TASK-3903 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T12:45:01.447465927Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4929,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e0c8be385b5053503fccafdfcc808b676afbff15"
+      }
+    },
+    {
+      "ts": "2026-11-30T13:10:09.961347057Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4961,
+        "verdict": "APPROVED",
+        "reviewed_sha": "66876429bff406154f35ff0af6b1fb74a3c41fc8"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:55:30.024695407Z",
+      "spec": "TASK-3903",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4961
+      }
+    },
+    {
+      "ts": "2026-11-30T14:59:51.154384315Z",
+      "spec": "TASK-3903",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "a0753940b7f1c59d7fb56f593cb01e077d5849a1",
+        "pr": 4961,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
