@@ -276,10 +276,35 @@ fn acceptance_bullets(description: &str) -> impl Iterator<Item = AcceptanceBulle
     .flatten()
 }
 
+/// Exclude fenced examples, including shorter or mismatched markers inside them.
+pub(crate) fn unfenced_lines(text: &str) -> impl Iterator<Item = &str> {
+    let mut fence = None;
+    text.lines().filter(move |line| {
+        let trimmed = line.trim_start();
+        let marker = trimmed.as_bytes().first().copied();
+        let width = trimmed.bytes().take_while(|b| Some(*b) == marker).count();
+        if let Some((opening, min_width)) = fence {
+            if marker == opening && width >= min_width && trimmed[width..].trim().is_empty() {
+                fence = None;
+            }
+            return false;
+        }
+        if matches!(marker, Some(b'`' | b'~'))
+            && width >= 3
+            && (marker != Some(b'`') || !trimmed[width..].contains('`'))
+        {
+            fence = Some((marker, width));
+            return false;
+        }
+        true
+    })
+}
+
 // trace:TASK-3885 | ai:codex
 pub(crate) fn has_unchecked_acceptance(description: &str, acceptance_field: bool) -> bool {
     if !acceptance_field {
-        return acceptance_bullets(description).any(|bullet| bullet.unchecked);
+        let visible = unfenced_lines(description).collect::<Vec<_>>().join("\n");
+        return acceptance_bullets(&visible).any(|bullet| bullet.unchecked);
     }
     use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
     let mut quoted = 0;
@@ -1511,6 +1536,16 @@ mod tests {
         assert_eq!(criteria[1].text, "second outcome");
         assert_eq!(criteria[2].text, "third outcome");
         assert_eq!(criteria[2].label, "AC3");
+    }
+
+    #[test]
+    fn publication_ignores_fenced_criteria_but_checks_after_the_fence() {
+        let example = "## Acceptance\n~~~~md\n~~~\n- [ ] example\n~~~~";
+        assert!(!has_unchecked_acceptance(example, false));
+        assert!(has_unchecked_acceptance(
+            &format!("{example}\n- [ ] real"),
+            false
+        ));
     }
 
     #[test]

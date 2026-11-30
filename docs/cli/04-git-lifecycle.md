@@ -220,7 +220,11 @@ retains the same token and declaration after generation one. Lease release remov
 the host binding. The host validates scope and declaration before any commit or
 forge probe; stale, mismatched or invalid declarations refuse. Clean exits use the current lease's declared scope and store checks. Legacy
 seats without a binding or declaration consult the forge for their default
-subject. Failed exits always use Refs. Punt
+subject. The standalone native implementer writes the final handoff scope to the
+launch-specific JSON path printed in its prompt, even when it omits a ship
+message. The host reads the JSON string `"partial"` as a veto on completion.
+`"all ACs"` preserves the existing publication decision. Malformed handoffs
+refuse publication. Failed exits always use Refs. Punt
 and hold signals veto publication before declaration validation and report that
 pending work remains uncommitted. Post-exit trailers use the store's canonical
 display ID, never a friendly node alias.

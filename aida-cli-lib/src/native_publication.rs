@@ -145,12 +145,22 @@ pub(crate) fn release(main: &Path, lease: &str) {
 // Only standalone declarations count. Examples or instructions mentioning
 // slices in prose do not describe the scope of this launch.
 // trace:TASK-3885 | ai:codex
-fn brief_completion(prompt: &str) -> Option<bool> {
-    let brief = prompt
-        .split_once(crate::brief::PICKUP_BRIEF_HEADING)
-        .map_or(prompt, |(_, brief)| brief);
+fn brief_completion(text: &str) -> Option<bool> {
+    declared_completion(crate::criteria::unfenced_lines(text))
+}
+
+fn pickup_completion(prompt: &str) -> Option<bool> {
+    let mut lines = crate::criteria::unfenced_lines(prompt);
+    if lines.any(|line| line == "## Pickup brief") {
+        declared_completion(lines)
+    } else {
+        brief_completion(prompt)
+    }
+}
+
+fn declared_completion<'a>(lines: impl Iterator<Item = &'a str>) -> Option<bool> {
     let mut complete = None;
-    for line in brief.lines() {
+    for line in lines {
         let line = line.trim().to_ascii_lowercase();
         if let Some(scope) = line.strip_prefix("publication_scope:") {
             let all = matches!(scope.trim(), "all acs" | "complete");
@@ -176,10 +186,10 @@ fn brief_completion(prompt: &str) -> Option<bool> {
 /// Clear the previous declaration and issue a fresh binding for each launch,
 /// including reuse of the same lease, but not rotation generations.
 /// No native write grants are added.
-pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<()> {
+pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<Option<PathBuf>> {
     let main = crate::main_worktree_root_from(main);
     let Some(lease) = lease_for_tree(&main, tree)? else {
-        return Ok(());
+        return Ok(None);
     };
     let path = declaration_path(tree);
     match std::fs::remove_file(&path) {
@@ -189,7 +199,7 @@ pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<()> {
     }
     let binding = Binding {
         version: 1,
-        brief_complete: brief_completion(prompt),
+        brief_complete: pickup_completion(prompt),
         lease: lease.id.clone(),
         spec: lease.scope,
         token: uuid::Uuid::new_v4().to_string(),
@@ -197,7 +207,7 @@ pub(crate) fn prepare(main: &Path, tree: &Path, prompt: &str) -> Result<()> {
     let expected = expected_path(&main, &lease.id);
     std::fs::create_dir_all(expected.parent().unwrap())?;
     std::fs::write(expected, serde_json::to_vec(&binding)?)?;
-    Ok(())
+    Ok(Some(exit_scope_path(&binding)))
 }
 
 fn binding(main: &Path, lease: &crate::SessionLease) -> Result<Binding> {
@@ -210,6 +220,33 @@ fn binding(main: &Path, lease: &crate::SessionLease) -> Result<Binding> {
     Ok(b)
 }
 
+fn exit_scope_path(binding: &Binding) -> PathBuf {
+    PathBuf::from(".aida").join(format!("native-exit-{}.json", binding.token))
+}
+
+#[derive(serde::Deserialize)]
+enum ExitScope {
+    #[serde(rename = "all ACs")]
+    All,
+    #[serde(rename = "partial")]
+    Partial,
+}
+
+// Only the current launch token selects a final handoff. It can veto either
+// publication path, even if ship recorded its subject before the final exit.
+fn exit_allows_completion(tree: &Path, binding: &Binding) -> Result<bool> {
+    match read_json::<ExitScope>(&tree.join(exit_scope_path(binding))) {
+        Ok(scope) => Ok(matches!(scope, ExitScope::All)),
+        Err(e)
+            if e.downcast_ref::<std::io::Error>()
+                .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
+        {
+            Ok(true)
+        }
+        Err(e) => Err(e).context("invalid native exit scope"),
+    }
+}
+
 /// Legacy seats without a handshake use the original forge lookup.
 pub(crate) fn fallback_completion(main: &Path, tree: &Path) -> Result<Option<bool>> {
     let Some(lease) = lease_for_tree(main, tree)? else {
@@ -218,7 +255,9 @@ pub(crate) fn fallback_completion(main: &Path, tree: &Path) -> Result<Option<boo
     if !expected_path(main, &lease.id).try_exists()? {
         return Ok(None);
     }
-    Ok(Some(binding(main, &lease)?.brief_complete.unwrap_or(false)))
+    let bound = binding(main, &lease)?;
+    let exit_allows = exit_allows_completion(tree, &bound)?;
+    Ok(Some(exit_allows && bound.brief_complete.unwrap_or(false)))
 }
 
 fn validate_subject(main: &Path, spec: &str, subject: &str) -> Result<()> {
@@ -385,7 +424,8 @@ pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String
     // seat owns this file, so nothing in it can lift the host's veto.
     // trace:BUG-2696 | ai:claude
     let store = crate::load_store_for_lookup(main);
-    let completing = d.binding.brief_complete != Some(false)
+    let completing = exit_allows_completion(tree, &d.binding)?
+        && d.binding.brief_complete != Some(false)
         && d.completes_spec == Some(true)
         && d.body.as_deref().and_then(brief_completion) != Some(false)
         && crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(&d.subject).is_empty()
@@ -416,6 +456,21 @@ pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn task_2902_fenced_scope_examples_never_declare_scope() {
+        for fence in ["````", "~~~~"] {
+            let summary = format!(
+                "publication_scope: all ACs\n{fence}md\n{}\npublication_scope: partial\n{fence}",
+                &fence[..3]
+            );
+            assert_eq!(brief_completion(&summary), Some(true));
+            assert_eq!(
+                brief_completion(&format!("{summary}\npublication_scope: partial")),
+                Some(false)
+            );
+        }
+    }
 
     #[test]
     fn task_2902_scope_is_exact_live_non_epic_and_canonical() {

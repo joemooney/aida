@@ -1596,9 +1596,11 @@ fn run(
     // BUG-2383: the lane job runner, so the seat can run its tests here,
     // outside its 60-second tool-call cap. trace:BUG-2383 | ai:claude
     // trace:TASK-2902 | ai:codex
-    if launch.vendor == crate::session::HeadlessVendor::Codex {
-        crate::native_publication::prepare(&main_root, &worktree, launch.prompt)?;
-    }
+    let exit_scope = if launch.vendor == crate::session::HeadlessVendor::Codex {
+        crate::native_publication::prepare(&main_root, &worktree, launch.prompt)?
+    } else {
+        None
+    };
     // A job runs seat-written code, so it runs only inside bubblewrap: with
     // os_wrap off the runner would refuse every job, so it is not offered and
     // the lane reports untested=true. An unset os_wrap defaults on for this
@@ -1613,9 +1615,12 @@ fn run(
             && crate::session::containment_posture(launch.vendor, launch.contained)?
                 == crate::session::ContainmentPosture::Native
         {
-            NATIVE_STOP_CONTRACT
+            match exit_scope {
+                Some(path) => format!("{NATIVE_STOP_CONTRACT}\nWrite the scope of your final handoff to {} before exit, even without a ship message. Write exactly one JSON string, either \"partial\" or \"all ACs\".", path.display()),
+                None => NATIVE_STOP_CONTRACT.to_owned(),
+            }
         } else {
-            STOP_CONTRACT
+            STOP_CONTRACT.to_owned()
         },
         if lane_jobs.is_some() {
             LANE_JOB_CONTRACT

@@ -2847,17 +2847,40 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
 fn task_2902_brief_governs_host_when_ship_message_is_missing() {
     let fx = fixture();
     let clone = seat_with_publication_pending(&fx, "brief", "c0ffee388501", "brief");
-    for (brief, trailer) in [
-        ("", "(Refs BUG-1)"),
-        ("publication_scope: all ACs", "(BUG-1)"),
+    use aida_core::RequirementStatus::{Approved, Done};
+    for (brief, exit, trailer, status) in [
+        ("", None, "(Refs BUG-1)", Approved),
+        ("publication_scope: all ACs", None, "(BUG-1)", Done),
+        (
+            "publication_scope: all ACs",
+            Some("partial"),
+            "(Refs BUG-1)",
+            Approved,
+        ),
+        (
+            "publication_scope: all ACs",
+            Some("all ACs"),
+            "(BUG-1)",
+            Done,
+        ),
+        ("", Some("all ACs"), "(Refs BUG-1)", Approved),
         (
             "publication_scope: partial\npublication_scope: all ACs",
+            None,
             "(Refs BUG-1)",
+            Approved,
         ),
     ] {
         let prompt = format!("pickup{}{}", crate::brief::PICKUP_BRIEF_HEADING, brief);
-        crate::native_publication::prepare(&fx.main, &clone, &prompt).unwrap();
-        std::fs::write(clone.join("brief.txt"), prompt).unwrap();
+        set_bug_1_status(&fx, Approved);
+        let path = crate::native_publication::prepare(&fx.main, &clone, &prompt)
+            .unwrap()
+            .unwrap();
+        if let Some(scope) = exit {
+            std::fs::create_dir_all(clone.join(".aida")).unwrap();
+            std::fs::write(clone.join(path), serde_json::to_vec(scope).unwrap()).unwrap();
+        }
+        std::fs::write(clone.join("brief.txt"), format!("{prompt} {exit:?}")).unwrap();
         let result = crate::ship_from_seat::post_exit_commit(
             &fx.main,
             &clone,
@@ -2870,8 +2893,55 @@ fn task_2902_brief_governs_host_when_ship_message_is_missing() {
             matches!(result, crate::ship_from_seat::PostExitCommit::Committed(_)),
             "{result:?}"
         );
-        assert!(git_ok(&clone, &["log", "-1", "--format=%s"]).ends_with(trailer));
+        let subject = git_ok(&clone, &["log", "-1", "--format=%s"]);
+        assert!(subject.ends_with(trailer), "{subject}");
+        let forge = crate::forge::fake::RecordingForge {
+            opens_as: Some(77),
+            ..crate::forge::fake::RecordingForge::new()
+        };
+        crate::ship_from_seat::run_from(
+            &fx.main,
+            opts(&clone, false, false),
+            &crate::ship_from_seat::Deps {
+                bundle: &test_bundle,
+                commit: &no_commit,
+                forge: &|_| Box::new(forge.clone()),
+                after_open: &|_, _| {},
+            },
+        )
+        .unwrap();
+        assert_eq!(forge.opened.lock().unwrap()[0].title, subject);
+        assert_eq!(
+            git_ok(
+                &fx.origin,
+                &["log", "-1", "--format=%s", "refs/heads/brief"]
+            ),
+            subject
+        );
+        assert_eq!(bug_1_status(&fx), status);
     }
+}
+
+#[test]
+fn task_2902_final_handoff_checks_current_binding_after_ship() {
+    let fx = fixture();
+    let tree = seat_with_publication_pending(&fx, "handoff", "c0ffee388502", "handoff");
+    let prepare = || {
+        crate::native_publication::prepare(&fx.main, &tree, "all ACs")
+            .unwrap()
+            .unwrap()
+    };
+    let stale = tree.join(prepare());
+    let current = tree.join(prepare());
+    declare_for_test(&tree, None, "fix: repair (BUG-1)", false, false).unwrap();
+    let read = || crate::native_publication::read(&fx.main, &tree, "BUG-1");
+    std::fs::write(stale, r#""partial""#).unwrap();
+    assert_eq!(read().unwrap().unwrap(), "fix: repair (BUG-1)");
+    std::fs::write(&current, r#""partial""#).unwrap();
+    assert_eq!(read().unwrap().unwrap(), "fix: repair (Refs BUG-1)");
+    std::fs::write(current, b"invalid").unwrap();
+    assert!(read().is_err());
+    assert!(crate::native_publication::fallback_completion(&fx.main, &tree).is_err());
 }
 
 /// BUG-2696 AC4: a punted lane's publication is refused before the push, so
