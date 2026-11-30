@@ -1768,7 +1768,7 @@ pub(crate) fn maybe_sync_pull(store_path: &std::path::Path) -> Result<()> {
             // TASK-1033: opportunistic store maintenance rides the sync —
             // ensure the lowered gc.auto is set, then `git gc --auto` (a cheap
             // no-op unless the threshold is exceeded). Best-effort.
-            aida_core::git_ops::opportunistic_store_gc(store_path);
+            crate::store_cmd::maybe_run_store_maintenance(store_path);
         }
         Ok(SyncPull::Failed(e)) | Err(e) => {
             return Err(e).context("store pull failed; refusing to continue with local view");
