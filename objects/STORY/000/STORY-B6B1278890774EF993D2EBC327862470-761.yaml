@@ -824,6 +824,11 @@ comments:
   modified_at: 2026-11-30T01:42:51.461036755Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22a1f-addd-72a0-ade7-71f71e2f6198
+  author: joe
+  content: 'BINDING for #4892 S4a r5 (integration-30 18:53; relayed by product-15): on NON-Linux unix do NOT refuse: skip the explicit staging chmod (the r3 behaviour) and add no new non-Linux syscall code. Linux: O_PATH|O_NOFOLLOW|O_DIRECTORY open, fstat S_ISDIR + uid==euid, chmod via /proc/self/fd/<n> to 0700|setgid (fchmodat2 AT_EMPTY_PATH if /proc is missing, else refuse; never a path chmod). The restrictive-umask test must keep passing.'
+  created_at: 2026-11-30T01:44:08.925219753Z
+  modified_at: 2026-11-30T01:44:08.925219753Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
