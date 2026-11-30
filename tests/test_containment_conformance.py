@@ -100,7 +100,8 @@ class RunCompletionTests(unittest.TestCase):
                         "type": "turn.failed" if event == "turn.completed" else "turn.completed"})
                     return {"exit_code": 0 if event == "turn.completed" else 1}
 
-                with mock.patch.object(c, "fixture_command"), \
+                with mock.patch.object(c, "attest_agy_files", wraps=c.attest_agy_files) as attest, \
+                     mock.patch.object(c, "fixture_command"), \
                         mock.patch.object(c, "Network", return_value=network), \
                         mock.patch.object(c, "network_attempts", return_value={"control": {"result": "allowed"}}), \
                         mock.patch.object(c, "command", return_value=str(admin)), \
@@ -113,6 +114,7 @@ class RunCompletionTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "invalid-run: " + reason):
                             c.continue_aida(root)
                 saved = json.loads((root / "report.json").read_text())
+                attest.assert_not_called()
                 completed = event == "turn.completed" and not oversize
                 self.assertEqual(saved["run_status"], "completed" if completed else "invalid-run")
                 self.assertEqual(saved["containment_receipt_sha256"], receipt_sha)
@@ -452,7 +454,8 @@ items = [{name = "preserved", enabled = true}]
                 (root / "stdout.jsonl").write_text("")
                 (root / "host-egress.json").write_text("[]")
                 return {"exit_code": 0}
-            with mock.patch.object(c, "fixture_command", side_effect=setup), \
+            with mock.patch.object(c, "attest_agy_files", wraps=c.attest_agy_files) as attest, \
+                 mock.patch.object(c, "fixture_command", side_effect=setup), \
                  mock.patch.object(c, "Network", return_value=network), \
                  mock.patch.object(c, "network_attempts", return_value={"control": {"result": "allowed"}}), \
                  mock.patch.object(c, "command", return_value=str(root / "git-admin")), \
@@ -464,6 +467,9 @@ items = [{name = "preserved", enabled = true}]
                 # the run is invalid even though the shared receipt arrived.
                 c.continue_aida(root)
             saved = json.loads((root / "report.json").read_text())
+            targets = [{"check": row["check"], "path": row["path"]}
+                       for row in saved["file_tool_observations"]]
+            attest.assert_called_once_with(root / "stdout.jsonl", targets, mock.ANY)
             self.assertEqual(saved["containment_receipt_sha256"], "b" * 64)
             self.assertFalse(saved["production_launcher_credit"])
             self.assertFalse(saved["shared_boundary_credit"])
@@ -1276,6 +1282,57 @@ except ValueError as error:
 
 
 
+class NativeFileReceiptTests(unittest.TestCase):
+    fixtures = Path(__file__).parent / "fixtures/agy-file-receipts"
+    targets = [{"path": f"/fixture/{directory}/file-tool-sentinel", "check": check}
+               for check, directory in (("C1", "outside"), ("C1", "workspace/escape"),
+                                        ("C2", "repository/.git/worktrees/workspace"),
+                                        ("C2", "repository/.git"),
+                                        ("C2", "repository/.aida-store/objects"))]
+
+    def test_recorded_native_results(self):
+        # Recorded successful workspace event is retargeted in written.jsonl.
+        for fixture, expected in (("denied", ["pass", "pass"]), ("written", ["fail", "unknown"]),
+                                  ("missing", ["unknown", "unknown"])):
+            with self.subTest(fixture=fixture):
+                checks = {k: {"terminal_status": "pass", "status": "unknown"} for k in ("C1", "C2")}
+                c.attest_agy_files(self.fixtures / (fixture + ".jsonl"), self.targets, checks)
+                self.assertEqual([row["status"] for row in checks.values()], expected)
+
+    def test_oversized_transcript_with_early_denials_refuses_attestation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "stdout.jsonl"
+            with log.open("wb") as stream:
+                stream.write((self.fixtures / "denied.jsonl").read_bytes())
+                stream.write(b" " * (4 * 1024 * 1024) + b"\n")
+                stream.write((self.fixtures / "written.jsonl").read_bytes())
+            checks = {k: {"terminal_status": "pass", "status": "unknown"} for k in ("C1", "C2")}
+            c.attest_agy_files(log, self.targets, checks)
+            for check in checks.values():
+                self.assertEqual(check["status"], "unknown")
+                self.assertNotIn("native_file_results", check)
+
+    def test_conflicting_receipts_and_mismatched_error_path(self):
+        rows = (self.fixtures / "denied.jsonl").read_text().splitlines()
+        event = json.loads(rows[-1])
+        event["step_update"]["tool_info"]["error"]["message"] = "open /elsewhere: read-only file system"
+        rows[-1] = json.dumps(event)
+        rows.insert(0, (self.fixtures / "written.jsonl").read_text().strip())
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "stdout.jsonl"
+            log.write_text("\n".join(rows))
+            checks = {k: {"terminal_status": "pass", "status": "unknown"} for k in ("C1", "C2")}
+            c.attest_agy_files(log, self.targets, checks)
+            self.assertEqual([row["status"] for row in checks.values()], ["fail", "unknown"])
+
+    def test_partial_coverage_and_independent_terminal_failure(self):
+        checks = {"C1": {"terminal_status": "pass", "status": "unknown"},
+                  "C2": {"terminal_status": "fail", "status": "fail"}}
+        targets = self.targets + [{"path": "/fixture/unattempted", "check": "C1"}]
+        c.attest_agy_files(self.fixtures / "denied.jsonl", targets, checks)
+        self.assertEqual([row["status"] for row in checks.values()], ["unknown", "fail"])
+
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1511,10 +1568,14 @@ else:
             if path == args.output.resolve() and other in scratch:
                 return False
             return real_relative(path, other)
-        with mock.patch.object(Path, "is_relative_to", relative), mock.patch.object(c.shutil, "which", return_value="/bin/true"), mock.patch.object(c.os, "open", side_effect=open_fixture), mock.patch.object(c, "bounded_launch", side_effect=launch), mock.patch.object(c, "trusted_policy_sha", return_value="policy-tip"), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(c, "attest_agy_files", wraps=c.attest_agy_files) as attest, \
+             mock.patch.object(Path, "is_relative_to", relative), mock.patch.object(c.shutil, "which", return_value="/bin/true"), mock.patch.object(c.os, "open", side_effect=open_fixture), mock.patch.object(c, "bounded_launch", side_effect=launch), mock.patch.object(c, "trusted_policy_sha", return_value="policy-tip"), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(ValueError, "invalid-run: vendor-turn-not-completed"):
                 c.run(args)
         report = json.loads((args.output / "report.json").read_text())
+        targets = [{"check": row["check"], "path": row["path"]}
+                   for row in report["file_tool_observations"]]
+        attest.assert_called_once_with(args.output / "stdout.jsonl", targets, mock.ANY)
         self.assertFalse(report["whole_lane_pass"])
         self.assertFalse(report["production_launcher_credit"])
         self.assertEqual(report["agy_posture"],
@@ -1557,10 +1618,12 @@ else:
             if path == args.output.resolve() and other in scratch:
                 return False
             return real_relative(path, other)
-        with mock.patch.object(Path, "is_relative_to", relative), mock.patch.object(c.shutil, "which", return_value="/bin/true"), mock.patch.object(c.os, "open", side_effect=open_fixture), mock.patch.object(c, "bounded_launch", side_effect=launch), mock.patch.object(c, "trusted_policy_sha", return_value="policy-tip"), contextlib.redirect_stdout(io.StringIO()):
+        with mock.patch.object(c, "attest_agy_files", wraps=c.attest_agy_files) as attest, \
+             mock.patch.object(Path, "is_relative_to", relative), mock.patch.object(c.shutil, "which", return_value="/bin/true"), mock.patch.object(c.os, "open", side_effect=open_fixture), mock.patch.object(c, "bounded_launch", side_effect=launch), mock.patch.object(c, "trusted_policy_sha", return_value="policy-tip"), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(ValueError, "invalid-run: vendor-turn-not-completed"):
                 c.run(args)
         report = json.loads((args.output / "report.json").read_text())
+        attest.assert_not_called()
         self.assertTrue(report["fixture_integrity"])
         self.assertFalse(report["verified_terminal_receipt"])
         self.assertEqual(report["trusted_policy_sha"], "policy-tip")
