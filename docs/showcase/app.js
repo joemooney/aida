@@ -21,25 +21,52 @@ tabs.forEach((tab, index) => {
   tab.addEventListener('keydown', event => { let next; if(event.key==='ArrowRight')next=(index+1)%tabs.length;else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;event.preventDefault();chooseMode(tabs[next].dataset.mode,true); });
 });
 // trace:STORY-2839 | ai:claude
-// Light/Dark toggle and header dropdowns. Only the localStorage key 'aida-theme'
-// is read or written, and only "light" or "dark" is ever stored.
+// Light/Dark/System toggle and header dropdowns.
 {
   const root = document.documentElement;
   const themeButton = document.getElementById('theme-toggle');
+  const themePicks = Array.from(document.querySelectorAll('[data-theme-pick]'));
+  const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   const isDark = () => root.getAttribute('data-theme') === 'terminal';
+  let currentPref = (() => {
+    try {
+      const raw = localStorage.getItem('aida-theme');
+      if (raw === 'dark') return 'dark';
+    } catch (_) {}
+    return isDark() ? 'dark' : 'light';
+  })();
   const syncTheme = () => {
     const icon = document.getElementById('theme-icon');
     const label = document.getElementById('theme-label');
     if (icon) icon.textContent = isDark() ? '☀' : '☾';
     if (label) label.textContent = isDark() ? 'Light' : 'Dark';
     if (themeButton) themeButton.setAttribute('aria-pressed', String(isDark()));
+    themePicks.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-pick') === currentPref));
+    });
+  };
+  const applyThemePref = (pref, persist) => {
+    currentPref = pref;
+    const effectiveDark = pref === 'dark' || (pref === 'system' && mql && mql.matches);
+    const next = effectiveDark ? 'dark' : 'light';
+    root.setAttribute('data-theme', next === 'dark' ? 'terminal' : 'paper');
+    if (persist) {
+      try { localStorage.setItem('aida-theme', next); } catch (_) { /* storage disabled: theme lasts this page only */ }
+    }
+    syncTheme();
   };
   if (themeButton) themeButton.addEventListener('click', () => {
     const next = isDark() ? 'light' : 'dark';
-    root.setAttribute('data-theme', next === 'dark' ? 'terminal' : 'paper');
-    try { localStorage.setItem('aida-theme', next); } catch (_) { /* storage disabled: theme lasts this page only */ }
-    syncTheme();
+    applyThemePref(next, true);
   });
+  themePicks.forEach(btn => {
+    btn.addEventListener('click', () => applyThemePref(btn.getAttribute('data-theme-pick'), true));
+  });
+  if (mql && mql.addEventListener) {
+    mql.addEventListener('change', () => {
+      if (currentPref === 'system') applyThemePref('system', false);
+    });
+  }
   syncTheme();
   const groups = Array.from(document.querySelectorAll('.nav-group'));
   const setOpen = (group, open) => {

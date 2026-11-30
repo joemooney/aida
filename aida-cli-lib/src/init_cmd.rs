@@ -5,7 +5,7 @@
 // init-oriented scaffold helpers (`complete_init_scaffolding`, the
 // `init_scaffold_*` /`commit_init_scaffolding` family,
 // `build_initial_scaffold_requirement`, `enqueue_initial_scaffold_task`)
-// live here. The SHARED scaffold machinery — discipline/ecosystem-watch pack
+// live here. The SHARED scaffold machinery — discipline pack
 // scaffolds, `.aida` gitignore helpers, and the whole memory-pack +
 // frontmatter helper block — stays in `main.rs` because `aida scaffold`,
 // `aida memories`, `digest`, and their tests also consume it; this module
@@ -18,8 +18,8 @@ use crate::{
     config_cmd, config_commit, config_lookup, config_path_for_project, confirm_destructive_reset,
     count_requirements_in_sqlite, count_requirements_in_store, current_user_id,
     decide_init_push_plan, detect_distributed_store, dispatch, ensure_discipline_pack_scaffold,
-    ensure_ecosystem_watch_scaffold, ensure_project_manifest_scaffold, first_run, focus, forge,
-    git_init_decision, gitlab_project_create, glyph, handle_init_minimal, history, hostname,
+    ensure_project_manifest_scaffold, first_run, focus, forge, git_init_decision,
+    gitlab_project_create, glyph, handle_init_minimal, history, hostname,
     init_autopilot_config_section, init_bootstrap, init_capture_config_section, init_cmd,
     init_contained_config_section, init_intake_config_section, init_store_mirror_config_section,
     init_ultraplan_config_section, init_worktree_config_section, init_worktree_pool_config_section,
@@ -334,7 +334,6 @@ pub(crate) fn init_scaffold_candidate_paths() -> &'static [&'static str] {
         ".aida/discipline",
         "docs/agents",
         "docs/extending-skills.md",
-        "docs/competitive-analysis",
     ]
 }
 
@@ -1731,6 +1730,74 @@ fn is_long_local_id(id: &str) -> bool {
     aida_core::id_identity::IdKey::parse(id).is_some_and(|k| k.is_node_local())
 }
 
+// trace:TASK-3604 | ai:codex
+fn register_codex_mcp(
+    list_cmd: std::process::Command,
+    add_cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> bool {
+    use crate::bounded_process::{command_output_with_timeout_io, BoundedCommandOutput};
+
+    let run = |mut cmd: std::process::Command, args: &[&str]| {
+        cmd.args(args).stdin(std::process::Stdio::null());
+        command_output_with_timeout_io(cmd, timeout)
+    };
+    let Ok(BoundedCommandOutput::Completed(list)) = run(list_cmd, &["mcp", "list"]) else {
+        return false;
+    };
+    if !list.status.success() || String::from_utf8_lossy(&list.stdout).contains("aida") {
+        return false;
+    }
+    matches!(
+        run(add_cmd, &["mcp", "add", "aida", "--", "aida", "mcp-serve"]),
+        Ok(BoundedCommandOutput::Completed(add)) if add.status.success()
+    )
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod mcp_registration_tests {
+    use super::register_codex_mcp;
+
+    #[test]
+    // trace:TASK-3604 | ai:codex
+    fn sleeping_mcp_commands_are_bounded() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, Instant};
+
+        let dir = tempfile::tempdir().unwrap();
+        for slow in ["list", "add"] {
+            let program = dir.path().join(slow);
+            let log = program.with_extension("log");
+            std::fs::write(
+                &program,
+                format!(
+                    r#"#!/bin/sh
+[ "$(readlink /proc/self/fd/0)" = /dev/null ] || exit 2
+echo "$*" >> "$0.log"
+if [ "$2" = "{slow}" ]; then exec sleep 15; fi
+"#
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let start = Instant::now();
+            assert!(!register_codex_mcp(
+                std::process::Command::new(&program),
+                std::process::Command::new(&program),
+                Duration::from_secs(1)
+            ));
+            assert!(start.elapsed() < Duration::from_secs(10));
+            let expected = if slow == "list" {
+                "mcp list\n"
+            } else {
+                "mcp list\nmcp add aida -- aida mcp-serve\n"
+            };
+            assert_eq!(std::fs::read_to_string(log).unwrap(), expected);
+        }
+    }
+}
+
 /// Workflow scaffolding shared by all `aida init` modes — builds skills,
 /// commands, hooks, MCP integration, etc. Called by both centralized and
 /// distributed init paths after their respective storage setup is complete.
@@ -2043,10 +2110,9 @@ fn complete_init_scaffolding(
     // trace:STORY-829 | ai:codex
     let discipline_report = ensure_discipline_pack_scaffold(root, force).unwrap_or_default();
 
-    // Scaffold a starter ecosystem-watch log so a fresh project's first
-    // `scripts/release.sh minor` doesn't trip the missing-file warning
-    // path. trace:TASK-126
-    let ecosystem_watch_written = ensure_ecosystem_watch_scaffold(root, force).unwrap_or(false);
+    // No ecosystem-watch ledger here: that file belongs to AIDA's own release
+    // process. The ecosystem-scan skill only reads the ledger if a project has one.
+    // trace:TASK-3669 | ai:claude
 
     // Scaffold the project manifest — the checked-in statement of what this
     // project IS, pre-filled from the directory name, the README lead and
@@ -2105,28 +2171,15 @@ fn complete_init_scaffolding(
         // trace:TASK-3965 | ai:claude
         && crate::version_probe_available("codex")
     {
-        // Check if already configured
-        let mcp_list = std::process::Command::new("codex")
-            .args(["mcp", "list"])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-            .unwrap_or_default();
-
-        if !mcp_list.contains("aida") {
-            match std::process::Command::new("codex")
-                .args(["mcp", "add", "aida", "--", "aida", "mcp-serve"])
-                .output()
-            {
-                Ok(o) if o.status.success() => {
-                    println!(
-                        "{} Codex CLI MCP server configured",
-                        crate::glyph(crate::glyphs::Glyph::Check).green()
-                    );
-                }
-                _ => {
-                    // Silently skip — codex mcp add may fail for various reasons
-                }
-            }
+        if register_codex_mcp(
+            std::process::Command::new("codex"),
+            std::process::Command::new("codex"),
+            crate::bounded_process::VERSION_PROBE_TIMEOUT,
+        ) {
+            println!(
+                "{} Codex CLI MCP server configured",
+                crate::glyph(crate::glyphs::Glyph::Check).green()
+            );
         }
     }
 
@@ -2225,9 +2278,9 @@ fn complete_init_scaffolding(
         println!("  Storage: {}", storage_label.dimmed());
     }
 
-    // The discipline pack + ecosystem-watch log are real, but announcing them
-    // at minute one is noise for a newcomer — they didn't ask for 21 guides or a
-    // competitive-analysis log and don't yet know what they're for. Surface the
+    // The discipline pack is real, but announcing it at minute one is noise
+    // for a newcomer — they didn't ask for 21 guides and don't yet know what
+    // they're for. Surface the
     // count only under --verbose; the files are on disk either way.
     // trace:BUG-19 | ai:claude
     if verbose {
@@ -2241,12 +2294,6 @@ fn complete_init_scaffolding(
                     "s"
                 },
                 ".aida/discipline/".dimmed(),
-            );
-        }
-        if ecosystem_watch_written {
-            println!(
-                "  starter ecosystem-watch log scaffolded to {}",
-                "docs/competitive-analysis/ecosystem-watch.md".dimmed(),
             );
         }
     }

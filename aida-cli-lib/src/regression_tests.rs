@@ -17,9 +17,9 @@ use crate::{
     criteria, cross_role_queue_waiting, decide_shelve_attribution, decide_test_plan_capture,
     detect_distributed_store_from, detect_store_path, dev_cmd, dispatch,
     dispatch_lease_brief_conflict, docs, doctor_cmd, drain_caps, ensure_discipline_pack_scaffold,
-    ensure_ecosystem_watch_scaffold, ensure_epic_worktree_core, ensure_project_manifest_scaffold,
-    ensure_spec_worktree_core, ensure_worktree_on_disk, enter_cd_line, enter_shell_payload,
-    evaluator, events, exit_code_for_error, exposition, extract_implementer_approach, fetch_branch,
+    ensure_epic_worktree_core, ensure_project_manifest_scaffold, ensure_spec_worktree_core,
+    ensure_worktree_on_disk, enter_cd_line, enter_shell_payload, evaluator, events,
+    exit_code_for_error, exposition, extract_implementer_approach, fetch_branch,
     file_drafted_thought, filing_drift_hint, find_orchestrated_lease, find_project_root_from,
     findings, focus, force_cleanup_lease, forge, frontmatter_field, gate, generate_review_prompt,
     git_diff_name_only, handle_doc_suggest, handle_trace_coverage, handle_trace_gate, harvest,
@@ -66,6 +66,11 @@ mod queue_work_resume_tests;
 #[cfg(test)]
 #[path = "tests/bug_2130_liveness_identity_tests.rs"]
 mod bug_2130_liveness_identity_tests;
+
+// trace:BUG-2698 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2698_lease_refusal_tests.rs"]
+mod bug_2698_lease_refusal_tests;
 
 // trace:BUG-b6b1278890774ef993d2ebc327862470-012 | ai:claude
 #[cfg(test)]

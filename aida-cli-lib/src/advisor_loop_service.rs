@@ -273,7 +273,11 @@ pub(crate) fn command(action: &AdvisorLoopsCommand) -> Result<()> {
         AdvisorLoopsCommand::ReleaseWaiter { id } => {
             crate::admission_owner::release_waiter(&root, id)
         }
-        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => worker(&root),
+        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => {
+            // trace:BUG-2735 | ai:claude
+            crate::forge_calls::set_caller(NAME);
+            worker(&root)
+        }
     }
 }
 
@@ -1354,11 +1358,15 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
         return Ok(());
     }
     let repo = forge::Repository::load(root)?;
-    let open = repo
-        .discover_for_watch(root)?
-        .iter()
-        .map(forge::Change::key)
-        .collect();
+    // trace:TASK-3888 | ai:codex
+    let changes = match repo.discover_for_watch(root) {
+        Err(error) if error.is::<forge::WatchThrottle>() => {
+            eprintln!("{NAME} recovery: {error}");
+            return Ok(());
+        }
+        changes => changes?,
+    };
+    let open = changes.iter().map(forge::Change::key).collect();
     Store::open(root, &repo.identity)?.prune(&open)?;
     Ok(())
 }

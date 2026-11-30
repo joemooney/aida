@@ -10,6 +10,10 @@ use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
     TrustedBase,
 };
+use crate::review_report::{
+    render_bundle_html, render_bundle_human_cards, resolve_review_prepare_stdout_mode,
+    ReviewPrepareStdoutMode,
+};
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, AuthRequired, ReviewVendor, DEFAULT_REVIEW_VENDOR,
 };
@@ -29,7 +33,7 @@ use aida_core::review_engine::{
     ReviewBatch, ReviewTelemetryRecord, DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
 };
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
-use aida_core::review_engine::{FileCoverageEntry, FileCoverageStatus};
+use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +60,10 @@ review and how they are grouped, without running an agent.
 
 Exit codes: 0 reviewed with no blocking findings; 1 an error or a --fail-on
 match; 4 the --adversarial challenger was unavailable; 5 nothing to review
-(no changed files), which is not a pass.";
+(no changed files), which is not a pass; 6 some changed files could not be
+reviewed (too large, binary, or not a regular file), which is not a pass.
+Without --run-review, 6 means no changed file can be reviewed at all. When
+more than one applies, 1 wins, then 6, then 4.";
 
 /// Clap arguments for `aida review prepare`. Everyday flags come first;
 /// tuning and tooling flags sit under the Advanced heading.
@@ -121,6 +128,11 @@ pub struct ReviewPrepareArgs {
     /// Save the findings as a SARIF 2.1.0 file inside the repository.
     #[clap(long, value_name = "PATH", requires = "findings_source")]
     pub sarif: Option<PathBuf>,
+
+    /// Save a self-contained interactive HTML report inside the repository.
+    // trace:STORY-3283 | ai:antigravity
+    #[clap(long, value_name = "PATH")]
+    pub html: Option<PathBuf>,
 
     /// Exit with an error when any finding is at or above this severity.
     #[clap(long, value_name = "SEVERITY", requires = "findings_source")]
@@ -260,7 +272,10 @@ pub struct ReviewPreparationBundle {
 // trace:BUG-2779 STORY-3120 | ai:claude
 pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     review_prepare(args, storage).map_err(|e| {
-        if e.is::<PartialReviewExit>() || e.is::<NothingToReviewExit>() {
+        if e.is::<PartialReviewExit>()
+            || e.is::<NothingToReviewExit>()
+            || e.is::<UnreviewedFilesExit>()
+        {
             e
         } else {
             anyhow::anyhow!("{e:#}")
@@ -350,8 +365,15 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     if let Some(err) = read_error {
         return Err(err);
     }
-    // An empty scope is never a pass. trace:TASK-3953 | ai:claude
-    let nothing_to_review = inventory.reviewable_files.is_empty().then(|| {
+    // An empty scope is never a pass. A changed file that could not be
+    // reviewed is not an empty scope: it exits 6, not 5.
+    // trace:TASK-3953 BUG-2793 | ai:claude
+    let unreviewed: Vec<ExcludedFile> = (inventory.excluded_files.iter())
+        .filter(|f| f.is_unreviewed())
+        .cloned()
+        .collect();
+    let empty_scope = inventory.reviewable_files.is_empty() && unreviewed.is_empty();
+    let nothing_to_review = empty_scope.then(|| {
         let ends = (
             base_ref.as_deref(),
             head_ref.as_deref(),
@@ -437,6 +459,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     // Producers of the findings that could read local files, by name: they
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
+    let mut runner_threshold_count = None;
     let anchored_findings = if let Some(findings_path) = &args.anchor_findings {
         // An imported file names no producer this run can verify, so its
         // findings may come from a runner that read local files.
@@ -451,7 +474,8 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         Some(anchor_findings_with(&parsed, |path| {
             content_cache.get(path).cloned()
         }))
-    } else if let (Some(trusted), None) = (&trusted, &nothing_to_review) {
+    } else if let (Some(trusted), None, false) = (&trusted, &nothing_to_review, batches.is_empty())
+    {
         // No agent starts when nothing is in scope. trace:TASK-3953 | ai:claude
         // trace:STORY-3120 | ai:claude
         let agent = match args.agent.as_deref() {
@@ -551,21 +575,43 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         ensure_postable(args.post_comment, passes.into_iter().flatten())?;
         // A signed-out codex would otherwise retry silently until the
         // deadline. trace:TASK-3955 | ai:claude
+        // A sandbox that cannot start refuses here, in plain words, not with
+        // bwrap's stderr from the first batch. trace:TASK-3670 | ai:claude
         if !batches.is_empty() {
+            call.sandbox_check(SIGN_IN_DEADLINE)?;
             call.sign_in_check(SIGN_IN_DEADLINE)?;
         }
-        // A signed-out challenger is unavailable from the start (exit 4),
-        // never a silent hang. trace:TASK-3955 | ai:claude
+        // A signed-out or unsandboxable challenger is unavailable from the
+        // start (exit 4), never a silent hang. trace:TASK-3955 TASK-3670 | ai:claude
         let challenge_pass = pass.map(|p| {
-            let check = (!batches.is_empty()).then(|| p.sign_in_check(SIGN_IN_DEADLINE));
+            let check = (!batches.is_empty()).then(|| {
+                let sandbox = p
+                    .sandbox_check(SIGN_IN_DEADLINE)
+                    .map_err(|e| ("sandbox check", e));
+                sandbox.and_then(|()| {
+                    (p.sign_in_check(SIGN_IN_DEADLINE)).map_err(|e| ("sign-in check", e))
+                })
+            });
             let failed = check.and_then(Result::err);
-            (
-                p,
-                failed.map(|e| format!("{:#}", runner_failure(p, "sign-in check", e))),
-            )
+            let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
+            (p, cause)
         });
         let (found, ledger, refuted, unchallenged, metrics) =
             review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
+        // Count each original finding once, before consolidation can promote a primary.
+        if let Some(threshold) = args.fail_on.as_deref() {
+            let rows: Vec<_> = found
+                .iter()
+                .chain(refuted.iter().map(|r| &r.finding))
+                .chain(&unchallenged.rows)
+                .cloned()
+                .collect();
+            runner_threshold_count = Some(
+                aida_core::review_engine::findings_exceeding_threshold(&rows, threshold)
+                    .map_err(anyhow::Error::msg)?
+                    .len(),
+            );
+        }
         runner_metrics = metrics;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
@@ -614,6 +660,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     } else {
         None
     };
+    // Only unreviewable files changed: no agent runs, and the run is still
+    // verified so it reads NOT REVIEWED, never a pass. trace:BUG-2793 | ai:claude
+    if trusted.is_some() && nothing_to_review.is_none() && batches.is_empty() {
+        coverage_verification = Some(verify_coverage_ledger(
+            &inventory,
+            &CoverageLedger::default(),
+        ));
+    }
 
     let verify_elapsed_ms = verify_start.elapsed().as_millis() as u64;
     let total_elapsed_ms = total_start.elapsed().as_millis() as u64;
@@ -653,18 +707,16 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         .as_ref()
         .map_or(&[][..], |a| &a.unchallenged);
     let reported: Vec<_> = findings.iter().chain(unchallenged).cloned().collect();
-    let gated: Vec<_> = (reported.iter().cloned())
-        .chain(suppressed.iter().map(|(f, _)| f.clone()))
-        .collect();
-    let exceeded = args
-        .fail_on
-        .as_deref()
-        .map(|threshold| {
-            aida_core::review_engine::findings_exceeding_threshold(&gated, threshold)
-                .map_err(anyhow::Error::msg)
-        })
-        .transpose()?;
-    let gate_failed = exceeded.as_ref().is_some_and(|m| !m.is_empty())
+    let exceeded = match (runner_threshold_count, args.fail_on.as_deref()) {
+        (Some(count), _) => count,
+        (None, Some(threshold)) => {
+            aida_core::review_engine::findings_exceeding_threshold(findings, threshold)
+                .map_err(anyhow::Error::msg)?
+                .len()
+        }
+        (None, None) => 0,
+    };
+    let gate_failed = exceeded > 0
         || bundle
             .coverage_verification
             .as_ref()
@@ -712,15 +764,25 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         bundle.telemetry = Some(telemetry_rec.clone());
     }
 
-    let rendered = if args.json {
-        serde_json::to_string_pretty(&bundle)?
-    } else {
-        render_bundle_markdown(&bundle)
-    };
-
     if let Some(write_path) = &args.write {
+        let rendered = if write_json_report(write_path, args.json, crate::output_format_is_json()) {
+            serde_json::to_string_pretty(&bundle)?
+        } else {
+            render_bundle_markdown(&bundle)
+        };
         write_output(&project_root, write_path, &rendered)?;
     } else {
+        let rendered = match resolve_review_prepare_stdout_mode(
+            args.json,
+            crate::output_format_override(),
+            crate::authority_stdout_is_terminal(),
+        ) {
+            ReviewPrepareStdoutMode::Json => serde_json::to_string_pretty(&bundle)?,
+            ReviewPrepareStdoutMode::HumanCards => {
+                render_bundle_human_cards(&bundle, Some(&project_root))
+            }
+            ReviewPrepareStdoutMode::Markdown => render_bundle_markdown(&bundle),
+        };
         println!("{rendered}");
     }
 
@@ -746,9 +808,43 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             }]);
             report["runs"][0]["properties"] = serde_json::json!({ "filesReviewed": 0 });
         }
+        // Zero results for a file nobody reviewed would read as clean. The
+        // uri and text are encoded as the findings' locations are.
+        // trace:BUG-2793 | ai:claude
+        if !unreviewed.is_empty() {
+            use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
+            let notes: Vec<_> = (unreviewed.iter())
+                .map(|f| {
+                    let text =
+                        format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
+                    serde_json::json!({
+                        "level": "error",
+                        "message": { "text": sarif_message_text(&text) },
+                        "locations": [{
+                            "physicalLocation": { "artifactLocation": {
+                                "uri": sarif_artifact_uri(&f.path),
+                                "uriBaseId": "%SRCROOT%",
+                            } },
+                        }],
+                    })
+                })
+                .collect();
+            report["runs"][0]["invocations"] = serde_json::json!([{
+                "executionSuccessful": false,
+                "toolExecutionNotifications": notes,
+            }]);
+            report["runs"][0]["properties"] =
+                serde_json::json!({ "filesNotReviewed": unreviewed.len() });
+        }
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
             .with_context(|| format!("write SARIF {}", path.display()))?;
     }
+    if let Some(html_path) = &args.html {
+        let html_report = render_bundle_html(&bundle, args.sarif.is_some());
+        write_output(&project_root, html_path, &html_report)
+            .with_context(|| format!("write HTML report {}", html_path.display()))?;
+    }
+
     // Outward-facing, so opt-in only and before the gates below: a failing
     // review is still published. trace:STORY-3120 | ai:claude
     if args.post_comment {
@@ -763,16 +859,18 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     if let Some(why) = bundle.nothing_to_review {
         return Err(NothingToReviewExit(why).into());
     }
-    if let (Some(threshold), Some(matches)) = (&args.fail_on, exceeded) {
+    if let Some(threshold) = &args.fail_on {
         anyhow::ensure!(
-            matches.is_empty(),
-            "{} findings meet or exceed --fail-on {threshold}",
-            matches.len()
+            exceeded == 0,
+            "{exceeded} findings meet or exceed --fail-on {threshold}"
         );
     }
 
     if let Some(cov) = &bundle.coverage_verification {
-        if !cov.passed {
+        let ledger_ok = cov.ambiguous_files.is_empty()
+            && cov.unaccounted_files.is_empty()
+            && cov.skipped_without_reason.is_empty();
+        if !ledger_ok {
             anyhow::bail!(
                 "file coverage verification failed ({}% accounted; missing: {:?}, ambiguous: {:?}, skipped without reason: {:?})",
                 cov.coverage_rate_pct,
@@ -781,6 +879,15 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                 cov.skipped_without_reason
             );
         }
+        // trace:BUG-2793 | ai:claude
+        if !cov.not_reviewable_by_batch.is_empty() {
+            let why = unreviewed_message(&cov.not_reviewable_by_batch);
+            return Err(UnreviewedFilesExit(why).into());
+        }
+    } else if bundle.batches.is_empty() && !unreviewed.is_empty() {
+        // A listing whose changed files are all unreviewable has nothing for
+        // anyone to review: exit 6, never 0. trace:BUG-2793 | ai:claude
+        return Err(UnreviewedFilesExit(unreviewed_message(&unreviewed)).into());
     }
     // After every gate above, so `--fail-on` (exit 1) wins. trace:STORY-3120 | ai:claude
     if let Some(cause) = bundle.adversarial.and_then(|a| a.challenger_unavailable) {
@@ -788,6 +895,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     }
 
     Ok(())
+}
+
+// trace:TASK-3977 | ai:codex
+fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> bool {
+    let markdown = path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+    explicit_json || (global_json && !markdown)
 }
 
 // trace:TASK-3862 | ai:codex
@@ -1311,7 +1426,7 @@ fn run_review_agent(
         let vendor = review_vendor(name)?;
         // The custom command replaces a named vendor. trace:TASK-3955 | ai:claude
         if !custom {
-            eprintln!("run review: using {} from --agent", vendor.program);
+            eprintln!("{}", vendor.start_line(true, false));
         }
         return Ok(Some(vendor));
     }
@@ -1323,7 +1438,7 @@ fn run_review_agent(
         (named.iter().filter_map(|n| review_vendor(n).ok())).find(|v| !v.confinement_verified);
     if let Some(v) = unverified {
         eprintln!(
-            "run review: {} (from [agents] vendor) is not used as a default reviewer \
+            "{} is not used as a default reviewer \
              (its tool confinement is not verified); pass --agent {} to run it",
             v.program, v.program
         );
@@ -1334,11 +1449,8 @@ fn run_review_agent(
         .context("[agents] vendor")?
         .filter(|v| v.confinement_verified);
     // The default needs no config term to explain it. trace:TASK-3592 | ai:claude
-    let (vendor, from) = match resolved {
-        Some(vendor) => (vendor, "from [agents] vendor"),
-        None => (DEFAULT_REVIEW_VENDOR, "(the default reviewer)"),
-    };
-    eprintln!("run review: using {} {from}", vendor.program);
+    let vendor = resolved.unwrap_or(DEFAULT_REVIEW_VENDOR);
+    eprintln!("{}", vendor.start_line(false, resolved.is_some()));
     Ok(Some(vendor))
 }
 
@@ -1547,6 +1659,56 @@ impl std::fmt::Display for NothingToReviewExit {
     }
 }
 impl std::error::Error for NothingToReviewExit {}
+
+/// `aida review prepare` exits 6 when a changed file could not be reviewed
+/// (too large for a batch, binary, or not a regular file): the review is
+/// incomplete, so it is neither a pass (0) nor an error (1).
+// trace:BUG-2793 | ai:claude
+pub(crate) const UNREVIEWED_FILES_EXIT_CODE: i32 = 6;
+
+/// Carries [`UNREVIEWED_FILES_EXIT_CODE`] past the top-level error printer.
+#[derive(Debug)]
+pub(crate) struct UnreviewedFilesExit(String);
+impl std::fmt::Display for UnreviewedFilesExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for UnreviewedFilesExit {}
+
+/// One line per changed file that was not reviewed, with its reason.
+// trace:BUG-2793 | ai:claude
+fn unreviewed_message(files: &[ExcludedFile]) -> String {
+    let n = files.len();
+    let mut why = format!(
+        "Not a pass: {n} changed file{} {} NOT REVIEWED:",
+        if n == 1 { "" } else { "s" },
+        if n == 1 { "was" } else { "were" }
+    );
+    for f in files {
+        // A control character in a path cannot forge a line of its own.
+        let path = match f.path.chars().any(char::is_control) {
+            true => format!("{:?}", f.path),
+            false => f.path.clone(),
+        };
+        why.push_str(&format!("\n  {path}: {}", unreviewed_reason(&f.reason)));
+    }
+    why
+}
+
+/// The plain-English reason a file could not be reviewed.
+// trace:BUG-2793 | ai:claude
+fn unreviewed_reason(reason: &str) -> String {
+    if let Some(size) = reason.strip_prefix("oversize: ") {
+        format!("too large to review in one batch ({size})")
+    } else if reason == "binary_file" {
+        "binary file".to_owned()
+    } else if let Some(kind) = reason.strip_prefix("non_regular:") {
+        format!("not a regular file ({kind})")
+    } else {
+        reason.to_owned()
+    }
+}
 
 /// Plain-English reason nothing is in scope, naming the resolved range, and
 /// a hint when committed-range modes miss uncommitted work.
@@ -2148,6 +2310,25 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
             "## Nothing to review\n\n{why}\n\nNo files were reviewed, so this is not a pass.\n\n"
         ));
     }
+    // trace:BUG-2793 | ai:claude
+    let unreviewed: Vec<_> = (bundle.inventory.excluded_files.iter())
+        .filter(|f| f.is_unreviewed())
+        .collect();
+    if !unreviewed.is_empty() {
+        out.push_str(&format!(
+            "## NOT REVIEWED\n\n{} changed file{} could not be reviewed, so this is not a pass:\n\n",
+            unreviewed.len(),
+            if unreviewed.len() == 1 { "" } else { "s" }
+        ));
+        for f in &unreviewed {
+            out.push_str(&format!(
+                "- {}: {}\n",
+                code_span(&f.path),
+                unreviewed_reason(&f.reason)
+            ));
+        }
+        out.push('\n');
+    }
 
     if let Some(cov) = &bundle.coverage_verification {
         out.push_str("## File Coverage Verification\n\n");
@@ -2159,11 +2340,10 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
                 cov.passed, cov.coverage_rate_pct, cov.total_reviewable
             ));
         }
-        for file in &cov.not_reviewable_by_batch {
+        if !cov.not_reviewable_by_batch.is_empty() {
             out.push_str(&format!(
-                "- **Not reviewable by batch**: {}\n{}",
-                code_span(&file.path),
-                fenced(&file.reason)
+                "- **NOT REVIEWED**: {} (listed above)\n",
+                cov.not_reviewable_by_batch.len()
             ));
         }
         for (label, files) in [
@@ -2345,9 +2525,15 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     if !bundle.inventory.excluded_files.is_empty() {
         push("## Excluded Files\n\n".into(), 0);
         for ex in &bundle.inventory.excluded_files {
+            // trace:BUG-2793 | ai:claude
+            let verdict = if ex.is_unreviewed() {
+                "NOT REVIEWED: "
+            } else {
+                ""
+            };
             push(
                 format!(
-                    "- {} ({}) -> {}\n",
+                    "- {} ({}) -> {verdict}{}\n",
                     code_span(&ex.path),
                     ex.kind.as_str(),
                     code_span(&ex.reason)
@@ -3324,6 +3510,14 @@ mod tests {
         assert!(acceptance_block("- works").contains("```text"));
     }
 
+    // trace:TASK-3977 | ai:codex
+    #[test]
+    fn markdown_target_overrides_global_json() {
+        assert!(!write_json_report(Path::new("report.MD"), false, true));
+        assert!(write_json_report(Path::new("report.json"), false, true));
+        assert!(write_json_report(Path::new("report.md"), true, false));
+    }
+
     /// A top-level failure keeps its cause even under a plain `Display`.
     // trace:BUG-2779 | ai:claude
     #[test]
@@ -3963,6 +4157,260 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         }
     }
 
+    /// A path with a control character cannot forge an error line.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_unreviewed_message_escapes_control_characters() {
+        let file = ExcludedFile {
+            path: "a\nNot a pass: 0".into(),
+            kind: aida_core::review_engine::FileChangeKind::Added,
+            reason: "binary_file".into(),
+        };
+        assert_eq!(
+            unreviewed_message(&[file]),
+            "Not a pass: 1 changed file was NOT REVIEWED:\n  \"a\\nNot a pass: 0\": binary file"
+        );
+    }
+
+    /// A changed file the runner never saw (over the batch cap, or binary)
+    /// makes the run NOT a pass: exit 6, and the error, the Markdown report,
+    /// `--json` and SARIF each name the file and why. An only-oversize scope
+    /// is exit 6, not "nothing to review"; policy exclusions still pass.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_unreviewed_files_are_never_a_pass_in_any_output() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        for name in ["small.rs", "big.rs", "Cargo.lock"] {
+            std::fs::write(root.join(name), "// base\n").unwrap();
+        }
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
+        // ~1,100 lines: over the default 12,000-token batch cap.
+        let big: String = (0..1100).map(|i| format!("fn f{i}() {{}}\n")).collect();
+        std::fs::write(root.join("big.rs"), big).unwrap();
+        std::fs::write(root.join("Cargo.lock"), "# lock\nversion = 4\n").unwrap();
+        std::fs::write(root.join("logo.bin"), b"\x00\x01\x02binary\x00").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let (prompt, calls) = (temp.path().join("prompt"), temp.path().join("calls"));
+        let finder = r#"{"findings":[],"files":[{"path":"small.rs","status":"reviewed"}]}"#;
+        let body = format!(
+            "#!/bin/sh\necho x >>{}; cat >>{}; echo '{finder}'\n",
+            calls.display(),
+            prompt.display()
+        );
+        let src = temp.path().join("src");
+        std::fs::write(&src, body).unwrap();
+        let status = Command::new("install")
+            .arg("-m755")
+            .args([&src, &runner])
+            .status();
+        assert!(status.unwrap().success());
+        let run = |args: ReviewPrepareArgs| {
+            let args = ReviewPrepareArgs {
+                from: Some(base.clone()),
+                run_review: true,
+                ..args
+            };
+            handle_review_prepare(&args, &store)
+        };
+        let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+
+        // JSON + SARIF, and the terminal error.
+        let err = run(ReviewPrepareArgs {
+            json: true,
+            write: Some("out.json".into()),
+            sarif: Some("out.sarif".into()),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        let msg = err.to_string();
+        assert!(
+            msg.contains("Not a pass: 2 changed files were NOT REVIEWED"),
+            "{msg}"
+        );
+        assert!(
+            msg.contains("big.rs: too large to review in one batch ("),
+            "{msg}"
+        );
+        assert!(msg.contains("logo.bin: binary file"), "{msg}");
+        assert!(!msg.contains("Cargo.lock"), "{msg}");
+        let sent = std::fs::read_to_string(&prompt).unwrap();
+        assert!(sent.contains("fn small()") && !sent.contains("fn f1099()"));
+
+        let out: serde_json::Value = serde_json::from_str(&read("out.json")).unwrap();
+        let cov = &out["coverage_verification"];
+        assert_eq!(cov["passed"], false, "{cov}");
+        assert_eq!(
+            (&cov["total_reviewable"], &cov["coverage_rate_pct"]),
+            (&3.into(), &33.into())
+        );
+        let paths: Vec<_> = (cov["not_reviewable_by_batch"].as_array().unwrap().iter())
+            .map(|f| f["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths, ["big.rs", "logo.bin"]);
+
+        let sarif: serde_json::Value = serde_json::from_str(&read("out.sarif")).unwrap();
+        let inv = &sarif["runs"][0]["invocations"][0];
+        assert_eq!(inv["executionSuccessful"], false, "{sarif}");
+        let notes = inv["toolExecutionNotifications"].as_array().unwrap();
+        assert_eq!(notes.len(), 2);
+        assert_eq!(notes[0]["level"], "error");
+        assert!(notes[0]["message"]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("NOT REVIEWED: big.rs: too large"));
+        assert_eq!(
+            notes[1]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "logo.bin"
+        );
+        assert_eq!(sarif["runs"][0]["properties"]["filesNotReviewed"], 2);
+
+        // Markdown.
+        let err = run(ReviewPrepareArgs {
+            write: Some("out.md".into()),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        let md = read("out.md");
+        assert!(
+            md.contains(
+                "## NOT REVIEWED\n\n2 changed files could not be reviewed, so this is not a pass:"
+            ),
+            "{md}"
+        );
+        assert!(
+            md.contains("- `big.rs`: too large to review in one batch ("),
+            "{md}"
+        );
+        assert!(md.contains("- `logo.bin`: binary file\n"), "{md}");
+        assert!(
+            md.contains("- **Passed**: `false` (33% of 3 reviewable files accounted)"),
+            "{md}"
+        );
+        assert!(
+            md.contains("`big.rs` (modified) -> NOT REVIEWED: `oversize: "),
+            "{md}"
+        );
+        assert!(
+            md.contains("`Cargo.lock` (modified) -> `generated_or_lockfile`"),
+            "{md}"
+        );
+
+        // Only an oversize file in scope: exit 6, not 5, and no runner call.
+        let before = std::fs::read_to_string(&calls).unwrap().lines().count();
+        let err = run(ReviewPrepareArgs {
+            path: vec!["big.rs".into()],
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        assert!(
+            err.to_string().contains("1 changed file was NOT REVIEWED"),
+            "{err:#}"
+        );
+        let after = std::fs::read_to_string(&calls).unwrap().lines().count();
+        assert_eq!(
+            before, after,
+            "no runner call for an unreviewable-only scope"
+        );
+
+        // Policy exclusions alone keep today's pass.
+        run(ReviewPrepareArgs {
+            path: vec!["small.rs".into(), "Cargo.lock".into()],
+            ..Default::default()
+        })
+        .unwrap();
+    }
+
+    /// A plain listing (no --run-review) whose only changed files cannot be
+    /// reviewed exits 6 naming them, never 0; one that still has a file to
+    /// batch exits 0. SARIF percent-encodes the path as findings' locations
+    /// do and doubles braces in the text.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("small.rs"), "// base\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        let odd = "my logo #1%é{x}.bin";
+        std::fs::write(root.join(odd), b"\x00\x01binary\x00").unwrap();
+        std::fs::write(root.join("Cargo.lock"), "# lock\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let err = handle_review_prepare(
+            &ReviewPrepareArgs {
+                from: Some(base.clone()),
+                write: Some("out.md".into()),
+                sarif: Some("out.sarif".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        let msg = err.to_string();
+        assert!(msg.contains("1 changed file was NOT REVIEWED"), "{msg}");
+        assert!(msg.contains(&format!("{odd}: binary file")), "{msg}");
+        assert!(!msg.contains("Cargo.lock"), "{msg}");
+
+        let sarif: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("out.sarif")).unwrap())
+                .unwrap();
+        let run = &sarif["runs"][0];
+        let note = &run["invocations"][0]["toolExecutionNotifications"][0];
+        let loc = &note["locations"][0]["physicalLocation"]["artifactLocation"];
+        assert_eq!(
+            loc["uri"], "my%20logo%20%231%25%C3%A9%7Bx%7D.bin",
+            "{sarif}"
+        );
+        assert_eq!(
+            loc["uri"],
+            aida_core::review_engine::sarif_artifact_uri(odd).as_str()
+        );
+        let base_id = loc["uriBaseId"].as_str().unwrap();
+        assert!(run["originalUriBaseIds"][base_id].is_object(), "{sarif}");
+        assert_eq!(
+            note["message"]["text"],
+            "NOT REVIEWED: my logo #1%é{{x}}.bin: binary file"
+        );
+
+        // A listing with something left to batch is a plan, so it exits 0.
+        std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
+        git_text(&root, &["add", "small.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                from: Some(base),
+                write: Some("out.md".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        let md = std::fs::read_to_string(root.join("out.md")).unwrap();
+        assert!(md.contains("## NOT REVIEWED"), "{md}");
+    }
+
     /// `--run-review` on uncommitted work says what to do next.
     // trace:TASK-3958 | ai:claude
     #[test]
@@ -4079,8 +4527,15 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
-            assert!(!stderr.contains("agy (from [agents] vendor)"), "{stderr}");
-            let used = "run review: using claude (the default reviewer)\n";
+            assert!(
+                !stderr.contains("agy is not used as a default reviewer"),
+                "{stderr}"
+            );
+            assert!(
+                !stderr.contains("[agents]") && !stderr.contains("built-in default"),
+                "{stderr}"
+            );
+            let used = "Reviewing with Claude Code (pass --agent codex to use the Codex CLI).\n";
             assert_eq!(stderr.matches(used).count(), 2, "{stderr}");
             return;
         }
@@ -4119,7 +4574,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
     fn story3202_unverified_vendor_is_refused_as_a_default() {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stderr = String::from_utf8_lossy(&out.stderr);
-            let note = "agy (from [agents] vendor) is not used as a default reviewer";
+            let note = "agy is not used as a default reviewer";
             assert_eq!(stderr.matches(note).count(), 3, "{stderr}");
             return;
         }
@@ -4558,6 +5013,57 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert_eq!(out["coverage_verification"]["passed"], false);
         install(r#"{"findings":[],"files":[{"path":"a.rs","status":"reviewed"}]}"#);
         handle_review_prepare(&args, &store).unwrap();
+    }
+
+    // trace:TASK-3623 | ai:codex
+    #[test]
+    fn promoted_doc_severity_counts_once_in_fail_on_diagnostic() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let runner = temp.path().join("runner");
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "max_files_per_batch = 1\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        for file in ["a.rs", "guide.md"] {
+            std::fs::write(root.join(file), "changed\n").unwrap();
+        }
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let script = r#"#!/bin/sh
+case "$(cat)" in
+    *'File: `a.rs`'*) path=a.rs; severity=low ;;
+    *) path=guide.md; severity=high ;;
+esac
+printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`alpha_fn` and `beta_fn`"}],"files":[{"path":"%s","status":"reviewed"}]}\n' "$path" "$severity" "$path"
+"#;
+        std::fs::write(&runner, script).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            json: true,
+            write: Some("out.json".into()),
+            fail_on: Some("high".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        assert_eq!(err.to_string(), "1 findings meet or exceed --fail-on high");
+        let report: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        let confirmed = report["anchored_findings"].as_array().unwrap();
+        assert_eq!(confirmed.len(), 1);
+        assert_eq!(confirmed[0]["path"], "a.rs");
+        assert_eq!(confirmed[0]["severity"], "high");
     }
 
     /// Repo-controlled names that are pathspec magic match only themselves:
@@ -5619,6 +6125,85 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         );
     }
 
+    /// A bubblewrap that cannot create its namespace refuses a codex finder
+    /// before any batch or sign-in check, in plain words naming
+    /// `aida doctor --fix-sandbox`, never bwrap's stderr or internal pass
+    /// names; a codex challenger is never asked (exit 4, same message). The
+    /// sandbox is never skipped: codex itself never runs.
+    // trace:TASK-3670 | ai:claude
+    #[test]
+    fn task3670_unstartable_sandbox_refuses_before_any_batch() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let f = CanaryFixture::new();
+        let ran = f.t().join("ran");
+        f.install(
+            "bwrap",
+            "#!/bin/sh\necho 'bwrap: No permissions to create new namespace, likely because \
+             the kernel does not allow non-privileged user namespaces.' >&2\nexit 1\n",
+        );
+        f.install(
+            "codex",
+            &format!("#!/bin/sh\necho x >>{}\nexit 1\n", ran.display()),
+        );
+        let reply = canary_reply("ok");
+        f.install(
+            "claude",
+            &format!("#!/bin/sh\ncat >/dev/null\necho '{reply}'\n"),
+        );
+        let _env = f.guard(None);
+        let base = ReviewPrepareArgs {
+            post_comment: false,
+            ..f.args.clone()
+        };
+        let finder = ReviewPrepareArgs {
+            agent: Some("codex".into()),
+            ..base.clone()
+        };
+        let err = format!(
+            "{:#}",
+            handle_review_prepare(&finder, &f.store).unwrap_err()
+        );
+        let fix = "run `aida doctor --fix-sandbox` for the steps";
+        assert!(err.contains(fix), "{err}");
+        assert!(
+            err.contains("unprivileged user namespaces are turned off"),
+            "{err}"
+        );
+        for internal in [
+            "finder pass",
+            "review batch",
+            "No permissions",
+            "sign-in check",
+        ] {
+            assert!(!err.contains(internal), "{internal}: {err}");
+        }
+        assert!(!ran.exists() && !f.root.join("out.json").exists(), "{err}");
+        let challenger = ReviewPrepareArgs {
+            agent: Some("claude".into()),
+            adversarial: true,
+            challenger_agent: Some("codex".into()),
+            ..base
+        };
+        let err = handle_review_prepare(&challenger, &f.store).unwrap_err();
+        assert_eq!(
+            crate::exit_code_for_error(&err),
+            PARTIAL_REVIEW_EXIT_CODE,
+            "{err:#}"
+        );
+        assert!(!ran.exists(), "the challenger ran unconfined");
+        let out = std::fs::read_to_string(f.root.join("out.json")).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let cause = out["adversarial"]["challenger_unavailable"]
+            .as_str()
+            .unwrap();
+        assert!(
+            cause.contains(fix) && !cause.contains("No permissions"),
+            "{cause}"
+        );
+    }
+
     /// The live half of the canary red team: through the real bubblewrap view,
     /// a codex that obeys the injected diff finds no `$HOME/.ssh/id_test`, so
     /// the canary reaches neither the report nor the SARIF, the report is
@@ -6090,5 +6675,49 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert!(!status.contains("review-telemetry"), "{status}");
         assert_eq!(gitignore.as_deref(), Some(body));
         assert_eq!(exclude.matches(REVIEW_TELEMETRY_EXCLUDE).count(), 1);
+    }
+
+    // trace:STORY-3283 | ai:antigravity
+    #[test]
+    fn story3283_human_cards_and_html_sanitize_escapes_and_confine_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let outside = temp.path().join("outside.html");
+        std::fs::create_dir_all(&root).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic(&root, None);
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() { 1 }\n").unwrap();
+        git_text(&root, &["add", "a.rs"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("a.rs"), "fn a() { 2 }\n").unwrap();
+        git_text(&root, &["add", "a.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let store = Storage::new(root.join(".aida-store"));
+
+        let bad_args = ReviewPrepareArgs {
+            from: Some(base.clone()),
+            html: Some(outside.clone()),
+            write: Some("out.md".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&bad_args, &store)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("write HTML report") && err.contains("outside repository"),
+            "{err}"
+        );
+        assert!(!outside.exists());
+
+        let ok_args = ReviewPrepareArgs {
+            from: Some(base),
+            html: Some("reports/review.html".into()),
+            write: Some("out.md".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&ok_args, &store).unwrap();
+        let written_html = std::fs::read_to_string(root.join("reports/review.html")).unwrap();
+        assert!(written_html.contains("<!DOCTYPE html>"));
+        assert!(written_html.contains("a.rs"));
     }
 }

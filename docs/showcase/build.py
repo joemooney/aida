@@ -33,11 +33,12 @@ NAV_GROUPS = {
     'How it works': ('workflow.html', 'autonomy.html', 'capabilities.html', 'code-review.html'),
     'Governance': ('authority.html', 'trust.html', 'metrics.html', 'engineering-audit.html'),
     'Operations': ('setup.html', 'configuration.html', 'integrations.html', 'air-gapped.html'),
-    'Reference': ('library.html', 'glossary.html', 'features.html', 'executive-brief.html'),
+    'Reference': ('library.html', 'glossary.html', 'features.html', 'executive-brief.html', 'about.html'),
 }
 # Hand-written pages outside the manifest; linked only when present on disk.
 EXTRA_NAV_PAGES = (('code-review.html', 'Code review'), ('engineering-audit.html', 'Engineering audit'),
-                   ('features.html', 'All features'), ('executive-brief.html', 'Executive brief'))
+                   ('features.html', 'All features'), ('executive-brief.html', 'Executive brief'),
+                   ('about.html', 'About & methodology'))
 
 
 def nav_link(dest, label, current):

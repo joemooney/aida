@@ -2344,6 +2344,11 @@ impl Drop for ContainedChild {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // trace:TASK-3893 | ai:codex — preserve the existing service grace
+        // period until the launch owner supplies its total close deadline.
+        if let Some(service) = &mut self.mutation {
+            let _ = service.close(Instant::now() + Duration::from_millis(200));
+        }
     }
 }
 

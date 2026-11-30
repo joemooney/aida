@@ -917,6 +917,16 @@ fn bug_2549_canonical_branch_with_foreign_lease_refuses() {
         .unwrap_err()
         .to_string();
     assert!(error.contains("still has a lease"), "{error}");
+    // trace:BUG-2698 | ai:claude — the refusal names the blocker and its file.
+    let lease_file = crate::lease_path(&fx.main, &lease.id);
+    assert!(
+        error.contains(&format!("file {}", lease_file.display())),
+        "{error}"
+    );
+    assert!(
+        error.contains(&format!("next: aida session end {}", lease.id)),
+        "{error}"
+    );
     assert_eq!(crate::list_leases(&fx.main)[0].scope, "BUG-9999");
 }
 

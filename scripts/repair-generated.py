@@ -16,6 +16,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 
@@ -212,7 +213,31 @@ class GeneratorLaunchError(OSError):
     pass
 
 
-def run_generator(argv, timeout, quiet=False):
+# trace:TASK-3887 | ai:codex
+def run_snapshot(argv, timeout):
+    # Drain continuously, retaining only the last 4 KiB even for a noisy build.
+    tail = bytearray()
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb") as reader, os.fdopen(write_fd, "wb") as writer:
+        def drain():
+            while chunk := reader.read(8192):
+                tail.extend(chunk)
+                del tail[:-4096]
+
+        thread = threading.Thread(target=drain)
+        thread.start()
+        try:
+            run_generator(argv, timeout, quiet=True, stderr=writer)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            error.stderr = tail
+            raise
+        finally:
+            # run_generator has reaped the entire recipe tree at this point.
+            writer.close()
+            thread.join()
+
+
+def run_generator(argv, timeout, quiet=False, stderr=None):
     """Reap recipe descendants before inspecting or restoring any output.
 
     Linux subreaping retains orphaned recipes even when make exits first.
@@ -225,7 +250,8 @@ def run_generator(argv, timeout, quiet=False):
         raise OSError(ctypes.get_errno(), "could not enable generator subreaping")
     output = subprocess.DEVNULL if quiet else None
     try:
-        child = subprocess.Popen(argv, start_new_session=True, stdout=output, stderr=output)
+        child = subprocess.Popen(argv, start_new_session=True, stdout=output,
+                                 stderr=output if stderr is None else stderr)
     except OSError as error:
         raise GeneratorLaunchError(str(error)) from error
     try:
@@ -433,7 +459,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 try:
                     # Leave time for the final exec-context ledger check.
                     reserve = min(30.0, budget / 4) if EXEC_CONTEXT_LEDGER in outputs else 0
-                    run_generator(argv, max(0.01, deadline - time.monotonic() - reserve), quiet=True)
+                    run_snapshot(argv, max(0.01, deadline - time.monotonic() - reserve))
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired, GeneratorLaunchError) as error:
                     current = snapshot()
                     changed = {p for p in current.keys() | previous.keys()
@@ -442,7 +468,10 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                         raise RuntimeError("failed snapshot command changed other files") from error
                     if roll_back(previous, current, {CLI_HELP_GOLDEN: original}):
                         raise RuntimeError("could not restore CLI help golden") from error
-                    warning = f"snapshot regeneration failed: {error}; CI will verify"
+                    # Keep the host's single-line warning envelope even for binary stderr.
+                    tail = getattr(error, "stderr", None)
+                    detail = ": " + ascii(tail.decode("utf-8", "replace").rstrip()) if tail else ""
+                    warning = f"snapshot regeneration failed: {error}{detail}; CI will verify"
             else:
                 with tempfile.TemporaryDirectory() as scratch:
                     run_generator(with_baseline(name, argv, base, scratch),

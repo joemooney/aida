@@ -1,0 +1,110 @@
+//! BUG-2698: the canonical-branch pickup refusal names every blocking lease
+//! (id, file, kind, holder, start) and the command that ends it.
+// trace:BUG-2698 | ai:claude
+
+use crate::leases::SessionLease;
+
+fn lease_toml(id: &str, branch: &str, pid: Option<u32>) -> String {
+    let mut raw = format!(
+        "id = \"{id}\"\n\
+         scope = \"BUG-2698\"\n\
+         slug = \"bug-2698\"\n\
+         owner = \"test@example.com\"\n\
+         worktree_path = \"nonexistent-bug-2698\"\n\
+         branch = \"{branch}\"\n\
+         started_at = \"2026-11-18T19:49:00Z\"\n\
+         hostname = \"dell1\"\n\
+         role = \"implementer\"\n"
+    );
+    if let Some(pid) = pid {
+        raw.push_str(&format!("creator_pid = {pid}\n"));
+    }
+    raw
+}
+
+/// One plain session lease and one MCP claim on the same branch, plus an
+/// unrelated lease on another branch, written to a real sessions dir.
+fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = crate::leases::leases_dir(tmp.path());
+    std::fs::create_dir_all(&dir).unwrap();
+    let plain = dir.join("aaaaaaaaaaaa.toml");
+    std::fs::write(&plain, lease_toml("aaaaaaaaaaaa", "bug-2698", Some(4242))).unwrap();
+    let claim = crate::mcp_claim::mcp_claim_path(&dir, "BUG-2698");
+    std::fs::write(&claim, lease_toml("bbbbbbbbbbbb", "bug-2698", None)).unwrap();
+    std::fs::write(
+        dir.join("cccccccccccc.toml"),
+        lease_toml("cccccccccccc", "other-branch", Some(1)),
+    )
+    .unwrap();
+    (tmp, plain, claim)
+}
+
+#[test]
+fn bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds() {
+    let (tmp, plain, claim) = fixture();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let path_of = |id: &str| {
+        leases
+            .iter()
+            .find(|(_, lease)| lease.id == id)
+            .map(|(path, _)| path.clone())
+    };
+    assert_eq!(path_of("aaaaaaaaaaaa"), Some(plain));
+    assert_eq!(path_of("bbbbbbbbbbbb"), Some(claim));
+    // The path-less listing is the same set of leases.
+    let bare: Vec<SessionLease> = crate::leases::list_leases_strict_all(tmp.path()).unwrap();
+    let with_paths: Vec<SessionLease> = leases.into_iter().map(|(_, lease)| lease).collect();
+    assert_eq!(bare, with_paths);
+}
+
+#[test]
+fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command() {
+    let (tmp, plain, claim) = fixture();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(_, lease)| lease.branch == "bug-2698")
+        .collect();
+    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+
+    assert!(
+        message.starts_with("canonical branch `bug-2698` still has 2 leases"),
+        "{message}"
+    );
+    for needle in [
+        "session lease aaaaaaaaaaaa (BUG-2698)",
+        &format!("file {}", plain.display()),
+        "pid 4242",
+        "next: aida session end aaaaaaaaaaaa",
+        "MCP claim lease bbbbbbbbbbbb (BUG-2698)",
+        &format!("file {}", claim.display()),
+        "pid unknown",
+        "next: aida session end bbbbbbbbbbbb",
+        "host dell1",
+        "owner test@example.com",
+        "role implementer",
+        "started 2026-11-18T19:49:00+00:00",
+    ] {
+        assert!(
+            message.contains(needle),
+            "missing `{needle}` in:\n{message}"
+        );
+    }
+    assert!(!message.contains("cccccccccccc"), "{message}");
+}
+
+#[test]
+fn bug_2698_refusal_uses_singular_for_one_lease() {
+    let (tmp, _plain, _claim) = fixture();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(_, lease)| lease.id == "aaaaaaaaaaaa")
+        .collect();
+    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+    assert!(
+        message.starts_with("canonical branch `bug-2698` still has a lease;"),
+        "{message}"
+    );
+}

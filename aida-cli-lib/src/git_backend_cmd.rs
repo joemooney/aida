@@ -364,6 +364,29 @@ pub(crate) fn toon_show_comment_lines(
     lines
 }
 
+/// Title columns a terminal list row keeps before the ID column shrinks.
+// trace:TASK-3667 | ai:claude
+const MIN_TERMINAL_TITLE: usize = 24;
+
+/// `id` clipped to `width` columns, cutting the middle so the type prefix and
+/// the trailing `-NNN` sequence stay readable: `TASK-10D80…-001`.
+// trace:TASK-3667 | ai:claude
+fn shorten_id_cell(id: &str, width: usize) -> String {
+    if id.chars().count() <= width {
+        return id.to_string();
+    }
+    let mut tail = id.rfind('-').map_or("", |at| &id[at..]);
+    if width < tail.chars().count() + 2 {
+        tail = "";
+    }
+    let tail_len = tail.chars().count();
+    let head: String = id
+        .chars()
+        .take(width.saturating_sub(tail_len + 1))
+        .collect();
+    format!("{head}…{tail}")
+}
+
 // trace:BUG-1207 | ai:codex
 pub(crate) fn render_list_table<F>(
     reqs: &[aida_core::RequirementSummary],
@@ -412,7 +435,31 @@ where
         .map(|d| d.chars().count())
         .max()
         .unwrap_or(0);
-    let id_w = widest_id.max(if options.show_origin { 12 } else { 14 });
+    let mut id_w = widest_id.max(if options.show_origin { 12 } else { 14 });
+    // trace:TASK-3667 | ai:claude — on a terminal, a long node-local ID must
+    // not starve the title: shrink the ID column (never below the historical
+    // width) so the title keeps MIN_TERMINAL_TITLE columns, and shorten the
+    // over-wide IDs in the middle, keeping the type prefix and sequence.
+    let display_ids = match options.terminal_width {
+        Some(total) => {
+            let rest = flow_width
+                + 1
+                + if options.show_origin {
+                    15 + 13 + status_w + 1
+                } else {
+                    13 + status_w + 1 + 11
+                };
+            let reserve = MIN_TERMINAL_TITLE + if options.show_tags { 5 } else { 0 };
+            id_w = id_w
+                .min(total.saturating_sub(rest + reserve))
+                .max(if options.show_origin { 12 } else { 14 });
+            display_ids
+                .into_iter()
+                .map(|d| shorten_id_cell(&d, id_w))
+                .collect()
+        }
+        None => display_ids,
+    };
     let id_extra = id_w - if options.show_origin { 12 } else { 14 };
     let header_prefix = if options.show_origin {
         format!(
@@ -693,6 +740,71 @@ mod list_title_width_tests {
         assert!(row.contains(&truncate(&req.title, 50)));
         assert!(!row.contains(&req.title));
         assert!(row.contains(&format_tags_inline(&req.tags, 3)));
+    }
+
+    /// At 80 columns a new project's long node-local ID no longer reduces the
+    /// title to `…`: the ID is shortened in the middle and the row keeps at
+    /// least 20 title characters. Piped output keeps the full ID.
+    // trace:TASK-3667 | ai:claude
+    #[test]
+    fn long_node_local_id_leaves_a_readable_title_at_80_columns() {
+        let node_local = "TASK-10D80FB9BDD94E83A14E570A311AC5A5-001";
+        let req = aida_core::RequirementSummary {
+            spec_id: Some(node_local.into()),
+            agreed_id: None,
+            req_type: "task".into(),
+            title: "Greet by name with a configurable greeting".into(),
+            ..summary()
+        };
+        for flow_header in ["", "  "] {
+            let options = ListTableOptions {
+                show_origin: false,
+                show_tags: false,
+                no_glyph: true,
+                flow_header: flow_header.into(),
+                terminal_width: Some(80),
+                drivers: Default::default(),
+            };
+            let lines: Vec<String> =
+                render_list_table(std::slice::from_ref(&req), &options, |_| {
+                    (false, false, false)
+                })
+                .iter()
+                .map(|l| strip_ansi_color(l))
+                .collect();
+            let row = &lines[2];
+            assert!(row.chars().count() <= 80, "row overflows: {row:?}");
+            assert!(
+                row.contains("Greet by name with a"),
+                "title starved: {row:?}"
+            );
+            assert!(row.trim_start().starts_with("TASK-10D80"), "{row:?}");
+            assert!(row.contains("…-001 "), "sequence kept: {row:?}");
+            let col =
+                |line: &str, needle: &str| line.find(needle).map(|b| line[..b].chars().count());
+            assert_eq!(
+                col(row, "Greet"),
+                col(&lines[0], "Title"),
+                "title column aligned"
+            );
+        }
+        let piped = ListTableOptions {
+            show_origin: false,
+            show_tags: false,
+            no_glyph: true,
+            flow_header: String::new(),
+            terminal_width: None,
+            drivers: Default::default(),
+        };
+        let lines = render_list_table(std::slice::from_ref(&req), &piped, |_| {
+            (false, false, false)
+        });
+        assert!(strip_ansi_color(&lines[2]).starts_with(node_local));
+        assert_eq!(shorten_id_cell("BUG-1207", 14), "BUG-1207");
+        assert_eq!(
+            shorten_id_cell("STORY-5801 (STORY-HOME-105)", 16),
+            "STORY-5801…-105)"
+        );
     }
 
     /// AC5e: at `[ids] seq_width` 0 and 4 the ID column fits the widest

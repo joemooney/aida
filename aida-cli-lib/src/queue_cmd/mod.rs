@@ -150,6 +150,9 @@ mod work;
 // trace:TASK-3799 | ai:codex
 // trace:BUG-2549 | ai:codex
 pub(crate) use work::canonical_resume_branch;
+// trace:BUG-2698 | ai:claude
+#[cfg(test)]
+pub(crate) use work::canonical_branch_lease_refusal;
 // trace:TASK-3922 | ai:claude
 #[cfg(test)]
 pub(crate) use work::kept_for_transient_admission;
@@ -341,6 +344,11 @@ mod headless_hint_tests;
 #[cfg(test)]
 #[path = "../tests/bug_1808_delegation_preflight_tests.rs"]
 mod bug_1808_delegation_preflight_tests;
+
+// trace:BUG-2629 | ai:claude — a rework review reads its spec's ledgers only.
+#[cfg(test)]
+#[path = "../tests/bug_2629_rework_scan_tests.rs"]
+mod bug_2629_rework_scan_tests;
 
 /// Personal work queue commands
 #[derive(clap::Parser, Debug)]

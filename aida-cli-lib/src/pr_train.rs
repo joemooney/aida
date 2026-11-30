@@ -5675,6 +5675,11 @@ fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<
     Ok(())
 }
 
+// Unit tests exercise the actual deadline through the CLI handler.
+// trace:BUG-2796 | ai:codex
+const POST_LANDING_PULL_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(if cfg!(test) { 6 } else { 600 });
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5723,7 +5728,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         }
     }
     // trace:STORY-2857 | ai:codex
-    let _admission = if opts.dry_run {
+    let admission = if opts.dry_run {
         None
     } else {
         // A manual train waits a bounded time for the auto-train to yield.
@@ -5922,7 +5927,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         );
     }
     // trace:STORY-2857 | ai:codex
-    let _journal_lock = if opts.dry_run || members.is_empty() {
+    let journal_lock = if opts.dry_run || members.is_empty() {
         None
     } else {
         Some(journal::lock(&journal_dir)?)
@@ -6015,6 +6020,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             }
         }
     }
+    drop(member_reviews);
+    drop(admission);
+    drop(journal_lock);
     outcome.ejected.extend(review_ejected);
     outcome.ejected.extend(claim_ejected);
     outcome.landed.extend(recovered.landed);
@@ -6040,12 +6048,10 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         complete_landed_specs(&main_worktree, &outcome.landed);
     }
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
-        let status = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe())
-            .arg("pull")
-            .current_dir(&main_worktree)
-            .status();
-        if !matches!(status, Ok(s) if s.success()) {
-            eprintln!("  warning: `aida pull` after the train did not finish; run it by hand");
+        let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
+        pull.arg("pull").current_dir(&main_worktree);
+        if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
+            eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
     }
     if let Some(error) = &outcome.error {

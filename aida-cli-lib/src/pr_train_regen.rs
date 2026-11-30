@@ -539,10 +539,14 @@ fn stage(
         // Never read through a link the sandbox left: the output itself and
         // every parent directory must stay inside the checkout.
         // trace:TASK-3963 | ai:claude
+        // trace:TASK-3973 | ai:codex
+        let expected = root.join(&output.path);
         let inside = file
             .parent()
-            .and_then(|p| p.canonicalize().ok())
-            .is_some_and(|p| p.starts_with(&root));
+            .zip(expected.parent())
+            .is_some_and(|(parent, expected)| {
+                parent.canonicalize().is_ok_and(|actual| actual == expected)
+            });
         if !inside || !std::fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
             return Err(refuse());
         }

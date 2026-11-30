@@ -786,6 +786,11 @@ fn the_host_refuses_sandbox_output_that_is_not_the_reported_regular_file() {
             "printf 'fresh\\n' > \"$wt/../outside\"; rm \"$out\"; ln -s \"$wt/../outside\" \"$out\"",
         ),
         ("directory", "rm \"$out\"; mkdir \"$out\""),
+        // trace:TASK-3973 | ai:codex
+        (
+            "symlink-parent-inside",
+            r#"mv "$wt/docs/showcase" "$wt/docs/elsewhere"; ln -s elsewhere "$wt/docs/showcase"; printf 'fresh\n' > "$out""#,
+        ),
         (
             "symlink-parent",
             "mkdir \"$wt/../away\"; printf 'fresh\\n' > \"$wt/../away/search-data.js\"; \

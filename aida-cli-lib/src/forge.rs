@@ -1886,7 +1886,8 @@ pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
 // trace:TASK-3847 | ai:codex
 pub(crate) const CORE_BUDGET_CATEGORY: &str = "github-core-budget";
 
-// GitHub reports account totals but does not attribute requests to pollers.
+// GitHub reports account totals; the local call log attributes them to pollers.
+// trace:BUG-2735 | ai:claude
 fn describe_core_budget(body: &[u8]) -> Option<(String, bool)> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let core = value.pointer("/resources/core")?;
@@ -1898,9 +1899,11 @@ fn describe_core_budget(body: &[u8]) -> Option<(String, bool)> {
     let reset = chrono::DateTime::from_timestamp(core["reset"].as_i64()?, 0)?;
     let low = u128::from(remaining) * 5 < u128::from(limit);
     let warning = if low { " WARNING: below 20%." } else { "" };
-    Some((format!(
-        "GitHub core REST budget: {remaining}/{limit} remaining, resets {reset}.{warning} Top consumers since last reset: unknown."
-    ), low))
+    let top = crate::forge_calls::describe_top_consumers(chrono::Utc::now().timestamp());
+    Some((
+        format!("GitHub core REST budget: {remaining}/{limit} remaining, resets {reset}.{warning} {top}"),
+        low,
+    ))
 }
 
 // trace:TASK-3847 | ai:codex
@@ -1950,7 +1953,10 @@ fn github_core_budget_with_cache(root: &Path, cache: bool) -> Option<(String, bo
         })();
         Some(reading.unwrap_or_else(|| {
             (
-                "GitHub core REST budget: unknown. Top consumers since last reset: unknown.".into(),
+                format!(
+                    "GitHub core REST budget: unknown. {}",
+                    crate::forge_calls::describe_top_consumers(chrono::Utc::now().timestamp())
+                ),
                 false,
             )
         }))
@@ -1966,9 +1972,25 @@ fn task_3847_cached_rate_limit_report() {
         assert_eq!(summary.contains("WARNING"), low);
         assert!(summary.contains(&format!("{remaining}/5000")));
         assert!(summary.contains("1970-01-01 01:00:00 UTC"));
-        assert!(summary.contains("Top consumers since last reset: unknown"));
+        assert!(summary.contains("Top consumers in the last hour: "));
     }
     assert!(describe_core_budget(b"{}").is_none());
+}
+
+// A low fake budget names the poller that recorded the most calls this hour.
+// trace:BUG-2735 | ai:claude
+#[test]
+fn bug2735_doctor_budget_names_top_consumers() {
+    let log = crate::forge_calls::log_path().unwrap();
+    let now = chrono::Utc::now().timestamp();
+    for at in [now - 30, now - 20, now - 10, now - 7200] {
+        crate::forge_calls::append(&log, at, "bug2735-poller").unwrap();
+    }
+    let fake = serde_json::json!({"resources":{"core":{"remaining":12,"limit":5000,"reset":3600}}});
+    let (summary, low) = describe_core_budget(fake.to_string().as_bytes()).unwrap();
+    assert!(low, "{summary}");
+    assert!(summary.contains("12/5000 remaining"), "{summary}");
+    assert!(summary.contains("bug2735-poller 3"), "{summary}");
 }
 
 /// [`resolve_forge_kind`]'s answer for a read-only report: a stale pure-git
@@ -2492,6 +2514,7 @@ pub(crate) fn watcher_command(root: &Path) -> Option<impl Fn() -> Command + '_> 
             Some((gh, repo))
         })?;
     Some(move || {
+        crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
         let mut command = Command::new(&gh);
         command.current_dir(root);
         if let [host, _, _] = repo.split('/').collect::<Vec<_>>().as_slice() {
