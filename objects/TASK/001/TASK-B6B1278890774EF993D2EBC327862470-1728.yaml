@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T20:19:26.473250839Z
+modified_at: 2026-11-30T20:20:40.509389250Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -110,6 +110,12 @@ comments:
   content: Implementer push 7b712b88cc1b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T20:19:26.473249063Z
   modified_at: 2026-11-30T20:19:26.473249063Z
+  session_id: 01a22dfd4099
+- id: 01a22e1d-e3bd-7272-8a57-6497cbad6770
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3684-entrypoint-label-test` at head `7b712b88cc1b761b459ea7f4198b8b65a96ad129`.'
+  created_at: 2026-11-30T20:20:40.509385989Z
+  modified_at: 2026-11-30T20:20:40.509385989Z
   session_id: 01a22dfd4099
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
