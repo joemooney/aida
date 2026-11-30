@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T22:33:48.162180837Z
+modified_at: 2026-11-30T22:34:12.112097351Z
 req_type: Task
 tags:
 - lanes
@@ -505,6 +505,11 @@ comments:
   modified_at: 2026-11-30T22:33:48.162180837Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22e98-2310-7e51-98d2-373902028b73
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: S1v2 scope blocker on c0249497a1: db_reconcile has no durable PR/head-bound explicit downgrade record to read. native_publication::declare stores only completes_spec after combining --partial-slice, explicit Refs, and the live child graph; native_publication::read and ship_from_seat flatten those and failed-exit salvage to the same Refs publication. A completing landing with an earlier Refs therefore cannot distinguish a permanent explicit downgrade from a temporary child hold that must release. The lease-local declaration is unavailable as general landing evidence. Resolving this needs either an approved durable publication record or a ruling that any surviving Refs on the PR/head counts as a permanent downgrade. The signed brief says to stop if changes outside db_reconcile and tests are required.. No triage reason was given.'
+  created_at: 2026-11-30T22:34:12.112090692Z
+  modified_at: 2026-11-30T22:34:12.112090692Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -761,6 +766,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a22e98-2310-7e51-98d2-372378edffb6
+  author: joe
+  timestamp: 2026-11-30T22:34:12.112081422Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -772,9 +784,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a
-attention_reason:
-  category: design-fork
-  detail: 'S1v2 scope blocker on c0249497a1: db_reconcile has no durable PR/head-bound explicit downgrade record to read. native_publication::declare stores only completes_spec after combining --partial-slice, explicit Refs, and the live child graph; native_publication::read and ship_from_seat flatten those and failed-exit salvage to the same Refs publication. A completing landing with an earlier Refs therefore cannot distinguish a permanent explicit downgrade from a temporary child hold that must release. The lease-local declaration is unavailable as general landing evidence. Resolving this needs either an approved durable publication record or a ruling that any surviving Refs on the PR/head counts as a permanent downgrade. The signed brief says to stop if changes outside db_reconcile and tests are required.'
-  lean: Preserve explicit downgrade separately from graph-derived partial state in durable evidence bound to the PR and its published head. Let db_reconcile consume it alongside the existing held-completion retries.
-  raised_by: implementer
-  raised_at: 2026-11-30T22:25:58.322840233Z
