@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T02:53:32.179672493Z
+modified_at: 2026-11-30T02:54:18.163601105Z
 req_type: Story
 tags:
 - containment
@@ -840,6 +840,20 @@ comments:
   content: 'ADVISOR RULING 2026-11-29 19:55: STOP #4892 S4a (past the round cap, round 5 also punted). Each pinning fix (path chmod → O_NOFOLLOW → O_PATH//proc → the BSD order) exposes the next unpinned step: on BSD a chmod before the type/owner check, on Linux the later staging steps. That''s the sign the settings writer needs a DESIGN, not more patches. Actions: (1) close #4892 with a comment pointing at its branch; nothing from it lands on main; main keeps p58/p59''s writer, which has the accepted same-user residuals and none of the new cross-user surface r4 added. (2) File a STRICT story: "Transactional settings writer: dirfd-relative and fully pinned (open parent O_DIRECTORY|O_NOFOLLOW; every later step via *at() on that dirfd or fd-based calls; staging created with mkdirat at its final mode, never chmod by path; identity verified on the open fd before any mutation; Linux only, other unix refuses --write until designed)". Needs-sketch; an advisor-signed sketch before any lane. Fold in #4892''s tests as the acceptance suite (TOCTOU swap, symlink swap, restrictive umask, foreign uid/gid). (3) S4b proceeds WITHOUT touching the writer.'
   created_at: 2026-11-30T02:53:32.179672493Z
   modified_at: 2026-11-30T02:53:32.179672493Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+- id: 01a22a60-49e6-7221-a780-8921c791001b
+  author: joe
+  content: |-
+    ADVISOR FINAL RULING 2026-11-29 20:00. SUPERSEDES my 18:50 macOS/BSD fchmodat amendment AND my 19:55 STOP ruling; #4892 is NOT closed. Adopt integration-30's precondition design (StrictModes-style), extended to every ancestor:
+    (1) Before creating anything, walk from the settings file's parent directory up to / and REFUSE --write, naming the directory and writing nothing, if any directory on that path is (a) owned by neither the euid nor root, or (b) group- or world-writable (mode & 0o022) without the sticky bit (0o1000). Walking every ancestor matters because the later steps re-resolve by full path, so a writable grandparent would let another user swap the parent itself.
+    (2) With (1) holding, only the same user or root can rename entries along the path, which is exactly the accepted same-user residual class. Keep r4's existing path-based set_permissions(0700) on the staging dir unchanged; no O_PATH, /proc or fchmodat machinery on any OS.
+    (3) Keep staging.close() before the final parent sync.
+    (4) Tests: a 0o777 non-sticky parent is refused with nothing created; a 0o777 non-sticky GRANDPARENT is refused; a 0o1777 sticky parent succeeds; the existing umask-0777 test is kept.
+    (5) Accepted residual, noted in the PR body: POSIX ACLs that grant write without mode bits.
+    This is the FINAL r5, at most ~30 lines. A CR on anything outside this scope comes to the advisor.
+  created_at: 2026-11-30T02:54:18.163601105Z
+  modified_at: 2026-11-30T02:54:18.163601105Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 history:
