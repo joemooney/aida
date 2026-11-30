@@ -5664,6 +5664,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 selection,
                 json,
                 *no_agent_config || dedicated_native_offer,
+                dir.as_deref(),
             ) {
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }

@@ -587,18 +587,24 @@ pub(crate) fn run_report_allowlists(
         write,
         false,
         skip_native,
+        None,
         &mut ask_at_terminal,
     )
 }
 
-fn apply_hint(selection: AgentSelection, skip_native: bool) -> String {
+// The replay names `aida init DIR`'s target, so the parent shell (maybe in
+// another project) writes DIR's allowlists. trace:STORY-2838 | ai:claude
+fn apply_hint(selection: AgentSelection, skip_native: bool, replay_dir: Option<&str>) -> String {
     let agents = selection.names().join(",");
     let skip = if skip_native {
         " --no-agent-config"
     } else {
         ""
     };
-    format!("Sandbox allowlists: run `aida init --report-allowlists --write --agent {agents}{skip}` to apply")
+    let dir = replay_dir.map_or_else(String::new, |d| {
+        format!(" {}", aida_core::work_binding::shell_quote(d))
+    });
+    format!("Sandbox allowlists: run `aida init --report-allowlists --write --agent {agents}{skip}{dir}` to apply")
 }
 
 // trace:STORY-2838 | ai:codex
@@ -607,11 +613,12 @@ pub(crate) fn offer_first_run_allowlists(
     selection: AgentSelection,
     json: bool,
     skip_native: bool,
+    replay_dir: Option<&str>,
 ) -> Result<()> {
     use std::io::IsTerminal;
     if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         if selection != AgentSelection::default() {
-            let hint = apply_hint(selection, skip_native);
+            let hint = apply_hint(selection, skip_native, replay_dir);
             if json {
                 eprintln!("{hint}");
             } else {
@@ -627,6 +634,7 @@ pub(crate) fn offer_first_run_allowlists(
         false,
         true,
         skip_native,
+        replay_dir,
         &mut ask_at_terminal,
     )
 }
@@ -638,6 +646,7 @@ fn run_report_allowlists_with(
     write: bool,
     first_run: bool,
     skip_native: bool,
+    replay_dir: Option<&str>,
     ask: &mut dyn FnMut() -> Result<bool>,
 ) -> Result<()> {
     // Offer only remotes attached now. trace:STORY-2838 | ai:claude
@@ -665,7 +674,7 @@ fn run_report_allowlists_with(
             println!("Wrote the entries above.");
         }
     } else if first_run {
-        println!("{}", apply_hint(selection, skip_native));
+        println!("{}", apply_hint(selection, skip_native, replay_dir));
     } else if !edits.is_empty() && !json {
         println!("Nothing was written; add --write to apply these changes.");
     }

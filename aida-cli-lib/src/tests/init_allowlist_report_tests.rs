@@ -451,30 +451,62 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     let root = dir.path();
     let selection = parse_agent_selection("claude").unwrap();
     let mut asked = 0;
-    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
-        asked += 1;
-        Ok(false)
-    })
+    run_report_allowlists_with(
+        root,
+        selection,
+        false,
+        false,
+        true,
+        false,
+        None,
+        &mut || {
+            asked += 1;
+            Ok(false)
+        },
+    )
     .unwrap();
     assert_eq!(asked, 1, "a terminal run asks once");
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, true, false, false, false, &mut || {
-        panic!("JSON output never prompts")
-    })
+    run_report_allowlists_with(
+        root,
+        selection,
+        true,
+        false,
+        false,
+        false,
+        None,
+        &mut || panic!("JSON output never prompts"),
+    )
     .unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, false, false, true, false, &mut || Ok(true))
-        .unwrap();
+    run_report_allowlists_with(
+        root,
+        selection,
+        false,
+        false,
+        true,
+        false,
+        None,
+        &mut || Ok(true),
+    )
+    .unwrap();
     assert!(read(root, ".claude/settings.json").contains("api.github.com"));
     assert!(read(root, ".aida/config.toml").contains("api.github.com"));
 
     // Nothing left to add: no question is asked.
-    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
-        panic!("nothing to write, so no prompt")
-    })
+    run_report_allowlists_with(
+        root,
+        selection,
+        false,
+        false,
+        true,
+        false,
+        None,
+        &mut || panic!("nothing to write, so no prompt"),
+    )
     .unwrap();
 }
 
@@ -488,8 +520,17 @@ fn init_first_run_offer_uses_attached_remotes_only() {
     let origin = "https://gitlab.example.org/acme/widget.git";
     git(root, &["remote", "set-url", "origin", origin]);
     let selection = parse_agent_selection("claude").unwrap();
-    run_report_allowlists_with(root, selection, false, false, true, false, &mut || Ok(true))
-        .unwrap();
+    run_report_allowlists_with(
+        root,
+        selection,
+        false,
+        false,
+        true,
+        false,
+        None,
+        &mut || Ok(true),
+    )
+    .unwrap();
     let written = read(root, ".claude/settings.json") + &read(root, ".aida/config.toml");
     assert!(written.contains("gitlab.example.org"), "{written}");
     assert!(!written.contains("github.com"), "{written}");
@@ -502,8 +543,10 @@ fn init_declining_native_then_accepting_allowlists_keeps_native_unset() {
     let root = dir.path();
     let selection = parse_agent_selection("codex").unwrap();
     assert!(!crate::config_cmd::offer_init_codex_native(root, true, true, || Ok(false)).unwrap());
-    run_report_allowlists_with(root, selection, false, false, true, true, &mut || Ok(true))
-        .unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, true, None, &mut || {
+        Ok(true)
+    })
+    .unwrap();
     let config = read(root, ".aida/config.toml");
     assert!(config.contains("api.github.com"));
     assert!(!config.contains("native"));
@@ -538,9 +581,16 @@ fn init_accepted_allowlists_are_in_the_scaffold_commit() {
             mode: ScaffoldCommit::Commit,
             first_run: true,
             first_run_offer: Some(&|| {
-                run_report_allowlists_with(root, selection, false, false, true, true, &mut || {
-                    Ok(true)
-                })
+                run_report_allowlists_with(
+                    root,
+                    selection,
+                    false,
+                    false,
+                    true,
+                    true,
+                    None,
+                    &mut || Ok(true),
+                )
             }),
         },
     )
@@ -559,4 +609,72 @@ fn init_accepted_allowlists_are_in_the_scaffold_commit() {
         "{}",
         String::from_utf8_lossy(&status.stdout)
     );
+}
+
+/// Split a POSIX command using only the quoting `shell_quote` emits.
+fn split_hint_command(hint: &str) -> Vec<String> {
+    let command = hint.split('`').nth(1).expect("hint carries a command");
+    let (mut words, mut word, mut quoted, mut started) = (Vec::new(), String::new(), false, false);
+    for c in command.chars() {
+        match c {
+            '\'' => (quoted, started) = (!quoted, true),
+            ' ' if !quoted => {
+                if started {
+                    words.push(std::mem::take(&mut word));
+                }
+                started = false;
+            }
+            _ => {
+                word.push(c);
+                started = true;
+            }
+        }
+    }
+    if started {
+        words.push(word);
+    }
+    words
+}
+
+/// After `aida init DIR`, the replay hint names DIR (shell-quoted), so a
+/// parent shell sitting in another initialized project writes DIR's
+/// allowlists, not its own. trace:STORY-2838 | ai:claude
+#[test]
+fn init_replay_hint_names_the_target_dir() {
+    use clap::Parser;
+    let selection = parse_agent_selection("claude").unwrap();
+    assert!(apply_hint(selection, false, None).ends_with("--agent claude` to apply"));
+
+    let parent = seeded_repo();
+    let target_holder = tempfile::tempdir().unwrap();
+    let target = target_holder.path().join("my proj's");
+    std::fs::create_dir_all(&target).unwrap();
+    for entry in [".aida", ".claude"] {
+        std::fs::create_dir_all(target.join(entry)).unwrap();
+    }
+    git(&target, &["init", "-q"]);
+    git(
+        &target,
+        &["remote", "add", "origin", "git@github.com:acme/other.git"],
+    );
+    std::fs::write(target.join(".aida/config.toml"), USER_CONFIG).unwrap();
+    std::fs::write(target.join(".claude/settings.json"), USER_SETTINGS).unwrap();
+
+    let typed = target.to_str().unwrap();
+    let hint = apply_hint(selection, true, Some(typed));
+    let argv = split_hint_command(&hint);
+    assert_eq!(argv[0], "aida", "{hint}");
+    let args = crate::init_cmd::InitArgs::try_parse_from(&argv[1..]).unwrap();
+    assert!(
+        args.report_allowlists && args.write && args.no_agent_config,
+        "{hint}"
+    );
+    assert_eq!(args.dir.as_deref(), Some(typed), "{hint}");
+
+    // Replaying from the parent project writes only DIR.
+    let dir = std::path::PathBuf::from(args.dir.unwrap());
+    run_report_allowlists(&dir, args.agent.as_deref(), false, true, true).unwrap();
+    assert!(read(&target, ".claude/settings.json").contains("api.github.com"));
+    assert_eq!(read(parent.path(), ".claude/settings.json"), USER_SETTINGS);
+    assert_eq!(read(parent.path(), ".aida/config.toml"), USER_CONFIG);
 }

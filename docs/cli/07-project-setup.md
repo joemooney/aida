@@ -25,7 +25,10 @@ in GitLab. On a resumed repository, commit and push any newly generated pipeline
 <!-- trace:STORY-2701 | ai:codex -->
 
 On first full setup, init offers sandbox allowlist edits for the agents selected during setup.
-The preview includes hosts from existing remotes and the requested forge. With
+The preview offers hosts for the remotes attached when it runs; a forge that
+`--github`, `--forge` or `--remote` creates or attaches later is not included.
+After a declined or non-interactive `aida init DIR`, the printed replay command
+names DIR, so it can run from the parent directory. With
 `--commit`, init commits accepted edits before it creates or pushes the remote.
 Press Enter to decline. A non-interactive first run leaves the allowlists alone.
 When no supported agent is on PATH and no agent is selected, init creates the shared

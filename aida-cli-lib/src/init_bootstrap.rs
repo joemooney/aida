@@ -437,7 +437,7 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
             let argv_refs: Vec<&str> = argv.iter().map(String::as_str).collect();
             run_in(dir, argv_refs[0], &argv_refs[1..]).with_context(|| {
                 if origin_exists(dir) {
-                    format!("Retry with `git push -u origin {branch}`")
+                    origin_retry_hint(&crate::store_local::push_hubs(dir), &branch)
                 } else {
                     "Retry remote setup with `aida remote create`".to_string()
                 }
@@ -599,6 +599,17 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
     Ok(Some(hubs))
 }
 
+// Origin attached but the push failed: resume the code leg and, when the
+// store push policy allows origin, the store leg. trace:STORY-2838 | ai:claude
+fn origin_retry_hint(policy: &crate::store_local::PushHubs, branch: &str) -> String {
+    let store = if policy.allows("origin") {
+        " && git push -u origin aida-store"
+    } else {
+        ""
+    };
+    format!("Retry with `git push -u origin {branch}{store}`")
+}
+
 /// Split the bootstrap's `hubs` into the ones the store leg pushes to and
 /// the ones this clone's push hubs exclude, keeping the order.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
@@ -611,8 +622,21 @@ fn store_leg_hubs(
 
 #[cfg(test)]
 mod store_leg_tests {
-    use super::store_leg_hubs;
+    use super::{origin_retry_hint, store_leg_hubs};
     use crate::store_local::PushHubs;
+
+    // A partial `--github` create (origin attached, push failed) resumes
+    // both publication legs under the store push policy.
+    // trace:STORY-2838 | ai:claude
+    #[test]
+    fn init_origin_retry_hint_resumes_code_and_store_legs() {
+        let hint = origin_retry_hint(&PushHubs::Unrestricted, "main");
+        assert!(hint.contains("git push -u origin main"), "{hint}");
+        assert!(hint.contains("git push -u origin aida-store"), "{hint}");
+        let hint = origin_retry_hint(&PushHubs::Only(vec!["gitlab".into()]), "main");
+        assert!(hint.contains("git push -u origin main"), "{hint}");
+        assert!(!hint.contains("aida-store"), "{hint}");
+    }
 
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097.acb959c8 | ai:claude
     #[test]
