@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:04:03.035149773Z
-modified_at: 2026-11-30T00:28:26.169614785Z
+modified_at: 2026-11-30T00:30:02.932701638Z
 req_type: Task
 tags:
 - forge
@@ -91,6 +91,12 @@ comments:
   content: Implementer push c484519e15cb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T00:27:45.465207605Z
   modified_at: 2026-11-30T00:27:45.465207605Z
+  session_id: 01a229b9afb3
+- id: 01a229db-d6b4-71d1-888a-e926b6e21a2d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3888-graceful-throttle-stop` at head `c484519e15cbe8f6d611484e171079bda26e59d3`.'
+  created_at: 2026-11-30T00:30:02.932697804Z
+  modified_at: 2026-11-30T00:30:02.932697804Z
   session_id: 01a229b9afb3
 history:
 - id: 01a20f5f-9bfc-71d2-8ab9-9a49e196522f
