@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2793",
+  "publishes": [
+    {
+      "at": "2026-11-30T11:42:36.346547913Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T17:02:57.768175867Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4864,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b3923d00d78c15fee71d10f0ddc344ef7e7ba46b"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:03:06.670644509Z",
+      "spec": "BUG-2793",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first over the provisional reviewer draft (all 4 findings deferred) at b3923d00: 2 of its deferrals belong to this PR's scope (never a false green) and are cheap. The other 2 stay deferred: binary-before-deletion classification order; 6-vs-4 exit precedence, which should be documented in --help.",
+        "recovery_hint": "address the review findings, move BUG-2793 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T17:03:40.787165023Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:42:35.989302085Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4940,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:47:17.212338484Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4940,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e"
+      }
+    },
+    {
+      "ts": "2026-11-30T06:48:07.204460530Z",
+      "spec": "BUG-2793",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first at 8a21718c: the sweep finalized the review as approved with 4 deferrals, but 2 are this slice's core correctness/cost (label echo fails the run; per-hunk batching). r1 is queued with all 4.",
+        "recovery_hint": "address the review findings, move BUG-2793 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:03:36.813634314Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4940,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e4c3bef568f6d61febfd119c10e558452b7eb723"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:03:53.197958156Z",
+      "spec": "BUG-2793",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-2793 (BUG-b6b1278890774ef993d2ebc327862470-554). The generated worksheet and PR title identify a completing bug fix with no declared slice deferrals. Reviewed original head e4c3bef568f6d61febfd119c10e558452b7eb723 through the byte-matched full landing diff from protected base eb128a27e2c4d09177a5b06b446dff21de76b107 to tree ad56e2e5399f75ba9bdfd14ff0359615d04a4245. The head is two commits behind. Findings reference the landed tree. None depends on the intervening sandbox-check or ratchet changes.\n\nAC1 — unverified\nAC2 — unverified\nAC3 — unverified\nAC4 — verified by source inspection of `cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output` and `cargo test -p aida-cli-lib bug2793_packs_whole_hunks_then_splits_large_hunks`. The fake runner receives both windows of the 20,400-token fixture and the test asserts an anchored line 1700, exit 6 and Passed false for unsplittable input, and unchanged Cargo.lock exclusion.\nAC5 — verified by source inspection of `cargo test -p aida-cli-lib bug2779_top_level_error_keeps_its_cause`. It asserts the exact plain outside-repository SARIF error and that no file was created.\n\nCompared the supplied untraced-criteria list with the landed diff. The new AC4 and AC5 assertions are visible in source. The blocking findings name AC1–AC3 cases missing from the diff's tests. Exact-head FAST gates, compilation and aggregate Build succeeded. Test shards were skipped and merge-hold-gate was pending. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move BUG-2793 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T08:04:44.026366343Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T09:41:08.686528456Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4940,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1095660d43aa271c0031645922f96d656989b044"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:34:07.746131606Z",
+      "spec": "BUG-2793",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4940
+      }
+    },
+    {
+      "ts": "2026-11-30T11:42:33.447834886Z",
+      "spec": "BUG-2793",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "aa09b6f77aabe35ece17f13fb868c5d5a945f9ae",
+        "pr": 4940,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
