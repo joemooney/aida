@@ -64,7 +64,8 @@ pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
 /// A local git read; a scoped read deadline (`train --check --timeout`)
 /// bounds it, and one it cut off reads as unavailable (`None`).
 // trace:TASK-3792 | ai:claude
-fn scoped_output(cmd: Command) -> Option<std::process::Output> {
+fn scoped_output(mut cmd: Command) -> Option<std::process::Output> {
+    cmd.env("GIT_NO_LAZY_FETCH", "1");
     crate::forge_lookup::deadline_output(cmd, Command::output).ok()
 }
 
@@ -133,21 +134,27 @@ pub(crate) fn local_default_branch_name(project_root: &Path) -> Option<String> {
 }
 
 fn local_default_branch_ref(project_root: &Path) -> Option<String> {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(project_root)
-        .args(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
-    let symbolic = scoped_output(cmd)
-        .filter(|out| out.status.success())
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
-        .filter(|branch| !branch.is_empty());
-    if symbolic.is_some() {
-        return symbolic;
+    if let Some(branch) = origin_head_branch(project_root) {
+        return Some(format!("origin/{branch}"));
     }
     ["origin/main", "origin/master", "main", "master"]
         .into_iter()
         .find(|branch| rev_parse_commit(project_root, branch).is_some())
         .map(str::to_string)
+}
+
+pub(crate) fn origin_head_branch(project_root: &Path) -> Option<String> {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(project_root)
+        .args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
+    let out = scoped_output(cmd)?;
+    out.status.success().then_some(())?;
+    std::str::from_utf8(&out.stdout)
+        .ok()?
+        .trim_end_matches('\n')
+        .strip_prefix("refs/remotes/origin/")
+        .map(str::to_owned)
 }
 
 /// `git show <sha>:.aida/config.toml`. `None` on any non-zero exit (file

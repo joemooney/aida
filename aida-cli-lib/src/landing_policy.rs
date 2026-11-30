@@ -184,6 +184,21 @@ fn owned(names: &[&str]) -> Vec<String> {
     names.iter().map(|s| s.to_string()).collect()
 }
 
+pub(crate) fn registered_watch_host(root: &Path, host: &str) -> bool {
+    let store = root.join(".aida-store");
+    let Ok(nodes) = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml")) else {
+        return false;
+    };
+    if nodes.is_retired(host) {
+        return false;
+    }
+    nodes.is_registered(host)
+        || aida_core::node_alias::NodeAliasMap::load_strict(&store)
+            .is_ok_and(|aliases| aliases.bindings.iter().any(|b| b.node == host))
+        || aida_core::allocation_lineage::RootRecord::load(&store)
+            .is_ok_and(|record| record.is_some_and(|r| r.holder_node == host))
+}
+
 impl LandingPolicy {
     /// How many PRs the automatic train admits into one train.
     // trace:TASK-3912 | ai:claude
@@ -192,8 +207,18 @@ impl LandingPolicy {
     }
 
     // trace:TASK-3903 | ai:codex
-    pub(crate) fn watch_host_advisory(&self) -> Option<&'static str> {
-        self.watch_host.is_none().then_some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)")
+    pub(crate) fn watch_host_advisory(&self, root: &Path) -> Option<String> {
+        if let Some(warning) = self
+            .warnings
+            .iter()
+            .find(|w| w.starts_with("[landing] watch_host "))
+        {
+            return Some(warning.clone());
+        }
+        if let Some(host) = &self.watch_host {
+            return (!registered_watch_host(root, host)).then(|| format!("[landing] watch_host {host:?} has no active node registration; every clone runs the red-main watch"));
+        }
+        Some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)".into())
     }
 
     pub(crate) fn clean_merge_train(&self) -> bool {
@@ -242,14 +267,17 @@ impl LandingPolicy {
         }
         // trace:TASK-3903 | ai:codex
         if let Some(value) = section.get("watch_host") {
-            if let Some(host) = value.as_str().filter(|s| !s.trim().is_empty()) {
+            if let Some(host) = value
+                .as_str()
+                .filter(|s| aida_core::node::validate_node_id(s).is_ok())
+            {
                 policy.watch_host = Some(host.to_owned());
                 policy.explicit.push("watch_host");
             } else {
                 policy.invalid.push("watch_host");
                 policy
                     .warnings
-                    .push("[landing] watch_host must be a nonempty string".into());
+                    .push(format!("[landing] watch_host {value} is not a node id; every clone runs the red-main watch"));
             }
         }
         read!(mode, LandingMode, "mode");

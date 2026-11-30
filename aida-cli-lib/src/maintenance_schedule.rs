@@ -929,9 +929,9 @@ fn is_land_watch(task: &Task) -> bool {
         .is_some_and(|cmd| cmd.display == "land watch")
 }
 
-// A reassignment may reach the tracking ref before the local default branch.
+// Both clones can skip during reassignment until the successor's next landing or sync fetch.
 fn agreed_watch_host(root: &Path) -> Option<String> {
-    let branch = crate::trusted_config::local_default_branch_name(root)?;
+    let branch = crate::trusted_config::origin_head_branch(root)?;
     let designation = |reference: String| {
         let sha = crate::trusted_config::rev_parse_commit(root, &reference)?;
         let body = crate::trusted_config::read_config_at_sha(root, &sha)?;
@@ -939,7 +939,7 @@ fn agreed_watch_host(root: &Path) -> Option<String> {
     };
     let local = designation(format!("refs/heads/{branch}"))?;
     let remote = designation(format!("refs/remotes/origin/{branch}"))?;
-    (local == remote).then_some(local)
+    (local == remote && crate::landing_policy::registered_watch_host(root, &local)).then_some(local)
 }
 
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
@@ -947,8 +947,8 @@ fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
         Err(err) => {
             eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }
-        Ok(Some(node)) if !node.trim().is_empty() && node != host => {
-            for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
+        Ok(Some(node)) if aida_core::node::validate_node_id(&node).is_ok() && node != host => {
+            for task in tasks.iter_mut().filter(|t| t.enabled && is_land_watch(t)) {
                 task.enabled = false;
                 task.watch_skip = Some(format!("skipped: watch_host is {host}"));
             }
@@ -1167,12 +1167,15 @@ fn run_tick(
 }
 
 fn run_now(project_root: &Path, only: Option<&str>) -> Result<Vec<String>> {
-    let Some(config) = load_registry(project_root)? else {
+    let Some(config) = load_display_registry(project_root)? else {
         return Ok(vec![]);
     };
     if let Some(name) = only {
-        if !config.tasks.iter().any(|task| task.name == name) {
+        let Some(task) = config.tasks.iter().find(|task| task.name == name) else {
             anyhow::bail!("no scheduled job named '{name}'");
+        };
+        if let Some(reason) = &task.watch_skip {
+            return Ok(vec![reason.clone()]);
         }
     }
     let mut state = load_state(project_root)?;
@@ -2322,31 +2325,37 @@ fn due(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
 }
 
 fn emit_cron(project_root: &Path) -> Result<()> {
-    let Some(config) = load_registry(project_root)? else {
+    let Some(config) = load_display_registry(project_root)? else {
         println!("# No scheduled jobs configured.");
         return Ok(());
     };
     println!("# AIDA scheduled maintenance. Paste into crontab with `crontab -e`.");
     println!("# Run from: {}", project_root.display());
     println!("# Seat jobs are delivered to the seat, not cron'd; only substrate jobs with `every` appear.");
-    for task in config
-        .tasks
-        .iter()
-        .filter(|task| task.enabled && task.kind == JobKind::Substrate)
-    {
+    for line in cron_lines(project_root, &config) {
+        println!("{line}");
+    }
+    Ok(())
+}
+
+fn cron_lines(project_root: &Path, config: &LoadedScheduleConfig) -> Vec<String> {
+    let mut lines = Vec::new();
+    for task in config.tasks.iter().filter(|task| {
+        (task.enabled || task.watch_skip.is_some()) && task.kind == JobKind::Substrate
+    }) {
         // A `while`-gated job needs the tick to evaluate its gate; a raw cron
         // line would run it ungated. trace:STORY-1917 | ai:claude
         let (Some(interval), None) = (task.interval, &task.while_) else {
             continue;
         };
-        println!(
+        lines.push(format!(
             "{} cd {} && aida schedule run {}",
             cron_interval(interval),
             shell_quote(&project_root.display().to_string()),
             shell_quote(&task.name)
-        );
+        ));
     }
-    Ok(())
+    lines
 }
 
 // ---------------------------------------------------------------------------
