@@ -2,31 +2,23 @@ id: 01a20d45-c623-7ba1-800e-6896d25abcc3
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1342
 agreed_id: TASK-3869
 title: 'STORY-3076: review prepare hardening II (pinned-root confinement, rename churn, pathspec scope, gitlinks, anchoring render, spec IDs, non-UTF-8, no-textconv)'
-description: 'review prepare hardening II, NARROWED by advisor-122 2026-11-26 14:44 (product-15 audit 14:40; originally deferred from the STORY-3076 S2 #4511 review). STRICT.
-
+description: |
+  review prepare hardening II, NARROWED by advisor-122 2026-11-26 14:44 (product-15 audit 14:40; originally deferred from the STORY-3076 S2 #4511 review). STRICT.
 
   DELIVERED by STORY-3120 (S3a/S5a/S5b/S5c), no further work: (14) --no-textconv on content reads; (9) consistent pathspec scoping (--literal-pathspecs); (11) rendering of anchoring outcomes; (8) rename-aware churn.
 
-
   ## Acceptance (remaining scope)
-
   - AC1 (10): gitlinks, submodules, symlinks and other non-regular entries are SKIPPED from the review inventory with a named reason, never followed or read through. Tests for each kind.
-
   - AC2 (12): --specs resolves store IDs ONLY through the trusted store (never from PR-controlled files), with a refusal on unknown IDs. Tests.
-
   - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
-
   - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
-
   <=300 lines; lane after STORY-3120 S5c merges (same files).
-
-  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-24 11:16:46.243073+00:00
-modified_at: 2026-11-30 11:42:04.031070+00:00
+created_at: 2026-11-24T11:16:46.243073Z
+modified_at: 2026-11-30T11:55:03.286558024Z
 req_type: Task
 tags:
 - review
@@ -34,1015 +26,895 @@ tags:
 relationships:
 - rel_type: Supersedes
   target_id: 01a21a4f-9bb8-7d00-8c20-a0d815312e69
-  created_at: 2026-11-27 00:31:33.554446+00:00
+  created_at: 2026-11-27T00:31:33.554446Z
   created_by: joe
 - rel_type: Supersedes
   target_id: 01a21f49-24bf-7e50-a2ee-c4d4a2a3ca0e
-  created_at: 2026-11-29 12:17:22.384723+00:00
+  created_at: 2026-11-29T12:17:22.384723Z
   created_by: joe
 - rel_type:
     custom: implemented-by
   target_id: 01a22897-51f1-7092-9fb7-029553cc8674
-  created_at: 2026-11-30 07:34:57.021040+00:00
+  created_at: 2026-11-30T07:34:57.021040Z
   created_by: dirtlab
 comments:
 - id: 01a20dcf-cc0e-7681-b88c-0ad902ec57f3
   author: joe
   content: 'ADDED (advisor-122 2026-11-24 06:50, from the #4511 r3 CR; the S2 cycle ended with approval): (a) PIN THE GITHUB HOST: pass host/owner/repo for the PR metadata call and CLEAR GH_HOST for it (a hostless -R otherwise inherits GH_HOST); (b) PIN THE GITLAB PROJECT to origin for MR metadata. A test for each. Priority raised to MEDIUM.'
-  created_at: 2026-11-24 13:47:31.726452+00:00
-  modified_at: 2026-11-24 13:47:31.726452+00:00
+  created_at: 2026-11-24T13:47:31.726452Z
+  modified_at: 2026-11-24T13:47:31.726452Z
 - id: 01a219c8-a857-7232-9fcf-973172ba0af4
   author: joe
-  content: 'AUDIT VERDICT (not a lane instruction), product-15 2026-11-26 14:40, at integration''s request. A grep audit of origin/integration (STORY-3120 S1-S5c) against TASK-3869''s items. It''s evidence only, not verified by tests.
-
+  content: |-
+    AUDIT VERDICT (not a lane instruction), product-15 2026-11-26 14:40, at integration's request. A grep audit of origin/integration (STORY-3120 S1-S5c) against TASK-3869's items. It's evidence only, not verified by tests.
     - (14) --no-textconv on content reads: PRESENT (S3a).
-
     - (9) consistent pathspec scoping: PRESENT (--literal-pathspecs, S5b binding).
-
     - (8) rename-aware churn: LIKELY COVERED (rename handling across S3/S4, and S5c applies all exclusions on renames).
-
     - (11) rendering of anchoring outcomes: COVERED (S5a renders anchored + refuted findings, inert).
-
     - (2)(6) pinned-root confinement under concurrent reparenting (reads AND writes): PARTIAL; 10 confinement/no-follow references, but no test of concurrent reparenting found.
-
     - (13) lossless non-UTF-8 paths with escaping: PARTIAL; lossy/bytes handling present, no lossless round-trip test found.
-
     - (10) non-regular entries and gitlinks: NOT FOUND (no gitlink/160000/symlink handling in the review files).
-
     - (12) store-ID resolution for --specs: NOT FOUND.
-
-    PROPOSAL for the advisor: narrow TASK-3869 to (10) + (12), plus tests proving (2)(6) and (13). Mark the rest covered by STORY-3120 S3a/S5a/S5b/S5c. Lane it after S5c merges (same files), ≤300 lines.'
-  created_at: 2026-11-26 21:35:10.423109+00:00
-  modified_at: 2026-11-26 21:35:10.423109+00:00
+    PROPOSAL for the advisor: narrow TASK-3869 to (10) + (12), plus tests proving (2)(6) and (13). Mark the rest covered by STORY-3120 S3a/S5a/S5b/S5c. Lane it after S5c merges (same files), ≤300 lines.
+  created_at: 2026-11-26T21:35:10.423109Z
+  modified_at: 2026-11-26T21:35:10.423109Z
 - id: 01a21a31-64f6-7450-9d82-88ad1f9758a5
   author: joe
-  content: 'AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:29):
-
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:29):
     # TASK-3869: review prepare hardening II, NARROWED (advisor-122 14:44; product-15). Lane: CLAUDE. STRICT. INTEGRATION, NEW branch int-task-3869-hardening (cut from the integration tip AFTER S5c #4690 merged). <=300 lines; if over, ship AC1+AC2 with (Refs TASK-3869) and list the rest. Otherwise use the completing (TASK-3869) trailer.
-
     READ: `aida show TASK-3869` (AC1-AC4; items 14/9/11/8 already delivered by STORY-3120) and the review inventory code (classify_exclusion, the git ls-files / diff paths in review_prepare.rs, --specs resolution).
-
     AC1: skip gitlinks/submodules/symlinks/non-regular entries with a named reason, never follow or read through them. AC2: --specs resolves only via the trusted store and refuses unknown IDs. AC3: PROOF tests for pinned-root confinement on reads+writes, incl. a concurrent re-parent/symlink swap. AC4: a lossless non-UTF-8 path round trip with escaping.
-
-    One targeted cargo test run on this host, make check-ci-fast, then publish a NEW PR to integration. COMMIT your work.'
-  created_at: 2026-11-26 23:29:17.232430+00:00
-  modified_at: 2026-11-26 23:29:17.232430+00:00
+    One targeted cargo test run on this host, make check-ci-fast, then publish a NEW PR to integration. COMMIT your work.
+  created_at: 2026-11-26T23:29:17.232430Z
+  modified_at: 2026-11-26T23:29:17.232430Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21a37-1447-7481-a4da-5c315c0a0e22
   author: dirtlab
-  content: '## Implementer approach
-
+  content: |-
+    ## Implementer approach
 
     ### Acceptance criteria and evidence
-
     - **AC1 (unit + command-level):** `RawDiffEntry` gains a `non_regular` kind (symlink / gitlink / other) checked first in `classify_compiled`, labelled `non_regular:<kind>`. Diff mode reads modes from `git diff --raw` (120000, 160000, other); workspace/scan entries are opened through a no-follow confined walk and classified by fstat. Test `t3869_non_regular_entries_skipped_with_named_reason` covers a symlink, a submodule gitlink, a FIFO and a file behind a symlinked directory in range, workspace and scan modes, and asserts the link target content never enters the bundle.
-
     - **AC2 (command-level):** `--specs` IDs resolve only through the loaded store (never the reviewed tree); a store load failure or an unknown ID refuses. Test `t3869_specs_resolve_only_through_store_and_refuse_unknown`.
-
     - **AC3 (unit, concurrency):** one `openat`-based no-follow walk shared by `read_workspace_file` and `write_output`. Test `t3869_pinned_root_survives_concurrent_symlink_swap`: a thread swaps a directory and a symlink to an outside dir while reads and writes loop; nothing outside is ever read or written.
-
     - **AC4 (unit + command-level):** git path output is read as bytes; paths render with `\\` and `\xHH` escaping and decode back to the exact bytes for git pathspecs and workspace reads. Test `t3869_non_utf8_path_round_trips_losslessly`.
 
-
     ### Expected files
-
     - `aida-core/src/review_engine.rs`
-
     - `aida-cli-lib/src/review_prepare.rs`
 
-
     ### Ambiguities / conflicts as questions
-
-    - If the diff exceeds ~300 lines, AC1+AC2 ship with `(Refs TASK-3869)` per the brief and the rest is listed.'
-  created_at: 2026-11-26 23:35:47.015443+00:00
-  modified_at: 2026-11-26 23:35:47.015443+00:00
+    - If the diff exceeds ~300 lines, AC1+AC2 ship with `(Refs TASK-3869)` per the brief and the rest is listed.
+  created_at: 2026-11-26T23:35:47.015443Z
+  modified_at: 2026-11-26T23:35:47.015443Z
   session_id: 01a21a34695d
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21a4f-ecca-7202-b46f-4417d43b36e5
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: e015710e8d (diff vs origin/integration 24f1c9e735; branch cut from integration, so origin/main...HEAD also carries integration''s unreleased STORY-3120 work, which is not in scope here).
-
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e015710e8d (diff vs origin/integration 24f1c9e735; branch cut from integration, so origin/main...HEAD also carries integration's unreleased STORY-3120 work, which is not in scope here).
 
     **Acceptance evidence**
-
     - AC1 [behavioral-test]: `t3869_non_regular_entries_skipped_with_named_reason`. In range mode a symlink is labelled `non_regular:symlink` and a 160000 gitlink `non_regular:gitlink`, while the regular file stays reviewable. In worktree/scan mode it covers a symlink, a path through a symlinked dir, a FIFO (`non_regular:other`), a nested repo dir `sub/` (gitlink), and a missing path, which is skipped. None of these is read (patch_bytes 0; `read_workspace_file` returns None).
-
     - AC2 [behavioral-test]: `t3869_specs_resolve_only_through_store_and_refuse_unknown`. A case-insensitive known ID resolves. An unknown ID refuses. An unreadable store refuses under `--specs`, but stays empty when the IDs come from commits.
-
     - AC3 [behavioral-test]: `t3869_pinned_root_survives_concurrent_symlink_swap`. A thread re-parents `d` onto a symlink to an outside dir and back while 3000 reads and 150 writes run. No read returns the outside content, no write lands outside, and some ops still succeed (asserted). `write_confines_new_and_existing_paths` still passes on the shared walk.
-
     - AC4: NOT delivered (300-line cap). Filed as TASK-73022632d35647cca3858b18ac0723e3-057 with the design. The commit uses the Refs trailer.
-
     - Tests: `cargo test --profile agent -p aida-cli-lib --lib -- review_prepare::` gave 24 passed, 0 failed.
 
-
     **Probe findings / fixes**
-
     - P4: Linux returns ENOTDIR, not ELOOP, for O_NOFOLLOW|O_DIRECTORY on a symlinked directory. That made a path through a symlinked dir drop silently. Fixed: `confined_dir` re-checks with lstat and reports ELOOP, so the entry is named `symlink`. The test caught it.
-
     - P5: there is no fail-open path. Any errno other than ELOOP/ENOENT/ENOTDIR propagates as an error. A regular file is opened with O_NOFOLLOW|O_NONBLOCK and re-checked with fstat, so a swap after the lstat is reported as non-regular rather than read. The `--specs` refusal paths are tested.
-
-    - P1/P3: a deleted entry''s mode comes from its old side, so a deleted symlink is still named. A typechange from symlink to file uses the new mode, so it stays reviewable.
-
+    - P1/P3: a deleted entry's mode comes from its old side, so a deleted symlink is still named. A typechange from symlink to file uses the new mode, so it stays reviewable.
 
     **Residual risks**
-
     - Opening is Linux-specific (`/proc/self/fd`), as `write_output` already was.
-
     - A symlink or special file that matches a secret pattern is now reported as `non_regular:*` rather than `secret_sensitive_path`. It is excluded either way.
-
-    - Diff is about 360 lines, over the 300 cap even without AC4.'
-  created_at: 2026-11-27 00:02:55.306737+00:00
-  modified_at: 2026-11-27 00:02:55.306737+00:00
+    - Diff is about 360 lines, over the 300 cap even without AC4.
+  created_at: 2026-11-27T00:02:55.306737Z
+  modified_at: 2026-11-27T00:02:55.306737Z
   session_id: 01a21a34695d
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21a63-0314-7572-999a-27b94a51f289
   author: joe
-  content: "INTEGRATION PRE-CHECK PR #4701 (TASK-3869 narrowed, head e015710e8d): the content PASSES the security lens. MERGE ORDER: HOLD until S5d #4699 has merged into integration.\nSecurity lens:\n- AC1:\n  - `git diff --raw` modes are mapped: 120000 is a symlink, 160000 a gitlink, any other non-100644/100755/100664 mode is other. A deletion is named from its old side. classify_compiled puts NonRegular ahead of every other reason, so these entries are never read.\n  - Workspace and scan use open_confined: a walk one component at a time with O_NOFOLLOW|O_DIRECTORY from /proc/self/fd pins, an lstat of the leaf, then an O_NOFOLLOW|O_NONBLOCK open (a FIFO cannot hang it), then an fstat recheck, so a swap after the lstat is caught.\n  - Linux's ENOTDIR for a symlinked directory is mapped to ELOOP, i.e. Symlink, so it is named, not dropped.\n  - \".\" and \"..\" components are refused.\n- AC2: explicit --specs are resolved only through storage.load(). A missing store or an unknown ID is refused.\
-    \ IDs taken from commit messages keep the lenient skip.\n- AC3: write_output and the reads share confined_dir. The concurrent symlink-swap proof test is present. store-writers.toml reclassifies the old write_output OpenOptions row as confined_dir and adds open_confined as read_only.\nProcess points for the advisor:\n- P1, merge order/conflict: it conflicts with S5d #4699 in review_prepare.rs and scripts/ratchet-set.json, and with main. Per product's brief: after S5d (which carries the main reconcile) merges, this lane merges origin/integration, resolves, and re-pushes. I re-pre-check the resolution then.\n- P2, size: about 415 changed lines against the 300 cap, with AC4 already split out. The confinement change is cohesive, so I'd accept it as-is. Advisor's call.\n- P3, new task: the lane filed TASK-73022632…-057 for AC4 (non-UTF-8 round trip). Per the \"findings are not requirements\" ruling, that should be a TASK-3869 comment rather than a new task without an approved spec. Advisor\
-    \ to dispose (keep it as the AC4 slice or fold it back).\n- Behaviour note, fine: a symlink or special file matching a secret pattern now reports non_regular:*, not secret_sensitive_path. It is excluded either way.\nStrict tier (file-read confinement), so it needs the independent verdict. Not self-approvable."
-  created_at: 2026-11-27 00:23:29.742278+00:00
-  modified_at: 2026-11-27 00:23:29.742278+00:00
+  content: |-
+    INTEGRATION PRE-CHECK PR #4701 (TASK-3869 narrowed, head e015710e8d): the content PASSES the security lens. MERGE ORDER: HOLD until S5d #4699 has merged into integration.
+    Security lens:
+    - AC1:
+      - `git diff --raw` modes are mapped: 120000 is a symlink, 160000 a gitlink, any other non-100644/100755/100664 mode is other. A deletion is named from its old side. classify_compiled puts NonRegular ahead of every other reason, so these entries are never read.
+      - Workspace and scan use open_confined: a walk one component at a time with O_NOFOLLOW|O_DIRECTORY from /proc/self/fd pins, an lstat of the leaf, then an O_NOFOLLOW|O_NONBLOCK open (a FIFO cannot hang it), then an fstat recheck, so a swap after the lstat is caught.
+      - Linux's ENOTDIR for a symlinked directory is mapped to ELOOP, i.e. Symlink, so it is named, not dropped.
+      - "." and ".." components are refused.
+    - AC2: explicit --specs are resolved only through storage.load(). A missing store or an unknown ID is refused. IDs taken from commit messages keep the lenient skip.
+    - AC3: write_output and the reads share confined_dir. The concurrent symlink-swap proof test is present. store-writers.toml reclassifies the old write_output OpenOptions row as confined_dir and adds open_confined as read_only.
+    Process points for the advisor:
+    - P1, merge order/conflict: it conflicts with S5d #4699 in review_prepare.rs and scripts/ratchet-set.json, and with main. Per product's brief: after S5d (which carries the main reconcile) merges, this lane merges origin/integration, resolves, and re-pushes. I re-pre-check the resolution then.
+    - P2, size: about 415 changed lines against the 300 cap, with AC4 already split out. The confinement change is cohesive, so I'd accept it as-is. Advisor's call.
+    - P3, new task: the lane filed TASK-73022632…-057 for AC4 (non-UTF-8 round trip). Per the "findings are not requirements" ruling, that should be a TASK-3869 comment rather than a new task without an approved spec. Advisor to dispose (keep it as the AC4 slice or fold it back).
+    - Behaviour note, fine: a symlink or special file matching a secret pattern now reports non_regular:*, not secret_sensitive_path. It is excluded either way.
+    Strict tier (file-read confinement), so it needs the independent verdict. Not self-approvable.
+  created_at: 2026-11-27T00:23:29.742278Z
+  modified_at: 2026-11-27T00:23:29.742278Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21a6a-3407-77d0-b0a1-15dcc17228db
   author: joe
   content: 'AC4 KEPT HERE (advisor-122 2026-11-26 17:34): the lossless non-UTF-8 path round trip with escaping (proven by a test) stays in TASK-3869''s scope as a remaining item. The lane-filed TASK-3525 is superseded by TASK-3869. #4701 ships with (Refs TASK-3869); the ~415-line size is accepted as an exception, and it merges after STORY-3120 S5d.'
-  created_at: 2026-11-27 00:31:37.479068+00:00
-  modified_at: 2026-11-27 00:31:37.479068+00:00
+  created_at: 2026-11-27T00:31:37.479068Z
+  modified_at: 2026-11-27T00:31:37.479068Z
 - id: 01a21a7b-fc72-7cd2-9620-e18798f1bff5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `int-task-3869-hardening` at head `e015710e8d557d96e65bf714d5cf44b875862cdc`.'
-  created_at: 2026-11-27 00:51:02.898397+00:00
-  modified_at: 2026-11-27 00:51:02.898397+00:00
+  created_at: 2026-11-27T00:51:02.898397Z
+  modified_at: 2026-11-27T00:51:02.898397Z
   session_id: 01a21a34695d
 - id: 01a21aaf-2b43-7791-8158-759df88222f7
   author: joe
-  content: "AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:46):\n# TASK-3869 r1 on #4701 (integration-30 pre-check 17:20: content PASSES, but it conflicts with S5d #4699 and main; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-hardening / PR #4701. Keep the title. Do NOT rebase.\nS5d #4699 (which carries the integration re-sync with main) has now MERGED. Do this:\n (1) `git fetch origin integration && git merge origin/integration` (>= 85b2fee16d7) as a MERGE COMMIT. Integration ALREADY contains main ed4507ea9e1: do NOT merge main yourself. Resolve against it: keep main's run_review_agent / runner_failure shape, and S5d's exit codes (4 = partial).\n (2) Rerun the targeted review_prepare tests and make check-ci-fast.\n (3) Push to #4701, with a \"Merge with integration\" note in the PR body.\nSize (~415 lines) and the new AC4 task you filed are pending the advisor's ruling on TASK-3869. If a ruling comment there says to split, follow it.\nCOMMIT your\
-    \ work."
-  created_at: 2026-11-27 01:46:36.856208+00:00
-  modified_at: 2026-11-27 01:46:36.856208+00:00
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:46):
+    # TASK-3869 r1 on #4701 (integration-30 pre-check 17:20: content PASSES, but it conflicts with S5d #4699 and main; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-hardening / PR #4701. Keep the title. Do NOT rebase.
+    S5d #4699 (which carries the integration re-sync with main) has now MERGED. Do this:
+     (1) `git fetch origin integration && git merge origin/integration` (>= 85b2fee16d7) as a MERGE COMMIT. Integration ALREADY contains main ed4507ea9e1: do NOT merge main yourself. Resolve against it: keep main's run_review_agent / runner_failure shape, and S5d's exit codes (4 = partial).
+     (2) Rerun the targeted review_prepare tests and make check-ci-fast.
+     (3) Push to #4701, with a "Merge with integration" note in the PR body.
+    Size (~415 lines) and the new AC4 task you filed are pending the advisor's ruling on TASK-3869. If a ruling comment there says to split, follow it.
+    COMMIT your work.
+  created_at: 2026-11-27T01:46:36.856208Z
+  modified_at: 2026-11-27T01:46:36.856208Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21ab7-3b31-73c2-9a5d-7cbbbbbddd88
   author: joe
-  content: 'AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:55):
-
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:55):
     # TASK-3869 FRESH (replaces closed #4701; product-15 2026-11-26 18:55). Lane: CLAUDE. STRICT. INTEGRATION, NEW branch int-task-3869-fresh (cut from the integration tip, which already contains main and S5d). Do NOT merge main. Title "[AI:claude] fix(review): skip non-regular entries unread, store-only --specs, pinned-root proofs (Refs TASK-3869)". The ~415-line size is an accepted exception (advisor 17:34).
-
-    PORT #4701''s change onto the integration tip: `git diff origin/integration...origin/int-task-3869-hardening` is the reference; integration-30''s pre-check PASSED its content. Resolve against S5d (exit code 4 = partial, main''s run_review_agent / runner_failure). AC4 (non-UTF-8) stays out of scope (a TASK-3869 comment). Keep its tests.
-
-    One targeted cargo test run on this host, make check-ci-fast, then publish a NEW PR to integration whose body says "Replaces #4701 (conflicted; closed)". COMMIT your work.'
-  created_at: 2026-11-27 01:55:29.101838+00:00
-  modified_at: 2026-11-27 01:55:29.101838+00:00
+    PORT #4701's change onto the integration tip: `git diff origin/integration...origin/int-task-3869-hardening` is the reference; integration-30's pre-check PASSED its content. Resolve against S5d (exit code 4 = partial, main's run_review_agent / runner_failure). AC4 (non-UTF-8) stays out of scope (a TASK-3869 comment). Keep its tests.
+    One targeted cargo test run on this host, make check-ci-fast, then publish a NEW PR to integration whose body says "Replaces #4701 (conflicted; closed)". COMMIT your work.
+  created_at: 2026-11-27T01:55:29.101838Z
+  modified_at: 2026-11-27T01:55:29.101838Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21ae5-6c24-7403-9fec-f1e1e8d4b286
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: d75fd4a6d9 (int-task-3869-fresh, port of closed #4701 onto the integration tip with S5d).
-
     Acceptance evidence: AC1 [behavioral-test] t3869_non_regular_entries_skipped_with_named_reason covers a symlink, a gitlink, a symlinked dir, a FIFO and a regular file: each non-regular one is labelled non_regular:<kind> and never read. AC2 [behavioral-test] t3869_specs_resolve_only_through_store_and_refuse_unknown: an explicit --specs refuses an unknown ID and an unreadable store, while commit-derived IDs still skip. AC3 [behavioral-test] t3869_pinned_root_survives_concurrent_symlink_swap runs a concurrent rename/symlink swap: no read returns the outside file, no write lands outside. AC4 out of scope (deferred per comment).
-
     Port: ratchet-set.json conflict resolved as a union (S5d/BUG-2775 + t3869 names). Added non_regular: None to the BUG-2775 fixture that arrived with S5d (it would not compile otherwise).
-
     Probes: --raw -z parse handles R (two paths) and D (mode 000000 falls back to the old side). The lstat+O_NOFOLLOW|O_NONBLOCK open re-checks with fstat, so a FIFO cannot hang and a swap after the lstat is caught. ENOENT/ENOTDIR map to Missing; other errors propagate (fail closed).
-
     Validation: cargo test -p aida-cli-lib --lib review_prepare, 27 passed (lane job). make check-ci-fast exit 0.
-
-    Residual risks: aida-core review_engine unit tests were compiled only through CI, not run locally. Copy detection (C) is not enabled, so it is not parsed.'
-  created_at: 2026-11-27 02:46:12.772584+00:00
-  modified_at: 2026-11-27 02:46:12.772584+00:00
+    Residual risks: aida-core review_engine unit tests were compiled only through CI, not run locally. Copy detection (C) is not enabled, so it is not parsed.
+  created_at: 2026-11-27T02:46:12.772584Z
+  modified_at: 2026-11-27T02:46:12.772584Z
   session_id: 01a21abb24f8
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21aea-780c-7eb2-894a-2291d8d923c5
   author: joe
-  content: 'INTEGRATION PRE-CHECK PR #4710 (head d75fd4a6d9, replaces #4701): PASS. It is a faithful port.
-
+  content: |-
+    INTEGRATION PRE-CHECK PR #4710 (head d75fd4a6d9, replaces #4701): PASS. It is a faithful port.
     - It is based on integration 85b2fee16d7.
-
-    - git range-diff against #4701 (e015710e8d) shows exactly two differences: non_regular: None added to the BUG-2775 fixture that came in with S5d, and scripts/ratchet-set.json unioned (s5d, bug2775 and t3869 names). No code differs, so #4701''s security-lens PASS carries over: O_NOFOLLOW walk from /proc/self/fd pins, lstat + O_NONBLOCK + fstat recheck, store-only --specs, shared confined_dir.
-
+    - git range-diff against #4701 (e015710e8d) shows exactly two differences: non_regular: None added to the BUG-2775 fixture that came in with S5d, and scripts/ratchet-set.json unioned (s5d, bug2775 and t3869 names). No code differs, so #4701's security-lens PASS carries over: O_NOFOLLOW walk from /proc/self/fd pins, lstat + O_NONBLOCK + fstat recheck, store-only --specs, shared confined_dir.
     - Advisor size exception (~415 lines) noted in the body. Title (Refs TASK-3869).
-
-    - Sequencing: integration is about to take a re-sync with main 956b13f4da4 (BUG-2779 touches review_prepare.rs). Merge #4710 after that re-sync, then re-check its merge with integration. Strict tier, so it needs the independent review.'
-  created_at: 2026-11-27 02:51:26.818724+00:00
-  modified_at: 2026-11-27 02:51:26.818724+00:00
+    - Sequencing: integration is about to take a re-sync with main 956b13f4da4 (BUG-2779 touches review_prepare.rs). Merge #4710 after that re-sync, then re-check its merge with integration. Strict tier, so it needs the independent review.
+  created_at: 2026-11-27T02:51:26.818724Z
+  modified_at: 2026-11-27T02:51:26.818724Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21b08-0f00-7750-8475-e0982ce77b8d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `int-task-3869-fresh` at head `d75fd4a6d94e4e108623db8f3cf718343153bebf`.'
-  created_at: 2026-11-27 03:24:02.688751+00:00
-  modified_at: 2026-11-27 03:24:02.688751+00:00
+  created_at: 2026-11-27T03:24:02.688751Z
+  modified_at: 2026-11-27T03:24:02.688751Z
   session_id: 01a21abb24f8
 - id: 01a21b1d-235e-7162-ac37-63f2f11729ef
   author: joe
-  content: 'INTEGRATION RE-CHECK PR #4710 against integration 4fc9b9ab6c5 (after the #4713 re-sync and S6 #4715): NEEDS A MERGE, one trivial conflict.
-
-    - merge-tree(integration, d75fd4a6d9) conflicts only in scripts/ratchet-set.json. S6''s s6_* test names sit next to the t3869_* names. The resolution is a union.
-
+  content: |-
+    INTEGRATION RE-CHECK PR #4710 against integration 4fc9b9ab6c5 (after the #4713 re-sync and S6 #4715): NEEDS A MERGE, one trivial conflict.
+    - merge-tree(integration, d75fd4a6d9) conflicts only in scripts/ratchet-set.json. S6's s6_* test names sit next to the t3869_* names. The resolution is a union.
     - review_prepare.rs, review_engine.rs, docs/review-process.md and scripts/store-writers.toml auto-merge.
-
-    - Semantic check: #4710 adds the RawDiffEntry.non_regular field. No new RawDiffEntry literal has landed in integration since #4710''s base 85b2fee16d7 (BUG-2779, the exit-4 pass-through and S6 have none), so there is no compile break from the new field.
-
+    - Semantic check: #4710 adds the RawDiffEntry.non_regular field. No new RawDiffEntry literal has landed in integration since #4710's base 85b2fee16d7 (BUG-2779, the exit-4 pass-through and S6 have none), so there is no compile break from the new field.
     - Rework r2: in the lane, run git merge origin/integration (4fc9b9ab6c5 or later) as a merge commit. Union ratchet-set.json. Run the targeted tests (review_prepare::, review_engine, t3869_, s6_, s5d_, bug2779) and check-ci-fast. Re-push.
-
-    - I re-pre-check the merge commit. The independent review must be final at the new head (strict tier).'
-  created_at: 2026-11-27 03:46:45.734652+00:00
-  modified_at: 2026-11-27 03:46:45.734652+00:00
+    - I re-pre-check the merge commit. The independent review must be final at the new head (strict tier).
+  created_at: 2026-11-27T03:46:45.734652Z
+  modified_at: 2026-11-27T03:46:45.734652Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21b24-1c6a-7192-a7af-49170d76b21c
   author: joe
-  content: "AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 20:54):\n# TASK-3869 r2 on #4710 (integration-30 2026-11-26 20:50; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-fresh / PR #4710. Keep the \"(Refs TASK-3869)\" title. Do NOT merge main.\n (1) `git fetch origin integration && git merge origin/integration` (>= 4fc9b9ab6c5) as a MERGE COMMIT. The only conflict is scripts/ratchet-set.json (S6's names next to t3869's): resolve it as a UNION. Everything else auto-merges; no new RawDiffEntry literal landed, so the new non_regular field breaks nothing.\n (2) Targeted tests: `cargo test --profile agent -p aida-cli-lib --lib -- review_prepare:: t3869_ s6_ s5d_ bug2779` and `-p aida-core --lib -- review_engine`; then `make check-ci-source` (NOT check-ci-fast: advisor, BUG-2782).\n (3) Push to #4710. COMMIT and PUSH. integration-30 re-pre-checks it; the advisor needs a final independent review at the new head."
-  created_at: 2026-11-27 03:54:22.659179+00:00
-  modified_at: 2026-11-27 03:54:22.659179+00:00
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 20:54):
+    # TASK-3869 r2 on #4710 (integration-30 2026-11-26 20:50; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-fresh / PR #4710. Keep the "(Refs TASK-3869)" title. Do NOT merge main.
+     (1) `git fetch origin integration && git merge origin/integration` (>= 4fc9b9ab6c5) as a MERGE COMMIT. The only conflict is scripts/ratchet-set.json (S6's names next to t3869's): resolve it as a UNION. Everything else auto-merges; no new RawDiffEntry literal landed, so the new non_regular field breaks nothing.
+     (2) Targeted tests: `cargo test --profile agent -p aida-cli-lib --lib -- review_prepare:: t3869_ s6_ s5d_ bug2779` and `-p aida-core --lib -- review_engine`; then `make check-ci-source` (NOT check-ci-fast: advisor, BUG-2782).
+     (3) Push to #4710. COMMIT and PUSH. integration-30 re-pre-checks it; the advisor needs a final independent review at the new head.
+  created_at: 2026-11-27T03:54:22.659179Z
+  modified_at: 2026-11-27T03:54:22.659179Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21b41-7b90-75f0-b4f7-6b75e95737bc
   author: joe
-  content: 'AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 21:26):
-
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 21:26):
     # TASK-3869 FRESH #3 (replaces closed #4710; product-15 2026-11-26 21:25). Lane: CLAUDE. STRICT. INTEGRATION, NEW branch int-task-3869-fresh3 (cut from the current integration tip, which has S5d + S6). Do NOT merge main. Title "[AI:claude] fix(review): skip non-regular entries unread, store-only --specs, pinned-root proofs (Refs TASK-3869)". ~415 lines accepted (advisor 17:34).
-
-    PORT #4710''s change: `git diff origin/integration...origin/int-task-3869-fresh` is the reference (integration-30''s pre-check passed the content). In scripts/ratchet-set.json keep BOTH S6''s names and t3869''s (a union). No new RawDiffEntry literal landed, so the non_regular field breaks nothing.
-
-    Targeted tests: `cargo test --profile agent -p aida-cli-lib --lib -- review_prepare:: t3869_ s6_ s5d_ bug2779` and `-p aida-core --lib -- review_engine`; then make check-ci-source. COMMIT and PUSH, then publish a NEW PR to integration whose body says "Replaces #4710 (rework-prep refused the merge; closed)".'
-  created_at: 2026-11-27 04:26:26.729419+00:00
-  modified_at: 2026-11-27 04:26:26.729419+00:00
+    PORT #4710's change: `git diff origin/integration...origin/int-task-3869-fresh` is the reference (integration-30's pre-check passed the content). In scripts/ratchet-set.json keep BOTH S6's names and t3869's (a union). No new RawDiffEntry literal landed, so the non_regular field breaks nothing.
+    Targeted tests: `cargo test --profile agent -p aida-cli-lib --lib -- review_prepare:: t3869_ s6_ s5d_ bug2779` and `-p aida-core --lib -- review_engine`; then make check-ci-source. COMMIT and PUSH, then publish a NEW PR to integration whose body says "Replaces #4710 (rework-prep refused the merge; closed)".
+  created_at: 2026-11-27T04:26:26.729419Z
+  modified_at: 2026-11-27T04:26:26.729419Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21b60-1488-71f2-a0be-2797c1d60f70
   author: dirtlab
-  content: '## Implementer approach (fresh #3, branch int-task-3869-fresh3)
-
+  content: |-
+    ## Implementer approach (fresh #3, branch int-task-3869-fresh3)
 
     ### Acceptance criteria and evidence
-
     - **AC1 unit:** `review_prepare::tests::t3869_non_regular_entries_skipped_with_named_reason` (symlink, symlinked dir, gitlink, FIFO via diff --raw modes and worktree scan; never read).
-
     - **AC2 unit:** `t3869_specs_resolve_only_through_store_and_refuse_unknown`.
-
     - **AC3 unit:** `t3869_pinned_root_survives_concurrent_symlink_swap` (reads + writes under a concurrent re-parent/symlink swap).
-
     - **AC4:** not covered by this slice (Refs).
 
-
     ### Expected files
-
     - aida-cli-lib/src/review_prepare.rs, aida-core/src/review_engine.rs, docs/review-process.md, docs/internal/presentation/aida-code-review-engine.md, scripts/ratchet-set.json (union with S6/bug2779 names), scripts/store-writers.toml
 
-
     ### Ambiguities / conflicts as questions
-
-    - None: port of #4710 per brief.'
-  created_at: 2026-11-27 05:00:11.272485+00:00
-  modified_at: 2026-11-27 05:00:11.272485+00:00
+    - None: port of #4710 per brief.
+  created_at: 2026-11-27T05:00:11.272485Z
+  modified_at: 2026-11-27T05:00:11.272485Z
   session_id: 01a21b49d867
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21b95-611b-7652-80b7-ec06d2c6dff4
   author: joe
-  content: "INTEGRATION PRE-CHECK PR #4727 (fresh3, head 4a29fea493, replaces #4710): PASS. It is a faithful port. Strict tier, so it needs the independent review.\n- It is based on integration 4fc9b9ab6c5 (S5d + S6) and merges cleanly with the current tip 4a76108fb71 (post-p52 re-sync).\n- git range-diff against #4710 (d75fd4a6d9) shows two differences:\n  - (1) The ratchet-set.json union now also keeps the bug2779 and s6 names. I verified that the s5d, s6, bug2779 and t3869 entries are each present once.\n  - (2) Test robustness: the concurrent-swap test stops its swapper thread on drop through a StopOnDrop guard, so a failed assertion fails the test instead of hanging the scoped join.\n- No production code differs, so the earlier security-lens PASS carries over: an O_NOFOLLOW walk from /proc/self/fd pins, lstat + O_NONBLOCK + an fstat recheck, store-only --specs, and a shared confined_dir.\n- The title is (Refs TASK-3869). AC4 (the non-UTF-8 round trip) remains open on this spec."
-  created_at: 2026-11-27 05:58:06.207283+00:00
-  modified_at: 2026-11-27 05:58:06.207283+00:00
+  content: |-
+    INTEGRATION PRE-CHECK PR #4727 (fresh3, head 4a29fea493, replaces #4710): PASS. It is a faithful port. Strict tier, so it needs the independent review.
+    - It is based on integration 4fc9b9ab6c5 (S5d + S6) and merges cleanly with the current tip 4a76108fb71 (post-p52 re-sync).
+    - git range-diff against #4710 (d75fd4a6d9) shows two differences:
+      - (1) The ratchet-set.json union now also keeps the bug2779 and s6 names. I verified that the s5d, s6, bug2779 and t3869 entries are each present once.
+      - (2) Test robustness: the concurrent-swap test stops its swapper thread on drop through a StopOnDrop guard, so a failed assertion fails the test instead of hanging the scoped join.
+    - No production code differs, so the earlier security-lens PASS carries over: an O_NOFOLLOW walk from /proc/self/fd pins, lstat + O_NONBLOCK + an fstat recheck, store-only --specs, and a shared confined_dir.
+    - The title is (Refs TASK-3869). AC4 (the non-UTF-8 round trip) remains open on this spec.
+  created_at: 2026-11-27T05:58:06.207283Z
+  modified_at: 2026-11-27T05:58:06.207283Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21bb6-76ae-7f10-8d9d-9282a3a62662
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `int-task-3869-fresh3` at head `4a29fea49379d59e5eadbafb4364928ee1ca7c0d`.'
-  created_at: 2026-11-27 06:34:32.494365+00:00
-  modified_at: 2026-11-27 06:34:32.494365+00:00
+  created_at: 2026-11-27T06:34:32.494365Z
+  modified_at: 2026-11-27T06:34:32.494365Z
   session_id: 01a21b49d867
 - id: 01a21c00-4bee-7bd3-b226-8f9850544dfc
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-27 07:55:11.214451+00:00
-  modified_at: 2026-11-27 07:55:11.214451+00:00
+  created_at: 2026-11-27T07:55:11.214451Z
+  modified_at: 2026-11-27T07:55:11.214451Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a21c00-fdb7-7701-be49-d716477465bd
   author: joe
-  content: "INTEGRATION NOTE on the #4727 advisor CR (01:00). I agree, and it's my pre-check miss.\n- In workspace and scan mode, the loop calls open_confined(root, path) BEFORE classify_compiled. An excluded secret path such as .env or id_rsa is therefore opened with O_NOFOLLOW|O_NONBLOCK before its exclusion applies. Its content is still never read, but it is opened. The old code classified first and never touched excluded paths.\n- My earlier PASS checked 'never read', not 'never opened'.\n- Rework:\n  - Classify by path (secret, substrate, generated, user glob) first, and call open_confined only for paths that are still reviewable.\n  - Add a test that an excluded secret path is never opened. Making .env a FIFO or an unreadable file works: the run must not block, must not report it as non_regular, and must exclude it as secret_sensitive_path. Restoring that label for secret paths also undoes the behaviour change noted earlier.\n- Plus the swap-test flake the advisor named."
-  created_at: 2026-11-27 07:55:37.586024+00:00
-  modified_at: 2026-11-27 07:55:37.586024+00:00
+  content: |-
+    INTEGRATION NOTE on the #4727 advisor CR (01:00). I agree, and it's my pre-check miss.
+    - In workspace and scan mode, the loop calls open_confined(root, path) BEFORE classify_compiled. An excluded secret path such as .env or id_rsa is therefore opened with O_NOFOLLOW|O_NONBLOCK before its exclusion applies. Its content is still never read, but it is opened. The old code classified first and never touched excluded paths.
+    - My earlier PASS checked 'never read', not 'never opened'.
+    - Rework:
+      - Classify by path (secret, substrate, generated, user glob) first, and call open_confined only for paths that are still reviewable.
+      - Add a test that an excluded secret path is never opened. Making .env a FIFO or an unreadable file works: the run must not block, must not report it as non_regular, and must exclude it as secret_sensitive_path. Restoring that label for secret paths also undoes the behaviour change noted earlier.
+    - Plus the swap-test flake the advisor named.
+  created_at: 2026-11-27T07:55:37.586024Z
+  modified_at: 2026-11-27T07:55:37.586024Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21c02-c05c-7971-8073-fcefb2052977
   author: joe
-  content: "AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:57):\n# TASK-3869 rework on #4727 (advisor-122 recorded a FINAL CR at 4a29fea4, 2026-11-27 01:00: ONE round; (a) is SECURITY-relevant; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-fresh3 / PR #4727. Keep the title. Do NOT merge main.\nBINDING (list each with file:line in the PR body):\n (a) In review_prepare.rs worktree_entries: CLASSIFY FIRST (lstat + classify_compiled), and call open_confined ONLY for reviewable files. NEVER open an excluded or secret path (secret_sensitive_path, user_excluded, generated); today the scan opens .env. TESTS: a readable excluded .env is never opened (assert no open, e.g. via a counter or an fs probe); a chmod-000 excluded .env is skipped and does NOT fail the scan.\n (b) t3869_pinned_root_survives_concurrent_symlink_swap: make the swapper BOUNDED and ENOTEMPTY-tolerant with a deadline (it never gets stuck and the test can't flake); keep the proof of confinement.\n\
-    One targeted cargo test run (review_prepare:: t3869_), make check-ci-fast, then push to #4727. COMMIT and PUSH."
-  created_at: 2026-11-27 07:57:34.997069+00:00
-  modified_at: 2026-11-27 07:57:34.997069+00:00
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:57):
+    # TASK-3869 rework on #4727 (advisor-122 recorded a FINAL CR at 4a29fea4, 2026-11-27 01:00: ONE round; (a) is SECURITY-relevant; product-15). Lane: CLAUDE. STRICT. INTEGRATION, existing branch int-task-3869-fresh3 / PR #4727. Keep the title. Do NOT merge main.
+    BINDING (list each with file:line in the PR body):
+     (a) In review_prepare.rs worktree_entries: CLASSIFY FIRST (lstat + classify_compiled), and call open_confined ONLY for reviewable files. NEVER open an excluded or secret path (secret_sensitive_path, user_excluded, generated); today the scan opens .env. TESTS: a readable excluded .env is never opened (assert no open, e.g. via a counter or an fs probe); a chmod-000 excluded .env is skipped and does NOT fail the scan.
+     (b) t3869_pinned_root_survives_concurrent_symlink_swap: make the swapper BOUNDED and ENOTEMPTY-tolerant with a deadline (it never gets stuck and the test can't flake); keep the proof of confinement.
+    One targeted cargo test run (review_prepare:: t3869_), make check-ci-fast, then push to #4727. COMMIT and PUSH.
+  created_at: 2026-11-27T07:57:34.997069Z
+  modified_at: 2026-11-27T07:57:34.997069Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21c13-2bcb-7543-8f7c-51a17909918a
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: 0d6e795c8a (rework of #4727 against the advisor''s final CR at 4a29fea4).
-
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0d6e795c8a (rework of #4727 against the advisor's final CR at 4a29fea4).
     Acceptance evidence for the CR items:
-
-    - (a)/(a'') [behavioral-test] t3869_excluded_paths_are_classified_before_any_open. worktree_entries (review_prepare.rs, the classify_compiled-first block) runs classify_compiled before any open. Excluded paths get only an lstat through locate_confined. A test-only LEAF_OPENS counter proves that the only opened leaf is ok.rs. The test covers a readable .env, a FIFO .env.local, a chmod-000 .env.prod, a secret-named symlink id_rsa, a generated file and a user glob. Each one is excluded with its path label, none is non_regular, and the scan does not fail.
-
-    - (a'') review_engine.rs classify_compiled now checks path reasons before non_regular, so a diff-mode secret-named symlink is labelled secret_sensitive_path (asserted in the same test).
-
+    - (a)/(a') [behavioral-test] t3869_excluded_paths_are_classified_before_any_open. worktree_entries (review_prepare.rs, the classify_compiled-first block) runs classify_compiled before any open. Excluded paths get only an lstat through locate_confined. A test-only LEAF_OPENS counter proves that the only opened leaf is ok.rs. The test covers a readable .env, a FIFO .env.local, a chmod-000 .env.prod, a secret-named symlink id_rsa, a generated file and a user glob. Each one is excluded with its path label, none is non_regular, and the scan does not fail.
+    - (a') review_engine.rs classify_compiled now checks path reasons before non_regular, so a diff-mode secret-named symlink is labelled secret_sensitive_path (asserted in the same test).
     - (b) [behavioral-test] t3869_pinned_root_survives_concurrent_symlink_swap. The swapper stops on stop/drop or a 20 s deadline. When a confined write recreates d as a real directory, the swapper removes it, so the ENOTEMPTY state cannot persist. The read/write loop is bounded by the same deadline. The test also asserts swaps > 0, and the never-outside assertions are unchanged.
-
     Validation: cargo test -p aida-cli-lib --lib review_prepare:: gave 29 passed. cargo test -p aida-core --lib review_engine gave 38 passed.
-
     Probes: P1: the same classify_compiled decides both the pre-open check and the final label. P3: a missing excluded path is still dropped, as on main. P5: the excluded branch swallows lstat errors only to keep the entry EXCLUDED (never read). The reviewable branch still propagates errors other than ENOENT/ENOTDIR/ELOOP.
-
-    Residual risks: ancestor directories of an excluded path are still opened O_DIRECTORY|O_NOFOLLOW for the lstat walk. No leaf is opened and no content is read. AC4 (the non-UTF-8 round trip) remains open.'
-  created_at: 2026-11-27 08:15:48.171478+00:00
-  modified_at: 2026-11-27 08:15:48.171478+00:00
+    Residual risks: ancestor directories of an excluded path are still opened O_DIRECTORY|O_NOFOLLOW for the lstat walk. No leaf is opened and no content is read. AC4 (the non-UTF-8 round trip) remains open.
+  created_at: 2026-11-27T08:15:48.171478Z
+  modified_at: 2026-11-27T08:15:48.171478Z
   session_id: 01a21c04979d
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21c19-8e20-7ac3-839c-b93622327ea0
   author: joe
-  content: 'INTEGRATION RE-PRE-CHECK PR #4727 r1 (head 0d6e795c8a): PASS. The advisor''s final CR is resolved. Strict tier, so the independent review is still needed.
-
+  content: |-
+    INTEGRATION RE-PRE-CHECK PR #4727 r1 (head 0d6e795c8a): PASS. The advisor's final CR is resolved. Strict tier, so the independent review is still needed.
     - Classify before open: worktree_entries now runs classify_compiled first. An excluded path (secret, substrate, generated, user glob) gets only locate_confined, which is an O_NOFOLLOW walk of the parent directories plus an lstat of the leaf; the leaf is never opened. It is kept as excluded unless it is Missing, and an lstat error keeps it excluded rather than failing the scan. open_confined is reached only for reviewable paths.
-
     - Proof: a cfg(test) LEAF_OPENS recorder logs every leaf open. The new test uses a FIFO .env.local (opening it would block) and a chmod-000 .env.prod. Both are excluded as secret_sensitive_path and neither appears in LEAF_OPENS.
-
     - review_engine classify_compiled: a path reason now outranks NonRegular via .or(...). Every branch still returns Some for a non-regular entry (binary, deleted, a path reason, or finally NonRegular), so no non-regular entry can come back reviewable.
-
     - The swap test is bounded by a deadline and heals the ENOTEMPTY state a confined write can leave.
-
     - Merge: 33621d09b7e merges integration 3d05dfcc1ff. It merges cleanly with the current tip 83dacdb43d8 (STORY-3202).
-
-    - It ships as p55, after p54 (S5e + STORY-3202).'
-  created_at: 2026-11-27 08:22:29.077878+00:00
-  modified_at: 2026-11-27 08:22:29.077878+00:00
+    - It ships as p55, after p54 (S5e + STORY-3202).
+  created_at: 2026-11-27T08:22:29.077878Z
+  modified_at: 2026-11-27T08:22:29.077878Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 - id: 01a21c1d-71dd-7d50-b3ef-8b0a803ccd81
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `int-task-3869-fresh3` at head `0d6e795c8a36cbaf62d576aa860ff64469a4aea8`.'
-  created_at: 2026-11-27 08:27:01.469224+00:00
-  modified_at: 2026-11-27 08:27:01.469224+00:00
+  created_at: 2026-11-27T08:27:01.469224Z
+  modified_at: 2026-11-27T08:27:01.469224Z
   session_id: 01a21c04979d
 - id: 01a21ccf-158c-77b0-ba9f-98513deb506a
   author: aida-auto-bump
-  content: '[aida:refs-landing] 6617230dc6a2
-
-    A reference merge (commit 6617230dc6a2, `(Refs TASK-3869)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-11-27 11:41:03.244176+00:00
-  modified_at: 2026-11-27 11:41:03.244176+00:00
+  content: |-
+    [aida:refs-landing] 6617230dc6a2
+    A reference merge (commit 6617230dc6a2, `(Refs TASK-3869)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-27T11:41:03.244176Z
+  modified_at: 2026-11-27T11:41:03.244176Z
 - id: 01a21d0b-6e3c-7893-bc7a-ca2f53aa6a2d
   author: aida-auto-bump
-  content: '[aida:refs-landing] 891e715fcc55
-
-    A reference merge (commit 891e715fcc55, `(Refs TASK-3869)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-11-27 12:46:58.108952+00:00
-  modified_at: 2026-11-27 12:46:58.108952+00:00
+  content: |-
+    [aida:refs-landing] 891e715fcc55
+    A reference merge (commit 891e715fcc55, `(Refs TASK-3869)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-11-27T12:46:58.108952Z
+  modified_at: 2026-11-27T12:46:58.108952Z
 - id: 01a21ef9-4ddd-7f42-9904-2a1aa1cab918
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Advisor ruling (finalizing the stalled sweep-pending review): one rework round on both findings.. No triage reason was given.'
-  created_at: 2026-11-27 21:46:24.605409+00:00
-  modified_at: 2026-11-27 21:46:24.605409+00:00
+  created_at: 2026-11-27T21:46:24.605409Z
+  modified_at: 2026-11-27T21:46:24.605409Z
 - id: 01a21f01-5fb0-7000-a2ea-4b55454980f4
   author: joe
   content: 'Track moved integration -> main by product-15 15:10: STORY-3120 review prepare has landed on main (p53); AC4 lane (advisor aida-d3 14:47) targets main.'
-  created_at: 2026-11-27 21:55:13.456361+00:00
-  modified_at: 2026-11-27 21:55:13.456361+00:00
+  created_at: 2026-11-27T21:55:13.456361Z
+  modified_at: 2026-11-27T21:55:13.456361Z
 - id: 01a21f25-65c2-77c1-953e-cc115a9d06d8
   author: dirtlab
-  content: '## Implementer approach (AC4, Refs slice)
-
+  content: |-
+    ## Implementer approach (AC4, Refs slice)
 
     ### Acceptance criteria and evidence
-
     - **AC4 command-level:** `t3869_non_utf8_path_round_trips_to_sarif` (aida-cli-lib review_prepare tests, cfg(unix)): a repo with `caf\xE9.rs` (Latin-1) and `naïve.rs` changed; review prepare --run-review inventories, batches, anchors and writes report + SARIF; the SARIF uri percent-decodes to the exact bytes; the UTF-8 name is unchanged. Unit test for the escape round trip in aida-core review_engine.
 
-
     ### Design
-
-    Path identity stays a String but is an injective, lossless encoding of the raw bytes: valid UTF-8 verbatim, `\` -> `\\`, each invalid byte -> `\xHH`. Every git argument, confined open and the SARIF uri use the DECODED bytes; keys/comparisons use the injective form. A literal OsString identity through aida-core''s serde types and agent JSON findings would exceed the 150-line budget, and agents must name files in JSON strings anyway. git output carrying paths is read as bytes (no from_utf8 failure, no lossy decode).
-
+    Path identity stays a String but is an injective, lossless encoding of the raw bytes: valid UTF-8 verbatim, `\` -> `\\`, each invalid byte -> `\xHH`. Every git argument, confined open and the SARIF uri use the DECODED bytes; keys/comparisons use the injective form. A literal OsString identity through aida-core's serde types and agent JSON findings would exceed the 150-line budget, and agents must name files in JSON strings anyway. git output carrying paths is read as bytes (no from_utf8 failure, no lossy decode).
 
     ### Expected files
-
     - aida-core/src/review_engine.rs (encode/decode, SARIF uri)
-
     - aida-cli-lib/src/review_prepare.rs (byte-level git output parsing, decoded git args/opens, test)
 
-
     ### Ambiguities / conflicts as questions
-
-    - Valid UTF-8 names containing a backslash now display escaped (`a\\b`); required for injectivity. Acceptable?'
-  created_at: 2026-11-27 22:34:34.306654+00:00
-  modified_at: 2026-11-27 22:34:34.306654+00:00
+    - Valid UTF-8 names containing a backslash now display escaped (`a\\b`); required for injectivity. Acceptable?
+  created_at: 2026-11-27T22:34:34.306654Z
+  modified_at: 2026-11-27T22:34:34.306654Z
   session_id: 01a21f22df4b
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21f3b-38a7-7622-824b-a4698d47fbb7
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 1ff82d81e3 (diff origin/main...HEAD: review_prepare.rs +176/-46, review_engine.rs +58/-2, ratchet-set.json +3/-1).
 
+    Acceptance evidence (AC4, behavioral): review_prepare::tests::t3869_non_utf8_path_round_trips_to_sarif — repo with b"caf\xe9.rs" + naïve.rs changed; --run-review inventories and batches both (prompt has File headers + added lines), anchoring reads the Latin-1 file at the revision (startLine 2, not the fallback 1), the Markdown report names it escaped (caf\xE9.rs), and the SARIF uri caf%E9.rs percent-decodes to the exact bytes; naïve.rs is unchanged. review_engine::tests::t3869_path_text_form_is_lossless_and_injective proves round trip + injectivity (incl. a literal backslash-x name vs the Latin-1 byte). Lane runs: review_prepare:: 35/35, review_engine:: 39/39. On origin/main the e2e test fails: git_text's from_utf8 rejects the -z diff output.
 
-    Acceptance evidence (AC4, behavioral): review_prepare::tests::t3869_non_utf8_path_round_trips_to_sarif — repo with b"caf\xe9.rs" + naïve.rs changed; --run-review inventories and batches both (prompt has File headers + added lines), anchoring reads the Latin-1 file at the revision (startLine 2, not the fallback 1), the Markdown report names it escaped (caf\xE9.rs), and the SARIF uri caf%E9.rs percent-decodes to the exact bytes; naïve.rs is unchanged. review_engine::tests::t3869_path_text_form_is_lossless_and_injective proves round trip + injectivity (incl. a literal backslash-x name vs the Latin-1 byte). Lane runs: review_prepare:: 35/35, review_engine:: 39/39. On origin/main the e2e test fails: git_text''s from_utf8 rejects the -z diff output.
+    Design: path identity is an injective String encoding of raw bytes (valid UTF-8 verbatim, \ -> \\, invalid byte -> \xHH), not an OsString through aida-core's serde types and agent JSON (agents must name files in JSON strings anyway). Every git argument (batch diff, rename old path, rev:path show), confined open/lstat and SARIF uri use decoded bytes; git output carrying paths is parsed as bytes.
 
-
-    Design: path identity is an injective String encoding of raw bytes (valid UTF-8 verbatim, \ -> \\, invalid byte -> \xHH), not an OsString through aida-core''s serde types and agent JSON (agents must name files in JSON strings anyway). Every git argument (batch diff, rename old path, rev:path show), confined open/lstat and SARIF uri use decoded bytes; git output carrying paths is parsed as bytes.
-
-
-    Probes: (1) keys/comparisons (stats map, inventory, batch membership, ensure_in_inventory) all compare the same encoded form; agent paths with lowercase hex fail closed as outside-inventory. (2) git -z output: no quoting; numstat/raw parsed on bytes. (3) rename old+new paths both decoded. (4) a valid name containing a backslash now displays doubled (needed for injectivity); a hand-written a\b decodes leniently to its own bytes, so the existing SARIF a%5Cb test holds. path_matches_any_scope now compares decoded bytes so an escape''s backslash is never a separator. Remaining lossy calls are display-only: the batch patch text, git stderr, subcommand name in errors, and the pre-existing env key filter.
-
+    Probes: (1) keys/comparisons (stats map, inventory, batch membership, ensure_in_inventory) all compare the same encoded form; agent paths with lowercase hex fail closed as outside-inventory. (2) git -z output: no quoting; numstat/raw parsed on bytes. (3) rename old+new paths both decoded. (4) a valid name containing a backslash now displays doubled (needed for injectivity); a hand-written a\b decodes leniently to its own bytes, so the existing SARIF a%5Cb test holds. path_matches_any_scope now compares decoded bytes so an escape's backslash is never a separator. Remaining lossy calls are display-only: the batch patch text, git stderr, subcommand name in errors, and the pre-existing env key filter.
 
     Fixes during review: registered the two new tests in scripts/ratchet-set.json (gate caught it); replaced a lossy decode I had first put in the scope matcher with a byte comparison.
 
-
-    Residual risks: diff exceeds the brief''s 150-line budget (~280 changed incl. ~100 test lines); non-UTF-8 file CONTENT at a revision still errors as before (unchanged behavior, out of AC4 scope); rename with non-UTF-8 old path has code but no dedicated test.'
-  created_at: 2026-11-27 22:58:24.551344+00:00
-  modified_at: 2026-11-27 22:58:24.551344+00:00
+    Residual risks: diff exceeds the brief's 150-line budget (~280 changed incl. ~100 test lines); non-UTF-8 file CONTENT at a revision still errors as before (unchanged behavior, out of AC4 scope); rename with non-UTF-8 old path has code but no dedicated test.
+  created_at: 2026-11-27T22:58:24.551344Z
+  modified_at: 2026-11-27T22:58:24.551344Z
   session_id: 01a21f22df4b
   harness_version: 2.1.319 (Claude Code)
 - id: 01a21f46-ee58-71e1-933b-3a15d85dbae2
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `1ff82d81e3b8245fd22d371ed9dc2f34551832fc`.'
-  created_at: 2026-11-27 23:11:11.960927+00:00
-  modified_at: 2026-11-27 23:11:11.960927+00:00
+  created_at: 2026-11-27T23:11:11.960927Z
+  modified_at: 2026-11-27T23:11:11.960927Z
   session_id: 01a21f22df4b
 - id: 01a22470-2128-70a2-b54c-6f6f8a9ae5d2
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #4766):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 1ff82d81e3b8
-
     Recorded: 2026-11-27T23:14:49.892815430+00:00
-
     Findings:
-
-    1. p3 follow-up: --path scopes are never decoded. path_matches_any_scope (aida-cli-lib/src/review_prepare.rs ~1195) compares the decoded candidate bytes against the scope''s literal bytes, and collect_git_scan_entries passes --path to ls-files literally. So the escaped form the report shows (e.g. `caf\xE9`) cannot be used to scope to a non-UTF-8 directory. AC4 does not claim scope input; add decoding or document the limit.
-
+    1. p3 follow-up: --path scopes are never decoded. path_matches_any_scope (aida-cli-lib/src/review_prepare.rs ~1195) compares the decoded candidate bytes against the scope's literal bytes, and collect_git_scan_entries passes --path to ls-files literally. So the escaped form the report shows (e.g. `caf\xE9`) cannot be used to scope to a non-UTF-8 directory. AC4 does not claim scope input; add decoding or document the limit.
     2. p3 follow-up: inventory membership (ensure_in_inventory), content_cache keys and coverage-ledger matching compare the encoded text form as strings, while decode_path accepts non-canonical input (`a\b` and `a\\b` decode to the same bytes). A hand-written finding or ledger path that names a backslash-containing file in its single-backslash form is refused or unanchored even though it denotes the same bytes. Canonicalize with encode_path(decode_path(p)) at the input boundary, or document that the doubled form is required.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-28 23:14:18.024466+00:00
-  modified_at: 2026-11-28 23:14:18.024466+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T23:14:18.024466Z
+  modified_at: 2026-11-28T23:14:18.024466Z
 - id: 01a22470-7089-7582-a7a8-a5d9df7ee399
   author: joe
   content: PR-4766 at 1ff82d81e3b8245fd22d371ed9dc2f34551832fc conflicts with the protected base; resolve the conflict before review
-  created_at: 2026-11-28 23:14:38.345566+00:00
-  modified_at: 2026-11-28 23:14:38.345566+00:00
+  created_at: 2026-11-28T23:14:38.345566Z
+  modified_at: 2026-11-28T23:14:38.345566Z
 - id: 01a22488-6600-75b0-bb39-17a99b328175
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #4766):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 011febd0f47c
-
     Recorded: 2026-11-28T23:38:49.085030109+00:00
-
     Findings:
-
-    1. Credential/exclusion screen is bypassable by escape-shaped names from CodeGraph (aida-cli-lib/src/review_prepare.rs read_file_at_revision -> read_workspace_file/path_arg now call decode_path on EVERY path). slice_external_symbol_body (~3154) screens rel_path with is_credential_path + classify_path_exclusion on the text, then reads it via read_file_at_revision, which now decodes it. Its rel_path comes raw from the CodeGraph DB (caller.file_path / target.file_path, ~3031/3083), never from encode_path. So the screen and the read see different names: a tracked file literally named `secret\x73/api.rs` (or `\x2Eenv.rs`) passes the screen as text, but decode_path turns it into `secrets/api.rs` (`.env.rs`), and an excluded or credential file''s lines go into the reviewer prompt sent to the LLM runner. The same decode also silently reads the wrong file for any legitimate name containing a literal `\x..` or `\\` from a non-encoded source (CodeGraph paths, the telemetry SARIF-archive paths at
-    ~2735/2744). Fix: decode only paths that came from encode_path (inventory/content_cache keys, anchor reads), e.g. take raw bytes in read_file_at_revision/read_workspace_file and decode at the encoded call sites, or encode the CodeGraph paths before screening. Add a test that an escape-shaped CodeGraph path decoding to an excluded/credential path is not read. Hard to exploit (it needs an indexed escape-named file with an edge to a changed symbol), but it is a check/use mismatch in the secret screen this PR introduces.
-
+    1. Credential/exclusion screen is bypassable by escape-shaped names from CodeGraph (aida-cli-lib/src/review_prepare.rs read_file_at_revision -> read_workspace_file/path_arg now call decode_path on EVERY path). slice_external_symbol_body (~3154) screens rel_path with is_credential_path + classify_path_exclusion on the text, then reads it via read_file_at_revision, which now decodes it. Its rel_path comes raw from the CodeGraph DB (caller.file_path / target.file_path, ~3031/3083), never from encode_path. So the screen and the read see different names: a tracked file literally named `secret\x73/api.rs` (or `\x2Eenv.rs`) passes the screen as text, but decode_path turns it into `secrets/api.rs` (`.env.rs`), and an excluded or credential file's lines go into the reviewer prompt sent to the LLM runner. The same decode also silently reads the wrong file for any legitimate name containing a literal `\x..` or `\\` from a non-encoded source (CodeGraph paths, the telemetry SARIF-archive paths at ~2735/2744). Fix: decode only paths that came from encode_path (inventory/content_cache keys, anchor reads), e.g. take raw bytes in read_file_at_revision/read_workspace_file and decode at the encoded call sites, or encode the CodeGraph paths before screening. Add a test that an escape-shaped CodeGraph path decoding to an excluded/credential path is not read. Hard to exploit (it needs an indexed escape-named file with an edge to a changed symbol), but it is a check/use mismatch in the secret screen this PR introduces.
     2. CodeGraph context still passes the encode_path text form as a git pathspec and an SQL key (review_prepare.rs ~2945-2970: `git diff --unified=0 ... -- path` via git_text with rf.path; fan_in/symbols query_row([path]); diff_files.contains(c_path) compares encoded with raw). For non-UTF-8 or backslash-containing names the hunk diff matches nothing, so it falls back to whole-file ranges, and the index lookup misses. That only degrades context and does not hide changes. Use path_arg/git_bytes there and compare raw bytes.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-28 23:40:48.512178+00:00
-  modified_at: 2026-11-28 23:40:48.512178+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-28T23:40:48.512178Z
+  modified_at: 2026-11-28T23:40:48.512178Z
 - id: 01a22488-72b6-7db0-9e15-dce81e9e9fee
   author: joe
   content: 'DEFERRED (#4766 CR @011febd0, p3; product-15): CodeGraph context still passes the encode_path text form as a git pathspec and an SQL key (review_prepare.rs ~2945-2970: `git diff --unified=0 ... -- path` via git_text with rf.path; fan_in/symbols query_row([path]); diff_files.contains(c_path) compares encoded with raw). For non-UTF-8 or backslash-containing names the hunk diff matches nothing, so it falls back to whole-file ranges, and the index lookup misses. That only degrades context and does not hide changes. Use path_arg/git_bytes there and compare raw bytes.'
-  created_at: 2026-11-28 23:40:51.766308+00:00
-  modified_at: 2026-11-28 23:40:51.766308+00:00
+  created_at: 2026-11-28T23:40:51.766308Z
+  modified_at: 2026-11-28T23:40:51.766308Z
 - id: 01a2248a-7f1c-7182-bda9-cb204a560f87
   author: joe
   content: 'BINDING for r2 on #4766 (advisor aida-d3 16:48; relayed by product-15): move the credential/secret-path/exclusion screen INTO the reader (read_file_at_revision or one choke point every review read uses), applied to the exact decoded path it opens, so no caller (CodeGraph, SARIF archive, diff batches, future slices) can bypass it by screening a different string. Test through each caller.'
-  created_at: 2026-11-28 23:43:06.012021+00:00
-  modified_at: 2026-11-28 23:43:06.012021+00:00
+  created_at: 2026-11-28T23:43:06.012021Z
+  modified_at: 2026-11-28T23:43:06.012021Z
 - id: 01a22496-d89b-7073-a5fc-18986b4b660e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: ad89cab577 (PR #4766 round 3).
-
-    Fix for CR finding 1 (check/use mismatch in the secret screen): read_file_at_revision/read_workspace_file now take raw bytes and decode nothing. New choke point read_review_source(root, rev, encoded_text, excludes) decodes once and screens the exact bytes it opens (given text, canonical encode_path form, lossy text) with is_credential_path + classify_path_exclusion; refused -> None. Every reviewed-content read goes through it: diff-batch content_cache (detect_trace), CodeGraph slice_external_symbol_body (raw CodeGraph path is encode_path''d first, so a literal \x.. name reads as itself), dependency manifests, SARIF-cited files (read_cited_file). Tool-owned telemetry jsonl/sarif archive paths read raw. Removed the manifest-dir backslash rewrite that corrupted escapes.
-
+    Fix for CR finding 1 (check/use mismatch in the secret screen): read_file_at_revision/read_workspace_file now take raw bytes and decode nothing. New choke point read_review_source(root, rev, encoded_text, excludes) decodes once and screens the exact bytes it opens (given text, canonical encode_path form, lossy text) with is_credential_path + classify_path_exclusion; refused -> None. Every reviewed-content read goes through it: diff-batch content_cache (detect_trace), CodeGraph slice_external_symbol_body (raw CodeGraph path is encode_path'd first, so a literal \x.. name reads as itself), dependency manifests, SARIF-cited files (read_cited_file). Tool-owned telemetry jsonl/sarif archive paths read raw. Removed the manifest-dir backslash rewrite that corrupted escapes.
     Evidence: t3869_escape_shaped_names_are_screened_at_the_reader (CodeGraph, reader, SARIF-cited, manifests, revision-pinned; literal \x41.rs reads as itself); review_prepare 44/44 pass, aida-ci-guards 51/51.
-
     Probes: 1 cross-ref — screen and open now share one decoded byte string; 4 adversarial — non-canonical escapes (\x2E for ASCII) are caught by screening the decoded lossy form. Fail-open: a screen hit returns None, read errors stay errors in detect_trace (unchanged).
-
     Deferred (per brief): finding 2, CodeGraph pathspec/SQL key using the encoded form (context degradation only).
-
-    Residual: SARIF-cited reads use built-in exclusions only (no project excludes in the telemetry report path); credential screen is complete there.'
-  created_at: 2026-11-28 23:56:35.355136+00:00
-  modified_at: 2026-11-28 23:56:35.355136+00:00
+    Residual: SARIF-cited reads use built-in exclusions only (no project excludes in the telemetry report path); credential screen is complete there.
+  created_at: 2026-11-28T23:56:35.355136Z
+  modified_at: 2026-11-28T23:56:35.355136Z
   session_id: 01a2248c2e8c
   harness_version: 2.1.319 (Claude Code)
 - id: 01a224a4-5127-7941-8593-45ddb454435f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `ad89cab577291f219371fd40811dfcd7dd0bab19`.'
-  created_at: 2026-11-29 00:11:18.183703+00:00
-  modified_at: 2026-11-29 00:11:18.183703+00:00
+  created_at: 2026-11-29T00:11:18.183703Z
+  modified_at: 2026-11-29T00:11:18.183703Z
   session_id: 01a2248c2e8c
 - id: 01a224e9-0b86-7063-9c81-f373dbd3f0cf
   author: joe
   content: PR-4766 at ad89cab577291f219371fd40811dfcd7dd0bab19 conflicts with the protected base; resolve the conflict before review
-  created_at: 2026-11-29 01:26:22.342939+00:00
-  modified_at: 2026-11-29 01:26:22.342939+00:00
+  created_at: 2026-11-29T01:26:22.342939Z
+  modified_at: 2026-11-29T01:26:22.342939Z
 - id: 01a224f5-72a2-72a0-b7e2-357c94f59a5b
   author: joe
   content: 'HOLD for codex (advisor ruling 18:45): #4766 r2 @ad89cab5 conflicts with main in review_prepare.rs (TASK-3969 git_command vs r2 git_bytes/path_arg, the confined git helper). Codex merge round at/after Nov 29 10:41, brief .aida/tmp/brief-TASK-3869-r3-codex.md: merge main, ONE confined git helper, the choke-point screen stays in the reader, plus the must-fixes from the ad89cab5 review; then a fresh review.'
-  created_at: 2026-11-29 01:39:55.170340+00:00
-  modified_at: 2026-11-29 01:39:55.170340+00:00
+  created_at: 2026-11-29T01:39:55.170340Z
+  modified_at: 2026-11-29T01:39:55.170340Z
 - id: 01a2287f-bed5-7860-92a7-ca108e5282fe
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: ad89cab577291f219371fd40811dfcd7dd0bab19 plus the host-staged merge and working-tree repair in aida-cli-lib/src/review_prepare.rs. Refs-only AC4 slice. AC1 through AC3 are outside this round.
-
     AC4: [evidence: behavioral-test] The lossless-to-SARIF test at review_prepare.rs:5075 and the core injectivity test passed. The escape-shaped-name test at :3760 covers workspace/revision reads, CodeGraph, manifests, SARIF and raw reader refusals. The trusted index fixture at :6065 distinguishes a changed symbol from an unchanged symbol in a literal backslash filename. Git text, raw output and check-ignore share git_command at :1771. All three TASK-3969 gitignore tests passed.
-
     Cross-reference and format probes found the telemetry cited-file path was a percent-encoded URI. Fixed it to decode once before the raw reader. SQL keys, hunk pathspecs and changed-file membership now use raw path bytes. Multiplicity covered by the two-symbol fixture. Path readers reject credential/excluded paths, dot components and NUL before opening. No untracked additions or conflict markers. Working file passes rustfmt and diff --check. An incoming help golden line carries trailing whitespace.
-
-    Final validation: review_prepare 50 passed, ci-guards 51 passed, core path injectivity 1 passed, make check-ci-fast 48 gates passed. The gate ledger reports no verdict for ad89cab5 and GitHub returned no review on it. Addressed both findings supplied for this round. The earlier p3 follow-ups on scope input and canonical inventory spelling remain deferred.'
-  created_at: 2026-11-29 18:09:49.586157+00:00
-  modified_at: 2026-11-29 18:09:49.586157+00:00
+    Final validation: review_prepare 50 passed, ci-guards 51 passed, core path injectivity 1 passed, make check-ci-fast 48 gates passed. The gate ledger reports no verdict for ad89cab5 and GitHub returned no review on it. Addressed both findings supplied for this round. The earlier p3 follow-ups on scope input and canonical inventory spelling remain deferred.
+  created_at: 2026-11-29T18:09:49.586157Z
+  modified_at: 2026-11-29T18:09:49.586157Z
   session_id: 01a2286a5151
   harness_version: codex-cli 0.167.0
 - id: 01a22898-6ec5-7551-b224-5db1b21a8720
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `de9303de7a8829b3f8c6dc6e037dc29b14808965`.'
-  created_at: 2026-11-29 18:36:48.197611+00:00
-  modified_at: 2026-11-29 18:36:48.197611+00:00
+  created_at: 2026-11-29T18:36:48.197611Z
+  modified_at: 2026-11-29T18:36:48.197611Z
   session_id: 01a2286a5151
 - id: 01a22a5e-e470-7b20-9b69-0e338d1e5dbc
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 02:53:11.664342+00:00
-  modified_at: 2026-11-30 02:53:11.664342+00:00
+  created_at: 2026-11-30T02:53:11.664342Z
+  modified_at: 2026-11-30T02:53:11.664342Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22a62-e8df-7d71-9479-349084724ec0
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first so the codex conflict-repair round can claim it.. No triage reason was given.'
-  created_at: 2026-11-30 02:57:34.943700+00:00
-  modified_at: 2026-11-30 02:57:34.943700+00:00
+  created_at: 2026-11-30T02:57:34.943700Z
+  modified_at: 2026-11-30T02:57:34.943700Z
 - id: 01a22a62-f446-7330-80ec-181342fc5bac
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3869):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3869):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: de9303de7a88
-
     Recorded: 2026-11-30T02:52:58.474918966+00:00
-
     Findings:
-
-    1. STALE BASE (advisor fix-first, not a code defect): approved at this head, but it now conflicts with main after today''s review_prepare.rs landings (#4864 BUG-2793 S1, #4854 STORY-3283, #4871-#4873). Merge main, keeping this PR''s single confined git helper and its in-reader credential screen AND main''s new review_prepare behaviour (exit 6 for unreviewable files, the review_report module); then a fresh review.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 02:57:37.862359+00:00
-  modified_at: 2026-11-30 02:57:37.862359+00:00
+    1. STALE BASE (advisor fix-first, not a code defect): approved at this head, but it now conflicts with main after today's review_prepare.rs landings (#4864 BUG-2793 S1, #4854 STORY-3283, #4871-#4873). Merge main, keeping this PR's single confined git helper and its in-reader credential screen AND main's new review_prepare behaviour (exit 6 for unreviewable files, the review_report module); then a fresh review.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T02:57:37.862359Z
+  modified_at: 2026-11-30T02:57:37.862359Z
 - id: 01a22a7e-0652-7ca2-9f81-849a9d553773
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: de9303de7a8829b3f8c6dc6e037dc29b14808965 plus the working-tree merge of 855db7bd928c4880192d6b8989caf0bbe97fc928. Reviewed the merge-base branch diff, working-tree resolution, and untracked inventory (empty).
-
-    AC4: [evidence: behavioral-test] review_prepare.rs:3921 and :5490 verify escape-shaped credential refusal and lossless inventory-to-SARIF paths. review_engine.rs:3271 verifies distinct path representations. Both SARIF consumers use the decoded-byte URI helper at review_engine.rs:1697. Checked literal escapes, invalid UTF-8 and reserved URI bytes. Git reads share git_command at review_prepare.rs:1908. Committed and workspace readers screen the raw path before opening. Existing refusal tests retained. Main''s coverage and exit-6 regression at review_prepare.rs:4473 passed. The review_report module and its registered tests are present.
-
-    Lane results: review_prepare 54 passed, review_engine 45 passed, aida-ci-guards 51 passed. Workspace formatting, ratchet set (270 matched), and make check-ci-fast passed. Refs-only merge repair. Independent review of the host-created commit remains pending.'
-  created_at: 2026-11-30 03:27:11.406878+00:00
-  modified_at: 2026-11-30 03:27:11.406878+00:00
+    AC4: [evidence: behavioral-test] review_prepare.rs:3921 and :5490 verify escape-shaped credential refusal and lossless inventory-to-SARIF paths. review_engine.rs:3271 verifies distinct path representations. Both SARIF consumers use the decoded-byte URI helper at review_engine.rs:1697. Checked literal escapes, invalid UTF-8 and reserved URI bytes. Git reads share git_command at review_prepare.rs:1908. Committed and workspace readers screen the raw path before opening. Existing refusal tests retained. Main's coverage and exit-6 regression at review_prepare.rs:4473 passed. The review_report module and its registered tests are present.
+    Lane results: review_prepare 54 passed, review_engine 45 passed, aida-ci-guards 51 passed. Workspace formatting, ratchet set (270 matched), and make check-ci-fast passed. Refs-only merge repair. Independent review of the host-created commit remains pending.
+  created_at: 2026-11-30T03:27:11.406878Z
+  modified_at: 2026-11-30T03:27:11.406878Z
   session_id: 01a22a66bc7a
   harness_version: codex-cli 0.167.0
 - id: 01a22a98-e864-7a90-978d-dc428bacdf06
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `49d0eb03e3fda1510b7e5c7c7bec1cb52199efe1`.'
-  created_at: 2026-11-30 03:56:33.764482+00:00
-  modified_at: 2026-11-30 03:56:33.764482+00:00
+  created_at: 2026-11-30T03:56:33.764482Z
+  modified_at: 2026-11-30T03:56:33.764482Z
   session_id: 01a22a66bc7a
 - id: 01a22add-9f5b-7020-b52e-a4a59cee3632
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #4766):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 49d0eb03e3fd
-
     Recorded: 2026-11-30T04:20:05.783664032+00:00
-
     Findings:
-
-    1. --path scopes are never decoded: path_matches_any_scope (aida-cli-lib/src/review_prepare.rs) compares the decoded candidate bytes with the scope''s literal bytes, and collect_git_scan_entries passes --path to ls-files literally, so the escaped form the report shows (e.g. caf\xE9) cannot be used to scope to a non-UTF-8 directory. AC4 does not claim scope input; decode scopes or document the limit.
-
+    1. --path scopes are never decoded: path_matches_any_scope (aida-cli-lib/src/review_prepare.rs) compares the decoded candidate bytes with the scope's literal bytes, and collect_git_scan_entries passes --path to ls-files literally, so the escaped form the report shows (e.g. caf\xE9) cannot be used to scope to a non-UTF-8 directory. AC4 does not claim scope input; decode scopes or document the limit.
     2. Inventory membership (ensure_in_inventory), content_cache keys and coverage-ledger matching compare the encode_path text as strings, while decode_path accepts non-canonical input (a\b and a\\b decode to the same bytes). A hand-written finding or ledger path naming a backslash-containing file in single-backslash form is refused or unanchored though it denotes the same bytes. Canonicalize with encode_path(decode_path(p)) at the input boundary, or document that the doubled form is required.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 05:11:37.051365+00:00
-  modified_at: 2026-11-30 05:11:37.051365+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T05:11:37.051365Z
+  modified_at: 2026-11-30T05:11:37.051365Z
 - id: 01a22ade-61d4-7da2-ad26-cc45f333b80e
   author: joe
   content: PR-4766 at 49d0eb03e3fda1510b7e5c7c7bec1cb52199efe1 conflicts with the protected base; resolve the conflict before review
-  created_at: 2026-11-30 05:12:26.836961+00:00
-  modified_at: 2026-11-30 05:12:26.836961+00:00
+  created_at: 2026-11-30T05:12:26.836961Z
+  modified_at: 2026-11-30T05:12:26.836961Z
 - id: 01a22b1b-188d-7683-86a7-6cd71a1abe02
   author: joe
   content: 'DEFERRED (advisor 2026-11-29 23:22, from the provisional review of #4766 @49d0eb03; both findings deferred by the reviewer): (1) --path scopes are not decoded, so the escaped form shown in reports (e.g. caf\xE9) can''t scope to a non-UTF-8 directory; decode the scopes or document the limit. (2) inventory membership, content_cache keys and coverage-ledger matching compare encode_path text as strings while decode_path accepts non-canonical input; canonicalize with encode_path(decode_path(p)) at the input boundary. Follow-up slice; not blocking.'
-  created_at: 2026-11-30 06:18:21.867206+00:00
-  modified_at: 2026-11-30 06:18:21.867206+00:00
+  created_at: 2026-11-30T06:18:21.867206Z
+  modified_at: 2026-11-30T06:18:21.867206Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22b26-03d8-78d0-8d88-186525a10932
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `5cce4c2d492b96cb6d7dbffbf0b98be4fbd79694`.'
-  created_at: 2026-11-30 06:30:41.368924+00:00
-  modified_at: 2026-11-30 06:30:41.368924+00:00
+  created_at: 2026-11-30T06:30:41.368924Z
+  modified_at: 2026-11-30T06:30:41.368924Z
   session_id: 01a22b207359
 - id: 01a22b3a-95d9-71b2-8bb4-78d5160027a3
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: ambiguous-spec: PR #4766 round 5: I dispute treating finding 1 (escaped --path scopes) and finding 2 (noncanonical backslash spellings in inventory, content cache and coverage ledger) as blockers for this merge-only round. Both limitations were explicitly deferred in TASK-3869 comment 50. The round header requires changes or a punt, while the pickup brief forbids addressing either finding. HEAD 5cce4c2d49 already has origin/main 3711531e52 as its second parent and the worktree is clean.. No triage reason was given.'
-  created_at: 2026-11-30 06:53:09.465812+00:00
-  modified_at: 2026-11-30 06:53:09.465812+00:00
+  created_at: 2026-11-30T06:53:09.465812Z
+  modified_at: 2026-11-30T06:53:09.465812Z
 - id: 01a22b3a-a28b-7063-8126-a4c0dd29cb38
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #4766):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 5cce4c2d492b
-
     Recorded: 2026-11-30T06:47:46.213422221+00:00
-
     Findings:
-
     1. TASK-3869: Configured path exclusions can be bypassed in the runner patch and before workspace opens. review_engine.rs:808 classifies the encoded display name. Its glob matcher interprets escape backslashes as separators, so it can miss an exclusion that matches the raw path. For example, the previously excluded literal-backslash path private\notes.rs fails the private/* match after its backslash is doubled. review_prepare.rs:2089 screens the raw path and refuses the content-cache read, but that refusal leaves the file reviewable. batch_prompt at :1236–1246 independently decodes the name and emits the Git diff, and worktree_entries at :2041–2049 opens the leaf after only the encoded check. Apply one raw-path-aware policy to both rename sides before inventory admission, to patch generation, and before any workspace leaf open. Add a command-level check that excluded contents never reach the runner and a leaf-open regression using a configured glob.
-
     2. TASK-3869 AC4: Legal non-UTF-8 names can silently disappear from inventory. classify_path_exclusion in review_engine.rs:819 and :851 sees a synthetic separator in the escaped spelling. A directory whose first bytes are target followed immediately by a non-UTF-8 byte is treated as the top-level target/ build directory. This is a false policy exclusion, so the file cannot reach the batch, anchoring or SARIF and does not count as unreviewed. Give policy and playbook glob matching a representation that preserves real path component boundaries and test a reviewable non-UTF-8 component whose prefix resembles a built-in exclusion.
-
     3. TASK-3869 reviewer-reader contract: the SARIF-cited file reader at review_prepare.rs:2099–2112 passes an empty exclusion list. The telemetry path enters before review rules are loaded at :302–305 and calls the reader at :3078–3088, so a SARIF location can cause the tool to open a file covered by a trusted project exclusion. Built-in filters still apply. Supply the applicable trusted exclusion policy at this entry point and add a SARIF regression with a project exclusion, including a check that a refused read cannot count as evidence of remediation.
-
     4. Deferred follow-up from TASK-3869 comment 50. The escaped display form cannot select a non-UTF-8 directory with --path. Diff mode compares a decoded candidate with literal scope bytes at review_prepare.rs:1962–1978. Scan mode sends the literal scope to Git at :1986–2014. Define and document a consistent byte-preserving scope input.
-
     5. Deferred follow-up from TASK-3869 comment 50. Findings and coverage ledgers require the canonical display spelling, while decode_path also accepts alternate spellings for the same bytes. A hand-authored spelling with a single literal backslash can fail inventory admission, coverage verification or anchoring. Canonicalize at the findings and ledger input boundaries or document the required spelling. See review_prepare.rs:1181 and review_engine.rs:1271.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 06:53:12.715074+00:00
-  modified_at: 2026-11-30 06:53:12.715074+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T06:53:12.715074Z
+  modified_at: 2026-11-30T06:53:12.715074Z
 - id: 01a22b53-4f45-72a2-b8b6-9d6f39944c56
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 5cce4c2d492b96cb6d7dbffbf0b98be4fbd79694 plus the uncommitted native-lane patch. Reviewed origin/main...HEAD and git diff HEAD. No untracked additions.
-
     AC1: [evidence: behavioral-test] review_prepare.rs:5356 checks named nonregular exclusions. The configured-glob leaf-open regression at :5535 also verifies only the allowed leaf opens.
-
     AC2: [evidence: behavioral-test] review_prepare.rs:5424 exercises trusted-store spec resolution and unknown-ID refusal.
-
     AC3: [evidence: behavioral-test] review_prepare.rs:5458 exercises the pinned-root concurrent swap.
-
     AC4: [evidence: behavioral-test] review_prepare.rs:5592 checks the runner patch, report, anchored line and byte-exact SARIF URI for target followed by a non-UTF-8 byte. The committed private/* rule excludes the literal-backslash file from the runner. The SARIF regression at :3951 checks zero opens and no remediation evidence.
-
     Probes covered raw/display agreement on both rename sides, percent encoding, Unicode versus invalid bytes, zero and multiple findings, and literal pathspecs. Self-review corrected the remaining credential check on incoming inventory findings and enabled newline matching in doublestar globs. Configured exclusions are loaded before telemetry reads. Findings 4 and 5 remain deferred per comment 50.
-
-    Final lane results: review_prepare 55 passed, review_engine 46 passed, aida-ci-guards 51 passed, make check-ci-fast exit 0. Formatting, diff whitespace, and ratchet set (274 tests) passed. Exact published-head CI belongs to the host after publication.'
-  created_at: 2026-11-30 07:20:09.259764+00:00
-  modified_at: 2026-11-30 07:20:09.259764+00:00
+    Final lane results: review_prepare 55 passed, review_engine 46 passed, aida-ci-guards 51 passed, make check-ci-fast exit 0. Formatting, diff whitespace, and ratchet set (274 tests) passed. Exact published-head CI belongs to the host after publication.
+  created_at: 2026-11-30T07:20:09.259764Z
+  modified_at: 2026-11-30T07:20:09.259764Z
   session_id: 01a22b3ccf3a
   harness_version: codex-cli 0.167.0
 - id: 01a22b60-6b41-71f2-8bc2-d77957f45afb
   author: aida-publication-done
   content: Implementer push ce74fd32e38a declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 07:34:28.929148+00:00
-  modified_at: 2026-11-30 07:34:28.929148+00:00
+  created_at: 2026-11-30T07:34:28.929148Z
+  modified_at: 2026-11-30T07:34:28.929148Z
   session_id: 01a22b3ccf3a
 - id: 01a22b62-1347-79a2-ad00-2b73eb2a4afc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `ce74fd32e38aa00a1144a84408117e2544f7b818`.'
-  created_at: 2026-11-30 07:36:17.479406+00:00
-  modified_at: 2026-11-30 07:36:17.479406+00:00
+  created_at: 2026-11-30T07:36:17.479406Z
+  modified_at: 2026-11-30T07:36:17.479406Z
   session_id: 01a22b3ccf3a
 - id: 01a22b6e-7235-72f1-86b4-a71bb45429e9
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 07:49:48.213305+00:00
-  modified_at: 2026-11-30 07:49:48.213305+00:00
+  created_at: 2026-11-30T07:49:48.213305Z
+  modified_at: 2026-11-30T07:49:48.213305Z
   session_id: 01a22b696e0e
 - id: 01a22b6f-1949-71a0-9c39-896a1ca8b12f
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for TASK-3869 at PR head ce74fd32e38aa00a1144a84408117e2544f7b818. Reviewed all four files in landed tree 45a92979986d8c046ffce93c6602de67ff768e3c against pinned protected base eb128a27e2c4d09177a5b06b446dff21de76b107. AC4 is the declared delivery; AC1–AC3 previously landed. Findings are present in the pinned landed code and none depends on either intervening base commit. Fast gates passed, fast compile was pending, and the merge hold was awaiting clearance at review time. Evidence comes from source inspection and existing evidence; no local tests or builds were run.. No triage reason was given.'
-  created_at: 2026-11-30 07:50:30.985491+00:00
-  modified_at: 2026-11-30 07:50:30.985491+00:00
+  created_at: 2026-11-30T07:50:30.985491Z
+  modified_at: 2026-11-30T07:50:30.985491Z
 - id: 01a22b6f-25f6-7211-a507-b6ca0248ab0e
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3869):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3869):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: ce74fd32e38a
-
     Recorded: 2026-11-30T07:49:18.445160814+00:00
-
     Findings:
-
     1. aida-cli-lib/src/review_prepare.rs:1247–1268 screens only the inventory paths passed to Git, then forwards the full patch. Git’s literal pathspec still includes descendants when the same name is a directory at one endpoint. A directory-to-file change can therefore put deleted, policy-excluded descendants in a runner prompt even though those entries were separately excluded from inventory. This was latent for UTF-8 names and the new byte path handling extends it to non-UTF-8 names. Limit patch production to exact screened file pairs and cover a directory-to-file change with an excluded descendant.
-
     2. aida-cli-lib/src/review_prepare.rs:3362–3386 and :3412–3436 emit CodeGraph caller/callee metadata without screening the edge path. Only the body read is screened. Callee signatures are source text and are rendered directly into the runner context by aida-core/src/review_engine.rs:2242–2257. This patch makes lookups succeed for escape-shaped files previously missed by the index query, extending the existing leak to those batches. Filter policy-excluded edges before building context and verify that neither their signature nor their body reaches a runner.
-
     3. aida-cli-lib/src/review_prepare.rs:298–325 and :1078–1096 take the telemetry exclusion policy from the selected comparison rather than a trusted policy source. Plain --telemetry-report uses the checkout’s HEAD, which can be the reviewed branch. A committed change to the rules can remove an exclusion before the report opens SARIF-cited files in that same worktree. Checking that base_ref is present only establishes that a ref was resolved. Pin the approved policy for telemetry and add an end-to-end reporting test with conflicting checkout and trusted rules. The helper regression at :3985–4003 supplies an already compiled policy and cannot catch this.
-
     4. TASK-3869 AC4. aida-core/src/review_engine.rs:55–63 leaves valid UTF-8 control characters raw even when the same name contains invalid bytes. aida-cli-lib/src/review_prepare.rs:1268 writes the resulting text into a raw Markdown file header, and :2771–2775 replaces controls with spaces in the human report. A non-UTF-8 filename containing a newline cannot be copied back from that report, and distinct raw paths can display identically there. Escape controls in the reversible path form and use safe code spans in prompts. Extend the command-level round-trip fixture to retain distinct embedded control and printable characters through the prompt and report.
-
     5. aida-cli-lib/src/review_prepare.rs:2121–2140 reads revision context by rev:path without checking the Git tree entry mode. The manifest reader at :3568 can emit a symlink’s blob as dependency manifest content, or a directory listing as manifest content. The new byte path support makes this reachable under non-UTF-8 package directories. Require a regular blob for revision context as the workspace path already does, and add a non-regular manifest fixture.
-
     6. aida-core/src/review_engine.rs:2664–2681 drops every missing read from telemetry’s addressed-rate denominator. That fixes policy refusals being counted as remediation, but it also drops a finding when its source file was actually deleted, changing the previous deletion behavior. Distinguish confirmed absence from policy refusal, malformed URIs and read errors. Cover both deletion and refusal in telemetry evidence.
-
     7. Deferred follow-up from TASK-3869 comment 50. The escaped path shown by the report cannot be reused in --path. The diff matcher at aida-cli-lib/src/review_prepare.rs:1975–1994 compares raw candidate bytes with literal scope text, and scan at :1999–2026 sends literal scope text to Git. Define and document a byte-preserving scope input.
-
     8. Deferred follow-up from TASK-3869 comment 50. Equivalent noncanonical path spellings fail exact-string inventory admission, coverage matching or anchoring. See aida-cli-lib/src/review_prepare.rs:1192–1208. Require and document the canonical spelling or canonicalize at the incoming finding and coverage boundaries.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 07:50:34.230408+00:00
-  modified_at: 2026-11-30 07:50:34.230408+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T07:50:34.230408Z
+  modified_at: 2026-11-30T07:50:34.230408Z
 - id: 01a22b95-ebda-7fd2-b1c5-d9df9de66396
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `21ae9f54f4ce9c6c3b75e27c92c32ff0057d1b49`.'
-  created_at: 2026-11-30 08:32:55.258220+00:00
-  modified_at: 2026-11-30 08:32:55.258220+00:00
+  created_at: 2026-11-30T08:32:55.258220Z
+  modified_at: 2026-11-30T08:32:55.258220Z
 - id: 01a22bba-d413-7d93-97e1-85b29fdf2249
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 5320cb123f54 plus the uncommitted native-lane patch. Inspected the origin/main merge-base diff, git diff HEAD and untracked inventory (empty).
-
     AC1: [evidence: behavioral-test] review_prepare.rs:5378 checks named exclusions for nonregular entries.
-
     AC2: [evidence: behavioral-test] review_prepare.rs:5446 checks trusted spec resolution and unknown-ID refusal.
-
     AC3: [evidence: behavioral-test] review_prepare.rs:5480 exercises pinned-root reads/writes during a concurrent symlink swap.
-
     AC4: [evidence: behavioral-test] review_prepare.rs:5614 checks distinct newline and space filenames with a shared invalid byte and backtick in runner input, report, anchoring and byte-exact SARIF. The root-commit fixture checks reversible tab and newline escaping. The trusted CodeGraph fixture checks excluded edges in both directions and preserves an allowed signature in runner context.
-
     Probes checked escape/decode agreement, Markdown delimiters, multiple files and edges, and exclusion of raw edge paths before sampling, rendering or reading. B1 and B3 reproduced on main with synthetic data. Steps and observed results are in PR 4766 under Pre-existing (for a separate STRICT bug). Findings 5–8 remain deferred by the pickup brief.
-
-    Final validation: review_prepare 56 passed, review_engine 46 passed, ci-guards 51 passed. cargo fmt --all -- --check, git diff --check, ratchet-set (276 matched), and make check-ci-fast passed. Exact published-head CI awaits host publication.'
-  created_at: 2026-11-30 09:13:13.376929+00:00
-  modified_at: 2026-11-30 09:13:13.376929+00:00
+    Final validation: review_prepare 56 passed, review_engine 46 passed, ci-guards 51 passed. cargo fmt --all -- --check, git diff --check, ratchet-set (276 matched), and make check-ci-fast passed. Exact published-head CI awaits host publication.
+  created_at: 2026-11-30T09:13:13.376929Z
+  modified_at: 2026-11-30T09:13:13.376929Z
   session_id: 01a22b9c3a5a
   harness_version: codex-cli 0.167.0
 - id: 01a22bc7-b0b4-7e33-a9fc-e2045604618d
   author: aida-publication-done
   content: Implementer push 235ea7b69250 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-11-30 09:27:16.916124+00:00
-  modified_at: 2026-11-30 09:27:16.916124+00:00
+  created_at: 2026-11-30T09:27:16.916124Z
+  modified_at: 2026-11-30T09:27:16.916124Z
   session_id: 01a22b9c3a5a
 - id: 01a22bc9-1770-7873-b36e-50b3d90214ce
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `235ea7b69250a280a4ef2008be13733f2f23b3bf`.'
-  created_at: 2026-11-30 09:28:48.752783+00:00
-  modified_at: 2026-11-30 09:28:48.752783+00:00
+  created_at: 2026-11-30T09:28:48.752783Z
+  modified_at: 2026-11-30T09:28:48.752783Z
   session_id: 01a22b9c3a5a
 - id: 01a22bdf-1129-7ad0-a230-0c135b5ed836
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-11-30 09:52:48.937915+00:00
-  modified_at: 2026-11-30 09:52:48.937915+00:00
+  created_at: 2026-11-30T09:52:48.937915Z
+  modified_at: 2026-11-30T09:52:48.937915Z
   session_id: 01a22bda59f6
 - id: 01a22be0-bee0-7852-b288-243d2ccc59a4
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of TASK-3869 against the generated review worksheet and pinned landed tree 333a813230991070b5d5d0f23ba8e4fb08eaf24e on protected main 2bdfd219062ab0771a78f77f290bf2206326977d. The current PR title uses a completion trailer, so the review walked all four acceptance criteria. The older queue item''s Refs wording predates that title. The PR body explicitly claims AC4.. No triage reason was given.'
-  created_at: 2026-11-30 09:54:38.944478+00:00
-  modified_at: 2026-11-30 09:54:38.944478+00:00
+  created_at: 2026-11-30T09:54:38.944478Z
+  modified_at: 2026-11-30T09:54:38.944478Z
 - id: 01a22be0-cb4f-75f0-9906-fb9957f02776
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-3869):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3869):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 235ea7b69250
-
     Recorded: 2026-11-30T09:52:21.950833242+00:00
-
     Findings:
-
     1. TASK-3869 AC4 — Preserve exact byte identity for --path (lines 116, 1978–2027). The clap field is Vec<String>, so a raw non-UTF-8 path is rejected at argument parsing. The escaped inventory spelling also cannot select it: scan passes the spelling to Git as a literal pathspec, and range mode decodes only the candidate, then folds literal backslashes into separators on both sides. The latter can select a different file sharing the normalized name. Use a byte-preserving CLI path representation and exact component comparison for both scoped modes, and add scoped coverage alongside the existing unscoped SARIF regression.
-
-    2. The new batch exclusion check at lines 1246–1262 screens only the selected inventory path and its rename source. Git literal pathspecs still match descendants when either side of the comparison has a directory at that path. A directory-to-file transition can therefore send an excluded child''s deleted hunk to the review runner. The PR describes this pre-existing failure, and the new check leaves it reachable in the reviewed landed tree. Enforce the policy on every actual old/new patch path before including patch content.
-
+    2. The new batch exclusion check at lines 1246–1262 screens only the selected inventory path and its rename source. Git literal pathspecs still match descendants when either side of the comparison has a directory at that path. A directory-to-file transition can therefore send an excluded child's deleted hunk to the review runner. The PR describes this pre-existing failure, and the new check leaves it reachable in the reviewed landed tree. Enforce the policy on every actual old/new patch path before including patch content.
     3. TASK-3869 AC1 — Preserve non-regular inventory evidence on both sides and when the checkout entry is missing (lines 1849–1877, 2002–2065). A non-regular old side replaced by a regular file is classified using only the new mode, allowing a type-change patch to carry the old symlink or gitlink record. A scan obtains names only, so an uninitialized tracked submodule whose path is missing is silently dropped rather than getting a named gitlink reason. The existing test covers a newly added link and an on-disk submodule directory. Use both diff modes and the tracked index mode, and exercise both omitted cases.
-
-    4. TASK-3869 AC1 — Require a regular blob at the pinned revision before reading auxiliary source (lines 2124–2142, 3497–3509 and 3569–3578). git show REV:PATH also reads symlink payloads and formats tree objects. The inventory''s mode check is absent for dependency manifests and CodeGraph context. A manifest candidate that is a tree can put child names into a prompt without screening those child paths. Check the exact tree entry and read only its regular blob. Cover non-regular candidates through the auxiliary readers.
-
+    4. TASK-3869 AC1 — Require a regular blob at the pinned revision before reading auxiliary source (lines 2124–2142, 3497–3509 and 3569–3578). git show REV:PATH also reads symlink payloads and formats tree objects. The inventory's mode check is absent for dependency manifests and CodeGraph context. A manifest candidate that is a tree can put child names into a prompt without screening those child paths. Check the exact tree entry and read only its regular blob. Cover non-regular candidates through the auxiliary readers.
     5. TASK-3869 AC3 — The existing race proof at lines 5480–5552 renames d to d.real inside the checkout and swaps in a symlink. It never moves the already-open directory across the repository boundary. confined_dir and the read/write callers (lines 948–962, 2184–2207 and 2260–2296) keep using the pinned child after it moves, so the code can access or create a leaf in a directory now outside the root. Exercise a cross-root re-parent between ancestor acquisition and leaf access for both reads and writes, and enforce the claimed root boundary for that case.
-
-    6. Telemetry exclusion policy still comes from the reviewed checkout by default (lines 298–325 and 1078–1089). A plain --telemetry-report takes HEAD''s committed rules, so a topic commit that removes a protected-base exclusion can cause the report to open the excluded source and expose snippet-match information in its metric. This is the B3 case described in the PR. The new helper test explicitly passes compiled exclusions and does not exercise policy acquisition. Use trusted base policy on the report entry point and test the plain command from a topic checkout with differing rules.
-
+    6. Telemetry exclusion policy still comes from the reviewed checkout by default (lines 298–325 and 1078–1089). A plain --telemetry-report takes HEAD's committed rules, so a topic commit that removes a protected-base exclusion can cause the report to open the excluded source and expose snippet-match information in its metric. This is the B3 case described in the PR. The new helper test explicitly passes compiled exclusions and does not exercise policy acquisition. Use trusted base policy on the report entry point and test the plain command from a topic checkout with differing rules.
     7. Deleted source stops earning addressed credit (lines 2656–2692 and aida-cli-lib/src/review_prepare.rs:2099–2119). The reader returns the same None for a missing file, an excluded path, and an unreadable file. The new scorer drops all three from the denominator, so removing a defective file changes its result from addressed to unevaluable. Preserve verified deletion separately from policy refusals and read failures, and test a deletion together with a refused citation.
-
-    8. Review exclusion globs can suppress AIDA''s own SARIF archives (lines 3078–3096). The JSONL ledger is read as internal telemetry, but its archive is read with repository-source exclusion globs. Excluding the telemetry directory now silently removes addressed-rate evidence for perfectly readable reports. Validate the archive beneath its expected archive directory and keep review-source exclusions on the cited source files.
-
+    8. Review exclusion globs can suppress AIDA's own SARIF archives (lines 3078–3096). The JSONL ledger is read as internal telemetry, but its archive is read with repository-source exclusion globs. Excluding the telemetry directory now silently removes addressed-rate evidence for perfectly readable reports. Validate the archive beneath its expected archive directory and keep review-source exclusions on the cited source files.
     9. CodeGraph exclusions are applied after the callee limit and are absent from file-level fan-in (lines 3230–3240, 3262–3288 and 3402–3446). Earlier excluded callees can exhaust all five SQL slots and suppress later eligible context. The same report can count excluded caller files in fan-in and its hub badge while omitting them from symbol-level callers. Apply the policy consistently before counting and before taking a capped, deduplicated sample.
-
     10. The path representation change invalidates existing inputs for valid UTF-8 filenames containing literal backslashes or controls (lines 439–445, 467–474 and 1191–1210). Older findings and coverage JSON use the original path spelling, while the new inventory requires the encoded spelling verbatim. These inputs now fail membership or coverage verification. Define and document the input format transition and preserve unambiguous older inputs without allowing one spelling to select two files.
-
-    11. The pinned landed change exceeds TASK-3869''s stated 300-line scope even counting additions alone: 625 insertions and 203 deletions in four files. The PR body still describes an earlier roughly 280-line diff. Split independent telemetry and CodeGraph work or obtain an explicit scope update, then update the PR''s evidence summary.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-11-30 09:54:42.127512+00:00
-  modified_at: 2026-11-30 09:54:42.127512+00:00
+    11. The pinned landed change exceeds TASK-3869's stated 300-line scope even counting additions alone: 625 insertions and 203 deletions in four files. The PR body still describes an earlier roughly 280-line diff. Split independent telemetry and CodeGraph work or obtain an explicit scope update, then update the PR's evidence summary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T09:54:42.127512Z
+  modified_at: 2026-11-30T09:54:42.127512Z
 - id: 01a22bef-9c8d-7910-9537-4283ab0b6bdb
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: 32aef54acc plus the uncommitted review_prepare.rs edits. AC1: [evidence: behavioral-test] t3869_non_regular_entries_skipped_with_named_reason now covers replacement of a symlink by a regular file, an absent indexed gitlink, and non-regular manifest and CodeGraph candidates. Diff modes and the index retain non-regular evidence. Revision reads compare the full NUL-delimited path and accept only a regular blob before reading by object ID. AC3: [evidence: manual-inspection] write_output and append_output_line keep using a pinned child after it moves outside the repository. A parent ancestry precheck leaves a second race at mkdir, tempfile creation and rename. B5 is punted and remains a publication veto. AC2 unchanged. Scoped path identity remains deferred by the pickup ruling. Formatting, ratchet set and 46 review_engine tests passed. Remaining lane validation pending.'
-  created_at: 2026-11-30 10:10:52.150734+00:00
-  modified_at: 2026-11-30 10:10:52.150734+00:00
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 32aef54acc plus the uncommitted review_prepare.rs edits. AC1: [evidence: behavioral-test] t3869_non_regular_entries_skipped_with_named_reason now covers replacement of a symlink by a regular file, an absent indexed gitlink, and non-regular manifest and CodeGraph candidates. Diff modes and the index retain non-regular evidence. Revision reads compare the full NUL-delimited path and accept only a regular blob before reading by object ID. AC3: [evidence: manual-inspection] write_output and append_output_line keep using a pinned child after it moves outside the repository. A parent ancestry precheck leaves a second race at mkdir, tempfile creation and rename. B5 is punted and remains a publication veto. AC2 unchanged. Scoped path identity remains deferred by the pickup ruling. Formatting, ratchet set and 46 review_engine tests passed. Remaining lane validation pending.
+  created_at: 2026-11-30T10:10:52.150734Z
+  modified_at: 2026-11-30T10:10:52.150734Z
   session_id: 01a22be457d8
   harness_version: codex-cli 0.167.0
 - id: 01a22bfd-175f-7222-8ffd-64363a0de4b1
   author: dirtlab
   content: 'Round 8 final validation on uncommitted changes over 32aef54acc: review_prepare 57 passed, review_engine 46 passed, aida-ci-guards 51 passed. cargo fmt --all -- --check, python3 scripts/check-ratchets.py --only-set (276 selected), git diff --check, and make check-ci-fast all exited 0. B5 is still punted. PR #4766 publication is on hold.'
-  created_at: 2026-11-30 10:25:36.067816+00:00
-  modified_at: 2026-11-30 10:25:36.067816+00:00
+  created_at: 2026-11-30T10:25:36.067816Z
+  modified_at: 2026-11-30T10:25:36.067816Z
   session_id: 01a22be457d8
   harness_version: codex-cli 0.167.0
 - id: 01a22c00-c1ed-7b43-abe4-f5d7c6d3c090
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `32aef54acc63006a7924e4797de0d74ea73db343`.'
-  created_at: 2026-11-30 10:29:36.877809+00:00
-  modified_at: 2026-11-30 10:29:36.877809+00:00
+  created_at: 2026-11-30T10:29:36.877809Z
+  modified_at: 2026-11-30T10:29:36.877809Z
   session_id: 01a22be457d8
 - id: 01a22c07-402d-7643-a96f-c31f7df6a527
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3869-ac4-non-utf8` at head `8f07cc87d34b806599f38758a49c8e225a04a916`.'
-  created_at: 2026-11-30 10:36:42.413580+00:00
-  modified_at: 2026-11-30 10:36:42.413580+00:00
+  created_at: 2026-11-30T10:36:42.413580Z
+  modified_at: 2026-11-30T10:36:42.413580Z
 - id: 01a22c2e-6969-75f2-83de-37f3cb1dd075
   author: joe
   content: 'ADVISOR (2026-11-30): #4766 final-round B5 (confined_dir race: an opened directory moved outside the repo before a caller writes beneath it) is DEFERRED to BUG-2802 (STRICT, dirfd-relative operations). #4766 now carries B3/B4 only (salvaged as 8f07cc87d3).'
-  created_at: 2026-11-30 11:19:28.873144+00:00
-  modified_at: 2026-11-30 11:19:28.873144+00:00
+  created_at: 2026-11-30T11:19:28.873144Z
+  modified_at: 2026-11-30T11:19:28.873144Z
 - id: 01a22c40-d8db-7aa2-80b4-e969ecd42ec7
   author: joe
   content: 'ADVISOR DEFERRALS at #4766 approval (8f07cc87): (a) deleted non-regular entries (symlink/gitlink) labelled pure_deletion instead of NOT REVIEWED with a named reason, test deletion + replacement (folded into BUG-2802''s slice); (b) confirmed deletion vs unreadable vs excluded must be distinct for the addressed-rate denominator; (c) SARIF archive path resolved inside the telemetry archive dir, not subject to source exclusions; (d) CodeGraph: apply exclusions before fan-in counting and before the SQL LIMIT; (e) byte-preserving --path scope format; (f) legacy spelling of backslash/control names in finding and ledger JSON. Scope exception accepted (726+/220-).'
-  created_at: 2026-11-30 11:39:12.199951+00:00
-  modified_at: 2026-11-30 11:39:12.199951+00:00
+  created_at: 2026-11-30T11:39:12.199951Z
+  modified_at: 2026-11-30T11:39:12.199951Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 - id: 01a22c41-222b-7d81-b743-06e4ebe073c7
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.. It was punted on: design-fork: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics,
-    needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.. No triage reason was given.'
-  created_at: 2026-11-30 11:39:55.819219+00:00
-  modified_at: 2026-11-30 11:39:55.819219+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of the TASK-3869 completion trailer at PR head 8f07cc87d34b806599f38758a49c8e225a04a916. Reviewed all three files in landed tree a3424c4236e16b756ab8e06440ee1441fc9a08dc against protected main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The earlier queue story describes a Refs-only slice. The current title claims completion and the worksheet lists all four criteria.. It was punted on: design-fork: B5 / finding 5 remains open. Atomic replacement uses a temporary file and rename through a child directory descriptor. Linux openat2 can constrain a leaf open from the repository root, but renameat and mkdirat cannot request RESOLVE_BENEATH. A userspace ancestry recheck would leave a second re-parent window. Choosing a mandatory kernel-enforced filesystem sandbox with fail-closed behavior on unsupported hosts, or changing nested output/publication semantics, needs an explicit design decision. B3 and B4 edits are retained in the lane. Do not publish as complete.. No triage reason was given.'
+  created_at: 2026-11-30T11:39:55.819219Z
+  modified_at: 2026-11-30T11:39:55.819219Z
 - id: 01a22c43-745d-77d1-b539-6b47759b2251
   author: joe
   content: 'ADVISOR RULING FOR THE NEXT #4766 REVIEWER (post-merge head; not a lane instruction): review the merge of main (#4940''s chunked windows) plus B3/B4 (both-side mode classification; regular-blob check before auxiliary reads). OUT OF SCOPE, record as DEFERRED not blocking: (1) directory-to-file descendants in the runner patch and (2) the telemetry exclusion policy source; both are pre-existing on main and owned by BUG-2801. (3) The confined_dir race is BUG-2802. (4) The deferral list in the 04:37 advisor comment. Block only on a regression introduced by this PR, a fail-open in code this PR changed, or a merge that drops #4766''s checks from #4940''s windows.'
-  created_at: 2026-11-30 11:42:04.031070+00:00
-  modified_at: 2026-11-30 11:42:04.031070+00:00
+  created_at: 2026-11-30T11:42:04.031070Z
+  modified_at: 2026-11-30T11:42:04.031070Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22c4f-0a5d-7fb3-a091-ab7be5f96188
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8f07cc87d34b806599f38758a49c8e225a04a916 plus the working-tree resolution against 1d42add4a7a9. Refs-only merge repair for #4766. Reviewed the merge-base diff, working-tree diff and untracked list (empty).
+    AC1: [evidence: behavioral-test] t3869_non_regular_entries_skipped_with_named_reason exercises index mode and both diff modes. Measurement calls classify_compiled before constructing a window.
+    AC2: [evidence: behavioral-test] t3869_specs_resolve_only_through_store_and_refuse_unknown retained.
+    AC3: [evidence: behavioral-test] t3869_pinned_root_survives_concurrent_symlink_swap retained. Its fixture swaps within the checkout.
+    AC4: [evidence: behavioral-test] t3869_non_utf8_path_round_trips_to_sarif retained. Checked raw argument transport and both SARIF call sites, including empty/ordinary and multi-window batches. Fixed lossy patch-content decoding during self-review to preserve the unreadable-patch refusal while Git quotes raw filename bytes.
+    Formatting and the 277-test ratchet manifest pass. Executed test and fast-gate results pending. Advisor deferrals (a) through (f) remain open. No new authority surface or completion claim.
+  created_at: 2026-11-30T11:55:03.286558024Z
+  modified_at: 2026-11-30T11:55:03.286558024Z
+  session_id: 01a22c434295
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
-  timestamp: 2026-11-24 11:16:56.427933+00:00
+  timestamp: 2026-11-24T11:16:56.427933Z
   changes: []
 - id: 01a20dcf-c5cf-7f91-b057-defef896d04c
   author: joe
-  timestamp: 2026-11-24 13:47:30.127496+00:00
+  timestamp: 2026-11-24T13:47:30.127496Z
   changes:
   - field_name: priority
     old_value: Low
     new_value: Medium
 - id: 01a219c9-fddb-7763-ad5f-30fedbf8b2ee
   author: joe
-  timestamp: 2026-11-26 21:36:37.851251+00:00
+  timestamp: 2026-11-26T21:36:37.851251Z
   changes:
   - field_name: description
-    old_value: 'Deferred from the STORY-3076 S2 (#4511, TASK-3862) review (advisor-122 ruling 2026-11-24 04:14; filed by product-15). Standard, LOW, after S3 (TASK-3863). "review prepare hardening II".
-
+    old_value: |
+      Deferred from the STORY-3076 S2 (#4511, TASK-3862) review (advisor-122 ruling 2026-11-24 04:14; filed by product-15). Standard, LOW, after S3 (TASK-3863). "review prepare hardening II".
 
       ## Acceptance
-
       - AC1: Pinned-root confinement under concurrent reparenting for BOTH writes and reads (2)(6); rename-aware churn (8); consistent pathspec scoping (9); non-regular entries and gitlinks handled (10).
-
       - AC2: Rendering of anchoring outcomes (11); store ID resolution for --specs (12); lossless non-UTF-8 paths with escaping (13); --no-textconv on content reads (14). Tests for each; split into II-a/II-b if over ~300 lines.
-
-      '
-    new_value: 'review prepare hardening II, NARROWED by advisor-122 2026-11-26 14:44 (product-15 audit 14:40; originally deferred from the STORY-3076 S2 #4511 review). STRICT.
-
+    new_value: |
+      review prepare hardening II, NARROWED by advisor-122 2026-11-26 14:44 (product-15 audit 14:40; originally deferred from the STORY-3076 S2 #4511 review). STRICT.
 
       DELIVERED by STORY-3120 (S3a/S5a/S5b/S5c), no further work: (14) --no-textconv on content reads; (9) consistent pathspec scoping (--literal-pathspecs); (11) rendering of anchoring outcomes; (8) rename-aware churn.
 
-
       ## Acceptance (remaining scope)
-
       - AC1 (10): gitlinks, submodules, symlinks and other non-regular entries are SKIPPED from the review inventory with a named reason, never followed or read through. Tests for each kind.
-
       - AC2 (12): --specs resolves store IDs ONLY through the trusted store (never from PR-controlled files), with a refusal on unknown IDs. Tests.
-
       - AC3 (2)(6): PROOF tests for pinned-root confinement on reads AND writes, including a concurrent re-parent / symlink swap.
-
       - AC4 (13): a lossless non-UTF-8 path round trip, with escaping, proven by a test.
-
       <=300 lines; lane after STORY-3120 S5c merges (same files).
-
-      '
 - id: 01a21a2f-d4ca-7ef3-aa25-2c94584592bc
   author: joe
-  timestamp: 2026-11-26 23:27:52.010147+00:00
+  timestamp: 2026-11-26T23:27:52.010147Z
   changes: []
 - id: 01a21a34-a968-7882-9a1a-a3254b08fe9a
   author: aida-session-start
-  timestamp: 2026-11-26 23:33:08.584538+00:00
+  timestamp: 2026-11-26T23:33:08.584538Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a21a6a-2b81-7762-bdf3-7617177cd0cd
   author: joe
-  timestamp: 2026-11-27 00:31:35.297200+00:00
+  timestamp: 2026-11-27T00:31:35.297200Z
   changes: []
 - id: 01a21aac-d86e-79e0-8f7d-656751615ccf
   author: joe
-  timestamp: 2026-11-27 01:44:24.942761+00:00
+  timestamp: 2026-11-27T01:44:24.942761Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a21ab1-39f1-78c1-9c96-3360eadb254c
   author: aida-session-start
-  timestamp: 2026-11-27 01:49:12.049173+00:00
+  timestamp: 2026-11-27T01:49:12.049173Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a21ab1-5753-7dc2-b5f7-095de8f41c3a
   author: aida-session-start
-  timestamp: 2026-11-27 01:49:19.571210+00:00
+  timestamp: 2026-11-27T01:49:19.571210Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a21ab3-83d7-79d1-a8a9-7881c500358f
   author: joe
-  timestamp: 2026-11-27 01:51:42.039501+00:00
+  timestamp: 2026-11-27T01:51:42.039501Z
   changes: []
 - id: 01a21abb-8077-73e2-a36c-66386172818d
   author: aida-session-start
-  timestamp: 2026-11-27 02:00:25.463603+00:00
+  timestamp: 2026-11-27T02:00:25.463603Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a21b22-c56e-7dd1-9bfa-e3bda670a108
   author: joe
-  timestamp: 2026-11-27 03:53:13.326459+00:00
+  timestamp: 2026-11-27T03:53:13.326459Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a21b38-5d97-7060-997e-55c3f2b1efa6
   author: aida-session-start
-  timestamp: 2026-11-27 04:16:48.535171+00:00
+  timestamp: 2026-11-27T04:16:48.535171Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a21b38-828a-7772-87b2-39839d2df006
   author: aida-session-start
-  timestamp: 2026-11-27 04:16:57.994259+00:00
+  timestamp: 2026-11-27T04:16:57.994259Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a21b3e-f70b-7fa1-a3e4-a16ee8e6ba9a
   author: joe
-  timestamp: 2026-11-27 04:24:01.035104+00:00
+  timestamp: 2026-11-27T04:24:01.035104Z
   changes: []
 - id: 01a21b4a-36b3-7ec1-af7b-d0efba511e9b
   author: aida-session-start
-  timestamp: 2026-11-27 04:36:18.227874+00:00
+  timestamp: 2026-11-27T04:36:18.227874Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a21b51-d53b-7842-b49e-8a8c2b67c1d4
   author: dirtlab
-  timestamp: 2026-11-27 04:44:37.563098+00:00
+  timestamp: 2026-11-27T04:44:37.563098Z
   session_id: 01a21b49d867
   harness_version: 2.1.319 (Claude Code)
   changes: []
 - id: 01a21c00-4bee-7bd3-b226-8f85c4e74ca1
   author: aida-orchestrator
-  timestamp: 2026-11-27 07:55:11.214446+00:00
+  timestamp: 2026-11-27T07:55:11.214446Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes:
@@ -1051,67 +923,67 @@ history:
     new_value: NeedsAttention
 - id: 01a21ef9-4ddd-7f42-9904-2a0a300b731c
   author: joe
-  timestamp: 2026-11-27 21:46:24.605403+00:00
+  timestamp: 2026-11-27T21:46:24.605403Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a21f01-58ab-79b1-9294-c63a025bb4d7
   author: joe
-  timestamp: 2026-11-27 21:55:11.659011+00:00
+  timestamp: 2026-11-27T21:55:11.659011Z
   changes:
   - field_name: tags
     old_value: review, story-3076, track:integration
     new_value: review, story-3076
 - id: 01a21f23-2624-7410-8a50-a2f3a10cde75
   author: aida-session-start
-  timestamp: 2026-11-27 22:32:06.948505+00:00
+  timestamp: 2026-11-27T22:32:06.948505Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2246f-cbeb-7df1-a922-77be4103e006
   author: joe
-  timestamp: 2026-11-28 23:13:56.203173+00:00
+  timestamp: 2026-11-28T23:13:56.203173Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2248c-6c81-7b30-9560-38c3526a45b4
   author: aida-session-start
-  timestamp: 2026-11-28 23:45:12.321841+00:00
+  timestamp: 2026-11-28T23:45:12.321841Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a224a6-fb5d-7e42-b6a6-2ec073e3b056
   author: aida-pr-open
-  timestamp: 2026-11-29 00:14:12.829880+00:00
+  timestamp: 2026-11-29T00:14:12.829880Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a224e8-b7eb-78d2-aeb9-55ad808a1a10
   author: joe
-  timestamp: 2026-11-29 01:26:00.939327+00:00
+  timestamp: 2026-11-29T01:26:00.939327Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2273d-15f5-7e40-bc5f-336c4aabe2db
   author: joe
-  timestamp: 2026-11-29 12:17:24.469631+00:00
+  timestamp: 2026-11-29T12:17:24.469631Z
   changes: []
 - id: 01a2286a-90b0-72f2-afbc-534763517818
   author: aida-session-start
-  timestamp: 2026-11-29 17:46:42.224109+00:00
+  timestamp: 2026-11-29T17:46:42.224109Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22a5e-e470-7b20-9b69-0e216fe3706c
   author: aida-orchestrator
-  timestamp: 2026-11-30 02:53:11.664340+00:00
+  timestamp: 2026-11-30T02:53:11.664340Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes:
@@ -1120,35 +992,35 @@ history:
     new_value: NeedsAttention
 - id: 01a22a62-e8df-7d71-9479-348691a75207
   author: joe
-  timestamp: 2026-11-30 02:57:34.943691+00:00
+  timestamp: 2026-11-30T02:57:34.943691Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22a67-3019-7860-8bed-7135a6ca3d1b
   author: aida-session-start
-  timestamp: 2026-11-30 03:02:15.321067+00:00
+  timestamp: 2026-11-30T03:02:15.321067Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22adc-c5f2-7763-8f5a-590b57b99c43
   author: joe
-  timestamp: 2026-11-30 05:10:41.394068+00:00
+  timestamp: 2026-11-30T05:10:41.394068Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a22b20-c610-7f22-9a5e-42f08685a323
   author: aida-session-start
-  timestamp: 2026-11-30 06:24:57.872744+00:00
+  timestamp: 2026-11-30T06:24:57.872744Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22b21-eb98-7a80-9f78-e0e6c0a1fb56
   author: dirtlab
-  timestamp: 2026-11-30 06:26:13.016734+00:00
+  timestamp: 2026-11-30T06:26:13.016734Z
   session_id: 01a22b207359
   harness_version: codex-cli 0.167.0
   changes:
@@ -1157,21 +1029,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22b3a-95d9-71b2-8bb4-78c58d098835
   author: joe
-  timestamp: 2026-11-30 06:53:09.465806+00:00
+  timestamp: 2026-11-30T06:53:09.465806Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22b3d-21cf-74f2-9de5-e3b86afdfcad
   author: aida-session-start
-  timestamp: 2026-11-30 06:55:56.367811+00:00
+  timestamp: 2026-11-30T06:55:56.367811Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22b60-6b41-71f2-8bc2-d761e2856933
   author: aida-publication-done
-  timestamp: 2026-11-30 07:34:28.929146+00:00
+  timestamp: 2026-11-30T07:34:28.929146Z
   session_id: 01a22b3ccf3a
   changes:
   - field_name: status
@@ -1179,12 +1051,12 @@ history:
     new_value: Done
 - id: 01a22b60-e582-7cb1-863c-5567b0b92da4
   author: dirtlab
-  timestamp: 2026-11-30 07:35:00.226541+00:00
+  timestamp: 2026-11-30T07:35:00.226541Z
   session_id: 01a22b3ccf3a
   changes: []
 - id: 01a22b6e-7235-72f1-86b4-a7038eb6ed51
   author: aida-orchestrator
-  timestamp: 2026-11-30 07:49:48.213298+00:00
+  timestamp: 2026-11-30T07:49:48.213298Z
   session_id: 01a22b696e0e
   changes:
   - field_name: status
@@ -1192,35 +1064,35 @@ history:
     new_value: NeedsAttention
 - id: 01a22b6f-1949-71a0-9c39-89536b7701a6
   author: joe
-  timestamp: 2026-11-30 07:50:30.985473+00:00
+  timestamp: 2026-11-30T07:50:30.985473Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22b96-3ea9-78b1-aa7e-7a4a19f7900e
   author: aida-pr-open
-  timestamp: 2026-11-30 08:33:16.457327+00:00
+  timestamp: 2026-11-30T08:33:16.457327Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22b99-b28f-7543-817c-357c1aad4d43
   author: joe
-  timestamp: 2026-11-30 08:37:02.735168+00:00
+  timestamp: 2026-11-30T08:37:02.735168Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a22b9c-7d03-75b3-8319-0cdc988c9a0d
   author: aida-session-start
-  timestamp: 2026-11-30 08:40:05.635681+00:00
+  timestamp: 2026-11-30T08:40:05.635681Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22bc7-b0b4-7e33-a9fc-e1fbdf8c81aa
   author: aida-publication-done
-  timestamp: 2026-11-30 09:27:16.916122+00:00
+  timestamp: 2026-11-30T09:27:16.916122Z
   session_id: 01a22b9c3a5a
   changes:
   - field_name: status
@@ -1228,7 +1100,7 @@ history:
     new_value: Done
 - id: 01a22bdf-1129-7ad0-a230-0c0e012e2793
   author: aida-orchestrator
-  timestamp: 2026-11-30 09:52:48.937911+00:00
+  timestamp: 2026-11-30T09:52:48.937911Z
   session_id: 01a22bda59f6
   changes:
   - field_name: status
@@ -1236,21 +1108,21 @@ history:
     new_value: NeedsAttention
 - id: 01a22be0-bee0-7852-b288-24246dc04b8b
   author: joe
-  timestamp: 2026-11-30 09:54:38.944464+00:00
+  timestamp: 2026-11-30T09:54:38.944464Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22be4-aa57-74b2-8d0c-e004600ea67b
   author: aida-session-start
-  timestamp: 2026-11-30 09:58:55.831091+00:00
+  timestamp: 2026-11-30T09:58:55.831091Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a22bed-e6ce-7f62-b62b-8e81af75a7a4
   author: dirtlab
-  timestamp: 2026-11-30 10:09:01.134383+00:00
+  timestamp: 2026-11-30T10:09:01.134383Z
   session_id: 01a22be457d8
   harness_version: codex-cli 0.167.0
   changes:
@@ -1259,25 +1131,25 @@ history:
     new_value: NeedsAttention
 - id: 01a22c3e-65e4-7942-b0b2-c44508ea0b35
   author: joe
-  timestamp: 2026-11-30 11:36:56.548949+00:00
+  timestamp: 2026-11-30T11:36:56.548949Z
   session_id: 01a22c371714
   changes: []
 - id: 01a22c41-222b-7d81-b743-06dd23c3eb6c
   author: joe
-  timestamp: 2026-11-30 11:39:55.819201+00:00
+  timestamp: 2026-11-30T11:39:55.819201Z
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
 - id: 01a22c42-2163-7362-8625-bc16e46783ea
   author: joe
-  timestamp: 2026-11-30 11:41:01.155106+00:00
+  timestamp: 2026-11-30T11:41:01.155106Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
 - id: 01a22c43-87ae-7d93-a0a9-62a63409683b
   author: aida-session-start
-  timestamp: 2026-11-30 11:42:32.878321+00:00
+  timestamp: 2026-11-30T11:42:32.878321Z
   changes:
   - field_name: status
     old_value: Approved
@@ -1297,4 +1169,4 @@ failure_reason:
   detail: Advisor fix-first; supersedes the advisor approval at 8f07cc87, which could not clear the confinement merge hold anyway.
   recovery_hint: address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-11-30 11:40:32.600375+00:00
+  shelved_at: 2026-11-30T11:40:32.600375Z

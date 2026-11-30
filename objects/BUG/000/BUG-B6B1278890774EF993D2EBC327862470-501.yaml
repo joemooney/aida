@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T11:41:52.935945922Z
+modified_at: 2026-11-30T11:59:57.957973527Z
 req_type: Bug
 tags:
 - admission
@@ -378,6 +378,15 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T11:36:45.440738039Z
   modified_at: 2026-11-30T11:36:45.440738039Z
+- id: 01a22c53-7ee5-71b1-be16-11b524cb83bd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a32abb51ee36b1b92fdc8507f06e9056372c0e70 and the native working diff. AC1: [evidence: behavioral-test] The initial focused run passed the occupied-slot writer/spawn, post-wait claim refusal, and saturated WIP/cap checks. The killed-waiter fixture encountered its 60 GiB disk floor first; it now supplies sufficient disk in the child. The new integration regression launches the real CLI with pull enabled, checks the pre-pull store HEAD, working state, code refs, worktrees and leases, and requires an independent db sync subprocess to fetch a remote-only marker before the slot is released. Final test results pending. AC2: [evidence: behavioral-test] Initial contention test passed for the ordinary timeout and bounded Busy error chain. The final implementation shares the existing device/inode flock parser, excludes waiting PIDs and escapes bounded argv. Unobservable PIDs and missing cmdline remain best-effort. Pre-wait cap inspection does not delete or reserve slots. Acquisition rechecks under the existing serializer. The disk refusal preserves implicit queue-row creation and annotation. No new authority or claim is issued during the wait. CI guards 51/51, ratchet-set 274, store-writer inventory and formatting passed; final validation in progress.
+  created_at: 2026-11-30T11:59:57.957973527Z
+  modified_at: 2026-11-30T11:59:57.957973527Z
+  session_id: 01a22c428bb9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
