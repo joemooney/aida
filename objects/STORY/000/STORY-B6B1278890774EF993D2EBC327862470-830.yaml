@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T08:51:27.286844924Z
+modified_at: 2026-11-30T08:51:34.118279049Z
 req_type: Story
 tags:
 - landing
@@ -729,6 +729,25 @@ comments:
   created_at: 2026-11-30T08:37:33.336432920Z
   modified_at: 2026-11-30T08:37:33.336432920Z
   session_id: 01a22b6dff66
+- id: 01a22ba6-fdaf-7881-b8b3-bdec16d7a841
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4931):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ebe82eb8833e
+    Recorded: 2026-11-30T08:47:53.490256303+00:00
+    Findings:
+    1. STORY-3131 AC2. The scheduled run drops the diagnosis that the PR adds. landing_drought.rs:755-761 puts dry-run refusal, mandate, controller and waiter details in DoctorFinding.action, and doctor/report.rs:498-511 prints them to stdout. maintenance_schedule.rs:4104-4165 and :4387-4431 retain only stderr in the schedule log and derive the advisor event text from its last line. The configured route tells the advisor to read that log, where the generic findings count is present and the diagnoses are absent. Persist the bounded findings or a durable reference in the route and exercise a scheduled tick through the advisor-facing artifact.
+    2. STORY-3131 AC1. landing_drought.rs:768-815 records the episode and PRs as alerted before the doctor renders or the scheduler appends its failure/event. doctor_cmd.rs:138-144 enables this commit on any --fail-on-findings call. A manual invocation therefore consumes the next scheduled alert without routing it. A scheduler interruption or record failure after the child writes has the same effect. Let manual runs observe the episode and acknowledge a stable episode ID only after the scheduler durably retains the alert, with retry coverage for a failed handoff.
+    3. STORY-3131 AC1. The new landable() predicate at landing_drought.rs:331-332 drives both the episode alert and its persisted membership, but ready_of at :581-623 ignores the listed hold labels and local hold state. An exact-head approval with still-green checks immediately after a hold is placed can qualify even if it is the only PR, and the receipt can then mark it alerted before the hold is actually cleared. Check the established hold evidence before counting or recording a landable PR. Cover a green held PR and its later clearance at the same tip.
+    4. STORY-3131 AC2. The watchdog now invokes a train path that can apply merge-gate writes during diagnosis. landing_drought.rs:349-353 runs pr train --dry-run. In pr_train.rs:5875-5905 only the mandate preview has read_only=true. admit_member still gets read_only=false while the dry-run skips the landing authority preflight at :5733. Its corpus refusal can call enforce_corpus_decision at :2723-2749, which can append a Rework hold and sync the forge label. The same path can record approval carry-over. Route the diagnostic through a read-only admission path, and test that a refusal leaves the hold ledger and forge labels untouched.
+    5. STORY-3131 AC2. advisor_loop_service.rs:1154-1168 promotes worker_error to last_exit_error only when the current supervisor owns the Child handle. If supervision resumes from a persisted worker receipt and observes that worker dead, the old exit and error remain displayed, and the next spawn clears the new worker_error at :1278. Preserve the matched error and mark the exit code unknown in the no-handle reaping branch. Add a resumed-supervision test that starts with an older exit and a newer stored worker error.
+    6. STORY-3131 AC3. landing_drought.rs:343-353 starts each diagnostic in a separate process group through bounded_process.rs:232-237. The scheduler's 60-second timeout in maintenance_schedule.rs:3996-4055 kills the doctor process group only. If discovery takes long enough that the deadline lands during a diagnostic wave, the doctor and its timeout threads die while the train probe and any hanging git fetch survive. Arrange for the outer deadline to clean up the nested process groups and test a hanging probe through the scheduler kill path.
+    7. STORY-3131 AC2. landing_drought.rs:585-602 establishes approval and CI state for the listed SHA, but :747-753 passes only the PR number to the diagnostic. A push between listing and the child call attaches the new head's train result to the old head's ready finding. The mandate preview and admission also read metadata independently at pr_train.rs:246-265 and :5886-5905. Bind the diagnosis to the observed head and mark changed or unverifiable evidence explicitly.
+    8. landing_drought.rs:729-765 launches the full diagnostic wave before receipt deduplication at :783-805. Every scheduled poll repeats the forge-heavy train probes for rows already acknowledged, including waves where the result is entirely informational. Besides spending shared forge budget, this can make a previously acknowledged drought report a guard timeout. Select the rows whose diagnosis will be retained before launching probes, while keeping the final receipt decision serialized.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T08:51:33.935200332Z
+  modified_at: 2026-11-30T08:51:33.935200332Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
