@@ -577,6 +577,7 @@ pub(crate) fn run_report_allowlists(
     agent: Option<&str>,
     json: bool,
     write: bool,
+    skip_native: bool,
 ) -> Result<()> {
     let selection = report_agent_selection(project_root, agent)?;
     run_report_allowlists_with(
@@ -585,23 +586,37 @@ pub(crate) fn run_report_allowlists(
         json,
         write,
         false,
+        skip_native,
         &mut ask_at_terminal,
     )
 }
 
-pub(super) const APPLY_HINT: &str =
-    "Sandbox allowlists: run `aida init --report-allowlists --write` to apply";
+fn apply_hint(selection: AgentSelection, skip_native: bool) -> String {
+    let agents = selection.names().join(",");
+    let skip = if skip_native {
+        " --no-agent-config"
+    } else {
+        ""
+    };
+    format!("Sandbox allowlists: run `aida init --report-allowlists --write --agent {agents}{skip}` to apply")
+}
 
 // trace:STORY-2838 | ai:codex
 pub(crate) fn offer_first_run_allowlists(
     project_root: &Path,
     selection: AgentSelection,
     json: bool,
+    skip_native: bool,
 ) -> Result<()> {
     use std::io::IsTerminal;
     if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        if !json && selection != AgentSelection::default() {
-            println!("{APPLY_HINT}");
+        if selection != AgentSelection::default() {
+            let hint = apply_hint(selection, skip_native);
+            if json {
+                eprintln!("{hint}");
+            } else {
+                println!("{hint}");
+            }
         }
         return Ok(());
     }
@@ -611,6 +626,7 @@ pub(crate) fn offer_first_run_allowlists(
         false,
         false,
         true,
+        skip_native,
         &mut ask_at_terminal,
     )
 }
@@ -621,12 +637,20 @@ fn run_report_allowlists_with(
     json: bool,
     write: bool,
     first_run: bool,
+    skip_native: bool,
     ask: &mut dyn FnMut() -> Result<bool>,
 ) -> Result<()> {
     let mut report = build_allowlist_report(
         selection,
         forge_hosts_from_remotes(&read_git_remotes(project_root)),
     );
+    if skip_native {
+        for agent in &mut report.agents {
+            agent
+                .settings
+                .retain(|s| s.key != crate::vendors::init_allowlists::NATIVE_POLICY_KEY);
+        }
+    }
     let edits = plan_allowlist_writes(project_root, &report)?;
     if first_run && edits.is_empty() {
         return Ok(());
@@ -642,7 +666,7 @@ fn run_report_allowlists_with(
             println!("Wrote the entries above.");
         }
     } else if first_run {
-        println!("{APPLY_HINT}");
+        println!("{}", apply_hint(selection, skip_native));
     } else if !edits.is_empty() && !json {
         println!("Nothing was written; add --write to apply these changes.");
     }

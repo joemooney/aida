@@ -3,6 +3,8 @@
 // trace:STORY-2838 | ai:claude
 use crate::config_commit::CONFIG_REL_PATH;
 
+pub(crate) const NATIVE_POLICY_KEY: &str = "contained.vendors.codex";
+
 /// One `(file, key, entries, scalar)` setting init would write; a scalar
 /// setting holds one value rather than a list.
 pub(crate) type AllowlistSetting = (&'static str, &'static str, Vec<String>, bool);
@@ -32,7 +34,7 @@ pub(crate) fn allowlist_settings(agent: &str, hosts: &[String]) -> Vec<Allowlist
             contained(),
             (
                 CONFIG_REL_PATH,
-                "contained.vendors.codex",
+                NATIVE_POLICY_KEY,
                 vec!["native".to_string()],
                 true,
             ),

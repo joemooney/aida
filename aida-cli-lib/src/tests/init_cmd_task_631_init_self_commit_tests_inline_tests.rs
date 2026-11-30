@@ -422,6 +422,9 @@ fn codex_agent_init_writes_discoverable_aida_capture_skill() {
 // trace:BUG-1587 | ai:codex
 #[test]
 fn reinit_repairs_missing_codex_hook_handlers_without_force() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     aida_core::scaffolding::codex_hooks::scaffold_codex_hooks(root, false).unwrap();
@@ -431,6 +434,18 @@ fn reinit_repairs_missing_codex_hook_handlers_without_force() {
     std::fs::remove_dir_all(root.join(".codex/hooks")).unwrap();
 
     maybe_repair_codex_hooks_on_reinit(root, Some("codex"), false).unwrap();
+
+    assert!(root.join(".codex/hooks").is_dir());
+    std::fs::remove_dir_all(root.join(".codex/hooks")).unwrap();
+    git_in(root, &["init", "-q"]);
+    git_in(root, &["add", ".codex/hooks.json"]);
+    // The checkout ownership check needs Git even when no agent CLI is installed.
+    let bin = TempDir::new().unwrap();
+    std::os::unix::fs::symlink("/usr/bin/git", bin.path().join("git")).unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", bin.path().to_str().unwrap())]);
+    let agents = detected_agent_selection().names().join(",");
+    assert!(agents.is_empty());
+    maybe_repair_codex_hooks_on_reinit(root, Some(&agents), false).unwrap();
 
     for name in aida_core::scaffolding::codex_hooks::handler_names() {
         assert!(

@@ -117,7 +117,12 @@ fn run_init_empty_path_skips_vendor_files_unless_selected() {
             assert!(stdout.contains(&format!("Skipped {path} (no ")), "{stdout}");
         }
         assert!(stdout.contains("aida init --agent claude"));
-        assert_eq!(stdout.matches(init_allowlist_report::APPLY_HINT).count(), 1);
+        assert_eq!(
+            stdout
+                .matches("aida init --report-allowlists --write --agent codex --no-agent-config")
+                .count(),
+            1
+        );
         return;
     }
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", "")]);

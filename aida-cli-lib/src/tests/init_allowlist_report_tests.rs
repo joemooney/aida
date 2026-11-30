@@ -200,7 +200,7 @@ fn read(dir: &Path, file: &str) -> String {
 fn write_adds_reported_entries_keeps_user_entries_and_is_idempotent() {
     let dir = seeded_repo();
     let root = dir.path();
-    run_report_allowlists(root, Some("claude,codex"), false, true).unwrap();
+    run_report_allowlists(root, Some("claude,codex"), false, true, false).unwrap();
 
     let settings: serde_json::Value =
         serde_json::from_str(&read(root, ".claude/settings.json")).unwrap();
@@ -231,7 +231,7 @@ fn write_adds_reported_entries_keeps_user_entries_and_is_idempotent() {
         forge_hosts_from_remotes(&read_git_remotes(root)),
     );
     assert!(plan_allowlist_writes(root, &report).unwrap().is_empty());
-    run_report_allowlists(root, Some("claude,codex"), false, true).unwrap();
+    run_report_allowlists(root, Some("claude,codex"), false, true, false).unwrap();
     assert_eq!(read(root, ".aida/config.toml"), before_cfg);
     assert_eq!(read(root, ".claude/settings.json"), before_json);
 }
@@ -250,7 +250,7 @@ fn without_write_no_file_changes() {
     assert!(diff.contains("+ api.github.com"), "{diff}");
     assert!(!has_spec_id(&diff), "internal ID in user text: {diff}");
     // JSON output never prompts, so this is the non-interactive report path.
-    run_report_allowlists(root, Some("claude,codex"), true, false).unwrap();
+    run_report_allowlists(root, Some("claude,codex"), true, false, false).unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
 }
@@ -261,7 +261,7 @@ fn write_keeps_a_user_set_vendor_posture_and_skips_unselected_agents() {
     let root = dir.path();
     let cfg = format!("{USER_CONFIG}\n[contained.vendors]\ncodex = \"aida\"\n");
     std::fs::write(root.join(".aida/config.toml"), &cfg).unwrap();
-    run_report_allowlists(root, Some("antigravity,codex"), false, true).unwrap();
+    run_report_allowlists(root, Some("antigravity,codex"), false, true, false).unwrap();
     let parsed: toml::Value = toml::from_str(&read(root, ".aida/config.toml")).unwrap();
     assert_eq!(
         parsed["contained"]["vendors"]["codex"].as_str(),
@@ -290,7 +290,7 @@ fn write_refuses_before_any_change_when_a_target_is_unusable() {
     let dir = seeded_repo();
     let root = dir.path();
     std::fs::remove_file(root.join(".aida/config.toml")).unwrap();
-    let err = run_report_allowlists(root, Some("claude"), false, true).unwrap_err();
+    let err = run_report_allowlists(root, Some("claude"), false, true, false).unwrap_err();
     assert!(err.to_string().contains("aida init"), "{err}");
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert!(!root.join(".aida/config.toml").exists());
@@ -305,7 +305,7 @@ fn write_refuses_a_linked_settings_folder_that_leads_outside() {
     std::fs::write(outside.path().join("settings.json"), USER_SETTINGS).unwrap();
     std::fs::remove_dir_all(root.join(".claude")).unwrap();
     std::os::unix::fs::symlink(outside.path(), root.join(".claude")).unwrap();
-    let err = run_report_allowlists(root, Some("claude"), false, true).unwrap_err();
+    let err = run_report_allowlists(root, Some("claude"), false, true, false).unwrap_err();
     assert!(err.to_string().contains("linked folder"), "{err}");
     assert!(
         !has_spec_id(&err.to_string()),
@@ -331,7 +331,7 @@ fn write_keeps_the_users_key_order_and_replaces_the_file_atomically() {
     let before = std::fs::metadata(root.join(".claude/settings.json"))
         .unwrap()
         .ino();
-    run_report_allowlists(root, Some("claude"), false, true).unwrap();
+    run_report_allowlists(root, Some("claude"), false, true, false).unwrap();
     let after = read(root, ".claude/settings.json");
     let pos = |needle: &str| {
         after
@@ -363,7 +363,8 @@ fn write_aborts_on_an_unreadable_settings_file_and_leaves_it_untouched() {
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
     // Root reads a 0000 file anyway, so there is no read error to provoke.
     if std::fs::read(&path).is_err() {
-        let err = run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap_err();
+        let err =
+            run_report_allowlists(dir.path(), Some("claude"), false, true, false).unwrap_err();
         assert!(format!("{err:#}").contains("Permission denied"), "{err:#}");
         // Unreadable only once planned: the writer itself still refuses.
         let err = apply_allowlist_writes(dir.path(), &edits).unwrap_err();
@@ -386,14 +387,14 @@ fn write_keeps_the_settings_mode_and_creates_a_new_file_0600() {
     let path = dir.path().join(".claude/settings.json");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     let uid = std::fs::metadata(&path).unwrap().uid();
-    run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
+    run_report_allowlists(dir.path(), Some("claude"), false, true, false).unwrap();
     let meta = std::fs::metadata(&path).unwrap();
     assert!(read(dir.path(), ".claude/settings.json").contains("api.github.com"));
     assert_eq!(meta.mode() & 0o7777, 0o600, "0600 kept, not widened");
     assert_eq!(meta.uid(), uid, "owner kept");
 
     std::fs::remove_file(&path).unwrap();
-    run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
+    run_report_allowlists(dir.path(), Some("claude"), false, true, false).unwrap();
     let mode = std::fs::metadata(&path).unwrap().mode();
     assert_eq!(mode & 0o7777, 0o600, "new settings file is owner-only");
 
@@ -401,7 +402,7 @@ fn write_keeps_the_settings_mode_and_creates_a_new_file_0600() {
     for (before, after) in [(0o4755, 0o755), (0o2644, 0o644)] {
         std::fs::write(&path, USER_SETTINGS).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(before)).unwrap();
-        run_report_allowlists(dir.path(), Some("claude"), false, true).unwrap();
+        run_report_allowlists(dir.path(), Some("claude"), false, true, false).unwrap();
         let mode = std::fs::metadata(&path).unwrap().mode();
         assert_eq!(
             mode & 0o7777,
@@ -423,7 +424,8 @@ fn a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written() {
         let dir = seeded_repo();
         let root = dir.path();
         std::fs::write(root.join(".aida/config.toml"), cfg).unwrap();
-        let err = run_report_allowlists(root, Some("claude,codex"), false, true).unwrap_err();
+        let err =
+            run_report_allowlists(root, Some("claude,codex"), false, true, false).unwrap_err();
         let msg = format!("{err:#}");
         assert!(
             msg.contains(at) && msg.contains("nothing was written"),
@@ -436,7 +438,7 @@ fn a_wrong_shaped_setting_is_refused_while_planning_and_nothing_is_written() {
     let dir = seeded_repo();
     let root = dir.path();
     std::fs::write(root.join(".claude/settings.json"), "{\"sandbox\": []}\n").unwrap();
-    let err = run_report_allowlists(root, Some("claude"), false, true).unwrap_err();
+    let err = run_report_allowlists(root, Some("claude"), false, true, false).unwrap_err();
     assert!(format!("{err:#}").contains("a table"), "{err:#}");
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 }
@@ -449,7 +451,7 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     let root = dir.path();
     let selection = parse_agent_selection("claude").unwrap();
     let mut asked = 0;
-    run_report_allowlists_with(root, selection, false, false, true, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
         asked += 1;
         Ok(false)
     })
@@ -458,19 +460,34 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, true, false, false, &mut || {
+    run_report_allowlists_with(root, selection, true, false, false, false, &mut || {
         panic!("JSON output never prompts")
     })
     .unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, selection, false, false, true, &mut || Ok(true)).unwrap();
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || Ok(true))
+        .unwrap();
     assert!(read(root, ".claude/settings.json").contains("api.github.com"));
     assert!(read(root, ".aida/config.toml").contains("api.github.com"));
 
     // Nothing left to add: no question is asked.
-    run_report_allowlists_with(root, selection, false, false, true, &mut || {
+    run_report_allowlists_with(root, selection, false, false, true, false, &mut || {
         panic!("nothing to write, so no prompt")
     })
     .unwrap();
+}
+
+// trace:STORY-2838 | ai:codex
+#[test]
+fn init_declining_native_then_accepting_allowlists_keeps_native_unset() {
+    let dir = seeded_repo();
+    let root = dir.path();
+    let selection = parse_agent_selection("codex").unwrap();
+    assert!(!crate::config_cmd::offer_init_codex_native(root, true, true, || Ok(false)).unwrap());
+    run_report_allowlists_with(root, selection, false, false, true, true, &mut || Ok(true))
+        .unwrap();
+    let config = read(root, ".aida/config.toml");
+    assert!(config.contains("api.github.com"));
+    assert!(!config.contains("native"));
 }

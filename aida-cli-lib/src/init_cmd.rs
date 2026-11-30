@@ -3979,10 +3979,10 @@ fn maybe_repair_codex_hooks_on_reinit(
             .find(|profile| profile.hooks.backend == backend)
             .map(|profile| profile.launch_name)
     };
-    if agent == Some("") {
-        return Ok(());
-    }
     let codex_selected = match agent {
+        Some("") => project_root
+            .join(aida_core::vendors::hooks::CODEX_LAYOUT.wiring)
+            .is_file(),
         Some(agent) => parse_agent_selection(agent)?.codex,
         None => {
             read_enabled_agent_selection(project_root).is_some_and(|selection| selection.codex)
@@ -3997,6 +3997,9 @@ fn maybe_repair_codex_hooks_on_reinit(
         maybe_scaffold_codex_hooks_on_init(project_root, false);
     }
     // trace:TASK-1744 | ai:antigravity
+    if agent == Some("") {
+        return Ok(());
+    }
     let antigravity_selected = match agent {
         Some(agent) => parse_agent_selection(agent)?.antigravity,
         None => {
@@ -5425,7 +5428,13 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             Some(d) => std::path::PathBuf::from(d),
             None => std::env::current_dir()?,
         };
-        return init_allowlist_report::run_report_allowlists(&root, agent.as_deref(), json, *write);
+        return init_allowlist_report::run_report_allowlists(
+            &root,
+            agent.as_deref(),
+            json,
+            *write,
+            *no_agent_config,
+        );
     }
     // STORY-757: the markdown-only first run — scaffold just a `specs/`
     // folder + a runnable `aida why` demo, none of the orphan-branch / cache
@@ -5575,11 +5584,11 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
     // trace:BUG-2752 | ai:codex
-    if !*no_agent_config
+    let dedicated_native_offer = !*no_agent_config
         && init_selection.is_some_and(|selection| selection.codex)
         && std::io::stdin().is_terminal()
-        && std::io::stdout().is_terminal()
-    {
+        && std::io::stdout().is_terminal();
+    if dedicated_native_offer {
         if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized) {
             eprintln!("  Native sandbox opt-in skipped: {error}");
         }
@@ -5853,9 +5862,12 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     }
     if let Some(selection) = init_selection.filter(|_| first_run) {
         let json = ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
-        if let Err(error) =
-            init_allowlist_report::offer_first_run_allowlists(&init_root, selection, json)
-        {
+        if let Err(error) = init_allowlist_report::offer_first_run_allowlists(
+            &init_root,
+            selection,
+            json,
+            *no_agent_config || dedicated_native_offer,
+        ) {
             eprintln!("Sandbox allowlist setup skipped: {error}");
         }
     }
