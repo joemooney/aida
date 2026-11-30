@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T08:21:43.296041258Z
+modified_at: 2026-11-30T08:37:12.061265444Z
 req_type: Bug
 comments:
 - id: 01a22b8b-b073-7953-8a4b-397305bf4fdf
@@ -28,6 +28,13 @@ comments:
     Probe findings and fixes: kept original finding numbers, checked aligned ledger metadata, preserved multiline entries and limited numbered deferrals by review time and explicit head. Merge-only suppresses both sources of old findings. No new store writer. Ambiguous unqualified deferrals across combined verdicts retain their findings. No published-head CI exists in the native lane.
   created_at: 2026-11-30T08:21:43.296041258Z
   modified_at: 2026-11-30T08:21:43.296041258Z
+  session_id: 01a22b70a6b2
+  harness_version: codex-cli 0.167.0
+- id: 01a22b99-d8ff-76e1-9d21-735c84846630
+  author: dirtlab
+  content: Validation completed for the native working tree at eb128a27e2c4. The queue_rework_tests module passed 63/63, rework_direction passed 21/21, the help snapshot passed, CI guards passed 51/51, and make check-ci-fast passed 48/48. Formatting, diff checks and the 273-entry ratchet manifest passed. The broad rework substring run had 365 passes, six failures and one ignored. Three unrelated headless launch fixtures stopped at the 60 GiB floor with 31.3 GiB available. Three fixtures encountered a deleted working directory even on the serial broad retry. All three passed in the separate module runs. Draft findings TASK-73022632D35647CCA3858B18AC0723E3-091 and -092 track the environment and fixture issues. All three BUG-2799 acceptance criteria are covered.
+  created_at: 2026-11-30T08:37:12.061265444Z
+  modified_at: 2026-11-30T08:37:12.061265444Z
   session_id: 01a22b70a6b2
   harness_version: codex-cli 0.167.0
 history:
