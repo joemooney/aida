@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T12:49:45.391003555Z
+modified_at: 2026-11-30T13:05:16.987303282Z
 req_type: Task
 tags:
 - lanes
@@ -90,6 +90,12 @@ comments:
   modified_at: 2026-11-30T12:49:45.391003555Z
   session_id: 01a22c6fef06
   harness_version: codex-cli 0.167.0
+- id: 01a22c8f-46bb-7502-b467-24d4be5bfb16
+  author: aida-publication-done
+  content: Implementer push 0aa654a70e8f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T13:05:16.987301565Z
+  modified_at: 2026-11-30T13:05:16.987301565Z
+  session_id: 01a22c6fef06
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -141,6 +147,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22c8f-46bb-7502-b467-24cfe7152300
+  author: aida-publication-done
+  timestamp: 2026-11-30T13:05:16.987297400Z
+  session_id: 01a22c6fef06
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
