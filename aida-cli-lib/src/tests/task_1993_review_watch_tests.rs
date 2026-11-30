@@ -1989,9 +1989,11 @@ fn task1993_dispatcher_lost_before_claim_frees_its_reservation() {
             panic!("the readmitted head should hold the only slot");
         };
         assert!(reason.contains("global reviewer capacity"), "{reason}");
-        assert!(log_tail(&restarted, &format!("PR-1-{}.log", attempt.token))
-            .unwrap()
-            .contains(trigger));
+        assert!(
+            last_log_line(&restarted, &format!("PR-1-{}.log", attempt.token))
+                .unwrap()
+                .contains(trigger)
+        );
     }
     // The parent's own reaping records an observed early exit directly.
     let (_temp, store) = fixture();
@@ -2032,7 +2034,7 @@ fn task1993_dispatcher_lost_before_claim_frees_its_reservation() {
         panic!("the readmitted head should hold the only slot");
     };
     assert!(reason.contains("global reviewer capacity"), "{reason}");
-    assert!(log_tail(&store, &log_name)
+    assert!(last_log_line(&store, &log_name)
         .unwrap()
         .contains("grant refused before claim"));
 }
@@ -6604,4 +6606,47 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
         ],
         "{calls}"
     );
+}
+
+// trace:TASK-3883 | ai:codex
+#[test]
+fn task3883_multiline_queue_failure_receipt() {
+    let (_temp, store) = fixture();
+    let a = dispatch(select(&store, &change(1, 1, false), None, 1).unwrap());
+    let logs = Directory::open(&store.dir.path().join("logs")).unwrap();
+    let name = format!("PR-1-{}.log", a.token);
+    let mut log = logs.file(&name, true).unwrap();
+    writeln!(log, "{}\nunmarked refusal\nrecovery", "x".repeat(750)).unwrap();
+    let unmarked = queue_failure(&store, &name).unwrap();
+    assert_eq!(unmarked, "unmarked refusal recovery");
+    let refusal = "Error: review-watch lock busy: PR-1.lock; retry later";
+    writeln!(log, "{}\n{refusal}\ninspect the holder", "x".repeat(5000)).unwrap();
+    let reason = queue_failure(&store, &name).unwrap();
+    execute_reservation(
+        &store,
+        "PR-1",
+        &a.token,
+        |_| Ok(()),
+        |_| anyhow::bail!("{reason}"),
+    )
+    .unwrap_err();
+    let state = store.load().unwrap();
+    let saved = state.entries["PR-1"].attempts[0].diagnostic.as_deref();
+    assert_eq!(saved.unwrap(), format!("{refusal} inspect the holder"));
+}
+
+// trace:TASK-3883 | ai:codex
+#[test]
+fn task3883_capped_pickup_projection() {
+    let (_temp, store) = fixture();
+    let mut a = dispatch(select(&store, &change(1, 1, false), None, 1).unwrap());
+    a.identity = Some(Identity::current().unwrap());
+    a.phase = Phase::Exited;
+    a.diagnostic = Some("review-watch lock busy: PR-1.lock".into());
+    a.pickup_retries = 2;
+    assert_eq!(projected_retries("PR-1", &a), (1, true, false));
+    a.pickup_retries = 3;
+    assert_eq!(projected_retries("PR-1", &a), (1, false, true));
+    a.phase = Phase::Completed;
+    assert_eq!(projected_retries("PR-1", &a), (1, true, false));
 }

@@ -960,7 +960,7 @@ impl Store {
                     // trace:BUG-2640 | ai:codex
                     continue;
                 }
-                let tail = log_tail(self, &format!("{key}-{}.log", attempt.token));
+                let tail = last_log_line(self, &format!("{key}-{}.log", attempt.token));
                 let diagnostic = bounded_diagnostic(&format!(
                     "dispatcher {} exited {when}: {}",
                     process.pid,
@@ -1737,6 +1737,23 @@ fn held_tree(diagnostic: &str, branch: &str) -> bool {
         ))
 }
 
+// trace:TASK-3883 | ai:codex
+const MAX_PICKUP_RETRIES: u8 = 3;
+
+fn pickup_refusal(key: &str, attempt: &Attempt) -> Option<bool> {
+    if attempt.phase != Phase::Exited
+        || attempt.reviewer_spawning
+        || attempt.identity.is_none()
+        || attempt.retryable_fetch
+    {
+        return None;
+    }
+    let diagnostic = attempt.diagnostic.as_deref()?;
+    let branch = key.to_ascii_lowercase();
+    let held_tree = held_tree(diagnostic, &branch);
+    (held_tree || diagnostic.contains("lock busy")).then_some(held_tree)
+}
+
 /// Recheck a transient terminal refusal before spending another pickup attempt.
 /// None leaves ordinary review, fetch and setup outcomes to their existing policies.
 // trace:BUG-2720 | ai:codex
@@ -1747,20 +1764,11 @@ fn pickup_retry(
     conclusive: bool,
     tree_probe: Option<&(String, Result<WorktreeProbe>)>,
 ) -> Option<std::result::Result<(), String>> {
-    if attempt.phase != Phase::Exited
-        || attempt.reviewer_spawning
-        || attempt.identity.is_none()
-        || attempt.retryable_fetch
-        || conclusive
-    {
+    if conclusive {
         return None;
     }
+    let held_tree = pickup_refusal(key, attempt)?;
     let diagnostic = attempt.diagnostic.as_deref()?;
-    let branch = key.to_ascii_lowercase();
-    let held_tree = held_tree(diagnostic, &branch);
-    if !held_tree && !diagnostic.contains("lock busy") {
-        return None;
-    }
     if attempt.unrecorded_descendant()
         || attempt.reviewer.is_some()
         || attempt
@@ -1771,7 +1779,7 @@ fn pickup_retry(
     {
         return Some(Err(format!("process exit unconfirmed ({diagnostic}); inspect before `aida review watch --release {key}`")));
     }
-    if attempt.pickup_retries >= 3 {
+    if attempt.pickup_retries >= MAX_PICKUP_RETRIES {
         return Some(Err(format!(
             "{PICKUP_RETRY_CAP}; inspect before `aida review watch --release {key}`"
         )));
@@ -1974,7 +1982,7 @@ fn select_with_probes(
     // A paused or capped watcher never ends a checkout: both are read first.
     // trace:TASK-3921 | ai:claude
     let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
-    let capped = held.is_some_and(|a| a.pickup_retries >= 3);
+    let capped = held.is_some_and(|a| a.pickup_retries >= MAX_PICKUP_RETRIES);
     let reclaim = held
         .filter(|_| paused.is_none() && !capped)
         .map(|_| reclaim_tree());
@@ -1985,7 +1993,7 @@ fn select_with_probes(
     };
     let tree_probe = held
         .filter(|a| {
-            a.pickup_retries < 3
+            a.pickup_retries < MAX_PICKUP_RETRIES
                 && (reclaimed || a.pickup_retry_at.is_some_and(|at| at <= chrono::Utc::now()))
         })
         .map(|a| {
@@ -2878,7 +2886,7 @@ fn child_with_program(
             if !status.success() {
                 // trace:TASK-1993 | ai:claude
                 let log = format!("{key}-{token}.log");
-                let reason = log_tail(&store, &log).unwrap_or_default();
+                let reason = queue_failure(&store, &log).unwrap_or_default();
                 anyhow::bail!("queue work exited {status}: {reason} (full log: .aida/review-watch/logs/{log})");
             }
             Ok(())
@@ -2983,6 +2991,44 @@ fn retry_busy<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {
 
 /// The last non-empty line of a dispatcher log: queue work's refusal reason.
 // trace:TASK-1993 | ai:claude
+fn last_log_line(store: &Store, name: &str) -> Option<String> {
+    log_tail(store, name)?
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty())
+        .map(bounded_diagnostic)
+}
+
+// Keep the refusal and its recovery lines together within the receipt budget.
+// trace:TASK-3883 | ai:codex
+fn queue_failure(store: &Store, name: &str) -> Option<String> {
+    let tail = log_tail(store, name)?;
+    let lines: Vec<_> = tail
+        .lines()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let start = lines
+        .iter()
+        .rposition(|line| line.starts_with("Error:") || line.starts_with("error:"))
+        .or_else(|| {
+            lines
+                .iter()
+                .rposition(|line| line.contains(" is held by ") || line.contains("lock busy"))
+        })
+        .unwrap_or_else(|| {
+            // Without an error header prefer the newest complete lines over old setup chatter.
+            let mut start = lines.len().saturating_sub(1);
+            let mut size = lines.last().map_or(0, |line| line.len());
+            while start > 0 && size + 1 + lines[start - 1].len() <= DIAGNOSTIC_LIMIT {
+                start -= 1;
+                size += 1 + lines[start].len();
+            }
+            start
+        });
+    Some(bounded_diagnostic(&lines[start..].join(" ")))
+}
+
 fn log_tail(store: &Store, name: &str) -> Option<String> {
     use std::io::{Seek, SeekFrom};
     let logs = Directory::existing(&store.dir.path().join("logs")).ok()??;
@@ -2990,12 +3036,8 @@ fn log_tail(store: &Store, name: &str) -> Option<String> {
     let len = file.metadata().ok()?.len();
     file.seek(SeekFrom::Start(len.saturating_sub(4096))).ok()?;
     let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
-    text.lines()
-        .map(str::trim)
-        .rfind(|line| !line.is_empty())
-        .map(bounded_diagnostic)
+    file.take(4096).read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 const REVIEWER_POLICY: &str = "Review-watch policy: do not run Cargo or local test/build commands. Inspect source and existing CI evidence; record the ordinary attested verdict. Never merge or update the branch.";
@@ -3932,7 +3974,7 @@ struct Dispatcher {
 /// an unusable store, a claim that timed out) can never start a review.
 // trace:TASK-1993 | ai:claude
 fn mark_unclaimed_exit(store: &Store, key: &str, token: &str, status: &str) -> Result<()> {
-    let tail = log_tail(store, &format!("{key}-{token}.log"));
+    let tail = last_log_line(store, &format!("{key}-{token}.log"));
     let cancelled = store.transaction(key, |state| {
         let Some(a) = state
             .entries
@@ -5739,11 +5781,8 @@ pub(crate) fn apply_pr_state_snapshot(
     snapshot: &PrStateSnapshot,
     facts: &mut crate::pr_state::PrFacts,
 ) {
-    let Some(entry) = snapshot
-        .0
-        .as_ref()
-        .and_then(|s| s.entries.get(&format!("PR-{}", facts.number)))
-    else {
+    let key = format!("PR-{}", facts.number);
+    let Some(entry) = snapshot.0.as_ref().and_then(|s| s.entries.get(&key)) else {
         return;
     };
     for attempt in &entry.attempts {
@@ -5770,19 +5809,28 @@ pub(crate) fn apply_pr_state_snapshot(
             });
         }
         if attempt.head == facts.head {
-            facts.attempts = attempt.no_verdict_attempts;
-            facts.retry_exhausted = no_verdict_blocker(attempt).is_some();
-            facts.retry_backoff = attempt
-                .no_verdict_retry_at
-                .is_some_and(|at| chrono::Utc::now() < at);
-            if matches!(attempt.phase, Phase::Completed | Phase::Exited)
-                && attempt.no_verdict_retry_at.is_none()
-            {
-                facts.attempts = facts.attempts.max(1);
-                facts.retry_backoff = true; // watcher must establish the durable backoff first
-            }
+            (facts.attempts, facts.retry_backoff, facts.retry_exhausted) =
+                projected_retries(&key, attempt);
         }
     }
+}
+
+// trace:TASK-3883 | ai:codex
+fn projected_retries(key: &str, attempt: &Attempt) -> (u8, bool, bool) {
+    let mut count = attempt.no_verdict_attempts;
+    let mut backoff = attempt
+        .no_verdict_retry_at
+        .is_some_and(|at| chrono::Utc::now() < at);
+    if matches!(attempt.phase, Phase::Completed | Phase::Exited)
+        && attempt.no_verdict_retry_at.is_none()
+    {
+        count = count.max(1);
+        backoff = true;
+    }
+    if attempt.pickup_retries >= MAX_PICKUP_RETRIES && pickup_refusal(key, attempt).is_some() {
+        return (count, false, true);
+    }
+    (count, backoff, no_verdict_blocker(attempt).is_some())
 }
 
 // A transition cannot abandon a legacy dispatcher/reviewer reservation.
