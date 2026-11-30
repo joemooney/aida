@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T19:24:17.375989841Z
+modified_at: 2026-11-30T19:48:21.999270002Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -123,6 +123,21 @@ comments:
   modified_at: 2026-11-30T19:21:12.270606687Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22dfd-aec8-7f51-8c4a-acbe8ddae991
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 23669ac9a01d156de2797912dedda1bc936aedad, staged merge parent 9d4159600c0df8c9093e3e94da8e0420ed4cadc5, and the resolved native working tree. Checked the origin/main merge-base diff, the staged and unstaged working-tree diff, and the untracked-file list. Only aida-cli-lib/src/tests/queue_rework_tests.rs required a conflict edit.
+
+    AC1: [evidence: behavioral-test] rework_writes_blocking_review_findings_comment enters through parsed queue rework, persists the ledger-selected blocker and its survivor guidance, and exercises queue-head and explicit-ID pickup. The forged advisor comments leave the blocker in the task and the deferred item appears below its separate heading. The identical-text, malformed-metadata and all-deferred parser/display regression passed.
+    AC2: [evidence: behavioral-test] Deferred by the inherited Refs-only slice. Authorized --scope, its drain guard, and their behavioral tests remain open.
+    AC3: [evidence: behavioral-test] The mixed case passed. The two-deferred merge-only CLI dispatch case still depends on AC2.
+
+    Probes covered exact disposition positions, valueless/misaligned metadata, duplicate text, scope claims in ordinary comments, and grant separation across dispatch and pickup. The resolution retains main's isolated scratch cwd and the PR's parsed CLI and disposition assertions. It removes global cwd changes and uses one ambient grant guard at a time because the environment lock is nonreentrant. Both conflict-affected tests passed. Rework filter: 371 passed, 1 ignored. CI guards: 51 passed. Fast gate: 48 passed, with local refs available despite GitHub DNS warnings. Formatting, diff checks, and the 280-entry ratchet manifest passed. Writer regeneration matched the staged main inventory. Native host publication was declared Refs-only.
+  created_at: 2026-11-30T19:45:29.005233722Z
+  modified_at: 2026-11-30T19:48:21.999269886Z
+  session_id: 01a22de9f757
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
@@ -180,6 +195,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22e00-5657-7191-bfd9-0a8287ba9060
+  author: dirtlab
+  timestamp: 2026-11-30T19:48:23.767936018Z
+  session_id: 01a22de9f757
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: ecc3b93701f0de11bfa44200f5d5c41b1f694c6c
