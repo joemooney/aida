@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T13:28:09.139917833Z
+modified_at: 2026-11-30T13:28:12.218903864Z
 req_type: Task
 tags:
 - lanes
@@ -113,6 +113,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the production ship path does not consume the brief or exit-summary slice declaration. AC2 is partial because the publication fixture reaches the CLI and host but preselects the flags and store state instead of exercising the production scope handoff. Reviewed the entire pinned landed diff on main at 6e61a7e8c2c57413c48401e67a4225fd0b936d4c (landed tree f8df97051042b779f40e89e3387460962a15bd1f). The head is one commit behind, and no finding depends on a surface changed by that base commit. Existing FAST compile and source gates passed at the reviewed head; merge-hold-gate was pending. Source review only, with no local builds or tests.. No triage reason was given.'
   created_at: 2026-11-30T13:28:09.139916389Z
   modified_at: 2026-11-30T13:28:09.139916389Z
+- id: 01a22ca4-4218-7ae1-b235-cf24805442cc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3885):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0aa654a70e8f
+    Recorded: 2026-11-30T13:24:52.132085212+00:00
+    Findings:
+    1. TASK-3885 AC1 fails. run_ship (pr_cmd/mod.rs:3596–3607) supplies only --partial-slice to publication_scope (native_publication.rs:226–243), which treats the absence of that flag and store blockers as completion. A lane whose brief or exit summary explicitly says only a slice is done can omit the flag, and a clean run of ship -m 'fix: slice (Refs TASK-3885)' on an otherwise unheld spec then records (TASK-3885) and can give Done credit. The existing native prompt still requires the lane to translate its scope into the flag. If no declaration is written, ship_from_seat.rs:509–558 still infers the trailer from forge and store state, so an observed absent PR can yield a completing trailer for a partial lane, while an existing Refs PR can keep Refs after an all-AC rework. Carry the brief or exit-summary declaration into the lease-bound ship decision and handle absent or conflicting scope explicitly while preserving the independent host vetoes.
+    2. TASK-3885 AC2 is partial. The fixture at bug_home_038_seat_publish_tests.rs:2706–2806 now invokes the registered ship handler and verifies the intent, host commit, pushed subject and simulated forge title. It selects open/closed children and sets --partial-slice itself, so it never exercises the production handoff from either an all-AC brief/exit summary or a declared partial brief/exit summary. The fixture passes with that handoff entirely absent. Start both cases from the production declaration input and retain the host and store assertions.
+    3. The new acceptance check can miss unchecked criteria that the project's own criteria reader recognizes. For a description containing '## Acceptance Criteria (required)' followed by '- [ ] Validate the result', criteria.rs:269–288 recognizes the heading, but publication_completion.rs:79–105 requires an exact heading label and leaves section_level unset. With no other veto, the lane and host both credit a completing trailer and the Done write despite that unchecked item. Align the accepted section forms with the criteria reader and cover the variant.
+    4. The new Closure veto at publication_completion.rs:108–115 changes the existing land-at-Done closure hold into a partial publication. For a finished native implementation with closure:pending and no open child, the old completing trailer could land at Done with a hold note and later complete when the tag was removed. The new path emits Refs and withholds Done, so an ordinary Refs landing leaves the spec open without the closure-hold note. Removing the tag then cannot release it through collect_released_closure_holds (db_reconcile.rs:1725–1746), which requires Done plus the recorded merge. Preserve completion evidence for the existing closure-release lifecycle or provide a compatible release path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T13:28:12.056422539Z
+  modified_at: 2026-11-30T13:28:12.056422539Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
