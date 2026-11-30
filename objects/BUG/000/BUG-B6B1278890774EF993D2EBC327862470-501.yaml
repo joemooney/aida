@@ -12,12 +12,12 @@ description: |
   ## Acceptance
   - AC1: Lane admission waits (cold-start limit, memory/disk headroom, any queue wait) do NOT hold the store write lock. The lock is taken only around the actual store mutation and released before waiting. Test: a launch blocked on the cold-start limit doesn't hold store-write.lock, and a concurrent store write succeeds.
   - AC2: A store-lock timeout error names the HOLDER (pid plus command line) so this is diagnosable without /proc/locks. Test.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-11-30T14:28:55.972889303Z
+modified_at: 2026-11-30T14:30:14.004524121Z
 req_type: Bug
 tags:
 - admission
@@ -479,6 +479,11 @@ comments:
   created_at: 2026-11-30T14:28:56.268317808Z
   modified_at: 2026-11-30T14:28:56.268317808Z
   session_id: 01a22cd65cb7
+- id: 01a22cdd-0cf4-7571-b68b-0c85768d4052
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2740 AC1 passes. Standalone cold-start admission precedes the store sync and setup, and the reported production-path regression exercises an independent db sync --pull while the pickup waits. AC2 is partial. The ordinary and bounded host diagnostics identify a visible holder with readable argv, but the fallback misses visible holders with unreadable argv and can surface stale history. Raw argv also crosses into the lane-readable store. Reviewed the full landed diff against protected main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3 and attested the original PR head. The head is one commit behind and none of the findings depends on the intervening trusted-config change. Exact-head FAST compile and gates passed, the merge-hold check remained pending, and the FULL shards were skipped. Review used source, existing CI and implementer-reported focused runs.. No triage reason was given.'
+  created_at: 2026-11-30T14:30:14.004514873Z
+  modified_at: 2026-11-30T14:30:14.004514873Z
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
@@ -716,6 +721,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22cdd-0cf4-7571-b68b-0c7ee4716628
+  author: joe
+  timestamp: 2026-11-30T14:30:14.004506283Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac22ab7f548b4d4088ad68fd66dbf68f17880b81
@@ -727,11 +739,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: BUG-2740 AC1 passes. Standalone cold-start admission precedes the store sync and setup, and the reported production-path regression exercises an independent db sync --pull while the pickup waits. AC2 is partial. The ordinary and bounded host diagnostics identify a visible holder with readable argv, but the fallback misses visible holders with unreadable argv and can surface stale history. Raw argv also crosses into the lane-readable store. Reviewed the full landed diff against protected main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3 and attested the original PR head. The head is one commit behind and none of the findings depends on the intervening trusted-config change. Exact-head FAST compile and gates passed, the merge-hold check remained pending, and the FULL shards were skipped. Review used source, existing CI and implementer-reported focused runs.
-  recovery_hint: address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T14:28:55.972889303Z
