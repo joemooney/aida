@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3892",
+  "publishes": [
+    {
+      "at": "2026-11-30T14:59:50.195121101Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T11:47:52.512446006Z",
+      "spec": "TASK-3892",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4956,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a"
+      }
+    },
+    {
+      "ts": "2026-11-30T13:09:56.927099605Z",
+      "spec": "TASK-3892",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4961,
+        "verdict": "APPROVED",
+        "reviewed_sha": "66876429bff406154f35ff0af6b1fb74a3c41fc8"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:55:30.024651888Z",
+      "spec": "TASK-3892",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4961
+      }
+    },
+    {
+      "ts": "2026-11-30T14:59:49.929961795Z",
+      "spec": "TASK-3892",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "a0753940b7f1c59d7fb56f593cb01e077d5849a1",
+        "pr": 4961,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
