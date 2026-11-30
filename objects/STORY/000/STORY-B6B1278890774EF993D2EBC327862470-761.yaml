@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T19:12:58.149288417Z
+modified_at: 2026-11-30T19:13:01.389354574Z
 req_type: Story
 tags:
 - containment
@@ -1237,6 +1237,21 @@ comments:
   created_at: 2026-11-30T19:01:25.224996556Z
   modified_at: 2026-11-30T19:01:25.224996556Z
   session_id: 01a22db47e23
+- id: 01a22ddf-f2f3-7df3-ada2-48cc60e014dd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4936):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1ad9873a7bb5
+    Recorded: 2026-11-30T19:08:30.487302040+00:00
+    Findings:
+    1. STORY-2838 (ace3ebfc, native opt-in), aida-cli-lib/src/init_cmd.rs:5645-5658, 5730-5733 and aida-cli-lib/src/config_cmd.rs:1831-1848. First-run init discards the TOML snapshot returned by the consent check and retains only a boolean. R7 moves application past the allowlist and scaffold-commit prompts, so a same-branch config edit made while the scaffold commit prompt is open can be included in the scaffold commit and pass the later clean-config gate. The subsequent callback unconditionally consents to writing and committing the authority-bearing native policy against that different config. R5 had already settled the native edit before that prompt, and integration checks the config across the actual consent prompt. Ask for native consent after the scaffold commit against the committed config, or bind consent to the validated config and check it at application. Cover config drift during the intervening prompt.
+    2. aida-cli-lib/src/init_allowlist_report.rs:594-621, 667-668 and aida-cli-lib/src/init_cmd.rs:5491-5504, 5544-5547. The replay hint after a non-interactive or declined `aida init DIR` omits DIR. The parent shell remains in the original directory, so following the hint in another initialized checkout writes that checkout's allowlists. Include the shell-quoted target directory in the command and cover launch from another initialized project.
+    3. aida-cli-lib/src/init_bootstrap.rs:434-444, 540-557. If GitHub creation attaches origin before its push fails, the new retry hint only pushes the code branch. The early return skipped store publication, so following the hint can leave the hub without its aida-store branch. Show how to resume both publication legs under the existing store push policy and cover partial creation with origin attached.
+    4. docs/cli/07-project-setup.md:27-29 still promises that first-run preview includes the requested forge. R7 intentionally offers only remotes attached at preview time, so a fresh --github run does not offer the planned GitHub host. Update the guide to describe attached remotes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T19:13:01.171248703Z
+  modified_at: 2026-11-30T19:13:01.171248703Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
