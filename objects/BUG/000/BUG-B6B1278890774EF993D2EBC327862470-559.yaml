@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T21:25:28.592550915Z
+modified_at: 2026-11-30T21:25:31.390788902Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -212,6 +212,23 @@ comments:
   modified_at: 2026-11-30T21:24:30.355067863Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22e59-41b7-73f0-97a0-29ef2a0d4111
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4947):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 580e307facd3
+    Recorded: 2026-11-30T21:23:26.225608399+00:00
+    Findings:
+    1. BUG-2799.AC1 — The source check at work.rs:3335–3347 and classification at 3561–3569 discard a selected, verified cross-node RequestChanges receipt. review_publication.rs:1244–1248 labels signed receipts File, even though lines 931–940 project the findings and their signed dispositions. The synced receipt can win over a local ledger event, so the dispatcher and pickup lose genuine blockers and can proceed brief-only. The drain guard has the opposite problem: review_gates.rs:261–266 still renders that receipt's raw findings without its positions, so it can name deferred items as work. Distinguish verified publication from a legacy file and a refused publication, then use the same source policy across rework consumers. If this slice requires a local ledger, stop on a selected refusal without admissible findings and identify the missing evidence. Add mixed signed-receipt and legacy-only dispatch/pickup coverage.
+    2. BUG-2799.AC1 / BUG-2509 — rework_direction.rs:129–136 and 454–469 restore the completed stale-brief regression on a remote lane with no ledger or signed receipt. The test at tests/rework_direction_tests.rs:433–457 requires an older brief to remain binding even when a later refusal is known from the handoff history. A lane can again implement the superseded brief while genuine blockers go unseen. Keep ordinary handoff comments out of the authoritative task, and treat unavailable review evidence on a known rework as unresolved until authoritative evidence or an authorized new brief is available. Preserve the stale-brief regression with an older brief and a newer refusal.
+    3. BUG-2799.AC1 — review_verdict_display.rs:94–104 returns a REVIEW FINDINGS TO ADDRESS block when all positions have been deferred but the effective state still requires changes. gate/ledger/mod.rs:270–293 writes exactly this state while delivering deferred follow-ups. Queue work wraps the empty block in the normal commit-or-punt contract at queue_cmd/work.rs:3050–3055, and the mixed-wait path at 3447–3457 can prefer it over a genuine WAITING record. Surface pending delivery as a review-state blocker with no implementer findings or commit contract. Test a persisted sweep_pending record with all findings deferred, both by itself and beside a wait. The existing all-deferred display test normalizes to Approved and misses this branch.
+    4. BUG-2799.AC1 — review_verdict_display.rs:115–124 matches surviving findings by text membership in the filtered blockers. If two current findings have identical text, one deferred and one blocking, and that text appeared in the preceding round, gate/review_verdict.rs:1503–1539 returns two survivor entries. Both then appear in the authoritative survivor list. Filter by the current finding position before deriving survivors or otherwise preserve blocker multiplicity. Extend the identical-text regression with a preceding head and assert one survivor entry.
+    5. BUG-2799.AC1 — review_verdict_display.rs:56–89 still turns every line of review_comment or a complete summary into numbered work when a selected ledger refusal has no structured finding text. This can promote deferred notes from a legacy-format report and can manufacture a task from operational refusal prose. Render that information as review context and surface unresolved review state without manufacturing numbered items. Add a ledger-backed refusal fixture carrying report prose with a deferred observation and no structured findings.
+    6. BUG-2799.AC3 (mixed case) — tests/queue_rework_tests.rs:320–344 resolves the same explicit PR once and injects the pre-resolved result into both assembled prompts. The fixture passes if the production queue-work path at queue_cmd/work.rs:5810–5822 drops the selected change or fails to supply the result to prompt assembly. Exercise the production pickup resolution and assembly path for both no-ID and explicit-ID picks, with one blocker and one deferred item. The separate two-deferred merge-only case remains deferred with AC2.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T21:25:31.191312009Z
+  modified_at: 2026-11-30T21:25:31.191312009Z
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
