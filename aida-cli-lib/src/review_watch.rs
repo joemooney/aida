@@ -123,17 +123,25 @@ impl std::fmt::Display for GlobalState {
 }
 
 fn bounded_diagnostic(text: &str) -> String {
+    bounded_diagnostic_with_layout(text, false)
+}
+
+// Only persisted launch diagnostics retain multiline subprocess layout.
+// trace:TASK-3883 | ai:codex
+fn bounded_diagnostic_with_layout(text: &str, multiline: bool) -> String {
     let mut out: String = text
         .chars()
-        .filter(|c| !c.is_control() || *c == ' ')
+        .filter(|c| !c.is_control() || (multiline && matches!(c, '\n' | '\t')))
         .collect();
     if out.len() > DIAGNOSTIC_LIMIT {
-        let mut cut = DIAGNOSTIC_LIMIT - 3;
+        // A receipt may fill the budget exactly before its appended log pointer.
+        let suffix = if multiline { "" } else { "..." };
+        let mut cut = DIAGNOSTIC_LIMIT - suffix.len();
         while !out.is_char_boundary(cut) {
             cut -= 1;
         }
         out.truncate(cut);
-        out.push_str("...");
+        out.push_str(suffix);
     }
     out
 }
@@ -1345,7 +1353,7 @@ impl Store {
                 && attempt.identity.as_ref() == Some(&me)
             {
                 if let Some(d) = diagnostic {
-                    attempt.diagnostic = Some(bounded_diagnostic(&d));
+                    attempt.diagnostic = Some(bounded_diagnostic_with_layout(&d, true));
                 }
                 return Ok(attempt.clone());
             }
@@ -1383,9 +1391,11 @@ impl Store {
             // This diagnostic also identifies the setup conversion on the next
             // tick; ordinary Failed transitions remain freely retryable.
             // trace:TASK-3112 | ai:codex
-            attempt.diagnostic = diagnostic.map(|d| bounded_diagnostic(&d)).or_else(|| {
-                setup_failed.then(|| "queue setup exited without a diagnostic".to_string())
-            });
+            attempt.diagnostic = diagnostic
+                .map(|d| bounded_diagnostic_with_layout(&d, true))
+                .or_else(|| {
+                    setup_failed.then(|| "queue setup exited without a diagnostic".to_string())
+                });
             Ok(attempt.clone())
         })
     }
@@ -2895,14 +2905,22 @@ fn child_with_program(
             // An observed queue exit alone cannot prove an unrecorded reviewer
             // stopped. Ambiguous descendants retain the distributed claim.
             // trace:STORY-2492 | ai:codex
-            finish_admission(root, &store, key, token, &attempt.head, &status.to_string())?;
+            let admission =
+                finish_admission(root, &store, key, token, &attempt.head, &status.to_string());
             if !status.success() {
                 // trace:TASK-1993 | ai:claude
                 let log = format!("{key}-{token}.log");
-                let reason = queue_failure(&store, &log).unwrap_or_default();
-                anyhow::bail!("queue work exited {status}: {reason} (full log: .aida/review-watch/logs/{log})");
+                // trace:TASK-3883 | ai:codex
+                let admission = admission
+                    .err()
+                    .map_or_else(String::new, |e| format!("admission finish failed: {e:#}; "));
+                let prefix = format!("queue work exited {status}: {admission}");
+                let reason =
+                    queue_failure(&store, &log, DIAGNOSTIC_LIMIT.saturating_sub(prefix.len()))
+                        .unwrap_or_default();
+                anyhow::bail!("{prefix}{reason} (full log: .aida/review-watch/logs/{log})");
             }
-            Ok(())
+            admission
         },
     )
 }
@@ -3014,16 +3032,16 @@ fn last_log_line(store: &Store, name: &str) -> Option<String> {
 
 // Keep the refusal and its recovery lines together within the receipt budget.
 // trace:TASK-3883 | ai:codex
-fn queue_failure(store: &Store, name: &str) -> Option<String> {
+fn queue_failure(store: &Store, name: &str, budget: usize) -> Option<String> {
     let tail = log_tail(store, name)?;
     let lines: Vec<_> = tail
         .lines()
-        .map(str::trim)
+        .map(str::trim_end)
         .filter(|s| !s.is_empty())
         .collect();
     let start = lines
         .iter()
-        .rposition(|line| line.starts_with("Error:") || line.starts_with("error:"))
+        .position(|line| line.starts_with("Error:") || line.starts_with("error:"))
         .or_else(|| {
             lines
                 .iter()
@@ -3033,13 +3051,13 @@ fn queue_failure(store: &Store, name: &str) -> Option<String> {
             // Without an error header prefer the newest complete lines over old setup chatter.
             let mut start = lines.len().saturating_sub(1);
             let mut size = lines.last().map_or(0, |line| line.len());
-            while start > 0 && size + 1 + lines[start - 1].len() <= DIAGNOSTIC_LIMIT {
+            while start > 0 && size + 1 + lines[start - 1].len() <= budget {
                 start -= 1;
                 size += 1 + lines[start].len();
             }
             start
         });
-    Some(bounded_diagnostic(&lines[start..].join(" ")))
+    Some(lines[start..].join("\n"))
 }
 
 fn log_tail(store: &Store, name: &str) -> Option<String> {

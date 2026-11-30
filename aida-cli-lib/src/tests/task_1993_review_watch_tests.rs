@@ -1092,15 +1092,21 @@ fn task1993_live_discovery_probes_both_forges_and_refuses_moving_or_unknown_head
             let attempt = dispatch(select(&store, &changes[0], None, 2).unwrap());
             let key = changes[0].key();
             let logs = Directory::open(&store.dir.path().join("logs")).unwrap();
+            let log = format!(".aida/review-watch/logs/{key}-{}.log", attempt.token);
             logs.file(&format!("{key}-{}.log", attempt.token), true)
                 .unwrap();
             let refusing = temp.path().join("bin/queue-refusing");
+            // trace:TASK-3883 | ai:codex
+            let publisher = root.join(".aida/review-publisher.json");
             crate::test_exec::write_executable(
                 &refusing,
-                r#"#!/bin/sh
-for log in .aida/review-watch/logs/*.log; do echo "reviewer lease is already held by session 01a15dfa" >> "$log"; done
+                &format!(
+                    r#"#!/bin/sh
+printf '%s\n' 'setup chatter' 'Error: reviewer lease is already held' '    subprocess refused' '  second cause' 'error: nested failure' 'inspect the holder' 'retry after release' >> "{log}"
+case "{key}" in MR-*) echo '{{}}' > .aida/review-publisher.json ;; esac
 exit 3
-"#,
+"#
+                ),
             );
             let error =
                 child_with_program(&root, &repo, &format!("{key}:{}", attempt.token), &refusing)
@@ -1111,11 +1117,16 @@ exit 3
             );
             let recorded = &store.load().unwrap().entries[&key].attempts[0];
             assert_eq!(recorded.phase, Phase::Failed);
-            assert!(recorded
-                .diagnostic
-                .as_deref()
-                .unwrap()
-                .contains("lease is already held"));
+            let receipt = recorded.diagnostic.as_deref().unwrap();
+            assert!(receipt.contains("Error: reviewer lease is already held\n    subprocess refused\n  second cause\nerror: nested failure\ninspect the holder\nretry after release"), "{receipt}");
+            assert!(!receipt.contains("setup chatter"));
+            if gitlab {
+                assert!(
+                    receipt.contains("admission finish failed: missing field"),
+                    "{receipt}"
+                );
+                std::fs::remove_file(publisher).unwrap();
+            }
             assert!(store
                 .load()
                 .unwrap()
@@ -6699,11 +6710,11 @@ fn task3883_multiline_queue_failure_receipt() {
     let name = format!("PR-1-{}.log", a.token);
     let mut log = logs.file(&name, true).unwrap();
     writeln!(log, "{}\nunmarked refusal\nrecovery", "x".repeat(750)).unwrap();
-    let unmarked = queue_failure(&store, &name).unwrap();
-    assert_eq!(unmarked, "unmarked refusal recovery");
+    let unmarked = queue_failure(&store, &name, DIAGNOSTIC_LIMIT).unwrap();
+    assert_eq!(unmarked, "unmarked refusal\nrecovery");
     let refusal = "Error: review-watch lock busy: PR-1.lock; retry later";
     writeln!(log, "{}\n{refusal}\ninspect the holder", "x".repeat(5000)).unwrap();
-    let reason = queue_failure(&store, &name).unwrap();
+    let reason = queue_failure(&store, &name, DIAGNOSTIC_LIMIT).unwrap();
     execute_reservation(
         &store,
         "PR-1",
@@ -6714,7 +6725,7 @@ fn task3883_multiline_queue_failure_receipt() {
     .unwrap_err();
     let state = store.load().unwrap();
     let saved = state.entries["PR-1"].attempts[0].diagnostic.as_deref();
-    assert_eq!(saved.unwrap(), format!("{refusal} inspect the holder"));
+    assert_eq!(saved.unwrap(), format!("{refusal}\ninspect the holder"));
 }
 
 // trace:TASK-3883 | ai:codex
