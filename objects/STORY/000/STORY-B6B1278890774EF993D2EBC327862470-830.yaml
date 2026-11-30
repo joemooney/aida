@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T03:56:59.016773500Z
+modified_at: 2026-11-30T04:04:54.661022519Z
 req_type: Story
 tags:
 - landing
@@ -618,6 +618,11 @@ comments:
   content: Reference merge `bb1304248897349c09e6c74226f696edac7589ae` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-30T03:58:02.051771900Z
   modified_at: 2026-11-30T03:58:02.051771900Z
+- id: 01a22aa0-8d05-7ec3-b28e-de52cad014a7
+  author: joe
+  content: 'ADVISOR 2026-11-29 21:05: REOPENED. #4896 (a Refs merge, bb13042488) auto-completed this story while AC1 (alert once per drought episode) and AC2 (the per-ready-PR dry-run reason) are unmet, per the #4913 review. The completing slice proceeds under the 18:18 ruling. The Refs-completes-story path is filed as its own BUG.'
+  created_at: 2026-11-30T04:04:54.661022519Z
+  modified_at: 2026-11-30T04:04:54.661022519Z
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
