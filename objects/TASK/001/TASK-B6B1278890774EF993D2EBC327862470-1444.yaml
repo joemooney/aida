@@ -12,7 +12,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T15:28:58.694156811Z
-modified_at: 2026-11-30T06:20:49.682185215Z
+modified_at: 2026-11-30T06:23:24.103861629Z
 req_type: Task
 tags:
 - codex-limit
@@ -51,6 +51,13 @@ comments:
   created_at: 2026-11-30T06:20:49.682178324Z
   modified_at: 2026-11-30T06:20:49.682178324Z
   session_id: 01a22b07db76
+- id: 01a22b1f-b550-7ce3-899c-7d2e190d3c8c
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4939 @0cbfc7f5595 (config-trust lens): PASS. The single hunk in .aida/config.toml sets [agents] vendor from ''claude'' to ''codex'' and removes the TEMPORARY comment. That is the exact revert of TASK-3908 (#4578, ea1b3c35df8), which its own comment scheduled for after the codex limit ended on 2026-11-29 10:41. It is consistent with Joe''s 13:28 directive (''use codex for as much work as possible''). No other key changes. .aida/config.toml is a protected path, so this waits for an independent or advisor verdict rather than self-approval.'
+  created_at: 2026-11-30T06:23:24.103861629Z
+  modified_at: 2026-11-30T06:23:24.103861629Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a21353-507a-7c30-ae50-8d6da6fb8545
   author: joe
