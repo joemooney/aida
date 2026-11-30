@@ -300,6 +300,10 @@ fn bug_2749_gc_rechecks_after_scan() {
 
 #[test]
 fn bug_2749_compact_and_store_reattach_preserve_staged_registrations() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")]);
     let (_tmp, root) = create_fixture_repo();
     let attach = || aida_core::git_ops::create_store_worktree(&root, ".aida-store", "aida-store");
     git(&root, &["branch", "aida-store"]);

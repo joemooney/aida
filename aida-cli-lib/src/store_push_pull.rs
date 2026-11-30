@@ -3186,7 +3186,7 @@ pub(crate) fn handle_pull_command(
         // Best-effort; never affects pull's exit code. It runs after the
         // store write lock is released: `gc --auto` may detach.
         if pulled {
-            aida_core::git_ops::opportunistic_store_gc(store_path);
+            crate::store_cmd::maybe_run_store_maintenance(store_path);
         }
     }
     // BUG-1625: the store leg failed (or its post-pull scan did), so the local
