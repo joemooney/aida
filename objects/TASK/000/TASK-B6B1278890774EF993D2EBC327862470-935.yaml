@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T20:17:35.893180440Z
+modified_at: 2026-11-30T20:43:38.449709780Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -285,6 +285,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: The zero-legacy acceptance criterion reaches two paths reserved by the pickup brief: ship_from_seat.rs:275 checks PID/start liveness and pr_train.rs:3229 captures a legacy process start identity. Both have TASK-1750 allowances. The brief requires stopping when an acceptance criterion needs these paths.. No triage reason was given.'
   created_at: 2026-11-30T20:12:40.433120252Z
   modified_at: 2026-11-30T20:12:40.433120252Z
+- id: 01a22e31-44c7-7c20-92ef-b0f1fa3469a2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5c3e141ef8aee3349bed12b9c0fe1ee6f76220e4. Inspected the merge-base diff, the full native working-tree diff, and the untracked listing. This is a Refs-only slice capped at 250 changed lines.
+
+    AC1: [evidence: behavioral-test] Shared process observations cover three consumers in this slice. Cache cleanup uses node and ProcIdentity evidence (aida-core/src/db/cache_location.rs:276). Legacy fetch refs retain unknown observations (aida-cli-lib/src/review_watch_forge.rs:629). Host seat preflight checks the bound holder or namespaced legacy record before writes (aida-cli-lib/src/ship_from_seat.rs:248). Remaining migrations include drain and solo locks, worktree pool and GC, lease and ownership adapters, registry and coordination, and gate and launch receipts.
+
+    AC2: [evidence: behavioral-test] The TASK-1750 baseline drops three allowances. The remaining fixture has 115 syntax allowances across 56 paths. Zero legacy sites and full inventory closure remain open. The reserved train match is in a cfg(test) helper and the reserved review-watch matches are repository probes.
+
+    AC3: [evidence: behavioral-test] The new cache filename test exercises the older sweeper's parse boundary. Cache sweeping covers live, reused, foreign-node, foreign-namespace, recent and legacy names. The host commit regression checks live and exited workers, PID reuse, foreign namespace, and malformed or missing holder coordinates. The existing shared matrix exercises PID reuse, namespace and subreaper admission.
+
+    Deep pass: Checked node and namespace coordinate consistency, old and new filename formats, malformed or conflicting holder records, and multiple stale and live files. The host commit and reconcile preflights still require a host-recorded clone, its lease and branch, and publication-veto checks. Positive observation is required for the caller-chain exception. Unknown or malformed holder evidence refuses before the commit callback. Older sweepers skip the v2 filename format. Current sweepers retain unqualified legacy cache temp files and any unverified owner for manual cleanup.
+
+    Validation on this diff includes 19 cache and process-identity tests (lane job j20261130T202200241-2-0), 51 CI guard tests (j20261130T202208447-2-0), and make check-ci-fast (j20261130T202122838-2-0), all exit 0. Formatting, the source ratchet manifest, the store writer inventory, two Python ownership-ratchet tests and git diff --check also passed.
+
+    The final CLI job j20261130T202908836-2-0 exited 0 with 113 passed and 1 pre-existing ignored test. The expanded TASK-2712 host preflight regression, both fetch-ref regressions and all four TASK-1750 guards executed and passed.
+  created_at: 2026-11-30T20:41:48.338128086Z
+  modified_at: 2026-11-30T20:43:38.449709659Z
+  session_id: 01a22e1acb3b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
@@ -404,6 +426,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22e32-f0e2-7231-b71f-367149547360
+  author: dirtlab
+  timestamp: 2026-11-30T20:43:40.130314223Z
+  session_id: 01a22e1acb3b
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4803b66ade90fa4f6ccbcfb20f3af84d4aaf7886

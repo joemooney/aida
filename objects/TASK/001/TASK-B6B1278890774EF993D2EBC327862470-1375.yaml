@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T20:16:45.725623245Z
+modified_at: 2026-11-30T20:43:33.053703823Z
 req_type: Task
 tags:
 - lanes
@@ -399,6 +399,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 (completing claim), reviewed against the generated worksheet and Joe''s binding AIDA Amendment 2 plus the r6 ruling for 933f9dc0. Amendment 2 sets the live child-slice and structured downgrade contract. Brief/exit-summary prose and acceptance-checkbox gating are out of scope.. No triage reason was given.'
   created_at: 2026-11-30T20:12:18.810399826Z
   modified_at: 2026-11-30T20:12:18.810399826Z
+- id: 01a22e32-d72b-7563-a9fc-c527ef3e81c3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5c3e141ef8aee3349bed12b9c0fe1ee6f76220e4. Reviewed the merge-base diff from origin/main and native worktree patch 204ecaff91e40f561137dc505ce8cb2c0858af7e. No untracked additions. The patch changes 200 lines.
+
+    S1: [evidence: behavioral-test] task_3885_ship_and_train_recheck_squash_claims_at_write in aida-cli-lib/src/tests/auto_bump_done_tests.rs:5915 exercises a child reopened while the admitted subject waits, per-ID sibling retention, closed-at-write completion, and the recorded Refs subject from the gated head. It also checks the landed completion parser. The first run exposed a fixture whose branch claimed only one spec. The corrected fixture allows both claims under the existing coverage policy and uses a canonical test store.
+
+    Cross-checked claim and reference parsing, the numbered suffix, zero/one/multiple claims, and store resolution. Numbered ship reads the pinned head after the hold-gate wait and narrows the body claims with the resulting subject. The train checks the store at car build and revalidates the tested subjects before merge. Changed eligibility after car build requires rebuilding and retesting. The fixture suites exercise local landing derivation and fake forge workflows.
+
+    Validation passed: 105 targeted landing tests (8 + 3 + 94), 51 aida-ci-guards tests, all 48 fast gates, cargo fmt --all -- --check, git diff --check, and the 280-test ratchet inventory.
+  created_at: 2026-11-30T20:43:33.053703823Z
+  modified_at: 2026-11-30T20:43:33.053703823Z
+  session_id: 01a22e19f148
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
