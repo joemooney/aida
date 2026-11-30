@@ -746,3 +746,25 @@ fn bug_2603_latest_timestamped_advisor_correction_leads_pickup() {
     );
     assert!(!is_brief_comment("Advisory information"));
 }
+
+// trace:BUG-2799 | ai:codex
+#[test]
+fn scoped_rework_pickup_carries_only_blocking_findings() {
+    let _g = no_gate();
+    let block = "REVIEW FINDINGS TO ADDRESS (PR #4766):\nRecorded: 2026-01-01T00:00:00Z\nFindings:\n1. repair parser\n2. extend report\nContract: produce at least one commit";
+    let mut comments = vec![comment(2, block), comment(1, "DEFERRED: finding 2")];
+    for live in [Some(block), None] {
+        let prompt = assemble(&item_plan(), live, &comments, None);
+        let (tasks, deferred) = prompt.split_once(DEFERRED).unwrap();
+        assert!(tasks.contains("repair parser") && !tasks.contains("extend report"));
+        assert!(deferred.contains("extend report"));
+    }
+    comments.push(comment(1, "DEFERRED: finding 1"));
+    comments.push(comment(0, MERGE_ONLY));
+    for live in [Some(block), None] {
+        let prompt = assemble(&item_plan(), live, &comments, None);
+        assert!(prompt.contains("merge the base and push"));
+        assert!(!prompt.contains("TO ADDRESS") && !prompt.contains("ITEMS STILL OPEN"));
+        assert!(!prompt.contains("repair parser") && !prompt.contains("extend report"));
+    }
+}

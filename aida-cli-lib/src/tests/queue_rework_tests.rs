@@ -260,7 +260,8 @@ fn rework_writes_blocking_review_findings_comment() {
         r#"{
             "verdict":"RequestChanges",
             "summary":"BUG-814 hides the review findings",
-            "findings":["BUG-814 pickup prompt omits the RequestChanges detail"]
+            "findings":["BUG-814 pickup prompt omits the RequestChanges detail", "later detail"],
+            "finding_dispositions":[null, {"disposition":"deferred","severity":"minor","rationale":"follow-up"}]
         }"#,
     )
     .unwrap();
@@ -286,6 +287,7 @@ fn rework_writes_blocking_review_findings_comment() {
 
     std::env::set_current_dir(root).unwrap();
     let result = handle_queue_rework(
+        false,
         &storage,
         "BUG-814",
         false,
@@ -310,6 +312,9 @@ fn rework_writes_blocking_review_findings_comment() {
         .iter()
         .find(|c| c.content.contains("REVIEW FINDINGS TO ADDRESS (PR #1637)"))
         .expect("rework should persist review findings");
+    let text = &comment.content;
+    let (open, later) = text.split_once("Deferred (do not address").unwrap();
+    assert!(!open.contains("later detail") && later.contains("later detail"));
     assert!(comment
         .content
         .contains("1. BUG-814 pickup prompt omits the RequestChanges detail"));
@@ -357,6 +362,7 @@ fn rework_inherits_existing_route_and_requeues_at_head() {
         .unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-851",
         false,
@@ -410,6 +416,7 @@ fn rework_for_override_wins_over_existing_route() {
         .unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-851",
         false,
@@ -466,6 +473,7 @@ fn rework_tail_keeps_append_semantics() {
         .unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-851",
         false,
@@ -520,6 +528,7 @@ fn metadata_rework_needs_attention_spec_becomes_pickable_queue_head() {
 
     let rework = |storage: &Storage| {
         handle_queue_rework(
+            false,
             storage,
             "BUG-1056",
             false,
@@ -638,6 +647,7 @@ fn work_rework_of_needs_attention_spec_is_refused_without_advisor_authority() {
     // trace:BUG-1618 | ai:claude
     let _ambient = crate::test_env::AmbientGuard::hermetic(tmp.path(), None);
     handle_queue_rework(
+        false,
         &storage,
         "BUG-1494",
         true, // work: true — the --work / --resume chain the incident used
@@ -814,6 +824,7 @@ fn rework_for_implementer_lands_on_role_queue_visible_to_batch_drain() {
     backend.save(&store).unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-1277",
         false,
@@ -882,6 +893,7 @@ fn rework_moves_existing_entry_from_other_user_instead_of_duplicating() {
         .unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-1277",
         false,
@@ -951,6 +963,7 @@ fn rework_moves_existing_entries_from_every_other_identity() {
     }
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-1427",
         false,
@@ -1011,6 +1024,7 @@ fn rework_explicit_user_still_overrides_role_default() {
     backend.save(&store).unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-1277",
         false,
@@ -1068,6 +1082,7 @@ fn metadata_rework_of_a_draft_is_refused_without_advisor_authority() {
     backend.save(&store).unwrap();
 
     handle_queue_rework(
+        false,
         &storage,
         "BUG-14700",
         false,
@@ -1144,6 +1159,7 @@ fn requeue_by_non_tty_advisor_keeps_the_escalation_tag() {
     // trace:BUG-1618 trace:STORY-1473 | ai:claude
     let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat(tmp.path(), "advisor", &[]);
     let err = handle_queue_rework(
+        false,
         &storage,
         "BUG-13110",
         false,
@@ -1283,6 +1299,7 @@ const DEAD_PID: u32 = 99_999_999;
 #[allow(clippy::too_many_arguments)]
 fn rework_as(storage: &Storage, id: &str, reason: Option<&str>, force: bool) -> anyhow::Result<()> {
     handle_queue_rework(
+        false,
         storage,
         id,
         false,
@@ -2121,6 +2138,7 @@ fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged()
     let results: Vec<_> = (0..3)
         .map(|_| {
             handle_queue_rework(
+                false,
                 &storage,
                 "BUG-2500",
                 false,

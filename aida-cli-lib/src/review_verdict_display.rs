@@ -92,7 +92,12 @@ pub fn rework_findings_comment(
 
     out.push_str("\nFindings:");
     for (idx, item) in items.iter().enumerate() {
-        out.push_str(&format!("\n{}. {}", idx + 1, item));
+        let n = idx + 1;
+        out.push_str(&format!("\n{n}. "));
+        if verdict.deferred_positions.binary_search(&n).is_ok() {
+            out.push_str("Deferred follow-up: ");
+        }
+        out.push_str(&item.replace('\n', "\n    "));
     }
     // STORY-1391: a finding that survives a round is evidence about the BRIEF,
     // not about the implementer. The wording below is load-bearing and is the
@@ -103,7 +108,7 @@ pub fn rework_findings_comment(
     if !verdict.surviving_findings.is_empty() {
         out.push_str("\nSurvived the previous round:");
         for item in &verdict.surviving_findings {
-            out.push_str(&format!("\n- {item}"));
+            out.push_str(&format!("\n- {}", item.replace('\n', "\n    ")));
         }
         out.push_str(
             "\nThese were raised before and are unchanged. Restating them more firmly will not \
@@ -116,7 +121,7 @@ pub fn rework_findings_comment(
     out.push_str(
         "\nContract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.",
     );
-    Some(out)
+    Some(crate::rework_direction::apply_comment_deferrals(&out, &[]))
 }
 
 /// BUG-2136: the one outcome line `aida review record` prints, e.g.

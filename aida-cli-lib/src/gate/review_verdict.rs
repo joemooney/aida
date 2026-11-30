@@ -240,6 +240,9 @@ pub struct RecordedVerdict {
     /// that already reads a verdict gets the signal without a new argument.
     // trace:STORY-1391 | ai:claude
     pub surviving_findings: Vec<String>,
+    /// Original one-based positions with a validated deferred disposition.
+    // trace:BUG-2799 | ai:codex
+    pub deferred_positions: Vec<usize>,
     /// STORY-1419: the seat that recorded this verdict. Already written by
     /// `record_verdict`; it was simply never parsed back, so a consumer wanting
     /// to route a row to the reviewer WHO REFUSED had no way to ask.
@@ -1048,6 +1051,21 @@ pub fn parse_recorded_verdict(body: &str) -> Option<RecordedVerdict> {
         review_comment: str_field("review_comment")
             .or_else(|| str_field("comment_body"))
             .or_else(|| str_field("body")),
+        deferred_positions: obj
+            .get("finding_dispositions")
+            .and_then(|v| v.as_array())
+            .filter(|details| {
+                let mut aliases = FINDINGS_KEYS.iter().filter_map(|k| obj.get(*k));
+                let items = aliases.next().and_then(|v| v.as_array());
+                details.len() == findings.len()
+                    && items.is_some_and(|a| a.len() == findings.len())
+                    && aliases.all(|v| v.as_array() == items)
+            })
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter_map(|(i, detail)| finding_is_deferred(detail).then_some(i + 1))
+            .collect(),
         inherited_findings,
         surviving_findings: surviving_against_previous_round(obj, &findings),
         findings,

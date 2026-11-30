@@ -1374,6 +1374,9 @@ pub enum QueueCommand {
         /// User ID (defaults to AIDA_USER or system user).
         #[clap(long)]
         user: Option<String>,
+        /// Use merge-only to merge the base and push without carrying findings.
+        #[clap(long, hide_possible_values = true, value_parser = ["merge-only"])]
+        scope: Option<String>,
     },
     /// Recover a spec from a failed phase-1 implementer session — an
     /// interactive wizard over the existing recovery primitives.
