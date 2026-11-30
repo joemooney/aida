@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T21:52:16.769558968Z
+modified_at: 2026-11-30T22:23:29.973057407Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -244,6 +244,19 @@ comments:
     Formatting, diff whitespace and the 282-test ratchet manifest pass. The initial fast gate flagged a moved environment-read site. The read is back in its tracked function and the exact environment ratchet test passed on retry. The full fast rerun and Rust filters are queued. The existing branch was already above the 300-line cap against origin/main. The native publication declaration preserves the Refs trailer and records the display cleanup as a follow-up.
   created_at: 2026-11-30T21:52:16.769558968Z
   modified_at: 2026-11-30T21:52:16.769558968Z
+  session_id: 01a22e5afe8c
+  harness_version: codex-cli 0.167.0
+- id: 01a22e8e-6229-7962-be41-811276914fb6
+  author: dirtlab
+  content: |-
+    ## Implementer validation update
+    Reviewed HEAD: 8d8fb8c9b0f5db2efa46cfaf82530bb8c890b7d2 plus the native working tree.
+
+    The source matrix now lives at aida-cli-lib/src/tests/rework_direction_tests.rs:753. The signed-publisher fixture stays in the gate test module, with zero new upward dependency edges. Waiting admission takes precedence over source selection, and a closed wait preserves independent findings on the same reviewed head. The waiting regression suite passed 26/26 after those fixes.
+
+    The lane passed queue_rework 70/70, rework_direction 20/20 including the source matrix, CI guards 51/51, change-key tests 5/5, no-op tests 20/20, and all 48 fast gates including formatting. The source ratchet matches 282 tests. The initial verdict run passed 161 tests and stopped one process fixture because the matching CLI binary was absent. The matching CLI build, verdict retry, and final fixture reruns are with the lane runner. The native Refs-only declaration remains recorded.
+  created_at: 2026-11-30T22:23:29.973057407Z
+  modified_at: 2026-11-30T22:23:29.973057407Z
   session_id: 01a22e5afe8c
   harness_version: codex-cli 0.167.0
 history:
