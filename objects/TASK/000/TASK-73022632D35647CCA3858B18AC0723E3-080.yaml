@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T10:58:07.878725075Z
+modified_at: 2026-11-30T11:14:21.557186148Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -318,6 +318,18 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T08:06:04.775697631Z
   modified_at: 2026-11-30T08:06:04.775697631Z
+- id: 01a22c29-bb52-7bb3-b55c-150b8d625190
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2489da6d4553262008dc64edc8f88f390c1dea2b plus the native working diff. Reviewed origin/main...HEAD and the three changed files. No untracked additions.
+    AC1: [evidence: behavioral-test] pr_train_check.rs:620 and pr_train_regen.rs:190. The report-level post-blob stall was entered, the earlier row stayed eligible, and the stalled row returned NotChecked with the budget reason. A blocked worker can outlive its report. No merge or ref-update authority was added.
+    AC2: [evidence: behavioral-test] mandate_gates.rs:288 and task3653_operator_symlink_validates_opened_target. Post-metadata growth crosses the limit with a valid comment byte, then invalid UTF-8. Removing the cap changes the error and removing the length check accepts the truncated valid TOML. Checked the resolved-target diagnostic, exact-size boundary, and denied FIFO.
+    Validation: mandate_gates 53 passed, task3653/task3964_stacked 5 passed, aida-ci-guards 51 passed. Formatting and diff checks passed.
+  created_at: 2026-11-30T11:14:21.557186148Z
+  modified_at: 2026-11-30T11:14:21.557186148Z
+  session_id: 01a22c1a945b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
