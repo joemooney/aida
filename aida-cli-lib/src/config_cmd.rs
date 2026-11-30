@@ -906,7 +906,7 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
     KnobSpec {
         section: "landing",
         key: "watch_host",
-        doc: "Node ID or canonical clone path that schedules the red-main watch.",
+        doc: "Node ID that schedules the red-main watch.",
         default: "every clone",
         edit: EditSafety::ReadOnly { reason: "set watch_host in the default branch project config" },
     },

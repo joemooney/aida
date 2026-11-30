@@ -914,7 +914,7 @@ fn load_display_registry(project_root: &Path) -> Result<Option<LoadedScheduleCon
         }
         disable_unknown_bindings(config);
         if config.tasks.iter().any(is_land_watch) {
-            if let Some(host) = crate::landing_policy::load(project_root).watch_host {
+            if let Some(host) = agreed_watch_host(project_root) {
                 apply_watch_host(project_root, &mut config.tasks, &host);
             }
         }
@@ -929,15 +929,25 @@ fn is_land_watch(task: &Task) -> bool {
         .is_some_and(|cmd| cmd.display == "land watch")
 }
 
+// A reassignment may reach the tracking ref before the local default branch.
+fn agreed_watch_host(root: &Path) -> Option<String> {
+    let branch = crate::trusted_config::local_default_branch_name(root)?;
+    let designation = |reference: String| {
+        let sha = crate::trusted_config::rev_parse_commit(root, &reference)?;
+        let body = crate::trusted_config::read_config_at_sha(root, &sha)?;
+        crate::landing_policy::from_body(Some(&body)).watch_host
+    };
+    let local = designation(format!("refs/heads/{branch}"))?;
+    let remote = designation(format!("refs/remotes/origin/{branch}"))?;
+    (local == remote).then_some(local)
+}
+
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
-    if host == crate::store_local::clone_key(root) {
-        return;
-    }
     match aida_core::allocation_authority::clone_node_id(&store_root(root)) {
         Err(err) => {
             eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }
-        Ok(node) if node.as_deref() != Some(host) => {
+        Ok(Some(node)) if !node.trim().is_empty() && node != host => {
             for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
                 task.enabled = false;
                 task.watch_skip = Some(format!("skipped: watch_host is {host}"));

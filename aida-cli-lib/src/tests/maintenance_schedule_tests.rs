@@ -1116,22 +1116,34 @@ enabled = true
 }
 
 // trace:TASK-3903 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 | ai:codex
 #[test]
-fn watch_host_controls_registry_list_and_doctor_advisory() {
-    let project = tempfile::tempdir().unwrap();
-    let root = project.path();
+fn watch_host_requires_agreement_and_a_known_node() {
+    let parent = tempfile::tempdir().unwrap();
+    // Independent repositories, created in turn at the same absolute path.
+    for node in ["A", "B", "C"] {
+        let project = tempfile::Builder::new()
+            .prefix("checkout")
+            .rand_bytes(0)
+            .tempdir_in(parent.path())
+            .unwrap();
+        check_watch_policy_for_node(project.path(), node);
+    }
+}
+
+fn check_watch_policy_for_node(root: &Path, node: &str) {
     std::fs::create_dir(root.join(".aida")).unwrap();
     let store = store_root(root);
     std::fs::create_dir(&store).unwrap();
     crate::test_git::commit_fixture(&store);
     std::fs::create_dir(store.join(".aida")).unwrap();
+    let identity = store.join(".aida/node.toml");
     std::fs::write(
-        store.join(".aida/node.toml"),
-        "node_id='local'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'",
+        &identity,
+        format!("node_id='{node}'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'"),
     )
     .unwrap();
-    let here = crate::store_local::clone_key(root);
-    for host in [None, Some(here.as_str()), Some("local"), Some("elsewhere")] {
+    let tracking = |host: Option<&str>| {
         let mut body = String::from(
             "[[schedule.jobs]]\nname='renamed-watch'\ncommand='land watch'\nevery='5m'\nenabled=true\n",
         );
@@ -1140,26 +1152,48 @@ fn watch_host_controls_registry_list_and_doctor_advisory() {
         }
         std::fs::write(root.join(".aida/config.toml"), body).unwrap();
         crate::review_blocking::commit_config_for_test(root);
-        let kept = host != Some("elsewhere");
+    };
+    let sync_local = || {
+        assert!(crate::test_git::git_command()
+            .current_dir(root)
+            .args(["update-ref", "refs/heads/main", "refs/remotes/origin/main"])
+            .status()
+            .unwrap()
+            .success());
+    };
+    let check = |skip: Option<&str>| {
         let registry = load_registry(root).unwrap().unwrap();
-        assert_eq!(registry.tasks.iter().any(is_land_watch), kept);
+        assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
         let listed = all_tasks(root).unwrap();
-        let watch = listed.iter().find(|t| is_land_watch(t)).unwrap();
-        let row = status_row(watch, None, None, Utc::now());
-        assert_eq!(row.enabled, kept);
-        if !kept {
-            assert_eq!(row.status, "skipped: watch_host is elsewhere");
+        let row = status_row(
+            listed.iter().find(|t| is_land_watch(t)).unwrap(),
+            None,
+            None,
+            Utc::now(),
+        );
+        assert_eq!(row.enabled, skip.is_none());
+        if let Some(host) = skip {
+            assert_eq!(row.status, format!("skipped: watch_host is {host}"));
         }
-        assert_eq!(crate::landing_policy::load(root).watch_host_advisory(),
-            host.is_none().then_some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)"));
-    }
-
-    // The configured host is elsewhere, but a failed lookup leaves the watch running.
-    std::fs::write(store.join(".aida/node.toml"), "[").unwrap();
-    let registry = load_registry(root).unwrap().unwrap();
-    let watch = registry.tasks.iter().find(|t| is_land_watch(t)).unwrap();
-    assert!(watch.enabled);
-    assert!(watch.watch_skip.is_none());
+    };
+    tracking(None);
+    sync_local();
+    check(None);
+    tracking(Some("A"));
+    check(None);
+    sync_local();
+    tracking(Some("B"));
+    check(None);
+    sync_local();
+    check((node != "B").then_some("B"));
+    let path = crate::store_local::clone_key(root);
+    tracking(Some(&path));
+    sync_local();
+    check(Some(&path));
+    std::fs::remove_file(&identity).unwrap();
+    check(None);
+    std::fs::write(&identity, "[").unwrap();
+    check(None);
 }
 
 /// The install path's stopgap retirement removes the marker line on the
