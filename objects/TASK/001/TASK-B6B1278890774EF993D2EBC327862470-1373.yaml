@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T16:22:03.023597899Z
+modified_at: 2026-11-30T16:39:46.271905064Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -278,6 +278,19 @@ comments:
   created_at: 2026-11-30T16:22:03.023587040Z
   modified_at: 2026-11-30T16:22:03.023587040Z
   session_id: 01a22d2002bb
+- id: 01a22d53-fa6a-7e71-a35d-7148a61af650
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4959 r3 (LAST) @73d8adb74ee. The reading was offloaded to a read-only codex exec with full files, then verified. REQUEST CHANGES, with regressions in this round's own code.
+    (A) DIAGNOSTIC NOT PRE-PR: when queue work AND finish_admission both fail, the base stored the admission error; r3 stores the queue exit plus the log tail, changing what classification and the lock-name probe see (and the test locks this in).
+    (E) A malformed or unreadable failure.json now ABORTS review-watch status and hides the later reservation and exit-confirmation output; the receipt-channel setup can also fail AFTER hub admission is marked Running, so queue work never launches and admission finish is skipped.
+    (C) The JSON writer can be activated in a DIRECT invocation via argv+env and then writes to fd 0, and the dispatcher trusts a PID supplied by the JSON on an inheritable descriptor.
+    (B) failure_detail is out of the state file, and the file is bounded at 4 KiB, pruned and shown as path plus a redacted line, but the shared redact_secrets misses an opaque value in "password = VALUE" and loses keyword context across lines, so secrets can still land in the file.
+    Per the advisor's 08:20 rule (another CR on r3 means close #4959 and file a STRICT story), the recommendation is to close and re-spec as STRICT: a structured child-to-dispatcher failure channel, a redaction policy, and the receipt store and status contract, with these findings as acceptance.
+  created_at: 2026-11-30T16:39:46.271905064Z
+  modified_at: 2026-11-30T16:39:46.271905064Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
