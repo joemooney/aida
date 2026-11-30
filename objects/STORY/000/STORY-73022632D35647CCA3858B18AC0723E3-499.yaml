@@ -1,0 +1,34 @@
+id: 01a22a0f-3899-7310-b58f-d2c15a999974
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-499
+title: 'Review PR-4917: [AI:codex] feat(train): journal post-Build merge phase durations (Refs BUG-2584)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229dc`) for branch `bug-2584-s3-phase-durations`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4917>
+  - Branch: `bug-2584-s3-phase-durations` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2584
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4917` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T01:26:10.329822161Z
+modified_at: 2026-11-30T01:26:10.329822161Z
+req_type: Story
+filed_at:
+  code_sha: a5072f8e231ea8aa840b4a0aa9d938f96ef4eb5e
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: a5072f8e23
+  session: 01a229dce4ab
