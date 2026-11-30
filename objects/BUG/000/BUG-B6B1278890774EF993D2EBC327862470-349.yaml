@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-30T00:54:21.298544749Z
+modified_at: 2026-11-30T01:13:03.984221627Z
 req_type: Bug
 tags:
 - landing
@@ -344,6 +344,15 @@ comments:
     Deep-pass: Build timing uses the same selected run attempts and normalized check name as CI; missing or malformed timestamps omit that interval. Each train PR keeps its own green observation during split waits. Nested structure and lookup spans restore the prior phase and retries keep separate transport and backoff time. Review replaced predictable staging with a unique tempfile before atomic rename. Status reads a bounded regular file. The report is advisory; a failed report write has no effect on landing authorization. Existing lease, per-attempt authority, hold and head refusals still precede command execution. Refusal coverage includes bug_2433_a_pre_merge_refusal_surfaces_without_rereads and train_required_ci_live_ports_refuse_stale_and_final_missing. No reviewer verdict. A crash before the landed receipt can leave only the previous measured train.
   created_at: 2026-11-30T00:54:21.298544749Z
   modified_at: 2026-11-30T00:54:21.298544749Z
+  session_id: 01a229dce4ab
+  harness_version: codex-cli 0.167.0
+- id: 01a22a03-3b4b-7c42-ba75-d83280ae9623
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 258d7ea873a3f692f5981d4ab69986518222da4f and final native working tree, 274 changed lines including the new file. The first fast gate found an upward dependency from gate/dispatch_deps to pr_train. Fixed by letting the train install a thread-local timing guard around the existing unmodified store lookup. The timer receives no store arguments or results. Inspected the merge-base diff, tracked working changes and untracked timer module again. AC1: [evidence: behavioral-test] final pr_train suite passed 333/333 (j20261130T005844630-2-0), including normal landing and last_merge_phases_survive_terminal_journal_cleanup. CI guards passed 51/51. make check-ci-fast passed 48/48 after the fix (j20261130T005823526-2-0), including fmt, --only-set and the store writer inventory. AC2: [evidence: manual-inspection] #4881 and #4883 provide total latency only. Real production phase attribution remains deferred as stated in the Refs declaration.
+  created_at: 2026-11-30T01:13:03.984221627Z
+  modified_at: 2026-11-30T01:13:03.984221627Z
   session_id: 01a229dce4ab
   harness_version: codex-cli 0.167.0
 history:
