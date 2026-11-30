@@ -109,6 +109,13 @@ comments:
   created_at: 2026-11-30T04:49:07.274359552Z
   modified_at: 2026-11-30T04:49:07.274359552Z
   session_id: 01a22aaab725
+- id: 01a22aca-0bcd-76d3-a59c-7868768e1184
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4927 r1 @2a67398cfa7 (security lens): PASS against brief-TASK-3653-int-r1. (1) LocalRails carries the ledger and the printed plan, and the first build() returns that plan, so local CI runs on exactly the printed tip, commit timestamps included. Later waves use build_with(.., ledger). The test drives the disjoint-ledger fixture and asserts the local-CI checkout HEAD equals the plan tip and that 2 cars land. (2) regen::host_git runs through forge_lookup::deadline_output, which is unbounded when no deadline scope is set, so the live train is unchanged and stdin was already /dev/null. Inside --check a kill happens at the deadline, and stack_eligible reports ''not stacked: the time budget ran out'' (NotChecked). The test uses a PATH git wrapper that sleeps 15s on cat-file blob under a 4s deadline and asserts it was entered, not finished, with the row NotChecked. It is path-isolated because it mutates PATH. The real diff vs integration is 4 files, +166/-27. FAST pending.'
+  created_at: 2026-11-30T04:49:42.295001641Z
+  modified_at: 2026-11-30T04:49:42.295001641Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
