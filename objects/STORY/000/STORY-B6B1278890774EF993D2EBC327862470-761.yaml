@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T16:28:07.906271710Z
+modified_at: 2026-11-30T17:38:50.328577835Z
 req_type: Story
 tags:
 - containment
@@ -1150,6 +1150,24 @@ comments:
   content: 'Lane exit evidence: retained branch `story-2838-s4b-first-run-init` at head `f6f33d42571d16beb3be2c7d32d2cae80d021326`.'
   created_at: 2026-11-30T16:27:56.076649629Z
   modified_at: 2026-11-30T16:27:56.076649629Z
+- id: 01a22d89-bb5a-7e03-be43-4410005748f7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 446b943c8a57a2c614261f7d78f171f6250e7774. Reviewed the origin/main merge-base diff and the pending native-lane edits for #4936. This is the Round 8 follow-up to S4b.
+
+    1. [evidence: behavioral-test] aida-cli/tests/support/codex_init.py verifies that the first published main contains .aida/config.toml, that the bare hub's final main and aida-store tips match local, and that the published config contains the accepted native and host settings. The preview uses attached Git remote URLs; an existing non-GitHub origin and --github do not add GitHub to the preview.
+    2. [evidence: behavioral-test] The same fixture checks a byte-exact sentinel in the local posture backup and checks the scaffold tree for backup paths. The prior runtime backup location keeps the generated file outside scaffold staging.
+    3. [evidence: behavioral-test] The fixture accepts the native prompt, then exercises scaffold decline, a TOML edit, and a checkout change before the policy write. All three leave native unset; the config edit is preserved. init_cmd pins the branch and HEAD from consent, checks them again after the prompts, and config_cmd compares the accepted TOML before saving.
+    4. [evidence: behavioral-test] A pre-receive hook rejects aida-store after main lands. The fixture verifies the specific retry command, executes it after the rejection is lifted, and checks the recovered store ref. A separate creation failure exercises the unattached recovery hint.
+
+    Deep pass in rubric order: verified host normalization stays in the shared allowlist builder; TOML comments participate in the snapshot and Git push retries quote refs as shell words; reviewed zero, single and multiple configured hubs with the code-before-store order; exercised branch and config drift and a byte-exact backup sentinel. The native application still requires explicit terminal consent, a usable scaffold commit path and the original trusted-branch evidence. Git and file comparisons detect drift at the write boundary. Full settings-writer transaction hardening remains in STORY-3289.
+
+    Validation recorded at review time: the corrected full Python CLI fixture passed against the lane-built CLI, all 51 aida-ci-guards tests passed, and git diff --check passed. The targeted init suite and FAST gate were submitted to the lane runner. No reviewer verdict was recorded.
+  created_at: 2026-11-30T17:38:50.328577835Z
+  modified_at: 2026-11-30T17:38:50.328577835Z
+  session_id: 01a22d74618a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
