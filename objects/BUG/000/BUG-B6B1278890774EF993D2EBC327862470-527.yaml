@@ -10,12 +10,12 @@ description: |
   - AC2: label-event check rows ("label event (fast compile not rerun)", status skipping) are ignored when judging whether FAST CI finished; when ci:full is already present with a full run in progress or done, the line says so instead of "FAST CI at this head has not finished".
   - AC3: train PRs (head train/*, "[train]" titles) are skipped entirely, and a busy per-PR full-ci lock is reported as "skipped (busy)", not a failure that makes the job exit non-zero.
   - AC4: tests for AC1-AC3.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T23:28:15.005813754Z
-modified_at: 2026-11-29T19:12:48.509569249Z
+modified_at: 2026-11-30T05:06:06.899678298Z
 req_type: Bug
 tags:
 - ci
@@ -256,6 +256,22 @@ history:
   timestamp: 2026-11-29T19:11:42.391660728Z
   session_id: 01a2289dd3d0
   changes: []
+- id: 01a22ad8-9540-7132-9750-d7bf5cd257aa
+  author: aida-auto-bump
+  timestamp: 2026-11-30T05:06:06.784717923Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22ad8-95b3-7c20-9d1a-edf4e069b8e9
+  timestamp: 2026-11-30T05:06:06.899673608Z
+  agent: aida
+  commit_sha: 1e351cc97760ab9fd49231cc87b37c2f385ad2da
+  summary: 'BUG-2766 PASS at 4ad68e3a4bc5 (reviewed as landed on main 5a73f251, 1 commit behind; the base commit only adds forge_calls caller/record hooks in the same files, which do not interact with this change). AC1 [behavioral-test]: spec_approvals_by_head ranks by (attested, recorded_at), so an attested approval beats a newer unattested sibling. In promotion_pass, the PR''s own verdict at the head wins unless it refuses and a spec-keyed approval at the same exact SHA has a strictly later parseable RFC3339 time. A missing timestamp keeps own-wins (fail-closed), and the later attestation check still applies. This only requests the ci:full label and grants no merge authority. Tested by bug2766_override_approval_after_refusal_promotes, newer and older cases plus an unattested sibling. AC2 [behavioral-test]: reviewed_fast_settled returns HeadCi and skips runs whose jobs start with ''label event'', which matches ci.yml, where every job in a non-ci:full label run is renamed ''label event ...''. A non-cancelled ''ci-tier: full'' run reports ''ci:full already applied'' as in progress or finished; a cancelled FULL run is left to request_full_ci_with''s re-apply. Tested by bug2766_label_event_runs_and_full_runs (full, full_done, label states). AC3 [behavioral-test]: discovery now requests title (the field pin was updated in task_1993 tests; no other pins found). train/* heads and ''[train]'' titles are filtered in discover_with. A WouldBlock receipt lock is caught via anyhow downcast to io::Error, which works through with_context, and reported as ''skipped (busy ...)''; other lock errors still propagate. Tested by bug2766_train_prs_skipped_and_busy_lock (branch-only and title-only trains, busy lock, empty stderr). AC4 met by the three tests. Minor note: a pending label-event run whose jobs are not created yet still reads as FAST pending for one tick, which is transient and self-correcting. CI pending at review time: fast gates and ci-tier: fast pass, fast compile pending; merge-hold-gate awaits authorized clearance.'
+  punted:
+  - 'punted: Advisor fix-first so the codex conflict-repair round can claim it (BUG-2785 refuses a rework on a final-approved head). The approved content stands; only the base moved.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: a387b7e87b96e611ba9da42e196f44f36b538739
@@ -266,12 +282,6 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
+  completed_at: 2026-11-30T05:06:06.784707052Z
+  completion_sha: 1e351cc97760ab9fd49231cc87b37c2f385ad2da
   reopened_at_sha: 85335f6782d539d7f301af39e3c9928e2c1c05b6
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Advisor fix-first so the codex conflict-repair round can claim it (BUG-2785 refuses a rework on a final-approved head). The approved content stands; only the base moved.
-  recovery_hint: address the review findings, move BUG-2766 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-29T18:39:32.801144376Z
