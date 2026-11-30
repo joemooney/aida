@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1714",
+  "publishes": [
+    {
+      "at": "2026-11-30T05:06:52.772829087Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T05:06:52.469539087Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1714",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "f7d696336a0eae2a794b31b8aa3c77130fe6f7a6",
+        "pr": 4914,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
