@@ -1,0 +1,37 @@
+id: 01a22d49-9078-7642-8ab2-2bf3a310d5e8
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-563
+agreed_id: BUG-2803
+title: Native publication fails 'cannot bind fast gate to the seat head' after the host commits a lane's pending work; ship --from-seat recovers it every time
+description: |-
+  Advisor aida-d3 2026-11-30 09:30 (filed by product-15). Pattern seen 3-4 times overnight 2026-11-29/30 on dell1 (codex lanes): the lane's work is correct, but publication fails at the gate-binding step, and the wrapper reports NOT PUBLISHED with unpushed seat work.
+
+  Evidence (exact text, TASK-3679 lane log 2026-11-30 09:19):
+    lane job: ... exited rc=0 after 391s; target overlay fresh
+    committed the work lane 01a22d221688 left pending in .../aida-seat-aida-task-...-1712 as aafb74a8008a633ba2d87194114413e3ada9f34f (host, hooks off). Publish it w...
+    fast_gate=skipped(infrastructure): cannot bind fast gate to the seat head
+    publication failed: fast_gate=skipped(infrastructure) (reason: cannot bind fast gate to the seat head)
+    error: "native publication cannot recover a clean committed seat: cannot bind fast gate to the seat head"
+    NOT PUBLISHED by wrapper (TASK-3819/BUG-2648): seat ...-1712 has unpushed work (seat aafb74a8008a…, origin none)
+  Other occurrences: TASK-3903 (2026-11-29 21:25, seat head b8a6149e8da0, published as PR #4929), TASK-3883 (2026-11-30 ~08:00, seat head 797e44b0add8, pushed to PR #4959). Related variant: TASK-3885 (2026-11-30 04:58, 'could not inspect clean lane for pending publication: unpushed commit count: the sandboxed sh did not finish within 120s', seat head cd2952b1, published as PR #4958).
+  In EVERY case  from the host primary published the intact commit cleanly (PRs #4929, #4959, #4958, #4974), so the work was fine and only the binding step fails.
+  Likely cause to check first: the host commits the lane's pending tree AFTER the fast gate ran ("committed the work lane left pending ... (host, hooks off)"), so the gate's recorded head is the pre-commit tree and can never match the new seat head.
+
+  ## Acceptance
+  - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
+  - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
+  - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T16:28:45.560447889Z
+modified_at: 2026-11-30T16:28:45.560447889Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c4dc7d01348
+  vendor: claude
