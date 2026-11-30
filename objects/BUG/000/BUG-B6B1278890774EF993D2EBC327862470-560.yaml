@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:40:40.808231748Z
-modified_at: 2026-11-30T11:15:26.067116535Z
+modified_at: 2026-11-30T11:16:46.497677209Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -94,6 +94,12 @@ comments:
   content: Implementer push 33fbccc0f385 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T11:15:26.067115948Z
   modified_at: 2026-11-30T11:15:26.067115948Z
+  session_id: 01a22c08a288
+- id: 01a22c2b-ef21-7870-a49f-4af1391c2430
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2800-trusted-config-full-refname` at head `33fbccc0f385b31d0670e356ec81aec58ae950e7`.'
+  created_at: 2026-11-30T11:16:46.497670847Z
+  modified_at: 2026-11-30T11:16:46.497670847Z
   session_id: 01a22c08a288
 history:
 - id: 01a22b9f-30be-7e42-a430-c966372b0b85
