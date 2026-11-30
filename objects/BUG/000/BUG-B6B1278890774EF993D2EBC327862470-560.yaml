@@ -11,12 +11,12 @@ description: |-
   - AC1: the shared resolver resolves remote-tracking refs by FULL refname (refs/remotes/origin/<b>), both in the origin/HEAD path and in the fallback. The bare-name fallbacks main and master are reviewed: either drop them or resolve them as refs/heads/... explicitly with a documented reason.
   - AC2: a regression test in which a local refs/heads/origin/main pointing at a different commit (and config) does not change trusted_default_branch_sha or read_trusted_config_toml, with origin/HEAD both present and absent.
   - AC3: every caller keeps its current behaviour when there is no shadowing branch.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:40:40.808231748Z
-modified_at: 2026-11-30T09:27:41.384829602Z
+modified_at: 2026-11-30T09:38:02.668956531Z
 req_type: Bug
 comments:
 - id: 01a22bc8-1484-7583-9dee-bfda677f2b31
@@ -32,6 +32,12 @@ comments:
   modified_at: 2026-11-30T09:27:41.384829602Z
   session_id: 01a22ba93234
   harness_version: codex-cli 0.167.0
+- id: 01a22bd1-8b2c-79b0-be58-b90ad77f005a
+  author: aida-publication-done
+  content: Implementer push 8517b2a8a144 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-11-30T09:38:02.668955972Z
+  modified_at: 2026-11-30T09:38:02.668955972Z
+  session_id: 01a22ba93234
 history:
 - id: 01a22b9f-30be-7e42-a430-c966372b0b85
   author: joe
@@ -53,6 +59,14 @@ history:
   session_id: 01a22ba93234
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22bd1-8b2c-79b0-be58-b8f7621859eb
+  author: aida-publication-done
+  timestamp: 2026-11-30T09:38:02.668954225Z
+  session_id: 01a22ba93234
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
