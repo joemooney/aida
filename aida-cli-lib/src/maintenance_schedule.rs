@@ -935,7 +935,9 @@ fn is_land_watch(task: &Task) -> bool {
 fn agreed_watch_host(root: &Path) -> Option<String> {
     let read = |args: &[&str]| {
         let mut git = ProcessCommand::new("git");
+        crate::review_watch::forge::clear_routing(&mut git);
         git.current_dir(root)
+            .env("GIT_NO_REPLACE_OBJECTS", "1")
             .env("GIT_NO_LAZY_FETCH", "1")
             .args(args);
         let out = crate::forge_lookup::deadline_output(git, ProcessCommand::output).ok()?;
@@ -959,7 +961,11 @@ fn agreed_watch_host(root: &Path) -> Option<String> {
 }
 
 fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
-    match aida_core::allocation_authority::clone_node_id(&store_root(root)) {
+    let store = store_root(root);
+    if !crate::landing_policy::registered_watch_host(&store, host).unwrap_or(false) {
+        return;
+    }
+    match aida_core::allocation_authority::clone_node_id(&store) {
         Err(err) => {
             eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
         }

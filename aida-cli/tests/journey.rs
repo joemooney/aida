@@ -971,6 +971,11 @@ fn doctor_watch_host_advisory() {
     for (policy, needle, expected) in [
         ("[landing]\n", unset, 1),
         ("[landing]\nwatch_host='B'\n", unset, 0),
+        (
+            "[landing]\nwatch_host='Unknown'\n",
+            "watch_host 'Unknown' is not a registered node",
+            1,
+        ),
         ("[landing]\nwatch_host='/checkout/B'\n", "/checkout/B", 1),
         ("[landing]\nwatch_host='B '\n", "is not a node id", 1),
     ] {

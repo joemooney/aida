@@ -184,6 +184,14 @@ fn owned(names: &[&str]) -> Vec<String> {
     names.iter().map(|s| s.to_string()).collect()
 }
 
+// trace:TASK-3903 | ai:codex
+pub(crate) fn registered_watch_host(store: &Path, host: &str) -> anyhow::Result<bool> {
+    let nodes = aida_core::node::NodeRegistry::load(&store.join("registry/nodes.toml"))?;
+    Ok(nodes
+        .get(host)
+        .is_some_and(|entry| entry.retired_at.is_none()))
+}
+
 impl LandingPolicy {
     /// How many PRs the automatic train admits into one train.
     // trace:TASK-3912 | ai:claude
@@ -192,7 +200,7 @@ impl LandingPolicy {
     }
 
     // trace:TASK-3903 | ai:codex
-    pub(crate) fn watch_host_advisory(&self) -> Option<String> {
+    pub(crate) fn watch_host_advisory(&self, store: &Path) -> Option<String> {
         if let Some(warning) = self
             .warnings
             .iter()
@@ -200,8 +208,12 @@ impl LandingPolicy {
         {
             return Some(warning.clone());
         }
-        if self.watch_host.is_some() {
-            return None;
+        if let Some(host) = &self.watch_host {
+            return match registered_watch_host(store, host) {
+                Ok(true) => None,
+                Ok(false) => Some(format!("[landing] watch_host '{host}' is not a registered node; every clone runs the red-main watch")),
+                Err(err) => Some(format!("[landing] watch_host '{host}' registry lookup failed: {err}; every clone runs the red-main watch")),
+            };
         }
         Some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)".into())
     }

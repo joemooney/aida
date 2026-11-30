@@ -1126,6 +1126,9 @@ fn watch_host_requires_agreement_and_a_known_node() {
     let b = tempfile::tempdir().unwrap();
     for (dir, node) in [(&a, "A"), (&b, "B")] {
         init_watch_node(dir.path(), node);
+        tracking(dir.path(), Some("Unknown"));
+        sync_local(dir.path());
+        check(dir.path(), None);
         tracking(dir.path(), None);
         sync_local(dir.path());
         check(dir.path(), None);
@@ -1138,13 +1141,17 @@ fn watch_host_requires_agreement_and_a_known_node() {
     sync_local(a.path());
     check(a.path(), Some("B"));
     check(b.path(), Some("A")); // B has not fetched yet.
+    {
+        let _routing = crate::test_env::EnvVarGuard::set("GIT_DIR", b.path().join(".git"));
+        check(a.path(), Some("B"));
+    }
     tracking(b.path(), Some("B"));
     check(b.path(), None);
     sync_local(b.path());
     check(b.path(), None);
     crate::main_watch::tests::assert_scheduled_red_alert(b.path());
     let root = a.path();
-    for invalid in ["/checkout/B", "B ", "bad.token!", ""] {
+    for invalid in ["/checkout/B", "B ", "bad.token!", "", "Retired", "b"] {
         tracking(root, Some(invalid));
         sync_local(root);
         check(root, None);
@@ -1242,6 +1249,18 @@ fn init_watch_node(root: &Path, node: &str) {
     std::fs::create_dir(&store).unwrap();
     crate::test_git::commit_fixture(&store);
     std::fs::create_dir(store.join(".aida")).unwrap();
+    let mut nodes = aida_core::node::NodeRegistry::default();
+    for id in ["A", "B"] {
+        nodes.register_specific(id.into(), 0, String::new(), None);
+    }
+    nodes.register_specific("Retired".into(), 0, String::new(), None);
+    nodes.nodes.last_mut().unwrap().retired_at = Some(Utc::now());
+    std::fs::create_dir_all(store.join("registry")).unwrap();
+    std::fs::write(
+        store.join("registry/nodes.toml"),
+        toml::to_string(&nodes).unwrap(),
+    )
+    .unwrap();
     let identity = store.join(".aida/node.toml");
     std::fs::write(
         &identity,
