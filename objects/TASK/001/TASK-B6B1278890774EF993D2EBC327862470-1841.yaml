@@ -1,0 +1,31 @@
+id: 01a22d0f-5e17-7401-ab8b-c2ab91868af5
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1841
+title: 'Review follow-up: Deferred follow-up. aida-cli-lib/src/review_watch.rs:3092–3136. If a queue process exits b'
+description: |-
+  From TASK-3883
+  Reviewed sha: 797e44b0add85eec80dcdc0b9b10b8a80f51c942
+
+  Deferred follow-up. aida-cli-lib/src/review_watch.rs:3092–3136. If a queue process exits before emitting its record or later output displaces it from the 64 KiB tail, the fallback treats the last column-zero Error: from the merged log as the queue summary. That line can be earlier tool chatter, and the `(unparsed)` marker applies only to the detail while the summary still feeds pickup classification. Keep unverified log text out of the classifier and distinguish a missing child record in the summary.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T15:25:11.575482568Z
+modified_at: 2026-11-30T15:25:11.575482568Z
+req_type: Task
+tags:
+- carried-from:TASK-3883
+- finding-hash:b517819e
+- from-review:TASK-3883
+relationships:
+- rel_type: References
+  target_id: 01a20f1d-f273-7951-b8ed-7f69ab2c7d00
+  created_at: 2026-11-30T15:25:32.149232399Z
+filed_at:
+  code_sha: 797e44b0add85eec80dcdc0b9b10b8a80f51c942
+  branch: pr-4959
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: e703398a0bc
+  vendor: claude
+  session: 01a22d07a916
