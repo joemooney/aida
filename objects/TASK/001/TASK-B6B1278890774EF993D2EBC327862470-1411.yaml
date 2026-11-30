@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:27:54.866346829Z
-modified_at: 2026-11-30T00:44:31.280688372Z
+modified_at: 2026-11-30T00:45:58.886912155Z
 req_type: Task
 tags:
 - review-debt
@@ -95,6 +95,12 @@ comments:
   content: Implementer push 04a43e800fbb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T00:43:37.373806936Z
   modified_at: 2026-11-30T00:43:37.373806936Z
+  session_id: 01a229d121d8
+- id: 01a229ea-6ce6-7ab3-923c-f083e1e54221
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3896-ci-runner-review-debt` at head `04a43e800fbb9d1e5fbb4fcb40c0fbad20eccf89`.'
+  created_at: 2026-11-30T00:45:58.886907310Z
+  modified_at: 2026-11-30T00:45:58.886907310Z
   session_id: 01a229d121d8
 history:
 - id: 01a2119b-9408-73d1-b51b-3222a314d746
