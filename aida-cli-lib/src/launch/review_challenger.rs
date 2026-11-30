@@ -695,7 +695,8 @@ mod tests {
             assert!(!v.post_allowed, "{name} must have post_allowed=false");
         }
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let dump = "#!/bin/sh\nenv | sed 's/^/env=/'\nfor a in \"$@\"; do echo \"arg=$a\"; done\n";
+        // Drain the prompt before reporting diagnostics. trace:TASK-3673 | ai:codex
+        let dump = "#!/bin/sh\ncat >/dev/null || exit 1\nenv | sed 's/^/env=/'\nfor a in \"$@\"; do echo \"arg=$a\"; done\n";
         for name in ["claude", "codex", "opencode", "pi"] {
             crate::test_exec::write_executable(&bin.path().join(name), dump);
         }
