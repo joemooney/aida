@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-11-30T22:07:07.248948954Z
+modified_at: 2026-11-30T22:07:31.546843866Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -355,6 +355,19 @@ comments:
   created_at: 2026-11-30T21:48:22.186686408Z
   modified_at: 2026-11-30T21:48:22.186686408Z
   session_id: 01a22e4b6bce
+- id: 01a22e7f-64a1-7750-ad96-a73ef20a4491
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4988):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d5598bbc6271
+    Recorded: 2026-11-30T22:05:49.119373149+00:00
+    Findings:
+    1. TASK-3367, aida-cli-lib/src/session/lease_lock.rs:199–241. The production standalone launch can discard its verified worker generation on a fast exit. The on_spawn callback stamps the worker first (standalone_implementer.rs:1667–1675). The unwrapped headless path then calls PendingHolder::finish before stamping again (session/headless.rs:2871–2890). If the worker exits in that interval, finish reaps it via try_wait and returns IdentityChanged (aida-core/src/proc_identity.rs:623–632). The second stamp filters out the earlier EvidenceUnavailable envelope even if it carries launch_identity, loses the raw start after reap and overwrites the record. A worker that exited cleanly or left salvageable edits can now fail the host post-exit commit and remote-head reconciliation checks even though the launcher had its exact identity. Preserve trusted evidence for that retained generation or use a generation-bound terminal receipt, while keeping ambiguous IdentityChanged records closed. Add a regression through the actual double-stamp launcher path. The current TASK-2712 fixture stamps a live child once and then exits it, so it misses the overwrite.
+    2. TASK-3367, aida-cli-lib/src/ship_from_seat.rs:252–296 and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1076–1114. The seat gate tests reject disagreeing namespace stamps before the shared observer runs, but never test an otherwise valid compatibility record whose namespace stamps agree with each other and name a foreign namespace. They also never test a valid compatibility record for another boot. If the seat adapter substitutes the local namespace or drops its explicit Reboot-to-unknown guard, the existing adapter assertions still pass. Test both refusal paths through commit_seat_pending with otherwise valid evidence and assert the commit callback is untouched. The shared core matrix covers observer decisions, while the seat adapter owns the decision to refuse the write.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T22:07:10.497172709Z
+  modified_at: 2026-11-30T22:07:10.497172709Z
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
