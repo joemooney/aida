@@ -1,10 +1,11 @@
 //! Versioned, advisory-only review risk. No gate consumes this assessment.
 // trace:STORY-2698 | ai:codex
-use std::path::Path;
+use std::{fs::symlink_metadata as lstat, path::Path, process::Command};
 
 const CLASSIFIER_VERSION: u32 = 1;
 const LARGE_DIFF_LINES: u64 = 500;
 const LARGE_DIFF_FILES: usize = 20;
+const PACK_ENTRY_LIMIT: usize = 4096;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -28,162 +29,136 @@ pub(crate) struct RiskAssessment {
 // trace:TASK-3874 | ai:codex
 pub(crate) struct LocalRepo(std::path::PathBuf);
 
-pub(super) const PACK_ENTRY_LIMIT: usize = 4096;
-
-#[cfg(test)]
-thread_local! {
-    pub(crate) static PATCH_IDENTITY_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 impl LocalRepo {
     pub(crate) fn probe(root: &Path) -> Option<Self> {
         let root = root.canonicalize().ok()?;
+        let git_dir = root.join(".git");
+        let objects = git_dir.join("objects");
+        // Git and common directory are this checkout's own `.git` (no gitfile, symlink or
+        // commondir), and every child pins GIT_DIR/GIT_COMMON_DIR to it: fail closed otherwise.
         if aida_core::git_ops::refused_seat_clone(&root).is_some()
             || aida_core::git_ops::is_store_tree(&root)
-            || !root.join(".git").try_exists().ok()?
+            || !lstat(&git_dir).ok()?.is_dir()
+            || !lstat(git_dir.join("config")).ok()?.is_file()
+            || !absent(&git_dir.join("commondir"))
+            || !lstat(&objects).ok()?.is_dir()
+            || !absent(&objects.join("info/alternates"))
         {
             return None;
         }
-        let objects = risk_git_output(
-            &root,
-            &[
-                "rev-parse",
-                "--path-format=absolute",
-                "--git-path",
-                "objects",
-            ],
-        )?;
-        let objects = Path::new(std::str::from_utf8(&objects).ok()?.strip_suffix('\n')?);
-        if std::fs::symlink_metadata(objects.join("info/alternates"))
-            .err()?
-            .kind()
-            != std::io::ErrorKind::NotFound
-        {
-            return None;
-        }
-        // Directory iteration can block inside the filesystem. Stop waiting even
-        // if an individual readdir cannot return before the verdict deadline.
         let deadline = crate::forge_lookup::forge_lookup_deadline()?;
-        let pack_dir = objects.join("pack");
-        let (done, scan) = std::sync::mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .spawn(move || {
-                let complete = || -> Option<()> {
-                    for (count, entry) in pack_dir.read_dir().ok()?.enumerate() {
-                        if count + 1 >= PACK_ENTRY_LIMIT
-                            || std::time::Instant::now() >= deadline
-                            || entry
-                                .ok()?
-                                .path()
-                                .extension()
-                                .is_some_and(|e| e == "promisor")
-                        {
-                            return None;
-                        }
-                    }
-                    Some(())
-                };
-                let _ = done.send(complete());
-            })
-            .ok()?;
-        scan.recv_timeout(deadline.checked_duration_since(std::time::Instant::now())?)
-            .ok()??;
+        let (done, scan) = std::sync::mpsc::channel();
+        let packs = objects.join("pack");
+        let scanner = move || done.send(promisor_free(&packs, deadline));
+        std::thread::Builder::new().spawn(scanner).ok()?;
+        let wait = deadline.checked_duration_since(std::time::Instant::now())?;
+        scan.recv_timeout(wait).ok()??;
+        let repo = Self(root);
         let keys = risk_git_output(
-            &root,
+            &repo,
             &["config", "--includes", "--null", "--name-only", "--list"],
         )?;
-        for key in keys.split(|&b| b == 0) {
-            if key == b"extensions.partialclone"
+        let partial = keys.split(|&b| b == 0).any(|key| {
+            key == b"extensions.partialclone"
                 || (key.starts_with(b"remote.")
                     && (key.ends_with(b".promisor") || key.ends_with(b".partialclonefilter")))
-            {
-                return None;
-            }
-        }
-        Some(Self(root))
+        });
+        (!partial).then_some(repo)
     }
 
     pub(crate) fn patch_identity(
         &self,
         head: &str,
     ) -> (Option<String>, Option<String>, Option<String>) {
-        #[cfg(test)]
-        PATCH_IDENTITY_CALLS.with(|calls| calls.set(calls.get() + 1));
-        let base = self.protected_base();
-        let tip = base.as_ref().and_then(|base| {
-            self.read_line(&[
-                "rev-parse",
-                "--verify",
-                "--quiet",
-                &format!("refs/remotes/origin/{base}^{{commit}}"),
-            ])
+        let name = self.read_line(&["symbolic-ref", "--no-recurse", "refs/remotes/origin/HEAD"]);
+        let Some(base) = name
+            .as_deref()
+            .and_then(|name| name.strip_prefix("refs/remotes/origin/"))
+        else {
+            return (None, None, None);
+        };
+        let tip = self.read_line(&[
+            "rev-parse",
+            "--verify",
+            &format!("refs/remotes/origin/{base}^{{commit}}"),
+        ]);
+        let patch = tip.as_deref().and_then(|tip| {
+            let from = self.merge_base(tip, head)?;
+            crate::gate::review_carryover::patch_id_with(&from, head, &[], || local_git(&self.0))
+                .ok()
         });
-        let patch = tip.as_ref().and_then(|tip| {
-            if !matches!(head.len(), 40 | 64) || !head.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return None;
-            }
-            let from = self.read_line(&["merge-base", "--all", tip, head])?;
-            let args = crate::gate::review_carryover::patch_diff_args(&from, head);
-            let diff = self.read(&args)?;
-            let mut cmd = aida_core::review_env::local_git(&self.0);
-            cmd.args(["patch-id", "--verbatim"]);
-            let out = crate::gate::kernel_deps::local_output_fed(cmd, diff).ok()?;
-            out.status
-                .success()
-                .then(|| crate::gate::review_carryover::parse_patch_id(&out.stdout))
-                .flatten()
-        });
-        (base, tip, patch)
+        (Some(base.to_owned()), tip, patch)
+    }
+
+    fn merge_base(&self, base: &str, head: &str) -> Option<String> {
+        [base, head]
+            .iter()
+            .all(|oid| matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| self.read_line(&["merge-base", "--all", base, head]))
+            .flatten()
     }
 
     fn read_line(&self, args: &[&str]) -> Option<String> {
-        let line = String::from_utf8(self.read(args)?).ok()?;
+        let line = String::from_utf8(risk_git_output(self, args)?).ok()?;
         let line = line.strip_suffix('\n')?;
         (!line.is_empty() && !line.contains('\n')).then(|| line.to_owned())
     }
-
-    fn protected_base(&self) -> Option<String> {
-        crate::pr_train::before_train_forge_call("approval carry-over remote git").ok()?;
-        let origin = self.read_line(&["remote", "get-url", "origin"])?;
-        // A credential rewrite is keyed to the stored URL. With an existing
-        // insteadOf rewrite we cannot guarantee it wins, so omit the identity.
-        if aida_core::git_ops::split_http_url_userinfo(&origin)
-            .1
-            .is_some()
-            && self.read_line(&["config", "--get-all", "remote.origin.url"])? != origin
-        {
-            return None;
-        }
-        let mut cmd = aida_core::review_env::local_git(&self.0);
-        // Only the remote HEAD query needs transport. Configure credentials
-        // from this handle's origin, without a second ambient config lookup.
-        // Respect a caller's narrower transport policy on this remote query.
-        if let Some(protocols) =
-            aida_core::exec_context::Environment::capture().get("GIT_ALLOW_PROTOCOL")
-        {
-            cmd.env("GIT_ALLOW_PROTOCOL", protocols);
-        } else {
-            cmd.env_remove("GIT_ALLOW_PROTOCOL");
-        }
-        cmd.env("GIT_CONFIG_COUNT", "0");
-        aida_core::git_ops::apply_remote_credentials(&mut cmd, &self.0, &[origin], None, None);
-        cmd.args(["ls-remote", "--symref", "origin", "HEAD"]);
-        let out = crate::forge_lookup::forge_lookup_output(cmd).ok()??;
-        if !out.status.success() {
-            return None;
-        }
-        crate::gate::review_carryover::parse_protected_base(std::str::from_utf8(&out.stdout).ok()?)
-    }
-
-    pub(crate) fn read(&self, args: &[&str]) -> Option<Vec<u8>> {
-        risk_git_output(&self.0, args)
-    }
 }
 
-fn risk_git_output(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    let mut cmd = aida_core::review_env::local_git(root);
+// A promisor pack marks a partial clone even when its config is clean.
+fn promisor_free(packs: &Path, deadline: std::time::Instant) -> Option<()> {
+    for (i, pack) in packs.read_dir().ok()?.enumerate() {
+        let promisor = pack.ok()?.path().extension() == Some("promisor".as_ref());
+        if promisor || i + 1 >= PACK_ENTRY_LIMIT || std::time::Instant::now() >= deadline {
+            return None;
+        }
+    }
+    Some(())
+}
+
+fn absent(path: &Path) -> bool {
+    lstat(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+}
+
+pub(crate) const ISOLATED_ENV: [(&str, &str); 10] = [
+    ("PATH", "/usr/bin:/bin"),
+    ("LC_ALL", "C"),
+    ("GIT_CONFIG_NOSYSTEM", "1"),
+    ("GIT_CONFIG_GLOBAL", "/dev/null"),
+    ("GIT_ALLOW_PROTOCOL", ""),
+    ("GIT_NO_LAZY_FETCH", "1"),
+    ("GIT_NO_REPLACE_OBJECTS", "1"),
+    ("GIT_TERMINAL_PROMPT", "0"),
+    ("GIT_OPTIONAL_LOCKS", "0"),
+    ("GIT_ATTR_SOURCE", EMPTY_TREE), // no in-tree .gitattributes reaches the evidence
+];
+const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+// The whole child environment: nothing inherited, Git bound to this checkout.
+pub(crate) fn isolate(cmd: &mut Command, root: &Path) {
+    cmd.env_clear()
+        .envs(ISOLATED_ENV)
+        .env("GIT_DIR", root.join(".git"))
+        .env("GIT_COMMON_DIR", root.join(".git"))
+        .env("GIT_WORK_TREE", root)
+        .current_dir(root);
+}
+
+fn local_git(root: &Path) -> Command {
+    // raw-git-ok(TASK-3874): local review evidence with all transports disabled.
+    let mut cmd = Command::new("git");
+    isolate(&mut cmd, root);
+    for config in "fsmonitor=false hooksPath=/dev/null attributesFile=/dev/null".split(' ') {
+        cmd.arg("-c").arg(format!("core.{config}"));
+    }
+    cmd.args(["-c", "submodule.recurse=false"]);
+    cmd
+}
+
+fn risk_git_output(repo: &LocalRepo, args: &[&str]) -> Option<Vec<u8>> {
+    let mut cmd = local_git(&repo.0);
     cmd.args(args);
-    let out = crate::forge_lookup::forge_lookup_output(cmd).ok()??;
+    let out = crate::gate::kernel_deps::local_output(cmd).ok()?;
     out.status.success().then_some(out.stdout)
 }
 
@@ -211,36 +186,28 @@ pub(crate) fn assess(
         reasons: vec![],
     };
     let evidence = || -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
-        let (base, head) = (base?, head?);
-        // Full immutable object IDs only: no revision expressions or options.
-        if ![base, head]
-            .iter()
-            .all(|s| matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        {
-            return None;
-        }
         let local = local?;
-        let bases = local.read(&["merge-base", "--all", base, head])?;
-        let mb = std::str::from_utf8(&bases).ok()?.strip_suffix('\n')?;
-        if mb.contains('\n') {
-            return None;
-        }
+        let head = head?;
+        let mb = local.merge_base(base?, head)?;
         let diff = |format| {
-            local.read(&[
-                "diff",
-                "--no-ext-diff",
-                "--no-textconv",
-                "--no-renames",
-                "--no-relative",
-                "--no-color",
-                "--ignore-submodules=none",
-                "--submodule=short",
-                format,
-                "-z",
-                mb,
-                head,
-                "--",
-            ])
+            risk_git_output(
+                local,
+                &[
+                    "diff",
+                    "--no-ext-diff",
+                    "--no-textconv",
+                    "--no-renames",
+                    "--no-relative",
+                    "--no-color",
+                    "--ignore-submodules=none",
+                    "--submodule=short",
+                    format,
+                    "-z",
+                    &mb,
+                    head,
+                    "--",
+                ],
+            )
         };
         Some((diff("--raw")?, diff("--numstat")?, diff("--patch")?))
     };

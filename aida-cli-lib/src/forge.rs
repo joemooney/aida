@@ -7385,22 +7385,10 @@ pub(crate) fn pr_state_batch(
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
 // trace:BUG-2737 | ai:codex
-pub(crate) fn review_risk_pr_base(
-    local: &crate::review_risk::LocalRepo,
-    root: &Path,
-    number: u64,
-    head: &str,
-) -> Option<String> {
-    let remote = local.read(&["remote", "get-url", "origin"])?;
-    let remote = std::str::from_utf8(&remote).ok()?.trim();
-    if detect_forge_kind(remote) != ForgeKind::GitHub {
-        return None;
-    }
-    let host = forge_host_of(remote)?;
-    let project = project_path_of(remote)?;
-    let mut cmd = forge_read_command(&crate::kernel::resolve_risk_gh(&host)?);
-    cmd.current_dir(root).stdin(std::process::Stdio::null());
-    aida_core::review_env::pin_forge(&mut cmd, &host);
+pub(crate) fn review_risk_pr_base(root: &Path, number: u64, head: &str) -> Option<String> {
+    let (host, project) = pr_state_repository(root).ok()?;
+    let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
+    pr_state_pin(&mut cmd, root, &host);
     cmd.args([
         "pr",
         "view",
@@ -7410,7 +7398,7 @@ pub(crate) fn review_risk_pr_base(
         "--json",
         "headRefOid,baseRefOid",
     ]);
-    let out = crate::forge_lookup::forge_lookup_output(cmd).ok()??;
+    let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))?;
     if !out.status.success() {
         return None;
     }
