@@ -89,8 +89,8 @@ Before creating specs in a fresh clone of an [existing AIDA project](../README.m
 ## 3. Record your first spec
 
 <!-- trace:TASK-3960 | ai:claude -->
-<!-- The bash blocks between the doc-test markers run in a fresh repository in
-     tests/test_getting_started_commands.py. Keep them working as written. -->
+<!-- tests/test_getting_started_commands.py runs the marked bash blocks in a fresh repository. Keep them working as written. -->
+<!-- trace:TASK-3609 | ai:codex -->
 <!-- doc-test:first-run begin -->
 
 A spec records one piece of intended behaviour and how you will know it is done. Your agent normally writes specs for you, but you can add one yourself:
