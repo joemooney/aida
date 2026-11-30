@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-11-30T20:31:12.361850178Z
+modified_at: 2026-11-30T20:31:15.133760143Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -144,6 +144,20 @@ comments:
   created_at: 2026-11-30T20:14:26.475921295Z
   modified_at: 2026-11-30T20:14:26.475921295Z
   session_id: 01a22de9f757
+- id: 01a22e27-91f8-7a53-a53f-1183e4a4c527
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4947):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1584a3dec3f2
+    Recorded: 2026-11-30T20:28:07.171338694+00:00
+    Findings:
+    1. BUG-2799 AC1 — aida-cli-lib/src/rework_direction.rs:483–487 treats a spec comment beginning `REVIEW FINDINGS TO ADDRESS (` as the authoritative findings whenever the live verdict is unavailable. The explicit-ID implementer path loads comments in that state (queue_cmd/work.rs:5831–5851), and the prefix check authenticates neither writer nor dispatch (review_verdict_display.rs:22). An ordinary comment writer can therefore inject the task for a pickup without a live verdict. A genuine pre-upgrade handoff can also replay a now-deferred item through the same fallback. Require provenance for any durable handoff used as task input, and test unavailable live evidence with both a forged findings block and an older handoff that includes a deferred item. The current regression tests other comment prefixes while providing a live review.
+    2. BUG-2799 AC1 — aida-cli-lib/src/gate/review_verdict.rs:1054–1068 assigns deferred positions to any parsed verdict JSON. The rework resolver drops the selected source on the spec path and parses the source-agnostic `current_verdict` on the change path (queue_cmd/work.rs:3384–3393,3459–3464,3485–3488), so a regular legacy verdict file selected in the absence of, or ahead of, a ledger event can suppress a finding merely by carrying an aligned `finding_dispositions` array. That violates the advisor's ledger-origin requirement even for a mixed RequestChanges verdict whose kind never changes. Preserve source provenance through rework selection and apply disposition filtering only to authoritative recorded evidence. Add a production-path regression contrasting a legacy file claiming a deferral with the equivalent ledger record.
+    3. aida-cli-lib/src/gate/review_verdict.rs:1057–1063 requires the two finding aliases to agree before trusting positional deferrals, but the new regression (tests/review_verdict_display_tests.rs:79–99) varies only metadata length on a single alias. Removing the alias-agreement guard passes that test and can suppress a blocker if `findings` and `blocking_findings` disagree while their lengths match. Add a mixed verdict with same-length, differing aliases and otherwise valid deferred metadata, and assert that no finding is suppressed.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T20:31:14.936805198Z
+  modified_at: 2026-11-30T20:31:14.936805198Z
 history:
 - id: 01a22b70-e4ee-7722-9934-635abbf42f6e
   author: aida-session-start
