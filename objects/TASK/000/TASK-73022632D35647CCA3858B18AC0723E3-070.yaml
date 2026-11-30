@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3957.
   Branch: task-3957-hook-no-red  ·  Commit: db76bf1756  (PR #4794)
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:56:02.020707366Z
-modified_at: 2026-11-30T11:28:26.195929677Z
+modified_at: 2026-11-30T12:58:53.932299041Z
 req_type: Task
 tags:
 - from-implementer:TASK-3957
@@ -91,6 +91,20 @@ history:
   timestamp: 2026-11-30T11:27:18.738803426Z
   session_id: 01a22c1d036d
   changes: []
+- id: 01a22c89-6e24-7a82-b6f5-48c2ee27357e
+  author: aida-auto-bump
+  timestamp: 2026-11-30T12:58:53.860793552Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22c89-6e6c-7be0-bb5a-4d2c5d960280
+  timestamp: 2026-11-30T12:58:53.932295198Z
+  agent: aida
+  commit_sha: f70bc7e58e2d239e4fbeb64bc470396ad220f18f
+  summary: TASK-3589 PASS. The generated worksheet has no Acceptance or Verify section. The spec's approval comment supplies the two criteria for this completing change. 1. Remove FR-0042 from aida-core/templates — verified by a case-insensitive fixed-string Git search of the complete landed template tree, including dot directories, which returned zero matches. 2. Run sync-templates after updating the masters — verified by the implementer's recorded successful make sync-templates and make check-templates runs in an identical temporary tracked tree with the generated pack present. The six affected tracked skill links resolve to their updated masters in the landed tree, and the hook is embedded from its updated master. The reviewer relied on the recorded runs for execution evidence. Reviewed all seven changed files against protected main 1d42add4a7a975ba7922a015ad8a6ee2624e374a and landed tree 72354c4df49d5f1478128249928a225590a65249. The original head is one commit behind. The base change does not touch the reviewed masters or sync inputs, and there are no actionable findings. CI pending at review time. The exact-head fast source gates passed, while compile and full shards were still running.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: db76bf17561d5f3d0412619f2857904639cfeb10
@@ -101,3 +115,7 @@ filed_at:
   vendor: claude
   session: 01a22073d460
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T12:58:53.860786391Z
+  completion_sha: f70bc7e58e2d239e4fbeb64bc470396ad220f18f
