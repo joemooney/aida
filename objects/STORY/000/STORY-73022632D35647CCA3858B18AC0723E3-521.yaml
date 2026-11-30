@@ -1,0 +1,31 @@
+id: 01a22c55-8538-7a53-90c0-d26228a1b27b
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-521
+title: 'Review PR-4958: [AI:codex] fix(ship): derive native trailers from declared slice status (TASK-3885)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3885-trailer-enforcement`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4958>
+  - Branch: `task-3885-trailer-enforcement` → `main`
+
+  ## Covers
+
+  - TASK-3885
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4958` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T12:02:11.896437113Z
+modified_at: 2026-11-30T12:02:11.896437113Z
+req_type: Story
+filed_at:
+  code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
+  branch: main
+  dirty: true
+  aida_version: 0.16.0
+  aida_build_sha: eb128a27e2
