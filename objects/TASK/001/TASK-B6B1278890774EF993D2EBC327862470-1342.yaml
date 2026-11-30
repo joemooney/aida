@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T11:39:55.819229426Z
+modified_at: 2026-11-30T11:40:32.600375672Z
 req_type: Task
 tags:
 - review
@@ -1120,6 +1120,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a22c42-2163-7362-8625-bc16e46783ea
+  author: joe
+  timestamp: 2026-11-30T11:41:01.155106404Z
+  session_id: 01a20440-982d-7872-93de-fff272d8657c
+  harness_version: 2.1.329 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 6c832e0d3a8b189ff57b0665563aafb822a7a71d
@@ -1128,3 +1134,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 91c070eb012
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Advisor fix-first; supersedes the advisor approval at 8f07cc87, which could not clear the confinement merge hold anyway.
+  recovery_hint: address the review findings, move TASK-3869 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-11-30T11:40:32.600375672Z
