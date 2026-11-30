@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T22:28:42.871035175Z
+modified_at: 2026-11-30T22:39:16.149155426Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -71,6 +71,12 @@ comments:
   modified_at: 2026-11-30T22:28:10.528392406Z
   session_id: 01a22e782905
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22e9c-c6b5-70d3-9288-874fe6e46488
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2802-dirfd-confinement` at head `eacc044300ccfd4f21930c530c7c027d177a070c`.'
+  created_at: 2026-11-30T22:39:16.149151901Z
+  modified_at: 2026-11-30T22:39:16.149151901Z
+  session_id: 01a22e782905
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
