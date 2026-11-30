@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-30T10:22:07.653022788Z
+modified_at: 2026-11-30T10:33:15.249559991Z
 req_type: Task
 tags:
 - admission
@@ -321,6 +321,12 @@ comments:
   modified_at: 2026-11-30T10:22:07.653022788Z
   session_id: 01a22bdce8b2
   harness_version: codex-cli 0.167.0
+- id: 01a22c04-16f1-77b0-9d8b-072579ab3b25
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3920-s1-parked` at head `7eeeee190dcbb9d20470b36e9fe099b2ac572024`.'
+  created_at: 2026-11-30T10:33:15.249554351Z
+  modified_at: 2026-11-30T10:33:15.249554351Z
+  session_id: 01a22bdce8b2
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
