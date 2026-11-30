@@ -293,9 +293,11 @@ fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
     // yields STRICT through assess; carryover retains its protected base.
     // trace:BUG-2737 | ai:codex
     let risk_base = if change.forge == super::ChangeForge::Pr && change.number != 0 {
-        event.head.as_deref().and_then(|head| {
-            crate::forge::review_risk_pr_base(local.as_ref()?, root, change.number, head)
-        })
+        event
+            .head
+            .as_deref()
+            .filter(|_| local.is_some())
+            .and_then(|head| crate::forge::review_risk_pr_base(root, change.number, head))
     } else {
         event.base_tip.clone()
     };

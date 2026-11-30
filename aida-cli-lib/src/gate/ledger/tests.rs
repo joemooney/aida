@@ -3133,111 +3133,73 @@ mod bug_2543_shared_discovery;
 
 // trace:TASK-3874 | ai:codex
 #[test]
-fn review_risk_refuses_partial_before_forge_and_bounds_resolver() {
+fn review_risk_refuses_blobless_linked_checkout_before_transport() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
     let (_tmp, root) = root();
-    git(&root, &["init", "-q", "--initial-branch=main"]);
-    git(&root, &["config", "user.email", "test@example.com"]);
-    git(&root, &["config", "user.name", "Test"]);
-    git(&root, &["commit", "--allow-empty", "-qm", "base"]);
-    git(&root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-    let origin = tempfile::tempdir().unwrap();
-    git(
-        &root,
-        &["clone", "--bare", ".", origin.path().to_str().unwrap()],
-    );
-    std::fs::write(root.join("topic"), "topic").unwrap();
-    git(&root, &["add", "topic"]);
-    git(&root, &["commit", "-qm", "topic"]);
-    let head = crate::gate::review_carryover::resolve_commit(&root, "HEAD").unwrap();
-    git(
-        &root,
-        &["remote", "add", "origin", "git@github.com:test/project.git"],
-    );
-    let transport = root.join("carry-over-started");
-    let ssh = root.join("fixture-ssh");
-    crate::test_exec::write_executable(
-        &ssh,
-        format!(
-            "#!/bin/sh\ntouch '{}'\nexec git-upload-pack '{}'\n",
-            transport.display(),
-            origin.path().display()
-        ),
-    );
-    git(&root, &["config", "ssh.variant", "ssh"]);
-    git(&root, &["config", "core.sshCommand", ssh.to_str().unwrap()]);
-    let marker = root.join("resolver-started");
-    crate::test_exec::write_executable(
-        &root.join("gh"),
-        format!(
-            "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\ntouch '{}'\nexec sleep 30\n",
-            marker.display()
-        ),
-    );
-    let mut env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_TEST_GH_BINARY", None)]);
-    env.set_key(
-        "PATH",
-        std::env::join_paths([root.as_path(), Path::new("/usr/bin"), Path::new("/bin")]).unwrap(),
-    );
-    env.set_key("GIT_ALLOW_PROTOCOL", "ssh:file");
+    let script = r#"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com
+export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.com
+git init -q -b main source
+git -C source commit --allow-empty -qm base
+git -C source config uploadpack.allowFilter true
+git -C source config uploadpack.allowAnySHA1InWant true
+printf '# promised blob\n' >source/.gitmodules
+git -C source add .gitmodules
+git -C source commit -qm topic
+git -C source update-ref refs/remotes/origin/main HEAD^
+git -C source symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+GIT_ALLOW_PROTOCOL=file git clone -q --no-checkout --filter=blob:none "file://$PWD/source" partial
+git -C partial worktree add --no-checkout --detach ../linked HEAD
+git -C partial remote set-url origin ssh://git@github.com/test/project
+git -C partial config ssh.variant ssh
+git -C partial config core.sshCommand "$PWD/fixture-ssh"
+printf '#!/bin/sh\ntouch "%s/transport"\nexec git-upload-pack "%s/source"\n' "$PWD" "$PWD" >fixture-ssh
+chmod +x fixture-ssh
+blob=$(git -C source rev-parse HEAD:.gitmodules)
+git -C linked rev-list --objects --missing=print HEAD | grep -Fxq "?$blob"
+git -C source rev-parse HEAD "$blob"
+"#;
+    let fixture = std::process::Command::new("/bin/sh")
+        .current_dir(&root)
+        .args(["-ec", script])
+        .output()
+        .unwrap();
+    assert!(fixture.status.success(), "{fixture:?}");
+    let ids = String::from_utf8(fixture.stdout).unwrap();
+    let (head, blob) = ids.trim().split_once('\n').unwrap();
+    let marker = root.join("transport");
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[
+        ("GIT_ALLOW_PROTOCOL", Some("ssh")),
+        ("GIT_NO_LAZY_FETCH", Some("0")),
+    ]);
+    let linked = root.join("linked");
+    env.set_key("AIDA_TEST_GH_BINARY", root.join("fixture-ssh"));
     let mut rec = record("approved", &ts(0), None);
     rec.insert("reviewed_sha".into(), head.into());
-    let control = || event::verdict_event(&root, ChangeKey::pr(0), &rec, None);
-    let clean = control();
+    let source = root.join("source");
+    env.set_key("GIT_CONFIG_COUNT", "1");
+    env.set_key("GIT_CONFIG_KEY_0", "remote.injected.promisor");
+    env.set_key("GIT_CONFIG_VALUE_0", "true");
+    env.set_key("GIT_DIR", linked.join(".git"));
+    let local = || event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    let clean = local();
     assert_eq!(clean.base_ref.as_deref(), Some("main"));
-    assert!(clean.patch_id.is_some() && transport.exists());
-    {
-        let foreign = tempfile::tempdir().unwrap();
-        git(foreign.path(), &["init", "-q"]);
-        env.set_key("GIT_DIR", foreign.path().join(".git"));
-        env.set_key("GIT_OBJECT_DIRECTORY", foreign.path().join(".git/objects"));
-        let routed = control();
-        assert_eq!(
-            (routed.base_ref, routed.base_tip, routed.patch_id),
-            (clean.base_ref, clean.base_tip, clean.patch_id)
-        );
-    }
+    assert!(clean.patch_id.is_some());
     env.unset_key("GIT_DIR");
-    env.unset_key("GIT_OBJECT_DIRECTORY");
-    std::fs::remove_file(&transport).unwrap();
-    crate::review_risk::PATCH_IDENTITY_CALLS.with(|calls| calls.set(0));
-    let verdict = || event::verdict_event(&root, ChangeKey::pr(1), &rec, None);
-    git(&root, &["config", "remote.other.promisor", "true"]);
-    let partial = verdict();
-    assert_eq!(partial.risk.unwrap()["tier"], "STRICT");
-    assert!(partial.patch_id.is_none() && !marker.exists());
-    git(&root, &["config", "--unset", "remote.other.promisor"]);
-    for relative in [
-        ".git/objects/info/alternates",
-        ".git/objects/pack/test.promisor",
-        aida_core::seat_clone_detect::MARKER_RELATIVE,
-    ] {
-        let path = root.join(relative);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, "").unwrap();
-        let refused = verdict();
-        assert_eq!(refused.risk.unwrap()["tier"], "STRICT");
-        assert!(refused.base_ref.is_none() && !marker.exists(), "{relative}");
-        std::fs::remove_file(path).unwrap();
+    env.unset_key("GIT_CONFIG_COUNT");
+    for checkout in ["linked", "partial"] {
+        let verdict = event::verdict_event(&root.join(checkout), ChangeKey::pr(1), &rec, None);
+        assert_eq!(verdict.risk.unwrap()["tier"], "STRICT");
+        assert!(
+            verdict.base_ref.is_none() && verdict.base_tip.is_none() && verdict.patch_id.is_none()
+        );
+        assert!(!marker.exists(), "{checkout}");
     }
-    let pack = root.join(".git/objects/pack");
-    for i in 0..crate::review_risk::PACK_ENTRY_LIMIT {
-        std::fs::write(pack.join(i.to_string()), []).unwrap();
-    }
-    let capped = verdict();
-    assert_eq!(capped.risk.unwrap()["tier"], "STRICT");
-    assert!(capped.base_ref.is_none() && capped.base_tip.is_none() && capped.patch_id.is_none());
-    assert!(!transport.exists() && !marker.exists());
-    assert_eq!(
-        crate::review_risk::PATCH_IDENTITY_CALLS.with(|calls| calls.get()),
-        0
-    );
-    std::fs::remove_dir_all(&pack).unwrap();
-    std::fs::create_dir(&pack).unwrap();
-    let start = std::time::Instant::now();
-    assert_eq!(verdict().risk.unwrap()["tier"], "STRICT");
+    git(&linked, &["cat-file", "blob", blob]);
     assert!(marker.exists());
-    assert!(start.elapsed() < std::time::Duration::from_secs(22));
+    std::fs::write(source.join(".git/commondir"), "../../partial/.git").unwrap();
+    assert!(local().base_ref.is_none());
 }

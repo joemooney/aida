@@ -654,7 +654,6 @@ fn spec_lookup_binary(
         "AIDA_TEST_GH_BINARY",
         "AIDA_DEBUG_GH",
         Some(deadline),
-        None,
     );
     if std::time::Instant::now() >= deadline {
         return Err(PrLookup::GhUnreachable(FORGE_LOOKUP_TIMED_OUT.into()));
