@@ -1,6 +1,5 @@
 """Exercise the BUG-2589 timing and child IO gate against local Git refs."""
 # trace:BUG-2589 | ai:codex
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -16,8 +15,10 @@ class IdlePullGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
 
+            env = {"HOME": directory, "PATH": f"{root}:/usr/bin:/bin", "AIDA_LOG": "debug"}
+
             def git(*args):
-                subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+                subprocess.run(["git", *args], cwd=root, env=env, check=True, capture_output=True)
 
             git("init", "-b", "main")
             git("-c", "user.name=Test", "-c", "user.email=t@example.org",
@@ -34,7 +35,7 @@ class IdlePullGate(unittest.TestCase):
             stub.chmod(0o755)
             return subprocess.run(
                 [sys.executable, BENCH, root], cwd=root, capture_output=True, text=True,
-                env=dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", AIDA_LOG="debug"),
+                env=env,
             )
 
     def test_idle(self):
