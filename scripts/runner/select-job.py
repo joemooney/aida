@@ -32,6 +32,10 @@ def propose(slot, read=api):
             if len(jobs) >= 100:
                 raise RuntimeError('Jobs truncated; inspect manually')
             for job in jobs:
+                # trace:TASK-3896 | ai:codex
+                labels = job.get('labels')
+                if not isinstance(labels, list) or 'aida-dell1' not in labels or kind not in labels:
+                    continue
                 if job['status'] == 'queued' and job['name'] in [f'CI ({s})' for s in FAMILIES[slot]]:
                     candidates.append(dict(run=run['id'], job=job['id'], **{'class': kind}))
     candidates.sort(key=lambda item: (item['class'] != 'TRAIN', item['run'], item['job']))

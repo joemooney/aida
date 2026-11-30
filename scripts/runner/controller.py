@@ -288,7 +288,7 @@ def source_tree(sha, destination):
     git_env = {'PATH': '/usr/bin:/bin', 'HOME': '/nonexistent', 'GIT_CONFIG_NOSYSTEM': '1',
                'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_TERMINAL_PROMPT': '0'}
     for args in (['init', '--quiet'],
-                 ['fetch', '--quiet', '--no-tags', '--depth=1', f'https://github.com/{REPO}.git', sha],
+                 ['fetch', '--quiet', '--no-tags', '--depth=2', f'https://github.com/{REPO}.git', sha],
                  ['reset', '--quiet', '--mixed', sha]):
         subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-C', str(destination), *args],
                        env=git_env, check=True, timeout=45)
