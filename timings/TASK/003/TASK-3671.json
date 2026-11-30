@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3671",
+  "publishes": [
+    {
+      "at": "2026-11-30T01:36:33.845321792Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-29T17:14:38.955724737Z",
+      "spec": "TASK-3671",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4879,
+        "verdict": "APPROVED",
+        "reviewed_sha": "83791e2d96bb1413980eecdba0a6a073a6841600"
+      }
+    },
+    {
+      "ts": "2026-11-29T20:12:11.977052691Z",
+      "spec": "TASK-3671",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4879,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "83791e2d96bb1413980eecdba0a6a073a6841600"
+      }
+    },
+    {
+      "ts": "2026-11-29T20:12:39.476223047Z",
+      "spec": "TASK-3671",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first on an approved head: full CI is red from a real regression in the contracts shard.",
+        "recovery_hint": "address the review findings, move TASK-3671 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T22:18:42.478237815Z",
+      "spec": "TASK-3671",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4879,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1b82ea121b1167e55c32147d8298394cc72e7b0b"
+      }
+    },
+    {
+      "ts": "2026-11-30T01:31:52.918384340Z",
+      "spec": "TASK-3671",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4879
+      }
+    },
+    {
+      "ts": "2026-11-30T01:36:33.580092036Z",
+      "spec": "TASK-3671",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ebc3326515058ffbcfbbe98acf7dd98a2bb2edb6",
+        "pr": 4879,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
