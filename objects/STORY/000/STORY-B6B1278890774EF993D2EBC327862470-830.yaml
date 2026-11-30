@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-11-30T09:00:56.666374520Z
+modified_at: 2026-11-30T09:38:21.895706886Z
 req_type: Story
 tags:
 - landing
@@ -755,6 +755,20 @@ comments:
   modified_at: 2026-11-30T08:52:17.820149605Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22bd1-d9f2-70b3-917d-95b566ec0b94
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cd836b8c9896351e4d678958bc0683ad9e9c7ca9 plus native working tree. Inspected the origin/main merge-base diff, git diff HEAD and untracked files. Addressed findings 1–8 of the round-8 verdict.
+    AC1: [evidence: behavioral-test] tests/story_3131_landing_drought_tests.rs:690 exercises manual observation, same-tip hold clearance, episode membership, zero probes on repeat polls, escalation and a new tip. tests/maintenance_schedule_tests.rs:3927 exercises a failed schedule-log write, missing receipt, retry and durable diagnosis in the advisor-facing log.
+    AC2: [evidence: behavioral-test] tests/story_1690_train_tests.rs:7487 exercises a live read-only corpus refusal and checks the verdict, hold ledger and forge command recorder. The adjacent head-binding test covers mixed case, moved and missing SHA evidence. advisor_loop_service.rs:2167 reaps a dead worker from a valid persisted receipt and retains its matched error with an unknown exit code.
+    AC3: [evidence: behavioral-test] tests/maintenance_schedule_tests.rs:3873 runs the real timeout through a scheduled tick with a hanging descendant in another process group, checks it stopped, and verifies the advisor route received the timeout.
+    Probes covered malformed receipt and label data, case-normalized SHA equality, empty and multiple candidates, bounded process output, and the serialized receipt update after log and event retention. Read-only admission leaves gate effects disabled. An interruption between event append and receipt acknowledgement can repeat an alert. Tests cover local routed evidence; live forge and operator delivery were not exercised.
+    Final lane runs passed: landing_drought 26, doctor_cmd 292, maintenance_schedule 85, aida-ci-guards 51, make check-ci-fast. Formatting, ratchet set (273), store writer inventory and git diff --check passed. The round exceeds the older six-finding brief’s 250-line budget while covering all eight authoritative findings.
+  created_at: 2026-11-30T09:38:21.895706886Z
+  modified_at: 2026-11-30T09:38:21.895706886Z
+  session_id: 01a22baf146f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
