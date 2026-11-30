@@ -128,30 +128,99 @@ pub(super) fn checkpoint_interrupted(last: &mut Saved, signal: &str) -> Option<u
 /// SIGTERM/SIGINT checkpoint the journal and exit cleanly instead of dying
 /// mid-call. Installed once by the first run lock of a real driver.
 // trace:BUG-2789 | ai:claude
-#[cfg(all(unix, not(test)))]
-fn install_signal_checkpoint() {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
+#[cfg(unix)]
+fn install_signal_checkpoint() -> Result<()> {
+    static INSTALLED: std::sync::OnceLock<std::io::Result<()>> = std::sync::OnceLock::new();
+    let installed = INSTALLED.get_or_init(|| {
         use signal_hook::consts::{SIGINT, SIGTERM};
-        let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGTERM, SIGINT]) else {
-            return;
-        };
-        std::thread::spawn(move || {
+        let mut signals = signal_hook::iterator::Signals::new([SIGTERM, SIGINT])?;
+        std::thread::Builder::new().spawn(move || {
             if let Some(sig) = signals.forever().next() {
-                let name = if sig == SIGINT { "SIGINT" } else { "SIGTERM" };
-                let mut last = LAST_SAVED.lock().unwrap_or_else(|p| p.into_inner());
-                match checkpoint_interrupted(&mut last, name) {
-                    Some(pr) => eprintln!("train interrupted by {name}: journal records train PR #{pr} open; rerun the same `aida pr train` to adopt it"),
-                    None => eprintln!("train interrupted by {name}; journal checkpointed"),
-                }
-                // A forked child may share the lock's description.
-                if let Some(lock) = RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()).take() {
-                    let _ = fs2::FileExt::unlock(&lock);
-                }
-                std::process::exit(128 + sig);
+                interrupt_train(sig);
             }
-        });
+        })?;
+        Ok(())
     });
+    installed
+        .as_ref()
+        .copied()
+        .map_err(|err| anyhow::anyhow!("install train signal checkpoint: {err}"))
+}
+
+// trace:BUG-2789 trace:BUG-2796 | ai:codex
+fn interrupt_train(sig: i32) -> ! {
+    // Hold this through exit so no pull can spawn after the cleanup.
+    let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(child) = pull.as_mut() {
+        stop_pull(child);
+    }
+    let name = if sig == libc::SIGINT {
+        "SIGINT"
+    } else {
+        "SIGTERM"
+    };
+    let mut run = RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(lock) = run.take() {
+        let mut last = LAST_SAVED.lock().unwrap_or_else(|p| p.into_inner());
+        match checkpoint_interrupted(&mut last, name) {
+            Some(pr) => eprintln!("train interrupted by {name}: journal records train PR #{pr} open; rerun the same `aida pr train` to adopt it"),
+            None => eprintln!("train interrupted by {name}; journal checkpointed"),
+        }
+        // A forked child may share the lock's description.
+        let _ = fs2::FileExt::unlock(&lock);
+    } else {
+        eprintln!("train interrupted by {name}");
+    }
+    std::process::exit(128 + sig);
+}
+
+// The train owns one post-landing child. The checkpoint thread must reap it
+// before process::exit, even if interrupted during spawn. trace:BUG-2796 | ai:codex
+static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
+fn stop_pull(child: &mut std::process::Child) {
+    crate::kill_process_group(child.id());
+    let _ = child.wait();
+}
+
+pub(super) fn post_landing_pull(
+    mut cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> Result<()> {
+    use crate::RetryEtxtbsy;
+    use std::os::unix::process::CommandExt;
+    install_signal_checkpoint()?;
+    let start = std::time::Instant::now();
+    {
+        let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
+        anyhow::ensure!(pull.is_none(), "a post-landing pull is already running");
+        *pull = Some(
+            cmd.process_group(0)
+                .stdin(std::process::Stdio::null())
+                .spawn_retrying_etxtbsy()?,
+        );
+    }
+    loop {
+        {
+            let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
+            let child = pull.as_mut().expect("pull owned until exit");
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    pull.take();
+                    anyhow::ensure!(status.success(), "aida pull exited with {status}");
+                    return Ok(());
+                }
+                Ok(None) if start.elapsed() < timeout => {}
+                result => {
+                    stop_pull(child);
+                    pull.take();
+                    result?;
+                    anyhow::bail!("aida pull timed out after {timeout:?}");
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
 }
 
 fn write(dir: &Path, entry: &Entry) -> Result<()> {
@@ -432,9 +501,9 @@ pub(super) fn lock(dir: &Path) -> Result<RunLock> {
     }
     record_driver(&lock, record);
     // trace:BUG-2789 | ai:claude
-    *RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()) = lock.try_clone().ok();
     #[cfg(all(unix, not(test)))]
-    install_signal_checkpoint();
+    install_signal_checkpoint()?;
+    *RUN_LOCK.lock().unwrap_or_else(|p| p.into_inner()) = Some(lock.try_clone()?);
     Ok(RunLock(lock, dir.to_path_buf(), std::time::Instant::now()))
 }
 

@@ -7305,3 +7305,180 @@ fn task3930_low_budget_handler_never_resumes_a_stale_retained_journal() {
         "{calls}"
     );
 }
+
+// trace:BUG-2796.AC1 | trace:BUG-2796.AC2 | trace:BUG-2796.AC3 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn next_train_boards_while_landed_trains_pull_is_running() {
+    use std::time::{Duration, Instant};
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(root) = environment.get("AIDA_TEST_SECOND_TRAIN") {
+        let _env = crate::test_env::AmbientGuard::hermetic(Path::new(root), None);
+        pr_train_handler(&TrainOptions {
+            prs: &[3],
+            all_ready: false,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        })
+        .unwrap();
+        return;
+    }
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert!(log.contains("aida pull exited with"), "{log}");
+        assert!(log.contains("aida pull timed out"), "{log}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout)
+                .matches("1 landed, 0 ejected")
+                .count(),
+            2
+        );
+        return;
+    }
+    let tmp = repo();
+    let root = tmp.path();
+    let base = git(root, &["rev-parse", "HEAD"]);
+    write(root, "merged", "landed");
+    let tip = commit(root, "s (#1)");
+    git(root, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            root.join("origin.git").to_str().unwrap(),
+        ],
+    );
+    git(root, &["push", "-q", "origin", "main"]);
+    let journal_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&journal_dir).unwrap();
+    write(
+        root,
+        ".aida/config.toml",
+        "[forge]\nprovider = \"github\"\n[admission]\nwait_secs=0\n",
+    );
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        format!(
+            r#"#!/bin/sh
+case "$1 $2" in
+    'pr view')
+        printf '{{"state":"MERGED","baseRefName":"main","headRefName":"train/test-%s","headRefOid":"{tip}"}}\n' "$3" ;;
+    'pr list') echo '[]' ;;
+    '--version ') echo 'gh version 2.60.0' ;;
+    *) exit 1 ;;
+esac
+"#
+        ),
+    );
+    let path = format!("{}:{}", root.display(), environment.var("PATH").unwrap());
+    let _env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[
+            ("PATH", Some(&path)),
+            ("AIDA_TEST_GH_BINARY", gh.to_str()),
+            ("GH_REPO", Some("github.com/org/repo")),
+        ],
+    );
+    let fake = root.join("aida");
+    let _exe = crate::kernel::test_aida_exe::set(fake.clone());
+    for timed_out in [false, true] {
+        for (member, train) in [(1, 2), (3, 4)] {
+            let mut built = train_of(&base, &fms(&[member]));
+            built.tip = tip.clone();
+            built.cars[0].commit = tip.clone();
+            let mut entry = journal::Entry::new(built, format!("train/test-{train}"));
+            entry.step = journal::Step::Members;
+            entry.change_id = Some(train);
+            entry.completed_members.push(member);
+            journal::activate(&journal_dir, entry).unwrap();
+            journal::clear();
+        }
+        let end = if timed_out { "sleep 30" } else { "exit 7" };
+        crate::test_exec::write_executable(&fake, &format!(
+            "#!/bin/sh\n[ \"$*\" = pull ] && [ \"$(readlink /proc/self/fd/0)\" = /dev/null ] || exit 9\ntouch started\nwhile [ ! -f boarded ]; do sleep 0.02; done\ntouch finishing\n{end}\n"
+        ));
+        let test_name = std::thread::current().name().unwrap().to_owned();
+        std::thread::scope(|scope| {
+            let next = scope.spawn(|| {
+                let deadline = Instant::now() + Duration::from_secs(15);
+                while !root.join("started").exists() {
+                    assert!(Instant::now() < deadline, "pull never started");
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                let second =
+                    std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                        .args(["--exact", &test_name, "--nocapture"])
+                        .env("AIDA_TEST_SECOND_TRAIN", root)
+                        .output()
+                        .unwrap();
+                assert!(second.status.success(), "{second:?}");
+                assert!(String::from_utf8_lossy(&second.stdout).contains("landed #3"));
+                write(root, "boarded", "");
+            });
+            pr_train_handler(&TrainOptions {
+                prs: &[1],
+                all_ready: false,
+                dry_run: false,
+                local_ci: None,
+                max: 10,
+                no_pull: false,
+            })
+            .unwrap();
+            next.join().unwrap();
+        });
+        for marker in ["started", "boarded", "finishing"] {
+            std::fs::remove_file(root.join(marker)).unwrap();
+        }
+    }
+}
+
+// trace:BUG-2796 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn train_interrupt_reaps_the_pull_and_stops_its_group() {
+    use std::process::Command;
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(dir) = environment.get("AIDA_TEST_TRAIN_INTERRUPT_DIR") {
+        let mut pull = Command::new("/bin/sh");
+        pull.current_dir(dir).args([
+            "-c",
+            r#"echo $$ > leader
+               sleep 30 &
+               echo $! > descendant
+               kill -"$1" "$PPID"
+               wait"#,
+            "pull",
+            environment.var("AIDA_TEST_TRAIN_SIGNAL").unwrap(),
+        ]);
+        journal::post_landing_pull(pull, std::time::Duration::from_secs(5)).unwrap();
+        panic!("train survived the interrupt");
+    }
+    for (signal, code) in [("INT", 130), ("TERM", 143)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let result = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args(["--exact", std::thread::current().name().unwrap()])
+            .env("AIDA_TEST_TRAIN_INTERRUPT_DIR", tmp.path())
+            .env("AIDA_TEST_TRAIN_SIGNAL", signal)
+            .status()
+            .unwrap();
+        assert_eq!(result.code(), Some(code));
+        let proc_stat = |name| {
+            let pid = std::fs::read_to_string(tmp.path().join(name)).unwrap();
+            std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).ok()
+        };
+        assert!(proc_stat("leader").is_none(), "pull was not reaped");
+        // The orphan's system reaper may still have its zombie. Scheduler
+        // delivery of the group SIGKILL can also lag the leader's wait.
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while proc_stat("descendant").is_some_and(|s| !s.contains(") Z ")) {
+            assert!(std::time::Instant::now() < until, "descendant survived");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}

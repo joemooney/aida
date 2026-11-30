@@ -182,6 +182,9 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     // tree's commit-config when it is set).
     // trace:BUG-1929 | ai:claude
     if is_store_tree(cwd) {
+        // Store repacks run through the bounded, explicit GC entry points.
+        // trace:BUG-2686 | ai:codex
+        cmd.args(["-c", "maintenance.auto=false"]);
         cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"));
         cmd.env("AIDA_STORE_HOOKS_ONLY", "1");
         cmd.env(
@@ -5695,79 +5698,28 @@ pub fn gc_auto(repo: &Path) -> bool {
     {
         return false;
     }
-    git(repo, &["-c", KEEP_WORKTREES, "gc", "--auto"])
+    #[cfg(feature = "native")]
+    let Ok(Some(lock)) = try_store_repack_lock() else {
+        return false;
+    };
+    #[cfg(feature = "native")]
+    let guard = Some(&lock);
+    #[cfg(not(feature = "native"))]
+    let guard = None;
+    store_gc(repo, "--auto", guard)
         .map(|out| out.success)
         .unwrap_or(false)
 }
 
-/// Opportunistic store maintenance for a sync chokepoint (`aida pull`,
-/// `aida db sync`): ensure the lowered `gc.auto` is set (self-heals stores
-/// created before TASK-1033), then run `git gc --auto`. Both legs best-effort —
-/// maintenance rides the sync, never breaks it.
-///
-/// STORY-733: a third, *occasional* leg — when the store has accumulated many
-/// packs (the symptom of a long, never-compacted history: every push-reject
-/// rebase, fetch, and gc pays for the full ~15k-commit orphan branch), run a
-/// deep `git gc --aggressive` to consolidate them. Aggressive is expensive, so
-/// it only fires when the pack count crosses a high threshold — and because
-/// aggressive collapses many packs into one, it self-throttles: it won't re-fire
-/// until packs climb again. Non-destructive: no history is rewritten, so
-/// `aida history events` is unaffected. Threshold via
-/// `AIDA_STORE_GC_AGGRESSIVE_PACKS` (default [`STORE_GC_AGGRESSIVE_PACKS_DEFAULT`];
-/// `off`/`0` disables).
-// trace:STORY-733 | ai:claude
+/// Apply the store's automatic GC settings and run bounded, best-effort GC
+/// after sync releases the writer lock.
+// trace:BUG-2686 | ai:codex
 pub fn opportunistic_store_gc(repo: &Path) {
-    // Only the config write takes AIDA's lock. Potentially long repacks run
-    // after it is released; an already-locked caller defers maintenance.
-    // trace:TASK-1981 | ai:codex
     if crate::db::any_store_write_lock_held() {
         return;
     }
     apply_store_gc_auto_from_env(repo);
     let _ = gc_auto(repo);
-    let override_val = std::env::var("AIDA_STORE_GC_AGGRESSIVE_PACKS").ok();
-    if let Some(threshold) = resolve_store_gc_aggressive_packs(override_val.as_deref()) {
-        if let Some(counts) = count_objects(repo) {
-            if counts.packs >= threshold as usize {
-                let _ = gc_aggressive(repo);
-            }
-        }
-    }
-}
-
-/// The pack-count high-water mark at which AIDA's opportunistic store
-/// maintenance escalates from a cheap `git gc --auto` to a deep
-/// `git gc --aggressive`. Set high because aggressive is multi-second on the
-/// big orphan store — but aggressive collapses every pack into one, so once it
-/// fires the count resets and it won't re-fire until packs climb back past this
-/// line. Override with `AIDA_STORE_GC_AGGRESSIVE_PACKS`.
-// trace:STORY-733 | ai:claude
-pub const STORE_GC_AGGRESSIVE_PACKS_DEFAULT: u32 = 50;
-
-/// Resolve the aggressive-repack pack-count threshold from an optional override
-/// (the `AIDA_STORE_GC_AGGRESSIVE_PACKS` value). Pure — unit-testable without
-/// git. Mirrors [`resolve_store_gc_auto`]:
-///
-/// - unset / empty -> the [`STORE_GC_AGGRESSIVE_PACKS_DEFAULT`].
-/// - `off` / `disabled` / `none` / `0` -> `None` (never auto-aggressive).
-/// - a positive integer -> that threshold.
-/// - anything unparseable -> the default (never silently disable on garbage).
-// trace:STORY-733 | ai:claude
-pub fn resolve_store_gc_aggressive_packs(override_val: Option<&str>) -> Option<u32> {
-    let Some(raw) = override_val.map(str::trim).filter(|s| !s.is_empty()) else {
-        return Some(STORE_GC_AGGRESSIVE_PACKS_DEFAULT);
-    };
-    if raw.eq_ignore_ascii_case("off")
-        || raw.eq_ignore_ascii_case("disabled")
-        || raw.eq_ignore_ascii_case("none")
-    {
-        return None;
-    }
-    match raw.parse::<u32>() {
-        Ok(0) => None,
-        Ok(n) => Some(n),
-        Err(_) => Some(STORE_GC_AGGRESSIVE_PACKS_DEFAULT),
-    }
 }
 
 /// Loose + packed object counts for a repo, parsed from `git count-objects -v`.
@@ -5818,7 +5770,127 @@ pub fn gc_aggressive(repo: &Path) -> Result<GitResult> {
         !crate::db::any_store_write_lock_held(),
         "store GC must run outside the store writer transaction"
     );
-    git(repo, &["-c", KEEP_WORKTREES, "gc", "--aggressive"])
+    store_gc(repo, "--aggressive", None)
+}
+
+// trace:BUG-2686 | ai:codex
+#[cfg(feature = "native")]
+pub fn try_store_repack_lock() -> Result<Option<std::fs::File>> {
+    use fs2::FileExt;
+
+    let state = crate::home::home_dir()
+        .filter(|path| path.is_absolute())
+        .context("cannot resolve absolute host home for store GC")?
+        .join(".aida");
+    std::fs::create_dir_all(&state)?;
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(state.join("store-repack.lock"))?;
+    match lock.try_lock_exclusive() {
+        Ok(()) => Ok(Some(lock)),
+        Err(err) if crate::file_lock::is_lock_contended(&err) => Ok(None),
+        Err(err) => Err(err.into()),
+    }
+}
+
+fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Result<GitResult> {
+    let environment = crate::exec_context::Environment::capture();
+    let path = repo
+        .parent()
+        .context("store has no project root")?
+        .join(".aida/config.toml");
+    let config: StoreGcProject = match std::fs::read_to_string(&path) {
+        Ok(text) => toml::from_str(&text).with_context(|| format!("invalid {}", path.display()))?,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => StoreGcProject::default(),
+        Err(err) => return Err(err).with_context(|| format!("reading {}", path.display())),
+    };
+    let limits = config.store.gc;
+    let window = store_gc_limit(
+        &environment,
+        "AIDA_STORE_GC_WINDOW_MIB",
+        limits.window_memory_mib.map_or(512, |v| v.get()),
+    );
+    let bytes = repo_pack_limit(repo, "pack.windowMemory", u64::from(window) << 20)?;
+    let window = if bytes % (1 << 20) == 0 {
+        format!("{}m", bytes >> 20)
+    } else {
+        bytes.to_string()
+    };
+    let threads = store_gc_limit(
+        &environment,
+        "AIDA_STORE_GC_THREADS",
+        limits.threads.map_or(2, |v| v.get()),
+    );
+    let threads = repo_pack_limit(repo, "pack.threads", u64::from(threads))?;
+    #[allow(unused_mut)]
+    let mut command = host_git_command(repo);
+    #[cfg(target_os = "linux")]
+    crate::launch_policy::configure_store_gc_child(&mut command, _auto_lock);
+    run_git_result(
+        command,
+        &[
+            "-c",
+            KEEP_WORKTREES,
+            "-c",
+            "pack.window=10",
+            "-c",
+            "pack.depth=50",
+            "-c",
+            "gc.aggressiveWindow=10",
+            "-c",
+            "gc.aggressiveDepth=50",
+            "-c",
+            &format!("pack.windowMemory={window}"),
+            "-c",
+            &format!("pack.threads={threads}"),
+            "gc",
+            mode,
+        ],
+        &[],
+    )
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcProject {
+    #[serde(default)]
+    store: StoreGcTable,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcTable {
+    #[serde(default)]
+    gc: StoreGcSettings,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct StoreGcSettings {
+    window_memory_mib: Option<std::num::NonZeroU32>,
+    threads: Option<std::num::NonZeroU32>,
+}
+
+fn repo_pack_limit(repo: &Path, key: &str, limit: u64) -> Result<u64> {
+    let result = git(repo, &["config", "--int", "--get", key])?;
+    if result.code == Some(1) {
+        return Ok(limit);
+    }
+    anyhow::ensure!(result.success, "reading {key}: {}", result.stderr);
+    let value: u64 = result
+        .stdout
+        .parse()
+        .with_context(|| format!("invalid {key}"))?;
+    // Git uses zero for unlimited memory or automatic thread selection.
+    Ok(if value == 0 { limit } else { limit.min(value) })
+}
+
+fn store_gc_limit(environment: &crate::exec_context::Environment, key: &str, default: u32) -> u32 {
+    environment
+        .var(key)
+        .ok()
+        .and_then(|value| value.trim().parse().ok())
+        .filter(|&value| (1..=default).contains(&value))
+        .unwrap_or(default)
 }
 
 /// Outcome of squashing the orphan store branch to a single snapshot commit.
@@ -10424,36 +10496,6 @@ mod tests {
 
     // ── Aggressive-repack compaction + opt-in squash (STORY-733) ────────────
 
-    /// Pure resolver mirrors the gc.auto one: unset/empty → default; off-words
-    /// and 0 → disabled (never auto-aggressive); a positive int is honoured;
-    /// garbage falls back to the default.
-    // trace:STORY-733 | ai:claude
-    #[test]
-    fn resolve_store_gc_aggressive_packs_maps_overrides() {
-        assert_eq!(
-            resolve_store_gc_aggressive_packs(None),
-            Some(STORE_GC_AGGRESSIVE_PACKS_DEFAULT)
-        );
-        assert_eq!(
-            resolve_store_gc_aggressive_packs(Some("")),
-            Some(STORE_GC_AGGRESSIVE_PACKS_DEFAULT)
-        );
-        // Disable forms — aggressive must be opt-out-able since it is expensive.
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("off")), None);
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("OFF")), None);
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("disabled")), None);
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("none")), None);
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("0")), None);
-        // Explicit thresholds.
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("20")), Some(20));
-        assert_eq!(resolve_store_gc_aggressive_packs(Some("  8 ")), Some(8));
-        // Garbage → default, never a silent disable.
-        assert_eq!(
-            resolve_store_gc_aggressive_packs(Some("banana")),
-            Some(STORE_GC_AGGRESSIVE_PACKS_DEFAULT)
-        );
-    }
-
     /// Pin every git knob `git gc --aggressive` consults so the aggressive
     /// repack is deterministic across host *and* CI git environments. The
     /// STORY-733 fixture flaked in CI with "failed to run repack" because
@@ -13494,6 +13536,29 @@ mod tests {
     // trace:TASK-1981 | ai:codex
     #[test]
     fn task_1981_gc_runs_without_waiting_for_store_writer() {
+        const TEST: &str = "git_ops::tests::task_1981_gc_runs_without_waiting_for_store_writer";
+        if crate::exec_context::Environment::capture()
+            .get("AIDA_TEST_GC_WRITER_CHILD")
+            .is_none()
+        {
+            let home = tempfile::tempdir().unwrap();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", TEST, "--nocapture"])
+                .env("AIDA_TEST_GC_WRITER_CHILD", "1")
+                .env("HOME", home.path())
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env_remove("AIDA_STORE_GC_AUTO")
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && stdout.contains("test result: ok. 1 passed; 0 failed;"),
+                "{stdout}\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("store");
         seed_multi_pack_store(&repo, 4);
@@ -13536,6 +13601,7 @@ mod tests {
                 command
                     .args(["--exact", TEST, "--nocapture"])
                     .env("AIDA_TEST_GC_CONFIG_CHILD", phase)
+                    .env("HOME", dir.path())
                     .env("GIT_CONFIG_GLOBAL", &global)
                     .env("GIT_CONFIG_NOSYSTEM", "1")
                     .env_remove("AIDA_STORE_GC_AUTO");

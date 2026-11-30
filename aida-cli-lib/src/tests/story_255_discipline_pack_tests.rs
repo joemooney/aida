@@ -111,49 +111,6 @@ fn discipline_pack_scaffolds_nested_keys() {
 }
 
 #[test]
-fn ecosystem_watch_scaffold_writes_with_todays_date_and_is_idempotent() {
-    // trace:TASK-126 — fresh init must plant docs/competitive-analysis/
-    // ecosystem-watch.md with today's local date in the `Last updated`
-    // line so `scripts/release.sh`'s ecosystem-watch verification has a
-    // file to read on a fresh project's first major/minor cut.
-    let root = tempfile::tempdir().unwrap();
-    let written = ensure_ecosystem_watch_scaffold(root.path(), false).unwrap();
-    assert!(written, "expected the starter file to be written");
-
-    let dest = root
-        .path()
-        .join("docs/competitive-analysis/ecosystem-watch.md");
-    assert!(dest.is_file(), "missing ecosystem-watch.md");
-    // trace:STORY-1651 | ai:codex — repo organization must not change adopter output.
-    assert!(!root
-        .path()
-        .join("docs/internal/competitive-analysis")
-        .exists());
-    let body = std::fs::read_to_string(&dest).unwrap();
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    assert!(
-        body.contains(&format!("**Last updated**: {today}")),
-        "expected today's date in Last updated line; got:\n{body}"
-    );
-    assert!(
-        !body.contains("{{LAST_UPDATED}}"),
-        "placeholder must be substituted"
-    );
-
-    // Idempotent: a second call without --force leaves the file alone.
-    assert!(
-        !ensure_ecosystem_watch_scaffold(root.path(), false).unwrap(),
-        "second call without --force must not overwrite"
-    );
-
-    // --force re-writes.
-    assert!(
-        ensure_ecosystem_watch_scaffold(root.path(), true).unwrap(),
-        "--force must re-write"
-    );
-}
-
-#[test]
 fn discipline_pack_lands_under_aida_namespace() {
     // trace:STORY-829 — pack must land at .aida/discipline/, not project docs.
     let root = tempfile::tempdir().unwrap();

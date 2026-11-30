@@ -14,7 +14,7 @@ pub(super) fn pre_pass(root: &Path) {
         })
     });
     if Instant::now() >= deadline {
-        eprintln!("train: store refresh skipped (deadline); continuing with cached store");
+        eprintln!("train: store refresh timed out; continuing with cached store");
     } else if let Err(error) = result {
         eprintln!("train: {error}; continuing with cached store");
     }
@@ -101,11 +101,10 @@ mod tests {
     fn bug2750_stalled_store_fetch_has_deadline_and_no_writer_lock() {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stderr = String::from_utf8_lossy(&out.stderr);
-            let diagnostic =
-                "train: store refresh skipped (deadline); continuing with cached store";
+            let diagnostic = "train: store refresh timed out; continuing with cached store";
             assert_eq!(
                 stderr.lines().filter(|line| *line == diagnostic).count(),
-                2,
+                3,
                 "{stderr}"
             );
             return;
@@ -161,6 +160,21 @@ mod tests {
                 crate::test_env::AmbientGuard::hermetic_and(root, None, &[("PATH", Some(&path))]);
             stalled();
             assert!(store.join("prep-stalled").exists());
+        }
+        // During command construction the version probe shares the fetch deadline.
+        std::fs::write(
+            &shim,
+            "#!/bin/sh\nif test \"$1\" = --version; then flock -n \"${0%/*}/.aida-store/.aida/store-write.lock\" true || exit 1; touch \"$0.stalled\"; exec sleep 20; fi\nexec /usr/bin/git \"$@\"\n",
+        )
+        .unwrap();
+        {
+            let path = format!("{}:/usr/bin:/bin", root.display());
+            let _env =
+                crate::test_env::AmbientGuard::hermetic_and(root, None, &[("PATH", Some(&path))]);
+            let start = Instant::now();
+            pre_pass(root);
+            assert!(start.elapsed() < Duration::from_millis(5750));
+            assert!(root.join("git.stalled").exists());
         }
         pre_pass(root);
         assert!(!std::fs::read_dir(store.join(".git"))

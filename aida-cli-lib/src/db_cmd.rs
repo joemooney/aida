@@ -820,7 +820,7 @@ fn run_db(
                         // `git gc --auto` (a cheap no-op unless the threshold is exceeded).
                         // Best-effort; never fails the sync.
                         if *pull || *push {
-                            aida_core::git_ops::opportunistic_store_gc(store_path);
+                            crate::store_cmd::maybe_run_store_maintenance(store_path);
                         }
                         Ok(())
                     };

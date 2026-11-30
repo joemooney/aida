@@ -874,6 +874,23 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
         config.tasks.extend(local);
     }
     if let Some(config) = merged.as_mut() {
+        // A non-owner clone must leave the shared cadence ledger alone.
+        // trace:BUG-2686 | ai:codex
+        let is_compaction = |task: &Task| {
+            task.command
+                .as_ref()
+                .is_some_and(|command| command.display == "store compact")
+        };
+        if config.tasks.iter().any(is_compaction)
+            && !crate::store_local::scheduled_compaction_enabled(project_root).unwrap_or_else(
+                |err| {
+                    eprintln!("warning: store compaction job not loaded: {err:#}");
+                    false
+                },
+            )
+        {
+            config.tasks.retain(|task| !is_compaction(task));
+        }
         // trace:STORY-2849 | ai:codex — resolve roles independently of vendor.
         if let Some(task) = config
             .tasks
@@ -3969,6 +3986,8 @@ fn command_timeout(command: &ScheduledCommand) -> std::time::Duration {
         // The guard's own hard ceiling; a timeout routes as a failure, never
         // silently. trace:STORY-3131 | ai:claude
         LANDING_DROUGHT_TIMEOUT
+    } else if command.display == "store compact" {
+        std::time::Duration::from_secs(900)
     } else {
         SCHEDULED_COMMAND_TIMEOUT
     }
@@ -4105,6 +4124,18 @@ fn record_outcome_local(
     }
     if outcome.status == 0 {
         entry.last_success_at = Some(now);
+        // Compaction writes resource-based skips to stderr while exiting successfully.
+        // trace:BUG-2686 | ai:codex
+        if task
+            .command
+            .as_ref()
+            .is_some_and(|command| command.display == "store compact")
+            && !outcome.stderr.trim().is_empty()
+        {
+            if let Err(err) = append_log(project_root, task, outcome, None) {
+                eprintln!("warning: could not append schedule log: {err}");
+            }
+        }
     } else {
         events::emit(
             project_root,

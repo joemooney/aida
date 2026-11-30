@@ -3848,6 +3848,7 @@ fn bug_2762_stalled_reviews_is_a_scheduler_only_gate() {
 
 // The landing-drought guard runs under its own 60s hard ceiling and is
 // registered exactly once. trace:STORY-3131 | ai:claude
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
 #[test]
 fn story_3131_landing_drought_has_own_timeout() {
     let cmd = parse_scheduled_command("doctor check landing-drought --fail-on-findings").unwrap();
@@ -3864,4 +3865,46 @@ fn story_3131_landing_drought_has_own_timeout() {
             .count();
         assert_eq!(rows, 1, "{display} must be registered once");
     }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
+#[test]
+fn story_3131_landing_drought_timeout_alerts_the_advisor() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let command = "doctor check landing-drought --fail-on-findings";
+    tick_with_executor(
+        root,
+        config(vec![task("landing-drought", "10m", command)]),
+        &mut ScheduleState::default(),
+        at(12),
+        false,
+        |root, cmd| {
+            let mut sleeper = ProcessCommand::new("/bin/sleep");
+            sleeper.arg("60");
+            Ok(run_with_kill_timeout(
+                sleeper,
+                cmd.display,
+                root,
+                std::time::Duration::from_millis(100),
+            ))
+        },
+    )
+    .unwrap();
+    bug_1655_route(
+        root,
+        vec![seat_task(
+            "landing-drought-route",
+            &["advisor"],
+            None,
+            &["CronJobFailed:landing-drought"],
+        )],
+        &events::read_all(root),
+    );
+    let error = schedule_ledger::load(&store_root(root), "landing-drought-route")
+        .and_then(|ledger| ledger.due_failure)
+        .and_then(|failure| failure.error)
+        .expect("the advisor route must receive the guard timeout");
+    assert!(error.contains("timed out"), "{error}");
+    assert!(error.contains(command), "{error}");
 }
