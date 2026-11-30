@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T15:37:05.276988892Z
+modified_at: 2026-11-30T15:40:18.482408487Z
 req_type: Story
 tags:
 - containment
@@ -1131,6 +1131,13 @@ comments:
   created_at: 2026-11-30T15:37:05.276984220Z
   modified_at: 2026-11-30T15:37:05.276984220Z
   session_id: 01a22cee2dbf
+- id: 01a22d1d-8ca6-7a91-a481-3eccc2ab0814
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4936 S4b r5 (LAST) @351f47809e3. The reading was offloaded to a read-only codex exec with full files, then verified. ORDER: correct per the advisor''s 08:00 ruling. Within the sandbox flow: native consent, apply native, allowlist preview (existing plus planned hosts), apply writes, the scaffold commit, then finish_remote AFTER the commit, which now PUBLISHES the scaffold commit (the CLI test compares the bare hub HEAD to the scaffold SHA). A remote failure stays non-fatal and exits nonzero. Posture backups moved out of the tracked tree (the test rejects .bak in the commit). The hint is stage-specific (create / push / mirror). The writer is untouched. NEW BLOCKER, and it is the --github planned-host OFFER: on a repo that ALREADY has a non-GitHub origin (or when --remote URL is superseded by an existing origin), the preview still offers the planned GitHub hosts while publication skips creation and pushes to the existing origin, so accepting persists egress to a forge never used. Per the advisor''s 08:00 rule (''if r5 draws a new ordering blocker, split''), the recommendation is a tiny r6 that DROPS the planned-forge-host injection (the offer uses only the remotes attached at offer time, as r4 did) and lands S4b, with the planned-host offer moved to a new S4c. Also unresolved: native is applied and left uncommitted when the user DECLINES the scaffold commit (integration gated native on an available commit path). I''d called this by-design earlier; the advisor should rule. DEFERRED: the stale trusted branch across prompts; a leftover r4 .codex/config.toml.bak can still be picked up by recursive .codex staging; the hint for gh-attached-then-failed and the mirror stage is untested.'
+  created_at: 2026-11-30T15:40:18.482408487Z
+  modified_at: 2026-11-30T15:40:18.482408487Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
