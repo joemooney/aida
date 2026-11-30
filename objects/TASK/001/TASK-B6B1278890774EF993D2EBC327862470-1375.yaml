@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T14:37:45.879039335Z
+modified_at: 2026-11-30T14:38:15.625607085Z
 req_type: Task
 tags:
 - lanes
@@ -165,6 +165,11 @@ comments:
   created_at: 2026-11-30T14:37:46.097509298Z
   modified_at: 2026-11-30T14:37:46.097509298Z
   session_id: 01a22ce07cf1
+- id: 01a22ce4-6649-7ef1-a79a-dc0d1f21b498
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3885 AC1 fails because the host can ignore the lane''s final exit summary or mistake a fenced example for a declaration. AC2 passes for both explicit pickup-brief scopes through native ship dispatch, host commit, Git push, simulated forge title, and store status. The exit-summary case is exercised only through the optional ship-body fixture. Reviewed the entire pinned landing diff for main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3, tree e44fca9b11c75d3f663570ae6bf3e58220587f3b. The PR is one commit behind and no finding depends on the trusted-config change in that base commit. FAST source gates and compile passed at the attested head. The merge-hold-gate status was pending. Source review with no local builds or tests.. No triage reason was given.'
+  created_at: 2026-11-30T14:38:15.625603395Z
+  modified_at: 2026-11-30T14:38:15.625603395Z
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
@@ -262,6 +267,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22ce4-6649-7ef1-a79a-dbff1752a42b
+  author: joe
+  timestamp: 2026-11-30T14:38:15.625587251Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -270,11 +282,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: TASK-3885 AC1 fails because the host can ignore the lane's final exit summary or mistake a fenced example for a declaration. AC2 passes for both explicit pickup-brief scopes through native ship dispatch, host commit, Git push, simulated forge title, and store status. The exit-summary case is exercised only through the optional ship-body fixture. Reviewed the entire pinned landing diff for main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3, tree e44fca9b11c75d3f663570ae6bf3e58220587f3b. The PR is one commit behind and no finding depends on the trusted-config change in that base commit. FAST source gates and compile passed at the attested head. The merge-hold-gate status was pending. Source review with no local builds or tests.
-  recovery_hint: address the review findings, move TASK-3885 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T14:37:45.879039335Z
