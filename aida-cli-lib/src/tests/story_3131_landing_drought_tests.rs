@@ -222,6 +222,7 @@ fn story_3131_old_approval_reported_with_cause_fresh_one_not() {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
 #[test]
 fn story_3131_report_vs_investigate() {
     let report: toml::Value = toml::from_str("[landing_watchdog]\naction = \"report\"").unwrap();
@@ -469,6 +470,7 @@ fn story_3131_s2_train_lock_advice_follows_progress() {
 
 /// No automatic train picks up a supervised PR: a held lock never hides
 /// that it needs an operator train.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
 #[test]
 fn story_3131_s2_supervised_outranks_a_busy_train_lock() {
     let now = Utc::now();
