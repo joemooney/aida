@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-11-29T23:33:07.571706044Z
+modified_at: 2026-11-30T00:17:00.345695441Z
 req_type: Bug
 tags:
 - landing
@@ -324,6 +324,11 @@ comments:
   created_at: 2026-11-29T23:33:07.571701856Z
   modified_at: 2026-11-29T23:33:07.571701856Z
   session_id: 01a229a4ffc5
+- id: 01a229cf-e5ba-70f3-87ed-498ec99d1308
+  author: joe
+  content: 'ADVISOR RE-SCOPE of S3 (2026-11-29 17:20, after the codex lane punted with data): green→merge is now about 6.5 min (6m48s and 6m31s on two recent 3-member trains), down from 18 min before S1/S2. S3 becomes MEASURE-THEN-DECIDE, small: (1) the train journal records a per-phase duration for every step between the required Build check finishing and the merge being recorded (final gate re-check, structure verify, store refresh, merge call, forge confirmation), and `aida pr train --status` prints them for the last train; (2) from one real train, name the largest phase in the PR body. If the remainder is mostly GitHub-side merge latency (the forge call plus confirmation), BUG-2584 completes with that residual recorded. If one AIDA-side phase is over 2 min, cut THAT phase in the same slice, or file it as the next one. Codex, drain.'
+  created_at: 2026-11-30T00:17:00.345695441Z
+  modified_at: 2026-11-30T00:17:00.345695441Z
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
