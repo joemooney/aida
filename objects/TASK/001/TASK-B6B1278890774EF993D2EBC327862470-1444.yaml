@@ -7,18 +7,17 @@ description: |
 
   ## Acceptance
   - AC1: on or after 2026-11-29 10:41, `[agents] vendor = "codex"` restored (comment removed), after confirming a codex lane runs without the usage-limit error.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T15:28:58.694156811Z
-modified_at: 2026-11-30T06:23:24.103861629Z
+modified_at: 2026-11-30T11:34:16.512980206Z
 req_type: Task
 tags:
 - codex-limit
 - config
 - due-2026-11-29
-- track:integration
 relationships:
 - rel_type: BlockedBy
   target_id: 01a21352-9a2c-7550-8d5c-bca18a7c5902
@@ -100,6 +99,20 @@ history:
   timestamp: 2026-11-30T06:19:22.121261654Z
   session_id: 01a22b07db76
   changes: []
+- id: 01a22c3b-f463-7750-9e17-eff72a87dec9
+  author: aida-auto-bump
+  timestamp: 2026-11-30T11:34:16.419186725Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22c3b-f4c0-7ea1-997d-34307b03a3b2
+  timestamp: 2026-11-30T11:34:16.512974755Z
+  agent: aida
+  commit_sha: 924eec1638f2061bace8e03560b0f1c6c56dd6e0
+  summary: 'Advisor promotion approval (p64): patch-ids verified against the independently approved PRs. TASK-3909 pick 55e20293021f == #4939 approved diff (0cbfc7f5); TASK-3900 pick 9520a1d3c3f2 == #4942 approved diff (25751cc3). FAST green; full tier required before train.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 664f260222408056dbef136fe156d48f843f1329
@@ -108,3 +121,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 664f2602224
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T11:34:16.419177723Z
+  completion_sha: 924eec1638f2061bace8e03560b0f1c6c56dd6e0
