@@ -9,13 +9,21 @@ description: |-
   - AC1: a merge whose trailer is only (Refs SPEC) never completes that spec; only a completing trailer (SPEC) or an explicit Done does. Find and fix why it completed here.
   - AC2: when the recovery path decides 'returned to Approved', the status change persists (no later writer reasserts completed); find why it didn't.
   - AC3: tests: a Refs merge on an In Progress spec leaves its status unchanged; the recovery path persists its status.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:05:14.107833219Z
-modified_at: 2026-11-30T04:05:14.107833219Z
+modified_at: 2026-11-30T04:11:23.717369880Z
 req_type: Bug
+history:
+- id: 01a22aa6-7cc5-7122-8765-ff94258e0cd8
+  author: aida-session-start
+  timestamp: 2026-11-30T04:11:23.717368784Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
