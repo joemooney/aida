@@ -612,7 +612,7 @@ mod tests {
         }
     }
 
-    // trace:BUG-2740 | ai:codex
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC2 | ai:codex
     #[test]
     fn bug_2740_store_timeout_names_the_other_process_and_its_arguments() {
         use std::io::{BufRead, BufReader};

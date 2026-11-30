@@ -5230,21 +5230,6 @@ pub(crate) fn handle_queue_work(
         if !no_launch && !list_sessions {
             session::require_vendor_containment(launch_vendor, contained, "queue-work session")?;
         }
-        let model_root = project_root_for_config
-            .clone()
-            .or_else(|| std::path::Path::new(".").canonicalize().ok());
-        let resolved_model = model_override
-            .filter(|m| !m.trim().is_empty())
-            .map(str::to_string)
-            .or_else(|| {
-                model_root
-                    .as_deref()
-                    .and_then(|r| session::resolve_vendor_model(r, launch_vendor))
-            });
-        if let Some(model) = &resolved_model {
-            std::env::set_var("AIDA_AGENT_MODEL", model);
-        }
-
         // trace:TASK-1337 | ai:codex
         // Resolve role, branch, and delegation before calibration, cleanup, pull,
         // lease creation, or status writes. Shell roles route; grants authorize.
@@ -5519,6 +5504,31 @@ pub(crate) fn handle_queue_work(
                         crate::gate::seat_authority::preflight_sandboxed_child_key(&child_seat)?;
                     }
                 }
+                // trace:BUG-2548 | ai:codex — refuse conflicts before store I/O.
+                let review_retirement = if role == "reviewer"
+                    && adopt_orphan.is_none()
+                    && session_branch_override.is_none()
+                    && path_override.is_none()
+                {
+                    match plan.review_target {
+                        Some((forge, n)) => {
+                            review_worktree_retirement(&project_root, forge, n, false)?
+                        }
+                        None => None,
+                    }
+                } else {
+                    None
+                };
+                inspect_queue_work_branch(
+                    &project_root,
+                    session_branch_override.or(review_branch.as_deref()),
+                    adopt_orphan
+                        .as_ref()
+                        .map(|l| l.worktree_path.as_path())
+                        .or(review_retirement.as_deref()),
+                    force_claim,
+                    false,
+                )?;
                 // trace:STORY-1662 | ai:claude
                 // trace:STORY-2660 | ai:codex
                 if standalone_implementer {
@@ -5549,31 +5559,6 @@ pub(crate) fn handle_queue_work(
                         cap,
                     )?);
                 }
-                // trace:BUG-2548 | ai:codex — refuse conflicts before store I/O.
-                let review_retirement = if role == "reviewer"
-                    && adopt_orphan.is_none()
-                    && session_branch_override.is_none()
-                    && path_override.is_none()
-                {
-                    match plan.review_target {
-                        Some((forge, n)) => {
-                            review_worktree_retirement(&project_root, forge, n, false)?
-                        }
-                        None => None,
-                    }
-                } else {
-                    None
-                };
-                inspect_queue_work_branch(
-                    &project_root,
-                    session_branch_override.or(review_branch.as_deref()),
-                    adopt_orphan
-                        .as_ref()
-                        .map(|l| l.worktree_path.as_path())
-                        .or(review_retirement.as_deref()),
-                    force_claim,
-                    false,
-                )?;
                 let preflight_source_leases = || -> Result<()> {
                     if adopt_orphan.is_none() {
                         if let Some((forge, n)) = plan.review_target {
@@ -5700,6 +5685,21 @@ pub(crate) fn handle_queue_work(
                     ));
                 }
             }
+        }
+
+        let model_root = project_root_for_config
+            .clone()
+            .or_else(|| std::path::Path::new(".").canonicalize().ok());
+        let resolved_model = model_override
+            .filter(|m| !m.trim().is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                model_root
+                    .as_deref()
+                    .and_then(|r| session::resolve_vendor_model(r, launch_vendor))
+            });
+        if let Some(model) = &resolved_model {
+            std::env::set_var("AIDA_AGENT_MODEL", model);
         }
 
         // STORY-439: capture pickup-time complexity + assistance estimate

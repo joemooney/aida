@@ -1881,6 +1881,10 @@ fn bug_2600_phase1_admission_records_one_override_per_member() {
 // records a lane result receipt and prints its terminal line.
 // trace:BUG-2607 | ai:claude
 fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
+    headless_pickup_on_branch(storage, None)
+}
+
+fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> anyhow::Result<()> {
     crate::queue_cmd::handle_queue_work(
         storage,
         None,
@@ -1892,7 +1896,7 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
         crate::queue_cmd::QueueWorkRoleInput::direct(Some("implementer")),
         /* no_pull */ true,
         None,
-        None,
+        branch,
         None,
         false,
         None,
@@ -2012,6 +2016,7 @@ fn with_cold_pickup(test: impl FnOnce(&super::tests::Fixture, &crate::Storage)) 
     let fx = fixture();
     let mut ambient =
         crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    ambient.unset_key("AIDA_AGENT_MODEL");
     ambient.set_key(
         "AIDA_TEST_GH_BINARY",
         recovery_forge_fixture(&fx.main, &fx.root),
@@ -2048,6 +2053,32 @@ fn saturated_host() -> std::os::unix::net::UnixDatagram {
         panic!("ineligible pickup waited for a cold-start slot")
     });
     holder
+}
+
+// trace:BUG-2740.AC1 | ai:codex
+#[test]
+fn bug_2740_full_host_reports_branch_owner_before_wait() {
+    with_cold_pickup(|fx, storage| {
+        story_2768_snapshot(&fx.main, 0);
+        let _host = saturated_host();
+        let occupied = fx.root.join("occupied");
+        git_ok(
+            &fx.main,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "occupied",
+                occupied.to_str().unwrap(),
+            ],
+        );
+        let error = headless_pickup_on_branch(storage, Some("occupied")).unwrap_err();
+        let message = format!("{error:#}");
+        assert!(
+            message.contains("held by worktree") && message.contains(occupied.to_str().unwrap()),
+            "{message}"
+        );
+    });
 }
 
 // trace:BUG-2740 | ai:codex
@@ -2103,7 +2134,27 @@ fn pickup_after_concurrent_write(claim: bool) {
         let prefix = TestHost::prefix();
         let mut held = Some(TestHost::hold(&prefix, 0));
         let path = storage.path().to_owned();
+        let models = fx.main.join(".aida/agents.toml");
+        let original = std::fs::read_to_string(&models).unwrap_or_default();
+        let model_config = move |model: &str| {
+            let mut config: toml::Table = toml::from_str(&original).unwrap();
+            let agents = config
+                .entry("agents")
+                .or_insert_with(|| toml::Value::Table(Default::default()));
+            let vendor = agents
+                .as_table_mut()
+                .unwrap()
+                .entry("claude")
+                .or_insert_with(|| toml::Value::Table(Default::default()));
+            vendor
+                .as_table_mut()
+                .unwrap()
+                .insert("model".into(), model.into());
+            std::fs::write(&models, toml::to_string(&config).unwrap()).unwrap();
+        };
+        model_config("before-wait");
         cold_host(prefix.clone(), move || {
+            model_config("after-wait");
             let writer = crate::Storage::new(&path);
             let write = move || {
                 writer.update_atomically(|store| {
@@ -2125,6 +2176,12 @@ fn pickup_after_concurrent_write(claim: bool) {
             assert!(reason.contains("InProgress but no local lease"), "{reason}");
             assert!(crate::list_leases(&fx.main).is_empty());
         } else {
+            assert_eq!(
+                aida_core::exec_context::Environment::capture()
+                    .var("AIDA_AGENT_MODEL")
+                    .ok(),
+                Some("after-wait")
+            );
             assert_eq!(crate::exit_code_for_error(&error), 47, "{error:#}");
         }
         drop(TestHost::hold(&prefix, 0));

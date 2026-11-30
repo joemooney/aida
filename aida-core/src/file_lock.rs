@@ -15,6 +15,17 @@ fn is_lock_contended_against(error: &Error, contended: &Error) -> bool {
             .is_some_and(|(actual, expected)| actual == expected)
 }
 
+/// Concurrent unlocks can shift the procfs scan index past a still-held row.
+pub(crate) fn scan_lock_rows<T>(mut scan: impl FnMut() -> Option<Vec<T>>) -> Vec<T> {
+    for _ in 0..5 {
+        let Some(rows) = scan() else { break };
+        if !rows.is_empty() {
+            return rows;
+        }
+    }
+    Vec::new()
+}
+
 /// PIDs holding (not waiting for) a flock on device `dev`, inode `ino`, as
 /// `/proc/locks` lists them: `N: FLOCK ADVISORY WRITE <pid> <maj>:<min>:<ino> ...`
 /// with major/minor in hex. Blocked waiters (`N: -> FLOCK ...`) are skipped.

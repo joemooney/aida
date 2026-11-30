@@ -214,7 +214,6 @@ fn lock_holders(sidecar: &Path) -> String {
     );
     let ino = meta.ino();
     let me = std::process::id().to_string();
-    let mut holders: Vec<String> = Vec::new();
     // `/proc/locks` is a seq_file. Each `read` returns at most about a page,
     // and the next one restarts the walk by INDEX into the lock list. A
     // concurrent unlock ahead of that index shifts every later row down one,
@@ -223,13 +222,9 @@ fn lock_holders(sidecar: &Path) -> String {
     // genuinely held can therefore be missing from one read. Re-read a few
     // times before reporting no holders; a row that is found is not re-read.
     // trace:BUG-1939 | ai:claude
-    for _ in 0..5 {
-        if !holders.is_empty() {
-            break;
-        }
-        let Ok(locks) = std::fs::read_to_string("/proc/locks") else {
-            break;
-        };
+    let holders = crate::file_lock::scan_lock_rows(|| {
+        let locks = std::fs::read_to_string("/proc/locks").ok()?;
+        let mut holders = Vec::new();
         for line in locks.lines() {
             // "1: FLOCK  ADVISORY  WRITE 4242 08:02:123456 0 EOF", with an
             // extra "->" token on a blocked waiter's row.
@@ -253,7 +248,8 @@ fn lock_holders(sidecar: &Path) -> String {
                 f.get(3).unwrap_or(&"?")
             ));
         }
-    }
+        Some(holders)
+    });
     // A descriptor of ours on the same inode is what a leak looks like from the
     // inside. Reading the directory opens one itself, on a different inode.
     let mut own_fds: Vec<String> = Vec::new();

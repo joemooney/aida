@@ -403,7 +403,7 @@ fn live_legacy_slot_refuses_before_setup() {
     assert_unchanged(&before, &after);
 }
 
-// trace:BUG-2740 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC1 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {

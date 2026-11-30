@@ -69,6 +69,29 @@ struct HostContext<'a> {
     author: &'a str,
     role: &'a str,
 }
+// Keep the lane protocol closed. The host launch log receives the diagnostic chain.
+fn host_error_code(error: &anyhow::Error, mut diagnostic: impl Write) -> &'static str {
+    if error
+        .downcast_ref::<aida_core::db::redo::OutcomeUnknown>()
+        .is_some()
+    {
+        return "OutcomeUnknown";
+    }
+    match error.to_string().as_str() {
+        "Busy" => {
+            let _ = writeln!(diagnostic, "mediated store mutation: {error:#}");
+            "Busy"
+        }
+        "Conflict" => "Conflict",
+        "Expired" => "Expired",
+        "Revoked" => "Revoked",
+        "Unauthorized" => "Unauthorized",
+        "InvalidRequest" => "InvalidRequest",
+        "UnsupportedOperation" => "UnsupportedOperation",
+        _ => "Unavailable",
+    }
+}
+
 fn host_operation(
     context: &HostContext<'_>,
     request: &HostRequest,
@@ -377,10 +400,7 @@ impl Session {
                         let reply = match result {
                             Ok(result) => serde_json::json!({"launch_epoch":request.launch_epoch,"request_id":request.request_id,"result":result}),
                             Err(error) => {
-                                let reason = error.to_string();
-                                let code = if error.downcast_ref::<aida_core::db::redo::OutcomeUnknown>().is_some() { "OutcomeUnknown" }
-                                    else if ["Conflict", "Expired", "Revoked", "Unauthorized", "Busy", "InvalidRequest", "UnsupportedOperation"].contains(&reason.as_str()) { &reason }
-                                    else { "Unavailable" };
+                                let code = host_error_code(&error, std::io::stderr().lock());
                                 serde_json::json!({"launch_epoch":request.launch_epoch,"request_id":request.request_id,"error":code})
                             }
                         };
@@ -724,6 +744,27 @@ fn mediated_host_routes_owned_comment_and_revalidates_authority_before_replay() 
     .unwrap_err();
     assert_eq!(error.to_string(), "Unauthorized");
     assert_eq!(std::fs::read(&path).unwrap(), before);
+    // trace:BUG-2740.AC2 | ai:codex
+    std::thread::scope(|scope| {
+        let hold = aida_core::db::hold_store_write(root).unwrap();
+        let error = scope
+            .spawn(|| host_operation(&context, &request, || Ok(())))
+            .join()
+            .unwrap()
+            .unwrap_err();
+        let mut diagnostic = Vec::new();
+        assert_eq!(host_error_code(&error, &mut diagnostic), "Busy");
+        let diagnostic = String::from_utf8(diagnostic).unwrap();
+        assert!(
+            diagnostic.contains(&format!("holder pid={} ", std::process::id())),
+            "{diagnostic}"
+        );
+        assert!(
+            diagnostic.contains("command=") && diagnostic.contains("aida_cli"),
+            "{diagnostic}"
+        );
+        drop(hold);
+    });
     let first = host_operation(&context, &request, || Ok(())).unwrap();
     let replay = host_operation(&context, &request, || Ok(())).unwrap();
     assert_eq!(first, replay);
