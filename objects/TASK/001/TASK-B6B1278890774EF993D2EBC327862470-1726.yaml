@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   forge_calls::append rotation is racy beyond the 'can drop a line' the PR states: two processes that both see the log over ROTATE_BYTES each rename path→path.log.1; the second rename moves the fresh (one-line) log over .log.1, discarding the whole rotated file, i.e. up to an hour of attribution, and a second rename that finds no source returns Err so that call is not recorded. Diagnostic data only (aida-cli-lib/src/forge_calls.rs append). Follow-up: rotate under an advisory lock or via rename-if-unchanged (compare inode/size).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:33.624408258Z
-modified_at: 2026-11-30T19:34:56.588845640Z
+modified_at: 2026-11-30T20:42:10.011728900Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -113,6 +113,20 @@ history:
   timestamp: 2026-11-30T19:33:34.823231050Z
   session_id: 01a22dc919fb
   changes: []
+- id: 01a22e31-9093-7ad2-8379-a49fdc1d831c
+  author: aida-auto-bump
+  timestamp: 2026-11-30T20:42:09.939719019Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22e31-90db-7401-8b72-6c2a9accfb4c
+  timestamp: 2026-11-30T20:42:10.011725678Z
+  agent: aida
+  commit_sha: 55225ae613f1b47fea668a2f2bfffbfd7546c588
+  summary: TASK-3692 PASS. The worksheet has no formal Acceptance or Verify section. Its requirement description supplies two observable outcomes. 1. Preserve the archived log during concurrent rotation — verified by the sidecar lock spanning the size check and rename, plus the byte-for-byte archive assertion in cargo test -p aida-cli-lib task3692_concurrent_writers_preserve_rotation_and_every_append. 2. Preserve each concurrent append — verified by source inspection of the lock lifetime through write_all and the same fixture's exact comparison against one line per writer. The implementer reported all four forge_calls tests passing for the same source blob. Writers running older binaries do not participate in the lock. Read the full landed diff against main at 9d4159600c0df8c9093e3e94da8e0420ed4cadc5. The PR is one commit behind. Neither finding depends on code changed by that base commit. CI pending at review time. No local tests were run by the reviewer.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -122,3 +136,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a2281ee41a
+implementation_info:
+  implemented: false
+  completed_at: 2026-11-30T20:42:09.939711531Z
+  completion_sha: 55225ae613f1b47fea668a2f2bfffbfd7546c588
