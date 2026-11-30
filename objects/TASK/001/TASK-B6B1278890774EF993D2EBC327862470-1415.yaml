@@ -46,6 +46,13 @@ comments:
   created_at: 2026-11-30T06:46:56.747442449Z
   modified_at: 2026-11-30T06:46:56.747442449Z
   session_id: 01a22b1cc036
+- id: 01a22b37-1b88-7762-a26e-b0f1b22efd95
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4942 @ba8abd8c892 (security lens): PASS, +35/-4. request_full_ci''s ci:full label edit now runs through run_forge_cli_stdout_bounded_with at the same 20s FORGE_TIMEOUT as the view (it used to be the unbounded run_forge_cli). Before it, pr_train::before_train_forge_call checkpoints the train journal, which is a no-op with no active train, so callers outside the train see only the timeout. The test bounds a 30s stub at 1s and asserts a ''timed out'' error. Nit for the review: an edit that times out locally may still land on GitHub. The next request then views the labels and plan, and as long as label_plan sees the pending run it leaves it alone, so no double-relabel ghost; worth confirming that label_plan returns Leave in that state. This is a production change to CI triggering, so it needs an independent or advisor verdict rather than self-approval.'
+  created_at: 2026-11-30T06:49:00.107726303Z
+  modified_at: 2026-11-30T06:49:00.107726303Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 - id: 01a22b36-cd03-7080-ad60-fa8c7fb6477c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-3900-p64` at head `ba8abd8c8928c7682efbb85afa189db3d357c6eb`.'
