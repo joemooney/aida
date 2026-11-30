@@ -78,6 +78,7 @@ fn task(name: &str, interval: &str, command: &str) -> Task {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     }
@@ -102,6 +103,7 @@ fn seat_task(name: &str, seats: &[&str], interval: Option<&str>, on: &[&str]) ->
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     }
@@ -864,6 +866,7 @@ fn legacy_fires_task_has_no_run_hint() {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     };
@@ -1071,11 +1074,6 @@ name = "hub-drift-guard"
 command = "doctor check remote-drift --fail-on-findings"
 every = "6h"
 enabled = true
-[[schedule.jobs]]
-name = "renamed-watch"
-command = "land watch"
-every = "5m"
-enabled = true
 "#,
     )
     .unwrap();
@@ -1102,7 +1100,6 @@ enabled = true
         got,
         vec![
             "hub-drift-guard",
-            "renamed-watch",
             crate::store_local::BRIDGE_JOB,
             crate::store_local::BRIDGE_ROUTE_JOB
         ]
@@ -1116,6 +1113,46 @@ enabled = true
     assert!(load_registry(other.path())
         .unwrap()
         .is_none_or(|c| c.tasks.is_empty()));
+}
+
+// trace:TASK-3903 | ai:codex
+#[test]
+fn watch_host_controls_registry_list_and_doctor_advisory() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let store = store_root(root);
+    std::fs::create_dir(&store).unwrap();
+    crate::test_git::commit_fixture(&store);
+    std::fs::create_dir(store.join(".aida")).unwrap();
+    std::fs::write(
+        store.join(".aida/node.toml"),
+        "node_id='local'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'",
+    )
+    .unwrap();
+    let here = crate::store_local::clone_key(root);
+    for host in [None, Some(here.as_str()), Some("local"), Some("elsewhere")] {
+        let mut body = String::from(
+            "[[schedule.jobs]]\nname='renamed-watch'\ncommand='land watch'\nevery='5m'\nenabled=true\n",
+        );
+        if let Some(host) = host {
+            body.push_str(&format!("[landing]\nwatch_host = '{host}' # designation\n"));
+        }
+        std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+        crate::review_blocking::commit_config_for_test(root);
+        let kept = host != Some("elsewhere");
+        let registry = load_registry(root).unwrap().unwrap();
+        assert_eq!(registry.tasks.iter().any(is_land_watch), kept);
+        let listed = all_tasks(root).unwrap();
+        let watch = listed.iter().find(|t| is_land_watch(t)).unwrap();
+        let row = status_row(watch, None, None, Utc::now());
+        assert_eq!(row.enabled, kept);
+        if !kept {
+            assert_eq!(row.status, "skipped: watch_host is elsewhere");
+        }
+        assert_eq!(crate::landing_policy::load(root).watch_host_advisory(),
+            host.is_none().then_some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)"));
+    }
 }
 
 /// The install path's stopgap retirement removes the marker line on the

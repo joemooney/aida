@@ -987,6 +987,9 @@ kind = "policy"
 [keys.trusted."pr-rebase"]
 smoke_check = "command"
 
+[keys.trusted.landing]
+watch_host = "policy" # trace:TASK-3903 | ai:codex
+
 [keys.trusted.notify]
 command = "command"
 

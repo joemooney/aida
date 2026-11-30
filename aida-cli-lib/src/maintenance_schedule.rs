@@ -267,6 +267,7 @@ pub(crate) struct Task {
     quiet_hours: Option<QuietHours>,
     enabled: bool,
     pub source: JobSource,
+    watch_skip: Option<String>,
     /// Why this job cannot run (e.g. its `on` binds to a job that is not in
     /// the registry). Such a job is loaded disabled so every other job keeps
     /// running; tick and `schedule status` surface the reason.
@@ -742,6 +743,7 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
             .transpose()?,
         enabled: job.enabled,
         source,
+        watch_skip: None,
         problem: None,
         invalid_command,
     })
@@ -851,6 +853,14 @@ fn bound_global_schedule_log() {
 /// declares a `[schedule]`.
 // trace:STORY-1226 | ai:claude
 fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
+    let mut registry = load_display_registry(project_root)?;
+    if let Some(config) = &mut registry {
+        config.tasks.retain(|task| task.watch_skip.is_none());
+    }
+    Ok(registry)
+}
+
+fn load_display_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let project = load_config(project_root)?;
     let global = match global_home() {
         Some(home) => load_global_config(&home)?,
@@ -863,8 +873,7 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
         eprintln!("warning: hub-bridge job not loaded: {e:#}");
         Vec::new()
     });
-    let bridge_primary = !local.is_empty();
-    if bridge_primary {
+    if !local.is_empty() {
         let config = merged.get_or_insert_with(|| ScheduleConfigLoaded {
             min_gap: default_min_gap(),
             tasks: Vec::new(),
@@ -904,19 +913,37 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
             task.seats = vec![landing_health_route_seat(advisor_live).into()];
         }
         disable_unknown_bindings(config);
-        // trace:TASK-3903 | ai:codex
-        // Validate event bindings against the complete registry first. Only
-        // the bridge primary schedules watches against its episode history.
-        if !bridge_primary {
-            config.tasks.retain(|task| {
-                !task
-                    .command
-                    .as_ref()
-                    .is_some_and(|command| command.display == "land watch")
-            });
+        if config.tasks.iter().any(is_land_watch) {
+            if let Some(host) = crate::landing_policy::load(project_root).watch_host {
+                apply_watch_host(project_root, &mut config.tasks, &host);
+            }
         }
     }
     Ok(merged)
+}
+
+// trace:TASK-3903 | ai:codex
+fn is_land_watch(task: &Task) -> bool {
+    task.command
+        .as_ref()
+        .is_some_and(|cmd| cmd.display == "land watch")
+}
+
+fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
+    if host != crate::store_local::clone_key(root)
+        && aida_core::allocation_authority::clone_node_id(&store_root(root))
+            .unwrap_or_else(|err| {
+                eprintln!("warning: could not identify landing watch node: {err:#}");
+                None
+            })
+            .as_deref()
+            != Some(host)
+    {
+        for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
+            task.enabled = false;
+            task.watch_skip = Some(format!("skipped: watch_host is {host}"));
+        }
+    }
 }
 
 /// The machine-local layer's jobs: the hub-bridge reconcile and its route,
@@ -1798,7 +1825,9 @@ fn status_row(
             )
         })
     });
-    let status = if task.problem.is_some() {
+    let status = if let Some(reason) = &task.watch_skip {
+        reason.as_str()
+    } else if task.problem.is_some() {
         // trace:BUG-1655 | ai:claude
         "invalid"
     } else if !task.enabled {
@@ -1887,7 +1916,7 @@ fn last_by_label(by: &LastBy) -> String {
 
 /// Registry + the deprecated STORY-262 cadence entries, for `list`/`status`.
 fn all_tasks(project_root: &Path) -> Result<Vec<Task>> {
-    let mut tasks = load_registry(project_root)?
+    let mut tasks = load_display_registry(project_root)?
         .map(|c| c.tasks)
         .unwrap_or_default();
     tasks.extend(legacy_tasks(project_root));
@@ -1915,6 +1944,7 @@ fn legacy_tasks(project_root: &Path) -> Vec<Task> {
             quiet_hours: None,
             enabled: s.enabled,
             source: JobSource::Legacy,
+            watch_skip: None,
             problem: None,
             invalid_command: None,
         })
@@ -2061,6 +2091,7 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     })
@@ -4337,6 +4368,7 @@ pub(super) fn bug_1745_failure_trip(
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     };

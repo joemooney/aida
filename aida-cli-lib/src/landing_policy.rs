@@ -119,6 +119,7 @@ pub(crate) const AUTO_TRAIN_SUPERVISED_KEY: &str = "auto_train_supervised_under_
 // trace:STORY-2897 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LandingPolicy {
+    pub(crate) watch_host: Option<String>,
     pub(crate) mode: LandingMode,
     pub(crate) ci_base_freshness: CiBaseFreshness,
     pub(crate) merger: Merger,
@@ -162,6 +163,7 @@ pub(crate) enum Origin {
 impl Default for LandingPolicy {
     fn default() -> Self {
         Self {
+            watch_host: None,
             mode: LandingMode::default(),
             ci_base_freshness: Default::default(),
             merger: Merger::default(),
@@ -187,6 +189,11 @@ impl LandingPolicy {
     // trace:TASK-3912 | ai:claude
     pub(crate) fn auto_train_max(&self) -> usize {
         self.max_prs_per_train.unwrap_or(DEFAULT_AUTO_TRAIN_MAX)
+    }
+
+    // trace:TASK-3903 | ai:codex
+    pub(crate) fn watch_host_advisory(&self) -> Option<&'static str> {
+        self.watch_host.is_none().then_some("no landing-watch host is designated; every clone runs the red-main watch (set [landing] watch_host to dedupe)")
     }
 
     pub(crate) fn clean_merge_train(&self) -> bool {
@@ -232,6 +239,18 @@ impl LandingPolicy {
                     }
                 }
             };
+        }
+        // trace:TASK-3903 | ai:codex
+        if let Some(value) = section.get("watch_host") {
+            if let Some(host) = value.as_str().filter(|s| !s.trim().is_empty()) {
+                policy.watch_host = Some(host.to_owned());
+                policy.explicit.push("watch_host");
+            } else {
+                policy.invalid.push("watch_host");
+                policy
+                    .warnings
+                    .push("[landing] watch_host must be a nonempty string".into());
+            }
         }
         read!(mode, LandingMode, "mode");
         // Train routing is not part of `[landing]` yet: say so rather than
