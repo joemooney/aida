@@ -59,6 +59,10 @@ impl std::fmt::Display for InstallError {
         if self.errno == libc::ELOOP {
             write!(f, ": the session keyring chain is nested too deeply")?;
         }
+        #[cfg(target_os = "linux")]
+        if self.quota_exhausted() {
+            write!(f, ": kernel key quota exhausted (inspect with `aida doctor check key-quota` and list stale agent entries with `aida agent gc --dry-run`)")?;
+        }
         Ok(())
     }
 }
@@ -316,9 +320,9 @@ mod sys {
             return Err(InstallError::new("cannot restrict the grant key", e));
         }
         if to_parent && keyctl(KEYCTL_SESSION_TO_PARENT, 0, 0, 0) < 0 {
-            return Err(fail(
-                "cannot install the session keyring into the calling shell",
-            ));
+            let error = fail("cannot install the session keyring into the calling shell");
+            invalidate(key);
+            return Err(error);
         }
         Ok(ring)
     }
@@ -458,7 +462,17 @@ pub(crate) fn install(id: &str, secret: &[u8], ttl_secs: u32) -> Result<(), Inst
 pub(crate) fn install_to_parent(id: &str, secret: &[u8], ttl_secs: u32) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
-        sys::install(&description(id), secret, ttl_secs, true, None, &mut None)?;
+        // A failed handoff leaves the fresh ring owned by this invocation.
+        // trace:BUG-2794 | ai:codex
+        let mut joined = None;
+        if let Err(error) =
+            sys::install(&description(id), secret, ttl_secs, true, None, &mut joined)
+        {
+            if let Some(ring) = joined {
+                sys::invalidate(ring);
+            }
+            return Err(error.into());
+        }
         Ok(())
     }
     #[cfg(not(target_os = "linux"))]

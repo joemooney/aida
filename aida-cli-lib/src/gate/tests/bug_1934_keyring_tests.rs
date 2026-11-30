@@ -316,6 +316,8 @@ fn child_launch_refuses_on_key_quota_exhaustion() {
         "kernel key quota",
         &format!("errno {}", libc::EDQUOT),
         "kernel.keys.maxkeys",
+        "aida doctor check key-quota",
+        "aida agent gc --dry-run",
     ] {
         assert!(err.contains(needle), "missing {needle:?}: {err}");
     }

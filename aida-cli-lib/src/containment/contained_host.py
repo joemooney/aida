@@ -8,11 +8,13 @@
 # Rust built. trace:TASK-2707 | ai:claude
 import fcntl
 import collections
+from contextlib import ExitStack, contextmanager
 from concurrent.futures import Future, wait
 import signal
 
 ECONNREFUSED_ERR = -errno.ECONNREFUSED
 KEYCTL_JOIN, KEYCTL_SETPERM, KEYCTL_SEARCH, KEYCTL_READ, KEYCTL_TIMEOUT = 1, 5, 10, 11, 15
+KEYCTL_INVALIDATE = 21
 SESSION, POSSESSOR_ONLY = -3, 0x3f000000
 
 
@@ -24,6 +26,23 @@ def keyctl(*args):
     return LIBC.syscall(250, *[C.c_long(a) if isinstance(a, int) else a for a in padded])
 
 
+def checked_key(result, reason):
+    if result < 0 and C.get_errno() == errno.EDQUOT:
+        raise RuntimeError(reason + ': kernel key quota exhausted; inspect with '
+                           'aida doctor check key-quota and aida agent gc --dry-run')
+    require(result >= 0, reason)
+    return result
+
+
+def invalidate_owned_key(serial):
+    if keyctl(KEYCTL_INVALIDATE, serial) < 0:
+        error = C.get_errno()
+        if error not in (errno.ENOKEY, errno.EKEYREVOKED, errno.EKEYEXPIRED):
+            raise OSError(error, 'cannot invalidate private lane key')
+
+
+# trace:BUG-2794 | ai:codex
+@contextmanager
 def isolate_keyring(grant, ttl):
     """Give the lane a NEW anonymous session keyring holding only the child
     grant's key (or nothing, for a baseline child). The previous session
@@ -37,16 +56,20 @@ def isolate_keyring(grant, ttl):
         n = keyctl(KEYCTL_READ, key, buf, 256)
         require(0 <= n <= 256, 'child grant key unreadable')
         payload = buf.raw[:n]
-    ring = keyctl(KEYCTL_JOIN, C.c_char_p(None))
-    require(ring >= 0, 'cannot create the lane session keyring')
-    require(keyctl(KEYCTL_SETPERM, ring, POSSESSOR_ONLY) >= 0, 'cannot restrict lane keyring')
-    if payload is not None:
-        key = LIBC.syscall(248, C.c_char_p(b'user'), C.c_char_p(desc), C.c_char_p(payload),
-                           C.c_size_t(len(payload)), C.c_long(SESSION))
-        require(key >= 0, 'cannot install the child grant key')
-        require(keyctl(KEYCTL_SETPERM, key, POSSESSOR_ONLY) >= 0 and
-                keyctl(KEYCTL_TIMEOUT, key, max(1, int(ttl))) >= 0,
-                'cannot restrict the child grant key')
+    # Register only serials allocated in this scope. In particular the key
+    # searched above belongs to the launcher and may serve another worker.
+    with ExitStack() as cleanup:
+        ring = checked_key(keyctl(KEYCTL_JOIN, C.c_char_p(None)), 'cannot create the lane session keyring')
+        cleanup.callback(invalidate_owned_key, ring)
+        checked_key(keyctl(KEYCTL_SETPERM, ring, POSSESSOR_ONLY), 'cannot restrict lane keyring')
+        if payload is not None:
+            key = checked_key(LIBC.syscall(248, C.c_char_p(b'user'), C.c_char_p(desc),
+                                           C.c_char_p(payload), C.c_size_t(len(payload)), C.c_long(SESSION)),
+                              'cannot install the child grant key')
+            cleanup.callback(invalidate_owned_key, key)
+            checked_key(keyctl(KEYCTL_SETPERM, key, POSSESSOR_ONLY), 'cannot restrict the child grant key')
+            checked_key(keyctl(KEYCTL_TIMEOUT, key, max(1, int(ttl))), 'cannot set child grant key timeout')
+        yield
 
 
 def openat2_beneath(dirfd, relative):
@@ -643,8 +666,6 @@ def proxy_request(data, fds, allowed, fixture, oauth_denial_fd=None, oauth_hosts
 
 def host_contained(cfg, receipt_fd, acceptance_fd):
     checked(LIBC.prctl(4, 0, 0, 0, 0), 'host dumpable flag refused')
-    mutation = None
-    authority = None
     require(platform.machine() == 'x86_64', 'socket broker architecture unsupported')
     abi = LIBC.syscall(444, 0, 0, 1)
     require(abi > 0, 'Landlock capability unavailable; socket-policy selection refused')
@@ -653,7 +674,13 @@ def host_contained(cfg, receipt_fd, acceptance_fd):
     checked(LIBC.syscall(317, 3, 0, C.byref(sizes)), 'seccomp notification size probe unavailable')
     require(list(sizes) == [C.sizeof(Notification), C.sizeof(Response), C.sizeof(Data)],
             'seccomp notification ABI unsupported')
-    isolate_keyring(cfg['grant'], cfg['ttl'])
+    with isolate_keyring(cfg['grant'], cfg['ttl']):
+        return run_isolated_host(cfg, receipt_fd, acceptance_fd)
+
+
+def run_isolated_host(cfg, receipt_fd, acceptance_fd):
+    mutation = None
+    authority = None
     broker_mode = True
     # trace:STORY-2593 | ai:codex — host-enforced absolute, non-renewing lifetime.
     def credential_deadline():

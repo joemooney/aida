@@ -42,6 +42,87 @@ class Identity:
         self.closed = True
 
 
+class ContainedKeyringTests(unittest.TestCase):
+    def test_kernel_unlinks_lane_keys_even_when_another_ring_retains_them(self):
+        # Use a dedicated thread so changing its session keyring cannot
+        # replace the test runner's credentials. Count links in its private
+        # thread keyring: other jobs under this uid can change /proc/key-users.
+        from concurrent.futures import ThreadPoolExecutor
+        import ctypes as C
+        import errno
+        import platform
+        if platform.machine() != 'x86_64':
+            self.skipTest('host supervisor requires x86_64')
+
+        def cycles():
+            ctl = ns['keyctl']
+            anchor = ctl(0, -1, 1)  # Create the private thread keyring.
+            if anchor < 0 and C.get_errno() in (errno.EACCES, errno.EPERM, errno.ENOSYS):
+                self.skipTest('kernel keyrings unavailable')
+            self.assertGreaterEqual(anchor, 0)
+            baseline = ctl(11, anchor, 0, 0)
+            self.assertGreaterEqual(baseline, 0)
+            desc = C.c_char_p(b'aida-grant:fixture')
+            for _ in range(3):
+                seed = ctl(1, C.c_char_p(None))
+                self.assertGreaterEqual(seed, 0)
+                original = ns['LIBC'].syscall(248, C.c_char_p(b'user'), desc,
+                                              C.c_char_p(b'x'), C.c_size_t(1), C.c_long(-3))
+                self.assertGreaterEqual(original, 0)
+                with ns['isolate_keyring']('fixture', 60):
+                    ring = ctl(0, -3, 0)
+                    copied = ctl(10, ring, C.c_char_p(b'user'), desc)
+                    self.assertNotEqual(copied, original)
+                    for serial in (ring, copied):
+                        self.assertEqual(ctl(8, serial, anchor), 0)
+                    self.assertEqual(ctl(11, anchor, 0, 0), baseline + 8)
+                deadline = time.monotonic() + 5
+                while ctl(11, anchor, 0, 0) != baseline and time.monotonic() < deadline:
+                    time.sleep(.01)
+                self.assertEqual(ctl(11, anchor, 0, 0), baseline)
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            worker.submit(cycles).result()
+
+    # trace:BUG-2794 | ai:codex
+    def test_private_key_count_returns_to_baseline_across_launch_cycles(self):
+        import ctypes
+        import errno
+        parent = 100
+        live = {parent}
+        def keyctl(op, *args):
+            if op == 10:  # Search inherited grant
+                return parent
+            if op == 11:
+                return 1
+            if op == 1:
+                live.add(101)
+                return 101
+            if op == 21:
+                live.remove(args[0])
+            return 0
+
+        def add_key(*args):
+            if failure == 'quota':
+                ctypes.set_errno(errno.EDQUOT)
+                return -1
+            live.add(102)
+            return 102
+
+        with patch.dict(ns, keyctl=keyctl, LIBC=Mock(syscall=add_key)):
+            for failure in ('', 'worker', 'quota') * 3:
+                def launch():
+                    with ns['isolate_keyring']('child', 120):
+                        self.assertEqual(live, {parent, 101, 102})
+                        if failure == 'worker':
+                            raise RuntimeError('worker failed')
+                if failure:
+                    with self.assertRaisesRegex(RuntimeError, 'kernel key quota' if failure == 'quota' else 'worker'):
+                        launch()
+                else:
+                    launch()
+                self.assertEqual(live, {parent})
+
+
 class ContainedHostShutdownTests(unittest.TestCase):
     # trace:BUG-2480 | ai:codex
     def test_notification_peer_hangup_does_not_block_lane_shutdown(self):
@@ -811,7 +892,7 @@ def preflight_helper(mode):
     import errno
 
     tree = ast.parse((SOURCE / 'containment/contained_host.py').read_text())
-    host = next(node for node in tree.body if getattr(node, 'name', '') == 'host_contained')
+    host = next(node for node in tree.body if getattr(node, 'name', '') == 'run_isolated_host')
     body = next(node.body for node in host.body if isinstance(node, ast.Try))
     start = next(i for i, node in enumerate(body) if isinstance(node, ast.While)
                  and 'preflight did not complete' in ast.unparse(node))
@@ -903,7 +984,7 @@ def shutdown_helper(mode):
     """
     tree = ast.parse((SOURCE / 'containment/contained_host.py').read_text())
     host = next(node for node in tree.body
-                if isinstance(node, ast.FunctionDef) and node.name == 'host_contained')
+                if isinstance(node, ast.FunctionDef) and node.name == 'run_isolated_host')
     loop, = [node for node in ast.walk(host) if isinstance(node, ast.While)
              and ast.unparse(node.test) == 'process.poll() is None']
     code = compile(ast.Module(body=[loop], type_ignores=[]), 'host-shutdown-loop', 'exec')
@@ -1012,7 +1093,7 @@ print('live-store-channel-ok',flush=True)
     host_source = lane_source + '\n' + (SOURCE / 'store_mutation/service.py').read_text() + '\n' + (SOURCE / 'containment/contained_host.py').read_text()
     # Only the fixture bypasses keyring issuance. Production code has no such
     # selector, no test verb, and still uses the real isolated child keyring.
-    host_source += "\nisolate_keyring = lambda grant, ttl: None\nSOURCE = sys.argv[1]\nsys.exit(host_contained(json.loads(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])))"
+    host_source += "\nfrom contextlib import nullcontext\nisolate_keyring = lambda grant, ttl: nullcontext()\nSOURCE = sys.argv[1]\nsys.exit(host_contained(json.loads(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])))"
     env = dict(os.environ, AIDA_STORE_MUTATION_ENDPOINT=endpoint)
     process = subprocess.Popen(['/usr/bin/python3', '-I', '-S', '-c', host_source, lane_source,
                                 json.dumps(cfg), str(receipt_w), str(acceptance_r)],

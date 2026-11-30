@@ -3179,7 +3179,11 @@ fn issue_child_from_with_delegation(
         launch_expiry_cap: None,
         launch_cap_recorded: true,
     };
-    write_grant(&grant)?;
+    // trace:BUG-2794 | ai:codex
+    if let Err(error) = write_grant(&grant) {
+        crate::grant_keyring::invalidate(&grant.id);
+        return Err(error);
+    }
     Ok(grant)
 }
 
