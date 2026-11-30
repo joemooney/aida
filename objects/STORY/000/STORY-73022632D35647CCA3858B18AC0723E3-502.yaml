@@ -1,0 +1,32 @@
+id: 01a22a94-4643-7682-b093-0a348928c7ee
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-502
+title: 'Review PR-4926: [AI:codex] test(train): verify SIGTERM after the open checkpoint (TASK-3636)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22a77`) for branch `task-3636-p62`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4926>
+  - Branch: `task-3636-p62` → `integration`
+
+  ## Covers
+
+  - TASK-3636
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4926` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T03:51:30.115854495Z
+modified_at: 2026-11-30T03:51:30.115854495Z
+req_type: Story
+filed_at:
+  code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bf8954334d
+  session: 01a22a775d43
