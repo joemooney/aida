@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:13:34.497435261Z
-modified_at: 2026-11-30T19:38:41.963868269Z
+modified_at: 2026-11-30T19:56:59.559158014Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -78,6 +78,21 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T19:33:56.224565222Z
   modified_at: 2026-11-30T19:33:56.224565222Z
+- id: 01a22e08-38fc-78d2-be88-489b62128f8a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 710aed1dd92eea80431b77b6b0cac1050aadd562. Reviewed the origin/main merge-base diff and the native working-tree diff. The only round-two change is the challenger fixture, and there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/launch/review_challenger.rs:565 exercises the actual spawned argv and stdin. It now requires the prompt byte count on stdin and rejects explicit print/prompt options and the prompt text in argv. The targeted regression ran and passed (1 test). The challenger and runner test modules ran and passed (22 tests), including the descriptor spawn contract at aida-cli-lib/src/launch/review_runner.rs:696. The recorded live AGY 1.5.18 PONG observation is at aida-cli-lib/src/vendors/review_runner.rs:272.
+
+    Adversarial sweep. The challenger and runner agree on the case-sensitive option names and check both standalone and equals forms, including the shorter aliases, while allowing --print-timeout. The scan checks each argv line, including repeated options, and a missing stdin report fails. The runner fixture also covers a 200 KiB prompt. The explicit override fixture retains the sandbox, plan, deny-settings, auth-filter, and automatic-selection checks. Explicit selection still requires the installed binary and the existing wrapper. The missing-bubblewrap and checkout-resident-auth refusal tests passed. AGY remains excluded from automatic challenger selection and review posting by its descriptor flags.
+
+    Validation and residual risk. cargo fmt --all -- --check, git diff --check, and all 48 selected make check-ci-fast gates passed. The spawned test uses a fake AGY. The existing live note covers print selection on 1.5.18 and records the plan-mode warning already tracked in the prior round. CI for the new PR head follows host publication.
+  created_at: 2026-11-30T19:56:59.559158014Z
+  modified_at: 2026-11-30T19:56:59.559158014Z
+  session_id: 01a22df6f961
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22877-3d77-7e63-9a44-b1c5694531ee
   author: joe
