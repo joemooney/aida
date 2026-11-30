@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:44.384136113Z
-modified_at: 2026-11-30T17:37:51.040145507Z
+modified_at: 2026-11-30T17:51:42.213000890Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -23,6 +23,24 @@ relationships:
 - rel_type: References
   target_id: 01a1ef7e-aa0c-73e0-801e-837fe42f41e9
   created_at: 2026-11-29T19:47:04.586359368Z
+comments:
+- id: 01a22d95-82e0-7b80-a5e8-d4bdd99407bd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 50bfc7e48e46c6ebf1de069a5f4c2189a44ff7fa
+    The origin/main merge-base diff is empty. The native worktree has a 45-line change in aida-core/src/git_ops.rs and no untracked additions.
+
+    AC1: [evidence: behavioral-test] aida-core/src/git_ops.rs:10548 runs the production store_gc launcher against a disposable two-pack repository. Its real pre-auto-gc hook queries the Git parent PID and requires CPU nice 19 and idle I/O. The lane runner executed store_gc_child_runs_with_nice_19_and_idle_io successfully (1 passed).
+
+    The shell observation and Rust parser agree on the locale and whitespace handling. Missing, empty, or extra output cannot satisfy the assertion. A live Git smoke check accepted both priorities and distinguished either priority alone from the required pair. Self-review caught the initial fixture observing a Git wrapper. The final test observes real Git directly and retains all existing lock assertions. The diff grants no authority.
+
+    The existing GC lock test passed. All 51 aida-ci-guards tests and all 48 FAST gates passed, including cargo fmt. The ratchet manifest matched 280 tests. Hosted CI is pending host publication. The Linux test uses ps and ionice. The launcher supplied origin/main as HEAD despite the integration brief. The patch applies cleanly to origin/integration, and the branch-base discrepancy is filed as TASK-73022632D35647CCA3858B18AC0723E3-094.
+  created_at: 2026-11-30T17:51:42.213000890Z
+  modified_at: 2026-11-30T17:51:42.213000890Z
+  session_id: 01a22d87ff87
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22904-f596-7db0-be58-fce7e01754a7
   author: joe
