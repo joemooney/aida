@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T04:38:09.546174967Z
-modified_at: 2026-11-30T01:50:00.017851446Z
+modified_at: 2026-11-30T01:51:33.575560117Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -111,6 +111,12 @@ comments:
   content: Implementer push b2ddacc807ad declared this spec complete for its scope; Done until it lands.
   created_at: 2026-11-30T01:50:00.017850645Z
   modified_at: 2026-11-30T01:50:00.017850645Z
+  session_id: 01a22a123634
+- id: 01a22a26-76c7-7e52-ac8f-6cb6825b7247
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3970-conformance-native-attest` at head `b2ddacc807ade145e6c68fbffbc3d91c86cb4188`.'
+  created_at: 2026-11-30T01:51:33.575556679Z
+  modified_at: 2026-11-30T01:51:33.575556679Z
   session_id: 01a22a123634
 history:
 - id: 01a22598-f778-74b3-bf03-be5eb7fcba72
