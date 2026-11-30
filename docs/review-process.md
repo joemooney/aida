@@ -314,7 +314,9 @@ The finder agent is chosen in this order:
 3. `vendor` in `[agents]`, read only from trusted config: the merge base's `.aida/agents.toml`, then the merge base's `.aida/config.toml`, then your `~/.aida/agents.toml` (claude or codex only). The checkout under review is never read, so a change cannot pick its own reviewer.
 4. claude, the built-in default.
 
-The command prints the agent it picked and where the choice came from, for example `run review: using claude from [agents] vendor`.
+The command first prints the agent it picked, for example `Reviewing with Claude Code (pass --agent codex to use the Codex CLI).`, adding `set in your agent settings` when `[agents] vendor` chose it.
+
+Codex and agy run inside a bubblewrap sandbox. Before any batch, the review checks that the sandbox can start; a missing `bwrap` refuses with an install hint, and a sandbox that cannot start (for example, unprivileged user namespaces turned off) refuses with a message pointing at `aida doctor --fix-sandbox`. The check never skips the sandbox. A challenger whose sandbox cannot start is unavailable, so the finder's findings stay unchallenged (exit 4).
 
 A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
 

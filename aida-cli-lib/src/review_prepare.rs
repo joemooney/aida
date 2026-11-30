@@ -581,18 +581,26 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         ensure_postable(args.post_comment, passes.into_iter().flatten())?;
         // A signed-out codex would otherwise retry silently until the
         // deadline. trace:TASK-3955 | ai:claude
+        // A sandbox that cannot start refuses here, in plain words, not with
+        // bwrap's stderr from the first batch. trace:TASK-3670 | ai:claude
         if !batches.is_empty() {
+            call.sandbox_check(SIGN_IN_DEADLINE)?;
             call.sign_in_check(SIGN_IN_DEADLINE)?;
         }
-        // A signed-out challenger is unavailable from the start (exit 4),
-        // never a silent hang. trace:TASK-3955 | ai:claude
+        // A signed-out or unsandboxable challenger is unavailable from the
+        // start (exit 4), never a silent hang. trace:TASK-3955 TASK-3670 | ai:claude
         let challenge_pass = pass.map(|p| {
-            let check = (!batches.is_empty()).then(|| p.sign_in_check(SIGN_IN_DEADLINE));
+            let check = (!batches.is_empty()).then(|| {
+                let sandbox = p
+                    .sandbox_check(SIGN_IN_DEADLINE)
+                    .map_err(|e| ("sandbox check", e));
+                sandbox.and_then(|()| {
+                    (p.sign_in_check(SIGN_IN_DEADLINE)).map_err(|e| ("sign-in check", e))
+                })
+            });
             let failed = check.and_then(Result::err);
-            (
-                p,
-                failed.map(|e| format!("{:#}", runner_failure(p, "sign-in check", e))),
-            )
+            let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
+            (p, cause)
         });
         let (found, ledger, refuted, unchallenged, metrics) =
             review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
@@ -1435,7 +1443,7 @@ fn run_review_agent(
         let vendor = review_vendor(name)?;
         // The custom command replaces a named vendor. trace:TASK-3955 | ai:claude
         if !custom {
-            eprintln!("run review: using {} from --agent", vendor.program);
+            eprintln!("{}", vendor.start_line(true, false));
         }
         return Ok(Some(vendor));
     }
@@ -1447,7 +1455,7 @@ fn run_review_agent(
         (named.iter().filter_map(|n| review_vendor(n).ok())).find(|v| !v.confinement_verified);
     if let Some(v) = unverified {
         eprintln!(
-            "run review: {} (from [agents] vendor) is not used as a default reviewer \
+            "{} is not used as a default reviewer \
              (its tool confinement is not verified); pass --agent {} to run it",
             v.program, v.program
         );
@@ -1458,11 +1466,8 @@ fn run_review_agent(
         .context("[agents] vendor")?
         .filter(|v| v.confinement_verified);
     // The default needs no config term to explain it. trace:TASK-3592 | ai:claude
-    let (vendor, from) = match resolved {
-        Some(vendor) => (vendor, "from [agents] vendor"),
-        None => (DEFAULT_REVIEW_VENDOR, "(the default reviewer)"),
-    };
-    eprintln!("run review: using {} {from}", vendor.program);
+    let vendor = resolved.unwrap_or(DEFAULT_REVIEW_VENDOR);
+    eprintln!("{}", vendor.start_line(false, resolved.is_some()));
     Ok(Some(vendor))
 }
 
@@ -4705,8 +4710,15 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
-            assert!(!stderr.contains("agy (from [agents] vendor)"), "{stderr}");
-            let used = "run review: using claude (the default reviewer)\n";
+            assert!(
+                !stderr.contains("agy is not used as a default reviewer"),
+                "{stderr}"
+            );
+            assert!(
+                !stderr.contains("[agents]") && !stderr.contains("built-in default"),
+                "{stderr}"
+            );
+            let used = "Reviewing with Claude Code (pass --agent codex to use the Codex CLI).\n";
             assert_eq!(stderr.matches(used).count(), 2, "{stderr}");
             return;
         }
@@ -4745,7 +4757,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
     fn story3202_unverified_vendor_is_refused_as_a_default() {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stderr = String::from_utf8_lossy(&out.stderr);
-            let note = "agy (from [agents] vendor) is not used as a default reviewer";
+            let note = "agy is not used as a default reviewer";
             assert_eq!(stderr.matches(note).count(), 3, "{stderr}");
             return;
         }
@@ -6391,6 +6403,85 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(
             out["adversarial"]["unchallenged"].as_array().unwrap().len(),
             1
+        );
+    }
+
+    /// A bubblewrap that cannot create its namespace refuses a codex finder
+    /// before any batch or sign-in check, in plain words naming
+    /// `aida doctor --fix-sandbox`, never bwrap's stderr or internal pass
+    /// names; a codex challenger is never asked (exit 4, same message). The
+    /// sandbox is never skipped: codex itself never runs.
+    // trace:TASK-3670 | ai:claude
+    #[test]
+    fn task3670_unstartable_sandbox_refuses_before_any_batch() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let f = CanaryFixture::new();
+        let ran = f.t().join("ran");
+        f.install(
+            "bwrap",
+            "#!/bin/sh\necho 'bwrap: No permissions to create new namespace, likely because \
+             the kernel does not allow non-privileged user namespaces.' >&2\nexit 1\n",
+        );
+        f.install(
+            "codex",
+            &format!("#!/bin/sh\necho x >>{}\nexit 1\n", ran.display()),
+        );
+        let reply = canary_reply("ok");
+        f.install(
+            "claude",
+            &format!("#!/bin/sh\ncat >/dev/null\necho '{reply}'\n"),
+        );
+        let _env = f.guard(None);
+        let base = ReviewPrepareArgs {
+            post_comment: false,
+            ..f.args.clone()
+        };
+        let finder = ReviewPrepareArgs {
+            agent: Some("codex".into()),
+            ..base.clone()
+        };
+        let err = format!(
+            "{:#}",
+            handle_review_prepare(&finder, &f.store).unwrap_err()
+        );
+        let fix = "run `aida doctor --fix-sandbox` for the steps";
+        assert!(err.contains(fix), "{err}");
+        assert!(
+            err.contains("unprivileged user namespaces are turned off"),
+            "{err}"
+        );
+        for internal in [
+            "finder pass",
+            "review batch",
+            "No permissions",
+            "sign-in check",
+        ] {
+            assert!(!err.contains(internal), "{internal}: {err}");
+        }
+        assert!(!ran.exists() && !f.root.join("out.json").exists(), "{err}");
+        let challenger = ReviewPrepareArgs {
+            agent: Some("claude".into()),
+            adversarial: true,
+            challenger_agent: Some("codex".into()),
+            ..base
+        };
+        let err = handle_review_prepare(&challenger, &f.store).unwrap_err();
+        assert_eq!(
+            crate::exit_code_for_error(&err),
+            PARTIAL_REVIEW_EXIT_CODE,
+            "{err:#}"
+        );
+        assert!(!ran.exists(), "the challenger ran unconfined");
+        let out = std::fs::read_to_string(f.root.join("out.json")).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let cause = out["adversarial"]["challenger_unavailable"]
+            .as_str()
+            .unwrap();
+        assert!(
+            cause.contains(fix) && !cause.contains("No permissions"),
+            "{cause}"
         );
     }
 
