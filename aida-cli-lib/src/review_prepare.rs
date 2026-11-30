@@ -2540,16 +2540,19 @@ enum Confined {
     File(std::fs::File),
 }
 
-/// Walk validated single components from the previously opened directory.
-// trace:TASK-3869 TASK-3862 BUG-2802 | ai:codex
+/// The directory `parts` beneath `root`, opened one component at a time with
+/// `openat(O_NOFOLLOW | O_DIRECTORY)` relative to the previous descriptor: a
+/// symlink anywhere on the path fails instead of leading outside. Callers act
+/// beneath the returned handle only through `*at` calls on it, never through
+/// a path re-resolved from `root`, so moving the directory afterwards (even
+/// out of the repository) cannot redirect them to a different directory.
+/// These are POSIX dirfd calls, so every unix target uses the same code.
+// trace:TASK-3869 TASK-3862 BUG-2802 | ai:claude
 fn confined_dir<'a>(
     root: &Path,
     parts: impl IntoIterator<Item = &'a OsStr>,
     create: bool,
 ) -> std::io::Result<std::fs::File> {
-    if !cfg!(target_os = "linux") {
-        return Err(std::io::ErrorKind::Unsupported.into());
-    }
     let mut dir = std::fs::File::open(root)?;
     for part in parts {
         dir = open_child_dir(&dir, part, create)?;
@@ -6143,7 +6146,14 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             "replacement\nrow\n"
         );
         assert!(moved.join("nested").is_dir());
-        assert!(!old.join("nested").exists());
+        // Nothing (no temp file, no directory) was created at the old,
+        // in-repository path: every operation followed the pinned handle.
+        let old_entries: Vec<_> = std::fs::read_dir(&old)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(old_entries, vec![leaf.to_os_string()]);
+        assert_eq!(std::fs::read_to_string(old.join(leaf)).unwrap(), "decoy");
         std::fs::remove_file(moved.join(leaf)).unwrap();
         symlink(old.join(leaf), moved.join(leaf)).unwrap();
         assert!(matches!(
