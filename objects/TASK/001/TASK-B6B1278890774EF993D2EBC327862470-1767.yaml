@@ -1,0 +1,31 @@
+id: 01a22aed-a427-7f31-9f1f-af621198dc92
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1767
+title: 'Review follow-up: Test gap (reporting code): Policy::read''s new check that escalation_minutes must exceed dr'
+description: |-
+  From STORY-3131
+  Reviewed sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
+
+  Test gap (reporting code): Policy::read's new check that escalation_minutes must exceed drought_minutes (landing_drought.rs:68-72) has no test. Neither does the default of escalation_minutes = 2 x drought_minutes for a non-default drought_minutes. story_3131_defaults_when_section_absent covers only the 60/120 default.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-11-30T05:29:06.855858137Z
+modified_at: 2026-11-30T05:29:06.855858137Z
+req_type: Task
+tags:
+- carried-from:STORY-3131
+- finding-hash:3ddfd52f
+- from-review:STORY-3131
+relationships:
+- rel_type: References
+  target_id: 01a21272-0001-7041-9d91-e0fef9f67516
+  created_at: 2026-11-30T05:29:27.390602001Z
+filed_at:
+  code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
+  branch: pr-4931
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ffa
+  vendor: claude
+  session: 01a22ae7bc46
