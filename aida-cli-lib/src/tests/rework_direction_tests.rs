@@ -604,6 +604,8 @@ fn detect_main_conflict_forecasts_through_fetch_and_merge_tree() {
 
     let clone = tmp.path().join("clone");
     let out = crate::test_git::git_command()
+        // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
+        .current_dir(tmp.path())
         .arg("clone")
         .arg("-q")
         .arg(&origin)

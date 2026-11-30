@@ -245,10 +245,10 @@ fn covers_every_status_variant() {
 #[test]
 fn rework_writes_blocking_review_findings_comment() {
     // trace:BUG-2799.AC1 trace:BUG-2799.AC3 | ai:codex
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let prev_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     std::fs::create_dir(root.join(".git")).unwrap();
@@ -287,7 +287,6 @@ fn rework_writes_blocking_review_findings_comment() {
     store.requirements.push(req);
     backend.save(&store).unwrap();
 
-    std::env::set_current_dir(root).unwrap();
     use clap::Parser;
     let args = crate::queue_cmd::QueueArgs::try_parse_from([
         "queue",
@@ -300,8 +299,7 @@ fn rework_writes_blocking_review_findings_comment() {
         "codex",
     ])
     .unwrap();
-    let result = crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store_root);
-    result.unwrap();
+    crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store_root).unwrap();
     drop(dispatcher);
     let _implementer = crate::test_env::AmbientGuard::hermetic_with_seat(root, "implementer", &[]);
 
@@ -356,7 +354,6 @@ fn rework_writes_blocking_review_findings_comment() {
         );
         assert!(!prompt.contains("merge-only"), "{prompt}");
     }
-    std::env::set_current_dir(prev_cwd).unwrap();
 }
 
 /// BUG-851: reviewer-driven rework must stay routed to the role that owned the
@@ -2125,13 +2122,13 @@ fn rework_ruling_is_recorded_as_a_tagged_spec_comment() {
 /// trace:BUG-2500 | ai:codex
 #[test]
 fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged() {
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
-    let _guard = crate::test_env::env_lock();
-    let prev_cwd = std::env::current_dir().unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(root, None);
     std::fs::create_dir(root.join(".git")).unwrap();
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root).unwrap();
@@ -2161,7 +2158,6 @@ fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged()
     )
     .unwrap();
     let before = storage.load().unwrap();
-    std::env::set_current_dir(root).unwrap();
     let results: Vec<_> = (0..3)
         .map(|_| {
             handle_queue_rework(
@@ -2181,7 +2177,6 @@ fn bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged()
             )
         })
         .collect();
-    std::env::set_current_dir(prev_cwd).unwrap();
     for result in results {
         assert!(result.unwrap_err().to_string().contains("WAITING"));
     }

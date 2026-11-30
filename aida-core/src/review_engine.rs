@@ -48,6 +48,65 @@ impl FileChangeKind {
     }
 }
 
+/// Lossless, injective text form of a raw git path: printable UTF-8 is kept,
+/// `\` becomes `\\` and each control or invalid UTF-8 byte becomes `\xHH`.
+/// `decode_path` returns the exact bytes. trace:TASK-3869 | ai:claude
+pub fn encode_path(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len());
+    for chunk in bytes.utf8_chunks() {
+        for ch in chunk.valid().chars() {
+            if ch.is_control() {
+                for b in ch.encode_utf8(&mut [0; 4]).bytes() {
+                    write!(out, "\\x{b:02X}").unwrap();
+                }
+            } else if ch == '\\' {
+                out.push_str("\\\\");
+            } else {
+                out.push(ch);
+            }
+        }
+        for b in chunk.invalid() {
+            write!(out, "\\x{b:02X}").unwrap();
+        }
+    }
+    out
+}
+
+/// The raw bytes `encode_path` encoded. A `\` starting no escape stays
+/// literal, so a hand-written path such as `a\b` keeps its bytes.
+// trace:TASK-3869 | ai:claude
+pub fn decode_path(text: &str) -> Vec<u8> {
+    let (bytes, mut out, mut i) = (text.as_bytes(), Vec::with_capacity(text.len()), 0);
+    while i < bytes.len() {
+        let hex = bytes
+            .get(i + 2..i + 4)
+            .and_then(|h| std::str::from_utf8(h).ok());
+        let byte = hex.filter(|h| h.bytes().all(|c| c.is_ascii_hexdigit()));
+        match (bytes[i], bytes.get(i + 1), byte) {
+            (b'\\', Some(b'\\'), _) => (out.push(b'\\'), i += 2),
+            (b'\\', Some(b'x'), Some(h)) => (out.push(u8::from_str_radix(h, 16).unwrap()), i += 4),
+            (b, ..) => (out.push(b), i += 1),
+        };
+    }
+    out
+}
+
+/// Git forbids NUL in paths. Represent each invalid byte by one NUL for
+/// character globbing, preserving separators and valid Unicode literally.
+/// Display escapes must never participate in policy matching.
+fn policy_path(raw: &[u8]) -> std::borrow::Cow<'_, str> {
+    if let Ok(text) = std::str::from_utf8(raw) {
+        return text.into();
+    }
+    let mut text = String::with_capacity(raw.len());
+    for chunk in raw.utf8_chunks() {
+        text.push_str(chunk.valid());
+        text.extend(chunk.invalid().iter().map(|_| '\0'));
+    }
+    text.into()
+}
+
 /// Raw entry describing one changed path discovered from git.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RawDiffEntry {
@@ -159,6 +218,7 @@ impl ExcludedFile {
         self.reason.starts_with("oversize: ")
             || self.reason == ExclusionReason::BinaryFile.label()
             || self.reason.starts_with("non_regular:")
+            || self.reason.starts_with("unreadable")
     }
 }
 
@@ -166,6 +226,8 @@ impl ExcludedFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassifiedInventory {
     pub reviewable_files: Vec<ReviewableFile>,
+    #[serde(default)]
+    pub unreviewed_files: Vec<ExcludedFile>,
     pub excluded_files: Vec<ExcludedFile>,
     pub inventory_sha256: String,
 }
@@ -458,15 +520,17 @@ impl PlaybookRegistry {
 
     /// Resolve the effective base playbook for a relative repository path.
     pub fn resolve(&self, rel_path: &str) -> ResolvedPlaybook {
+        let raw = decode_path(rel_path);
+        let rel_path = policy_path(&raw);
         let builtin = self
             .builtin_rules
             .iter()
-            .find(|(glob, _)| glob.matches(rel_path))
+            .find(|(glob, _)| glob.matches(&rel_path))
             .map(|(_, rule)| rule)
             .unwrap_or(&self.default_playbook);
 
         for (index, (glob, custom)) in self.custom_rules.iter().enumerate() {
-            if glob.matches(rel_path) {
+            if glob.matches(&rel_path) {
                 if custom.merge_builtin {
                     return ResolvedPlaybook {
                         id: format!("{}+{}", builtin.id, custom.id),
@@ -693,7 +757,7 @@ fn expand_braces(pattern: &str) -> Vec<String> {
 }
 
 fn glob_to_regex(pat: &str) -> String {
-    let mut out = String::from("^");
+    let mut out = String::from("(?s)^");
     let chars: Vec<char> = pat.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -771,7 +835,7 @@ pub fn classify_compiled(
     // entry is excluded and never read. trace:TASK-3869 | ai:claude
     std::iter::once(entry.path.as_str())
         .chain(entry.old_path.as_deref())
-        .find_map(|path| classify_path_exclusion(path, user_excludes))
+        .find_map(|path| classify_raw_path_exclusion(&decode_path(path), user_excludes))
         .or(entry.non_regular.map(ExclusionReason::NonRegular))
 }
 
@@ -782,6 +846,14 @@ pub fn classify_path_exclusion(
     path: &str,
     user_excludes: &[(&str, CompiledGlob)],
 ) -> Option<ExclusionReason> {
+    classify_raw_path_exclusion(path.as_bytes(), user_excludes)
+}
+
+pub fn classify_raw_path_exclusion(
+    raw: &[u8],
+    user_excludes: &[(&str, CompiledGlob)],
+) -> Option<ExclusionReason> {
+    let path = policy_path(raw);
     let norm = path.replace('\\', "/");
     let file_name = Path::new(&norm)
         .file_name()
@@ -931,6 +1003,19 @@ pub fn classify_with_exclusions(
     token_cap: usize,
     mut trace_detector: impl FnMut(&str) -> bool,
 ) -> ClassifiedInventory {
+    let limit = |_: &str| token_cap;
+    let trace = |path: &str| Ok(trace_detector(path));
+    classify_with_limits(entries, registry, excludes, limit, trace)
+}
+
+// trace:BUG-2793 | ai:codex
+pub fn classify_with_limits(
+    entries: &[RawDiffEntry],
+    registry: &PlaybookRegistry,
+    excludes: &[(&str, CompiledGlob)],
+    limit: impl Fn(&str) -> usize,
+    mut trace_detector: impl FnMut(&str) -> Result<bool, String>,
+) -> ClassifiedInventory {
     let mut reviewable_files = Vec::new();
     let mut excluded_files = Vec::new();
 
@@ -949,6 +1034,7 @@ pub fn classify_with_exclusions(
     for entry in &sorted_entries {
         let estimated_tokens =
             estimate_file_tokens(entry.patch_bytes, entry.additions, entry.deletions);
+        let token_cap = limit(&entry.path);
         let reason = classify_compiled(entry, excludes)
             .map(|r| r.label())
             .or_else(|| {
@@ -956,16 +1042,16 @@ pub fn classify_with_exclusions(
                     format!("oversize: {estimated_tokens} estimated tokens > cap {token_cap}")
                 })
             });
-        if let Some(reason_str) = reason {
+        let trace = reason.map_or_else(|| trace_detector(&entry.path), Err);
+        if let Err(reason_str) = trace {
             frame(&["excluded", &entry.path, &reason_str]);
             excluded_files.push(ExcludedFile {
                 path: entry.path.clone(),
                 kind: entry.kind,
                 reason: reason_str,
             });
-        } else {
+        } else if let Ok(has_trace_comment) = trace {
             let playbook = registry.resolve(&entry.path);
-            let has_trace_comment = trace_detector(&entry.path);
             frame(&["reviewable", &entry.path, entry.kind.as_str(), &playbook.id]);
             reviewable_files.push(ReviewableFile {
                 path: entry.path.clone(),
@@ -981,16 +1067,32 @@ pub fn classify_with_exclusions(
     }
 
     let inventory_sha256 = format!("{:x}", hasher.finalize());
+    let (unreviewed_files, excluded_files) = excluded_files
+        .into_iter()
+        .partition(ExcludedFile::is_unreviewed);
     ClassifiedInventory {
         reviewable_files,
+        unreviewed_files,
         excluded_files,
         inventory_sha256,
     }
 }
 
+// trace:BUG-2793 | ai:codex
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PatchWindow {
+    pub target_lines: Vec<usize>,
+    pub start: usize,
+    pub end: usize,
+    pub body: String,
+    pub tokens: usize,
+}
+
 /// One token-bounded review batch produced by [`bundle_review_batches`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReviewBatch {
+    #[serde(skip)]
+    pub chunk: Option<PatchWindow>,
     pub batch_index: usize,
     pub label: String,
     pub playbook_ids: Vec<String>,
@@ -1182,6 +1284,7 @@ pub fn bundle_review_batches(
                 estimated_tokens = estimated_tokens.saturating_add(m.estimated_tokens);
             }
             ReviewBatch {
+                chunk: None,
                 batch_index: idx + 1,
                 label,
                 playbook_ids: playbooks.into_iter().collect(),
@@ -1284,6 +1387,7 @@ pub fn verify_coverage_ledger(
         .excluded_files
         .iter()
         .filter(|f| f.is_unreviewed())
+        .chain(&inventory.unreviewed_files)
         .cloned()
         .collect();
     let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
@@ -1660,9 +1764,9 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
 /// `%SRCROOT%`: every byte but `[A-Za-z0-9/-._~]` is percent-encoded, so a
 /// space, `#`, `%`, `\` or a non-ASCII byte stays part of the filename.
 // trace:STORY-3120 BUG-2793 | ai:claude
-pub fn sarif_artifact_uri(path: &str) -> String {
+pub fn sarif_artifact_uri(path: impl AsRef<[u8]>) -> String {
     let mut uri = String::new();
-    for byte in path.bytes() {
+    for &byte in path.as_ref() {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             uri.push(char::from(byte));
         } else {
@@ -1729,7 +1833,7 @@ pub fn findings_to_sarif_json_with_suppressed(
         let start_line = start.max(1);
         let end_line = end.max(start_line);
 
-        let uri = sarif_artifact_uri(&f.path);
+        let uri = sarif_artifact_uri(decode_path(&f.path));
 
         let mut message_text = f.message.clone();
         if let Some(suggestion) = f.suggestion_code.as_deref() {
@@ -2602,9 +2706,9 @@ where
         if trimmed_existing.is_empty() {
             continue;
         }
-        evaluable += 1;
         match read_current_file(&f.path) {
             Some(current_body) => {
+                evaluable += 1;
                 let still_has_defect =
                     anchor_snippet_lines(&current_body, trimmed_existing, f.start_line).is_some();
                 if !still_has_defect {
@@ -2619,9 +2723,7 @@ where
                     }
                 }
             }
-            None => {
-                addressed += 1;
-            }
+            None => continue,
         }
     }
 
@@ -3266,6 +3368,27 @@ mod tests {
     }
 
     // trace:TASK-3872 | ai:codex
+    /// Raw path bytes survive the text form exactly, and distinct byte
+    /// strings never share one. trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_path_text_form_is_lossless_and_injective() {
+        let cases: [&[u8]; 6] = [
+            b"caf\xe9.rs",
+            br"caf\xE9.rs",
+            br"a\\b",
+            "naïve.rs".as_bytes(),
+            b"\xff\\x",
+            b"",
+        ];
+        let encoded: BTreeSet<String> = cases.iter().map(|c| encode_path(c)).collect();
+        assert_eq!(encoded.len(), cases.len());
+        for c in cases {
+            assert_eq!(decode_path(&encode_path(c)), c);
+        }
+        assert_eq!(encode_path(b"caf\xe9.rs"), r"caf\xE9.rs");
+        assert_eq!(encode_path("naïve.rs".as_bytes()), "naïve.rs");
+    }
+
     #[test]
     fn h2b_compiled_globs_bound_expansion() {
         let rules = [String::from("*{*,x}/FoO")];
@@ -3411,15 +3534,15 @@ mod tests {
         entries[0].additions = 3;
         let inv =
             classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
-        assert_eq!(inv.excluded_files.len(), 1);
-        assert_eq!(inv.excluded_files[0].path, "large.rs");
+        assert_eq!(inv.unreviewed_files.len(), 1);
+        assert_eq!(inv.unreviewed_files[0].path, "large.rs");
         assert_eq!(
-            inv.excluded_files[0].reason,
+            inv.unreviewed_files[0].reason,
             "oversize: 36 estimated tokens > cap 32"
         );
         assert_eq!(
             verify_coverage_ledger(&inv, &CoverageLedger::default()).not_reviewable_by_batch,
-            inv.excluded_files
+            inv.unreviewed_files
         );
         let batches = bundle_review_batches(&inv.reviewable_files, 32, 2).unwrap();
         assert_eq!(batches.len(), 1);
@@ -4000,6 +4123,7 @@ mod tests {
                     has_trace_comment: true,
                 },
             ],
+            unreviewed_files: Vec::new(),
             excluded_files: Vec::new(),
             inventory_sha256: "abc".to_string(),
         };

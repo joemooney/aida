@@ -70,18 +70,18 @@ aida show <SPEC-ID> 2>/dev/null
 ## Search Results: "<query>"
 
 ### Requirements (N matches)
-- [FR-0042] Login validation — Status: Completed
+- [TASK-12] Login validation — Status: Completed
   Implementation: src/auth/login.rs:45
-- [FR-0043] Password strength — Status: In Progress
+- [TASK-13] Password strength — Status: In Progress
   Implementation: (none found)
 
 ### Code References (M matches)
-- src/auth/login.rs:45 — trace:FR-0042
-- src/auth/register.rs:12 — trace:FR-0050
+- src/auth/login.rs:45 — trace:TASK-12
+- src/auth/register.rs:12 — trace:TASK-20
 - src/utils/crypto.rs:8 — (no trace comment)
 
 ### Gaps
-- FR-0043: Requirement exists but no implementation found
+- TASK-13: Requirement exists but no implementation found
 - src/utils/crypto.rs: Implementation exists but no requirement link
 ```
 

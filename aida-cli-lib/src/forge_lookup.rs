@@ -29,7 +29,15 @@ pub(crate) fn forge_lookup_deadline() -> Option<Instant> {
 // rework lookup. Existing per-command ceilings can further tighten it.
 // trace:STORY-2690 | ai:codex
 pub(crate) fn with_forge_lookup_deadline<T>(budget: Duration, read: impl FnOnce() -> T) -> T {
-    let deadline = match (Instant::now().checked_add(budget), forge_lookup_deadline()) {
+    with_forge_lookup_deadline_at(Instant::now().checked_add(budget), read)
+}
+
+// trace:TASK-3653 | ai:codex
+pub(crate) fn with_forge_lookup_deadline_at<T>(
+    end: Option<Instant>,
+    read: impl FnOnce() -> T,
+) -> T {
+    let deadline = match (end, forge_lookup_deadline()) {
         (Some(inner), Some(outer)) => Some(inner.min(outer)),
         (inner, outer) => inner.or(outer),
     };

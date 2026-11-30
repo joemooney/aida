@@ -19,8 +19,10 @@ use crate::vendors::review_runner::{
 };
 use crate::{detect_forge_from_origin, extract_acceptance_section, find_project_root, Storage};
 use aida_core::exec_context::Environment;
+#[cfg(test)]
+use aida_core::review_engine::classify_with_exclusions;
 use aida_core::review_engine::{
-    anchor_findings_with, bundle_review_batches, classify_with_exclusions,
+    anchor_findings_with, bundle_review_batches, classify_with_limits,
     compute_addressed_findings_with, compute_severity_weighted_score,
     consolidate_cross_batch_findings, estimate_review_cost_usd,
     extract_confirmed_findings_from_sarif, findings_to_sarif_json_with_telemetry,
@@ -32,7 +34,10 @@ use aida_core::review_engine::{
     PlaybookRegistry, ProjectReviewRulesConfig, RawDiffEntry, RawReviewFinding, ResolvedPlaybook,
     ReviewBatch, ReviewTelemetryRecord, DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
 };
+use aida_core::review_engine::{anchor_snippet_lines, AnchoredSpan};
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
+use aida_core::review_engine::{decode_path, encode_path};
+use aida_core::review_engine::{estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -265,6 +270,15 @@ pub struct ReviewPreparationBundle {
     pub telemetry: Option<ReviewTelemetryRecord>,
 }
 
+impl ReviewPreparationBundle {
+    pub(crate) fn unreviewed(&self) -> &[ExcludedFile] {
+        match &self.coverage_verification {
+            Some(cov) => &cov.not_reviewable_by_batch,
+            None => &self.inventory.unreviewed_files,
+        }
+    }
+}
+
 /// Execute `aida review prepare`. The top-level error carries its whole cause
 /// chain on one line: agent-mode output keeps only the outermost message.
 /// A partial review passes through untouched: its type carries exit code 4,
@@ -341,37 +355,72 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         .unwrap_or(DEFAULT_BATCH_TOKEN_BUDGET);
     let target_rev = head_ref.as_deref();
     let mut content_cache: BTreeMap<String, String> = BTreeMap::new();
-    let mut read_error = None;
-    let detect_trace =
-        |rel_path: &str| match read_file_at_revision(&project_root, target_rev, rel_path) {
+    let (base, head) = (merge_base.as_deref(), head_ref.as_deref());
+    let range = match (mode.as_str(), base, head) {
+        ("range" | "commit", Some(b), Some(h)) => format!("{b}..{h}"),
+        _ => base_ref.as_deref().unwrap_or("HEAD").to_owned(),
+    };
+    let mut unreadable = BTreeMap::new();
+    let mut chunks = BTreeMap::new();
+    let mut patches = BTreeMap::new();
+    for entry in &mut raw_entries {
+        if mode == "scan" || classify_compiled(entry, &excludes).is_some() {
+            continue;
+        }
+        let patch = if entry.kind == FileChangeKind::Untracked {
+            if estimate_file_tokens(entry.patch_bytes, entry.additions, 0) <= token_budget {
+                continue;
+            }
+            let Ok(Some(body)) = read_review_source(&project_root, None, &entry.path, &excludes)
+            else {
+                continue;
+            };
+            let lines = body.strip_suffix('\n').unwrap_or(&body);
+            format!("\n@@ -0,0 +1 @@\n+{}", lines.replace('\n', "\n+"))
+        } else {
+            // Numstat alone misses even a single oversized line. Measure the runner's
+            // actual patch once and retain it for ordinary batches.
+            let old = entry.old_path.as_deref();
+            match file_patch(&project_root, &range, &entry.path, old) {
+                Ok(patch) => patch,
+                Err(err) => {
+                    unreadable.insert(entry.path.clone(), format!("unreadable patch: {err}"));
+                    continue;
+                }
+            }
+        };
+        entry.patch_bytes = patch.len();
+        if estimate_file_tokens(patch.len(), entry.additions, entry.deletions) > token_budget {
+            if let Some(parts) = split_review_patch(&patch, &entry.path, token_budget) {
+                chunks.insert(entry.path.clone(), parts);
+            }
+        } else if args.run_review {
+            patches.insert(entry.path.clone(), patch);
+        }
+    }
+    let mut detect_trace =
+        |rel_path: &str| match read_review_source(&project_root, target_rev, rel_path, &excludes) {
             Ok(Some(content)) => {
                 let has_trace = content.contains("trace:");
                 content_cache.insert(rel_path.to_owned(), content);
-                has_trace
+                Ok(has_trace)
             }
-            Err(err) => {
-                read_error = Some(err);
-                false
-            }
-            Ok(None) => false,
+            _ => Err("unreadable target".into()),
         };
-    let inventory = classify_with_exclusions(
+    let inventory = classify_with_limits(
         &raw_entries,
         &registry,
         &excludes,
-        token_budget,
-        detect_trace,
+        |path| chunks.get(path).map_or(token_budget, |_| usize::MAX),
+        |path| match unreadable.remove(path) {
+            Some(reason) => Err(reason),
+            None => detect_trace(path),
+        },
     );
-    if let Some(err) = read_error {
-        return Err(err);
-    }
     // An empty scope is never a pass. A changed file that could not be
     // reviewed is not an empty scope: it exits 6, not 5.
     // trace:TASK-3953 BUG-2793 | ai:claude
-    let unreviewed: Vec<ExcludedFile> = (inventory.excluded_files.iter())
-        .filter(|f| f.is_unreviewed())
-        .cloned()
-        .collect();
+    let mut unreviewed = inventory.unreviewed_files.clone();
     let empty_scope = inventory.reviewable_files.is_empty() && unreviewed.is_empty();
     let nothing_to_review = empty_scope.then(|| {
         let ends = (
@@ -386,7 +435,24 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let max_files = rules_cfg
         .max_files_per_batch
         .unwrap_or(DEFAULT_MAX_FILES_PER_BATCH);
-    let batches = bundle_review_batches(&inventory.reviewable_files, token_budget, max_files)?;
+    let windowed: BTreeSet<_> = chunks.keys().cloned().collect();
+    let mut ordinary = inventory.reviewable_files.clone();
+    ordinary.retain(|f| !chunks.contains_key(&f.path));
+    let mut batches = bundle_review_batches(&ordinary, token_budget, max_files)?;
+    for file in &inventory.reviewable_files {
+        for part in chunks.remove(&file.path).into_iter().flatten() {
+            let batch_index = batches.len() + 1;
+            let label = format!("{}: target lines {}-{}", file.path, part.start, part.end);
+            batches.push(ReviewBatch {
+                batch_index,
+                label,
+                playbook_ids: vec![file.playbook_id.clone()],
+                files: vec![file.path.clone()],
+                estimated_tokens: part.tokens.max(32),
+                chunk: Some(part),
+            });
+        }
+    }
 
     // 5. Collect distinct resolved playbooks referenced by reviewable files and
     //    enrich each with diff/content-triggered facets (ANSSI / Tokio / Rust API).
@@ -506,11 +572,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         finder_agent_name = Some(call.label().to_owned());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
-        let (base, head) = (merge_base.as_deref(), head_ref.as_deref());
-        let range = match (mode.as_str(), base, head) {
-            ("range" | "commit", Some(b), Some(h)) => format!("{b}..{h}"),
-            _ => base_ref.as_deref().unwrap_or("HEAD").to_owned(),
-        };
         let renames = rename_sources(&inventory, &excludes);
         let prompt = |batch: &ReviewBatch| {
             batch_prompt_enriched(
@@ -520,6 +581,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                 target_rev,
                 batch,
                 &renames,
+                &patches,
                 &excludes,
                 &playbooks,
                 &linked_specs,
@@ -621,7 +683,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             }
         }
         let read = |path: &str| content_cache.get(path).cloned();
-        let anchored_found = anchor_findings_with(&found, read);
+        let anchor_review_findings = |rows: &[RawReviewFinding]| {
+            let mut result = rows.to_vec();
+            for row in result.iter_mut().filter(|r| !windowed.contains(&r.path)) {
+                *row = anchor_findings_with(std::slice::from_ref(row), read).remove(0);
+            }
+            result
+        };
+        let anchored_found = anchor_review_findings(&found);
         let (consolidated_found, folded_dups) = if batches.len() > 1 {
             consolidate_cross_batch_findings(anchored_found)
         } else {
@@ -632,7 +701,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         // `refuted` so they still count for `--fail-on` (D1 fail-closed).
         let rows: Vec<_> = refuted.iter().map(|r| r.finding.clone()).collect();
         let mut refuted: Vec<RefutedFinding> =
-            (refuted.into_iter().zip(anchor_findings_with(&rows, read)))
+            (refuted.into_iter().zip(anchor_review_findings(&rows)))
                 .map(|(r, finding)| RefutedFinding { finding, ..r })
                 .collect();
         for dup in folded_dups {
@@ -645,7 +714,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             Some((_, summary)) => Some(AdversarialSummary {
                 refuted,
                 challenger_unavailable: unchallenged.cause,
-                unchallenged: anchor_findings_with(&unchallenged.rows, read),
+                unchallenged: anchor_review_findings(&unchallenged.rows),
                 ..summary
             }),
             None if !refuted.is_empty() => Some(AdversarialSummary {
@@ -655,7 +724,20 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             None => None,
         };
         // A runner that does not report every reviewable file is incomplete.
-        coverage_verification = Some(verify_coverage_ledger(&inventory, &ledger));
+        let mut coverage = verify_coverage_ledger(&inventory, &ledger);
+        let missing: BTreeSet<_> = coverage.unaccounted_files.iter().collect();
+        for file in &inventory.reviewable_files {
+            if missing.contains(&file.path) && windowed.contains(&file.path) {
+                unreviewed.push(ExcludedFile {
+                    path: file.path.clone(),
+                    kind: file.kind,
+                    reason: "one or more review windows lacked reviewed coverage".into(),
+                });
+            }
+        }
+        coverage.unaccounted_files.retain(|p| !windowed.contains(p));
+        coverage.not_reviewable_by_batch.clone_from(&unreviewed);
+        coverage_verification = Some(coverage);
         Some(consolidated_found)
     } else {
         None
@@ -822,7 +904,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                         "message": { "text": sarif_message_text(&text) },
                         "locations": [{
                             "physicalLocation": { "artifactLocation": {
-                                "uri": sarif_artifact_uri(&f.path),
+                                "uri": sarif_artifact_uri(decode_path(&f.path)),
                                 "uriBaseId": "%SRCROOT%",
                             } },
                         }],
@@ -912,7 +994,7 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
 
     let relative = if path.is_absolute() {
         path.strip_prefix(root)
-            .context("--write outside repository")?
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
     } else {
         path
     };
@@ -1179,9 +1261,7 @@ fn rename_sources<'a>(
 ) -> BTreeMap<&'a str, &'a str> {
     (inventory.reviewable_files.iter())
         .filter_map(|f| Some((f.path.as_str(), f.old_path.as_deref()?)))
-        .filter(|(_, old)| {
-            aida_core::review_engine::classify_path_exclusion(old, excludes).is_none()
-        })
+        .filter(|(_, old)| !raw_review_path_excluded(&decode_path(old), excludes))
         .collect()
 }
 
@@ -1194,7 +1274,8 @@ fn ensure_in_inventory(inventory: &ClassifiedInventory, found: &[RawReviewFindin
     for finding in found {
         // trace:TASK-3320 STORY-3120 | ai:claude
         anyhow::ensure!(
-            !aida_core::review_engine::is_credential_path(&finding.path),
+            aida_core::review_engine::classify_raw_path_exclusion(&decode_path(&finding.path), &[])
+                != Some(aida_core::review_engine::ExclusionReason::SecretSensitivePath),
             "finding cites a credential path, which review never reads: {:?}",
             finding.path
         );
@@ -1213,6 +1294,102 @@ files listed below. Reply with JSON only: {\"findings\":[{\"path\":\"<listed fil
 \"message\":\"...\",\"existing_code\":\"verbatim lines from the new file\"}],\
 \"files\":[{\"path\":\"<listed file>\",\"status\":\"reviewed\"}]}\n\n";
 
+fn window_context(path: &str, start: usize, end: usize, patch: &str) -> String {
+    let body = fenced(patch);
+    format!(
+        "### File: {}\ntarget lines {start}-{end}\n{body}",
+        code_span(path)
+    )
+}
+
+fn split_review_patch(patch: &str, path: &str, cap: usize) -> Option<Vec<PatchWindow>> {
+    let mut parts: Vec<PatchWindow> = Vec::new();
+    // Charge the path, maximum-width coordinates, indentation and both fences.
+    let heading = window_context(path, usize::MAX, usize::MAX, "");
+    let overhead = heading.len().div_ceil(4);
+    for hunk in patch.split("\n@@ ").skip(1) {
+        let (header, body) = hunk.split_once('\n')?;
+        let ranges = parse_unified_diff_new_line_ranges(&format!("@@ {header}"));
+        let mut target = ranges.first().map_or(0, |r| r.0);
+        let weight_of = |line: &str| {
+            let bytes = line.len() + 3 + 2 * longest_run(line, '`');
+            bytes.div_ceil(4).max(12)
+        };
+        let marker = format!("@@ {header}\n");
+        let hunk_weight = body.lines().map(weight_of).sum::<usize>();
+        let pack = parts
+            .last_mut()
+            .filter(|p| p.tokens + weight_of(&marker) + hunk_weight <= cap);
+        let mut new_window = pack.is_none();
+        if let Some(part) = pack {
+            part.tokens += weight_of(&marker);
+            part.body.push_str(&marker);
+        }
+        for line in body.lines() {
+            let weight = weight_of(line);
+            if (overhead + weight).max(32) > cap {
+                return None;
+            }
+            if new_window || parts.last()?.tokens > cap - weight {
+                parts.push(PatchWindow {
+                    tokens: overhead,
+                    start: target,
+                    end: target,
+                    ..Default::default()
+                });
+                new_window = false;
+            }
+            let part = parts.last_mut()?;
+            part.tokens += weight;
+            part.body.push_str(line);
+            part.body.push('\n');
+            if line.starts_with(['+', ' ']) {
+                part.target_lines.push(target);
+                part.end = target;
+                target += 1;
+            }
+        }
+    }
+    (!parts.is_empty()).then_some(parts)
+}
+
+fn window_anchor(part: &PatchWindow, snippet: &str, hint: Option<usize>) -> Option<AnchoredSpan> {
+    let mut lines = part
+        .body
+        .split_inclusive('\n')
+        .filter_map(|s| s.strip_prefix(['+', ' ']));
+    part.target_lines
+        .chunk_by(|a, b| *b == *a + 1)
+        .filter_map(|span| {
+            let first = span[0];
+            let text: String = lines.by_ref().take(span.len()).collect();
+            let local_hint = hint.map(|n| n.saturating_sub(first).saturating_add(1));
+            let mut found = anchor_snippet_lines(&text, snippet, local_hint)?;
+            found.start_line += first.saturating_sub(1);
+            found.end_line += first.saturating_sub(1);
+            Some(found)
+        })
+        .min_by_key(|n| hint.map_or(0, |h| n.start_line.abs_diff(h)))
+}
+
+fn file_patch(root: &Path, range: &str, path: &str, old: Option<&str>) -> Result<String> {
+    let mut args: Vec<std::ffi::OsString> = [
+        "diff",
+        "--no-ext-diff",
+        "--no-color",
+        "--find-renames",
+        "--end-of-options",
+        range,
+        "--",
+    ]
+    .into_iter()
+    .map(Into::into)
+    .collect();
+    args.extend(std::iter::once(path).chain(old).map(path_arg));
+    let args: Vec<&OsStr> = args.iter().map(|arg| arg.as_os_str()).collect();
+    Ok(String::from_utf8(git_bytes(root, &args)?)?)
+}
+
 /// One batch's context: acceptance criteria, playbooks and each file's diff,
 /// from its old path for a rename. A failed diff is an error, never replaced
 /// by the whole file. `review_batches` prepends each pass's instructions.
@@ -1222,6 +1399,8 @@ fn batch_prompt(
     range: &str,
     batch: &ReviewBatch,
     renames: &BTreeMap<&str, &str>,
+    patches: &BTreeMap<String, String>,
+    excludes: &[(&str, CompiledGlob)],
     playbooks: &[ResolvedPlaybook],
     specs: &[LinkedSpecAcceptance],
 ) -> Result<String> {
@@ -1239,16 +1418,35 @@ fn batch_prompt(
         prompt.push_str(&format!("## Playbook {title} (`{id}`)\n{checklist}\n\n"));
     }
     for path in &batch.files {
-        let mut args = vec!["diff", "--no-ext-diff", "--no-color", "--find-renames"];
-        args.extend(["--end-of-options", range, "--", path]);
-        args.extend(renames.get(path.as_str()));
-        let patch = git_text(root, &args)?;
+        anyhow::ensure!(
+            !std::iter::once(path.as_str())
+                .chain(renames.get(path.as_str()).copied())
+                .any(|p| raw_review_path_excluded(&decode_path(p), excludes)),
+            "excluded path in review batch"
+        );
+    }
+    if let Some(part) = &batch.chunk {
+        let path = &batch.files[0];
+        prompt.push_str(&window_context(path, part.start, part.end, &part.body));
+        return Ok(prompt);
+    }
+    for path in &batch.files {
+        let loaded;
+        let patch = if let Some(cached) = patches.get(path) {
+            cached
+        } else {
+            loaded = file_patch(root, range, path, renames.get(path.as_str()).copied())?;
+            &loaded
+        };
         let patch = if patch.trim().is_empty() {
             "(no textual change)\n"
         } else {
             patch.as_str()
         };
-        prompt.push_str(&format!("### File: `{path}`\n````diff\n{patch}````\n\n"));
+        prompt.push_str(&format!(
+            "### File: {}\n````diff\n{patch}````\n\n",
+            code_span(path)
+        ));
     }
     Ok(prompt)
 }
@@ -1267,6 +1465,7 @@ fn batch_prompt_enriched(
     target_rev: Option<&str>,
     batch: &ReviewBatch,
     renames: &BTreeMap<&str, &str>,
+    patches: &BTreeMap<String, String>,
     excludes: &[(&str, CompiledGlob)],
     playbooks: &[ResolvedPlaybook],
     specs: &[LinkedSpecAcceptance],
@@ -1293,12 +1492,17 @@ fn batch_prompt_enriched(
                 .get(path)
                 .map(String::as_str)
                 .unwrap_or("(empty file)\n");
-            p.push_str(&format!("### File: `{path}`\n{}", fenced(body)));
+            p.push_str(&format!("### File: {}\n{}", code_span(path), fenced(body)));
         }
         p
     } else {
-        batch_prompt(root, range, batch, renames, playbooks, specs)?
+        batch_prompt(
+            root, range, batch, renames, patches, excludes, playbooks, specs,
+        )?
     };
+    if batch.chunk.is_some() {
+        return Ok(prompt);
+    }
     if let Some(cg) = codegraph_context {
         let cg_md = format_codegraph_batch_context_markdown(cg, Some(&batch.files));
         if !cg_md.is_empty() {
@@ -1496,6 +1700,10 @@ fn review_batches(
     };
     let mut metrics = RunnerExecutionMetrics::default();
 
+    let mut remaining = BTreeMap::new();
+    for batch in batches.iter().filter(|b| b.chunk.is_some()) {
+        *remaining.entry(&batch.files[0]).or_insert(0usize) += 1;
+    }
     let mut contexts = Vec::with_capacity(batches.len());
     for batch in batches {
         contexts.push(prompt(batch)?);
@@ -1544,10 +1752,33 @@ fn review_batches(
             let (out, prompt_bytes) = finder_res?;
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (rows, files) = aida_core::review_engine::parse_runner_findings_json(&out)
+            let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
                 .map_err(anyhow::Error::msg)
                 .context("runner output rejected")
                 .map_err(|e| fail(call, "review batch", e))?;
+            if let Some(part) = &batch.chunk {
+                for path in rows
+                    .iter_mut()
+                    .map(|r| &mut r.path)
+                    .chain(files.files.iter_mut().map(|f| &mut f.path))
+                {
+                    if *path == batch.label {
+                        path.clone_from(&batch.files[0]);
+                    }
+                }
+                for row in &mut rows {
+                    row.resolved_span = row
+                        .existing_code
+                        .as_deref()
+                        .and_then(|snippet| window_anchor(part, snippet, row.start_line));
+                    let span = row.resolved_span.as_ref();
+                    row.start_line = span
+                        .map(|s| s.start_line)
+                        .or_else(|| row.start_line.filter(|n| part.target_lines.contains(n)));
+                    row.end_line = span.map(|s| s.end_line);
+                    row.anchor_status = Some(span.map_or("unanchored", |s| &s.match_kind).into());
+                }
+            }
             ensure_in_inventory(inventory, &rows)?;
             // A batch's runner saw only its own files. trace:STORY-3120 | ai:claude
             for row in &rows {
@@ -1605,6 +1836,16 @@ fn review_batches(
             };
             found.extend(rows);
             let reviewed = |e: &FileCoverageEntry| e.status == FileCoverageStatus::Reviewed;
+            if batch.chunk.is_some() {
+                let count = remaining.get_mut(&batch.files[0]).expect("planned chunk");
+                if files.files.len() != 1 || !reviewed(&files.files[0]) {
+                    continue;
+                }
+                *count -= 1;
+                if *count > 0 {
+                    continue;
+                }
+            }
             ledger
                 .files
                 .extend(files.files.into_iter().filter(reviewed));
@@ -1678,7 +1919,7 @@ impl std::error::Error for UnreviewedFilesExit {}
 
 /// One line per changed file that was not reviewed, with its reason.
 // trace:BUG-2793 | ai:claude
-fn unreviewed_message(files: &[ExcludedFile]) -> String {
+pub(crate) fn unreviewed_message(files: &[ExcludedFile]) -> String {
     let n = files.len();
     let mut why = format!(
         "Not a pass: {n} changed file{} {} NOT REVIEWED:",
@@ -1790,70 +2031,73 @@ fn collect_git_diff_entries(
         ("commit" | "range", Some(base), Some(head)) => format!("{base}..{head}"),
         _ => "HEAD".into(),
     };
+    // Paths stay raw bytes until `encode_path`; git output is never decoded as
+    // UTF-8. trace:TASK-3869 | ai:claude
     let diff = |flag: &str, renames: &str| {
-        git_text(
-            project_root,
-            &["diff", "--no-ext-diff", renames, "-z", flag, &range, "--"],
-        )
+        let args = ["diff", "--no-ext-diff", renames, "-z", flag, &range, "--"];
+        git_bytes(project_root, &args.map(OsStr::new))
+    };
+    let field = |bytes: Option<&[u8]>, what: &str| -> Result<String> {
+        let bytes = bytes.with_context(|| format!("missing {what}"))?;
+        Ok(std::str::from_utf8(bytes)?.to_owned())
     };
     let mut stats = BTreeMap::new();
-    for row in diff("--numstat", "--no-renames")?.split_terminator('\0') {
-        let mut fields = row.splitn(3, '\t');
-        let added = fields.next().context("missing additions")?;
-        let removed = fields.next().context("missing deletions")?;
-        let path = fields.next().context("missing numstat path")?;
+    for row in diff("--numstat", "--no-renames")?.split(|&b| b == 0) {
+        if row.is_empty() {
+            continue;
+        }
+        let mut fields = row.splitn(3, |&b| b == b'\t');
+        let added = field(fields.next(), "additions")?;
+        let removed = field(fields.next(), "deletions")?;
+        let path = encode_path(fields.next().context("missing numstat path")?);
         let binary = added == "-" && removed == "-";
         let counts = if binary {
             (0, 0, true)
         } else {
             (added.parse::<usize>()?, removed.parse::<usize>()?, false)
         };
-        stats.insert(path.to_owned(), counts);
+        stats.insert(path, counts);
     }
     // `--raw` carries each side's mode, so a symlink or gitlink is named and
     // never read. trace:TASK-3869 | ai:claude
     let raw = diff("--raw", "--find-renames")?;
-    let mut fields = raw.split_terminator('\0');
+    let mut fields = raw.split(|&b| b == 0).filter(|f| !f.is_empty());
     let mut entries = Vec::new();
     while let Some(header) = fields.next() {
+        let header = field(Some(header), "diff --raw row")?;
         let meta: Vec<&str> = header.trim_start_matches(':').split(' ').collect();
         let [old_mode, new_mode, _, _, code] = meta[..] else {
             anyhow::bail!("unexpected git diff --raw row {header:?}");
         };
-        let first = fields.next().context("missing status path")?;
+        let first = encode_path(fields.next().context("missing status path")?);
         let (kind, path, old_path) = match code.as_bytes().first() {
             Some(b'R') => (
                 FileChangeKind::Renamed,
-                fields.next().context("missing rename target")?,
-                Some(first.to_owned()),
+                encode_path(fields.next().context("missing rename target")?),
+                Some(first),
             ),
             Some(b'A') => (FileChangeKind::Added, first, None),
             Some(b'D') => (FileChangeKind::Deleted, first, None),
             _ => (FileChangeKind::Modified, first, None),
         };
-        // A deletion's new side is absent (`000000`); its old side names it.
-        let entry_mode = if new_mode == "000000" {
-            old_mode
-        } else {
-            new_mode
-        };
-        let &(additions, deletions, is_binary) = stats.get(path).context("missing diff stats")?;
+        let non_regular = [old_mode, new_mode]
+            .into_iter()
+            .find_map(aida_core::review_engine::NonRegularKind::from_git_mode);
+        let &(additions, deletions, is_binary) = stats.get(&path).context("missing diff stats")?;
         entries.push(RawDiffEntry {
-            path: path.into(),
+            path,
             old_path,
             kind,
             additions,
             deletions,
             is_binary,
             patch_bytes: additions.saturating_add(deletions).saturating_mul(48),
-            non_regular: aida_core::review_engine::NonRegularKind::from_git_mode(entry_mode),
+            non_regular,
         });
     }
     if mode == "workspace" {
-        let paths = git_text(
-            project_root,
-            &["ls-files", "-z", "--others", "--exclude-standard"],
-        )?;
+        let args = ["ls-files", "-z", "--others", "--exclude-standard"];
+        let paths = git_bytes(project_root, &args.map(OsStr::new))?;
         entries.extend(worktree_entries(
             project_root,
             &paths,
@@ -1876,16 +2120,30 @@ fn git_env_kept(key: &std::ffi::OsStr) -> bool {
 /// `git_env_kept` part of the caller's environment.
 // trace:STORY-3120 | ai:claude
 fn git_text(root: &Path, args: &[&str]) -> Result<String> {
+    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+    Ok(String::from_utf8(git_bytes(root, &args)?)?)
+}
+
+/// `git_text` with raw-byte arguments and output, for repository paths that
+/// need not be UTF-8. trace:TASK-3869 | ai:claude
+fn git_bytes(root: &Path, args: &[&OsStr]) -> Result<Vec<u8>> {
+    let sub = args[0].to_string_lossy();
     let out = git_command(root, args)
         .output()
-        .with_context(|| format!("run git {}", args[0]))?;
+        .with_context(|| format!("run git {sub}"))?;
     anyhow::ensure!(
         out.status.success(),
-        "git {} failed: {}",
-        args[0],
+        "git {sub} failed: {}",
         String::from_utf8_lossy(&out.stderr).trim()
     );
-    Ok(String::from_utf8(out.stdout)?)
+    Ok(out.stdout)
+}
+
+/// The git argument a path's `encode_path` text form names.
+// trace:TASK-3869 | ai:claude
+fn path_arg(text: &str) -> std::ffi::OsString {
+    use std::os::unix::ffi::OsStringExt;
+    std::ffi::OsString::from_vec(decode_path(text))
 }
 
 /// The AI agents that wrote the change, from its commit messages. A failed
@@ -1901,8 +2159,9 @@ fn change_authors(root: &Path, log: &[&str]) -> Result<std::collections::BTreeSe
 /// The confined git command behind [`git_text`], for callers that read the
 /// exit status themselves.
 // trace:STORY-3120 trace:TASK-3969 | ai:claude
-fn git_command(root: &Path, args: &[&str]) -> Command {
+fn git_command(root: &Path, args: &[&OsStr]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
+    cmd.args(["-c", "core.quotePath=true"]);
     // The builder's own pins survive the clear; inherited variables do not.
     let pins: Vec<_> = cmd
         .get_envs()
@@ -1922,12 +2181,12 @@ fn git_command(root: &Path, args: &[&str]) -> Command {
     // globs or magic. trace:STORY-3120 | ai:claude
     // `check-ignore` takes plain pathnames and refuses any pathspec magic,
     // `literal` included. trace:TASK-3969 | ai:claude
-    if args.first() != Some(&"check-ignore") {
+    if args.first() != Some(&OsStr::new("check-ignore")) {
         cmd.arg("--literal-pathspecs");
     }
     // No textconv driver from the reviewed tree's attributes ever runs.
     match args.split_first() {
-        Some((sub @ (&"diff" | &"show" | &"log"), rest)) => {
+        Some((sub, rest)) if ["diff", "show", "log"].map(OsStr::new).contains(sub) => {
             cmd.arg(sub).arg("--no-textconv").args(rest)
         }
         _ => cmd.args(args),
@@ -1936,13 +2195,22 @@ fn git_command(root: &Path, args: &[&str]) -> Command {
 }
 
 fn path_matches_any_scope(candidate: &str, scopes: &[String]) -> bool {
-    let norm_cand = candidate.replace('\\', "/");
-    let norm_cand = norm_cand.trim_matches('/');
+    // Scope the raw bytes: an escape's `\` is never a separator.
+    // trace:TASK-3869 | ai:claude
+    let norm = |b: &[u8]| -> Vec<u8> {
+        let b: Vec<u8> = b
+            .iter()
+            .map(|&c| if c == b'\\' { b'/' } else { c })
+            .collect();
+        let start = b.iter().position(|&c| c != b'/').unwrap_or(b.len());
+        let end = b.iter().rposition(|&c| c != b'/').map_or(start, |e| e + 1);
+        b[start..end].to_vec()
+    };
+    let norm_cand = norm(&decode_path(candidate));
     for s in scopes {
-        let norm_s = s.replace('\\', "/");
-        let norm_s = norm_s.trim_matches('/');
-        if norm_s.is_empty() || norm_cand == norm_s || norm_cand.starts_with(&format!("{norm_s}/"))
-        {
+        let norm_s = norm(s.as_bytes());
+        let under = norm_cand.strip_prefix(&norm_s[..]);
+        if norm_s.is_empty() || under.is_some_and(|rest| rest.is_empty() || rest[0] == b'/') {
             return true;
         }
     }
@@ -1967,30 +2235,71 @@ fn collect_git_scan_entries(
         }
     }
 
-    let mut args = vec![
-        "ls-files",
-        "-z",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-        "--",
-    ];
-    args.extend(paths.iter().map(String::as_str));
-    let paths = git_text(project_root, &args)?;
-    worktree_entries(project_root, &paths, FileChangeKind::Scanned, excludes)
+    let list = |flags: &[&str]| {
+        let args: Vec<_> = ["ls-files", "-z"]
+            .into_iter()
+            .chain(flags.iter().copied())
+            .chain(["--"])
+            .chain(paths.iter().map(String::as_str))
+            .map(OsStr::new)
+            .collect();
+        git_bytes(project_root, &args)
+    };
+    let tracked = list(&["-t", "--stage"])?;
+    let mut names = list(&["--others", "--exclude-standard"])?;
+    let mut modes = BTreeMap::new();
+    for row in tracked.split(|&b| b == 0).filter(|r| !r.is_empty()) {
+        let tab = row
+            .iter()
+            .position(|&b| b == b'\t')
+            .context("invalid index entry")?;
+        let (tag, header) = std::str::from_utf8(&row[..tab])?
+            .split_once(' ')
+            .context("missing index tag")?;
+        let path = &row[tab + 1..];
+        names.extend_from_slice(path);
+        names.push(0);
+        let mode = header.split(' ').next().unwrap_or("");
+        let kind = aida_core::review_engine::NonRegularKind::from_git_mode(mode);
+        if tag == "S" && kind.is_none() {
+            continue; // A missing skip-worktree regular file is expected.
+        }
+        modes
+            .entry(path)
+            .and_modify(|old: &mut Option<_>| *old = old.or(kind))
+            .or_insert(kind);
+    }
+    worktree_entries_with_index(
+        project_root,
+        &names,
+        FileChangeKind::Scanned,
+        excludes,
+        &modes,
+    )
 }
 
 fn worktree_entries(
     root: &Path,
-    paths: &str,
+    paths: &[u8],
     kind: FileChangeKind,
     excludes: &[(&str, CompiledGlob)],
 ) -> Result<Vec<RawDiffEntry>> {
+    worktree_entries_with_index(root, paths, kind, excludes, &BTreeMap::new())
+}
+
+fn worktree_entries_with_index(
+    root: &Path,
+    paths: &[u8],
+    kind: FileChangeKind,
+    excludes: &[(&str, CompiledGlob)],
+    modes: &BTreeMap<&[u8], Option<aida_core::review_engine::NonRegularKind>>,
+) -> Result<Vec<RawDiffEntry>> {
     use std::io::Read;
     let mut entries = Vec::new();
-    for path in paths.split_terminator('\0').collect::<BTreeSet<_>>() {
+    let paths = paths.split(|&b| b == 0).filter(|p| !p.is_empty());
+    for path in paths.collect::<BTreeSet<_>>() {
         let mut entry = RawDiffEntry {
-            path: path.into(),
+            path: encode_path(path),
             old_path: None,
             kind,
             additions: 0,
@@ -1999,22 +2308,37 @@ fn worktree_entries(
             patch_bytes: 0,
             non_regular: None,
         };
+        if let Some(Some(index_kind)) = modes.get(path) {
+            entry.non_regular = Some(*index_kind);
+            entries.push(entry);
+            continue;
+        }
         // Classify by path first: an excluded (secret, substrate, generated or
         // user-excluded) path is never opened. Only an lstat decides whether
         // it still exists, and an lstat error (an unreadable parent) keeps it
         // listed as excluded instead of failing the scan. trace:TASK-3869 | ai:claude
         if classify_compiled(&entry, excludes).is_some() {
-            if !matches!(locate_confined(root, path.as_bytes()), Ok(Located::Missing)) {
+            if !matches!(locate_confined(root, path), Ok(Located::Missing)) {
                 entries.push(entry);
             }
             continue;
         }
-        match open_confined(root, path.as_bytes())? {
+        let Ok(opened) = open_confined(root, path) else {
+            entries.push(entry);
+            continue;
+        };
+        match opened {
+            Confined::Missing if modes.contains_key(path) => {
+                entry.non_regular = Some(aida_core::review_engine::NonRegularKind::Other)
+            }
             Confined::Missing => continue,
             Confined::NonRegular(kind) => entry.non_regular = Some(kind),
             Confined::File(mut file) => {
                 let mut bytes = Vec::new();
-                file.read_to_end(&mut bytes)?;
+                if file.read_to_end(&mut bytes).is_err() {
+                    entries.push(entry);
+                    continue;
+                }
                 entry.is_binary = bytes.iter().take(8000).any(|&b| b == 0);
                 if !entry.is_binary {
                     entry.additions = bytes.split_inclusive(|&b| b == b'\n').count();
@@ -2027,17 +2351,102 @@ fn worktree_entries(
     Ok(entries)
 }
 
-fn read_file_at_revision(root: &Path, rev: Option<&str>, path: &str) -> Result<Option<String>> {
-    if let Some(rev) = rev {
-        let spec = format!("{rev}:{path}");
-        return git_text(root, &["show", "--end-of-options", &spec, "--"]).map(Some);
-    }
-    Ok(read_workspace_file(root, path)?.and_then(|bytes| String::from_utf8(bytes).ok()))
+/// The one reader for reviewed-repository content (diff batches, CodeGraph
+/// symbol bodies, dependency manifests, SARIF-cited files). `path` is an
+/// `encode_path` text form; it is decoded once, and the credential and
+/// exclusion screen runs on the exact bytes that are then opened, so no caller can
+/// pass the screen with one name and read another. A refused path reads as
+/// `None`. trace:TASK-3869 | ai:claude
+fn read_review_source(
+    root: &Path,
+    rev: Option<&str>,
+    path: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<String>> {
+    read_file_at_revision(root, rev, &decode_path(path), excludes)
 }
 
-fn read_workspace_file(root: &Path, path: &str) -> Result<Option<Vec<u8>>> {
+fn raw_review_path_excluded(path: &[u8], excludes: &[(&str, CompiledGlob)]) -> bool {
+    path.split(|&b| b == b'/')
+        .any(|part| part.is_empty() || part == b"." || part == b"..")
+        || path.contains(&0)
+        || aida_core::review_engine::classify_raw_path_exclusion(path, excludes).is_some()
+}
+
+/// SARIF artifact locations contain percent-encoded raw path bytes.
+// trace:TASK-3869 | ai:codex
+fn read_cited_file(root: &Path, uri: &str, excludes: &[(&str, CompiledGlob)]) -> Option<String> {
+    let mut path = Vec::with_capacity(uri.len());
+    let mut bytes = uri.bytes();
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' {
+            let high = char::from(bytes.next()?).to_digit(16)?;
+            let low = char::from(bytes.next()?).to_digit(16)?;
+            path.push((high * 16 + low) as u8);
+        } else {
+            path.push(byte);
+        }
+    }
+    read_file_at_revision(root, None, &path, excludes)
+        .ok()
+        .flatten()
+}
+
+/// `path` is raw bytes, opened as given: no escape is decoded here. Reviewed
+/// content goes through `read_review_source`. trace:TASK-3869 | ai:claude
+fn read_file_at_revision(
+    root: &Path,
+    rev: Option<&str>,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<String>> {
+    use std::os::unix::ffi::OsStrExt;
+    if let Some(rev) = rev {
+        if raw_review_path_excluded(path, excludes) {
+            return Ok(None);
+        }
+        let row = git_bytes(
+            root,
+            &[
+                "ls-tree".as_ref(),
+                "-z".as_ref(),
+                "--full-tree".as_ref(),
+                "--end-of-options".as_ref(),
+                rev.as_ref(),
+                "--".as_ref(),
+                OsStr::from_bytes(path),
+            ],
+        )?;
+        let Some(tab) = row.iter().position(|&b| b == b'\t') else {
+            return Ok(None);
+        };
+        if row[tab + 1..].strip_suffix(&[0]) != Some(path) {
+            return Ok(None);
+        }
+        let mut meta = std::str::from_utf8(&row[..tab])?.split(' ');
+        if !matches!(meta.next(), Some("100644" | "100755")) || meta.next() != Some("blob") {
+            return Ok(None);
+        }
+        let oid = meta.next().context("missing ls-tree blob id")?;
+        return Ok(Some(String::from_utf8(git_bytes(
+            root,
+            &["cat-file".as_ref(), "blob".as_ref(), oid.as_ref()],
+        )?)?));
+    }
+    Ok(read_workspace_file(root, path, excludes)?.and_then(|bytes| String::from_utf8(bytes).ok()))
+}
+
+/// `path` is raw bytes, opened confined as given. trace:TASK-3869 | ai:claude
+fn read_workspace_file(
+    root: &Path,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<Option<Vec<u8>>> {
     use std::io::Read;
-    let Confined::File(mut file) = open_confined(root, path.as_bytes())? else {
+    if raw_review_path_excluded(path, excludes) {
+        return Ok(None);
+    }
+    let Confined::File(mut file) = open_confined(root, path)? else {
         return Ok(None);
     };
     let mut bytes = Vec::new();
@@ -2311,16 +2720,14 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         ));
     }
     // trace:BUG-2793 | ai:claude
-    let unreviewed: Vec<_> = (bundle.inventory.excluded_files.iter())
-        .filter(|f| f.is_unreviewed())
-        .collect();
+    let unreviewed = bundle.unreviewed();
     if !unreviewed.is_empty() {
         out.push_str(&format!(
             "## NOT REVIEWED\n\n{} changed file{} could not be reviewed, so this is not a pass:\n\n",
             unreviewed.len(),
             if unreviewed.len() == 1 { "" } else { "s" }
         ));
-        for f in &unreviewed {
+        for f in unreviewed {
             out.push_str(&format!(
                 "- {}: {}\n",
                 code_span(&f.path),
@@ -2908,9 +3315,12 @@ const REVIEW_TELEMETRY_EXCLUDE: &str = "/.aida/review-telemetry/";
 fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> {
     use std::io::Write;
     let ignored = |path: &str| {
-        git_command(root, &["check-ignore", "-q", "--no-index", "--", path])
-            .output()
-            .is_ok_and(|out| out.status.success())
+        git_command(
+            root,
+            &["check-ignore", "-q", "--no-index", "--", path].map(OsStr::new),
+        )
+        .output()
+        .is_ok_and(|out| out.status.success())
     };
     if outputs.iter().all(|path| ignored(path)) {
         return Ok(());
@@ -2951,40 +3361,46 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
     let mut records: Vec<ReviewTelemetryRecord> = Vec::new();
     let mut malformed_rows = 0usize;
-    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel)? {
+    if let Some(bytes) = read_workspace_file(project_root, jsonl_rel.as_bytes(), &[])? {
         let raw = String::from_utf8_lossy(&bytes);
         for line in raw.lines() {
             let trimmed = line.trim();
             if trimmed.is_empty() {
                 continue;
             }
-            let Ok(mut rec) = serde_json::from_str::<ReviewTelemetryRecord>(trimmed) else {
+            let Ok(rec) = serde_json::from_str::<ReviewTelemetryRecord>(trimmed) else {
                 malformed_rows += 1;
                 continue;
             };
-            if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
-                if let Ok(Some(sarif_bytes)) = read_workspace_file(project_root, sarif_rel) {
-                    if let Ok(sarif_val) = serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
+            records.push(rec);
+        }
+    }
+
+    if records.iter().any(|rec| rec.sarif_archive_path.is_some()) {
+        let (_, base, _, merge_base) = resolve_comparison_endpoints(project_root, args)?;
+        if let Some(revision) = merge_base.as_deref().or(base.as_deref()) {
+            let mut patterns = committed_review_rules(project_root, Some(revision))?.exclude;
+            patterns.extend(args.exclude.iter().cloned());
+            let excludes = compile_exclusions(&patterns)?;
+            for rec in &mut records {
+                if let Some(sarif_rel) = rec.sarif_archive_path.as_deref() {
+                    if let Ok(Some(sarif_bytes)) =
+                        read_workspace_file(project_root, sarif_rel.as_bytes(), &excludes)
                     {
-                        let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
-                        let (addressed, evaluable, rate) =
-                            compute_addressed_findings_with(&confirmed, |rel_path| {
-                                if aida_core::review_engine::is_credential_path(rel_path) {
-                                    return None;
-                                }
-                                read_workspace_file(project_root, rel_path)
-                                    .ok()
-                                    .flatten()
-                                    .and_then(|b| String::from_utf8(b).ok())
-                            });
-                        if evaluable > 0 {
-                            rec.addressed_findings = Some(addressed);
+                        if let Ok(sarif_val) =
+                            serde_json::from_slice::<serde_json::Value>(&sarif_bytes)
+                        {
+                            let confirmed = extract_confirmed_findings_from_sarif(&sarif_val);
+                            let (addressed, evaluable, rate) =
+                                compute_addressed_findings_with(&confirmed, |rel_path| {
+                                    read_cited_file(project_root, rel_path, &excludes)
+                                });
+                            rec.addressed_findings = (evaluable > 0).then_some(addressed);
                             rec.addressed_rate_pct = rate;
                         }
                     }
                 }
             }
-            records.push(rec);
         }
     }
 
@@ -3094,10 +3510,10 @@ fn build_codegraph_review_context(
     .ok()?;
     let _ = conn.busy_timeout(std::time::Duration::from_millis(250));
 
-    let diff_files: BTreeSet<&str> = inventory
+    let diff_files: BTreeSet<Vec<u8>> = inventory
         .reviewable_files
         .iter()
-        .map(|f| f.path.as_str())
+        .map(|f| decode_path(&f.path))
         .collect();
     let range_arg = match (mode, merge_base, head_ref) {
         ("commit" | "range", Some(mb), Some(head)) => Some(format!("{mb}..{head}")),
@@ -3114,7 +3530,7 @@ fn build_codegraph_review_context(
              FROM edges e
              JOIN nodes target ON e.target = target.id
              JOIN nodes caller ON e.source = caller.id
-             WHERE target.file_path = ?1 AND caller.file_path != ?1",
+             WHERE target.file_path = CAST(?1 AS TEXT) AND caller.file_path != CAST(?1 AS TEXT)",
         )
         .ok()?;
 
@@ -3122,7 +3538,7 @@ fn build_codegraph_review_context(
         .prepare(
             "SELECT id, kind, name, start_line, end_line, signature
              FROM nodes
-             WHERE file_path = ?1
+             WHERE file_path = CAST(?1 AS TEXT)
                AND kind IN ('function', 'method', 'struct', 'trait', 'enum', 'interface', 'class')
              ORDER BY start_line ASC",
         )
@@ -3130,11 +3546,11 @@ fn build_codegraph_review_context(
 
     let mut callers_stmt = conn
         .prepare(
-            "SELECT caller.file_path, caller.name, caller.kind, COALESCE(e.line, caller.start_line), caller.signature, caller.start_line, caller.end_line
+            "SELECT CAST(caller.file_path AS BLOB), caller.name, caller.kind, COALESCE(e.line, caller.start_line), caller.signature, caller.start_line, caller.end_line
              FROM edges e
              JOIN nodes caller ON e.source = caller.id
              WHERE e.target = ?1
-               AND caller.file_path != ?2
+               AND caller.file_path != CAST(?2 AS TEXT)
                AND e.kind IN ('calls', 'references', 'instantiates', 'implements')
              ORDER BY caller.file_path ASC, e.line ASC",
         )
@@ -3142,11 +3558,11 @@ fn build_codegraph_review_context(
 
     let mut callees_stmt = conn
         .prepare(
-            "SELECT target.file_path, target.name, target.kind, COALESCE(e.line, target.start_line), target.signature, target.start_line, target.end_line
+            "SELECT CAST(target.file_path AS BLOB), target.name, target.kind, COALESCE(e.line, target.start_line), target.signature, target.start_line, target.end_line
              FROM edges e
              JOIN nodes target ON e.target = target.id
              WHERE e.source = ?1
-               AND target.file_path != ?2
+               AND target.file_path != CAST(?2 AS TEXT)
                AND e.kind = 'calls'
                AND target.kind IN ('function', 'method')
              ORDER BY target.file_path ASC, target.start_line ASC
@@ -3156,7 +3572,8 @@ fn build_codegraph_review_context(
 
     for rf in &inventory.reviewable_files {
         let path = rf.path.as_str();
-        if let Ok((distinct_files, inbound_edges)) = fan_in_stmt.query_row([path], |row| {
+        let raw = decode_path(path);
+        if let Ok((distinct_files, inbound_edges)) = fan_in_stmt.query_row([&raw], |row| {
             Ok((row.get::<_, usize>(0)?, row.get::<_, usize>(1)?))
         }) {
             if distinct_files > 0 {
@@ -3172,37 +3589,21 @@ fn build_codegraph_review_context(
         let hunk_ranges = if mode == "scan" {
             vec![(1usize, usize::MAX)]
         } else {
-            let patch = if let Some(r) = &range_arg {
-                git_text(
-                    project_root,
-                    &[
-                        "diff",
-                        "--unified=0",
-                        "--no-ext-diff",
-                        "--no-color",
-                        "--end-of-options",
-                        r,
-                        "--",
-                        path,
-                    ],
-                )
-                .unwrap_or_default()
-            } else {
-                git_text(
-                    project_root,
-                    &[
-                        "diff",
-                        "--unified=0",
-                        "--no-ext-diff",
-                        "--no-color",
-                        "HEAD",
-                        "--",
-                        path,
-                    ],
-                )
-                .unwrap_or_default()
-            };
-            let parsed = parse_unified_diff_new_line_ranges(&patch);
+            use std::os::unix::ffi::OsStrExt;
+            let args = [
+                "diff",
+                "--unified=0",
+                "--no-ext-diff",
+                "--no-color",
+                "--end-of-options",
+                range_arg.as_deref().unwrap_or("HEAD"),
+                "--",
+            ]
+            .map(OsStr::new);
+            let mut args = args.to_vec();
+            args.push(OsStr::from_bytes(&raw));
+            let patch = git_bytes(project_root, &args).unwrap_or_default();
+            let parsed = parse_unified_diff_new_line_ranges(&String::from_utf8_lossy(&patch));
             if parsed.is_empty() {
                 vec![(1usize, usize::MAX)]
             } else {
@@ -3210,7 +3611,7 @@ fn build_codegraph_review_context(
             }
         };
 
-        let Ok(rows) = symbols_stmt.query_map([path], |row| {
+        let Ok(rows) = symbols_stmt.query_map([&raw], |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
@@ -3241,9 +3642,9 @@ fn build_codegraph_review_context(
             let mut sample_callers = Vec::new();
             let mut seen_callers = BTreeSet::new();
 
-            if let Ok(caller_rows) = callers_stmt.query_map([node_id.as_str(), path], |r| {
+            if let Ok(caller_rows) = callers_stmt.query_map(rusqlite::params![node_id, raw], |r| {
                 Ok((
-                    r.get::<_, String>(0)?,
+                    r.get::<_, Vec<u8>>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, String>(2)?,
                     r.get::<_, isize>(3)?.max(1) as usize,
@@ -3254,12 +3655,15 @@ fn build_codegraph_review_context(
             }) {
                 for c in caller_rows.flatten() {
                     let (c_path, c_name, c_kind, c_line, c_sig, c_start, c_end) = c;
-                    let dedup_key = format!("{c_path}:{c_name}:{c_line}");
+                    if raw_review_path_excluded(&c_path, excludes) {
+                        continue;
+                    }
+                    let dedup_key = (c_path.clone(), c_name.clone(), c_line);
                     if !seen_callers.insert(dedup_key) {
                         continue;
                     }
                     total_external_callers += 1;
-                    let is_untouched = !diff_files.contains(c_path.as_str());
+                    let is_untouched = !diff_files.contains(c_path.as_slice());
                     if is_untouched {
                         untouched_external_callers += 1;
                     }
@@ -3278,7 +3682,7 @@ fn build_codegraph_review_context(
                             None
                         };
                         sample_callers.push(CodegraphCrossFileEdge {
-                            file_path: c_path,
+                            file_path: encode_path(&c_path),
                             symbol_name: c_name,
                             symbol_kind: c_kind,
                             line: c_line,
@@ -3292,9 +3696,9 @@ fn build_codegraph_review_context(
 
             let mut sample_callees = Vec::new();
             let mut seen_callees = BTreeSet::new();
-            if let Ok(callee_rows) = callees_stmt.query_map([node_id.as_str(), path], |r| {
+            if let Ok(callee_rows) = callees_stmt.query_map(rusqlite::params![node_id, raw], |r| {
                 Ok((
-                    r.get::<_, String>(0)?,
+                    r.get::<_, Vec<u8>>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, String>(2)?,
                     r.get::<_, isize>(3)?.max(1) as usize,
@@ -3305,12 +3709,15 @@ fn build_codegraph_review_context(
             }) {
                 for c in callee_rows.flatten() {
                     let (t_path, t_name, t_kind, t_line, t_sig, t_start, t_end) = c;
-                    let dedup_key = format!("{t_path}:{t_name}");
+                    if raw_review_path_excluded(&t_path, excludes) {
+                        continue;
+                    }
+                    let dedup_key = (t_path.clone(), t_name.clone());
                     if !seen_callees.insert(dedup_key) {
                         continue;
                     }
                     if sample_callees.len() < 5 {
-                        let is_untouched = !diff_files.contains(t_path.as_str());
+                        let is_untouched = !diff_files.contains(t_path.as_slice());
                         let body_snippet = if is_untouched && sample_callees.len() < 3 {
                             slice_external_symbol_body(
                                 project_root,
@@ -3325,7 +3732,7 @@ fn build_codegraph_review_context(
                             None
                         };
                         sample_callees.push(CodegraphCrossFileEdge {
-                            file_path: t_path,
+                            file_path: encode_path(&t_path),
                             symbol_name: t_name,
                             symbol_kind: t_kind,
                             line: t_line,
@@ -3385,19 +3792,17 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
 fn slice_external_symbol_body(
     project_root: &Path,
     target_rev: Option<&str>,
-    rel_path: &str,
+    rel_path: &[u8],
     excludes: &[(&str, CompiledGlob)],
     start_line: usize,
     end_line: usize,
     max_lines: usize,
 ) -> Option<String> {
     const MAX_SLICE_BYTES: usize = 4096;
-    if aida_core::review_engine::is_credential_path(rel_path)
-        || aida_core::review_engine::classify_path_exclusion(rel_path, excludes).is_some()
-    {
-        return None;
-    }
-    let text = read_file_at_revision(project_root, target_rev, rel_path).ok()??;
+    // `rel_path` is raw CodeGraph text: encode it so the screened and the
+    // opened name are the same bytes. trace:TASK-3869 | ai:claude
+    let text =
+        read_review_source(project_root, target_rev, &encode_path(rel_path), excludes).ok()??;
     let lines: Vec<&str> = text.lines().collect();
     if lines.is_empty() || start_line == 0 || start_line > lines.len() {
         return None;
@@ -3461,16 +3866,12 @@ fn collect_batch_dependency_manifests(
             let rel = if dir.as_os_str().is_empty() {
                 name.to_string()
             } else {
-                format!("{}/{name}", dir.to_string_lossy().replace('\\', "/"))
+                format!("{}/{name}", dir.to_string_lossy())
             };
-            if batch_set.contains(rel.as_str())
-                || !seen_paths.insert(rel.clone())
-                || aida_core::review_engine::is_credential_path(&rel)
-                || aida_core::review_engine::classify_path_exclusion(&rel, excludes).is_some()
-            {
+            if batch_set.contains(rel.as_str()) || !seen_paths.insert(rel.clone()) {
                 continue;
             }
-            if let Ok(Some(text)) = read_file_at_revision(project_root, target_rev, &rel) {
+            if let Ok(Some(text)) = read_review_source(project_root, target_rev, &rel, excludes) {
                 if text.len() <= 16_384 && !text.trim().is_empty() {
                     manifests.push((rel, text));
                 }
@@ -3545,10 +3946,10 @@ mod tests {
             .unwrap_err()
             .to_string();
         let want = format!(
-            "write SARIF {}: --write outside repository",
+            "write SARIF {}: output path outside repository",
             sarif.display()
         );
-        assert!(err.contains(&want), "{err}");
+        assert_eq!(err, want);
         assert!(!sarif.exists());
     }
 
@@ -3844,12 +4245,101 @@ mod tests {
             resolve_linked_specs(root, &store, &args, base.as_deref(), Some("missing")).is_err()
         );
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].path, path);
+        assert_eq!(entries[0].path, r" tab\x09and newline\x0A.rs");
+        assert_eq!(decode_path(&entries[0].path), path.as_bytes());
         assert_eq!(
-            read_file_at_revision(root, head.as_deref(), path)
+            read_file_at_revision(root, head.as_deref(), path.as_bytes(), &[])
                 .unwrap()
                 .as_deref(),
             Some("fn main() {}\n")
+        );
+    }
+
+    /// Escape-shaped names: the screen and the read see the same bytes, so a
+    /// name decoding to a credential or excluded path is refused at the
+    /// reader through every caller, and a literal `\x..` name reads as itself.
+    // trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_escape_shaped_names_are_screened_at_the_reader() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git_text(root, &["init", "-q"]).unwrap();
+        let write = |rel: &str, body: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, body).unwrap();
+        };
+        write(".aws/creds.rs", "SECRET\n");
+        write("target/Cargo.toml", "SECRET = 1\n");
+        write("\\x41.rs", "fn literal() {}\n");
+        let escaped = "\\x2Eaws/creds.rs";
+        let slice =
+            |rev, path: &str| slice_external_symbol_body(root, rev, path.as_bytes(), &[], 1, 1, 35);
+        // CodeGraph: no literal file, so only the decoded credential exists.
+        assert_eq!(slice(None, escaped), None);
+        assert_eq!(
+            read_workspace_file(root, b".aws/creds.rs", &[]).unwrap(),
+            None
+        );
+        assert_eq!(
+            read_workspace_file(root, b"./target/Cargo.toml", &[]).unwrap(),
+            None
+        );
+        // Diff batch / SARIF reader: an inventory text decoding to a
+        // credential or excluded path is refused.
+        assert_eq!(read_review_source(root, None, escaped, &[]).unwrap(), None);
+        assert_eq!(read_cited_file(root, "%2Eaws/creds.rs", &[]), None);
+        assert_eq!(read_cited_file(root, "t%61rget/Cargo.toml", &[]), None);
+        write(".aida/review-rules.toml", "exclude = ['private/*']");
+        write(r"private\notes.rs", "remediated");
+        git_text(root, &["add", "-f", ".aida/review-rules.toml"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let rules = committed_review_rules(root, Some("HEAD")).unwrap();
+        let excludes = compile_exclusions(&rules.exclude).unwrap();
+        let finding: RawReviewFinding = serde_json::from_value(serde_json::json!({
+            "path": "private%5Cnotes.rs", "existing_code": "old defect",
+            "severity": "high", "category": "bug", "message": "m"
+        }))
+        .unwrap();
+        LEAF_OPENS.with(|o| o.borrow_mut().clear());
+        assert_eq!(
+            compute_addressed_findings_with(&[finding], |uri| read_cited_file(
+                root, uri, &excludes
+            )),
+            (0, 0, None)
+        );
+        assert!(LEAF_OPENS.with(|o| o.take()).is_empty());
+        // Manifests: a batch dir decoding to `target/` reads no manifest.
+        let manifests = |files: &[&str]| {
+            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+            collect_batch_dependency_manifests(root, None, &files, &[])
+        };
+        assert!(manifests(&["t\\x61rget/x.rs"]).is_empty());
+        write("pkg/Cargo.toml", "[package]\n");
+        assert_eq!(manifests(&["pkg/x.rs"])[0].0, "pkg/Cargo.toml");
+        // The literal escape-named file reads as itself, never the decoding.
+        write(escaped, "fn ok() {}\n");
+        assert_eq!(slice(None, escaped).as_deref(), Some("fn ok() {}"));
+        assert_eq!(slice(None, "\\x41.rs").as_deref(), Some("fn literal() {}"));
+        let literal = encode_path(escaped.as_bytes());
+        assert_eq!(
+            read_review_source(root, None, &literal, &[])
+                .unwrap()
+                .as_deref(),
+            Some("fn ok() {}\n")
+        );
+        assert_eq!(
+            read_cited_file(root, "%5Cx41.rs", &[]).as_deref(),
+            Some("fn literal() {}\n")
+        );
+        // Pinned to a revision, too.
+        git_text(root, &["add", "-f", "--", ".aws/creds.rs", escaped]).unwrap();
+        crate::test_git::commit_fixture(root);
+        std::fs::remove_dir_all(root.join("\\x2Eaws")).unwrap();
+        assert_eq!(slice(Some("HEAD"), escaped).as_deref(), Some("fn ok() {}"));
+        assert_eq!(
+            read_review_source(root, Some("HEAD"), escaped, &[]).unwrap(),
+            None
         );
     }
 
@@ -4030,6 +4520,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batch = ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "b".into(),
                 playbook_ids: Vec::new(),
@@ -4087,6 +4578,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let budget = DEFAULT_BATCH_TOKEN_BUDGET;
         let inventory = classify_with_exclusions(&[entry], &registry, &[], budget, |_| false);
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -4194,18 +4686,31 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
         std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
-        // ~1,100 lines: over the default 12,000-token batch cap.
-        let big: String = (0..1100).map(|i| format!("fn f{i}() {{}}\n")).collect();
+        // One line exceeds the default token cap even after windowing.
+        let big = format!("// {}\n", "unsplittable".repeat(5000));
         std::fs::write(root.join("big.rs"), big).unwrap();
         std::fs::write(root.join("Cargo.lock"), "# lock\nversion = 4\n").unwrap();
         std::fs::write(root.join("logo.bin"), b"\x00\x01\x02binary\x00").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
-        crate::test_git::commit_fixture(&root);
+        let unsplittable = crate::test_git::commit_fixture(&root);
 
         let (prompt, calls) = (temp.path().join("prompt"), temp.path().join("calls"));
-        let finder = r#"{"findings":[],"files":[{"path":"small.rs","status":"reviewed"}]}"#;
         let body = format!(
-            "#!/bin/sh\necho x >>{}; cat >>{}; echo '{finder}'\n",
+            r#"#!/bin/sh
+input=$(cat)
+echo x >> {}
+printf '%s\n' "$input" >> {}
+bytes=$(printf '%s' "$input" | wc -c)
+case "$input" in *'target lines '*) [ "$bytes" -le 48000 ] || exit 11 ;; esac
+path=small.rs
+case "$input" in *'### File: `big.rs`'*) path=big.rs ;; esac
+findings='[]'
+case "$input" in
+  *"+fn f1700()"*) path=big.rs; range=$(printf '%s\n' "$input" | sed -n '/^target lines /p'); findings='[{{"path":"big.rs: '"$range"'","category":"bug","severity":"low","message":"end","existing_code":"fn f1700() {{}}"}}]' ;;
+  *"+fn f1()"*) [ -e "{1}.skip" ] && {{ echo '{{"findings":[],"files":[]}}'; exit; }}; path=big.rs ;;
+esac
+printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$findings" "$path"
+"#,
             calls.display(),
             prompt.display()
         );
@@ -4219,7 +4724,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let run = |args: ReviewPrepareArgs| {
             let args = ReviewPrepareArgs {
                 from: Some(base.clone()),
-                run_review: true,
+                run_review: args.verify_coverage.is_none(),
                 ..args
             };
             handle_review_prepare(&args, &store)
@@ -4247,7 +4752,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         assert!(msg.contains("logo.bin: binary file"), "{msg}");
         assert!(!msg.contains("Cargo.lock"), "{msg}");
         let sent = std::fs::read_to_string(&prompt).unwrap();
-        assert!(sent.contains("fn small()") && !sent.contains("fn f1099()"));
+        assert!(sent.contains("fn small()") && !sent.contains("unsplittable"));
 
         let out: serde_json::Value = serde_json::from_str(&read("out.json")).unwrap();
         let cov = &out["coverage_verification"];
@@ -4260,6 +4765,11 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             .map(|f| f["path"].as_str().unwrap())
             .collect();
         assert_eq!(paths, ["big.rs", "logo.bin"]);
+        let inventory = &out["inventory"];
+        assert_eq!(inventory["unreviewed_files"][0]["path"], "big.rs");
+        let policy = inventory["excluded_files"].as_array().unwrap();
+        assert_eq!(policy.len(), 1);
+        assert_eq!(policy[0]["path"], "Cargo.lock");
 
         let sarif: serde_json::Value = serde_json::from_str(&read("out.sarif")).unwrap();
         let inv = &sarif["runs"][0]["invocations"][0];
@@ -4301,7 +4811,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             "{md}"
         );
         assert!(
-            md.contains("`big.rs` (modified) -> NOT REVIEWED: `oversize: "),
+            md.contains("- **Reviewable files**: 1 | **Excluded files**: 1 | **Batches**: 1"),
             "{md}"
         );
         assert!(
@@ -4333,6 +4843,93 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             ..Default::default()
         })
         .unwrap();
+        // One large hunk with a near-limit fenced line in its final window.
+        let mut large: String = (1..=1700).map(|i| format!("fn f{i}() {{}}\n")).collect();
+        large.push_str(&"`".repeat(14500));
+        std::fs::write(root.join("big.rs"), large).unwrap();
+        git_text(&root, &["add", "big.rs"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let args = ReviewPrepareArgs {
+            path: vec!["big.rs".into()],
+            json: true,
+            write: Some("chunks.json".into()),
+            sarif: Some("chunks.sarif".into()),
+            ..Default::default()
+        };
+        run(args.clone()).unwrap();
+        let out: serde_json::Value = serde_json::from_str(&read("chunks.json")).unwrap();
+        let batches = out["batches"].as_array().unwrap();
+        let ledger = temp.path().join("ledger.json");
+        let reviewed = r#"{"files":[{"path":"big.rs","status":"reviewed"}]}"#;
+        std::fs::write(&ledger, reviewed).unwrap();
+        let mut verify = args.clone();
+        verify.verify_coverage = Some(ledger);
+        verify.to = Some(unsplittable);
+        let err = run(verify.clone()).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6);
+        verify.to = None;
+        run(verify).unwrap();
+        let plan: serde_json::Value = serde_json::from_str(&read("chunks.json")).unwrap();
+        assert_eq!(plan["batches"], out["batches"]);
+        assert_eq!(batches.len(), 3);
+        let sent = std::fs::read_to_string(&prompt).unwrap();
+        for batch in batches {
+            assert!(batch["estimated_tokens"].as_u64().unwrap() <= 12000);
+            assert!(sent.lines().any(|line| line == "### File: `big.rs`"));
+        }
+        assert!(sent.contains("target lines 1-") && sent.contains("-1701"));
+        assert!(sent.contains(&"`".repeat(14501)));
+        assert_eq!(out["coverage_verification"]["reviewed_count"], 1);
+        assert_eq!(
+            out["anchored_findings"][0]["resolved_span"]["start_line"],
+            1700
+        );
+        std::fs::write(root.join("untracked.rs"), read("big.rs")).unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                path: vec!["untracked.rs".into()],
+                json: true,
+                write: Some("workspace.json".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        let workspace: serde_json::Value = serde_json::from_str(&read("workspace.json")).unwrap();
+        let windows = workspace["batches"].as_array().unwrap();
+        assert_eq!(windows.len(), 3);
+        assert_eq!(windows[0]["label"], "untracked.rs: target lines 1-997");
+        assert_eq!(windows[2]["label"], "untracked.rs: target lines 1701-1701");
+        std::fs::write(prompt.with_extension("skip"), "").unwrap();
+        assert_eq!(crate::exit_code_for_error(&run(args).unwrap_err()), 6);
+        let out: serde_json::Value = serde_json::from_str(&read("chunks.json")).unwrap();
+        let cov = &out["coverage_verification"];
+        assert_eq!(cov["passed"], false);
+        assert_eq!(cov["not_reviewable_by_batch"][0]["path"], "big.rs");
+        let sarif: serde_json::Value = serde_json::from_str(&read("chunks.sarif")).unwrap();
+        let inv = &sarif["runs"][0]["invocations"][0];
+        assert_eq!(inv["executionSuccessful"], false);
+        let reason = "NOT REVIEWED: big.rs: one or more review windows lacked reviewed coverage";
+        let note = &inv["toolExecutionNotifications"][0]["message"];
+        assert_eq!(note["text"], reason);
+    }
+
+    #[test]
+    fn bug2793_packs_whole_hunks_then_splits_large_hunks() {
+        let patch = "\n@@ -1 +2 @@\n+a\n@@ -5 +9 @@\n+b\n@@ -20 +30,5 @@\n+c\n+d\n+e\n+f\n+g\n";
+        let windows = split_review_patch(patch, "a", 72).unwrap();
+        assert_eq!(
+            windows.iter().map(|w| (w.start, w.end)).collect::<Vec<_>>(),
+            [(2, 9), (30, 33), (34, 34)]
+        );
+        assert_eq!(windows[0].target_lines, [2, 9]);
+        assert!(windows[0].body.contains("@@ -5 +9 @@"));
+        assert!(window_anchor(&windows[0], "a\nb", Some(2)).is_none());
+        let repeated = split_review_patch("\n@@ -1 +2 @@\n+x\n+x", "a", 100).unwrap();
+        let anchored = window_anchor(&repeated[0], "x", Some(3)).unwrap();
+        assert_eq!(anchored.start_line, 3);
+        let ticks = format!("\n@@ -0,0 +1 @@\n+{}", "`".repeat(40000));
+        assert!(split_review_patch(&ticks, "a", 12000).is_none());
     }
 
     /// A plain listing (no --run-review) whose only changed files cannot be
@@ -4349,10 +4946,14 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         let store = Storage::new(root.join("requirements.yaml"));
         git_text(&root, &["init", "-q"]).unwrap();
         std::fs::write(root.join("small.rs"), "// base\n").unwrap();
+        use std::os::unix::ffi::OsStrExt;
+        let old = root.join(OsStr::from_bytes(b"old\xff.bin"));
+        std::fs::write(&old, b"\x00\x01binary\x00").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join(OsStr::from_bytes(b"raw #\xff.bin")), b"\0").unwrap();
         let odd = "my logo #1%é{x}.bin";
-        std::fs::write(root.join(odd), b"\x00\x01binary\x00").unwrap();
+        std::fs::rename(old, root.join(odd)).unwrap();
         std::fs::write(root.join("Cargo.lock"), "# lock\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         crate::test_git::commit_fixture(&root);
@@ -4369,7 +4970,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         .unwrap_err();
         assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
         let msg = err.to_string();
-        assert!(msg.contains("1 changed file was NOT REVIEWED"), "{msg}");
+        assert!(msg.contains("2 changed files were NOT REVIEWED"), "{msg}");
         assert!(msg.contains(&format!("{odd}: binary file")), "{msg}");
         assert!(!msg.contains("Cargo.lock"), "{msg}");
 
@@ -4378,6 +4979,11 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 .unwrap();
         let run = &sarif["runs"][0];
         let note = &run["invocations"][0]["toolExecutionNotifications"][0];
+        let raw_note = &run["invocations"][0]["toolExecutionNotifications"][1];
+        assert_eq!(
+            raw_note["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "raw%20%23%FF.bin"
+        );
         let loc = &note["locations"][0]["physicalLocation"]["artifactLocation"];
         assert_eq!(
             loc["uri"], "my%20logo%20%231%25%C3%A9%7Bx%7D.bin",
@@ -4396,7 +5002,8 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
 
         // A listing with something left to batch is a plan, so it exits 0.
         std::fs::write(root.join("small.rs"), "fn small() {}\n").unwrap();
-        git_text(&root, &["add", "small.rs"]).unwrap();
+        std::fs::write(root.join("undecodable.txt"), b"text\xff\n").unwrap();
+        git_text(&root, &["add", "small.rs", "undecodable.txt"]).unwrap();
         crate::test_git::commit_fixture(&root);
         handle_review_prepare(
             &ReviewPrepareArgs {
@@ -4409,6 +5016,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
         .unwrap();
         let md = std::fs::read_to_string(root.join("out.md")).unwrap();
         assert!(md.contains("## NOT REVIEWED"), "{md}");
+        assert!(md.contains("`undecodable.txt`: unreadable patch"), "{md}");
     }
 
     /// `--run-review` on uncommitted work says what to do next.
@@ -4921,6 +5529,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             reviewable_files: (olds.iter().enumerate())
                 .map(|(i, old)| file(&format!("n{i}.rs"), old))
                 .collect(),
+            unreviewed_files: Vec::new(),
             excluded_files: Vec::new(),
             inventory_sha256: String::new(),
         };
@@ -5091,6 +5700,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         git_text(root, &["add", "-A"]).unwrap();
         let head = crate::test_git::commit_fixture(root);
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -5099,7 +5709,17 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         };
         let renames = BTreeMap::from([("n.rs", "o[1]")]);
         let range = format!("{base}..{head}");
-        let prompt = batch_prompt(root, &range, &batch, &renames, &[], &[]).unwrap();
+        let prompt = batch_prompt(
+            root,
+            &range,
+            &batch,
+            &renames,
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
         for hit in ["+new .e*", "+new a[b]", "+new x?", "rename from o[1]"] {
             assert!(prompt.contains(hit), "{hit} missing:\n{prompt}");
         }
@@ -5159,6 +5779,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             assert!(bad.is_err());
         }
         let batch = ReviewBatch {
+            chunk: None,
             batch_index: 1,
             label: "b".into(),
             playbook_ids: Vec::new(),
@@ -5166,11 +5787,37 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             estimated_tokens: 1,
         };
         let none = BTreeMap::new();
-        let prompt = batch_prompt(root, &format!("{mb}..{head}"), &batch, &none, &[], &[]).unwrap();
+        let prompt = batch_prompt(
+            root,
+            &format!("{mb}..{head}"),
+            &batch,
+            &none,
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
         assert!(prompt.contains("-old\n+new\n"), "{prompt}");
         assert!(!marker.exists(), "textconv driver ran");
         let missing = format!("{mb}..{}", "f".repeat(40));
-        assert!(batch_prompt(root, &missing, &batch, &none, &[], &[]).is_err());
+        assert!(batch_prompt(
+            root,
+            &missing,
+            &batch,
+            &none,
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[]
+        )
+        .is_err());
+        let cached = BTreeMap::from([("a.rs".into(), "+cached\n".into())]);
+        assert!(
+            batch_prompt(root, &missing, &batch, &none, &cached, &[], &[], &[])
+                .unwrap()
+                .contains("+cached")
+        );
         for key in ["GIT_DIR", "GIT_CONFIG_GLOBAL", "GIT_INDEX_FILE", "GH_TOKEN"] {
             assert!(!git_env_kept(key.as_ref()), "{key}");
         }
@@ -5216,11 +5863,36 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         assert_eq!(label(&diff[0]).as_deref(), Some("non_regular:symlink"));
         assert_eq!(label(&diff[2]).as_deref(), Some("non_regular:gitlink"));
 
+        let scan = collect_git_scan_entries(&root, &[], &[]).unwrap();
+        assert!(scan
+            .iter()
+            .any(|e| e.path == "sub" && e.non_regular == Some(Gitlink)));
+        std::fs::remove_file(root.join("link.rs")).unwrap();
+        std::fs::write(root.join("link.rs"), "regular").unwrap();
+        std::fs::create_dir(root.join("Cargo.toml")).unwrap();
+        std::fs::write(root.join("Cargo.toml/child"), "secret").unwrap();
+        std::os::unix::fs::symlink("seed.rs", root.join("package.json")).unwrap();
+        git_text(&root, &["add", "link.rs", "Cargo.toml", "package.json"]).unwrap();
+        let replacement = crate::test_git::commit_fixture(&root);
+        let changed =
+            collect_git_diff_entries(&root, "range", Some(&head), Some(&replacement), &[]).unwrap();
+        assert!(changed
+            .iter()
+            .any(|e| e.path == "link.rs" && e.non_regular == Some(Symlink)));
+        assert!(collect_batch_dependency_manifests(&root, Some(&replacement), &[], &[]).is_empty());
+        for path in [b"Cargo.toml".as_slice(), b"package.json", b"sub"] {
+            assert!(
+                slice_external_symbol_body(&root, Some(&replacement), path, &[], 1, 1, 1).is_none()
+            );
+        }
+        std::fs::remove_file(root.join("link.rs")).unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.rs"), root.join("link.rs")).unwrap();
         std::fs::create_dir(root.join("sub")).unwrap();
         let fifo = Command::new("mkfifo").arg(root.join("fifo")).status();
         assert!(fifo.unwrap().success());
         let listed = "link.rs\0dirlink/secret.rs\0sub/\0fifo\0ok.rs\0gone.rs\0";
-        let entries = worktree_entries(&root, listed, FileChangeKind::Scanned, &[]).unwrap();
+        let entries =
+            worktree_entries(&root, listed.as_bytes(), FileChangeKind::Scanned, &[]).unwrap();
         let kinds: Vec<_> = entries
             .iter()
             .map(|e| (e.path.as_str(), e.non_regular))
@@ -5237,10 +5909,10 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             .iter()
             .all(|e| e.non_regular.is_none() || e.patch_bytes == 0));
         assert_eq!(
-            read_workspace_file(&root, "dirlink/secret.rs").unwrap(),
+            read_workspace_file(&root, b"dirlink/secret.rs", &[]).unwrap(),
             None
         );
-        assert_eq!(read_workspace_file(&root, "link.rs").unwrap(), None);
+        assert_eq!(read_workspace_file(&root, b"link.rs", &[]).unwrap(), None);
         assert_eq!(label(&entries[1]).as_deref(), Some("non_regular:other"));
     }
 
@@ -5328,7 +6000,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             // through, but never past the deadline.
             let mut i = 0usize;
             while (i < 3000 || inside == 0 || writes == 0) && live() {
-                match read_workspace_file(&root, "d/f").unwrap().as_deref() {
+                match read_workspace_file(&root, b"d/f", &[]).unwrap().as_deref() {
                     Some(b"INSIDE") => inside += 1,
                     None => {}
                     other => panic!("read escaped the root: {other:?}"),
@@ -5371,13 +6043,15 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             .unwrap();
         std::os::unix::fs::symlink(root.join(".env"), root.join("id_rsa")).unwrap();
         std::fs::write(root.join("api.generated.rs"), "gen\n").unwrap();
-        std::fs::write(root.join("skip.rs"), "skip\n").unwrap();
+        std::fs::write(root.join(r"private\notes.rs"), "skip\n").unwrap();
         std::fs::write(root.join("ok.rs"), "fn ok() {}\n").unwrap();
-        let patterns = ["skip.rs".to_string()];
+        let patterns = ["private/*".to_string()];
         let excludes = compile_exclusions(&patterns).unwrap();
-        let listed = ".env\0.env.local\0.env.prod\0id_rsa\0api.generated.rs\0skip.rs\0ok.rs\0";
+        let listed =
+            ".env\0.env.local\0.env.prod\0id_rsa\0api.generated.rs\0private\\notes.rs\0ok.rs\0";
         LEAF_OPENS.with(|o| o.borrow_mut().clear());
-        let entries = worktree_entries(root, listed, FileChangeKind::Scanned, &excludes).unwrap();
+        let entries =
+            worktree_entries(root, listed.as_bytes(), FileChangeKind::Scanned, &excludes).unwrap();
         let opened = LEAF_OPENS.with(|o| o.take());
         assert_eq!(opened, [b"ok.rs".to_vec()], "an excluded path was opened");
         let labels: Vec<_> = entries
@@ -5398,7 +6072,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 ("api.generated.rs", Some("generated_or_lockfile".into())),
                 ("id_rsa", secret),
                 ("ok.rs", None),
-                ("skip.rs", Some("user_excluded:skip.rs".into())),
+                (r"private\\notes.rs", Some("user_excluded:private/*".into())),
             ]
         );
         // A diff-mode secret-named symlink keeps the path label too.
@@ -5408,6 +6082,108 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             classify_compiled(&link, &[]).map(|r| r.label()).as_deref(),
             Some("secret_sensitive_path")
         );
+    }
+
+    /// A Latin-1 file name is inventoried, batched, read, anchored, reported
+    /// escaped and written to SARIF as the exact bytes; a UTF-8 name beside
+    /// it is unchanged. trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_non_utf8_path_round_trips_to_sarif() {
+        use std::os::unix::ffi::OsStrExt;
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = ['private/*']",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        let latin1 = OsStr::from_bytes(b"target\xe9/a`\n.rs");
+        std::fs::create_dir(root.join(OsStr::from_bytes(b"target\xe9"))).unwrap();
+        std::fs::write(root.join(r"private\notes.rs"), "excluded-marker").unwrap();
+        std::fs::write(
+            root.join(OsStr::from_bytes(b"target\xe9/a` .rs")),
+            "// c\nfn space() {}\n",
+        )
+        .unwrap();
+        std::fs::write(root.join(latin1), "// a\nfn latin() {}\n").unwrap();
+        std::fs::write(root.join("naïve.rs"), "// b\nfn utf8() {}\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        let (prompt, canned) = (temp.path().join("prompt"), temp.path().join("canned"));
+        let row = |p: &str, code: &str| {
+            format!(
+                r#"{{"path":"{p}","severity":"low","category":"bug","message":"m","existing_code":"{code}"}}"#
+            )
+        };
+        let (escaped, utf8) = (r"target\\xE9/a`\\x0A.rs", "naïve.rs");
+        let finder = format!(
+            r#"{{"findings":[{},{},{}],"files":[{{"path":"target\\xE9/a` .rs","status":"reviewed"}},{{"path":"{escaped}","status":"reviewed"}},{{"path":"{utf8}","status":"reviewed"}}]}}"#,
+            row(r"target\\xE9/a` .rs", "fn space() {}"),
+            row(escaped, "fn latin() {}"),
+            row(utf8, "fn utf8() {}")
+        );
+        std::fs::write(&canned, finder).unwrap();
+        let body = format!(
+            "#!/bin/sh\ncat >{}; cat {}\n",
+            prompt.display(),
+            canned.display()
+        );
+        let src = temp.path().join("src");
+        std::fs::write(&src, body).unwrap();
+        let status = Command::new("install")
+            .arg("-m755")
+            .args([&src, &runner])
+            .status();
+        assert!(status.unwrap().success());
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            write: Some("out.md".into()),
+            sarif: Some("out.sarif".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let sent = std::fs::read_to_string(&prompt).unwrap();
+        assert!(!sent.contains("excluded-marker"), "{sent}");
+        let report = std::fs::read_to_string(root.join("out.md")).unwrap();
+        for (name, added) in [
+            (r"target\xE9/a`\x0A.rs", "+fn latin"),
+            (r"target\xE9/a` .rs", "+fn space"),
+            ("naïve.rs", "+fn utf8"),
+        ] {
+            let header = format!("### File: {}", code_span(name));
+            assert!(sent.contains(&header) && sent.contains(added), "{sent}");
+            assert!(report.contains(name), "{report}");
+        }
+        let sarif: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("out.sarif")).unwrap()).unwrap();
+        let mut uris = BTreeMap::new();
+        for r in sarif["runs"][0]["results"].as_array().unwrap() {
+            let loc = &r["locations"][0]["physicalLocation"];
+            assert_eq!(loc["region"]["startLine"], 2, "anchored: {r}");
+            let uri = loc["artifactLocation"]["uri"].as_str().unwrap();
+            let mut parts = uri.split('%');
+            let mut raw = parts.next().unwrap().as_bytes().to_vec();
+            for p in parts {
+                raw.push(u8::from_str_radix(&p[..2], 16).unwrap());
+                raw.extend(p[2..].as_bytes());
+            }
+            uris.insert(raw, uri.to_owned());
+        }
+        assert!(uris.contains_key(&b"target\xe9/a` .rs"[..]));
+        assert_eq!(uris.len(), 3, "{sarif}");
+        assert_eq!(uris[&b"target\xe9/a`\n.rs"[..]], "target%E9/a%60%0A.rs");
+        assert!(uris.contains_key("naïve.rs".as_bytes()));
     }
 
     #[test]
@@ -5424,8 +6200,8 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 "ls-files",
             ),
             (
-                read_file_at_revision(root, Some("HEAD"), "missing").map(|_| ()),
-                "show",
+                read_file_at_revision(root, Some("HEAD"), b"missing", &[]).map(|_| ()),
+                "ls-tree",
             ),
         ] {
             assert!(result.unwrap_err().to_string().contains(operation));
@@ -5549,6 +6325,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             merge_base: None,
             inventory: ClassifiedInventory {
                 reviewable_files: Vec::new(),
+                unreviewed_files: Vec::new(),
                 excluded_files: vec![aida_core::review_engine::ExcludedFile {
                     path: "@excl <b>".into(),
                     kind: FileChangeKind::Modified,
@@ -5558,6 +6335,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             },
             // Spec and playbook titles and ids render as code, too.
             batches: vec![ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "@batch **b**".into(),
                 playbook_ids: vec!["@pb".into()],
@@ -5676,6 +6454,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             merge_base: Some("b".repeat(40)),
             inventory: ClassifiedInventory {
                 reviewable_files: (0..1500).map(file).collect(),
+                unreviewed_files: Vec::new(),
                 excluded_files: Vec::new(),
                 inventory_sha256: String::new(),
             },
@@ -6417,8 +7196,20 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         std::fs::create_dir_all(&primary).unwrap();
         let guard = crate::test_env::AmbientGuard::hermetic(&primary, None);
         git_text(&primary, &["init", "-q"]).unwrap();
-        std::fs::write(primary.join("src_a.rs"), "pub fn run() -> i32 { 1 }\n").unwrap();
-        git_text(&primary, &["add", "src_a.rs"]).unwrap();
+        std::fs::write(
+            primary.join("src\\x41.rs"),
+            "pub fn run() -> i32 { 1 }\nfn stable() {}\n",
+        )
+        .unwrap();
+        git_text(&primary, &["add", "src\\x41.rs"]).unwrap();
+        std::fs::create_dir_all(primary.join(".aida")).unwrap();
+        std::fs::write(
+            primary.join(".aida/review-rules.toml"),
+            "exclude = ['hidden.rs']",
+        )
+        .unwrap();
+        std::fs::write(primary.join("hidden.rs"), "excluded_body").unwrap();
+        git_text(&primary, &["add", "hidden.rs", ".aida/review-rules.toml"]).unwrap();
         let base = crate::test_git::commit_fixture(&primary);
 
         // Rule 1: A `.codegraph/codegraph.db` planted inside the checkout under review is NEVER read.
@@ -6435,7 +7226,11 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             conn.execute_batch(
                 "CREATE TABLE nodes (id TEXT PRIMARY KEY, kind TEXT, name TEXT, file_path TEXT, start_line INTEGER, end_line INTEGER, signature TEXT);
                  CREATE TABLE edges (source TEXT, target TEXT, kind TEXT, line INTEGER);
-                 INSERT INTO nodes VALUES ('n1', 'function', 'run', 'src_a.rs', 1, 1, 'pub fn run() -> i32');",
+                 INSERT INTO nodes VALUES ('n1', 'function', 'run', 'src\\x41.rs', 1, 1, 'pub fn run() -> i32');
+                 INSERT INTO nodes VALUES ('n2','function','stable','src\\x41.rs',2,2,NULL);
+                 INSERT INTO nodes VALUES ('n3','function','hidden','hidden.rs',1,1,'excluded_signature'),
+                     ('n4','function','visible','visible.rs',1,1,'visible_signature');
+                 INSERT INTO edges VALUES ('n1','n3','calls',1), ('n3','n1','calls',1), ('n1','n4','calls',1);",
             )
             .unwrap();
         }
@@ -6460,8 +7255,12 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             std::fs::canonicalize(primary.join(".codegraph/codegraph.db")).unwrap()
         );
 
-        std::fs::write(linked.join("src_a.rs"), "pub fn run() -> i32 { 2 }\n").unwrap();
-        git_text(&linked, &["add", "src_a.rs"]).unwrap();
+        std::fs::write(
+            linked.join("src\\x41.rs"),
+            "pub fn run() -> i32 { 2 }\nfn stable() {}\n",
+        )
+        .unwrap();
+        git_text(&linked, &["add", "src\\x41.rs"]).unwrap();
         crate::test_git::commit_fixture(&linked);
 
         drop(guard);
@@ -6478,6 +7277,18 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         handle_review_prepare(&args, &store).unwrap();
         let raw_bundle = std::fs::read_to_string(linked.join("bundle.json")).unwrap();
         let parsed: ReviewPreparationBundle = serde_json::from_str(&raw_bundle).unwrap();
+        let symbols = &parsed.codegraph_context.as_ref().unwrap().touched_symbols;
+        assert_eq!(symbols.len(), 1);
+        assert_eq!(symbols[0].name, "run");
+        assert!(symbols[0].sample_callers.is_empty());
+        let context = format_codegraph_batch_context_markdown(
+            parsed.codegraph_context.as_ref().unwrap(),
+            None,
+        );
+        assert!(context.contains("visible_signature"), "{context}");
+        for hidden in ["hidden.rs", "excluded_signature", "excluded_body"] {
+            assert!(!context.contains(hidden), "{context}");
+        }
         assert!(!parsed
             .codegraph_context
             .as_ref()
@@ -6591,6 +7402,107 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let _ = std::fs::remove_file(&global_agents);
         assert_eq!(default_vendor.as_deref(), Some("claude"));
         assert_eq!(named_vendors, vec!["claude".to_string()]);
+    }
+
+    #[test]
+    fn t3869_window_heading_quotes_encoded_filename() {
+        let path = encode_path(b"bad\xff``file.rs");
+        let batch = ReviewBatch {
+            chunk: Some(PatchWindow {
+                start: 2,
+                end: 4,
+                body: "+changed".into(),
+                target_lines: vec![2, 4],
+                tokens: 1,
+            }),
+            batch_index: 0,
+            label: path.clone(),
+            playbook_ids: vec![],
+            files: vec![path],
+            estimated_tokens: 1,
+        };
+        let prompt = batch_prompt(
+            Path::new("."),
+            "",
+            &batch,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(prompt.starts_with("### File: ```bad\\xFF``file.rs```\ntarget lines 2-4\n"));
+    }
+
+    #[test]
+    fn t3869_sparse_scan_omits_absent_regular_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::create_dir(root.join("hidden")).unwrap();
+        std::fs::write(root.join("hidden/file.rs"), "fn f() {}").unwrap();
+        git_text(root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        git_text(root, &["sparse-checkout", "set", "--cone", "visible"]).unwrap();
+        assert!(!root.join("hidden/file.rs").exists());
+        std::fs::write(root.join("present.rs"), "fn present() {}").unwrap();
+        let store = Storage::new(root.join(".aida-store"));
+        let args = ReviewPrepareArgs {
+            scan: true,
+            write: Some("report.md".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+        let report = std::fs::read_to_string(root.join("report.md")).unwrap();
+        assert!(
+            report.contains("present.rs") && !report.contains("NOT REVIEWED"),
+            "{report}"
+        );
+        std::os::unix::fs::symlink("missing", root.join("link")).unwrap();
+        std::fs::remove_file(root.join("report.md")).unwrap();
+        handle_review_prepare(&args, &store).unwrap();
+        let report = std::fs::read_to_string(root.join("report.md")).unwrap();
+        assert!(
+            report.contains("NOT REVIEWED")
+                && report.contains("`link`: not a regular file (symlink)"),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn t3869_unborn_scan_telemetry_report() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}").unwrap();
+        let store = Storage::new(root.join(".aida-store"));
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                scan: true,
+                record_telemetry: true,
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                telemetry_report: true,
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.join(".aida/review-telemetry/reviews.jsonl"))
+                .unwrap()
+                .lines()
+                .count(),
+            1
+        );
     }
 
     /// Run `review prepare --record-telemetry` twice in a fresh repo whose
