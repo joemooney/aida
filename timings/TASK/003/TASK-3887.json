@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3887",
+  "publishes": [
+    {
+      "at": "2026-11-30T05:44:28.700079547Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T00:51:46.028452428Z",
+      "spec": "TASK-3887",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4908,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b6d33ddf955a0ab9e272cca3e4170e9bf4ac8946"
+      }
+    },
+    {
+      "ts": "2026-11-30T00:51:51.893671063Z",
+      "spec": "TASK-3887",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes after a full review of the three-file landed diff against protected main a5072f8e231ea8aa840b4a0aa9d938f96ef4eb5e (landed tree f592cedbc873e7610b17b8bd5a8a386c7f985e43). The PR head is two commits behind that base. Neither finding depends on either base-only change. FULL CI jobs were still pending at the reviewed head and no failure was observed. No local test or build commands were run.\nTASK-b6b1278890774ef993d2ebc327862470-1379.AC1 (F4) — verified by the landed capture and warning persistence code, the assertions in `python3 -m unittest tests.test_repair_generated.RepairGenerationTests.test_cli_help_golden_regenerates_alongside_ledger`, and the implementer's recorded pass of the Python suite. The test checks diagnostic retention, noisy-output truncation, exit 75, and golden restoration on nonzero exit.\nTASK-b6b1278890774ef993d2ebc327862470-1379.AC2 (F7) — unverified. `cargo test -p aida-cli-lib --lib bug_2756_snapshot_warning_is_recorded_on_leased_spec` now drives the real Cargo failure and checks the stored comment, but its setup can fail before Cargo runs when the runner lacks Git identity. The implementer reported a local pass.",
+        "recovery_hint": "address the review findings, move TASK-3887 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T00:52:39.439581499Z",
+      "spec": "TASK-3887",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T04:04:12.885462812Z",
+      "spec": "TASK-3887",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4908,
+        "verdict": "APPROVED",
+        "reviewed_sha": "553c2cd928844c2a2994d6d3245257f00171c8f3"
+      }
+    },
+    {
+      "ts": "2026-11-30T05:37:45.128372491Z",
+      "spec": "TASK-3887",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4908
+      }
+    },
+    {
+      "ts": "2026-11-30T05:44:28.380390701Z",
+      "spec": "TASK-3887",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ac6eec22b3c307ec89b682e3bceb6e1752d39b4a",
+        "pr": 4908,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
