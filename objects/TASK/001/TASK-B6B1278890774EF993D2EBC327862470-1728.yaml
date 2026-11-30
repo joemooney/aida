@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:27:11.262866106Z
-modified_at: 2026-11-30T19:45:28.311980895Z
+modified_at: 2026-11-30T20:08:56.754523330Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -87,6 +87,24 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T19:39:05.924376986Z
   modified_at: 2026-11-30T19:39:05.924376986Z
+- id: 01a22e13-289c-7733-b559-ada1fdd28dde
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4004de48f3b07f281c4ff7fb00fa538470822084 and the pending native worktree diff, including the untracked test file. The merge-base diff also includes the previous worker tests. This round adds four tests and their cfg(test) module registration.
+
+    - Standalone review watch [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:65 calls review_watch::run with a fixture roster and grant. A stub below the core budget threshold stops the pass at forge discovery, and the isolated log contains review-watch.
+    - Main watch [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:101 calls live_pass, confirms the budget backoff, and asserts main-watch in the log.
+    - Seat watcher [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:119 calls watch_ci_terminal, verifies that the stub streamed the run and returned green CI, and checks every emitted label for seat-watcher.
+    - Watcher closure [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:149 checks that invoking the returned closure adds a second cli record after executable resolution. The earlier worker tests continue to cover Repository::pin_command and the two service worker labels.
+
+    Cross-reference and format probes checked that the expected labels are independent of the production constants, compare case-sensitively, and reject label whitespace or malformed timestamps. The review, main, and closure checks reject missing or extra records. The seat check requires a nonempty log, checks every record, and verifies the streaming marker so polling alone cannot satisfy it. Each test runs in its own process and scratch directory using the shared test-home helpers. Endpoint responses are local fixture output. The only grant is the existing test fixture grant for standalone review watch. No production authority path or existing test changed.
+
+    The first run caught a fixture setup failure because store discovery stops at the temp root. Moving the fixture checkout below that root and changing cwd within the exact test process fixed it. The corrected run passed all six targeted tests. The test-home suite passed 10 tests, the CI guard suite passed 51, cargo fmt and the 280-test ratchet inventory check passed, and FAST passed 48 gates. FAST reported sandbox DNS warnings from two successful guards. Hosted CI evidence for this round awaits the host commit.
+  created_at: 2026-11-30T20:08:56.754523330Z
+  modified_at: 2026-11-30T20:08:56.754523330Z
+  session_id: 01a22dfd4099
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-aaab-76b0-a8a7-a4ef3b0742f3
   author: joe
