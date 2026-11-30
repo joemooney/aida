@@ -3331,7 +3331,11 @@ pub(crate) fn read_reconcile_state_lines(
 /// BUG-1633: write via a temp file + rename, so a reader never sees a
 /// half-written file and a crash never leaves a truncated one.
 // trace:BUG-1633 | ai:claude
-pub(crate) fn write_reconcile_state(project_root: &std::path::Path, name: &str, body: &str) {
+pub(crate) fn write_reconcile_state(
+    project_root: &std::path::Path,
+    name: &str,
+    body: &str,
+) -> bool {
     if let Some(p) = reconcile_state_path(project_root, name) {
         let tmp = p.with_file_name(format!("{name}.tmp.{}", uuid::Uuid::new_v4()));
         let res = std::fs::write(&tmp, format!("{body}\n")).and_then(|_| std::fs::rename(&tmp, &p));
@@ -3342,8 +3346,11 @@ pub(crate) fn write_reconcile_state(project_root: &std::path::Path, name: &str, 
                 "Warning:".yellow().bold(),
                 p.display()
             );
+            return false;
         }
+        return true;
     }
+    false
 }
 
 /// BUG-1633: read-modify-write of the pending-followups list against a
@@ -3454,8 +3461,11 @@ pub(crate) fn run_deferred_code_reconcile(
     if extract_followups {
         drain_pending_followups(project_root, &storage);
     }
-    // BUG-1633: set only when the auto-bump actually walked a commit range.
-    let mut scanned = false;
+    // Persist the resume point before the scan can mutate its inputs or exit.
+    let mut checkpointed = false;
+    if let Some(base) = scan_pre {
+        write_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE, base);
+    }
     // BUG-2565: a wide rescan (no scan base) against the same code and store
     // inputs as the last completed reconcile would only repeat it — every
     // waiting-review and stranded-review forge lookup included.
@@ -3485,9 +3495,8 @@ pub(crate) fn run_deferred_code_reconcile(
             extract_followups,
         ) {
             Ok((flips, did_scan)) => {
-                scanned = did_scan;
                 if did_scan {
-                    crate::store_pull_coalesce::record_reconcile_if_unchanged(
+                    checkpointed = crate::store_pull_coalesce::record_reconcile_if_unchanged(
                         project_root,
                         store_path,
                         reconcile_inputs,
@@ -3547,7 +3556,7 @@ pub(crate) fn run_deferred_code_reconcile(
     // without scanning (HEAD off the default branch, `git log` failed), so a
     // later pull on the default branch still resumes from it.
     // trace:BUG-1633 | ai:claude
-    if scanned {
+    if checkpointed {
         clear_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE);
     }
     // STORY-441: opt-in auto-archive sweep after the auto-bump settles. Reads

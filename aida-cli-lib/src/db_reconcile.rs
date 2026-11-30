@@ -570,19 +570,22 @@ pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Vec<HeldC
 /// Replace the retry list with what this pull still holds. Best-effort: a
 /// failed write only loses the retry, never a completion.
 // trace:TASK-1951 trace:TASK-1765 | ai:claude
-fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) {
+fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) -> Result<()> {
     let path = held_completions_path(project_root);
     if held.is_empty() {
-        let _ = std::fs::remove_file(&path);
-        return;
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        };
     }
-    let Ok(body) = serde_json::to_vec_pretty(held) else {
-        return;
-    };
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+    let body = serde_json::to_vec_pretty(held)?;
+    if std::fs::read(&path).ok().as_ref() != Some(&body) {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        aida_core::fs_atomic::write_atomic(&path, &body)?;
     }
-    let _ = aida_core::fs_atomic::write_atomic(&path, &body);
+    Ok(())
 }
 
 /// BUG-2203: which of a commit's trailer ids are `(Refs …)` references rather
@@ -2405,6 +2408,7 @@ fn auto_bump_scan(
     // waiting review even when there are no specs eligible for completion.
     // trace:BUG-2525 | ai:codex
     // trace:BUG-2593 | ai:codex
+    let mut waiting_complete = true;
     if !crate::store_pull_coalesce::waiting_reconcile_is_current(project_root, store_path) {
         #[cfg(test)]
         crate::store_pull_coalesce::note_waiting_reconcile_run();
@@ -2412,12 +2416,12 @@ fn auto_bump_scan(
             crate::store_push_pull::PullPhase::start("completion waiting-verdict reconciliation");
         let waiting_inputs =
             crate::store_pull_coalesce::waiting_reconcile_key(project_root, store_path);
-        crate::review_waiting::reconcile_waiting_verdicts(project_root, None);
+        waiting_complete = crate::review_waiting::reconcile_waiting_verdicts(project_root, None);
         drop(waiting_phase);
         crate::store_pull_coalesce::record_waiting_reconcile(
             project_root,
             store_path,
-            waiting_inputs,
+            waiting_inputs.filter(|_| waiting_complete),
         );
     } else {
         crate::store_push_pull::PullPhase::count(
@@ -2649,12 +2653,16 @@ fn auto_bump_scan(
     // Round 7 (finding 2): an unwritten note keeps the scan incomplete.
     let notes_complete =
         note_refs_landings_on_open_specs(project_root, storage, &store, &references);
-    let recovery_complete = recovery_complete && notes_complete;
+
     let eligibility_phase =
         crate::store_push_pull::PullPhase::start("completion eligibility/forge");
     let (stranded_review_pr, stranded_review_pr_failures) =
         collect_stranded_review_pr_resolutions(&store, &pr_to_sha, project_root);
     report_stranded_review_pr_lookup_failures(&stranded_review_pr_failures);
+    let mut recovery_complete = recovery_complete
+        && waiting_complete
+        && notes_complete
+        && stranded_review_pr_failures.is_empty();
 
     // BUG-1506: mirror image of the Done→Completed bump below. A spec that
     // reached main straight from Draft — never triaged, never through the
@@ -2665,28 +2673,27 @@ fn auto_bump_scan(
     // confirmation short of Completed. trace:BUG-1506 | ai:claude
     let draft_landed = collect_draft_landed_candidates(project_root, &store, &candidates, None);
     if !draft_landed.is_empty() {
-        if let Ok(confirmed) = apply_draft_to_done_bumps(project_root, storage, &draft_landed) {
-            if !confirmed.is_empty() {
-                println!(
-                    "  {} {} Draft spec{} → {} (trailered commit already on the default \
+        let confirmed = apply_draft_to_done_bumps(project_root, storage, &draft_landed)?;
+        if !confirmed.is_empty() {
+            println!(
+                "  {} {} Draft spec{} → {} (trailered commit already on the default \
                      branch; skipped intermediate states — confirm before closing)",
-                    "auto-bumped".cyan(),
-                    confirmed.len(),
-                    if confirmed.len() == 1 { "" } else { "s" },
-                    "Done".yellow().bold()
+                "auto-bumped".cyan(),
+                confirmed.len(),
+                if confirmed.len() == 1 { "" } else { "s" },
+                "Done".yellow().bold()
+            );
+            for (spec_id, sha) in &confirmed {
+                let short = if sha.len() >= 7 {
+                    &sha[..7]
+                } else {
+                    sha.as_str()
+                };
+                println!(
+                    "    {} {}",
+                    spec_id.bold(),
+                    format!("(commit {})", short).dimmed()
                 );
-                for (spec_id, sha) in &confirmed {
-                    let short = if sha.len() >= 7 {
-                        &sha[..7]
-                    } else {
-                        sha.as_str()
-                    };
-                    println!(
-                        "    {} {}",
-                        spec_id.bold(),
-                        format!("(commit {})", short).dimmed()
-                    );
-                }
             }
         }
     }
@@ -2924,6 +2931,7 @@ fn auto_bump_scan(
             });
         }
         None if !flips.is_empty() => {
+            recovery_complete = false;
             eprintln!(
                 "  {} auto-bump deferred — could not verify whether candidate specs have open PRs",
                 "↷".yellow()
@@ -2933,7 +2941,7 @@ fn auto_bump_scan(
         }
         None => {}
     }
-    save_held_completions(project_root, &still_held);
+    save_held_completions(project_root, &still_held)?;
 
     // BUG-1551: BlockedBy gates closure, not just pickup. A spec whose code
     // merged while a BlockedBy predecessor is still unresolved stays at Done
@@ -3235,23 +3243,23 @@ fn auto_bump_scan(
     // corpus. Best-effort like the `emit_spec_completed` calls above: a
     // missing or unwritable verdict file must never fail the bump itself.
     // trace:BUG-1529 | ai:claude
+    let mut close_verdict = |spec: &str, reference: &str| {
+        if let Err(error) =
+            crate::gate::review_verdict::close_verdict_on_merge(project_root, spec, reference)
+        {
+            eprintln!("warning: could not close verdict for {spec}: {error}");
+            recovery_complete = false;
+        }
+    };
     for flip in &confirmed {
-        let _ = crate::gate::review_verdict::close_verdict_on_merge(
-            project_root,
-            &flip.spec_id,
-            &flip.sha,
-        );
+        close_verdict(&flip.spec_id, &flip.sha);
     }
     for (spec_id, sha, _, _) in &confirmed_stale {
-        let _ = crate::gate::review_verdict::close_verdict_on_merge(project_root, spec_id, sha);
+        close_verdict(spec_id, sha);
     }
     for resolution in &confirmed_stranded {
         if resolution.outcome == StrandedReviewPrOutcome::Merged {
-            let _ = crate::gate::review_verdict::close_verdict_on_merge(
-                project_root,
-                &resolution.spec_id,
-                &format!("PR-{}", resolution.pr_n),
-            );
+            close_verdict(&resolution.spec_id, &format!("PR-{}", resolution.pr_n));
         }
     }
 
@@ -3364,8 +3372,15 @@ fn auto_bump_scan(
     // trace:TASK-96 | ai:claude
     if extract_followups {
         for flip in &confirmed {
-            let _ =
-                extract_plan_followups(storage, project_root, &flip.spec_id, &flip.spec_id, false);
+            if let Err(error) =
+                extract_plan_followups(storage, project_root, &flip.spec_id, &flip.spec_id, false)
+            {
+                eprintln!(
+                    "warning: plan followups for {} failed: {error:#}",
+                    flip.spec_id
+                );
+                recovery_complete = false;
+            }
         }
     }
 

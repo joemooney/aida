@@ -151,6 +151,12 @@ fn appends_round_trip_with_monotonic_seq_and_a_one_time_legacy_import() {
         )],
     )
     .unwrap();
+    assert_eq!(
+        std::fs::metadata(ledger_dir(&root).join(store::GENERATION))
+            .unwrap()
+            .len(),
+        2
+    );
     let events = store::read_file(&root, change);
     assert_eq!(kinds(&events), ["legacy-imported", "verdict", "verdict"]);
     assert_eq!(events.iter().map(|e| e.seq).collect::<Vec<_>>(), [1, 2, 3]);

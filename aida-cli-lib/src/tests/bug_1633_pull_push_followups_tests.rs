@@ -256,6 +256,15 @@ fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
         matches!(req_status(&store_path), RequirementStatus::Completed),
         "the retry must scan from the persisted start, not only the last 50 commits"
     );
+    assert_eq!(
+        std::fs::read_to_string(state_file(&proj, PENDING_RECONCILE_BASE_STATE))
+            .unwrap()
+            .trim(),
+        pre_pull,
+        "the status flip changed the scanned inputs"
+    );
+    handle_pull_command(&store_path, false, false, true, true, false)
+        .expect("checkpoint settled inputs");
     assert!(
         !state_file(&proj, PENDING_RECONCILE_BASE_STATE).exists(),
         "a completed reconcile clears the persisted scan start"
@@ -314,6 +323,12 @@ fn bug_1633_pull_reconcile_base_survives_a_feature_branch_pull() {
     git(&proj, &["checkout", "-q", "main"]);
     handle_pull_command(&store_path, false, false, true, true, false).expect("main pull");
     assert!(matches!(status(&store_path), RequirementStatus::Completed));
+    assert_eq!(
+        std::fs::read_to_string(&base_file).unwrap().trim(),
+        pre_pull
+    );
+    handle_pull_command(&store_path, false, false, true, true, false)
+        .expect("checkpoint settled inputs");
     assert!(!base_file.exists());
 }
 

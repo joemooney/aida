@@ -26,7 +26,7 @@ fn change_from_review_url(root: &Path, url: &str) -> Option<crate::gate::ledger:
 /// identity survives a moved PR head; index-only matches require head evidence.
 /// This annotates the old review; it grants no approval or spec completion.
 // trace:BUG-2525 | ai:codex
-pub(crate) fn reconcile_waiting_verdicts(project_root: &Path, keys: Option<&[String]>) {
+pub(crate) fn reconcile_waiting_verdicts(project_root: &Path, keys: Option<&[String]>) -> bool {
     use crate::forge_observed::Observed;
     let forge = crate::forge::forge_for(project_root);
     let kind = forge.kind();
@@ -43,7 +43,7 @@ pub(crate) fn reconcile_waiting_verdicts(project_root: &Path, keys: Option<&[Str
             Observed::Known(Ok(meta)) => Some((meta.state, meta.head_sha)),
             _ => None,
         }
-    });
+    })
 }
 
 // Injectable observation keeps regression tests independent of PATH and live APIs.
@@ -54,7 +54,7 @@ pub(crate) fn reconcile_waiting_verdicts_with(
     mut observe: impl FnMut(
         crate::gate::ledger::ChangeKey,
     ) -> Option<(crate::forge::ChangeState, String)>,
-) {
+) -> bool {
     use crate::forge::ChangeState;
     use crate::gate::ledger::{self, ChangeKey};
     // Every `aida pull` auto-bump walks every verdict key here: share one
@@ -65,6 +65,7 @@ pub(crate) fn reconcile_waiting_verdicts_with(
     let candidates = keys
         .map(<[String]>::to_vec)
         .unwrap_or_else(|| rv::verdict_keys(project_root));
+    let mut complete = true;
     for key in candidates {
         let Some(source) = rv::current_verdict(project_root, &key) else {
             continue;
@@ -130,18 +131,21 @@ pub(crate) fn reconcile_waiting_verdicts_with(
                 .entry(change)
                 .or_insert_with(|| observe(change));
             let Some((state, terminal_head)) = observation else {
+                complete = false;
                 continue;
             };
             if matches!(state, ChangeState::Merged | ChangeState::Closed)
                 && (explicitly_named || rv::same_reviewed_sha(head, terminal_head))
             {
                 if let Err(error) = rv::close_terminal_wait(project_root, &key, change, &source) {
+                    complete = false;
                     eprintln!("warning: could not close terminal batch review for {key}: {error}");
                 }
                 break;
             }
         }
     }
+    complete
 }
 
 // trace:BUG-2525 | ai:codex

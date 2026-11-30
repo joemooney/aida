@@ -2986,7 +2986,7 @@ fn story_2401_stranded_review_pr_forge_failure_is_preserved_for_reporting() {
         missing_gh.to_str().unwrap(),
     )]);
 
-    let storage = Storage::new(store_path);
+    let storage = Storage::new(&store_path);
     let before = storage.load().unwrap();
     let (resolutions, failures) = collect_stranded_review_pr_resolutions(
         &before,
@@ -2994,6 +2994,18 @@ fn story_2401_stranded_review_pr_forge_failure_is_preserved_for_reporting() {
         &project_root,
     );
 
+    let (_, complete) = crate::db_reconcile::auto_bump_done_to_completed_with(
+        &project_root,
+        &store_path,
+        None,
+        &storage,
+        false,
+    )
+    .unwrap();
+    assert!(
+        !complete,
+        "failed stranded lookup must retry on the next pull"
+    );
     assert!(resolutions.is_empty());
     assert_eq!(failures.len(), 1);
     assert_eq!(failures[0].spec_id, "STORY-1432");

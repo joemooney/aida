@@ -1287,15 +1287,43 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
         crate::store_push_pull::reconcile_state_path(&root, RECONCILE_WATERMARK_STATE).unwrap();
     std::fs::create_dir(&marker).unwrap();
     let runs = reconcile_runs();
-    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, Some(&base), true, true);
+    assert_eq!(
+        crate::store_push_pull::load_pending_reconcile_base(&root).as_deref(),
+        Some(base.as_str())
+    );
     std::fs::remove_dir(marker).unwrap();
     assert!(!reconcile_is_current(&root, &store));
     crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
     assert_eq!(reconcile_runs(), runs + 2);
+    std::fs::write(store.join("pending"), "changed eligibility").unwrap();
+    let changed = reconcile_key(&root, &store);
+    assert_eq!(
+        pull_scan_range(&root, changed.as_ref(), None),
+        PullScanRange::Full
+    );
+    assert!(!record_reconcile_if_unchanged(
+        &root,
+        &store,
+        Some(key.clone())
+    ));
+    assert_eq!(
+        pull_scan_range(&root, changed.as_ref(), Some(&base)),
+        PullScanRange::Full
+    );
     commit(&root, "new-landing");
     assert_eq!(
         pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
         PullScanRange::Since(base)
+    );
+    let tip = git(&root, &["rev-parse", "HEAD"]);
+    assert_eq!(
+        pull_scan_range(
+            &root,
+            reconcile_key(&root, &store).as_ref(),
+            Some(tip.trim())
+        ),
+        PullScanRange::Since(tip)
     );
     git(&root, &["checkout", "--orphan", "rewritten"]);
     commit(&root, "replacement");

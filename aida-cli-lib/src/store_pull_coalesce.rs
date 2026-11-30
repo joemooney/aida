@@ -497,7 +497,11 @@ pub(crate) fn reconcile_key(project_root: &Path, store_path: &Path) -> Option<(S
     // Include their inventory so a newly recorded wait cannot be hidden by
     // an otherwise current completion watermark.
     fingerprint_verdict_inputs(project_root, &mut digest)?;
-    Some((code, format!("v6-{tree}-{:x}", digest.finalize())))
+    fingerprint_local_tree(
+        &crate::db_reconcile::held_completions_path(project_root),
+        &mut digest,
+    )?;
+    Some((code, format!("v7-{tree}-{:x}", digest.finalize())))
 }
 
 /// Reuse the committed tree for a clean checkout. For pending changes, stage
@@ -531,15 +535,10 @@ fn effective_store_tree(store: &Path) -> Option<String> {
     }) {
         return None;
     }
-    let changes = output(git().args([
-        "--no-optional-locks",
-        "status",
-        "--porcelain=v1",
-        "-z",
-        "--untracked-files=all",
-        "--ignore-submodules=all",
-    ]))?;
-    let tree = if changes.is_empty() {
+    let head_id = std::str::from_utf8(&head).ok()?.trim();
+    let changes = output(git().args(["diff-index", "--name-only", "-z", head_id, "--"]))?;
+    let untracked = output(git().args(["ls-files", "--others", "--exclude-standard", "-z"]))?;
+    let tree = if changes.is_empty() && untracked.is_empty() {
         head
     } else {
         aida_core::git_ops::refuse_embedded_repos(store).ok()?;
@@ -634,11 +633,13 @@ pub(crate) fn record_waiting_reconcile(
     // trace:BUG-2593 | ai:codex
     let unchanged = before.is_some() && before == waiting_reconcile_key(project_root, store_path);
     match before.filter(|_| unchanged) {
-        Some((code, store)) => crate::store_push_pull::write_reconcile_state(
-            project_root,
-            WAITING_WATERMARK_STATE,
-            &format!("{code} {store} {}", now_secs()),
-        ),
+        Some((code, store)) => {
+            crate::store_push_pull::write_reconcile_state(
+                project_root,
+                WAITING_WATERMARK_STATE,
+                &format!("{code} {store} {}", now_secs()),
+            );
+        }
         None => {
             crate::store_push_pull::clear_reconcile_state(project_root, WAITING_WATERMARK_STATE)
         }
@@ -731,7 +732,7 @@ pub(crate) fn pull_scan_range(
         return fallback;
     }
     if old == *code {
-        return fallback;
+        return if old_store != *store { Full } else { fallback };
     }
     let ancestor = |base: &str, tip: &str| {
         aida_core::git_ops::host_git_command(project_root)
@@ -743,8 +744,9 @@ pub(crate) fn pull_scan_range(
         return Full;
     }
     if old_store != *store {
-        // Changed eligibility can make an earlier landing actionable.
-        return Full;
+        // The pull supplies its pending range. Store and verdict eligibility
+        // checks also run within an incremental fast-forward scan.
+        return explicit.map_or(Since(old), |base| Since(base.to_owned()));
     }
     match explicit {
         None => Since(old),
@@ -815,11 +817,13 @@ fn reconcile_is_current_with_environment(
 #[cfg(test)]
 pub(crate) fn record_reconcile(project_root: &Path, store_path: &Path) {
     match reconcile_key(project_root, store_path) {
-        Some((code, store)) => crate::store_push_pull::write_reconcile_state(
-            project_root,
-            RECONCILE_WATERMARK_STATE,
-            &format!("{code} {store} {}", now_secs()),
-        ),
+        Some((code, store)) => {
+            crate::store_push_pull::write_reconcile_state(
+                project_root,
+                RECONCILE_WATERMARK_STATE,
+                &format!("{code} {store} {}", now_secs()),
+            );
+        }
         None => {
             crate::store_push_pull::clear_reconcile_state(project_root, RECONCILE_WATERMARK_STATE)
         }
@@ -833,18 +837,19 @@ pub(crate) fn record_reconcile_if_unchanged(
     project_root: &Path,
     store_path: &Path,
     before: Option<(String, String)>,
-) {
-    let after = reconcile_key(project_root, store_path);
-    match after.filter(|after| Some(after) == before.as_ref()) {
-        Some((code, store)) => crate::store_push_pull::write_reconcile_state(
-            project_root,
-            RECONCILE_WATERMARK_STATE,
-            &format!("{code} {store} {}", now_secs()),
-        ),
-        None => {
-            crate::store_push_pull::clear_reconcile_state(project_root, RECONCILE_WATERMARK_STATE)
-        }
+) -> bool {
+    let Some(key) = before else {
+        return false;
+    };
+    if reconcile_key(project_root, store_path).as_ref() != Some(&key) {
+        return false;
     }
+    let (code, store) = key;
+    crate::store_push_pull::write_reconcile_state(
+        project_root,
+        RECONCILE_WATERMARK_STATE,
+        &format!("{code} {store} {}", now_secs()),
+    )
 }
 
 #[cfg(test)]
