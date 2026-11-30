@@ -147,7 +147,6 @@ fn story_3131_defaults_when_section_absent() {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
-// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
 #[test]
 fn story_3131_old_approval_reported_with_cause_fresh_one_not() {
     let now = Utc::now();
