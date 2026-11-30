@@ -351,6 +351,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         _ => base_ref.as_deref().unwrap_or("HEAD").to_owned(),
     };
     let mut chunks = BTreeMap::new();
+    let mut patches = BTreeMap::new();
     for entry in &mut raw_entries {
         if mode == "scan" || classify_compiled(entry, &excludes).is_some() {
             continue;
@@ -365,6 +366,11 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             let lines = body.strip_suffix('\n').unwrap_or(&body);
             format!("\n@@ -0,0 +1 @@\n+{}", lines.replace('\n', "\n+"))
         } else {
+            if !args.run_review {
+                continue;
+            }
+            // Numstat alone misses even a single oversized line. Measure the runner's
+            // actual patch once and retain it for ordinary batches.
             let old = entry.old_path.as_deref();
             file_patch(&project_root, &range, &entry.path, old)?
         };
@@ -373,6 +379,8 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             if let Some(parts) = split_review_patch(&patch, token_budget) {
                 chunks.insert(entry.path.clone(), parts);
             }
+        } else {
+            patches.insert(entry.path.clone(), patch);
         }
     }
     let mut read_error = None;
@@ -565,6 +573,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                 target_rev,
                 batch,
                 &renames,
+                &patches,
                 &excludes,
                 &playbooks,
                 &linked_specs,
@@ -1256,9 +1265,19 @@ fn split_review_patch(patch: &str, cap: usize) -> Option<Vec<PatchWindow>> {
         let (header, body) = hunk.split_once('\n')?;
         let ranges = parse_unified_diff_new_line_ranges(&format!("@@ {header}"));
         let mut target = ranges.first().map_or(0, |r| r.0);
-        let mut new_window = true;
+        let weight_of = |line: &str| (line.len() + 1).div_ceil(4).max(12);
+        let marker = format!("@@ {header}\n");
+        let hunk_weight = body.lines().map(weight_of).sum::<usize>();
+        let pack = parts
+            .last_mut()
+            .filter(|p| p.tokens + weight_of(&marker) + hunk_weight <= cap);
+        let mut new_window = pack.is_none();
+        if let Some(part) = pack {
+            part.tokens += weight_of(&marker);
+            part.body.push_str(&marker);
+        }
         for line in body.lines() {
-            let weight = (line.len() + 1).div_ceil(4).max(12);
+            let weight = weight_of(line);
             if weight.max(32) > cap {
                 return None;
             }
@@ -1275,6 +1294,7 @@ fn split_review_patch(patch: &str, cap: usize) -> Option<Vec<PatchWindow>> {
             part.body.push_str(line);
             part.body.push('\n');
             if line.starts_with(['+', ' ']) {
+                part.target_lines.push(target);
                 part.end = target;
                 target += 1;
             }
@@ -1299,6 +1319,7 @@ fn batch_prompt(
     range: &str,
     batch: &ReviewBatch,
     renames: &BTreeMap<&str, &str>,
+    patches: &BTreeMap<String, String>,
     playbooks: &[ResolvedPlaybook],
     specs: &[LinkedSpecAcceptance],
 ) -> Result<String> {
@@ -1317,11 +1338,20 @@ fn batch_prompt(
     }
     if let Some(part) = &batch.chunk {
         let body = fenced(&part.body);
-        prompt.push_str(&format!("### File: {}\n{body}", batch.label));
+        prompt.push_str(&format!(
+            "### File: `{}`\ntarget lines {}-{}\n{body}",
+            batch.files[0], part.start, part.end
+        ));
         return Ok(prompt);
     }
     for path in &batch.files {
-        let patch = file_patch(root, range, path, renames.get(path.as_str()).copied())?;
+        let loaded;
+        let patch = if let Some(cached) = patches.get(path) {
+            cached
+        } else {
+            loaded = file_patch(root, range, path, renames.get(path.as_str()).copied())?;
+            &loaded
+        };
         let patch = if patch.trim().is_empty() {
             "(no textual change)\n"
         } else {
@@ -1346,6 +1376,7 @@ fn batch_prompt_enriched(
     target_rev: Option<&str>,
     batch: &ReviewBatch,
     renames: &BTreeMap<&str, &str>,
+    patches: &BTreeMap<String, String>,
     excludes: &[(&str, CompiledGlob)],
     playbooks: &[ResolvedPlaybook],
     specs: &[LinkedSpecAcceptance],
@@ -1376,7 +1407,7 @@ fn batch_prompt_enriched(
         }
         p
     } else {
-        batch_prompt(root, range, batch, renames, playbooks, specs)?
+        batch_prompt(root, range, batch, renames, patches, playbooks, specs)?
     };
     if batch.chunk.is_some() {
         return Ok(prompt);
@@ -1633,12 +1664,20 @@ fn review_batches(
             let (out, prompt_bytes) = finder_res?;
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
-            let (mut rows, files) = aida_core::review_engine::parse_runner_findings_json(&out)
+            let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
                 .map_err(anyhow::Error::msg)
                 .context("runner output rejected")
                 .map_err(|e| fail(call, "review batch", e))?;
-            ensure_in_inventory(inventory, &rows)?;
             if let Some(part) = &batch.chunk {
+                for path in rows
+                    .iter_mut()
+                    .map(|r| &mut r.path)
+                    .chain(files.files.iter_mut().map(|f| &mut f.path))
+                {
+                    if *path == batch.label {
+                        path.clone_from(&batch.files[0]);
+                    }
+                }
                 let target: String = part
                     .body
                     .split_inclusive('\n')
@@ -1648,10 +1687,11 @@ fn review_batches(
                     if let Some(span) = row.existing_code.as_deref().and_then(|snippet| {
                         aida_core::review_engine::anchor_snippet_lines(&target, snippet, None)
                     }) {
-                        row.start_line = Some(part.start + span.start_line - 1);
+                        row.start_line = part.target_lines.get(span.start_line - 1).copied();
                     }
                 }
             }
+            ensure_in_inventory(inventory, &rows)?;
             // A batch's runner saw only its own files. trace:STORY-3120 | ai:claude
             for row in &rows {
                 anyhow::ensure!(
@@ -4347,7 +4387,7 @@ printf '%s\n' "$input" >> {}
 path=small.rs
 findings='[]'
 case "$input" in
-  *"+fn f1700()"*) path=big.rs; findings='[{{"path":"big.rs","category":"bug","severity":"low","message":"end","existing_code":"fn f1700() {{}}"}}]' ;;
+  *"+fn f1700()"*) path=big.rs; findings='[{{"path":"big.rs: target lines 1000-1700","category":"bug","severity":"low","message":"end","existing_code":"fn f1700() {{}}"}}]' ;;
   *"+fn f1()"*) [ -e "{1}.skip" ] && {{ echo '{{"findings":[],"files":[]}}'; exit; }}; path=big.rs ;;
 esac
 printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$findings" "$path"
@@ -4497,7 +4537,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         let sent = std::fs::read_to_string(&prompt).unwrap();
         for batch in batches {
             assert!(batch["estimated_tokens"].as_u64().unwrap() <= 12000);
-            assert!(sent.contains(batch["label"].as_str().unwrap()));
+            assert!(sent.lines().any(|line| line == "### File: `big.rs`"));
         }
         assert!(sent.contains("target lines 1-999") && sent.contains("target lines 1000-1700"));
         assert_eq!(out["coverage_verification"]["reviewed_count"], 1);
@@ -4505,8 +4545,36 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             out["anchored_findings"][0]["resolved_span"]["start_line"],
             1700
         );
+        std::fs::write(root.join("untracked.rs"), read("big.rs")).unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                path: vec!["untracked.rs".into()],
+                json: true,
+                write: Some("workspace.json".into()),
+                ..Default::default()
+            },
+            &store,
+        )
+        .unwrap();
+        let workspace: serde_json::Value = serde_json::from_str(&read("workspace.json")).unwrap();
+        let windows = workspace["batches"].as_array().unwrap();
+        assert_eq!(windows.len(), 2);
+        assert_eq!(windows[0]["label"], "untracked.rs: target lines 1-1000");
+        assert_eq!(windows[1]["label"], "untracked.rs: target lines 1001-1700");
         std::fs::write(prompt.with_extension("skip"), "").unwrap();
         assert!(run(args).unwrap_err().to_string().contains("big.rs"));
+    }
+
+    #[test]
+    fn bug2793_packs_whole_hunks_then_splits_large_hunks() {
+        let patch = "\n@@ -1 +2 @@\n+a\n@@ -5 +9 @@\n+b\n@@ -20 +30,5 @@\n+c\n+d\n+e\n+f\n+g\n";
+        let windows = split_review_patch(patch, 48).unwrap();
+        assert_eq!(
+            windows.iter().map(|w| (w.start, w.end)).collect::<Vec<_>>(),
+            [(2, 9), (30, 33), (34, 34)]
+        );
+        assert_eq!(windows[0].target_lines, [2, 9]);
+        assert!(windows[0].body.contains("@@ -5 +9 @@"));
     }
 
     /// A plain listing (no --run-review) whose only changed files cannot be
@@ -5274,7 +5342,8 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         };
         let renames = BTreeMap::from([("n.rs", "o[1]")]);
         let range = format!("{base}..{head}");
-        let prompt = batch_prompt(root, &range, &batch, &renames, &[], &[]).unwrap();
+        let prompt =
+            batch_prompt(root, &range, &batch, &renames, &BTreeMap::new(), &[], &[]).unwrap();
         for hit in ["+new .e*", "+new a[b]", "+new x?", "rename from o[1]"] {
             assert!(prompt.contains(hit), "{hit} missing:\n{prompt}");
         }
@@ -5342,11 +5411,26 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             estimated_tokens: 1,
         };
         let none = BTreeMap::new();
-        let prompt = batch_prompt(root, &format!("{mb}..{head}"), &batch, &none, &[], &[]).unwrap();
+        let prompt = batch_prompt(
+            root,
+            &format!("{mb}..{head}"),
+            &batch,
+            &none,
+            &BTreeMap::new(),
+            &[],
+            &[],
+        )
+        .unwrap();
         assert!(prompt.contains("-old\n+new\n"), "{prompt}");
         assert!(!marker.exists(), "textconv driver ran");
         let missing = format!("{mb}..{}", "f".repeat(40));
-        assert!(batch_prompt(root, &missing, &batch, &none, &[], &[]).is_err());
+        assert!(batch_prompt(root, &missing, &batch, &none, &BTreeMap::new(), &[], &[]).is_err());
+        let cached = BTreeMap::from([("a.rs".into(), "+cached\n".into())]);
+        assert!(
+            batch_prompt(root, &missing, &batch, &none, &cached, &[], &[])
+                .unwrap()
+                .contains("+cached")
+        );
         for key in ["GIT_DIR", "GIT_CONFIG_GLOBAL", "GIT_INDEX_FILE", "GH_TOKEN"] {
             assert!(!git_env_kept(key.as_ref()), "{key}");
         }

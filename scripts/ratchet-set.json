@@ -112,6 +112,7 @@
         "task3953_clean_workspace_says_nothing_to_review",
         "bug2793_unreviewed_message_escapes_control_characters",
         "bug2793_unreviewed_files_are_never_a_pass_in_any_output",
+        "bug2793_packs_whole_hunks_then_splits_large_hunks",
         "bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif",
         "s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry",
         "task3969_zero_init_repo_never_shows_review_telemetry",

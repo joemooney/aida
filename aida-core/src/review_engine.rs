@@ -1004,6 +1004,7 @@ pub fn classify_with_limits(
 // trace:BUG-2793 | ai:codex
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct PatchWindow {
+    pub target_lines: Vec<usize>,
     pub start: usize,
     pub end: usize,
     pub body: String,
