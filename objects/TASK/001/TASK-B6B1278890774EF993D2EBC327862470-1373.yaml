@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T12:16:58.442580346Z
+modified_at: 2026-11-30T12:34:30.342925448Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -111,6 +111,15 @@ comments:
   modified_at: 2026-11-30T12:08:05.916614066Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22c73-1b5f-7890-a30a-a9fde32872c2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e71326717352ef0b5eec37e0b28000125c643cf0 plus pending merge with ced4a9d685. AC1: [evidence: behavioral-test] task_1993_review_watch_tests.rs:6695 verifies persisted multiline receipts. AC2: [evidence: behavioral-test] same file:6722 checks below-cap, at-cap and completed projections, and :6273 checks flattened retry field presence. Checked diagnostic matching, bounded multiline input, zero and nonzero counter/deadline combinations, and paused/capped reclamation guards. Fixed stale counter accesses in projection, selection and tests. No merge markers or untracked additions. The literal task_1993 filter ran zero tests. review_watch::tests:: ran 110 and passed. All 48 fast gates passed. Merge-only Refs handoff; host publication pending.
+  created_at: 2026-11-30T12:34:30.342925448Z
+  modified_at: 2026-11-30T12:34:30.342925448Z
+  session_id: 01a22c6048ff
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
