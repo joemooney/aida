@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T19:52:38.624655093Z
+modified_at: 2026-11-30T23:25:18.778450791Z
 req_type: Story
 tags:
 - containment
@@ -1279,6 +1279,13 @@ comments:
   created_at: 2026-11-30T19:52:38.624650958Z
   modified_at: 2026-11-30T19:52:38.624650958Z
   session_id: 01a22de3698b
+- id: 01a22ec7-4045-7b20-acdf-b94d53b91491
+  author: joe
+  content: 'DEFERRED to S4c (advisor ruling 16:30; AUDIT VERDICT, not a lane instruction), from the r8 review at 10a12550a99: (1) native consent is kept as a boolean, so an edit during the scaffold-commit prompt can ride the commit and pass the later clean-config check; bind consent to the checked config snapshot. (2) An already attached origin whose code push fails gets a code-leg-only retry (git_push_in); the aida-store leg and a requested GitLab hub, mirror and verification steps are not resumed. (3) docs/cli/07-project-setup.md says --commit commits before publication, but a scaffold stage or commit failure is converted to false and positional bootstrap still publishes the old HEAD and aida-store; carry the failure to the publication bound or fix the docs. (4) The minimal-to-full expansion (complete_init_scaffolding with existing config, so first_run is false) gets neither the offer nor the replay hint; offer it or document the gap. S4b r9 (FINAL, Claude micro) covers only: confining the posture backup, shell-quoting pasteable hints, and the headless replay passing --no-agent-config (+ `--` before DIR).'
+  created_at: 2026-11-30T23:25:18.778450791Z
+  modified_at: 2026-11-30T23:25:18.778450791Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
