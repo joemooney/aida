@@ -1,0 +1,18 @@
+{
+  "id": "main-red-e69bda9877c653526f4f1e8cef6d8df5025afcb5-advisor",
+  "thread_id": "main-red-e69bda9877c653526f4f1e8cef6d8df5025afcb5",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796058502267,
+  "body": "Main is red at e69bda9877c653526f4f1e8cef6d8df5025afcb5 ([AI:claude] chore(integration): train --check and dry-run plan with the live E2 ledger merge under the caller's deadline [promotion 66] (Refs TASK-3653) (#4966)).\nPR: #4966\nSpecs: TASK-3653\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/46459494643/job/142010238475)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/142010238475/logs` failed (exit status: 1))\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/46459494643/job/141991559369)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/141991559369/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, f064c805bfa6.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at e69bda9877c6: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
