@@ -1252,6 +1252,20 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T19:13:01.171248703Z
   modified_at: 2026-11-30T19:13:01.171248703Z
+- id: 01a22dec-c49e-7521-952d-632776eb378c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bc05f2ebfd (S4b r8, #4936). Scope per binding brief: hints + docs only.
+    - R10#2 [evidence: behavioral-test]: apply_hint now appends the shell-quoted DIR from `aida init DIR` (init_allowlist_report.rs apply_hint; threaded via offer_first_run_allowlists/run_report_allowlists_with; init_cmd.rs passes dir.as_deref()). Test init_replay_hint_names_the_target_dir parses the hint back through InitArgs (path with space + quote), replays it with a seeded parent project present, asserts only DIR is written.
+    - R10#3 [evidence: behavioral-test]: origin_retry_hint (init_bootstrap.rs) resumes code branch + aida-store when the store push policy allows origin, code only otherwise. Test init_origin_retry_hint_resumes_code_and_store_legs.
+    - R10#4 [evidence: documentation-inspection]: docs/cli/07-project-setup.md now says the preview offers hosts for remotes attached when it runs.
+    - R10#1 (native consent binding): not addressed in this round per the binding r8 brief (hints/docs only, no native-policy behaviour change); left for the advisor.
+    Residual: DIR beginning with '-' would be read as a flag in the replay (only reachable via `aida init -- -x`). Missing GitLab mirror leg in the GitHub-create retry hint not covered.
+  created_at: 2026-11-30T19:27:01.278875474Z
+  modified_at: 2026-11-30T19:27:01.278875474Z
+  session_id: 01a22de3698b
+  harness_version: 2.1.319 (Claude Code)
 - id: 01a22dee-566e-7bf0-9853-e7cb6925a4a6
   author: joe
   content: 'INTEGRATION PRE-CHECK #4936 S4b r8 @bc05f2ebfdd (CLAUDE lane, MICRO): PASS. A fast-forward on 1ad9873a7bb (no amend or force-push), one commit. SCOPE is hints and docs only, with no init flow, native or allowlist-write behaviour change, and no finish_remote, roster, baseline or store-writers change. (1) apply_hint takes replay_dir, and the replay hint appends the shell-quoted target DIR when init ran on a non-cwd target (non-interactive/JSON and declined paths). (2) The new origin_retry_hint after a failed push names BOTH ''git push -u origin <branch>'' and, when the store push policy (store_local::push_hubs) allows origin, ''&& git push -u origin aida-store''; the unit test covers Unrestricted and Only(gitlab). (3) docs/cli/07-project-setup.md now describes the offer as covering remotes attached at preview time. SIZE: about 31 changed production lines including 4 trace/comment lines (about 27 of code), marginally over the 25-line micro budget, all of it hint plumbing. Tests +156 (the DIR-hint and both-legs cases). Ready for the independent review under the only-regression-or-fail-open rule.'

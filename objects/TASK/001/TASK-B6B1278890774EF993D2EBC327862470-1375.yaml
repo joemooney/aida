@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247984Z
-modified_at: 2026-11-30T19:07:58.347153072Z
+modified_at: 2026-11-30T19:26:13.489167272Z
 req_type: Task
 tags:
 - lanes
@@ -347,6 +347,24 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T19:05:08.045083817Z
   modified_at: 2026-11-30T19:05:08.045083817Z
+- id: 01a22dec-0d80-7922-9cc1-c9b2baee82de
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 12a0e03149c09cf70e4a18b5b1bef7a162946000, its merge-base diff from origin/main, and native worktree patch d90a70569a335c3270f7bb7c5f2771fef0f673e4. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The final amendment uses the live child graph and the explicit structured downgrades. publication_completion.rs:103 and :163 retain the locked Done check and re-read slice eligibility before publication. The native host-exit and reuse tests at bug_home_038_seat_publish_tests.rs:3045 and :3102 change a child after declaration and after push, respectively. The conventional squash test at task_140_squash_subject_tests.rs:20 reopens a child without moving the gated SHA and also moves the unrelated local ref. The merge path derives the conventional squash payload after the CI and merge-hold waits. The case at pr_ship_tests.rs:47 exercises sibling completion in the actual normalized squash subject.
+
+    AC2: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:2683 drives the registered ship handler and host launcher path with open and closed children, the two explicit downgrades and an interrupted exit. It checks the commit, pushed ref, simulated forge title and Done status. The conventional no-merge fixture at :2842 and host-default fixture at :2973 exercise unchecked Acceptance text and the custom field with the final contract.
+
+    Deep pass covered case and numeric ID identity, PR-number and promotion suffixes, mixed completion/reference groups, absent and unrelated IDs, and a reopened child while a push can already have marked the parent Done. Found and fixed two wiring issues: the merge-hold check can wait again after CI, and stripping the completion group left a trailing Refs group that prevented the squash formatter from restoring sibling completion. Branch and repository evidence still gate native title mutations, and the conventional merge pins the head used to read its subject. Forge interactions in the tests are simulated. Store reads and forge writes are separate operations.
+
+    The first targeted run executed seven tests and passed all seven. Formatting, the 280-test ratchet inventory, docs inventory, and template command/hook checks passed. Expanded ship/native and CI-guard tests and the fast gate are running through the launcher for the final worktree.
+  created_at: 2026-11-30T19:26:13.489167272Z
+  modified_at: 2026-11-30T19:26:13.489167272Z
+  session_id: 01a22ddafee2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
