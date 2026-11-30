@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T23:28:12.170148676Z
+modified_at: 2026-11-30T23:42:04.804018884Z
 req_type: Story
 tags:
 - containment
@@ -1305,6 +1305,21 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-11-30T23:26:09.484551215Z
   modified_at: 2026-11-30T23:26:09.484551215Z
+- id: 01a22ed6-4804-7410-bdaf-93c035d83d0a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 70bc2dc3ad (slice 4 r9, brief items A-D only).
+    A: write_permission_posture resolves the local Codex backup via local_posture_backup BEFORE any write; refuses a symlinked .aida or .aida/posture-backups (symlink_metadata) or a dir resolving outside the canonical root. Test config_cmd_local_posture_refuses_a_symlinked_backup_dir: symlink target stays empty, agents.toml untouched, no .bak.
+    B: git_push_in shell-quotes every arg; origin_retry_hint and the local-only note quote the branch. Test init_origin_retry_hint_shell_quotes_the_branch (branch x$(id);y|z plus backtick).
+    C: headless first-run hint always passes skip_native (dedicated native offer requires a TTY, so headless never has consent). Test init_headless_codex_replay_hint_keeps_native_opt_in parses the hint and asserts no_agent_config.
+    D: clap DIR is a plain positional, so the hint emits -- before DIR; init_replay_hint_names_the_target_dir round-trips '-proj dir'.
+    Validation: 7 targeted aida-cli-lib tests pass; aida-ci-guards --lib 51 pass; check-ci-fast run recorded in the PR.
+    Residual / deferred to S4c per brief: stale native consent binding, non-gh retry legs, GitLab mirror leg, --commit failure carry, minimal-to-full docs; backup file is not chmod 0600 (not in brief).
+  created_at: 2026-11-30T23:42:04.804018884Z
+  modified_at: 2026-11-30T23:42:04.804018884Z
+  session_id: 01a22ec9379c
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
