@@ -61,8 +61,7 @@ pub(crate) fn stream_ci(project_root: Option<&std::path::Path>, branch: &str) ->
             if checked.elapsed() >= Duration::from_secs(60) {
                 if let Some(reason) = backoff() {
                     eprintln!("CI watcher: {reason}");
-                    let _ = stream.kill();
-                    let _ = stream.wait();
+                    stop_watch(&mut stream, Duration::from_secs(2));
                     return None;
                 }
                 checked = Instant::now();
@@ -84,6 +83,59 @@ pub(crate) fn stream_ci(project_root: Option<&std::path::Path>, branch: &str) ->
         return None;
     }
     Some(ci_probe_with_forge(&probe_root, forge_kind, branch)) // STORY-516: forge-routed
+}
+
+// Give gh the interactive interrupt it handles for terminal cleanup.
+// trace:TASK-3888 | ai:codex
+fn stop_watch(child: &mut std::process::Child, grace: Duration) {
+    // This direct child cannot have its PID reused before we reap it.
+    unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGINT) };
+    let started = Instant::now();
+    while started.elapsed() < grace {
+        match child.try_wait() {
+            Ok(Some(_)) => return,
+            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
+            Err(_) => break,
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+#[cfg(test)]
+mod throttle_tests {
+    use super::*;
+    use std::io::{BufRead, BufReader};
+    use std::os::unix::process::ExitStatusExt;
+
+    #[test]
+    fn task3888_graceful_interrupt_and_escalation() {
+        for (handler, expected) in [("exit 42", Some(42)), ("", None)] {
+            // Headless launchers may ignore or block SIGINT. Give the fixture
+            // the signal disposition of a foreground terminal child.
+            let mut child = std::process::Command::new("/usr/bin/env")
+                .args([
+                    "--default-signal=INT",
+                    "/bin/sh",
+                    "-c",
+                    &format!("trap '{handler}' INT; echo ready; while :; do :; done"),
+                ])
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut ready = String::new();
+            BufReader::new(child.stdout.take().unwrap())
+                .read_line(&mut ready)
+                .unwrap();
+            assert_eq!(ready, "ready\n");
+            stop_watch(&mut child, Duration::from_millis(500));
+            let status = child.wait().unwrap();
+            assert_eq!(status.code(), expected);
+            if expected.is_none() {
+                assert_eq!(status.signal(), Some(libc::SIGKILL));
+            }
+        }
+    }
 }
 
 #[cfg(all(test, unix))]
