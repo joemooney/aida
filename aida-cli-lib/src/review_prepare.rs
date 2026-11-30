@@ -757,7 +757,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     }
 
     if let Some(write_path) = &args.write {
-        let rendered = if args.json || crate::output_format_is_json() {
+        let rendered = if write_json_report(write_path, args.json, crate::output_format_is_json()) {
             serde_json::to_string_pretty(&bundle)?
         } else {
             render_bundle_markdown(&bundle)
@@ -776,12 +776,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             ReviewPrepareStdoutMode::Markdown => render_bundle_markdown(&bundle),
         };
         println!("{rendered}");
-    }
-
-    if let Some(html_path) = &args.html {
-        let html_report = render_bundle_html(&bundle);
-        write_output(&project_root, html_path, &html_report)
-            .with_context(|| format!("write HTML report {}", html_path.display()))?;
     }
 
     if let Some(path) = &args.sarif {
@@ -837,6 +831,12 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
             .with_context(|| format!("write SARIF {}", path.display()))?;
     }
+    if let Some(html_path) = &args.html {
+        let html_report = render_bundle_html(&bundle, args.sarif.is_some());
+        write_output(&project_root, html_path, &html_report)
+            .with_context(|| format!("write HTML report {}", html_path.display()))?;
+    }
+
     // Outward-facing, so opt-in only and before the gates below: a failing
     // review is still published. trace:STORY-3120 | ai:claude
     if args.post_comment {
@@ -887,6 +887,14 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     }
 
     Ok(())
+}
+
+// trace:TASK-3977 | ai:codex
+fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> bool {
+    let markdown = path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+    explicit_json || (global_json && !markdown)
 }
 
 // trace:TASK-3862 | ai:codex
@@ -3495,6 +3503,14 @@ mod tests {
         assert!(note.contains("No acceptance criteria"), "{note}");
         assert!(!note.contains("```"), "{note}");
         assert!(acceptance_block("- works").contains("```text"));
+    }
+
+    // trace:TASK-3977 | ai:codex
+    #[test]
+    fn markdown_target_overrides_global_json() {
+        assert!(!write_json_report(Path::new("report.MD"), false, true));
+        assert!(write_json_report(Path::new("report.json"), false, true));
+        assert!(write_json_report(Path::new("report.md"), true, false));
     }
 
     /// A top-level failure keeps its cause even under a plain `Display`.
