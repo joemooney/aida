@@ -115,12 +115,23 @@ class RepairGenerationTests(unittest.TestCase):
 
             # trace:BUG-2756 | ai:codex — publication preserves the resolved
             # snapshot even if cargo partially overwrote it before failing.
-            cargo.write_text(f"#!/bin/sh\necho partial > {path}\nprintf failed >&2\nexit 23\n")
+            # trace:TASK-3887 | ai:codex
+            cargo.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                f"Path({path!r}).write_text('partial')\n"
+                "print('discarded-start', 'x' * 20000, file=sys.stderr)\n"
+                "print('error[E0308]: mismatched types', file=sys.stderr)\n"
+                "sys.exit(23)\n")
             git('add', '.')
             result = self.run_driver(root, base, 'publish', env)
             self.assertEqual(result.returncode, 75, result.stderr)
             self.assertTrue(result.stderr.splitlines()[-1].startswith('snapshot regeneration failed: '))
             self.assertIn('exit status 23', result.stderr)
+            self.assertIn('error[E0308]: mismatched types', result.stderr.splitlines()[-1])
+            self.assertNotIn('discarded-start', result.stderr)
+            self.assertLess(len(result.stderr), 5000)
             self.assertIn('; CI will verify', result.stderr)
             self.assertEqual(golden.read_text(), 'rendered help\n')
             git('commit', '-qm', 'resolved merge')

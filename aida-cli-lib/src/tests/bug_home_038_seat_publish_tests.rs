@@ -782,9 +782,29 @@ pub(crate) fn seat_with_publication_pending(
 fn bug_2756_snapshot_warning_is_recorded_on_leased_spec() {
     let fx = fixture();
     let lane = "c0ffee002756";
-    seat_with_publication_pending(&fx, "snapshot-warning", lane, "feat");
-    let warning = "snapshot regeneration failed: cargo exited with status 23; CI will verify";
-    crate::seat_clone::record_snapshot_warning(&fx.main, lane, warning.as_bytes()).unwrap();
+    // trace:TASK-3887 | ai:codex
+    let clone = seat_with_publication_pending(&fx, "snapshot-warning", lane, "feat");
+    let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
+    std::fs::create_dir_all(clone.join(golden).parent().unwrap()).unwrap();
+    std::fs::write(clone.join(golden), "resolved help\n").unwrap();
+    git_ok(&clone, &["add", golden]);
+    git_ok(&clone, &["commit", "-qm", "fixture golden"]);
+    let output = std::process::Command::new("python3")
+        .args([
+            "-c",
+            include_str!("../../../scripts/repair-generated.py"),
+            "HEAD",
+            "publish",
+        ])
+        .current_dir(&clone)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(75), "{stderr}");
+    assert!(stderr.contains("could not find `Cargo.toml`"), "{stderr}");
+    let warning =
+        crate::seat_clone::record_snapshot_warning(&fx.main, lane, &output.stderr).unwrap();
+    assert!(warning.contains("could not find `Cargo.toml`"));
     let store = crate::lane_recovery::storage_for(&fx.main)
         .unwrap()
         .load()
