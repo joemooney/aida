@@ -5102,11 +5102,9 @@ fn non_completing_merge_does_not_complete_review_story_covered_specs() {
     // trace:TASK-1951 trace:TASK-1765 | ai:claude
     assert!(!has_flip(&flips, "TASK-9204"), "flips: {flips:?}");
     assert_eq!(status("TASK-9204"), RequirementStatus::Done);
-    // BUG-2696 D4: a `(Refs X)` landing completes a spec the implementer
-    // already marked Done (declared complete for its scope); it no longer
-    // strands it at Done. trace:BUG-2696 | ai:claude
-    assert!(has_flip(&flips, "TASK-9203"), "flips: {flips:?}");
-    assert_eq!(status("TASK-9203"), RequirementStatus::Completed);
+    // trace:TASK-3885 | ai:codex
+    assert!(!has_flip(&flips, "TASK-9203"), "flips: {flips:?}");
+    assert_eq!(status("TASK-9203"), RequirementStatus::Done);
 }
 
 /// TASK-2114: a squash subject that mixes a `(Refs A)` group with a
@@ -5785,11 +5783,10 @@ fn status_of(storage: &Storage, id: &str) -> RequirementStatus {
         .clone()
 }
 
-/// BUG-2696 AC2: a Done spec completes when its commit lands, whether the
-/// trailer is `(SPEC)` or `(Refs SPEC)`.
-// trace:BUG-2696 | ai:claude
+/// A Done spec needs a completing trailer to complete.
+// trace:TASK-3885 | ai:codex
 #[test]
-fn bug_2696_done_spec_completes_on_completing_and_refs_landings() {
+fn task_3885_done_spec_requires_completing_landing() {
     let (_tmp, project_root, store_path) = init_test_project();
     seed_done_spec(&store_path, "BUG-9101");
     seed_done_spec(&store_path, "BUG-9102");
@@ -5805,14 +5802,13 @@ fn bug_2696_done_spec_completes_on_completing_and_refs_landings() {
         auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
     let mut ids: Vec<_> = flips.iter().map(|f| f.spec_id.clone()).collect();
     ids.sort();
-    assert_eq!(ids, ["BUG-9101", "BUG-9102"]);
-    for id in ["BUG-9101", "BUG-9102"] {
-        assert_eq!(
-            status_of(&storage, id),
-            RequirementStatus::Completed,
-            "{id}"
-        );
-    }
+    assert_eq!(ids, ["BUG-9101"]);
+    assert_eq!(status_of(&storage, "BUG-9102"), RequirementStatus::Done);
+    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+    assert_eq!(
+        status_of(&storage, "BUG-9101"),
+        RequirementStatus::Completed
+    );
 }
 
 /// BUG-2696 AC3: a Refs landing on a spec that is not Done leaves it open and
@@ -5949,6 +5945,7 @@ fn bug_2696_committed_completing_slice_with_open_child_never_completes_at_landin
     // Even if a completing subject reached main (title not yet retitled),
     // and a squash body retains the completion trailer:
     land(&project_root, "h.txt", "feat: slice one (STORY-9107) (#77)");
+    let completing_sha = run_git(&project_root, &["rev-parse", "HEAD"]);
     std::fs::write(project_root.join("i.txt"), "i").unwrap();
     run_git(&project_root, &["add", "i.txt"]);
     run_git(
@@ -5973,12 +5970,22 @@ fn bug_2696_committed_completing_slice_with_open_child_never_completes_at_landin
         ),
         "{after:?}"
     );
-    // Once the child is terminal, a completing landing completes again.
+    // trace:TASK-3885 | ai:codex
+    let held = crate::db_reconcile::load_held_completions(&project_root);
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].sha, completing_sha);
+    let row = storage.load().unwrap();
+    let parent = row.get_requirement_by_spec_id("STORY-9107").unwrap();
+    assert!(parent.comments.iter().any(|c| c
+        .content
+        .starts_with("completion withheld: open children TASK-9108")));
+    let tip = run_git(&project_root, &["rev-parse", "HEAD"]);
+    // Exclude both landings from the retry scan.
     mutate_spec(&store_path, "TASK-9108", |r| {
         r.status = RequirementStatus::Completed
     });
     let flips =
-        auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&tip), &storage).unwrap();
     assert!(flips.iter().any(|f| f.spec_id == "STORY-9107"), "{flips:?}");
 }
 
@@ -6735,8 +6742,8 @@ fn bug_2797_held_refs_retry_preserves_active_and_recovered_status() {
 
 // trace:BUG-2797 | ai:codex
 #[test]
-fn bug_2797_refs_requires_done_at_the_locked_write() {
+fn task_3885_refs_does_not_reach_the_locked_write() {
     let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::ReopenRefsParent);
-    assert!(ran);
-    assert_eq!(status, RequirementStatus::InProgress);
+    assert!(!ran);
+    assert_eq!(status, RequirementStatus::Done);
 }

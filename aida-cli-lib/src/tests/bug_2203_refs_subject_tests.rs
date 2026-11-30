@@ -31,8 +31,8 @@ fn spec_status(store_dir: &std::path::Path, id: &str) -> aida_core::RequirementS
 /// `(BUG-2169)` from the branch-name fallback — and the merge must leave
 /// BUG-2169's status alone. The historical polluted subject
 /// `… (Refs BUG-2169) (BUG-2169)` (main b66e4d93b8) must not complete it either.
-/// BUG-2696 (D4): a Refs landing completes a spec already Done, so the
-/// referenced spec is open here and a separate Done spec shows the D4 side.
+/// A Refs landing also leaves a Done spec unchanged.
+// trace:TASK-3885 | ai:codex
 // trace:BUG-2203 | ai:claude
 #[test]
 fn bug_2203_refs_subject_ship_appends_no_trailer_and_completes_nothing() {
@@ -46,8 +46,7 @@ fn bug_2203_refs_subject_ship_appends_no_trailer_and_completes_nothing() {
     git(root, &["commit", "-q", "-m", "chore: initial"]);
 
     // BUG-2169 is open, so only a completion trailer could complete it;
-    // BUG-999 is the control proving the scan ran. BUG-2170 is Done, which a
-    // Refs landing completes (BUG-2696 D4).
+    // BUG-999 is the control proving the scan ran. BUG-2170 starts at Done.
     let mut referenced = aida_core::Requirement::new("t".to_string(), String::new());
     referenced.spec_id = Some("BUG-2169".to_string());
     referenced.req_type = aida_core::RequirementType::Bug;
@@ -144,10 +143,13 @@ fn bug_2203_refs_subject_ship_appends_no_trailer_and_completes_nothing() {
         spec_status(&store_dir, "BUG-2169"),
         aida_core::RequirementStatus::Approved
     );
-    // trace:BUG-2696 | ai:claude — D4: a Done spec on a Refs subject completes.
     assert!(
-        flips.iter().any(|f| f.spec_id == "BUG-2170"),
-        "a Refs landing completes a Done spec: {flips:?}"
+        !flips.iter().any(|f| f.spec_id == "BUG-2170"),
+        "a Refs landing never completes a Done spec: {flips:?}"
+    );
+    assert_eq!(
+        spec_status(&store_dir, "BUG-2170"),
+        aida_core::RequirementStatus::Done
     );
 }
 

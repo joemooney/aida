@@ -1359,13 +1359,14 @@ pub(crate) fn parse_pr_number_from_url(url: &str) -> Option<u64> {
 /// The landing completion write for one flip, run on a store read under the
 /// writer lock (both write paths). A slice plan with an outstanding child,
 /// judged on that locked store, refuses the flip (A2: a child it cannot find
-/// counts as outstanding). Returns whether the spec flipped.
+/// counts as outstanding). Returns whether to retain the child-held retry.
 // trace:BUG-2696 | ai:claude
 fn complete_flip_under_lock(
     locked: &mut aida_core::RequirementsStore,
     flip: &AutoBumpFlip,
     now: chrono::DateTime<chrono::Utc>,
     project_root: &std::path::Path,
+    allow_completion: bool,
 ) -> bool {
     // TASK-1-113: resolve the way the eligibility scan did (agreed_id and
     // node-alias aware), so a spec whose commit subject carries the agreed_id
@@ -1374,14 +1375,71 @@ fn complete_flip_under_lock(
     let Some(parent) = locked.get_requirement_by_spec_id(&flip.spec_id) else {
         return false;
     };
-    if crate::publication_completion::slice_plan_outstanding(locked, parent) {
+    let id = parent.id;
+    let outstanding = crate::publication_completion::slice_plan_outstanding(locked, parent);
+    if !outstanding && allow_completion {
+        if let Some(parent) = locked.requirements.iter_mut().find(|r| r.id == id) {
+            apply_auto_bump_flip(parent, flip, now, project_root);
+        }
         return false;
     }
-    let id = parent.id;
-    match locked.requirements.iter_mut().find(|r| r.id == id) {
-        Some(parent) => apply_auto_bump_flip(parent, flip, now, project_root),
-        None => false,
+    if !auto_bump_eligible_status(&parent.status)
+        || (flip.requires_done && parent.status != RequirementStatus::Done)
+        || auto_bump_evidence_is_stale(project_root, parent, &flip.sha)
+    {
+        return false;
     }
+    if outstanding {
+        let note = format!(
+            "completion withheld: open children {} (merge {})",
+            open_slice_ids(locked, parent).join(", "),
+            flip.sha
+        );
+        if let Some(parent) = locked.requirements.iter_mut().find(|r| r.id == id) {
+            if !parent.comments.iter().any(|c| c.content == note) {
+                eprintln!("  {} {note}", flip.spec_id);
+                parent.add_comment(aida_core::Comment::new(
+                    aida_core::conflict::AUTO_BUMP_AUTHOR.into(),
+                    note,
+                ));
+            }
+        }
+    }
+    true
+}
+
+// Use the same slice rules as publication_completion::slice_plan_outstanding.
+// trace:TASK-3885 | ai:codex
+fn open_slice_ids(store: &aida_core::RequirementsStore, parent: &Requirement) -> Vec<String> {
+    let mut ids = Vec::new();
+    for rel in parent
+        .relationships
+        .iter()
+        .filter(|rel| rel.rel_type == aida_core::RelationshipType::Parent)
+    {
+        let Some(child) = store.requirements.iter().find(|r| r.id == rel.target_id) else {
+            ids.push(rel.target_id.to_string());
+            continue;
+        };
+        if !child.archived
+            && !aida_core::conflict::is_terminal_status(&child.status)
+            && !child
+                .tags
+                .iter()
+                .any(|t| t.starts_with(crate::plan_followups::FOLLOWUP_SRC_TAG_PREFIX))
+        {
+            ids.push(
+                child
+                    .agreed_id
+                    .clone()
+                    .or_else(|| child.spec_id.clone())
+                    .unwrap_or_else(|| child.id.to_string()),
+            );
+        }
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    ids
 }
 
 // Shared per-requirement mutation for the Done→Completed auto-bump. One
@@ -2531,11 +2589,6 @@ fn auto_bump_scan(
     // trace:BUG-2593 | ai:codex
     let mut refs_visited = 0usize;
     let mut references = std::collections::BTreeMap::new();
-    // D4 (BUG-2696): Refs landings that may complete a spec the implementer
-    // already marked Done. A non-completing slice marker still withholds.
-    // trace:BUG-2696 | ai:claude
-    let mut refs_landed: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
     for record in log_str.split('\0') {
         let mut parts = record.splitn(2, '\x1f');
         let sha = parts.next().unwrap_or("").trim();
@@ -2554,15 +2607,7 @@ fn auto_bump_scan(
         // unfinished spec. Open PRs and leases retain the claim.
         for spec in crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(subject) {
             refs_visited += 1;
-            references
-                .entry(spec.clone())
-                .or_insert_with(|| sha.to_string());
-            if !is_plan_commit_subject(subject)
-                && !commit_declares_non_completing(message)
-                && !slice_subject_withholds_completion(subject)
-            {
-                refs_landed.entry(spec).or_insert_with(|| sha.to_string());
-            }
+            references.entry(spec).or_insert_with(|| sha.to_string());
         }
         // BUG-426: a plan commit (`docs(plans): …`) names the specs it PLANS
         // for in its trailing `(SPEC-ID …)` group, but a plan is a
@@ -2670,7 +2715,7 @@ fn auto_bump_scan(
     // it open, with a visible note product can triage. F5: notification is
     // independent of completion eligibility, so it covers EVERY reference
     // landing (`references`), numbered slices, plan commits and explicit
-    // non-completing markers included, not just `refs_landed`.
+    // non-completing markers included.
     // trace:BUG-2696 | ai:claude
     // Round 7 (finding 2): an unwritten note keeps the scan incomplete.
     let notes_complete =
@@ -2729,7 +2774,6 @@ fn auto_bump_scan(
     let held_completions = load_held_completions(project_root);
 
     if candidates.is_empty()
-        && refs_landed.is_empty()
         && pr_to_sha.is_empty()
         && stranded_review_pr.is_empty()
         && released_holds.is_empty()
@@ -2753,28 +2797,6 @@ fn auto_bump_scan(
             sha.clone(),
             req.status.clone(),
         ));
-    }
-    // D4 (BUG-2696): a Done spec whose commit lands completes whatever the
-    // trailer. Done is the implementer's declared "complete for its scope";
-    // a partial slice never set it. The open-PR, freshness and closure-hold
-    // guards below still apply.
-    // trace:BUG-2696 | ai:claude
-    for (spec_id, sha) in &refs_landed {
-        let Some(req) = trailer_spec_or_skip(&store, spec_id, sha) else {
-            continue;
-        };
-        if req.status != RequirementStatus::Done
-            || flips.iter().any(|f| {
-                store
-                    .get_requirement_by_spec_id(&f.spec_id)
-                    .is_some_and(|r| r.id == req.id)
-            })
-        {
-            continue;
-        }
-        let mut flip = AutoBumpFlip::new(spec_id.clone(), sha.clone(), req.status.clone());
-        flip.requires_done = true;
-        flips.push(flip);
     }
     // BUG-102: also scan the store for Done-status review stories whose
     // title encodes a PR number that just merged. Composes the two
@@ -2901,39 +2923,38 @@ fn auto_bump_scan(
         let Some(req) = store.get_requirement_by_spec_id(&held.spec_id) else {
             continue;
         };
-        if auto_bump_eligible_status(&req.status) {
-            let requires_done = held.requires_done_on_retry(project_root, &store, req);
-            if requires_done && req.status != RequirementStatus::Done {
-                continue;
-            }
-            let mut flip =
-                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
-            flip.requires_done = requires_done;
-            flips.push(flip);
+        // Old Done-only rows came from Refs or a closure hold. Closure holds
+        // have their own durable note and are re-offered above.
+        // trace:TASK-3885 | ai:codex
+        if auto_bump_eligible_status(&req.status)
+            && !held.requires_done_on_retry(project_root, &store, req)
+        {
+            flips.push(AutoBumpFlip::new(
+                held.spec_id.clone(),
+                held.sha.clone(),
+                req.status.clone(),
+            ));
         }
     }
+    retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
     // spec whose slice plan still has an outstanding child, whatever evidence
     // proposed it: a bare subject trailer, a completion trailer retained in a
     // squash body, a covers chain or a Done set before the graph changed. The
     // host vetoed such a publication as partial; the landing honours it.
     // trace:BUG-2696 | ai:claude
+    // Keep the landing for retry and exclude it from closure projection.
+    // trace:TASK-3885 | ai:codex
+    let mut child_held = Vec::new();
     flips.retain(|flip| {
         let outstanding = store
             .get_requirement_by_spec_id(&flip.spec_id)
             .is_some_and(|r| crate::publication_completion::slice_plan_outstanding(&store, r));
         if outstanding {
-            eprintln!(
-                "  {} {} stays {} — merge {} landed, but child slices are still outstanding",
-                "↷".yellow(),
-                flip.spec_id,
-                flip.prior_status,
-                flip.sha.get(..7).unwrap_or(&flip.sha)
-            );
+            child_held.push(flip.clone());
         }
         !outstanding
     });
-    retain_fresh_auto_bump_flips(project_root, &store, &mut flips);
     let candidate_ids = flips.iter().map(|flip| flip.spec_id.clone());
     let mut still_held: Vec<HeldCompletion> = Vec::new();
     match specs_with_open_prs(project_root, candidate_ids) {
@@ -2960,7 +2981,6 @@ fn auto_bump_scan(
         }
         None => {}
     }
-    save_held_completions(project_root, &still_held);
 
     // BUG-1551: BlockedBy gates closure, not just pickup. A spec whose code
     // merged while a BlockedBy predecessor is still unresolved stays at Done
@@ -2986,12 +3006,14 @@ fn auto_bump_scan(
     // BUG-1768: the second nothing-to-do guard. A pass with an orphaned finding
     // to resolve and nothing to flip reaches here, so this one has to admit the
     // same reason to continue as the guard above it. trace:BUG-1768 | ai:claude
-    let has_flip_work = !(flips.is_empty()
+    let has_flip_work = !(child_held.is_empty()
+        && flips.is_empty()
         && stale_review_flips.is_empty()
         && stranded_review_pr.is_empty()
         && closure_holds.is_empty());
 
     if !has_flip_work && !orphaned_finding_pending {
+        save_held_completions(project_root, &still_held);
         return Ok((Vec::new(), recovery_complete));
     }
 
@@ -3007,6 +3029,17 @@ fn auto_bump_scan(
     drop(eligibility_phase);
     let write_phase = crate::store_push_pull::PullPhase::start("spec completion writes");
     let now = chrono::Utc::now();
+    let writes = || {
+        flips
+            .iter()
+            .map(|f| (f, true))
+            .chain(child_held.iter().map(|f| (f, false)))
+    };
+    let mut write_flip = |locked: &mut aida_core::RequirementsStore, flip, allow_completion| {
+        if complete_flip_under_lock(locked, flip, now, project_root, allow_completion) {
+            still_held.push(HeldCompletion::of(flip, None));
+        }
+    };
     if has_flip_work && store_path.is_dir() {
         // Git-canonical store: targeted per-spec writes — read the ONE spec,
         // apply the flip, commit its one YAML with subject `update SPEC-ID`
@@ -3023,15 +3056,9 @@ fn auto_bump_scan(
         // BUG-1638: the race-test seam between the scan and the writes.
         // trace:BUG-1638 | ai:claude
         crate::status_write_race_seam(store_path);
-        for flip in &flips {
-            // BUG-2696 round 8 (A2): the parent and every child are read in
-            // the same store-locked transaction that persists the completion,
-            // so a child reopened or a slice added after the scan keeps the
-            // parent open. The closure changes at most this one spec, so the
-            // write stays a targeted `update SPEC-ID` commit.
-            // trace:BUG-2696 | ai:claude
+        for (flip, allow_completion) in writes() {
             backend.update_atomically(|locked| {
-                complete_flip_under_lock(locked, flip, now, project_root);
+                write_flip(locked, flip, allow_completion);
             })?;
         }
         // BUG-1551: closure holds — same targeted write, one commit each.
@@ -3081,7 +3108,6 @@ fn auto_bump_scan(
         }
     } else if has_flip_work {
         // Legacy YAML/SQLite store: keep the atomic full-store write.
-        let flips_for_write = flips.clone();
         let stale_for_write = stale_review_flips.clone();
         let stranded_for_write = stranded_review_pr.clone();
         let holds_for_write = closure_holds.clone();
@@ -3095,8 +3121,8 @@ fn auto_bump_scan(
                     apply_closure_hold(r, hold, now, project_root);
                 }
             }
-            for flip in &flips_for_write {
-                complete_flip_under_lock(s, flip, now, project_root);
+            for (flip, allow_completion) in writes() {
+                write_flip(s, flip, allow_completion);
             }
             // TASK-246 / BUG-219: review stories whose PR merged before the
             // review lifecycle finished. The helper re-checks the status
@@ -3124,6 +3150,7 @@ fn auto_bump_scan(
         })?;
     }
 
+    save_held_completions(project_root, &still_held);
     drop(write_phase);
     let _followup_phase =
         crate::store_push_pull::PullPhase::start("completion verification/gate-ledger followups");
