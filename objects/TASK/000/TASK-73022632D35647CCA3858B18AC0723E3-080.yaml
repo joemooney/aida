@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T02:51:51.757064594Z
-modified_at: 2026-11-30T12:03:24.382639390Z
+modified_at: 2026-11-30T12:03:27.665825426Z
 req_type: Task
 tags:
 - from-implementer:TASK-3966
@@ -355,6 +355,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3653 — FAIL at 101cc6df658beaa083f8ab947e33257c3551b16d. I reviewed all six changed files against integration merge base d297bc848cc. The head is one commit behind origin/integration; ced4a9d685f changes reviewer pickup state and does not affect the findings. The worksheet has no Acceptance section, so the first three criteria below come from the task and its approval comment. The remaining lines cover the rework and advisor criteria. Test evidence refers to fixture source and the implementer’s recorded results; no local tests were run. Exact-head FAST gates passed; FAST compile and merge-hold-gate were pending at review time.. No triage reason was given.'
   created_at: 2026-11-30T12:03:24.382635023Z
   modified_at: 2026-11-30T12:03:24.382635023Z
+- id: 01a22c56-ac87-7661-b8c0-aec8c39ab218
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3653):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 101cc6df658b
+    Recorded: 2026-11-30T11:59:47.096708637+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train_check.rs:597–624 and aida-cli-lib/src/forge_lookup.rs:31–37 — The r5 worker receives a relative budget sampled from the caller’s absolute deadline. The deadline helper adds that budget to a second Instant::now(), on a thread with no enclosing deadline. A scheduler pause between those operations extends the worker’s deadline by the full pause, so the post-car check at pr_train_check.rs:568 can accept an E2 car completed after the original deadline. The receiver can apply that row because recv_timeout(0) still returns an already queued message, and the loop accepts every received row without cutoff validation. Carry the same absolute deadline into the worker and use it to validate result completion before replacing NotChecked rows. Add a deterministic handoff test with an on-time first car and a successful second car after the caller’s deadline.
+    2. Deferred follow-up. aida-cli-lib/src/pr_train_check.rs:600–624 and aida-cli-lib/src/pr_train_regen.rs:167–168,219–221 — The detached worker owns the E2 TempDir. When the one-shot CLI exits after timeout while that worker is still blocked, Rust never drops its TempDir, leaving scratch directories and potentially the index and staged ledger in TMPDIR. Arrange cleanup for interrupted report runs without reintroducing a blocking wait on the report thread.
+    3. Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_check.rs:641–647, aida-cli-lib/src/pr_train_regen.rs:145–147 and aida-cli-lib/src/gate/mandate_gates.rs:205–212 — A non-main default branch can still give --check and the live train different E2 policy decisions because --check reads the fetched base while the live E2 gate reads origin/main. Use equivalent pinned policy on both paths.
+    4. Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_check.rs:641–656 — An unreadable E2 gate is only explained on an ejected row. When strict stacking succeeds for every car the report hides that the ledger gate could not be read. Surface the gate lookup failure in the report even when strict stacking succeeds.
+    5. Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_regen.rs:174–193,264–265 — Report-side E2 buffers three complete unbounded ledger blobs and parses them within the same process as the caller. The wall-clock watchdog cannot turn allocator exhaustion into NotChecked. Apply a ledger-specific blob/aggregate budget to the report path and fail closed when it is exceeded.
+    6. Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_check.rs:454–472 and aida-cli-lib/src/pr_train.rs:2805–2806,2843–2853 — The pre-existing admission phase can still synchronously reach the shared operator-config reader via spec policy or mandate preview. A stalled filesystem there can delay --check before the new stack worker starts. Apply the caller deadline at that admission read boundary as separate work.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T12:03:27.495395106Z
+  modified_at: 2026-11-30T12:03:27.495395106Z
 history:
 - id: 01a2257d-a1a0-7421-8b71-5557ffd6b552
   author: joe
