@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T11:16:46.243073402Z
-modified_at: 2026-11-30T05:08:27.583157560Z
+modified_at: 2026-11-30T05:11:37.341425532Z
 req_type: Task
 tags:
 - review
@@ -549,6 +549,19 @@ comments:
   created_at: 2026-11-30T03:56:33.764482997Z
   modified_at: 2026-11-30T03:56:33.764482997Z
   session_id: 01a22a66bc7a
+- id: 01a22add-9f5b-7020-b52e-a4a59cee3632
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4766):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 49d0eb03e3fd
+    Recorded: 2026-11-30T04:20:05.783664032+00:00
+    Findings:
+    1. --path scopes are never decoded: path_matches_any_scope (aida-cli-lib/src/review_prepare.rs) compares the decoded candidate bytes with the scope's literal bytes, and collect_git_scan_entries passes --path to ls-files literally, so the escaped form the report shows (e.g. caf\xE9) cannot be used to scope to a non-UTF-8 directory. AC4 does not claim scope input; decode scopes or document the limit.
+    2. Inventory membership (ensure_in_inventory), content_cache keys and coverage-ledger matching compare the encode_path text as strings, while decode_path accepts non-canonical input (a\b and a\\b decode to the same bytes). A hand-written finding or ledger path naming a backslash-containing file in single-backslash form is refused or unanchored though it denotes the same bytes. Canonicalize with encode_path(decode_path(p)) at the input boundary, or document that the doubled form is required.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-11-30T05:11:37.051365888Z
+  modified_at: 2026-11-30T05:11:37.051365888Z
 history:
 - id: 01a20d45-edeb-7592-b5ab-8a8e9e69042e
   author: joe
