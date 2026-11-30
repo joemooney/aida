@@ -1,0 +1,40 @@
+id: 01a22ae5-88d5-79f2-a630-a95fe630eec3
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-507
+title: 'Review PR-4933: [AI:codex] test(traceability): link closeout and pickup tests to their criteria (TASK-3905)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ac8`) for branch `task-3905-p63`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4933>
+  - Branch: `task-3905-p63` → `integration`
+
+  ## Covers
+
+  - TASK-3905
+  - TASK-3623
+  - TASK-3896
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3131
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4933` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-11-30T05:20:15.573995515Z
+modified_at: 2026-11-30T05:20:15.573995515Z
+req_type: Story
+filed_at:
+  code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 671fdce2ff
+  session: 01a22ac85b52
