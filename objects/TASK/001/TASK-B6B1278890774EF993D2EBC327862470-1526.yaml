@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-11-30T09:29:06.676770003Z
+modified_at: 2026-11-30T09:48:26.931167297Z
 req_type: Task
 tags:
 - admission
@@ -282,6 +282,11 @@ comments:
   created_at: 2026-11-30T09:29:06.676762177Z
   modified_at: 2026-11-30T09:29:06.676762177Z
   session_id: 01a22ba15305
+- id: 01a22bdb-11b3-7762-95a9-ce695bc6f167
+  author: joe
+  content: 'DEFERRED, S1b (advisor aida-d3 2026-11-30 03:00 split ruling; recorded by product-15): S1 splits producer/consumer. S1a = #4768 shrunk to the park RECORD (pr_train_journal.rs + the pr_train.rs park call + store-writers/exec-context registration). S1b = the CONSUMER hunks moved off #4768: aida-cli-lib/src/admission_owner.rs, aida-cli-lib/src/pr_train_check.rs, aida-cli-lib/src/advisor_loop_service.rs. Their pre-split code is preserved on origin branch salvage/task-3920-s1b-base (= #4768 head 727b8a8c). S1b fixes review findings (2) stale v2 records expire on their deadline, (5) an AC3 test that fails without the manual waiter, (6) status shows the CI deadline. DRIVE; a NEW branch from main AFTER S1a lands; independent review.'
+  created_at: 2026-11-30T09:48:26.931167297Z
+  modified_at: 2026-11-30T09:48:26.931167297Z
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
