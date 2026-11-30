@@ -26,15 +26,8 @@ tabs.forEach((tab, index) => {
   const root = document.documentElement;
   const themeButton = document.getElementById('theme-toggle');
   const themePicks = Array.from(document.querySelectorAll('[data-theme-pick]'));
-  const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const mql = showcaseTheme.media;
   const isDark = () => root.getAttribute('data-theme') === 'terminal';
-  let currentPref = (() => {
-    try {
-      const raw = localStorage.getItem('aida-theme');
-      if (raw === 'dark') return 'dark';
-    } catch (_) {}
-    return isDark() ? 'dark' : 'light';
-  })();
   const syncTheme = () => {
     const icon = document.getElementById('theme-icon');
     const label = document.getElementById('theme-label');
@@ -42,17 +35,11 @@ tabs.forEach((tab, index) => {
     if (label) label.textContent = isDark() ? 'Light' : 'Dark';
     if (themeButton) themeButton.setAttribute('aria-pressed', String(isDark()));
     themePicks.forEach(btn => {
-      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-pick') === currentPref));
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-pick') === showcaseTheme.preference));
     });
   };
   const applyThemePref = (pref, persist) => {
-    currentPref = pref;
-    const effectiveDark = pref === 'dark' || (pref === 'system' && mql && mql.matches);
-    const next = effectiveDark ? 'dark' : 'light';
-    root.setAttribute('data-theme', next === 'dark' ? 'terminal' : 'paper');
-    if (persist) {
-      try { localStorage.setItem('aida-theme', next); } catch (_) { /* storage disabled: theme lasts this page only */ }
-    }
+    showcaseTheme.apply(pref, persist);
     syncTheme();
   };
   if (themeButton) themeButton.addEventListener('click', () => {
@@ -64,7 +51,7 @@ tabs.forEach((tab, index) => {
   });
   if (mql && mql.addEventListener) {
     mql.addEventListener('change', () => {
-      if (currentPref === 'system') applyThemePref('system', false);
+      if (showcaseTheme.preference === 'system') applyThemePref('system', false);
     });
   }
   syncTheme();
