@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-01T17:23:47.778009763Z
+modified_at: 2026-12-01T17:24:27.847806643Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -63,6 +63,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3683-spec-change-keys-fence` at head `unavailable`.'
   created_at: 2026-12-01T17:23:47.778000862Z
   modified_at: 2026-12-01T17:23:47.778000862Z
+  session_id: 01a232820c57
+- id: 01a232a2-ec47-7540-9320-9d8ebfa7769b
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3683-spec-change-keys-fence` at head `unavailable`.'
+  created_at: 2026-12-01T17:24:27.847801652Z
+  modified_at: 2026-12-01T17:24:27.847801652Z
   session_id: 01a232820c57
 history:
 - id: 01a22876-5de7-7e12-aeb7-560758459ea4
