@@ -78,7 +78,7 @@ pub struct ReviewWatchArgs {
 
 const LIMIT: u64 = 2 * 1024 * 1024;
 const STATE: &str = "state.json";
-const WATCH_HEAD: &str = "AIDA_REVIEW_WATCH_HEAD";
+pub(crate) const WATCH_HEAD: &str = "AIDA_REVIEW_WATCH_HEAD";
 const MAX_ENTRIES: usize = 2000;
 // Tests shorten the claim retry window so a contention test stays fast.
 const CLAIM_DEADLINE: std::time::Duration = if cfg!(test) {

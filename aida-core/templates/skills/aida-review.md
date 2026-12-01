@@ -1521,8 +1521,8 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   to the advisor for filing if this seat lacks write authority.
 - **Previous head.** From round 3 onward, for every blocking finding state
   whether the same scenario already failed at the previous reviewed head.
-  Use the earlier recorded verdict and its `reviewed_sha` (for example,
-  `aida review verdict PR-<N> --json`) to identify the head. Check the scenario
+  Use the round and previous reviewed head from the launch prompt, which
+  excludes same-head verdicts. Check the scenario
   against that commit even if the earlier reviewer did not mention it. Record
   the SHA, yes or no, and the evidence in the worksheet and verdict summary.
   If the comparison is unavailable, write "unknown" and say what is missing.

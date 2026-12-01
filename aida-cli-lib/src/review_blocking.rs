@@ -329,8 +329,8 @@ pub(crate) mod tests {
             if enabled {
                 let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
                 for rule in [
-                    "concrete failing scenario within the stated scope",
-                    "A finding can block only when the PR makes the same scenario worse",
+                    "Use `unmet-claimed-ac` only for a concrete failing scenario within the stated scope of an acceptance criterion this PR claims, tied to code this PR changed.",
+                    "A finding can block only when the PR makes the same scenario worse than the trusted default branch (normally main) or misses its own claimed acceptance under the rule above.",
                     "From round 3 onward, for every blocking finding state whether the same scenario already failed",
                 ] {
                     assert!(words.contains(rule), "{rule}: {text}");
