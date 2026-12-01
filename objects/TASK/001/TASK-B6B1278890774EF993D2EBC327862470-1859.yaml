@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T20:07:52.530484166Z
-modified_at: 2026-12-01T08:47:05.476811519Z
+modified_at: 2026-12-01T08:50:57.228077123Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -37,6 +37,22 @@ comments:
   modified_at: 2026-12-01T08:37:14.852262441Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230cc-cc84-72f0-8d08-d858b27b554c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b31e8dc421449b1036eda3a00859f3744c2f0015. Inspected `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked file list. The native patch adds three comment lines in `aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2667`.
+
+    Trace-discovery acceptance passed. `aida criteria TASK-3885` listed no test for either criterion before the edit. Afterward it lists `task_2902_declared_subject_survives_host_commit_and_pr_title` at line 2671 once for AC1 and once for AC2, with `Untested criteria: none` and `Unanchored tests: none`. The completing and declared-partial cases are at lines 2685 and 2692. The fixture checks the remote commit and recorded PR title at lines 2741–2747.
+
+    Cross-reference and format probes verified that both literal markers use the report’s origin key and the scanner attributes them to the adjacent Rust test. The report confirms the zero-to-one change per criterion and verifies that the two distinct markers coexist. The JSON report confirmed exact normalized IDs and one fixture per row. No test assertions, file handling, or authority paths changed. No further fixes were needed. `git diff --check` and `check-ratchets.py --only-set` passed. The targeted fixture, guard tests, and fast gate are running through the lane runner.
+
+    The integration base carries an earlier version of the fixture than reviewed SHA 933f9dc05aa423a1bf222a52eeedc2478365e7bd. Its declaration calls the native API directly and still runs the host ship path for both slice cases. The host owns publication from this native checkout.
+  created_at: 2026-12-01T08:50:57.228077123Z
+  modified_at: 2026-12-01T08:50:57.228077123Z
+  session_id: 01a230c8e815
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23033-669c-7033-9d06-ec578d5b7bda
   author: joe
@@ -60,6 +76,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a230c9-e003-71e1-8bff-65e77d157b30
+  author: dirtlab
+  timestamp: 2026-12-01T08:47:46.179816437Z
+  session_id: 01a230c8e815
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 933f9dc05aa423a1bf222a52eeedc2478365e7bd
