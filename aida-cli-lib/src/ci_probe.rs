@@ -642,11 +642,42 @@ pub(crate) fn wait_for_ci_terminal(
         ci_observation_rearms_idle, ci_progress_fingerprint, ci_wait_verdict, CiWaitVerdict,
     };
     const POLL_INTERVAL_SECS: u64 = 30;
+    #[cfg(test)]
+    let fixture = CI_WAIT_FIXTURE.take();
+    let now = || {
+        #[cfg(test)]
+        if let Some(fixture) = &fixture {
+            return fixture.clock.get();
+        }
+        std::time::Instant::now()
+    };
+    let elapsed_since = |since: std::time::Instant| now().duration_since(since);
+    let sleep = |duration| {
+        #[cfg(test)]
+        if let Some(fixture) = &fixture {
+            fixture.clock.set(fixture.clock.get() + duration);
+            return;
+        }
+        std::thread::sleep(duration);
+    };
+    let observe_idle = |seconds| {
+        #[cfg(test)]
+        if let Some(fixture) = &fixture {
+            fixture.idle_samples.borrow_mut().push(seconds);
+        }
+        seconds
+    };
     let idle_window = crate::ci_idle_timeout::ci_idle_window_secs(git_root);
     let absolute_ceiling = crate::ci_idle_timeout::ci_absolute_ceiling_secs(git_root);
+    #[cfg(test)]
+    let (idle_window, absolute_ceiling) = if fixture.is_some() {
+        (20, 180)
+    } else {
+        (idle_window, absolute_ceiling)
+    };
     let default_ref = detect_default_branch_ref(git_root);
 
-    let started = std::time::Instant::now();
+    let started = now();
     let mut last_progress = started;
     let mut throttle_started = None;
     let mut last_fingerprint: Option<String> = None;
@@ -654,21 +685,32 @@ pub(crate) fn wait_for_ci_terminal(
     let mut consecutive_probe_failures = 0_u32;
 
     loop {
-        std::thread::sleep(std::time::Duration::from_secs(POLL_INTERVAL_SECS));
+        sleep(std::time::Duration::from_secs(POLL_INTERVAL_SECS));
         // Keep every poll on the caller-injected repository. Re-discovering from
         // the process cwd can silently switch a GitLab wait to GitHub when the
         // driven worktree is not the agent's cwd. trace:TASK-1273 | ai:codex
         let forge_kind = crate::forge::resolve_forge_kind(git_root);
-        let now = std::time::Instant::now();
+        let poll_time = now();
         if let Some(since) = throttle_started.take() {
-            resume_idle_clock(&mut last_progress, since, now);
+            resume_idle_clock(&mut last_progress, since, poll_time);
         }
-        if let Some(reason) = crate::forge::watcher_backoff(git_root, forge_kind, None) {
-            throttle_started = Some(now);
+        let backoff = || crate::forge::watcher_backoff(git_root, forge_kind, None);
+        #[cfg(test)]
+        let backoff = || match &fixture {
+            Some(fixture) => fixture
+                .throttled
+                .borrow_mut()
+                .pop_front()
+                .expect("unexpected CI poll")
+                .then(|| "test throttle".to_string()),
+            None => backoff(),
+        };
+        if let Some(reason) = backoff() {
+            throttle_started = Some(poll_time);
             eprintln!("CI watcher: {reason}");
             if ci_wait_verdict(
-                started.elapsed().as_secs(),
-                0,
+                elapsed_since(started).as_secs(),
+                observe_idle(0),
                 idle_window,
                 absolute_ceiling,
             ) != CiWaitVerdict::Continue
@@ -678,7 +720,7 @@ pub(crate) fn wait_for_ci_terminal(
             continue;
         }
         let probe = ci_probe_with_forge(git_root, forge_kind, branch);
-        let total_elapsed = started.elapsed().as_secs();
+        let total_elapsed = elapsed_since(started).as_secs();
 
         // Progress detection: re-arm the idle deadline whenever the CI check set
         // transitions/appears OR the PR head / base tip advances (a rebase).
@@ -699,10 +741,10 @@ pub(crate) fn wait_for_ci_terminal(
         // wait is healthy even if GitHub's rollup is byte-for-byte unchanged.
         // Absence/NoSignal does not re-arm, preserving genuine-stall behavior.
         if progressed || ci_observation_rearms_idle(matches!(probe, CiProbe::InProgress { .. })) {
-            last_progress = std::time::Instant::now();
+            last_progress = now();
         }
         last_fingerprint = Some(fingerprint);
-        let idle_elapsed = last_progress.elapsed().as_secs();
+        let idle_elapsed = observe_idle(elapsed_since(last_progress).as_secs());
 
         match &probe {
             CiProbe::NoSignal(reason) => {
@@ -726,7 +768,7 @@ pub(crate) fn wait_for_ci_terminal(
                             backoff.as_millis(),
                             reason
                         );
-                        std::thread::sleep(backoff);
+                        sleep(backoff);
                         continue;
                     }
                     CiProbeFailureAction::Unavailable => return probe,
@@ -941,4 +983,37 @@ fn task3888_throttle_preserves_prior_idle_time() {
     let now = since + Duration::from_secs(120);
     resume_idle_clock(&mut progress, since, now);
     assert_eq!(now.duration_since(progress), Duration::from_secs(8));
+}
+
+// trace:TASK-HOME-1758 | ai:codex
+#[cfg(test)]
+struct CiWaitFixture {
+    clock: std::cell::Cell<std::time::Instant>,
+    throttled: std::cell::RefCell<std::collections::VecDeque<bool>>,
+    idle_samples: std::rc::Rc<std::cell::RefCell<Vec<u64>>>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static CI_WAIT_FIXTURE: std::cell::Cell<Option<CiWaitFixture>> = const { std::cell::Cell::new(None) };
+}
+
+// trace:TASK-HOME-1758 | ai:codex
+#[test]
+fn task_home_1758_ci_wait_resumes_pre_throttle_idle_time() {
+    let root = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
+    let idle_samples = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    CI_WAIT_FIXTURE.set(Some(CiWaitFixture {
+        clock: std::cell::Cell::new(std::time::Instant::now()),
+        throttled: std::cell::RefCell::new([true, true, false].into()),
+        idle_samples: idle_samples.clone(),
+    }));
+
+    let result = wait_for_ci_terminal(Some(root.path()), "topic");
+
+    // The two throttled polls each pass zero to the verdict, despite the
+    // 20-second idle window. At t=90 the ordinary poll retains the 30 seconds
+    // before throttling. The pure-git probe supplies no progress to reset it.
+    assert_eq!(*idle_samples.borrow(), [0, 0, 30]);
+    assert!(matches!(result, CiProbe::NoSignal(reason) if reason == "no forge CI (pure-git)"));
 }
