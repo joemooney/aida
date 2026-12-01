@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T23:31:08.823352337Z
+modified_at: 2026-12-01T23:44:46.813711299Z
 req_type: Task
 relationships:
 - rel_type:
@@ -367,6 +367,23 @@ comments:
   modified_at: 2026-12-01T23:21:47.908895541Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233ff-2198-7c80-b0be-4f1ff686790f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD d196bfbe9188cd2ad4ea01042bbd4aae6320e2d3 for the advisor’s merge-only round on PR #5043. The parents are the approved 40d9b070c6 and promotion 74 at 9ce49341ee. I reviewed the merge-base diff, the working diff against HEAD, and untracked files. Reproducing the merge with the repository’s JSON union driver produced the identical tree 7f6fef2aac3389fd62d88440a27b7f982d47c350. The ratchet manifest was the sole conflict with the union driver disabled, and its groups and tests match the union of both parents.
+
+    - AC1: [evidence: behavioral-test] The trusted opt-in test in aida-cli-lib/src/review_blocking.rs:305 checks the narrow claimed-acceptance guidance from aida-core/templates/skills/aida-review.md:1503. Both are byte-identical to the approved parent.
+    - AC2: [evidence: behavioral-test] The same test checks the rendered net-safety rule from aida-core/templates/skills/aida-review.md:1510. Both are byte-identical to the approved parent.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/review_launch.rs:567 covers a dispatcher-pinned round-three WAITING case with an earlier distinct local head. The direct-launch, signed-history, event ordering and GitLab alias cases raised in the prior round remain outside this merge-only validation.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 compares prompt bytes and argv for absent and explicit-false settings. aida-cli-lib/src/review_blocking.rs:76 gates the history callback on the same trusted config snapshot, and the test at line 305 covers both directions of worktree override. The template master and opt-in are unchanged from the approved parent.
+
+    The probes covered config key and marker consistency, TOML comments and string-versus-boolean values, zero/one/multiple ratchet entries, malformed policy handling, and the trusted config boundary. The merge introduces no new authority path in the PR’s code and removes no PR test. No merge-specific fix was required. Formatting, Git whitespace checks and the 312-entry ratchet check passed. Targeted tests and the lane fast gate were still in progress when this comment was recorded. GitHub CI and independent review on this exact merge head require host publication.
+  created_at: 2026-12-01T23:44:46.813711299Z
+  modified_at: 2026-12-01T23:44:46.813711299Z
+  session_id: 01a233f25830
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe

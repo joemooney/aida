@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T23:28:47.630024221Z
+modified_at: 2026-12-01T23:36:06.418892891Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -573,6 +573,25 @@ comments:
   modified_at: 2026-12-01T23:26:39.159183004Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233f7-3349-7980-8910-bda5359ed645
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b3476df192d847f03d95c3ecb4ac8b813ef18ba4. This merge-only round preserves 93533e7ccf as first parent and merges 9ce49341eeb as second parent. A scratch merge reproduced only the scripts/ratchet-set.json conflict. The committed resolution contains the union of the parents' test entries, and all other paths match the scratch merge result.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/ship_from_seat.rs:2231 and :2623 derive the range from the host launch pin and exclude the resolved PR base. aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:70 covers both PR bases, a moved tracking ref, and base commits brought in through a merge.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/ship_from_seat.rs:1972 uses the unambiguous lookup. The publication fixture at :75 covers a mixed-case, zero-padded origin ID.
+    - AC3: [evidence: behavioral-test] The fixture at :118 asserts that the first refusal line carries both the missing and rejected references with SHAs, leaves the remote tip in place, and cleans the quarantine.
+    - AC4: [evidence: behavioral-test] The fixture at :42 seeds an integration launch base with an unresolved origin-form trailer. The assertions at :71 and :98 check successful publication against the local forge fixture.
+
+    Adversarial pass covered ID normalization and lookup ambiguity, full-ref and object-ID construction, zero/one/multiple trailer violations and non-first-parent commits, and an advanced or moved base. The host-recorded lease and branch checks gate publication. The non-dry-run head guard at aida-cli-lib/src/ship_from_seat.rs:2244 precedes lazy forge base lookup, and the pre-push recheck remains at :2346. The unchanged bug2618_from_seat_guard_refusal_cleans_only_its_import fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:481 panics on forge access and checks both remote and quarantine state. The selected local ship_from_seat filter covers the BUG-2804 acceptance fixture, while the BUG-2618 fixture remains for exact-head CI. Existing dry-run and trailer-refusal fixtures now permit the PR base read through a recording forge. A missing launch pin or unavailable base object refuses the walk. Store-absent trailer resolution retains its pre-existing allow behavior.
+
+    Formatting, the ratchet set check (312 selected tests), and git diff --check passed. Launcher jobs were submitted for the targeted publication tests, aida-ci-guards, and check-ci-fast. At the time of this comment the PR was still on the pre-merge head; exact-head CI and independent review follow host publication.
+  created_at: 2026-12-01T23:36:06.418892891Z
+  modified_at: 2026-12-01T23:36:06.418892891Z
+  session_id: 01a233effdfe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe

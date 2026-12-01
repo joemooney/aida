@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T23:28:36.695827723Z
+modified_at: 2026-12-01T23:43:35.853408614Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -214,6 +214,26 @@ comments:
   modified_at: 2026-12-01T23:24:24.556976264Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233fe-0e5a-7f73-ad6a-0668cb41e564
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `badecc2117f0da09e3f4de7764eb2bfd8df5f73a` against the `origin/main` merge base `9ce49341eeb1a44f2b4efa80d25a322813c34b1c` and reviewed the native checkout patch (Git blob hash `9f8c62b83d443b319ef3d9d2eacd00c0b723c662`). The host will supply the new commit SHA.
+
+    - AC1: [evidence: behavioral-test] PASS. The refusal uses the scan snapshot at `aida-cli-lib/src/leases.rs:382` and `aida-cli-lib/src/queue_cmd/work.rs:1028`. The BUG-2698 cases cover both boolean values, absent and non-boolean fields, multiple blockers, and replacement of a scanned lease. The inotify test watches for opens and includes a positive control.
+    - AC2: [evidence: behavioral-test] PASS. The scan retains its legacy read, retry, and lock-only handling. Branch equality gates the 1 MiB classifier at `aida-cli-lib/src/leases.rs:2470`. The new canonical-resume test at `aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:896` covers oversized unrelated and lock-only entries, then confirms the same oversized lease on the canonical branch still blocks with an unknown kind.
+    - F2: [evidence: documentation-inspection] PASS. Updated PR #5066 to describe the scan-derived label and distinguish the original local tests from the FAST CI run for `1036625c7a36`. Round 3 hosted CI depends on host publication.
+
+    Deep pass checked exact TOML key and branch matching, valid comment padding, one and multiple blockers, malformed ownership evidence, and replacement between scan and formatting. The classifier flows only to refusal text. Pickup and phase-1 admission both use the same canonical ownership gate, and malformed ownership still fails closed. The MCP release field and separate reap and reclaim checks use their existing authority evidence. The legacy ownership read still accepts complete oversized TOML files before classification.
+
+    Round 3 has 20 changed production lines (11 added, 9 removed), one new regression, and four existing test call sites updated for the branch argument.
+
+    Local validation passed: 338 targeted tests (including the new canonical-resume and existing inotify regressions), all 52 CI guard tests, the 311-test ratchet inventory, `cargo fmt --all -- --check`, and `git diff --check`. The local FAST gate is in progress as of this comment. Publication declaration is recorded for the host.
+  created_at: 2026-12-01T23:43:35.853408614Z
+  modified_at: 2026-12-01T23:43:35.853408614Z
+  session_id: 01a233f000ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
