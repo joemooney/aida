@@ -172,6 +172,7 @@
         "t3869_window_heading_quotes_encoded_filename",
         "t3869_sparse_scan_omits_absent_regular_files",
         "telemetry_report_keeps_default_branch_exclusions",
+        "telemetry_counts_effective_severity_of_promoted_doc_findings",
         "t3869_unborn_scan_telemetry_report",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
