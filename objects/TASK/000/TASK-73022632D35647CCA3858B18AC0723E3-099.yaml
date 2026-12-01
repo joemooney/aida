@@ -1,0 +1,26 @@
+id: 01a23280-b220-75a1-92a7-3ba6fd758135
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-099
+title: Global --format json overrides the Markdown review output path
+description: |-
+  Reproduced with installed AIDA 0.16.0, build bbabdfe2f2, in an independent temporary Git repository with one committed text file. Run `aida review prepare --commit HEAD --format json --write out.md`. Exit 0, and `out.md` contains valid JSON with `mode: commit`. The same command without `--format json` writes Markdown beginning `# AIDA Deterministic Review Preparation`. Explicit `--json` also writes JSON.
+
+  `aida-cli-lib/src/cli_entry.rs:535` calls the capability gate. `aida-cli-lib/src/output_policy.rs:101` synthesizes `--json` for a global JSON request. `aida-cli-lib/src/review_prepare.rs:851` then passes that boolean as `explicit_json` to `write_json_report`; its helper-level test at line 4292 supplies the booleans directly and misses the dispatch path. TASK-4016 is docs-only and requires verification before documenting this behavior. Implement the precedence fix as a separate code change and cover the actual CLI route with an end-to-end regression test.
+status: Draft
+priority: Medium
+owner: dirtlab
+feature: Uncategorized
+created_at: 2026-12-01T16:47:04.736226158Z
+modified_at: 2026-12-01T16:47:04.736226158Z
+req_type: Task
+tags:
+- from-advisor:TASK-4016
+- kind:bug
+- linked:TASK-3977
+- linked:TASK-4016
+- severity:minor
+filed_at:
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2
+  vendor: codex
+  session: 01a2327e81d2
+  harness_version: codex-cli 0.167.0

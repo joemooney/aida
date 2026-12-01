@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T16:24:18.366452323Z
+modified_at: 2026-12-01T16:47:34.916190225Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -338,6 +338,23 @@ comments:
   modified_at: 2026-12-01T15:24:34.498532422Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23281-2a5d-7c83-91b2-1eeeb2474c77
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3006d73c214d612d8f0155d1b231757e2cb8a2a2 and the 40-line native-seat working diff for PR #5027.
+
+    AC1: [evidence: behavioral-test] PASS. task3682_forge_call_tracks_launch_and_live_thread_scopes exercises probe exclusion, live launch attribution, thread isolation, and out-of-order scope drops at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:153.
+    AC2: [evidence: behavioral-test] PASS. task3682_quick_cli_exit_persists_forge_calls reads two records after plan capture --stdout exits at aida-cli/tests/task_1335_reconcile_unavailable_evidence.rs:506. The existing stalled-writer test passed. The shutdown path in aida-cli-lib/src/forge_calls.rs:100 polls until the 50 ms deadline and counts pending records at expiry. The call at aida-cli-lib/src/cli_entry.rs:319 runs after dispatch for both success and error returns.
+    AC3: [evidence: behavioral-test] PASS. task3682_forge_command_allowlist at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:247 counts process_retry helper calls, including checks_registered, and verifies that two uses count twice. The measured inventory matches the regenerated allowlist.
+
+    The deep pass checked caller strings and timestamp parsing, zero and multiple launches, saturated or stalled logging, subprocess failure exits, and the legacy helper workaround. The round adds no authority paths. Records are best effort, and the existing source matcher depends on recognized command builders. The legacy helper launches remain inventoried for their separate migration.
+
+    Validation passed with nine focused tests, all 52 aida-ci-guards tests, all 48 check-ci-fast gates, the 297-test ratchet manifest check, workspace formatting, and git diff --check. Hosted CI for the new commit follows host publication.
+  created_at: 2026-12-01T16:47:34.916190225Z
+  modified_at: 2026-12-01T16:47:34.916190225Z
+  session_id: 01a2326b9076
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
