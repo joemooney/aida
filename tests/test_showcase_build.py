@@ -8,13 +8,15 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import urljoin, urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 
 
 class ThemePickMarkup(HTMLParser):
-    def __init__(self):
+    def __init__(self, page):
         super().__init__()
+        self.page_url = page.as_uri()
         self.picks = []
         self.has_picker_header = False
         self.in_head = False
@@ -29,8 +31,10 @@ class ThemePickMarkup(HTMLParser):
         attributes = dict(attrs)
         if tag in ('head', 'body'):
             self.in_head = tag == 'head'
-        if self.in_head and tag == 'script' and attributes.get('src') in ('theme.js', 'app.js'):
-            self.head_scripts.append(attributes)
+        if self.in_head and tag == 'script' and attributes.get('src'):
+            url = urlsplit(urljoin(self.page_url, attributes['src'].strip()))._replace(query='', fragment='')
+            if url.geturl() in (urljoin(self.page_url, 'theme.js'), urljoin(self.page_url, 'app.js')):
+                self.head_scripts.append({**attributes, 'src': posixpath.basename(url.path)})
         if tag == 'header' and {'nav', 'guide-header', 'topbar'}.intersection(
             (attributes.get('class') or '').split()
         ):
@@ -381,6 +385,12 @@ assert.equal(document.activeElement, trigger);
 """
         subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
 
+    def test_misordered_relative_head_script_is_detected(self):
+        markup = ThemePickMarkup(self.site / 'index.html')
+        markup.feed('<head><script src="./app.js"></script><script src="../showcase/theme.js?v=1#init"></script>'
+                    '<script src="app.js" defer></script></head>')
+        self.assertEqual([attrs['src'] for attrs in markup.head_scripts], ['app.js', 'theme.js', 'app.js'])
+
     # trace:TASK-HOME-1742 | ai:codex
     # trace:TASK-HOME-1744 | ai:codex
     # trace:TASK-3770 | ai:codex
@@ -391,7 +401,7 @@ assert.equal(document.activeElement, trigger);
         for page in sorted(showcase.glob('*.html')):
             if page.stem.endswith('-template'):
                 continue
-            markup = ThemePickMarkup()
+            markup = ThemePickMarkup(page)
             markup.feed(page.read_text())
             # Shared picker headers keep a page covered if all its controls disappear.
             if markup.picks or markup.has_picker_header:
@@ -401,7 +411,7 @@ assert.equal(document.activeElement, trigger);
         pages = dict(published)
         for name in ('guide.html', 'library.html'):
             page = self.site / name
-            pages[page] = ThemePickMarkup()
+            pages[page] = ThemePickMarkup(page)
             pages[page].feed(page.read_text())
         inline_pages = ('code-review.html', 'features.html', 'about.html',
                         'engineering-audit.html', 'reviewbench-report.html')
