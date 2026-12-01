@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T03:55:57.930961Z
+modified_at: 2026-12-01T12:54:46.324416684Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -192,6 +192,13 @@ comments:
   created_at: 2026-12-01T03:55:57.930957601Z
   modified_at: 2026-12-01T03:55:57.930957601Z
   session_id: 01a22f9ee582
+- id: 01a231ab-f078-7572-b7af-3d69435303fc
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): fan-out, so NARROW. r3 = LAST (codex, ≤60 lines) on the 2 concrete AC1 defects ONLY: (1) the personal alert destination uses the canonical person address and spelling (person:<user>) end to end, with an unseated-operator delivery test; (2) an EMPTY CODEX_HOME is treated as unset (default ~/.codex), never as configured. All other r2 findings are deferred as one comment on TASK-3978. If r3 draws more, the PR lands only if net-safer, else goes to Joe.'
+  created_at: 2026-12-01T12:54:41.528733795Z
+  modified_at: 2026-12-01T12:54:41.528733795Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
