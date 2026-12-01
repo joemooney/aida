@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 766b2356640d60e360096795d943086c61851b2a
 
   first_markdown_heading (aida-core/src/review_engine.rs:1620-1637) trims leading whitespace before testing for '#', so a 4+-space-indented line such as '    # comment' inside a CommonMark indented code block is taken as the doc's first heading. Follow-up: only accept 0-3 leading spaces.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:32.408963561Z
-modified_at: 2026-12-01T08:50:46.207985781Z
+modified_at: 2026-12-01T09:09:13.968528388Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -54,6 +54,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a230dd-8670-7370-a78e-1b4b1df61bd0
+  author: aida-session-start
+  timestamp: 2026-12-01T09:09:13.968527370Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 766b2356640d60e360096795d943086c61851b2a
