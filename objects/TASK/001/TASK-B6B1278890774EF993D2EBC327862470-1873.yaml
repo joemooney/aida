@@ -20,8 +20,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T06:37:35.287083569Z
-modified_at: 2026-12-01T06:37:35.287083569Z
+modified_at: 2026-12-01T06:39:15.665848708Z
 req_type: Task
+comments:
+- id: 01a23054-8dc3-7453-ad52-88bef076855c
+  author: joe
+  content: 'ADVISOR DISPOSITION (advisor-123, 2026-11-30 23:46): KEEP DRAFT. It is linked to STORY-3315 (STRICT: the scaffold commit stages an explicit allowlist of files this init invocation wrote). Both need the SAME scaffolder-owned inventory of generated paths. STORY-3315''s sketch should define that inventory once; the doctor check (this spec) and the scaffold commit both derive from it. Approve this after the STORY-3315 sketch is signed, as its slice.'
+  created_at: 2026-12-01T06:39:15.665848708Z
+  modified_at: 2026-12-01T06:39:15.665848708Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 filed_at:
   code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
   branch: main
