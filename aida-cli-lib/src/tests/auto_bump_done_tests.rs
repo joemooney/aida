@@ -4252,7 +4252,7 @@ fn auto_bump_holds_bug_1480_until_declared_closure_criterion_met() {
         r.description = r.description.replace("- [ ]", "- [x]");
     });
     let store = storage.load().unwrap();
-    let released = collect_released_closure_holds(&store);
+    let released = collect_released_closure_holds(&project_root, &store);
     assert!(released.iter().any(|f| f.spec_id == "BUG-1480"));
 }
 
@@ -4278,13 +4278,13 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
         RequirementStatus::Done,
         "merged work lands at Done, not Completed"
     );
-    assert!(collect_released_closure_holds(&store).is_empty());
+    assert!(collect_released_closure_holds(&project_root, &store).is_empty());
 
     mutate_spec(&store_path, "BUG-1288", |r| {
         r.tags.remove("closure:pending");
     });
     let store = storage.load().unwrap();
-    assert!(collect_released_closure_holds(&store)
+    assert!(collect_released_closure_holds(&project_root, &store)
         .iter()
         .any(|f| f.spec_id == "BUG-1288"));
 }
@@ -5184,12 +5184,13 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
         auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
     assert!(!has_flip(&flips, "BUG-9401"), "held while PR #1980 is open");
     assert_eq!(
-        crate::db_reconcile::load_held_completions(&project_root),
+        crate::db_reconcile::load_held_completions(&project_root).unwrap(),
         vec![crate::db_reconcile::HeldCompletion {
             spec_id: "BUG-9401".into(),
             sha: merge_sha.clone(),
             open_pr: Some(1980),
             requires_done: Some(false),
+            draft_only: false,
         }]
     );
 
@@ -5210,7 +5211,9 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             .status,
         RequirementStatus::Completed
     );
-    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+    assert!(crate::db_reconcile::load_held_completions(&project_root)
+        .unwrap()
+        .is_empty());
 }
 
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits
@@ -5804,7 +5807,9 @@ fn task_3885_done_spec_requires_completing_landing() {
     ids.sort();
     assert_eq!(ids, ["BUG-9101"]);
     assert_eq!(status_of(&storage, "BUG-9102"), RequirementStatus::Done);
-    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+    assert!(crate::db_reconcile::load_held_completions(&project_root)
+        .unwrap()
+        .is_empty());
     assert_eq!(
         status_of(&storage, "BUG-9101"),
         RequirementStatus::Completed
@@ -5971,7 +5976,7 @@ fn bug_2696_committed_completing_slice_with_open_child_never_completes_at_landin
         "{after:?}"
     );
     // trace:TASK-3885 | ai:codex
-    let held = crate::db_reconcile::load_held_completions(&project_root);
+    let held = crate::db_reconcile::load_held_completions(&project_root).unwrap();
     assert_eq!(held.len(), 1);
     assert_eq!(held[0].sha, completing_sha);
     let row = storage.load().unwrap();
@@ -6746,4 +6751,284 @@ fn task_3885_refs_does_not_reach_the_locked_write() {
     let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::ReopenRefsParent);
     assert!(!ran);
     assert_eq!(status, RequirementStatus::Done);
+}
+
+// trace:TASK-3885 | ai:codex
+fn seed_reconcile_git_specs(
+    store_dir: &std::path::Path,
+    specs: &[(&str, RequirementStatus)],
+) -> Storage {
+    let storage = crate::test_env::home_fixture_storage(store_dir);
+    storage
+        .update_atomically(|store| {
+            for (id, status) in specs {
+                let mut req = aida_core::Requirement::new(format!("test-{id}"), String::new());
+                req.spec_id = Some((*id).into());
+                req.status = status.clone();
+                store.requirements.push(req);
+            }
+        })
+        .unwrap();
+    storage
+}
+
+// trace:TASK-3885 | ai:codex
+#[test]
+fn task_3885_failed_retry_save_keeps_landing_replayable() {
+    let (_tmp, project_root, store_dir) = init_git_canonical_test_project();
+    let storage = seed_reconcile_git_specs(
+        &store_dir,
+        &[
+            ("BUG-9881", RequirementStatus::Approved),
+            ("TASK-9882", RequirementStatus::Approved),
+        ],
+    );
+    link_parent(&storage, "BUG-9881", "TASK-9882");
+
+    let base = run_git(&project_root, &["rev-parse", "HEAD"]);
+    land(&project_root, "fix.txt", "fix: full delivery (BUG-9881)");
+    let sha = run_git(&project_root, &["rev-parse", "HEAD"]);
+    let path = crate::db_reconcile::held_completions_path(&project_root);
+    let destination = path.clone();
+    crate::inject_status_write_race(move |_| std::fs::create_dir(&destination).unwrap());
+
+    let scan = || {
+        crate::db_reconcile::complete_landed_commits(
+            &project_root,
+            &store_dir,
+            &storage,
+            std::slice::from_ref(&sha),
+        )
+    };
+    let error = scan().unwrap_err();
+    assert!(format!("{error:#}").contains("saving completion retries"));
+    assert_eq!(status_of(&storage, "BUG-9881"), RequirementStatus::Approved);
+
+    std::fs::remove_dir(&path).unwrap();
+    let destination = path.clone();
+    crate::inject_status_write_race(move |_| std::fs::create_dir(&destination).unwrap());
+    let pull_scan = || {
+        crate::store_push_pull::run_deferred_code_reconcile(
+            &project_root,
+            &store_dir,
+            Some(&base),
+            true,
+            false,
+        );
+    };
+    pull_scan();
+    assert_eq!(
+        crate::store_push_pull::load_pending_reconcile_base(&project_root).as_deref(),
+        Some(base.as_str())
+    );
+    std::fs::remove_dir(&path).unwrap();
+    pull_scan();
+    assert!(crate::store_push_pull::load_pending_reconcile_base(&project_root).is_none());
+    assert_eq!(
+        crate::db_reconcile::load_held_completions(&project_root).unwrap()[0].sha,
+        sha
+    );
+}
+
+#[test]
+fn task_3885_overlapping_pull_and_train_retain_independent_holds() {
+    let (_tmp, project_root, store_dir) = init_git_canonical_test_project();
+    let storage = seed_reconcile_git_specs(
+        &store_dir,
+        &[
+            ("BUG-9883", RequirementStatus::Approved),
+            ("BUG-9884", RequirementStatus::Approved),
+            ("TASK-9885", RequirementStatus::Approved),
+        ],
+    );
+    link_parent(&storage, "BUG-9883", "TASK-9885");
+    link_parent(&storage, "BUG-9884", "TASK-9885");
+    let base = run_git(&project_root, &["rev-parse", "HEAD"]);
+    land(&project_root, "a.txt", "fix: first (BUG-9883)");
+
+    let (start, wait) = std::sync::mpsc::channel();
+    let (checked, lock_check) = std::sync::mpsc::channel();
+    let train_root = project_root.clone();
+    let train_store = store_dir.clone();
+    let train = std::thread::spawn(move || {
+        wait.recv().unwrap();
+        // The pull pinned its range before this train landing reached main.
+        land(&train_root, "b.txt", "fix: second (BUG-9884)");
+        let lock_path =
+            crate::db_reconcile::held_completions_path(&train_root).with_extension("lock");
+        let lock = std::fs::File::open(lock_path).unwrap();
+        checked
+            .send(fs2::FileExt::try_lock_exclusive(&lock).unwrap_err().kind())
+            .unwrap();
+        let second = run_git(&train_root, &["rev-parse", "HEAD"]);
+        crate::db_reconcile::complete_landed_commits(
+            &train_root,
+            &train_store,
+            &Storage::new(&train_store),
+            &[second],
+        )
+        .unwrap()
+    });
+
+    crate::inject_status_write_race(move |_| {
+        start.send(()).unwrap();
+        assert_eq!(
+            lock_check
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap(),
+            std::io::ErrorKind::WouldBlock
+        );
+    });
+    assert!(
+        crate::db_reconcile::auto_bump_done_to_completed_with(
+            &project_root,
+            &store_dir,
+            Some(&base),
+            &storage,
+            true,
+        )
+        .unwrap()
+        .1
+    );
+    assert!(train.join().unwrap().1);
+    let held = crate::db_reconcile::load_held_completions(&project_root).unwrap();
+    let mut ids: Vec<_> = held.iter().map(|row| row.spec_id.as_str()).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, ["BUG-9883", "BUG-9884"]);
+}
+
+#[test]
+fn task_3885_legacy_closure_hold_from_refs_never_releases() {
+    let (_tmp, project_root, store_path) = init_test_project();
+    let storage = Storage::new(&store_path);
+    for (id, subject) in [
+        ("BUG-9886", "fix: slice (Refs BUG-9886)"),
+        ("BUG-9887", "fix: whole (BUG-9887)"),
+    ] {
+        seed_done_spec(&store_path, id);
+        land(&project_root, id, subject);
+        let sha = run_git(&project_root, &["rev-parse", "HEAD"]);
+        mutate_spec(&store_path, id, |r| {
+            r.add_comment(aida_core::Comment::new(
+                "aida-auto-bump".into(),
+                format!("{CLOSURE_HOLD_MARKER} Code merged. (merge sha: {sha})"),
+            ));
+        });
+    }
+    let tip = run_git(&project_root, &["rev-parse", "HEAD"]);
+    let flips =
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&tip), &storage).unwrap();
+    assert!(!has_flip(&flips, "BUG-9886"));
+    assert_eq!(status_of(&storage, "BUG-9886"), RequirementStatus::Done);
+    assert!(has_flip(&flips, "BUG-9887"));
+}
+
+#[test]
+fn task_3885_agreed_subject_ref_suppresses_native_body_id() {
+    let (_tmp, project_root, store_path) = init_test_project();
+    let storage = Storage::new(&store_path);
+    seed_done_spec(&store_path, "BUG-1-9888");
+    seed_done_spec(&store_path, "BUG-9889");
+    mutate_spec(&store_path, "BUG-1-9888", |r| {
+        r.agreed_id = Some("BUG-9888".into())
+    });
+    let base = run_git(&project_root, &["rev-parse", "HEAD"]);
+    run_git(
+        &project_root,
+        &[
+            "commit",
+            "--allow-empty",
+            "-m",
+            "fix: split delivery (Refs BUG-9888) (#88)",
+            "-m",
+            "* fix: first slice (BUG-1-9888)\n* fix: another spec (BUG-9889)",
+        ],
+    );
+    let flips =
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&base), &storage).unwrap();
+    assert_eq!(status_of(&storage, "BUG-1-9888"), RequirementStatus::Done);
+    assert!(has_flip(&flips, "BUG-9889"), "{flips:?}");
+    assert!(crate::db_reconcile::load_held_completions(&project_root)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn task_3885_draft_landing_retries_at_done_after_child_closes() {
+    let (_tmp, project_root, store_path) = init_test_project();
+    let storage = Storage::new(&store_path);
+    seed_spec_at(&store_path, "BUG-9890", "Draft");
+    seed_spec_at(&store_path, "TASK-9891", "Approved");
+    link_parent(&storage, "BUG-9890", "TASK-9891");
+    let base = run_git(&project_root, &["rev-parse", "HEAD"]);
+    land(
+        &project_root,
+        "draft.txt",
+        "fix: work landed from Draft (BUG-9890)",
+    );
+    let tip = run_git(&project_root, &["rev-parse", "HEAD"]);
+
+    auto_bump_done_to_completed(&project_root, &store_path, Some(&base), &storage).unwrap();
+    assert_eq!(status_of(&storage, "BUG-9890"), RequirementStatus::Draft);
+    let held = crate::db_reconcile::load_held_completions(&project_root).unwrap();
+    assert_eq!(held.len(), 1);
+    assert!(held[0].draft_only);
+    assert_eq!(held[0].sha, tip);
+
+    mutate_spec(&store_path, "TASK-9891", |r| {
+        r.status = RequirementStatus::Completed
+    });
+    for _ in 0..2 {
+        auto_bump_done_to_completed(&project_root, &store_path, Some(&tip), &storage).unwrap();
+        assert_eq!(status_of(&storage, "BUG-9890"), RequirementStatus::Done);
+    }
+    assert!(crate::db_reconcile::load_held_completions(&project_root)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn task_3885_closure_hold_checks_children_again_under_lock() {
+    let (_tmp, project_root, store_dir) = init_git_canonical_test_project();
+    let storage = seed_reconcile_git_specs(
+        &store_dir,
+        &[
+            ("BUG-9892", RequirementStatus::Approved),
+            ("TASK-9893", RequirementStatus::Completed),
+        ],
+    );
+    link_parent(&storage, "BUG-9892", "TASK-9893");
+    mutate_spec(&store_dir, "BUG-9892", |r| {
+        r.tags.insert("closure:pending".into());
+    });
+    let base = run_git(&project_root, &["rev-parse", "HEAD"]);
+    land(
+        &project_root,
+        "pending.txt",
+        "fix: dependency held (BUG-9892)",
+    );
+    let tip = run_git(&project_root, &["rev-parse", "HEAD"]);
+
+    crate::inject_status_write_race(|store| {
+        mutate_spec(store, "TASK-9893", |r| {
+            r.status = RequirementStatus::Approved
+        });
+    });
+    auto_bump_done_to_completed(&project_root, &store_dir, Some(&base), &storage).unwrap();
+    assert_eq!(status_of(&storage, "BUG-9892"), RequirementStatus::Approved);
+
+    mutate_spec(&store_dir, "TASK-9893", |r| {
+        r.status = RequirementStatus::Completed
+    });
+    auto_bump_done_to_completed(&project_root, &store_dir, Some(&tip), &storage).unwrap();
+    assert_eq!(status_of(&storage, "BUG-9892"), RequirementStatus::Done);
+
+    mutate_spec(&store_dir, "BUG-9892", |r| {
+        r.tags.remove("closure:pending");
+    });
+    auto_bump_done_to_completed(&project_root, &store_dir, Some(&tip), &storage).unwrap();
+    assert_eq!(
+        status_of(&storage, "BUG-9892"),
+        RequirementStatus::Completed
+    );
 }

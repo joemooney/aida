@@ -11,6 +11,7 @@ use crate::{
     spec_id_from_orphan_path, warn_multi_repo_scan_limited, workspace_repo_slug, Requirement,
     RequirementStatus, RequirementType, Result, StatusTransition, Storage,
 };
+use anyhow::Context;
 use colored::Colorize;
 
 /// TASK-78: project-wide opt-out for the post-pull merge-gate. Defaults to
@@ -544,6 +545,9 @@ pub(crate) struct HeldCompletion {
     // trace:BUG-2797 | ai:codex
     #[serde(default)]
     pub(crate) requires_done: Option<bool>,
+    // A Draft retry can land at Done and still requires human confirmation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) draft_only: bool,
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
@@ -555,6 +559,7 @@ impl HeldCompletion {
             spec_id: flip.spec_id.clone(),
             sha: flip.sha.clone(),
             requires_done: Some(flip.requires_done),
+            draft_only: flip.prior_status == RequirementStatus::Draft,
             open_pr,
         }
     }
@@ -569,57 +574,78 @@ impl HeldCompletion {
         target: &Requirement,
     ) -> bool {
         self.requires_done.unwrap_or_else(|| {
-            if !matches!(self.sha.len(), 40 | 64)
-                || !self.sha.bytes().all(|b| b.is_ascii_hexdigit())
-            {
-                return true;
-            }
-            crate::head_commit_message(project_root, &self.sha).map_or(true, |message| {
-                let subject = message
-                    .lines()
-                    .find(|line| !line.trim().is_empty())
-                    .unwrap_or("");
-                crate::pr_ship::refs_spec_ids_in_text(subject)
-                    .iter()
-                    .any(|id| {
-                        store
-                            .get_requirement_by_spec_id(id)
-                            .is_some_and(|r| r.id == target.id)
-                    })
-            })
+            landing_subject_refs_target(project_root, store, target, &self.sha).unwrap_or(true)
         })
     }
+}
+
+fn landing_subject_refs_target(
+    project_root: &std::path::Path,
+    store: &aida_core::RequirementsStore,
+    target: &Requirement,
+    sha: &str,
+) -> Option<bool> {
+    if !is_full_hex_sha(sha) {
+        return None;
+    }
+    let message = crate::head_commit_message(project_root, sha).ok()?;
+    let subject = message.lines().find(|line| !line.trim().is_empty())?;
+    Some(
+        crate::pr_ship::refs_spec_ids_in_text(subject)
+            .iter()
+            .any(|id| {
+                store
+                    .get_requirement_by_spec_id(id)
+                    .is_some_and(|r| r.id == target.id)
+            }),
+    )
 }
 
 pub(crate) fn held_completions_path(project_root: &std::path::Path) -> std::path::PathBuf {
     project_root.join(".aida").join("held-completions.json")
 }
 
-/// The retry list; a missing or unreadable file is an empty list.
-// trace:TASK-1951 trace:TASK-1765 | ai:claude
-pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Vec<HeldCompletion> {
-    std::fs::read(held_completions_path(project_root))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+/// Keep one lock inode across replacements of the retry file.
+// trace:TASK-3885 | ai:codex
+fn lock_held_completions(project_root: &std::path::Path) -> Result<std::fs::File> {
+    let path = held_completions_path(project_root).with_extension("lock");
+    std::fs::create_dir_all(path.parent().expect("retry file has a parent"))?;
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&path)
+        .with_context(|| format!("opening completion retry lock {}", path.display()))?;
+    fs2::FileExt::lock_exclusive(&lock)
+        .with_context(|| format!("locking completion retries at {}", path.display()))?;
+    Ok(lock)
 }
 
-/// Replace the retry list with what this pull still holds. Best-effort: a
-/// failed write only loses the retry, never a completion.
-// trace:TASK-1951 trace:TASK-1765 | ai:claude
-fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) {
+pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Result<Vec<HeldCompletion>> {
     let path = held_completions_path(project_root);
-    if held.is_empty() {
-        let _ = std::fs::remove_file(&path);
-        return;
+    match std::fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).context("decoding completion retries"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => {
+            Err(e).with_context(|| format!("reading completion retries at {}", path.display()))
+        }
     }
-    let Ok(body) = serde_json::to_vec_pretty(held) else {
-        return;
+}
+
+/// Replace the retry list under its lock. A failed save leaves the scan uncheckpointed.
+// trace:TASK-3885 | ai:codex
+fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) -> Result<()> {
+    let path = held_completions_path(project_root);
+    let saved = if held.is_empty() {
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            result => result,
+        }
+    } else {
+        let body = serde_json::to_vec_pretty(held)?;
+        aida_core::fs_atomic::write_atomic(&path, &body)
     };
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let _ = aida_core::fs_atomic::write_atomic(&path, &body);
+    saved.with_context(|| format!("saving completion retries at {}", path.display()))
 }
 
 /// BUG-2203: which of a commit's trailer ids are `(Refs …)` references rather
@@ -629,13 +655,14 @@ fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]
 /// suppresses the subject's `(X)` — it only keeps its OWN line's `(X)` from
 /// counting (`* slice (Refs X) (X)`).
 // trace:BUG-2203 | ai:claude
-pub(crate) struct RefsCompletionFilter {
+pub(crate) struct RefsCompletionFilter<'a> {
+    store: Option<&'a aida_core::RequirementsStore>,
     subject_refs: Vec<String>,
     /// Body trailer ids whose every body line also names them in a Refs group.
     body_refs_only: Vec<String>,
 }
 
-impl RefsCompletionFilter {
+impl RefsCompletionFilter<'_> {
     /// The subject names spec ids, and every one only inside a `(Refs …)`
     /// group: a reference merge that completes nothing (BUG-2203).
     // trace:TASK-1951 trace:TASK-1765 | ai:claude
@@ -647,23 +674,43 @@ impl RefsCompletionFilter {
     }
 
     pub(crate) fn subject(&self, id: &str) -> bool {
-        // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — numeric identity.
-        self.subject_refs
-            .iter()
-            .any(|r| aida_core::id_identity::same_id(r, id))
+        !self.subject_refs.is_empty()
+            && self
+                .subject_refs
+                .contains(&trailer_identity(self.store, id))
     }
 
     pub(crate) fn body(&self, id: &str) -> bool {
-        self.subject(id)
-            || self
-                .body_refs_only
-                .iter()
-                .any(|r| aida_core::id_identity::same_id(r, id))
+        if self.subject_refs.is_empty() && self.body_refs_only.is_empty() {
+            return false;
+        }
+        let key = trailer_identity(self.store, id);
+        self.subject_refs.contains(&key) || self.body_refs_only.contains(&key)
     }
 }
 
+// Resolve aliases before normalization so distinct requirements with legacy
+// ID collisions remain distinct.
+// trace:TASK-3885 | ai:codex
+fn trailer_identity(store: Option<&aida_core::RequirementsStore>, id: &str) -> String {
+    store
+        .and_then(|s| s.get_requirement_by_spec_id(id))
+        .map_or_else(|| aida_core::id_identity::id_key(id), |r| r.id.to_string())
+}
+
 // trace:BUG-2203 | ai:claude
-pub(crate) fn refs_completion_filter(subject: &str, message: &str) -> RefsCompletionFilter {
+pub(crate) fn refs_completion_filter(
+    subject: &str,
+    message: &str,
+) -> RefsCompletionFilter<'static> {
+    refs_completion_filter_for_store(subject, message, None)
+}
+
+fn refs_completion_filter_for_store<'a>(
+    subject: &str,
+    message: &str,
+    store: Option<&'a aida_core::RequirementsStore>,
+) -> RefsCompletionFilter<'a> {
     use std::collections::BTreeMap;
     // id → does some body line carry it as a completion (not a Refs) trailer?
     let mut body: BTreeMap<String, bool> = BTreeMap::new();
@@ -678,19 +725,22 @@ pub(crate) fn refs_completion_filter(subject: &str, message: &str) -> RefsComple
         if ids.is_empty() {
             continue;
         }
-        let line_refs = crate::pr_ship::refs_spec_ids_in_text(line);
+        let line_refs: Vec<_> = crate::pr_ship::refs_spec_ids_in_text(line)
+            .iter()
+            .map(|id| trailer_identity(store, id))
+            .collect();
         for id in ids {
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-            let completes = !line_refs
-                .iter()
-                .any(|r| aida_core::id_identity::same_id(r, &id));
-            *body
-                .entry(aida_core::id_identity::id_key(&id))
-                .or_insert(false) |= completes;
+            let key = trailer_identity(store, &id);
+            let completes = !line_refs.contains(&key);
+            *body.entry(key).or_insert(false) |= completes;
         }
     }
     RefsCompletionFilter {
-        subject_refs: crate::pr_ship::refs_spec_ids_in_text(subject),
+        store,
+        subject_refs: crate::pr_ship::refs_spec_ids_in_text(subject)
+            .iter()
+            .map(|id| trailer_identity(store, id))
+            .collect(),
         body_refs_only: body
             .into_iter()
             .filter(|(_, completes)| !completes)
@@ -1356,56 +1406,63 @@ pub(crate) fn parse_pr_number_from_url(url: &str) -> Option<u64> {
         .ok()
 }
 
-/// The landing completion write for one flip, run on a store read under the
-/// writer lock (both write paths). A slice plan with an outstanding child,
-/// judged on that locked store, refuses the flip (A2: a child it cannot find
-/// counts as outstanding). Returns whether to retain the child-held retry.
-// trace:BUG-2696 | ai:claude
-fn complete_flip_under_lock(
+/// All automatic landing writes share this child veto under the store lock.
+/// Returns (transition applied, retain for retry).
+// trace:BUG-2696 TASK-3885 | ai:codex
+fn apply_landing_under_lock(
     locked: &mut aida_core::RequirementsStore,
     flip: &AutoBumpFlip,
     now: chrono::DateTime<chrono::Utc>,
     project_root: &std::path::Path,
-    allow_completion: bool,
-) -> bool {
-    // TASK-1-113: resolve the way the eligibility scan did (agreed_id and
-    // node-alias aware), so a spec whose commit subject carries the agreed_id
-    // (e.g. `(BUG-42)` for canonical `BUG-1-099`) re-finds the same row here
-    // instead of the flip being silently dropped. trace:BUG-405 | ai:claude
+    allow_transition: bool,
+    closure_hold: Option<&ClosureHold>,
+) -> (bool, bool) {
     let Some(parent) = locked.get_requirement_by_spec_id(&flip.spec_id) else {
-        return false;
+        return (false, false);
     };
-    let id = parent.id;
-    let outstanding = crate::publication_completion::slice_plan_outstanding(locked, parent);
-    if !outstanding && allow_completion {
-        if let Some(parent) = locked.requirements.iter_mut().find(|r| r.id == id) {
-            apply_auto_bump_flip(parent, flip, now, project_root);
-        }
-        return false;
+    let draft_only = flip.prior_status == RequirementStatus::Draft;
+    let eligible = if draft_only {
+        parent.status == RequirementStatus::Draft && is_auto_bump_work_type(&parent.req_type)
+    } else {
+        auto_bump_eligible_status(&parent.status)
+            && (!flip.requires_done || parent.status == RequirementStatus::Done)
+    };
+    if !eligible || auto_bump_evidence_is_stale(project_root, parent, &flip.sha) {
+        return (false, false);
     }
-    if !auto_bump_eligible_status(&parent.status)
-        || (flip.requires_done && parent.status != RequirementStatus::Done)
-        || auto_bump_evidence_is_stale(project_root, parent, &flip.sha)
-    {
-        return false;
-    }
-    if outstanding {
+    if crate::publication_completion::slice_plan_outstanding(locked, parent) {
         let note = format!(
             "completion withheld: open children {} (merge {})",
             open_slice_ids(locked, parent).join(", "),
             flip.sha
         );
-        if let Some(parent) = locked.requirements.iter_mut().find(|r| r.id == id) {
-            if !parent.comments.iter().any(|c| c.content == note) {
-                eprintln!("  {} {note}", flip.spec_id);
-                parent.add_comment(aida_core::Comment::new(
-                    aida_core::conflict::AUTO_BUMP_AUTHOR.into(),
-                    note,
-                ));
-            }
+        let parent = locked
+            .get_requirement_by_spec_id_mut(&flip.spec_id)
+            .unwrap();
+        if !parent.comments.iter().any(|c| c.content == note) {
+            eprintln!("  {} {note}", flip.spec_id);
+            parent.add_comment(aida_core::Comment::new(
+                aida_core::conflict::AUTO_BUMP_AUTHOR.into(),
+                note,
+            ));
         }
+        return (false, true);
     }
-    true
+    if !allow_transition {
+        return (false, true);
+    }
+    let parent = locked
+        .get_requirement_by_spec_id_mut(&flip.spec_id)
+        .unwrap();
+    let changed = if draft_only {
+        apply_draft_landed_flip(parent, &flip.sha, now);
+        true
+    } else if let Some(hold) = closure_hold {
+        apply_closure_hold(parent, hold, now, project_root)
+    } else {
+        apply_auto_bump_flip(parent, flip, now, project_root)
+    };
+    (changed, false)
 }
 
 // Use the same slice rules as publication_completion::slice_plan_outstanding.
@@ -1781,6 +1838,7 @@ pub(crate) fn closure_hold_merge_sha(req: &aida_core::Requirement) -> Option<Str
 /// commit in the scan window. Cheap: only held specs are considered.
 // trace:BUG-1551 | ai:claude
 pub(crate) fn collect_released_closure_holds(
+    project_root: &std::path::Path,
     store: &aida_core::RequirementsStore,
 ) -> Vec<AutoBumpFlip> {
     store
@@ -1792,6 +1850,11 @@ pub(crate) fn collect_released_closure_holds(
             // trace:STORY-1430 | ai:claude
             let (blockers, criteria) = closure_holders(r, store);
             if !blockers.is_empty() || !criteria.is_empty() {
+                return None;
+            }
+            // Legacy notes did not distinguish a completing landing from Refs.
+            // trace:TASK-3885 | ai:codex
+            if landing_subject_refs_target(project_root, store, r, &sha) != Some(false) {
                 return None;
             }
             let spec_id = r.agreed_id.clone().or_else(|| r.spec_id.clone())?;
@@ -2566,6 +2629,17 @@ fn auto_bump_scan(
     };
     let log_str = String::from_utf8_lossy(&log);
 
+    // Every pull or train scan holds the retry lock from read through save.
+    let retry_lock = lock_held_completions(project_root)?;
+    let held_completions = load_held_completions(project_root)?;
+    // Load even for an empty log: the forge can resolve stranded reviews whose
+    // terminal PR state is absent from this commit range. trace:TASK-1296 | ai:claude
+    // trace:BUG-2589 | ai:codex
+    let load_phase =
+        crate::store_push_pull::PullPhase::start("completion store load/cache refresh");
+    let store = storage.load()?;
+    drop(load_phase);
+
     // spec_id → first-seen commit_sha. First commit wins, which matches
     // "when did this spec land" semantics (later commits referencing
     // the same spec are follow-up edits, not the original landing).
@@ -2583,7 +2657,7 @@ fn auto_bump_scan(
     // TASK-2114: the ids each merged PR's subject names only as `(Refs …)`;
     // the covers path below must not complete them either.
     // trace:TASK-1951 trace:TASK-2114 | ai:claude
-    let mut pr_subject_refs: std::collections::BTreeMap<u64, RefsCompletionFilter> =
+    let mut pr_subject_refs: std::collections::BTreeMap<u64, RefsCompletionFilter<'_>> =
         std::collections::BTreeMap::new();
     // Count every visited Refs trailer, including repeated specs and failed retries.
     // trace:BUG-2593 | ai:codex
@@ -2630,6 +2704,7 @@ fn auto_bump_scan(
         // or `[k/N]` slice subjects) never auto-complete their owning spec;
         // `--final-slice` completes the spec explicitly.
         // trace:STORY-1663 | ai:antigravity
+        let is_ref = refs_completion_filter_for_store(subject, message, Some(&store));
         if !is_plan_commit_subject(subject)
             && !commit_declares_non_completing(message)
             && !slice_subject_withholds_completion(subject)
@@ -2637,7 +2712,6 @@ fn auto_bump_scan(
             // BUG-2203: an id the SUBJECT names in a `(Refs …)` group is a
             // reference, never a completion — even when a bare `(X)` trailer
             // follows it (`… (Refs BUG-2169) (BUG-2169)`). trace:BUG-2203 | ai:claude
-            let is_ref = refs_completion_filter(subject, message);
             for spec_id in extract_spec_ids_from_commit(subject) {
                 if is_ref.subject(&spec_id) {
                     continue;
@@ -2668,34 +2742,18 @@ fn auto_bump_scan(
         }
         if let Some(pr_n) = extract_pr_number_from_commit_subject(subject) {
             pr_to_sha.entry(pr_n).or_insert_with(|| sha.to_string());
-            pr_subject_refs
-                .entry(pr_n)
-                .or_insert_with(|| refs_completion_filter(subject, message));
             if commit_declares_non_completing(message)
                 || slice_subject_withholds_completion(subject)
-                || refs_completion_filter(subject, message).subject_only_references(subject)
+                || is_ref.subject_only_references(subject)
             {
                 non_completing_prs.insert(pr_n);
             }
+            pr_subject_refs.entry(pr_n).or_insert(is_ref);
         }
     }
 
     crate::store_push_pull::PullPhase::count("completion Refs trailers visited", refs_visited);
 
-    // TASK-1296: a Review-PR spec whose own PR closed WITHOUT merging never
-    // produces a `(#N)` merge commit, so it can never show up in `pr_to_sha`
-    // — the git-log scan above has no evidence to find. It also can't be
-    // deferred behind the `candidates.is_empty() && pr_to_sha.is_empty()`
-    // early-out below, since a closed-unmerged PR is precisely the case
-    // where both of those stay empty. Load the store unconditionally and
-    // ask the forge directly for the handful of Review-PR specs still
-    // Approved/InProgress that the local scan didn't already resolve.
-    // trace:TASK-1296 | ai:claude
-    // trace:BUG-2589 | ai:codex
-    let load_phase =
-        crate::store_push_pull::PullPhase::start("completion store load/cache refresh");
-    let store = storage.load()?;
-    drop(load_phase);
     // Refs uncertainty retains those specs without blocking independent
     // completion evidence. Do not checkpoint this scan: recovery must retry.
     // trace:BUG-2593 | ai:codex
@@ -2734,45 +2792,27 @@ fn auto_bump_scan(
     // so it was never bumped at all and sat reading Draft indefinitely. Land
     // it at Done instead: visible, off the open-backlog shelf, one human
     // confirmation short of Completed. trace:BUG-1506 | ai:claude
-    let draft_landed = collect_draft_landed_candidates(project_root, &store, &candidates, None);
-    if !draft_landed.is_empty() {
-        if let Ok(confirmed) = apply_draft_to_done_bumps(project_root, storage, &draft_landed) {
-            if !confirmed.is_empty() {
-                println!(
-                    "  {} {} Draft spec{} → {} (trailered commit already on the default \
-                     branch; skipped intermediate states — confirm before closing)",
-                    "auto-bumped".cyan(),
-                    confirmed.len(),
-                    if confirmed.len() == 1 { "" } else { "s" },
-                    "Done".yellow().bold()
-                );
-                for (spec_id, sha) in &confirmed {
-                    let short = if sha.len() >= 7 {
-                        &sha[..7]
-                    } else {
-                        sha.as_str()
-                    };
-                    println!(
-                        "    {} {}",
-                        spec_id.bold(),
-                        format!("(commit {})", short).dimmed()
-                    );
-                }
-            }
-        }
+    let mut draft_evidence: std::borrow::Cow<'_, std::collections::BTreeMap<String, String>> =
+        std::borrow::Cow::Borrowed(&candidates);
+    for held in held_completions.iter().filter(|held| held.draft_only) {
+        draft_evidence
+            .to_mut()
+            .entry(held.spec_id.clone())
+            .or_insert_with(|| held.sha.clone());
     }
+    let draft_landed: Vec<_> =
+        collect_draft_landed_candidates(project_root, &store, &draft_evidence, None)
+            .into_iter()
+            .map(|(id, sha)| AutoBumpFlip::new(id, sha, RequirementStatus::Draft))
+            .collect();
 
     // BUG-1551: held specs whose blockers have since resolved.
-    let released_holds = collect_released_closure_holds(&store);
+    let released_holds = collect_released_closure_holds(project_root, &store);
 
     // BUG-1768: resolving a finding whose parent completed outside this pass is
     // work this pass must still do, so it has to count as a reason to continue
     // past the nothing-to-do guard. trace:BUG-1768 | ai:claude
     let orphaned_finding_pending = has_orphaned_failure_finding(&store);
-    // TASK-1765 (1): merges an open PR held back on an earlier pull.
-    // trace:TASK-1951 trace:TASK-1765 | ai:claude
-    let held_completions = load_held_completions(project_root);
-
     if candidates.is_empty()
         && pr_to_sha.is_empty()
         && stranded_review_pr.is_empty()
@@ -2916,7 +2956,7 @@ fn auto_bump_scan(
     // list, and every later pull re-offers it here, so the spec completes
     // once the holder closes or merges even after the merge commit has left
     // the scan window. trace:TASK-1951 trace:TASK-1765 | ai:claude
-    for held in &held_completions {
+    for held in held_completions.iter().filter(|held| !held.draft_only) {
         if flips.iter().any(|f| f.spec_id == held.spec_id) {
             continue;
         }
@@ -3006,14 +3046,15 @@ fn auto_bump_scan(
     // BUG-1768: the second nothing-to-do guard. A pass with an orphaned finding
     // to resolve and nothing to flip reaches here, so this one has to admit the
     // same reason to continue as the guard above it. trace:BUG-1768 | ai:claude
-    let has_flip_work = !(child_held.is_empty()
+    let has_flip_work = !(draft_landed.is_empty()
+        && child_held.is_empty()
         && flips.is_empty()
         && stale_review_flips.is_empty()
         && stranded_review_pr.is_empty()
         && closure_holds.is_empty());
 
     if !has_flip_work && !orphaned_finding_pending {
-        save_held_completions(project_root, &still_held);
+        save_held_completions(project_root, &still_held)?;
         return Ok((Vec::new(), recovery_complete));
     }
 
@@ -3030,16 +3071,25 @@ fn auto_bump_scan(
     let write_phase = crate::store_push_pull::PullPhase::start("spec completion writes");
     let now = chrono::Utc::now();
     let writes = || {
-        flips
+        draft_landed
             .iter()
+            .chain(&flips)
             .map(|f| (f, true))
             .chain(child_held.iter().map(|f| (f, false)))
     };
-    let mut write_flip = |locked: &mut aida_core::RequirementsStore, flip, allow_completion| {
-        if complete_flip_under_lock(locked, flip, now, project_root, allow_completion) {
-            still_held.push(HeldCompletion::of(flip, None));
-        }
-    };
+    let mut confirmed_draft = Vec::new();
+    let mut write_flip =
+        |locked: &mut aida_core::RequirementsStore, flip: &AutoBumpFlip, allow_transition, hold| {
+            let (changed, retry) =
+                apply_landing_under_lock(locked, flip, now, project_root, allow_transition, hold);
+            if retry {
+                still_held.push(HeldCompletion::of(flip, None));
+            }
+            if changed && flip.prior_status == RequirementStatus::Draft {
+                confirmed_draft.push((flip.spec_id.clone(), flip.sha.clone()));
+            }
+            changed
+        };
     if has_flip_work && store_path.is_dir() {
         // Git-canonical store: targeted per-spec writes — read the ONE spec,
         // apply the flip, commit its one YAML with subject `update SPEC-ID`
@@ -3058,7 +3108,7 @@ fn auto_bump_scan(
         crate::status_write_race_seam(store_path);
         for (flip, allow_completion) in writes() {
             backend.update_atomically(|locked| {
-                write_flip(locked, flip, allow_completion);
+                write_flip(locked, flip, allow_completion, None);
             })?;
         }
         // BUG-1551: closure holds — same targeted write, one commit each.
@@ -3067,9 +3117,7 @@ fn auto_bump_scan(
             // trace:BUG-2797 | ai:codex
             let mut changed = false;
             backend.update_atomically(|locked| {
-                if let Some(r) = locked.get_requirement_by_spec_id_mut(&hold.flip.spec_id) {
-                    changed = apply_closure_hold(r, hold, now, project_root);
-                }
+                changed = write_flip(locked, &hold.flip, true, Some(hold));
             })?;
             if changed {
                 // STORY-1436: first time this merge is held — record the
@@ -3110,19 +3158,12 @@ fn auto_bump_scan(
         // Legacy YAML/SQLite store: keep the atomic full-store write.
         let stale_for_write = stale_review_flips.clone();
         let stranded_for_write = stranded_review_pr.clone();
-        let holds_for_write = closure_holds.clone();
         storage.update_atomically(|s| {
-            // BUG-1551: closure holds, atomic-store path.
-            for hold in &holds_for_write {
-                if let Some(r) = s.requirements.iter_mut().find(|r| {
-                    r.spec_id.as_deref() == Some(hold.flip.spec_id.as_str())
-                        || r.agreed_id.as_deref() == Some(hold.flip.spec_id.as_str())
-                }) {
-                    apply_closure_hold(r, hold, now, project_root);
-                }
+            for hold in &closure_holds {
+                write_flip(s, &hold.flip, true, Some(hold));
             }
             for (flip, allow_completion) in writes() {
-                write_flip(s, flip, allow_completion);
+                write_flip(s, flip, allow_completion, None);
             }
             // TASK-246 / BUG-219: review stories whose PR merged before the
             // review lifecycle finished. The helper re-checks the status
@@ -3150,7 +3191,15 @@ fn auto_bump_scan(
         })?;
     }
 
-    save_held_completions(project_root, &still_held);
+    save_held_completions(project_root, &still_held)?;
+    for (spec_id, sha) in confirmed_draft {
+        println!(
+            "  {} {spec_id} Draft → Done (commit {}; confirm before closing)",
+            "auto-bumped".cyan(),
+            sha.get(..7).unwrap_or(&sha)
+        );
+    }
+    drop(retry_lock);
     drop(write_phase);
     let _followup_phase =
         crate::store_push_pull::PullPhase::start("completion verification/gate-ledger followups");

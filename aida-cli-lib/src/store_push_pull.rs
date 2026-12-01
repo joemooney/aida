@@ -3270,8 +3270,8 @@ pub(crate) fn handle_pull_command(
 }
 
 /// BUG-1633: per-worktree git-path file holding the auto-bump scan start of a
-/// pull whose store leg failed, so the retry scans exactly what that pull
-/// brought in instead of falling back to the last 50 commits.
+/// pull whose store sync or reconciliation failed, so the retry covers that
+/// pull's commits even if they lie outside the last 50.
 ///
 /// Both BUG-1633 state files live in the worktree's own git dir
 /// (`.git/` for the main checkout, `.git/worktrees/<name>/` for a linked
@@ -3537,13 +3537,27 @@ pub(crate) fn run_deferred_code_reconcile(
             }
         }
     }
-    // BUG-1633: drop the persisted start point only once a scan actually
-    // covered it. Kept when the auto-bump errored, is disabled, or returned
-    // without scanning (HEAD off the default branch, `git log` failed), so a
-    // later pull on the default branch still resumes from it.
-    // trace:BUG-1633 | ai:claude
-    if scanned {
-        clear_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE);
+    // Keep an explicit range even when the store pull succeeded but its
+    // reconciliation could not save the holds. A later wide scan may miss
+    // older landings from this range. Only clear a range this scan covered.
+    // trace:BUG-1633 TASK-3885 | ai:codex
+    if let Some(base) = scan_pre {
+        match load_pending_reconcile_base(project_root) {
+            Some(pending) if scanned && pending == base => {
+                clear_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE);
+            }
+            pending
+                if !scanned
+                    && pending.as_deref().is_none_or(|saved| {
+                        base != saved
+                            && aida_core::git_ops::is_ancestor(project_root, base, saved)
+                                .unwrap_or(false)
+                    }) =>
+            {
+                write_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE, base);
+            }
+            _ => {}
+        }
     }
     // STORY-441: opt-in auto-archive sweep after the auto-bump settles. Reads
     // `[archive] auto_after_days` from `.aida/config.toml`; absent → no-op.
