@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
 
   AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and nothing in handle_queue_rework touches the gate ledger earlier. The behaviour holds; a behavioural test is missing. Add an other-track rework test that asserts zero ledger bytes read (READ_BYTES/LOSSY_READ_BYTES == 0) before the refusal.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-11-29T16:14:10.154448174Z
+modified_at: 2026-12-01T20:46:36.678103353Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -29,6 +29,16 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2335b-fe86-7813-98f7-7d8b5885ec11
+  author: joe
+  timestamp: 2026-12-01T20:46:36.678098353Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
   branch: pr-4865
