@@ -1,0 +1,31 @@
+id: 01a2326a-e112-7af3-a786-9cdc0df4ad5b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1971
+title: 'Review follow-up: TASK-3578, lines 62–76. For a custom store directory, the managed .gitignore matcher only '
+description: |-
+  From TASK-3696
+  Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+
+  TASK-3578, lines 62–76. For a custom store directory, the managed .gitignore matcher only knows the explanatory header. If the header stays committed and the custom ignore entries alone change or disappear, the reminder misses the edit. Derive the managed ignore entries from the scaffolder's configured store path and cover a rule-only edit or removal.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T16:23:14.962109227Z
+modified_at: 2026-12-01T16:23:14.962109227Z
+req_type: Task
+tags:
+- carried-from:TASK-3696
+- finding-hash:f598d9e5
+- from-review:TASK-3696
+relationships:
+- rel_type: References
+  target_id: 01a227ef-626c-7283-b25a-6a2ff1502090
+  created_at: 2026-12-01T16:23:14.962156438Z
+filed_at:
+  code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a23264458e
