@@ -1,6 +1,6 @@
 //! Bounded display evidence from one headless invocation.
 // trace:TASK-3978 | ai:codex
-use aida_core::vendors::LaunchVendor;
+use aida_core::{exec_context::Environment, vendors::LaunchVendor};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use std::{
@@ -18,11 +18,13 @@ pub(crate) fn command_home(vendor: LaunchVendor, command: &mut Command) -> Optio
     if vendor != LaunchVendor::Codex {
         return None;
     }
-    let inherits = !super::profile::environment_is_cleared(command);
+    let parent = (!super::profile::environment_is_cleared(command)).then(Environment::capture);
     let env = |name| match command.get_envs().find(|(key, _)| *key == name) {
         Some((_, value)) => value.map(PathBuf::from),
-        None if inherits => std::env::var_os(name).map(PathBuf::from),
-        None => None,
+        None => parent
+            .as_ref()
+            .and_then(|env| env.get(name))
+            .map(PathBuf::from),
     };
     let home =
         env("CODEX_HOME").or_else(|| Some(env("HOME").or_else(crate::home_dir)?.join(".codex")))?;
