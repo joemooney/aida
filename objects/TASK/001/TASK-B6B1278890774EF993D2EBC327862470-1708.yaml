@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:32.408963561Z
-modified_at: 2026-12-01T09:32:43.241721391Z
+modified_at: 2026-12-01T10:37:31.362329232Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -71,6 +71,13 @@ comments:
   created_at: 2026-12-01T09:32:43.241717174Z
   modified_at: 2026-12-01T09:32:43.241717174Z
   session_id: 01a230dd450f
+- id: 01a2312e-b89e-7da0-bc2d-e26563978764
+  author: joe
+  content: 'INTEGRATION PRE-CHECK (hand-published seat df9b88a48e9): PASS. Headings need 0-3 leading spaces (CommonMark); tabs/NBSP/4+ spaces are an indented code block, not a heading. The fence check is unchanged (still trim_start; the 3-space fence cap remains a known deferral). The test covers the boundary cases. +22, aida-core review_engine only.'
+  created_at: 2026-12-01T10:37:31.362329232Z
+  modified_at: 2026-12-01T10:37:31.362329232Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-db71-7953-8fe6-ffcf8944cd49
   author: joe
