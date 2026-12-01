@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T14:48:01.528717446Z
+modified_at: 2026-12-01T14:48:56.075866454Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -336,6 +336,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 07:50): MERGE-ONLY round on #5021 (codex, same branch): `git merge origin/main` (no rebase). Train #5044 ejected it for stacked-diff drift. Keep the r3 TOON/story_105 logic, and STOP and report if the ID-output logic conflicts. Then a fresh review at the merged head; the old approval does not carry.'
   created_at: 2026-12-01T14:47:51.770611399Z
   modified_at: 2026-12-01T14:47:51.770611399Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23214-8741-7dd3-a165-34303b9be412
+  author: joe
+  content: '#5021 ejected for drift (train #5044)'
+  created_at: 2026-12-01T14:48:55.873570698Z
+  modified_at: 2026-12-01T14:48:55.873570698Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
