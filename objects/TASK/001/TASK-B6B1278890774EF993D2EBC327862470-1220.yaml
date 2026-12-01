@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T13:00:18.906297128Z
+modified_at: 2026-12-01T13:01:46.688245576Z
 req_type: Task
 tags:
 - containment
@@ -201,6 +201,25 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): fan-out on TEST INFRA, so NARROW. r3 = LAST (codex, ≤60 lines): (1) reject /dev/shm and any tmpfs-shared parent as a scratch parent; (2) resolve a relative CARGO_TARGET_DIR against the workspace root before the outside-target check. Deferred as one comment on TASK-3838: host-exported env visibility inside the sandbox for the override/CI guard, and operator path spelling.'
   created_at: 2026-12-01T13:00:05.733024454Z
   modified_at: 2026-12-01T13:00:05.733024454Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231b2-6c40-7141-afcc-0dbdd94f6f89
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5015):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 45190e84d838
+    Recorded: 2026-12-01T12:43:30.437241791+00:00
+    Findings:
+    1. TASK-3838 AC1 — aida-testkit/src/test_env.rs:148–157 verifies writability and excludes /tmp during probing, but accepts /dev/shm. Both test sandbox profiles replace /dev, and BUG-2383 binds back only its seat and target, so the mock Cargo home under the selected fixture disappears. Its test -f control at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:795 exits 3 before exercising the denial. The permitted legacy fallback can also put BUG-2383 under a /tmp checkout, where the same visibility problem applies. Keep fixture roots visible to each nested profile, rejecting masked candidates or explicitly restoring the needed read-only fixture paths in the test harness. Cover the affected live path and its positive controls.
+    2. TASK-3838 AC1/AC2 — The new override and CI guard at aida-testkit/src/test_env.rs:47–59 never receive a host-exported AIDA_TEST_SCRATCH or CI in the contained Cargo job that prompted this change. aida-cli-lib/src/lane_job.rs:197–223 and :1033–1047 omit both from every allowed job-environment source. The isolated libtest child forwarding is downstream of that filter. As a result the operator's explicit scratch value is ignored and a host CI=true job takes the non-CI fallback. Supply the test settings through a supported test-only path that preserves the existing write grants, and verify them at libtest entry through the actual launcher.
+    3. TASK-3838 AC1 — The new operator-selected parent reaches path consumers that assume a restricted path spelling. A writable AIDA_TEST_SCRATCH whose directory name contains an apostrophe is accepted, then interpolated verbatim inside single quotes in the BUG-2383 write control at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:787–795 and in the overlay shell/TOML fixtures. The control or fixture build fails before the containment assertion. Non-UTF-8 parent paths are accepted too, then converted lossily or unwrapped by the BUG-2169 model and live callers. Preserve the path through those consumers or reject unsupported spellings during probing and continue to the next candidate.
+    4. TASK-3838 AC2 — aida-testkit/src/test_env.rs:120–135 resolves relative CARGO_TARGET_DIR against the manifest workspace and libtest cwd. Cargo resolves the environment value from its invocation cwd, which can be a third directory when using --manifest-path. For example, CI=true with CARGO_TARGET_DIR=cache from an external invocation directory lets an override inside that directory's cache pass both comparisons and allocate inside the real Cargo target. Preserve the resolved Cargo target across invocation and child launch, or fail closed when its location is ambiguous. Exercise the public allocator with a relative target from another invocation directory.
+    5. TASK-3838 AC3 — teardown at aida-testkit/src/test_env.rs:98–105 removes the original TempDir and probes only target.join(basename). A leftover with that fixture's unique name below a target subdirectory survives with the guard reporting success. The regression at aida-testkit/src/test_env/bwrap_scratch_tests.rs:33 plants only an immediate child, so it cannot detect this gap. Scope the same-process scan to the current fixture identity throughout the applicable target roots and test a nested leftover.
+    6. Deferred follow-up — The round-two commit c8cec76e986f changes 239 lines across six files relative to its parent, exceeding the binding 150-changed-line rework limit. The exact-head implementer reported the overage in the prior self-review. Keep the next rework scoped to the fixture defects and document any authorized exception to the line budget.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T13:01:46.432618891Z
+  modified_at: 2026-12-01T13:01:46.432618891Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
