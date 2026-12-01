@@ -1,0 +1,31 @@
+id: 01a23157-ab9f-7183-b0ab-f33032094b2f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1912
+title: 'Review follow-up: The scheduled diagnostic still mutates shared Git state when a PR passes admission. pr_tra'
+description: |-
+  From STORY-3131
+  Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
+
+  The scheduled diagnostic still mutates shared Git state when a PR passes admission. pr_train.rs:6085 calls fetch_base, which writes refs/remotes/origin/<base> and FETCH_HEAD at :1935-1947. The new pin fixture checks ref preservation only for LiveChecks::fetch_head. Keep the scheduled diagnostic's base observation separate from ordinary train fetches and cover the successful admission path with shared refs and FETCH_HEAD assertions.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:22:38.879631362Z
+modified_at: 2026-12-01T11:22:38.879631362Z
+req_type: Task
+tags:
+- carried-from:STORY-3131
+- finding-hash:58d0c8cd
+- from-review:STORY-3131
+relationships:
+- rel_type: References
+  target_id: 01a21272-0001-7041-9d91-e0fef9f67516
+  created_at: 2026-12-01T11:22:38.879689879Z
+filed_at:
+  code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
+  branch: pr-4931
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a231515bd1
