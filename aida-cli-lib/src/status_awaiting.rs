@@ -631,6 +631,10 @@ pub(crate) fn collect_mail_channel(
     let operator = own_handle
         .clone()
         .unwrap_or_else(|| facts.user().to_string());
+    // trace:TASK-4015 | ai:codex
+    let person = audience.human_keys().iter().find(|key| {
+        own_handle.is_none() && key.starts_with(aida_core::mailbox_identity::PERSON_PREFIX)
+    });
     let mut shared: Vec<String> = if own_handle.is_some() {
         audience
             .keys()
@@ -673,7 +677,7 @@ pub(crate) fn collect_mail_channel(
         }
     }
     let mut channel = awaiting_you::split_mail_scopes_for_role(
-        &operator,
+        [&operator, person.map(String::as_str).unwrap_or_default()],
         role_key.as_deref(),
         &shared,
         &unread,

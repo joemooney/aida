@@ -358,9 +358,8 @@ pub(crate) use aida_core::mailbox_identity::MailIdentityFacts;
 /// The one production collector of this process's mail identity facts. The
 /// CLI's session lookup selects the persisted registry row; core reads and
 /// verifies it against this process's own evidence, so no caller-supplied
-/// string becomes recipient authority. The people catalog is read only when
-/// the bound handle differs from the user (or the binding failed), the
-/// only cases the policy consults it.
+/// string becomes recipient authority. The catalog establishes whether the
+/// shell user also has a qualified person inbox.
 // trace:TASK-2345 trace:STORY-1843 | ai:claude
 pub(crate) fn collect_mail_identity_facts() -> MailIdentityFacts {
     let root = std::env::current_dir()
@@ -384,13 +383,7 @@ pub(crate) fn collect_mail_identity_facts_in(
             .as_deref(),
         &env,
     );
-    let needs_catalog = match &binding {
-        SessionBinding::Unbound => false,
-        SessionBinding::Unverified(_) => true,
-        SessionBinding::Bound(b) => !b.handle().eq_ignore_ascii_case(env.user()),
-    };
     let catalog = project_root
-        .filter(|_| needs_catalog)
         .map(|root| {
             PeopleCatalogView::load(&crate::main_worktree_root_from(root).join(".aida-store"))
         })
@@ -409,7 +402,14 @@ pub(crate) fn collect_mail_identity_facts_in(
 pub(crate) fn known_mailbox_identities(
     project_root: &std::path::Path,
 ) -> std::collections::HashSet<String> {
-    known_identity_spellings(project_root).into_keys().collect()
+    use aida_core::mailbox_identity::{person_address, PERSON_PREFIX};
+    let store = crate::main_worktree_root_from(project_root).join(".aida-store");
+    let people = known_mailbox_people(&store).into_keys();
+    known_identity_spellings(project_root)
+        .into_keys()
+        .filter(|key| !key.starts_with(PERSON_PREFIX))
+        .chain(people.filter_map(|user| person_address(&user)))
+        .collect()
 }
 
 /// [`known_mailbox_identities`] keyed by the case-folded id, valued by the

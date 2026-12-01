@@ -448,7 +448,7 @@ fn expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry() {
         .all(|message| message.timestamp == now.timestamp_millis()));
     assert!(messages
         .iter()
-        .any(|m| m.to == aida_core::mailbox::Recipient::Agent("joe".into())));
+        .any(|m| m.to == aida_core::mailbox::Recipient::Agent("person:joe".into())));
     assert!(messages
         .iter()
         .any(|m| m.to == aida_core::mailbox::Recipient::Agent("advisor".into())));

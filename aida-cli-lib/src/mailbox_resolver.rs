@@ -153,6 +153,7 @@ fn select_operator(
 ) -> Option<String> {
     let usable = |person: &String| {
         !person.chars().any(char::is_whitespace)
+            && aida_core::mailbox_identity::person_address(person).is_some()
             && aida_core::mailbox::recipient_id_rejection(person).is_none()
     };
     if let Some(person) = aida_user
@@ -586,19 +587,24 @@ impl RecipientDirectory {
         if let Some(why) = aida_core::mailbox::recipient_id_rejection(target) {
             bail!("send refused: recipient {why}");
         }
-        let key = target.to_lowercase();
-        if let Some(name) = key.strip_prefix("person:") {
+        use aida_core::mailbox_identity::{person_address, PERSON_PREFIX};
+        let prefix_len = PERSON_PREFIX.len();
+        let (prefix, name) = target.split_at_checked(prefix_len).unwrap_or_default();
+        if prefix.eq_ignore_ascii_case(PERSON_PREFIX) {
+            let address = person_address(name)
+                .ok_or_else(|| anyhow::anyhow!("send refused: invalid person address"))?;
             return self
                 .people
-                .get(name)
-                .map(|person| ResolvedRecipient {
+                .get(&address[prefix_len..])
+                .map(|_| ResolvedRecipient {
                     relay_run: None,
-                    address: person.clone(),
+                    address,
                     reader_notice: None,
                     cohort: None,
                 })
                 .ok_or_else(|| anyhow::anyhow!("send refused: unknown person '{name}'; enroll with 'aida team add' or acquire a live node lease; {escape}"));
         }
+        let key = target.to_lowercase();
         if key.starts_with("seat:") {
             return self.resolve_seat(&key, queue_for_role, cli_hint, &escape);
         }
@@ -1494,7 +1500,7 @@ mod tests {
         assert_eq!(role.address, "advisor");
         assert!(role.reader_notice.unwrap().contains("advisor-reader"));
         let person = live.resolve("person:Advisor").unwrap();
-        assert_eq!(person.address, "Advisor");
+        assert_eq!(person.address, "person:advisor");
         assert!(person.reader_notice.is_none());
         assert!(live.resolve("person:missing").is_err());
         assert!(live.resolve("codex-one").is_err());

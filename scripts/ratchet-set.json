@@ -2,6 +2,14 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "mailbox_person_alert_reaches_unseated_operator",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/tests/task_4015_mailbox_tests.rs",
+      "tests": ["mailbox_person_alert_reaches_unseated_operator"]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"

@@ -3237,13 +3237,13 @@ pub(crate) fn run_redrive_pass_with(
 /// (`registry/team.toml` members and their roles) and the active work
 /// session leases (owner and role).
 // trace:TASK-1492 | ai:claude
-fn known_mail_recipients(project_root: &Path) -> BTreeSet<String> {
+pub(crate) fn known_mail_recipients(project_root: &Path) -> BTreeSet<String> {
     let mut known: BTreeSet<String> = crate::known_mailbox_identities(project_root)
         .into_iter()
         .collect();
     let mut add = |s: &str| {
         let t = s.trim().to_lowercase();
-        if !t.is_empty() {
+        if !t.is_empty() && !t.starts_with(aida_core::mailbox_identity::PERSON_PREFIX) {
             known.insert(t);
         }
     };

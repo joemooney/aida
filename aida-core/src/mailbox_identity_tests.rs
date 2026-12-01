@@ -65,6 +65,7 @@ fn bound_session_keeps_known_human_and_dedups() {
             ("Claude-Implementer-02".to_string(), IdentityClass::Private),
             ("implementer".to_string(), IdentityClass::Shared),
             ("claude".to_string(), IdentityClass::Shared),
+            ("person:joe".to_string(), IdentityClass::Human),
         ]
     );
 }
@@ -98,20 +99,21 @@ fn observed_takes_handle_and_vendor_from_the_binding_only() {
     assert_eq!(facts.own_handle(), Some("seat-a"));
     assert_eq!(
         inbox_identities(&facts),
-        vec!["joe", "reviewer", "codex", "seat-a"]
+        vec!["joe", "reviewer", "codex", "seat-a", "person:joe"]
     );
     // Without a binding the user is the private reader.
     let unbound = MailIdentityFacts::observed(SessionBinding::Unbound, &catalog, env.clone());
     assert_eq!(
         inbox_identities(&unbound),
-        vec!["joe", "parent-launch", "reviewer"]
+        vec!["joe", "parent-launch", "reviewer", "person:joe"]
     );
     // A selected row that fails verification grants no private inbox: not
     // the inherited user's (unless a catalog person) nor a launch alias.
     let refused = SessionBinding::Unverified(BindingRefusal::NotThisProcess);
     let unverified = MailIdentityFacts::observed(refused.clone(), &catalog, env.clone());
     assert!(unverified.binding_unverified());
-    assert_eq!(inbox_identities(&unverified), vec!["joe", "reviewer"]);
+    let ids = inbox_identities(&unverified);
+    assert_eq!(ids, ["joe", "reviewer", "person:joe"]);
     let stranger = MailIdentityFacts::observed(refused, &PeopleCatalogView::default(), env);
     assert_eq!(inbox_identities(&stranger), vec!["reviewer"]);
 }
@@ -129,7 +131,7 @@ fn audience_from_facts_classes_each_key() {
     );
     let audience = ResolvedAudience::from_facts(&facts);
     assert_eq!(audience.private_keys(), ["seat-a"]);
-    assert_eq!(audience.human_keys(), ["joe"]);
+    assert_eq!(audience.human_keys(), ["joe", "person:joe"]);
     assert_eq!(audience.shared_keys(), ["advisor", "claude"]);
     // Narrowing only ever selects a key the facts already authorized.
     assert!(audience.narrowed_to("ADVISOR").is_some());

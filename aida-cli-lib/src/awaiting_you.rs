@@ -1104,7 +1104,7 @@ pub(crate) fn split_mail_scopes(
     watermarks: &std::collections::HashMap<String, i64>,
 ) -> MailChannel {
     split_mail_scopes_for_role(
-        operator,
+        [operator, ""],
         None,
         shared,
         messages,
@@ -1121,7 +1121,7 @@ pub(crate) fn split_mail_scopes(
 /// PURE: `now` is supplied (unix seconds).
 // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
 pub(crate) fn split_mail_scopes_for_role(
-    operator: &str,
+    own_keys: [&str; 2],
     role: Option<&str>,
     shared: &[String],
     messages: &[aida_core::mailbox::Message],
@@ -1129,10 +1129,10 @@ pub(crate) fn split_mail_scopes_for_role(
     now: i64,
 ) -> MailChannel {
     use aida_core::mailbox::{unread_for_identities, Intent, Message, Recipient};
-    let operator = operator.trim();
+    let operator = own_keys[0].trim();
     let stale = |m: &Message| is_stale_automated(m, now);
 
-    let own_all = unread_for_identities([operator], messages, watermarks);
+    let own_all = unread_for_identities(own_keys, messages, watermarks);
     let own_ids: std::collections::HashSet<&str> = own_all.iter().map(|m| m.id.as_str()).collect();
     let role = role
         .map(str::trim)
