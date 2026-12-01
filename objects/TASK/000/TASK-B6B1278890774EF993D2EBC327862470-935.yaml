@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T01:12:13.884051404Z
+modified_at: 2026-12-01T02:35:59.289155232Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -435,6 +435,13 @@ comments:
   created_at: 2026-12-01T01:12:13.884044699Z
   modified_at: 2026-12-01T01:12:13.884044699Z
   session_id: 01a22efd33e4
+- id: 01a22f75-7f09-75c0-8441-79cda1c9da14
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 19:30): #4988 TASK-3367 r3 CR @c5ab5516 stands on both findings. Round 4 (codex), which is the LAST round (cap 4; lease code, DRIVE). (a) Fast-exit recovery must cover the native Codex drain path (headless.rs 2061-2063, 2896-2932, lease_root=None). A child the host held exactly must not be stamped IdentityChanged and lose its post-exit commit. Also keep a valid first stamp when cooperative capture returns EvidenceUnavailable. Add tests for both paths. (b) lease_lock.rs 202-303: when the locked reread names a DIFFERENT generation, REFUSE the terminal write. Never fall through to the ordinary writer or replace the successor''s PID, generation or start evidence. INVERT the OtherGeneration regression so it asserts the successor lease stays intact. No other changes. If r4 draws a new blocker, the remainder is deferred and goes to one more independent review or to Joe, with no r5.'
+  created_at: 2026-12-01T02:35:59.113409590Z
+  modified_at: 2026-12-01T02:35:59.113409590Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
