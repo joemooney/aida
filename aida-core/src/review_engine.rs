@@ -1741,15 +1741,28 @@ fn is_markdown_doc_path(path: &str) -> bool {
 /// Index of the first ATX heading (`#`..`######` then a space or end of line)
 /// outside fenced code blocks, so a shell comment in a code fence never counts.
 // trace:TASK-3618 | ai:claude
+// trace:TASK-3689 | ai:codex
 fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
-    let mut in_fence = false;
+    let mut open_fence = None;
     for (idx, line) in lines.iter().enumerate() {
         let t = line.trim_start();
         if t.starts_with("```") || t.starts_with("~~~") {
-            in_fence = !in_fence;
+            let marker = t.as_bytes()[0];
+            let length = t.bytes().take_while(|&byte| byte == marker).count();
+            match open_fence {
+                None => open_fence = Some((marker, length)),
+                Some((opening_marker, opening_length)) => {
+                    if marker == opening_marker
+                        && length >= opening_length
+                        && t[length..].bytes().all(|byte| matches!(byte, b' ' | b'\t'))
+                    {
+                        open_fence = None;
+                    }
+                }
+            }
             continue;
         }
-        if in_fence {
+        if open_fence.is_some() {
             continue;
         }
         let hashes = t.chars().take_while(|c| *c == '#').count();
@@ -4435,6 +4448,32 @@ fn beta() {
         // A Markdown file with no heading and no match stays unlocated.
         assert_eq!(
             infer_doc_or_omission_anchor("README.md", "plain text\n", "x"),
+            None
+        );
+    }
+
+    // trace:TASK-3689 | ai:codex
+    #[test]
+    fn snippetless_doc_finding_tracks_opening_fence() {
+        for (case, content, heading_line) in [
+            ("different marker", "```sh\n~~~\n# comment\n```\n# Title", 5),
+            (
+                "shorter marker run",
+                "````\n```\n# comment\n````\n# Title",
+                5,
+            ),
+            ("equal marker run", "~~~\n# comment\n~~~\n# Title", 4),
+            ("longer marker run", "```\n# comment\n```` \t\n# Title", 4),
+            ("closing suffix", "```\n```sh\n# comment\n```\n# Title", 5),
+        ] {
+            assert_eq!(
+                infer_doc_or_omission_anchor("README.md", content, "Missing a section"),
+                Some((heading_line, heading_line, "# Title".to_string())),
+                "{case}"
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("README.md", "````\n```\n# comment", "Missing a section"),
             None
         );
     }
