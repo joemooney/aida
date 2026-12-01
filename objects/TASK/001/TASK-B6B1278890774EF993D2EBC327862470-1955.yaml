@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T17:13:10.523960273Z
+modified_at: 2026-12-01T17:36:28.594228787Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -37,6 +37,23 @@ comments:
   modified_at: 2026-12-01T16:24:31.713909212Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232ad-edf0-7a41-9a1c-a4e25a275aeb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bbabdfe2f2f573bf7fde44ec028dccde68c48c57. The merge-base diff against origin/main was empty. Reviewed the native working-tree diff and the new regression source.
+
+    AC1: [evidence: behavioral-test] PASS. The canonical address and common byte bound are in aida-core/src/mailbox_identity.rs:1000 and aida-core/src/mailbox_logical.rs:275. Awaiting and whoami share aida-cli-lib/src/status_awaiting.rs:595. Stranded classification, shift and bulk archive use the same qualified identity through aida-cli-lib/src/mailbox_root.rs:402, aida-cli-lib/src/mailbox_cmd.rs:1596, aida-cli-lib/src/shift.rs:3240 and aida-cli-lib/src/mailbox_cmd.rs:1609.
+    AC2: [evidence: behavioral-test] PASS. mailbox_person_alert_reaches_unseated_operator (aida-cli-lib/src/tests/task_4015_mailbox_tests.rs:3) checks the stored address, the shared awaiting/whoami count and preview, stranded classification, shift escalation, and retention through archive before and after a read receipt.
+    Deferred from #4954: N/A for this slice. The lane base predates its no-work producer, so the regression sends the canonical envelope through mailbox send. Receipt hardening and the terminal-quote scan remain deferred.
+
+    Deep-pass probes. Prefix parsing precedes Unicode name folding, and the complete folded key must fit the 128-byte bound. Catalog and message IDs deduplicate multiple identities and archive candidates. Empty or oversized qualified addresses fail resolution. Qualified keys require a catalog person, and an injected launch alias cannot grant that key. The regression verifies the alias refusal and unread archive refusal. The fast gate exposed a ratchet registration issue, fixed by registering the regression in its own source file.
+
+    Validation passed. Mailbox filter: 176 CLI and 328 core tests. CI guards: 51 tests. Fast gate: 48 checks. Formatting, diff whitespace, and the 293-test source ratchet passed. Forge CI awaits host publication.
+  created_at: 2026-12-01T17:36:28.594228787Z
+  modified_at: 2026-12-01T17:36:28.594228787Z
+  session_id: 01a23297d346
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
