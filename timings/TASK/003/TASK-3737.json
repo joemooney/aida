@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3737",
+  "publishes": [
+    {
+      "at": "2026-12-01T13:52:10.221049561Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T09:52:16.147044787Z",
+      "spec": "TASK-3737",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5024,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ac243070988f85bd5667ee9d1ed93673c068f8db"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:52:20.701069249Z",
+      "spec": "TASK-3737",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3737 — FAIL. The generated worksheet specifies review against the title and description. The acceptance walk also uses the authoritative brief on TASK-3737.\n\n- Report an explicit host skip for a listed host-skipped watch — unverified. Source inspection shows a counterexample when the configured name is mandate-renewal. The other names in cargo test -p aida-cli-lib schedule_done_preserves_host_skipped_watch_identity have an exact diagnostic assertion.\n- Leave skipped-watch cadence untouched — verified by the early return before shared ledger and local state writes and by the synthetic acknowledgement's return before those writes. The regression checks byte-for-byte preservation of both files for its three fixtures.\n- Preserve the listed job's identity when a same-name fallback exists — unverified. The regression covers a later configured entry and the lane-liveness-advisor route. The unconditional mandate-renewal acknowledgement still intercepts a valid watch of that name.\n\nReviewed all four files in the landed diff at tree 910299f5dd42254ddb58234dc5d36e1797b58adf against protected base ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The PR head is one commit behind. The overlapping scripts/ratchet-set.json changes preserve both new base entries and the TASK-3737 entry. The finding is independent of that base change. Existing FAST CI succeeded at ac243070988f85bd5667ee9d1ed93673c068f8db. FAST verified the ratchet manifest from source. The implementer reported the targeted Rust regression passed. This review ran no local tests or builds.",
+        "recovery_hint": "address the review findings, move TASK-3737 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:54:31.896238372Z",
+      "spec": "TASK-3737",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:38:58.153894957Z",
+      "spec": "TASK-3737",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5024,
+        "verdict": "APPROVED",
+        "reviewed_sha": "465c87b5b43077ea16f40e833e4dc86faf88cc74"
+      }
+    },
+    {
+      "ts": "2026-12-01T13:43:16.453470170Z",
+      "spec": "TASK-3737",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5024
+      }
+    },
+    {
+      "ts": "2026-12-01T13:51:56.640307989Z",
+      "spec": "TASK-3737",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "af6c72575267f4ce45133fca78662adeabba2a86",
+        "pr": 5024,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
