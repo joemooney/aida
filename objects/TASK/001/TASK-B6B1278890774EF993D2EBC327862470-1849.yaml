@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T13:31:26.969943696Z
+modified_at: 2026-12-01T13:32:39.481710019Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -87,6 +87,13 @@ comments:
   modified_at: 2026-12-01T13:29:31.447320723Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231ce-abbc-7a52-a0db-aa7c90462784
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 06:27): the #5036 r1 CR @4da3be68 stands on F1. Round 2 (codex, same integration branch, ≤30 lines, test-only). Normalize each head-script src (resolve ./, ../ and query strings relative to the page''s path) before the allowlist and order checks, so an equivalent relative URL is never dropped. Add a test where a non-deferred ./app.js before theme.js is caught as misordered. F2 (duplicate attributes) and F3 (an inline non-JS type executed) are deferred on TASK-HOME-1849.'
+  created_at: 2026-12-01T13:32:37.692088618Z
+  modified_at: 2026-12-01T13:32:37.692088618Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
