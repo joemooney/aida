@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T19:11:48.514124255Z
+modified_at: 2026-12-01T19:12:18.746788206Z
 req_type: Task
 relationships:
 - rel_type:
@@ -143,6 +143,25 @@ comments:
   modified_at: 2026-12-01T19:11:48.345352400Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23306-0a06-7ab2-b5a8-b4a8d8cb6d94
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 12:12):
+    # TASK-4017 r2 on #5055 (MAIN; advisor-123 SKETCH + ruling 12:15 on the CR @dc2b21ea; DRIVE; STORY-3321 S1, Joe's alarm-delivery priority). Lane: CODEX. EXISTING branch of #5055 (rework it in place; it is NOT a reason to stop). Title stays Refs-only for STORY-3321; trailer (TASK-4017). HARD ≤150 changed lines vs main for the WHOLE PR (`git diff --shortstat origin/main...HEAD`). Round 2 of 4. Read the ADVISOR SKETCH comment on TASK-4017 (`aida show TASK-4017 --comments`) first: it is binding.
+    DIAGNOSIS: 5 of r1's 7 blockers come from storing the pending-mail OUTBOX inside the git-synced schedule-ledger YAML.
+    DESIGN: REMOVE r1's ledger outbox entirely (the new JobLedger field, the queued-body store, the sent markers). The MAILBOX is the durable outbox:
+    1. Per trip and per named recipient, derive a DETERMINISTIC message ID = hash(route, trip_id, recipient).
+    2. Deliver with an IDEMPOTENT CREATE-IF-ABSENT (O_EXCL or link-based) of that ID. NEVER check-then-write or replace-on-rename. "Already exists" in inbox, archive or deleted state counts as delivered.
+    3. Advance the route cursor only after EVERY recipient's create returned created or already-exists. The cursor stays in the EXISTING per-route ledger (no new field). A per-route failure leaves only THAT route's cursor unadvanced; the project-wide state save is never skipped.
+    4. seat:<name> recipients go through the SAME delivery path normal seat mail uses (the owned delivery sidecar), so the holder's inbox shows it. Reuse that code; don't hand-roll a write.
+    5. The report body travels IN the message (bounded); retry re-derives the same ID from the unadvanced cursor.
+    TESTS (5): a seat:<name> recipient sees the alarm; two workers deliver the same trip and EXACTLY ONE message results; a pre-existing ARCHIVED copy counts as delivered; one broken route doesn't block other routes' cursors; ops/route and ops_route both deliver.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); the sketch + this brief are binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for maintenance_schedule + the mailbox delivery tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results AND the shortstat (≤150), then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T19:12:18.746788206Z
+  modified_at: 2026-12-01T19:12:18.746788206Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
