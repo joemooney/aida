@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-6c85c51891314ecc58a466b88289443fbb8bf1f2b44680906e53fd21a9e0e58b",
+  "thread_id": "review-watch-6c85c51891314ecc58a466b88289443fbb8bf1f2b44680906e53fd21a9e0e58b",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796129321486,
+  "body": "PR-5027 at 2ed4e685dd6d888a1099e25bb80dc93efd1c7573: the review by reviewer:e6c04002-152c-4033-9f19-ebd07c715e32 recorded `request-changes` with 2 finding(s), round 2 of 4. The findings are in `.aida/gate-ledger/PR-5027.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-5027: review requested changes (round 2 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
