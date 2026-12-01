@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T21:05:44.435576434Z
+modified_at: 2026-12-01T23:19:44.516038039Z
 req_type: Task
 relationships:
 - rel_type:
@@ -346,6 +346,13 @@ comments:
   created_at: 2026-12-01T21:05:44.435563325Z
   modified_at: 2026-12-01T21:05:44.435563325Z
   session_id: 01a2335440a5
+- id: 01a233e8-943b-7592-a74e-3bc865f9d019
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 17:43) MERGE-ONLY round on #5043 (codex, branch= form): git merge origin/main only (main moved at 9ce49341eeb when p74 landed), no rebase, keep F5 unchanged; STOP on a logic conflict. Then a fresh review; train with #5021 + #5056.'
+  created_at: 2026-12-01T23:19:44.516038039Z
+  modified_at: 2026-12-01T23:19:44.516038039Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
