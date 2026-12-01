@@ -511,12 +511,17 @@ pub(crate) fn render_bundle_human_cards(
         ));
     }
 
+    if bundle.coverage_verification.is_none() && !bundle.unreviewed().is_empty() {
+        let why = crate::review_prepare::unreviewed_message(bundle.unreviewed());
+        out.push_str(&sanitize_terminal_text(&why, true));
+        out.push('\n');
+    }
     if let Some(cov) = &bundle.coverage_verification {
         for file in &cov.not_reviewable_by_batch {
             out.push_str(&format!(
                 "{} {}: {} ({})\n",
                 cross_glyph.red().bold(),
-                "Not reviewable by batch".red().bold(),
+                "NOT REVIEWED".red().bold(),
                 sanitize_terminal_text(&file.path, false).bold(),
                 sanitize_terminal_text(&file.reason, false).dimmed()
             ));
@@ -968,8 +973,9 @@ pub(crate) fn render_bundle_html(
             .telemetry
             .as_ref()
             .is_some_and(|t| t.sarif_archive_path.is_some());
+    // trace:TASK-3679 | ai:codex
     let refuted_badge = if sarif_written {
-        "SARIF §3.35 Archived"
+        "SARIF suppressions (§3.27.23)"
     } else {
         "Challenger review"
     };
@@ -1112,6 +1118,9 @@ pub(crate) fn render_bundle_html(
   <p style="margin:8px 0 0;">{why_esc}</p>
 </div>"#
         )
+    } else if !bundle.unreviewed().is_empty() {
+        let why = crate::review_prepare::unreviewed_message(bundle.unreviewed());
+        format!("<pre>{}</pre>", escape_html_text(&why))
     } else {
         String::new()
     };
@@ -1368,6 +1377,7 @@ mod tests {
                     playbook_id: "rust".into(),
                     has_trace_comment: true,
                 }],
+                unreviewed_files: Vec::new(),
                 excluded_files: vec![ExcludedFile {
                     path: "Cargo.lock".into(),
                     kind: FileChangeKind::Modified,
@@ -1376,6 +1386,7 @@ mod tests {
                 inventory_sha256: "abcdef0123456789abcdef0123456789".into(),
             },
             batches: vec![ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "playbook:rust".into(),
                 playbook_ids: vec!["rust".into()],
@@ -1444,7 +1455,7 @@ mod tests {
         assert!(html.contains("Check &lt;owner&gt;") && html.contains("src/&lt;entry&gt;.rs"));
         assert!(html.contains(r#"<meta http-equiv="Content-Security-Policy""#));
         assert!(!html.contains("SARIF"));
-        assert!(render_bundle_html(&bundle, true).contains("SARIF §3.35 Archived"));
+        assert!(render_bundle_html(&bundle, true).contains("SARIF suppressions (§3.27.23)"));
     }
 
     // trace:STORY-3283 | ai:antigravity

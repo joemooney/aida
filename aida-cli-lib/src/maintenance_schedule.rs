@@ -267,6 +267,7 @@ pub(crate) struct Task {
     quiet_hours: Option<QuietHours>,
     enabled: bool,
     pub source: JobSource,
+    watch_skip: Option<String>,
     /// Why this job cannot run (e.g. its `on` binds to a job that is not in
     /// the registry). Such a job is loaded disabled so every other job keeps
     /// running; tick and `schedule status` surface the reason.
@@ -515,7 +516,7 @@ pub(crate) fn handle_schedule_command(
             }
         }
         MaintenanceScheduleCommand::Run { name } => {
-            let outcome = run_now(project_root, name.as_deref())?;
+            let outcome = run_now(project_root, name.as_deref(), run_aida_command)?;
             if outcome.is_empty() {
                 println!("No scheduled jobs configured.");
             } else {
@@ -530,7 +531,9 @@ pub(crate) fn handle_schedule_command(
             due(project_root, seat.as_deref(), *json)?
         }
         MaintenanceScheduleCommand::Done { job, note } => done(project_root, job, note.as_deref())?,
-        MaintenanceScheduleCommand::EmitCron => emit_cron(project_root)?,
+        MaintenanceScheduleCommand::EmitCron => {
+            emit_cron(project_root, &mut std::io::stdout().lock())?
+        }
         MaintenanceScheduleCommand::InstallCron => {
             install_driver_command(project_root, crate::schedule_driver::Driver::Cron)?
         }
@@ -742,6 +745,7 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
             .transpose()?,
         enabled: job.enabled,
         source,
+        watch_skip: None,
         problem: None,
         invalid_command,
     })
@@ -851,6 +855,14 @@ fn bound_global_schedule_log() {
 /// declares a `[schedule]`.
 // trace:STORY-1226 | ai:claude
 fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
+    let mut registry = load_display_registry(project_root)?;
+    if let Some(config) = &mut registry {
+        config.tasks.retain(|task| task.watch_skip.is_none());
+    }
+    Ok(registry)
+}
+
+fn load_display_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let project = load_config(project_root)?;
     let global = match global_home() {
         Some(home) => load_global_config(&home)?,
@@ -903,8 +915,67 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
             task.seats = vec![landing_health_route_seat(advisor_live).into()];
         }
         disable_unknown_bindings(config);
+        if config.tasks.iter().any(is_land_watch) {
+            if let Some(host) = agreed_watch_host(project_root) {
+                apply_watch_host(project_root, &mut config.tasks, &host);
+            }
+        }
     }
     Ok(merged)
+}
+
+// trace:TASK-3903 | ai:codex
+fn is_land_watch(task: &Task) -> bool {
+    task.command
+        .as_ref()
+        .is_some_and(|cmd| cmd.display == "land watch")
+}
+
+// Both clones can skip during reassignment until the successor's next landing or sync fetch.
+fn agreed_watch_host(root: &Path) -> Option<String> {
+    let read = |args: &[&str]| {
+        let mut git = ProcessCommand::new("git");
+        crate::review_watch::forge::clear_routing(&mut git);
+        git.current_dir(root)
+            .env("GIT_NO_REPLACE_OBJECTS", "1")
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .args(args);
+        let out = crate::forge_lookup::deadline_output(git, ProcessCommand::output).ok()?;
+        out.status.success().then_some(())?;
+        String::from_utf8(out.stdout).ok()
+    };
+    let target = read(&["symbolic-ref", "refs/remotes/origin/HEAD"])?;
+    let remote = target.trim_end_matches('\n');
+    let branch = remote.strip_prefix("refs/remotes/origin/")?;
+    let designation = |reference: &str| {
+        let body = read(&["show", &format!("{reference}:.aida/config.toml")])?;
+        crate::landing_policy::from_body(Some(&body)).watch_host
+    };
+    let sha = read(&["show-ref", "--verify", "--hash", remote])?;
+    let sha = sha.trim_end();
+    if sha.is_empty() {
+        return None;
+    }
+    let host = designation(sha)?;
+    (designation(&format!("refs/heads/{branch}"))? == host).then_some(host)
+}
+
+fn apply_watch_host(root: &Path, tasks: &mut [Task], host: &str) {
+    let store = store_root(root);
+    if !crate::landing_policy::registered_watch_host(&store, host).unwrap_or(false) {
+        return;
+    }
+    match aida_core::allocation_authority::clone_node_id(&store) {
+        Err(err) => {
+            eprintln!("warning: could not identify landing watch node: {err:#}; keeping land watch running");
+        }
+        Ok(Some(node)) if aida_core::node::validate_node_id(&node).is_ok() && node != host => {
+            for task in tasks.iter_mut().filter(|t| is_land_watch(t)) {
+                task.watch_skip = Some(format!("skipped: watch_host is {host}"));
+            }
+        }
+        Ok(_) => {}
+    }
 }
 
 /// The machine-local layer's jobs: the hub-bridge reconcile and its route,
@@ -1116,8 +1187,12 @@ fn run_tick(
     })
 }
 
-fn run_now(project_root: &Path, only: Option<&str>) -> Result<Vec<String>> {
-    let Some(config) = load_registry(project_root)? else {
+fn run_now(
+    project_root: &Path,
+    only: Option<&str>,
+    exec: impl Fn(&Path, &ScheduledCommand) -> Result<TaskOutcome>,
+) -> Result<Vec<String>> {
+    let Some(config) = load_display_registry(project_root)? else {
         return Ok(vec![]);
     };
     if let Some(name) = only {
@@ -1126,15 +1201,7 @@ fn run_now(project_root: &Path, only: Option<&str>) -> Result<Vec<String>> {
         }
     }
     let mut state = load_state(project_root)?;
-    let now = Utc::now();
-    run_with_executor(
-        project_root,
-        config,
-        &mut state,
-        now,
-        only,
-        run_aida_command,
-    )
+    run_with_executor(project_root, config, &mut state, Utc::now(), only, exec)
 }
 
 /// Test seam kept from STORY-1047: a tick with a fixed clock and executor,
@@ -1515,6 +1582,12 @@ where
         if only.is_some_and(|name| task.name != name) {
             continue;
         }
+        if let Some(reason) = &task.watch_skip {
+            if only.is_some() {
+                lines.push(reason.clone());
+            }
+            continue;
+        }
         if only.is_none() && (!task.enabled || task.kind != JobKind::Substrate) {
             continue;
         }
@@ -1753,7 +1826,7 @@ fn due_reason(
     local: Option<&TaskState>,
     now: DateTime<Utc>,
 ) -> Option<String> {
-    if !task.enabled {
+    if !task.enabled || task.watch_skip.is_some() {
         return None;
     }
     if let Some(reason) = ledger.and_then(|l| l.due_since.map(|_| l.due_reason.clone())) {
@@ -1786,7 +1859,9 @@ fn status_row(
             )
         })
     });
-    let status = if task.problem.is_some() {
+    let status = if let Some(reason) = &task.watch_skip {
+        reason.as_str()
+    } else if task.problem.is_some() {
         // trace:BUG-1655 | ai:claude
         "invalid"
     } else if !task.enabled {
@@ -1812,7 +1887,7 @@ fn status_row(
             .map(format_duration)
             .unwrap_or_else(|| "-".to_string()),
         command: task.what(),
-        enabled: task.enabled,
+        enabled: task.enabled && task.watch_skip.is_none(),
         status: status.to_string(),
         last_run: last_run_at
             .map(|t| t.to_rfc3339())
@@ -1875,7 +1950,7 @@ fn last_by_label(by: &LastBy) -> String {
 
 /// Registry + the deprecated STORY-262 cadence entries, for `list`/`status`.
 fn all_tasks(project_root: &Path) -> Result<Vec<Task>> {
-    let mut tasks = load_registry(project_root)?
+    let mut tasks = load_display_registry(project_root)?
         .map(|c| c.tasks)
         .unwrap_or_default();
     tasks.extend(legacy_tasks(project_root));
@@ -1903,6 +1978,7 @@ fn legacy_tasks(project_root: &Path) -> Vec<Task> {
             quiet_hours: None,
             enabled: s.enabled,
             source: JobSource::Legacy,
+            watch_skip: None,
             problem: None,
             invalid_command: None,
         })
@@ -2049,6 +2125,7 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     })
@@ -2267,14 +2344,17 @@ fn due(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
     Ok(())
 }
 
-fn emit_cron(project_root: &Path) -> Result<()> {
-    let Some(config) = load_registry(project_root)? else {
-        println!("# No scheduled jobs configured.");
+fn emit_cron(project_root: &Path, out: &mut impl std::io::Write) -> Result<()> {
+    let Some(config) = load_display_registry(project_root)? else {
+        writeln!(out, "# No scheduled jobs configured.")?;
         return Ok(());
     };
-    println!("# AIDA scheduled maintenance. Paste into crontab with `crontab -e`.");
-    println!("# Run from: {}", project_root.display());
-    println!("# Seat jobs are delivered to the seat, not cron'd; only substrate jobs with `every` appear.");
+    writeln!(
+        out,
+        "# AIDA scheduled maintenance. Paste into crontab with `crontab -e`."
+    )?;
+    writeln!(out, "# Run from: {}", project_root.display())?;
+    writeln!(out, "# Seat jobs are delivered to the seat, not cron'd; only substrate jobs with `every` appear.")?;
     for task in config
         .tasks
         .iter()
@@ -2285,12 +2365,13 @@ fn emit_cron(project_root: &Path) -> Result<()> {
         let (Some(interval), None) = (task.interval, &task.while_) else {
             continue;
         };
-        println!(
+        writeln!(
+            out,
             "{} cd {} && aida schedule run {}",
             cron_interval(interval),
             shell_quote(&project_root.display().to_string()),
             shell_quote(&task.name)
-        );
+        )?;
     }
     Ok(())
 }
@@ -4356,6 +4437,7 @@ pub(super) fn bug_1745_failure_trip(
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     };
