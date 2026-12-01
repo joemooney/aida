@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T12:37:39.409148474Z
+modified_at: 2026-12-01T13:04:48.044334542Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -217,6 +217,13 @@ comments:
   created_at: 2026-12-01T12:37:40.570635096Z
   modified_at: 2026-12-01T12:37:40.570635096Z
   session_id: 01a23197e47b
+- id: 01a231b4-2f30-7111-8b5d-f4b69a69ee7f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): r3 (codex, ≤80 lines). (1) No filesystem write on the supervision path (bounded_process.rs:260, forge.rs:6080): hand the record to a bounded in-memory queue flushed after supervision ends (or a detached best-effort writer). Test that a slow or held log never delays the deadline. (2) The ratchet counts RAW spawn sites (`.spawn()`/`.output()`/`.status()` on a gh command), not command builders. The allowlist is regenerated from that count.'
+  created_at: 2026-12-01T13:03:41.872882132Z
+  modified_at: 2026-12-01T13:03:41.872882132Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
