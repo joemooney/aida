@@ -1,0 +1,22 @@
+id: 01a233cf-9ddf-70c0-b92d-15205ebd0bca
+spec_id: BUG-73022632d35647cca3858b18ac0723e3-007
+title: Isolate AIDA_TRACK overrides in parallel seat-publication tests
+description: |
+  During BUG-2804 round 5, two lane runs filtered to seat_publish_tests each reported 107 passed, one failed and one ignored. Both named BUG-2804 and BUG-2618 regressions passed. The failure was bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1311. Its main-only fixture tried to resolve refs/remotes/origin/integration during a later publication case and failed.
+
+  bug_2604_seat_publication_selects_track_base in the same module temporarily sets process-wide AIDA_TRACK=integration. seat_pr_base now reads that variable during trailer validation for any fixture whose forge reports no open change. EnvVarsGuard serializes writers, but BUG-2459 has no corresponding guard around its reads. This is consistent with cross-test environment leakage.
+
+  Acceptance: isolate the track override from unrelated fixtures and verify the seat_publish_tests filter passes with parallel libtest workers while retaining coverage of the unset, main, and integration track cases.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T22:52:54.111630969Z
+modified_at: 2026-12-01T22:52:54.111630969Z
+req_type: Bug
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362
+  vendor: codex
+  session: 01a233c12d4d
+  harness_version: codex-cli 0.167.0
