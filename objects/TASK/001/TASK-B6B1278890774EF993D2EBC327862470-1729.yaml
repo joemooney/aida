@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.245457097Z
-modified_at: 2026-12-01T07:33:14.280352450Z
+modified_at: 2026-12-01T07:46:18.602266134Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-01T07:33:14.280352450Z
   session_id: 01a2307be847
   harness_version: codex-cli 0.167.0
+- id: 01a23091-9b6a-77d2-85dc-f9bebac6956d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3685-add-stdout-assertion` at head `10aa8acc4be41e1518a81e51a121be148db14d74`.'
+  created_at: 2026-12-01T07:46:18.602262730Z
+  modified_at: 2026-12-01T07:46:18.602262730Z
+  session_id: 01a2307be847
 history:
 - id: 01a22876-f510-7d80-9aaa-5ed52cdc64b0
   author: joe
