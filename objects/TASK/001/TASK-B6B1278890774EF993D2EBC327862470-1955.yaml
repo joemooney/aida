@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T21:31:16.914346686Z
+modified_at: 2026-12-01T21:35:02.504893153Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -285,6 +285,21 @@ comments:
   modified_at: 2026-12-01T20:56:58.986753417Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23388-5a51-7d10-b4f4-c2033c0030d2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9a89192bd54c68b9a717267613bce17e57ceed20. Reviewed the merge-base diff against origin/main and the 39-line pending patch. The current origin/main is already a parent of HEAD.
+
+    AC1: [evidence: behavioral-test] Partial. The CLI now stores the bare catalog spelling from aida-cli-lib/src/mailbox_resolver.rs:591 for the no-work path. The pending changes remove the separate grant from aida-core/src/mailbox_logical.rs:275 and the qualified catalog entry from aida-cli-lib/src/mailbox_root.rs:453. The TASK-4015 regression aida-cli-lib/src/tests/task_4015_mailbox_tests.rs:3 passed and includes actual reads for 122–128-byte names, rejection at 129, and archive and escalation checks.
+
+    AC2: [evidence: behavioral-test] Failed. task_3978_unseated_enrolled_operator_sees_unread_alert wrote the bare roster key Advisor but the unseated identity aDviSor did not acknowledge it at aida-cli-lib/src/lane_result.rs:732. Direct matching at aida-core/src/mailbox.rs:513 is verbatim. The authority probe also found that case folding alone would make a bare advisor username and the advisor role share a direct match. The existing isolation assertion is intact. Fixing visibility and preserving that isolation needs a reader-policy decision outside the merge rule.
+
+    The combined run executed 27 tests with 25 passes and two failures. The other failure was expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry at aida-cli-lib/src/gate/tests/story_b6b_166_mandate_renew_tests.rs:445 (zero retry messages, expected two). Formatting, ratchet selection and git diff --check passed. The punt follows the advisor stop rule. The patch remains in the native lane as uncommitted work.
+  created_at: 2026-12-01T21:35:02.504893153Z
+  modified_at: 2026-12-01T21:35:02.504893153Z
+  session_id: 01a23378773f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe

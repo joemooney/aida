@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T21:03:40.066951278Z
+modified_at: 2026-12-01T21:34:25.308083951Z
 req_type: Bug
 tags:
 - strict
@@ -347,6 +347,26 @@ comments:
   modified_at: 2026-12-01T20:59:29.593318519Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23387-c979-7882-82bf-63f71a2796c7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c0948b7c8d44631ff813924d7a47da497ed8bdc4. Reviewed the diff from protected merge base 0a32e7aed181, the native working diff (patch ID 2b845f8eec038442533ce1638a0cc874e12ce99a), and the empty untracked-file list. Round delta is 67 additions and 13 deletions.
+
+    - AC1: [evidence: behavioral-test] bug2807_final_step retries a matching-head Actions row with its ID absent and a nonzero truncated response on the second exact-tip proof. pr_train.rs:4653 uses the error type across the I/O wrapper.
+    - AC2: [evidence: behavioral-test] The live ForgeRails case in bug2406_train_tests.rs:1126 repeats Actions failures to the step deadline, observes the pause comment, finds the open train at its journaled head with no ejections, and resumes that head to main. The HTTP 403 case retains the issued-merge marker after confirming the negative and makes one merge call.
+    - AC3: [evidence: behavioral-test] The fake forge requires the final-refresh fault to be consumed before accepting the pinned merge, then pushes the tested head to fixture main.
+    - F5: [evidence: configuration-validation] The protected-base forge attribution guard passes with four remaining sites (story_2401_forge_read_ratchet_tests.rs:277). The source manifest check matched all 301 selected tests.
+    - F6: [evidence: manual-inspection] pr_train_verified.rs:851 uses TRAIN_CI_POLL_SECS (10s), clipped to the shared deadline. The confirmation pause stays independent. The logical exact-tip wait and refusal tests passed.
+
+    Adversarial sweep covered identifier and marker consistency across the forge and gate wrappers, invalid JSON and missing fields, one-shot and persistent faults, changed-head and red evidence after retries, and merge authority under the original lease. No path skips the fresh proof or the read-before-retry confirmation. The first lifecycle run exposed missing fixture initialization through the production journal lock. The corrected run passed all 87 targeted tests. The guard crate passed 52 tests, make check-ci-fast passed 48 gates, and cargo fmt --all -- --check and git diff --check passed. The fault matrix exceeded the default CI timing budget in the initial run, so it now has the existing 180-second per-test cap.
+
+    The native lane retains the working diff for host publication. Hosted CI evidence will attach to the host-generated commit.
+  created_at: 2026-12-01T21:34:25.308083951Z
+  modified_at: 2026-12-01T21:34:25.308083951Z
+  session_id: 01a2336b4a21
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
