@@ -1,0 +1,36 @@
+id: 01a22fba-2339-76d2-97d6-c56e043fa896
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-843
+agreed_id: STORY-3316
+title: 'Review PR-5000: [AI:claude] chore(integration): exact per-skill git add hint and a store-free GitHub budget check [promotion 68] (TASK-3580 TASK-3899)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-68`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5000>
+  - Branch: `promote/integration-68` → `main`
+
+  ## Covers
+
+  - TASK-3580
+  - TASK-3899
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5000` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T03:50:57.593324578Z
+modified_at: 2026-12-01T03:50:57.593324578Z
+req_type: Story
+filed_at:
+  code_sha: f4d8080b4cfde9f61e46d503907e2fab7c071bab
+  branch: promote/integration-68
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
