@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: forge launch records are flushed (with the same bounded budget) before EVERY std::process::exit in drain_cmd.rs (~:1285, :1294, :1330, :1379), not only when dispatch returns to cli_entry.rs:319. A test: a drain resume that exits through process::exit after an instrumented forge probe persists its launch record.
   - AC2: the raw gh launch ratchet (story_2401_forge_read_ratchet_tests.rs ~:248-270) also catches the associated-method spelling `Command::output(&mut command)` (and the matching status/spawn forms), so a second raw launch written that way in forge.rs::checks_registered fails the ratchet.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T22:02:51.998006649Z
+modified_at: 2026-12-01T22:25:14.033877679Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -136,6 +136,12 @@ comments:
   created_at: 2026-12-01T22:02:51.998000663Z
   modified_at: 2026-12-01T22:02:51.998000663Z
   session_id: 01a2337f468d
+- id: 01a233b6-4a28-74a2-bde8-2716832a404e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T22:25:14.280135203Z
+  modified_at: 2026-12-01T22:25:14.280135203Z
+  session_id: 01a233b44530
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
@@ -210,6 +216,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a233b6-4a28-74a2-bde8-27061aa8f753
+  author: aida-orchestrator
+  timestamp: 2026-12-01T22:25:14.280130351Z
+  session_id: 01a233b44530
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
@@ -220,3 +234,11 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-4020 — PARTIAL. Reviewed the complete landing diff against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. AC1 is partial: all ten drain exits preserve their exit codes and use the shared bounded flush, and the new latch makes the helper-level regression sensitive to removal of the flush. The required regression through an actual drain-resume exit is missing. AC2 passes: the ratchet counts associated output, status and spawn calls, so an additional associated launch in GitHub checks_registered increases the measured count. Both criterion-level traces are present. The head is one commit behind main. The finding applies to both the PR head and the pinned landing tree. Hosted FAST gates, compile and aggregate Build passed at the reviewed head. The merge-hold status was pending. No local tests were run.'
+  recovery_hint: address the review findings, move TASK-4020 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T22:25:14.033877679Z
