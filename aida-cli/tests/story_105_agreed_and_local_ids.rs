@@ -332,6 +332,10 @@ fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
         stdout.contains("STORY-43 ("),
         "agreed first, local beside: {stdout}"
     );
+    assert!(
+        stdout.contains(&format!("Added: STORY-43 ({local}) - after root")),
+        "TOON preserves both stored IDs: {stdout}"
+    );
     // Both IDs open the same spec, and the agreed ID of the moved spec too.
     for (id, title) in [
         ("STORY-43", "after root"),

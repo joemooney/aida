@@ -116,4 +116,9 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
         human_next_commands(&human_show),
         expected.map(|command| command.replace(id, &id.to_ascii_uppercase()))
     );
+
+    let args: Vec<_> = actual[1].1[1].split_whitespace().skip(1).collect();
+    aida(&args);
+    let rejected = aida(&["--format", "toon", "show", id, "--no-git"]);
+    assert!(rejected.lines().any(|line| line == "status: rejected"));
 }
