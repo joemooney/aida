@@ -241,3 +241,43 @@ fn story_2401_no_new_raw_gh_reads_outside_forge() {
         violations.join("\n  ")
     );
 }
+
+// trace:TASK-3682 | ai:codex
+#[test]
+fn task3682_forge_command_allowlist() {
+    let function = regex::Regex::new(r"(?m)^\s*(?:pub(?:\([^\n]*?\))? )?(?:async )?fn\s+").unwrap();
+    let github = regex::Regex::new(r#"\b(?:resolve_gh_binary(?:_for_probe)?|forge_read_command|watcher_command)\s*\(|resolve_forge_cli\s*\(\s*(?:crate::forge::)?ForgeKind::GitHub|Command\s*::\s*new\s*\(\s*(?:"gh"|&self\.forge_cli|&?gh_bin\b)"#).unwrap();
+    let attributed = regex::Regex::new(r"\.spawn(?:_retrying_etxtbsy)?\(\)(?:\s*\.with_context\([^\n]*\)\?;|\?;|\s*\{)\s*(?:let deadline = [^;]*;\s*if self.kind == ForgeKind::GitHub \{\s*)?crate::forge_calls::record(?:_command)?\(").unwrap();
+    let launch = regex::Regex::new(r"(?:\.\s*(?:spawn|output|status)(?:_retrying_etxtbsy)?|\bcommand_output_retrying(?:_etxtbsy)?)\s*\(").unwrap();
+    let retry = "process_retry::command_output_retrying_etxtbsy(&mut command);";
+    assert_eq!(launch.find_iter(&retry.repeat(2)).count(), 2);
+    // Conservatively count launches in functions that construct or resolve a GitHub command.
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let mut measured = Vec::new();
+    for (file, src) in workspace_sources(workspace) {
+        let lines: Vec<_> = src.lines().collect();
+        let tests = test_module_lines(&lines);
+        let mut code = String::new();
+        for (i, line) in lines.into_iter().enumerate() {
+            if !tests.contains(&i) && !line.trim_start().starts_with("//") {
+                code.push_str(line);
+                code.push('\n');
+            }
+        }
+        let n: usize = function
+            .split(&attributed.replace_all(&code, ""))
+            .filter(|body| github.is_match(body))
+            .map(|body| launch.find_iter(body).count())
+            .sum();
+        if n > 0 {
+            measured.push(format!("{}:{n}", file.replace("/src/", "/")));
+        }
+    }
+    let allowed = "
+        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:6
+        aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2 aida-cli-lib/history_timeline.rs:1
+        aida-cli-lib/orchestrator_leases.rs:2 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
+        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_list.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
+        aida-cli-lib/status_awaiting.rs:1 aida-cli-lib/worktree_reclaim.rs:1 aida-tui/board.rs:1 aida-tui/welcome.rs:1";
+    assert_eq!(measured, allowed.split_whitespace().collect::<Vec<_>>());
+}
