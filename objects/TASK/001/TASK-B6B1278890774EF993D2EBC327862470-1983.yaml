@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T19:02:56.522053737Z
+modified_at: 2026-12-01T19:08:16.368693211Z
 req_type: Task
 relationships:
 - rel_type:
@@ -84,6 +84,22 @@ comments:
   created_at: 2026-12-01T19:02:58.302668905Z
   modified_at: 2026-12-01T19:02:58.302668905Z
   session_id: 01a232f7e3b1
+- id: 01a23302-62d8-7900-a838-8f2f6157042d
+  author: joe
+  content: |-
+    ADVISOR SKETCH + r2 RULING (advisor-123, 2026-12-01 12:15), TASK-4017 (STORY-3321 S1) after the #5055 r1 CR @dc2b21ea (7 blockers). DIAGNOSIS: 5 of the 7 come from ONE design choice, the pending-mail OUTBOX stored inside the git-synced schedule-ledger YAML: whole-file sync conflict resolution (git_ops.rs:3203) drops bodies and markers; older JobLedger binaries rewrite the file without the new field; route-name → filename collisions (ops/route vs ops_route); one bad route file blocks every cursor save; and a pathname is treated as proof of delivery.
+    DESIGN (r2): REMOVE the ledger outbox. The MAILBOX is the durable outbox:
+    1. For each trip and each named recipient, derive a DETERMINISTIC message ID = hash(route, trip_id, recipient).
+    2. Deliver with an IDEMPOTENT CREATE-IF-ABSENT (O_EXCL / link-based) of that ID, never replace-on-rename. "Already exists" (inbox, archive or deleted state) counts as delivered. That removes the check-then-write race and the pathname-as-proof bug.
+    3. Advance the route cursor only after every recipient's create returned created or already-exists. The cursor stays in the existing per-route ledger (no new field), and a per-route failure leaves only THAT route's cursor unadvanced (per-job isolation; the project-wide state save is never skipped).
+    4. seat:<name> recipients use the same delivery path normal seat mail uses (owned delivery sidecar), so the holder's inbox shows it.
+    5. The report body travels IN the message (bounded), so no separate retained-body store is needed; retry re-derives the same ID from the unadvanced cursor.
+    Tests: a seat:<name> recipient sees the alarm; two workers deliver the same trip and exactly one message results; a pre-existing archived copy counts as delivered; one broken route does not block other cursors; ops/route and ops_route both deliver.
+    Limits: codex, ≤150 lines, Refs-only. Round 2 of 4.
+  created_at: 2026-12-01T19:08:16.368693211Z
+  modified_at: 2026-12-01T19:08:16.368693211Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
