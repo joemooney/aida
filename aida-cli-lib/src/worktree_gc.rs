@@ -1095,6 +1095,9 @@ pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::Pat
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
         .args(["worktree", "list", "--porcelain"]);
     let out = crate::forge_lookup::deadline_output(cmd, std::process::Command::output);
     if let Ok(o) = out {

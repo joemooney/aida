@@ -241,6 +241,7 @@ fn init_scaffold_check_ignores_git_overrides_from_a_linked_worktree() {
         .env("GIT_DIR", alternate.join(".git"))
         .env("GIT_WORK_TREE", &alternate)
         .env("GIT_INDEX_FILE", alternate.join(".git/index"))
+        .env("GIT_COMMON_DIR", alternate.join(".git"))
         .args(["doctor", "check", "uncommitted-scaffold", "--json"])
         .output()
         .unwrap();
