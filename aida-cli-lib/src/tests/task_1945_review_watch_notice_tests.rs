@@ -133,19 +133,22 @@ fn request_changes_mails_the_author_once_per_verdict() {
     report(root, &store, &change(0xb), &Unapproved).unwrap();
     report(root, &store, &change(0xb), &Unapproved).unwrap();
     let mail = mailbox(root);
-    assert_eq!(mail.len(), 2, "{mail:#?}");
+    assert_eq!(mail.len(), 3, "{mail:#?}");
     let last = mail
         .iter()
-        .find(|m| m.body.contains(&sha(0xb)))
+        .find(|m| m.to == agent("Writer") && m.body.contains(&sha(0xb)))
         .expect("second findings mail");
     assert!(last.body.contains("round 2 of 2"), "{}", last.body);
-    assert!(last.body.contains("last review round"), "{}", last.body);
+    assert!(
+        last.body.contains("advisor decides whether to start"),
+        "{}",
+        last.body
+    );
     // Only the current head's receipt is kept.
     let entry = &store.load().unwrap().entries["PR-7"];
     assert_eq!(entry.findings.len(), 1);
     assert!(entry.findings.keys().all(|k| k.starts_with(&sha(0xb))));
-    // The current head has a verdict: the cap wake is not due.
-    assert!(entry.cap.is_none());
+    assert!(entry.cap.as_ref().is_some_and(|n| n.sent));
 }
 
 // (14) An approval never mails the author, even one following a blocking
@@ -188,7 +191,7 @@ fn failed_findings_delivery_is_retried_and_sent_once() {
 
 // trace:TASK-3808 | ai:codex
 #[test]
-fn task3808_four_round_cap_dispatches_then_parks_and_wakes() {
+fn task3808_four_round_cap_escalates_rework_but_allows_review() {
     let (temp, default_store) = fixture();
     let root = temp.path();
     assert_eq!(default_store.max_rounds, 2);
@@ -225,7 +228,7 @@ fn task3808_four_round_cap_dispatches_then_parks_and_wakes() {
         .unwrap();
         report(root, &store, &c, &Unapproved).unwrap();
         if round == 2 {
-            report(root, &default_store, &change(3), &Unapproved).unwrap();
+            report(root, &default_store, &c, &Unapproved).unwrap();
             assert!(mailbox(root).iter().any(|mail| {
                 mail.subject.as_deref() == Some("PR-7: 2-round review cap reached")
             }));
@@ -237,23 +240,12 @@ fn task3808_four_round_cap_dispatches_then_parks_and_wakes() {
     }
 
     let fifth = change(5);
-    let parked = probe_unneeded(&store, &fifth).unwrap().unwrap();
-    assert_eq!(store.retained(key).unwrap().len(), 4);
-    let Action::Skip(reason) = select(&store, &fifth, None, 2).unwrap() else {
-        panic!("fifth round dispatched");
+    assert!(probe_unneeded(&store, &fifth).unwrap().is_none());
+    let Action::Dispatch(attempt) = select(&store, &fifth, None, 2).unwrap() else {
+        panic!("reworked head was skipped");
     };
-    assert_eq!(reason, parked);
-    assert!(reason.contains("4-round review cap reached"));
-    // The retained rounds still cap admission after local verdicts disappear.
-    std::fs::remove_dir_all(root.join(".aida/review-verdicts")).unwrap();
-    let restarted = Store::open(root, REPO).unwrap();
-    assert_eq!(
-        probe_unneeded(&restarted, &fifth).unwrap().as_deref(),
-        Some(reason.as_str())
-    );
-    for _ in 0..2 {
-        report(root, &restarted, &fifth, &Unapproved).unwrap();
-    }
+    assert_eq!(store.round_for(key, &attempt).unwrap(), 5);
+    assert_eq!(store.retained(key).unwrap().len(), 4);
     assert_eq!(
         mailbox(root)
             .iter()
@@ -287,53 +279,26 @@ fn round_cap_wakes_the_advisor_once() {
     let mut second = verdict(0xb, "request-changes");
     second["rounds"] = serde_json::json!([verdict(0xa, "request-changes")]);
     write(root, "PR-7.json", &second);
-    // A third head with no review: the watcher will not dispatch it.
-    let c = change(0xc);
-    assert_eq!(
-        probe_unneeded(&store, &c).unwrap().as_deref(),
-        Some("2-round review cap reached; route further work to the advisor")
-    );
+    let c = change(0xb);
     for _ in 0..3 {
         report(root, &store, &c, &Unapproved).unwrap();
     }
-    // trace:BUG-2548 | ai:codex — repeated polls persist one visible request.
-    let events = crate::gate::ledger::store::read_file(root, crate::gate::ledger::ChangeKey::pr(7));
-    let requests: Vec<_> = events
-        .iter()
-        .filter(|event| {
-            matches!(
-                event.body,
-                crate::gate::ledger::EventBody::ManualReviewRequested { .. }
-            )
-        })
-        .collect();
-    assert_eq!(requests.len(), 1);
-    assert_eq!(requests[0].head.as_deref(), Some(c.head.as_str()));
-    let mail = mailbox(root);
+    let mut mail = mailbox(root);
+    mail.retain(|m| m.subject.as_deref() == Some("PR-7: 2-round review cap reached"));
     assert_eq!(mail.len(), 1, "{mail:#?}");
-    match &requests[0].body {
-        crate::gate::ledger::EventBody::ManualReviewRequested {
-            request_id,
-            recipient,
-        } => {
-            assert_eq!(request_id, &mail[0].id);
-            assert_eq!(recipient, "advisor");
-        }
-        _ => unreachable!(),
-    }
     assert_eq!(mail[0].to, agent("advisor"));
     assert_eq!(
         mail[0].subject.as_deref(),
         Some("PR-7: 2-round review cap reached")
     );
-    for needle in [sha(0xa), sha(0xb), sha(0xc)] {
+    for needle in [sha(0xa), sha(0xb)] {
         assert!(mail[0].body.contains(&needle), "{needle}: {}", mail[0].body);
     }
     assert!(!mail[0].body.contains("--override"), "{}", mail[0].body);
     // Once per change: a later head, or a restarted watcher, wakes no one.
     let restarted = Store::open(root, REPO).unwrap();
     report(root, &restarted, &change(0xd), &Unapproved).unwrap();
-    assert_eq!(mailbox(root).len(), 1);
+    assert_eq!(mailbox(root).len(), 2);
     assert!(store.load().unwrap().entries["PR-7"]
         .cap
         .as_ref()
@@ -411,8 +376,8 @@ fn round_cap_wake_respects_a_carried_over_approval() {
     let mut second = verdict(0xb, "request-changes");
     second["rounds"] = serde_json::json!([verdict(0xa, "request-changes")]);
     write(root, "PR-7.json", &second);
-    report(root, &store, &change(0xc), &CarriedOver).unwrap();
-    assert!(mailbox(root).is_empty(), "{:#?}", mailbox(root));
+    report(root, &store, &change(0xb), &CarriedOver).unwrap();
+    assert_eq!(mailbox(root).len(), 1);
     assert!(store
         .load()
         .unwrap()
@@ -420,8 +385,8 @@ fn round_cap_wake_respects_a_carried_over_approval() {
         .get("PR-7")
         .is_none_or(|e| e.cap.is_none()));
     // Without the approval the same change wakes the advisor.
-    report(root, &store, &change(0xc), &Unapproved).unwrap();
-    assert_eq!(mailbox(root).len(), 1);
+    report(root, &store, &change(0xb), &Unapproved).unwrap();
+    assert_eq!(mailbox(root).len(), 2);
 }
 
 /// TASK-2243 (swept in TASK-2238): a GitLab MR whose verdicts were read from
@@ -452,11 +417,11 @@ fn gitlab_notices_name_the_pr_alias_file_they_were_read_from() {
     let mut second = verdict(0xb, "request-changes");
     second["rounds"] = serde_json::json!([verdict(0xa, "request-changes")]);
     write(root, "PR-7.json", &second);
-    report(root, &store, &mr(0xc), &Unapproved).unwrap();
+    report(root, &store, &mr(0xb), &Unapproved).unwrap();
     let mail = mailbox(root);
     let cap = mail
         .iter()
-        .find(|m| m.to == agent("advisor"))
+        .find(|m| m.subject.as_deref() == Some("MR-7: 2-round review cap reached"))
         .expect("cap wake");
     assert!(
         cap.body.contains("`.aida/review-verdicts/PR-7.json`"),

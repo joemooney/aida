@@ -1,6 +1,6 @@
 //! Review notices, each delivered once: the change author's findings mail
 //! for a blocking verdict on the current head, and the advisor's wake when a
-//! change reaches the configured round cap with an unreviewed head. Report only:
+//! blocking verdict reaches the configured rework cap. Report only:
 //! nothing here starts a review, merges, pushes or updates a branch.
 // trace:TASK-1945 | ai:claude
 use super::*;
@@ -19,13 +19,7 @@ pub(super) fn digest(text: &str) -> String {
 /// sent only after its delivery; a pending one keeps the message it was
 /// recorded with, so a retry re-delivers it under the same ID.
 ///
-/// The round-cap wake is for a head nobody approved: an approval that covers
-/// the head (including one carried over a clean merge of the base)
-/// suppresses it. It asks the approval gate alone: the corpus gate can still
-/// refuse such a head for the capped earlier rounds, which is the ready
-/// report's business, not a reason to say the head has no review. That read
-/// runs only when the cap would fire.
-// trace:TASK-2238 | ai:claude
+// trace:BUG-2806 | ai:codex
 pub(super) fn send(
     root: &Path,
     store: &Store,
@@ -37,7 +31,7 @@ pub(super) fn send(
     let blocking = findings_due(change, history);
     let max_rounds = store.max_rounds;
     let cap = history.blocking() >= max_rounds
-        && !history.contains(&change.head)
+        && !blocking.is_empty()
         && evidence.approval_only(change).is_err();
     if blocking.is_empty() && !cap {
         return Ok(());
@@ -84,33 +78,15 @@ pub(super) fn send(
                 sent: false,
             });
             if !notice.sent {
+                if notice.message.body.contains("Manual review requested.") {
+                    notice.message.body =
+                        cap_message(&repository, change, history, max_rounds).body;
+                }
                 pending.push(notice.clone());
             }
         }
         Ok(pending)
     })?;
-    // trace:BUG-2548 | ai:codex
-    // Record even an already-delivered cap notice (upgrade/recovery). A failed
-    // append leaves delivery pending; the ledger deduplicates by request ID.
-    if cap {
-        let notice = store
-            .transaction(&key, |state| {
-                Ok(state.entries.get(&key).and_then(|entry| entry.cap.clone()))
-            })?
-            .context("review cap receipt disappeared")?;
-        let change_key =
-            crate::gate::ledger::ChangeKey::parse(&key).context("invalid review change key")?;
-        let mut event = crate::gate::ledger::GateEvent::new(
-            change_key,
-            crate::gate::ledger::EventBody::ManualReviewRequested {
-                request_id: notice.message.id.clone(),
-                recipient: "advisor".into(),
-            },
-        );
-        event.head = Some(change.head.clone());
-        let ledger_root = crate::gate::ledger::store_root(root)?;
-        crate::gate::ledger::store::append(&ledger_root, change_key, vec![event])?;
-    }
     for notice in pending {
         deliver(root, &notice)?;
         store.transaction(&key, |state| {
@@ -251,8 +227,8 @@ fn findings_message(
     let round = history.blocking().clamp(1, max_rounds);
     let next = if round >= max_rounds {
         format!(
-            "This was the last review round under the {max_rounds}-round cap: a new head is not reviewed \
-             automatically, and the advisor decides the next step."
+            "The {max_rounds}-round rework cap has been reached. The advisor decides whether to start \
+             another rework round. The watcher still reviews any new head."
         )
     } else {
         "Address them and push a new head; the watcher starts its review when it sees the head."
@@ -307,8 +283,8 @@ fn cap_message(
         .join(", ");
     let body = format!(
         "{key} reached the {max_rounds}-round review cap: the reviews of {shas} each blocked done. \
-         Its head {head} has no review, and the watcher will not start another. Manual review requested. Decide the next \
-         step: review the head by hand, or re-scope or close the change. Its findings are in \
+         Review of {head} requested changes. Decide whether to authorize another rework round, re-scope, \
+         or close the change. Its findings are in \
          `.aida/review-verdicts/{file}`.",
         head = change.head,
         file = verdict_file(&key, history),

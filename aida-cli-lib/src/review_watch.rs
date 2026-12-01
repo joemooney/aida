@@ -780,12 +780,6 @@ impl Store {
             root: root.to_path_buf(),
         })
     }
-    fn round_cap_reason(&self) -> String {
-        format!(
-            "{}-round review cap reached; route further work to the advisor",
-            self.max_rounds
-        )
-    }
     fn load(&self) -> Result<State> {
         self.load_unchecked().context(GlobalState)
     }
@@ -1149,7 +1143,7 @@ impl Store {
     fn history_for_head(&self, key: &str, head: &str) -> Result<History> {
         use crate::gate::review_freshness::{self as freshness, Freshness};
         let fast = freshness::for_head(&self.root, head) == Freshness::Fast;
-        let mut history = self.read_history(key, fast)?;
+        let mut history = self.read_history(key, true)?;
         if !fast {
             return Ok(history);
         }
@@ -1202,6 +1196,23 @@ impl Store {
             .cloned()
             .unwrap_or_else(|| "advisor".to_string())
     }
+    // trace:BUG-2806 | ai:codex
+    fn require_rework_budget(&self, change: &forge::Change) -> Result<()> {
+        if crate::gate::review_freshness::rework_receipt(&self.root, change.id, &change.head)?
+            .is_none()
+        {
+            let rounds = self
+                .history_for_head(&change.key(), &change.head)?
+                .blocking();
+            anyhow::ensure!(
+                rounds < self.max_rounds,
+                "textual conflict needs rework; {}-round rework cap reached, route to the advisor",
+                self.max_rounds
+            );
+        }
+        Ok(())
+    }
+
     fn round_for(&self, key: &str, attempt: &Attempt) -> Result<usize> {
         let retained = self.retained(key)?;
         let history = self.history_for_head(key, &attempt.head)?;
@@ -1227,14 +1238,8 @@ impl Store {
                 !history.conclusive(&attempt.head),
                 "head already has a recorded review; route further work to the advisor"
             );
-            let used = history.blocking();
-            anyhow::ensure!(
-                used < self.max_rounds,
-                "{}-round review cap reached outside watcher; route further work to the advisor",
-                self.max_rounds
-            );
             self.retain(key, history.all_blocking_keys(), fast)?;
-            Ok(used + 1)
+            Ok(history.blocking() + 1)
         })
     }
     /// Record that queue work is being spawned (`None`) or the spawned child's
@@ -2171,9 +2176,8 @@ fn select_with_probes(
                 }
             }
         }
-        if history.blocking() >= store.max_rounds {
-            outcome = Admission::Skipped("capped");
-            return Ok(Action::Skip(store.round_cap_reason()));
+        if let Some(id) = live_review_lease(&store.root, &key, &change.head)? {
+            return Ok(Action::Skip(format!("{LIVE_REVIEW}: lease {id}")));
         }
         if total >= usize::from(max) { return Ok(Action::Skip(format!("global reviewer capacity ({max}) is held by {holders}; a running review frees its slot when it exits, and an ambiguous one (dispatcher lost) stays reserved until an operator confirms it ended: check its log in .aida/review-watch/logs/ and `aida session leases --all`"))); }
         // Launch point: a pause skips only the new reservation; running
@@ -2200,7 +2204,7 @@ fn select_with_probes(
 /// fetches, a merge-base and two diffs): `Some(reason)` when this head can
 /// neither be dispatched nor needs a stale-head notice — its notice was sent,
 /// a review of it is reserved or running, it already has a
-/// recorded review, or the change is at the round cap. A merge-base notice
+/// recorded review, or a reviewer lease holds it. A merge-base notice
 /// asks for a merge *before review*, so a head already reviewed gets none;
 /// one whose review exited unfinished is still probed.
 // trace:TASK-1955 | ai:claude (TASK-2064, TASK-1-411)
@@ -2223,10 +2227,15 @@ pub(super) fn fast_freshness(root: &Path, change: &forge::Change) -> bool {
 /// (`stale_refused`); fast freshness decides only what the refusal records:
 /// implementer rework, since a fast head never has its branch updated.
 // trace:STORY-2763 | ai:claude
-fn refused_fast_conflict(root: &Path, change: &forge::Change) -> Result<bool> {
-    Ok(change.conflict == Some(true)
+fn refused_fast_conflict(store: &Store, change: &forge::Change) -> Result<bool> {
+    let root = &store.root;
+    let refused = change.conflict == Some(true)
         && fast_freshness(root, change)
-        && stale_refused(root, change)?)
+        && stale_refused(root, change)?;
+    if refused {
+        store.require_rework_budget(change)?;
+    }
+    Ok(refused)
 }
 
 // trace:STORY-2694 | ai:codex
@@ -2282,17 +2291,30 @@ fn probe_unneeded_with_coverage(
     if let Some((reason, true)) = recorded {
         return Ok(Some(reason));
     }
-    if history.blocking() >= store.max_rounds {
-        // A capped head never reaches selection, so preserve its consumed
-        // rounds here before returning the skip. trace:TASK-3808 | ai:codex
-        let fast = crate::gate::review_freshness::for_head(&store.root, head)
-            == crate::gate::review_freshness::Freshness::Fast;
-        store.transaction(&key, |_| {
-            store.retain(&key, history.all_blocking_keys(), fast)
-        })?;
-        return Ok(Some(store.round_cap_reason()));
-    }
-    Ok(None)
+    Ok(live_review_lease(&store.root, &key, head)?.map(|id| format!("{LIVE_REVIEW}: lease {id}")))
+}
+
+// trace:BUG-2806 | ai:codex
+const LIVE_REVIEW: &str = "head already has a live or unresolved reviewer";
+
+pub(crate) fn live_review_lease(root: &Path, key: &str, head: &str) -> Result<Option<String>> {
+    let reader = crate::ownership::reader::LeaseReader::new(root);
+    Ok(crate::leases::list_leases_strict_all(root)
+        .map_err(anyhow::Error::msg)?
+        .into_iter()
+        .find(|lease| {
+            lease.scope.eq_ignore_ascii_case(key)
+                && lease
+                    .role
+                    .as_deref()
+                    .is_some_and(|role| role.eq_ignore_ascii_case("reviewer"))
+                && lease
+                    .pr_head_sha
+                    .as_deref()
+                    .is_some_and(|sha| sha.eq_ignore_ascii_case(head))
+                && reader.retained(lease)
+        })
+        .map(|lease| lease.id))
 }
 
 // trace:STORY-2694 | ai:codex
@@ -2819,7 +2841,7 @@ fn child_with_program(
             let checked = (|| {
                 let mut current = repo.change(root, id)?;
                 let base_tip = repo.probe(root, &mut current)?;
-                if current.head == attempt.head && refused_fast_conflict(root, &current)? {
+                if current.head == attempt.head && refused_fast_conflict(&store, &current)? {
                     crate::review_launch::route_rework(root, id, &current.head, &base_tip)?;
                     return Err(crate::gate::review_freshness::NeedsRework.into());
                 }
@@ -3068,7 +3090,8 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
         }
     }
     let base_tip = probed?;
-    if current.head == head && refused_fast_conflict(root, &current)? {
+    let store = Store::open(root, &repository.identity)?;
+    if current.head == head && refused_fast_conflict(&store, &current)? {
         crate::review_launch::route_rework(root, id, head, &base_tip)?;
         return Err(crate::gate::review_freshness::NeedsRework.into());
     }
@@ -3076,7 +3099,6 @@ pub(crate) fn reviewer_launch_context(root: &Path, id: u64) -> Result<bool> {
         current.head == head && !stale_refused(root, &current)?,
         "review-watch head changed before reviewer launch; no review started"
     );
-    let store = Store::open(root, &repository.identity)?;
     let key = current.key();
     let state = store.load()?;
     let attempt = state
@@ -4047,11 +4069,9 @@ const HUB_HELD_CAUSE: &str =
 /// The admission outcome of a `probe_unneeded` skip: an unresolved remote
 /// hold is unadmitted work, not a settled head.
 // trace:BUG-2674 | ai:claude
-fn skipped_admission(store: &Store, reason: &str) -> Admission {
+fn skipped_admission(reason: &str) -> Admission {
     if reason == REMOTE_HELD_UNRESOLVED {
         Admission::Unadmitted(HUB_HELD_CAUSE.into())
-    } else if reason == store.round_cap_reason() {
-        Admission::Skipped("capped")
     } else {
         Admission::Settled
     }
@@ -4839,7 +4859,7 @@ fn admit_change(
             eprintln!("{key}: {reason}");
             record_skip(store, &change, Some(&reason))?;
             return report(root, store, &change, &ready::Live { root, repo })
-                .map(|_| skipped_admission(store, &reason));
+                .map(|_| skipped_admission(&reason));
         }
         // A routed head is re-probed: a moved base may have resolved its
         // conflict, which retires the receipt. trace:BUG-2566 | ai:claude
@@ -4852,8 +4872,9 @@ fn admit_change(
                 &mut change,
                 // Path syntax: the same base probe, not a new process decision.
                 |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
-                |c| refused_fast_conflict(root, c),
+                |c| refused_fast_conflict(store, c),
             )? {
+                eprintln!("{key}: textual conflict routed to implementer rework");
                 record_skip(
                     store,
                     &change,
@@ -4910,7 +4931,7 @@ fn admit_change(
     if let Some(reason) = probe_unneeded(store, &change)? {
         eprintln!("{key}: {reason}");
         record_skip(store, &change, Some(&reason))?;
-        return report(root, store, &change, &live).map(|_| skipped_admission(store, &reason));
+        return report(root, store, &change, &live).map(|_| skipped_admission(&reason));
     }
     let base_tip = repo
         .probe(root, &mut change)
@@ -4918,8 +4939,9 @@ fn admit_change(
     // trace:STORY-2763 | ai:claude — a fast head the policy refuses for a
     // textual conflict is routed to implementer rework instead of being
     // notified or having its branch updated.
-    if refused_fast_conflict(root, &change)? {
+    if refused_fast_conflict(store, &change)? {
         crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
+        eprintln!("{key}: textual conflict routed to implementer rework");
         record_skip(
             store,
             &change,
@@ -5153,6 +5175,7 @@ fn parks(reason: &str) -> bool {
     ![
         "head already has a recorded review",
         "head already reserved",
+        LIVE_REVIEW,
         "global reviewer capacity",
         "a review of an earlier head still holds this change",
     ]

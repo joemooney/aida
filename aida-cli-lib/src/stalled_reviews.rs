@@ -2,7 +2,9 @@
 // trace:STORY-3095 | ai:codex
 use crate::doctor_root::DoctorFinding;
 use crate::gate::ledger::{project, ChangeKey};
-use crate::gate::review_verdict::{parse_ledger_record, VerdictKind};
+use crate::gate::review_verdict::{
+    parse_ledger_record, read_recorded_verdict, same_reviewed_sha, VerdictKind,
+};
 use anyhow::{ensure, Context, Result};
 use chrono::{DateTime, TimeDelta, Utc};
 use std::collections::HashSet;
@@ -123,6 +125,7 @@ fn scan_open(
     let lanes = ReworkLanes::load(root, &storage, &store)?;
     let now = DateTime::<Utc>::from(exec.clock().wall_now());
     let mut findings = Vec::new();
+    let parked = crate::review_watch::skipped_changes(root);
     for pr in prs {
         let number = pr["number"].as_u64().context("PR number missing")?;
         let head = pr["headRefOid"]
@@ -131,6 +134,44 @@ fn scan_open(
             .context("invalid PR head")?;
         let records = project::change_verdicts_checked(root, ChangeKey::pr(number))
             .map_err(anyhow::Error::msg)?;
+        // trace:BUG-2806 | ai:codex
+        let key = format!("PR-{number}");
+        let at_head = |record: crate::gate::review_verdict::RecordedVerdict| {
+            record.kind != VerdictKind::Unknown
+                && record
+                    .reviewed_sha
+                    .is_some_and(|sha| same_reviewed_sha(&sha, head))
+        };
+        if !records
+            .iter()
+            .any(|(_, record)| parse_ledger_record(record).is_some_and(at_head))
+            && !read_recorded_verdict(root, &key).is_some_and(at_head)
+        {
+            // PR updatedAt is a conservative bound: activity can make it newer
+            // than the push. An exact-head parking receipt can prove an earlier sighting.
+            let updated = pr["updatedAt"].as_str().context("PR updatedAt missing")?;
+            let mut since = DateTime::parse_from_rfc3339(updated)?.with_timezone(&Utc);
+            if let Some((_, _, _, seen)) = parked
+                .iter()
+                .find(|(id, sha, _, _)| id == &key && sha.eq_ignore_ascii_case(head))
+            {
+                since = since.min(*seen);
+            }
+            if now - since >= threshold
+                && crate::review_watch::live_review_lease(root, &key, head)?.is_none()
+            {
+                findings.push(DoctorFinding {
+                    category: "stalled-reviews".into(),
+                    id: key.clone(),
+                    summary: format!(
+                        "{key} at {head}: no verdict or live reviewer after {}m",
+                        (now - since).num_minutes()
+                    ),
+                    action: "Inspect review-watch's skip reason and arrange review".into(),
+                    safe_heal: false,
+                });
+            }
+        }
         let latest = records
             .into_iter()
             .map(|(at, record)| Ok((DateTime::parse_from_rfc3339(&at)?, record)))

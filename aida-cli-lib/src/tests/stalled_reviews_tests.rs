@@ -19,7 +19,7 @@ fn story_3095_stalled_review_cases() {
 }
 
 #[test]
-fn story_3095_read_only_scan() {
+fn review_watch_stalled_reviews_read_only_scan() {
     use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
@@ -44,14 +44,19 @@ fn story_3095_read_only_scan() {
     crate::gate::ledger::bindings::bootstrap(root).unwrap();
     let state_entries = std::fs::read_dir(&state).unwrap().count();
     let ledger_entries = std::fs::read_dir(ledger_dir(root)).unwrap().count();
-    let scan = || {
+    let scan = |head: &str, age: i64| {
         scan_open(&exec, TimeDelta::minutes(60), |_| {
             Ok(vec![serde_json::json!({
-                "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review"
+                "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review",
+                "updatedAt": Utc::now() - TimeDelta::minutes(age)
             })])
         })
         .unwrap()
     };
+    assert!(scan(&head, 59).is_empty());
+    assert!(scan(&head, 60)[0]
+        .summary
+        .contains("no verdict or live reviewer"));
     for (age, expected) in [(59, 0), (61, 1)] {
         let record = serde_json::json!({"verdict":"request-changes", "reviewed_sha":head});
         let mut event = GateEvent::new(
@@ -64,7 +69,7 @@ fn story_3095_read_only_scan() {
         event.seq = 1;
         let contents = format!("{}\n", serde_json::to_string(&event).unwrap());
         std::fs::write(&ledger, &contents).unwrap();
-        assert_eq!(scan().len(), expected);
+        assert_eq!(scan(&head, 61).len(), expected);
         assert_eq!(std::fs::read_to_string(&ledger).unwrap(), contents);
     }
     assert_eq!(std::fs::read_dir(&state).unwrap().count(), state_entries);
@@ -91,7 +96,10 @@ active_pid = {}
         std::process::id()
     );
     std::fs::write(sessions.join("running.toml"), lease).unwrap();
-    assert!(scan().is_empty());
+    assert!(scan(&head, 61).is_empty());
+    assert!(scan(&"b".repeat(40), 61)[0]
+        .summary
+        .contains("no verdict or live reviewer"));
 }
 
 #[test]

@@ -321,7 +321,7 @@ fn task1993_lost_completion_waits_while_live_and_frees_on_proven_exit() {
 
 // trace:TASK-1993.ac1e5827 | ai:claude
 #[test]
-fn task1993_new_head_waits_without_signalling_then_obeys_two_round_cap() {
+fn task1993_new_head_waits_then_bug2806_reviews_past_rework_cap() {
     let (temp, store) = fixture();
     let verdicts = temp.path().join(".aida/review-verdicts");
     std::fs::create_dir(&verdicts).unwrap();
@@ -353,10 +353,40 @@ fn task1993_new_head_waits_without_signalling_then_obeys_two_round_cap() {
     review(&first, &a, &mut rounds);
     let b = dispatch(select(&store, &second, None, 2).unwrap());
     review(&second, &b, &mut rounds);
-    let Action::Skip(reason) = select(&store, &change(1, 3, false), None, 2).unwrap() else {
-        panic!("third round dispatched")
-    };
-    assert!(reason.contains("2-round"));
+    let third = change(1, 3, false);
+    assert!(store
+        .require_rework_budget(&third)
+        .unwrap_err()
+        .to_string()
+        .contains("2-round rework cap"));
+    assert!(probe_unneeded(&store, &third).unwrap().is_none());
+    let attempt = dispatch(select(&store, &third, None, 2).unwrap());
+    assert_eq!(store.round_for("PR-1", &attempt).unwrap(), 3);
+}
+
+// trace:BUG-2806 | ai:codex
+#[test]
+fn review_watch_skips_manual_reviewer_only_at_the_same_head() {
+    let (temp, store) = fixture();
+    let c = change(1, 1, false);
+    let path = crate::leases::lease_path(temp.path(), "abc123def456");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let lease = serde_json::json!({
+        "id": "abc123def456", "scope": "pr-1", "slug": "pr-1", "owner": "tester",
+        "worktree_path": temp.path(), "branch": "pr-1", "started_at": chrono::Utc::now(),
+        "hostname": crate::coordination::hostname(), "role": "reviewer",
+        "pid_namespace": crate::agent_registry::current_pid_namespace(),
+        "active_pid": std::process::id(), "pr_head_sha": c.head
+    });
+    std::fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+    let reason = probe_unneeded(&store, &c).unwrap().unwrap();
+    assert!(reason.contains("live or unresolved reviewer"));
+    assert!(matches!(select(&store, &c, None, 2).unwrap(), Action::Skip(r) if r == reason));
+    assert!(probe_unneeded(&store, &change(1, 2, false))
+        .unwrap()
+        .is_none());
+    std::fs::remove_file(path).unwrap();
+    assert!(probe_unneeded(&store, &c).unwrap().is_none());
 }
 
 // trace:TASK-1993.ac55aab8 | ai:claude
@@ -1233,7 +1263,7 @@ fn task1993_review_subcommand_parser_enforces_bounded_settings() {
 // trace:TASK-1993 | ai:codex
 // trace:TASK-1993.ac55aab8 | ai:claude
 #[test]
-fn task1993_existing_and_mixed_review_rounds_share_the_cap() {
+fn task1993_existing_and_mixed_review_rounds_count_toward_rework_cap() {
     let (temp, store) = fixture();
     let path = temp.path().join(".aida/review-verdicts");
     std::fs::create_dir(&path).unwrap();
@@ -1253,34 +1283,23 @@ fn task1993_existing_and_mixed_review_rounds_share_the_cap() {
         .transition("PR-1", &second.token, Phase::Running)
         .unwrap();
     assert_eq!(store.round_for("PR-1", &second).unwrap(), 2);
-    // A manual/drain second round lands before queue/vendor launch.
-    let mut two = record(3);
+    // A concurrent review of this exact head prevents the launch.
+    let mut two = record(2);
     two["rounds"] = serde_json::json!([record(1)]);
     write(two);
     assert!(store.round_for("PR-1", &second).is_err());
     store
         .transition("PR-1", &second.token, Phase::Failed)
         .unwrap();
-    let Action::Skip(reason) = select(&store, &change(1, 4, false), None, 2).unwrap() else {
-        panic!("third review dispatched");
-    };
-    assert!(reason.contains("2-round"));
-    // A fresh watcher also sees both historical rounds.
     let reopened = Store::open(temp.path(), &store.repository).unwrap();
-    assert!(matches!(
-        select(&reopened, &change(1, 5, false), None, 2).unwrap(),
-        Action::Skip(_)
-    ));
+    assert_eq!(reopened.history("PR-1").unwrap().blocking(), 2);
     let mut prior = record(7);
     prior["rounds"] = serde_json::json!([record(6)]);
     let file = path.join("PR-2.json");
     std::fs::write(&file, serde_json::to_vec(&prior).unwrap()).unwrap();
     std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600)).unwrap();
-    assert!(matches!(
-        select(&reopened, &change(2, 8, false), None, 2).unwrap(),
-        Action::Skip(_)
-    ));
-    assert!(!reopened.load().unwrap().entries.contains_key("PR-2"));
+    let attempt = dispatch(select(&reopened, &change(2, 8, false), None, 2).unwrap());
+    assert_eq!(reopened.round_for("PR-2", &attempt).unwrap(), 3);
 }
 
 // trace:TASK-1993 | ai:codex
@@ -1379,10 +1398,7 @@ fn task1993_canonical_history_permissions_and_reset_preserve_consumed_rounds() {
     )
     .unwrap();
     let reopened = Store::open(temp.path(), &store.repository).unwrap();
-    let Action::Skip(reason) = select(&reopened, &change(1, 3, false), None, 2).unwrap() else {
-        panic!("third head bypassed the historical two-round cap after verdict reset")
-    };
-    assert!(reason.contains("2-round"));
+    assert_eq!(reopened.history("PR-1").unwrap().blocking(), 2);
     // Canonical history accepts ordinary writer modes; runtime state stays private.
     std::fs::set_permissions(
         store.dir.path().join(STATE),
@@ -1804,10 +1820,8 @@ fn task1993_approved_head_merged_with_main_is_rereviewed_at_round_one() {
         .unwrap();
         history.push(verdict_json(&c.head, "request-changes"));
     }
-    let Action::Skip(reason) = select(&store, &change(1, 6, false), None, 2).unwrap() else {
-        panic!("third blocking round dispatched");
-    };
-    assert!(reason.contains("2-round"));
+    let attempt = dispatch(select(&store, &change(1, 6, false), None, 2).unwrap());
+    assert_eq!(store.round_for("PR-1", &attempt).unwrap(), 3);
 }
 
 // trace:TASK-1993.ac4fdc2a | ai:claude
@@ -2104,10 +2118,7 @@ fn task1993_pruning_keeps_consumed_rounds() {
     crate::queue_cmd::clear_standalone_reviewer_verdict(&path);
     store.prune(&BTreeSet::new()).unwrap();
     assert!(!store.load().unwrap().entries.contains_key("PR-1"));
-    let Action::Skip(reason) = select(&store, &change(1, 3, false), None, 2).unwrap() else {
-        panic!("a pruned change dispatched a third blocking round");
-    };
-    assert!(reason.contains("2-round"), "{reason}");
+    assert_eq!(store.history("PR-1").unwrap().blocking(), 2);
 }
 
 // The watch revalidation runs before the destructive verdict reset.

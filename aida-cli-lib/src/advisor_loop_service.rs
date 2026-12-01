@@ -2980,7 +2980,7 @@ mod loop_tests {
         while at < Utc::now() {
             // The production selection each pass runs for this head.
             let reason = probe_unneeded(&store, &change).unwrap().unwrap();
-            let super::super::Admission::Unadmitted(cause) = skipped_admission(&store, &reason) else {
+            let super::super::Admission::Unadmitted(cause) = skipped_admission(&reason) else {
                 panic!("an unresolved remote hold is not settled: {reason}");
             };
             let counts = PassCounts {
@@ -3050,7 +3050,7 @@ mod loop_tests {
         .unwrap()
         .unwrap();
         assert_eq!(
-            skipped_admission(&store, &covered),
+            skipped_admission(&covered),
             super::super::Admission::Settled
         );
         let settled = next_pass_report(Some(&report), &PassCounts::default(), &[], now);
