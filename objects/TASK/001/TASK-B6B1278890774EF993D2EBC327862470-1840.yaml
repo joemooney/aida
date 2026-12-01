@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T16:32:12.477917936Z
+modified_at: 2026-12-01T16:50:51.193466539Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -232,6 +232,22 @@ comments:
   created_at: 2026-12-01T16:33:17.786750291Z
   modified_at: 2026-12-01T16:33:17.786750291Z
   session_id: 01a2326bb3d8
+- id: 01a23284-936a-7772-bf13-73751686b2f7
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 09:50):
+    # TASK-3743 r4 on #5033: the LAST round (MAIN; advisor-123 09:53 ruling on the r3 CR @0b871f72; DRIVE). Lane: CODEX. EXISTING branch of #5033 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3743) trailer. ≤120 changed lines. A new blocker at r4 goes to Joe.
+    ENFORCE AT THE STATE CHANGE, NOT PER PATH. Each round found another completion path; this round puts the invariant at the ONE transition.
+    AC (core): the single completion transition (complete_flip_under_lock, or its equivalent: the ONE place a spec flips to Done/Completed) REFUSES completion while the LANDED tree's spec has a genuine unchecked criterion (via the shared pulldown-cmark helper). Every path inherits it: db reconcile-status (F2, db_reconcile.rs ~4346/~4657), merge transport and derived trailer IDs (F3, gate/trailer_coverage.rs ~338-355), and withheld completing groups (F6, pr_service.rs ~947-975). Where a per-path check from r1-r3 is now redundant, prefer removing it to keeping two sources of truth, within the line budget.
+    F1 (CI blocker): gate/trailer_coverage.rs ~264 adds a direct `crate::criteria` dependency outside the frozen gate inventory. Register it in the frozen gate inventory so the gate ratchet passes at the exact head (or route through an already-registered facade).
+    F4/F5 (parser, criteria.rs ~305-325): a criteria section ENDS at the next heading OR at the first non-list block after the list (prose like 'Implementation notes:' ends it); and parse the legacy inline 'Acceptance:' + numbered '2) Second outcome' paragraph form.
+    TESTS: each completion path (reconcile-status, merge-time completion, a withheld group) refuses with an unchecked criterion; F4 and F5 parser cases; the gate ratchet is green.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (incl. the frozen gate inventory); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for criteria + db_reconcile + trailer_coverage, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T16:50:51.193466539Z
+  modified_at: 2026-12-01T16:50:51.193466539Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
