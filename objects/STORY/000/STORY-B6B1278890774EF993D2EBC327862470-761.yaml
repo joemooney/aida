@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T01:51:19.800190050Z
+modified_at: 2026-12-01T02:03:04.537933243Z
 req_type: Story
 tags:
 - containment
@@ -1401,6 +1401,31 @@ comments:
   created_at: 2026-12-01T01:51:19.800190050Z
   modified_at: 2026-12-01T01:51:19.800190050Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+- id: 01a22f57-b832-79c0-9f14-3a5afa17986d
+  author: joe
+  content: |-
+    INTEGRATION PRE-CHECK #4936 S4b r10 @ 9385b624423 (vs 70bc2dc3ad2, brief-STORY-2838-S4b-r10.md): PASS, no new fail-open found. FAST green.
+
+    Items:
+    1. Project-local backup deleted (local_posture_backup, .aida/posture-backups, local_backup plumbing, symlink test). backup_file(path) -> backup_path(path) = `<file>.bak` restored.
+       1a: aida_core::write_atomic_mode(.., 0o600): staging file opened with .mode(0600) + set_permissions before write, so owner-only from creation. Test config_cmd_posture_backup_is_owner_only (both .bak files 0600).
+       1b: both backups are taken before write_agents_posture/write_codex_posture (codex backup only when codex). Test config_cmd_failed_posture_backup_leaves_both_originals (.bak is a dir -> Err, both originals byte-identical). Fail-closed.
+       1c: `.codex/*.bak` added in gitignore_entries.rs (fresh + append, idempotent). git check-ignore test; codex_init.py asserts no .bak in the scaffold tree and backup mode 0600.
+    2. maybe_prompt_agent_posture(codex) / write_global_agents_permission_posture(.., codex) -> apply_permission_posture_for_selection; init passes the same `init_selection.is_none_or(|s| s.codex)` rule. Test: Contained + codex=false under clean AIDA_HOME/CODEX_HOME creates no .codex. The Native branch only writes agents.toml.
+    3. apply_hint gets the absolute init_root (current_dir) when DIR is named, shell-quoted after `--`. Retries use `git -C '<abs>'` (git_push_in, manual-publish lines, origin_retry_hint) and `cd '<abs>' && aida remote create`, via quoted_dir = std::path::absolute + shell_quote. Tests: relative DIR replay renders absolute; `-C '<abs dir>'` in the retry.
+
+    Out-of-brief touches, all judged necessary/mechanical:
+    - scripts/store-writers.toml (1 line): the backup_file row was re-keyed from sink write_atomic to write_atomic_mode, with the same disposition/blocker (TASK-3223). This is forced by 1a's required sink change and the inventory guard. Not scope creep.
+    - finish_remote / publish_remotes: only hint text changed (item 3 requires it). No flow-order change.
+    - launch_defaults.rs +1: the #[cfg(test)] helper only passes Bypass/Native, so `codex=true` has no effect there.
+
+    Size: production (excluding tests/ and #[cfg(test)] hunks) +55 / -62 = net -7. Meets the NEGATIVE requirement.
+    Nits (non-blocking, S4c): quoted_dir falls back to the relative path if std::path::absolute errors; there is no symlink canonicalisation (consistent with init_root).
+    Next: final independent review at 9385b624423.
+  created_at: 2026-12-01T02:03:04.537933243Z
+  modified_at: 2026-12-01T02:03:04.537933243Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
