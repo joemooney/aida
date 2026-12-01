@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T19:48:50.675932123Z
+modified_at: 2026-12-01T19:49:44.704506693Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -377,6 +377,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:07; SUPERSEDES the 11:47 r3 ruling) BUG-2804 r4 = LAST (codex, ≤30 lines), TOP. In check_staged (ship_from_seat.rs ~2590-2606) exclude commits reachable from the PR''s ACTUAL BASE REF, resolved exactly as ship already does at ~2833 (the open PR''s base, else the lane''s track: integration or main), NOT the repository default branch. Tests: an integration-track seat that merged a later integration commit carrying a foreign/origin-form trailer → ship succeeds; a seat''s own bad-trailer commit is still refused (main and integration). No other changes. A new blocker at r4 goes to Joe.'
   created_at: 2026-12-01T19:48:50.675932123Z
   modified_at: 2026-12-01T19:48:50.675932123Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23327-edff-71c1-b20c-b2af2cd27865
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:07; SUPERSEDES the 11:47 r3 ruling) BUG-2804 r4 = LAST (codex, ≤30 lines), TOP. In check_staged (ship_from_seat.rs ~2590-2606) exclude commits reachable from the PR''s ACTUAL BASE REF, resolved exactly as ship already does at ~2833 (the open PR''s base, else the lane''s track: integration or main), NOT the repository default branch. Tests: an integration-track seat that merged a later integration commit carrying a foreign/origin-form trailer → ship succeeds; a seat''s own bad-trailer commit is still refused (main and integration). No other changes. A new blocker at r4 goes to Joe.'
+  created_at: 2026-12-01T19:49:44.575241827Z
+  modified_at: 2026-12-01T19:49:44.575241827Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
