@@ -10,12 +10,12 @@ description: |
   - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
   - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
   - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T17:57:13.414100039Z
+modified_at: 2026-12-01T17:58:05.498667149Z
 req_type: Task
 relationships:
 - rel_type:
@@ -161,6 +161,13 @@ comments:
   modified_at: 2026-12-01T17:57:13.280493548Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232c1-b5ba-72e3-bd36-6d012e99f978
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round-one completion worksheet for TASK-4014. Reviewed all seven changed files against pinned main dbe14599f883bf1118aac50af6a8cd79cdb79534 and landed tree 0d2ba768e4823a9f4d238e5acc204b4fbb74db61. Attested original PR head 2d809b4f4c99f598b8967ae1ce6a103b3a4e6bad, three commits behind main. The intervening base changes do not affect the reported scenarios. The launch supplied four criteria without test traces. The diff contains behavioral tests for the rendering and one supplied-context launch scenario, with the remaining gaps called out below. The implementer reported both targeted tests passing and template sync/check in scratch. FAST gates, FAST compilation, and Build (ubuntu-latest) passed at the exact PR head. The merge-hold gate was pending. The review used source and existing evidence.. Triage reason: r2 CR #5043 @2d809b4f'
+  created_at: 2026-12-01T17:58:05.498665378Z
+  modified_at: 2026-12-01T17:58:05.498665378Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
@@ -237,6 +244,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a232c1-b5ba-72e3-bd36-6cf7ab274917
+  author: joe
+  timestamp: 2026-12-01T17:58:05.498653142Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -247,17 +263,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round-one completion worksheet for TASK-4014. Reviewed all seven changed files against pinned main dbe14599f883bf1118aac50af6a8cd79cdb79534 and landed tree 0d2ba768e4823a9f4d238e5acc204b4fbb74db61. Attested original PR head 2d809b4f4c99f598b8967ae1ce6a103b3a4e6bad, three commits behind main. The intervening base changes do not affect the reported scenarios. The launch supplied four criteria without test traces. The diff contains behavioral tests for the rendering and one supplied-context launch scenario, with the remaining gaps called out below. The implementer reported both targeted tests passing and template sync/check in scratch. FAST gates, FAST compilation, and Build (ubuntu-latest) passed at the exact PR head. The merge-hold gate was pending. The review used source and existing evidence.
-
-    AC1 — verified by the template at aida-core/templates/skills/aida-review.md:1503 and the full changed-code sentence assertion in task_4014_trusted_opt_in_changes_rendered_review_prompt at aida-cli-lib/src/review_blocking.rs:307.
-    AC2 — verified by the same rendering test's full regression-or-own-claim assertion and the pinned-main comparison and hardening follow-up instructions at aida-core/templates/skills/aida-review.md:1510.
-    AC3 — unverified. The round-three test covers a supplied watch head and an older retained local verdict after same-head WAITING. Direct launches and other supported history paths fail the last-distinct-head contract in the findings below.
-    AC4 — unverified. The master, trusted boolean rendering tests, and implementer-reported scratch sync/check and in-lane check establish template provenance and the guidance toggle. The launch still changes with the default setting, as detailed below.
-  recovery_hint: address the review findings, move TASK-4014 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T17:32:14.882286118Z
