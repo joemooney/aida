@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T21:44:35.793372988Z
+modified_at: 2026-12-01T22:00:06.496954221Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -86,6 +86,12 @@ comments:
   created_at: 2026-12-01T21:44:35.793368453Z
   modified_at: 2026-12-01T21:44:35.793368453Z
   session_id: 01a2336feda8
+- id: 01a2339f-49fd-72e2-8522-2dacf6f074f6
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T22:00:06.909800596Z
+  modified_at: 2026-12-01T22:00:06.909800596Z
+  session_id: 01a2339c339b
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
@@ -131,6 +137,14 @@ history:
   timestamp: 2026-12-01T21:43:31.196795536Z
   session_id: 01a2336feda8
   changes: []
+- id: 01a2339f-49fd-72e2-8522-2d92549b2cdb
+  author: aida-orchestrator
+  timestamp: 2026-12-01T22:00:06.909798437Z
+  session_id: 01a2339c339b
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
@@ -140,3 +154,17 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811b5a3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3680 (origin TASK-b6b1278890774ef993d2ebc327862470-1720), completing scope. Reviewed all three files in the generated diff for landed tree 56ea8f55cb25332a6d6bfae6858bda0a4acc7684 on protected main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. The original PR head is one commit behind. Neither finding depends on code changed by that base advance.
+
+    AC1 — Prefer the lease's mcp_claim field and fall back to the filename prefix only when the field is absent — unverified. Source and implementer-reported cargo test --profile agent -p aida-cli-lib --lib -- bug_2698_lease_refusal_tests cover stable renamed true, legacy prefix-only, and ordinary session inputs, plus explicitly false and malformed values. The field used by the formatter can come from a different lease snapshot than the selected blocker.
+    AC2 — Inventory all consumers in the PR description and preserve release, reap, reclaim, session-end and GC behavior — verified by the PR description's consumer inventory and source inspection of canonical_branch_lease_refusal, its two production entry paths through canonical_resume_branch, and the independent MCP, session-end, worktree-advisory and GC paths. The newly computed kind only supplies the label after branch blockers have been selected.
+
+    CI pending at review time on the exact PR head. FAST source gates and merge-hold-gate passed, and FAST compile was in progress. No local tests or builds run.
+  recovery_hint: address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T22:00:06.496954221Z
