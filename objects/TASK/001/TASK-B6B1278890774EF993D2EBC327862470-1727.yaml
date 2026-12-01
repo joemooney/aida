@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T09:25:39.512187881Z
+modified_at: 2026-12-01T09:36:26.087001354Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -115,6 +115,13 @@ history:
   timestamp: 2026-12-01T09:24:31.633814373Z
   session_id: 01a230bfc2dc
   changes: []
+- id: 01a230f6-d8bb-74f3-a5ca-03565ebf4d17
+  author: joe
+  timestamp: 2026-12-01T09:36:53.435640179Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -124,3 +131,6 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a2281ee41a
+implementation_info:
+  implemented: false
+  reopened_at_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
