@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-01T23:32:19.711962231Z
+modified_at: 2026-12-01T23:59:17.415668841Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -35,6 +35,26 @@ comments:
   modified_at: 2026-12-01T23:25:16.022077919Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2340c-6814-72b0-8223-5c25719a50b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c. The merge-base diff is empty at the native seat HEAD. I reviewed the working diff and the untracked test file. The complete native diff is five files, 123 insertions and 27 deletions.
+
+    AC1: [evidence: behavioral-test] The shared read-only runner at aida-cli-lib/src/seat_clone.rs:1532 uses a 180-second per-attempt budget and one timeout retry after a 500 ms backoff. I traced the leased-branch check through queue exit, clean publication and direct seat import. I also traced clean-lane inspection, initial origin-aware session end, both remote-coverage guards and the teardown probe through the runner. Fast-gate branch reconciliation and the exact-head snapshot use the same runner and propagate its diagnostic. The focused lifecycle job passed 69 tests, including the real-probe regression.
+
+    AC2: [evidence: behavioral-test] task_2053_bwrap_task_4023_seat_probe_retries at aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:3 delays commands inside real Bubblewrap and exercises leased-branch reachability, the fast-gate count and session end. It also exhausts the count attempts and checks that the error names the count and the seat. The writer-inventory fixture isolates mail admission from live host writers. The probe results come from the sandboxed commands. The existing bug2454_hanging_sandbox_allows_explicit_lease_release and task_2053_bwrap_session_end_refuses_an_unreadable_seat_clone refusal tests passed in the same run.
+
+    Adversarial sweep checked command and branch argument identity across attempts, raw path and shell argument handling, zero and multiple attempts, exhausted deadlines, ordinary sandbox failures, and the distinction between Unknown, submodule evidence and Known. Retry repeats only a timed-out read-only command. Existing host clone verification, the base pin, remote coverage, fast-gate head checks and release guards still decide authority. No existing test was weakened or ignored. I restored the timeout refusal wording, isolated the test writer inventory and gave the new test its own ratchet source as a result of validation.
+
+    Residual limits. The live fixture reaches production probe entry points without running a forge PR flow. The first broad run reported unrelated cwd and shell-signal fixture failures alongside two patch issues corrected and rerun in the 69-test lifecycle selection. Explicit status, cleanup and GC deadlines can prevent a second attempt. The parent bug's deferred-publication state is tracked by TASK-4024.
+
+    Validation. Lifecycle job j20261201T234932063-2-0 passed 69 tests. The aida-ci-guards job j20261201T233446555-2-0 passed 52 tests. Fast gate j20261201T234934148-2-0 passed, including cargo fmt --all -- --check and the 312-test ratchet inventory. The native working diff passed git diff --check.
+  created_at: 2026-12-01T23:59:17.415668841Z
+  modified_at: 2026-12-01T23:59:17.415668841Z
+  session_id: 01a233f0e25e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
