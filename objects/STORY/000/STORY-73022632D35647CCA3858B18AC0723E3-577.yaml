@@ -1,0 +1,32 @@
+id: 01a232e0-6e86-7c82-b395-32fd853b03a9
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-577
+title: 'Review PR-5055: [AI:codex] fix(schedule): deliver failure-route mail from the ledger (TASK-4017)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a232b5`) for branch `task-b6b1278890774ef993d2ebc327862470-1983`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5055>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1983` → `main`
+
+  ## Covers
+
+  - TASK-4017
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5055` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T18:31:38.886855953Z
+modified_at: 2026-12-01T18:31:38.886855953Z
+req_type: Story
+filed_at:
+  code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: dbe14599f8
+  session: 01a232b564ab
