@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T06:24:40.677369700Z
+modified_at: 2026-12-01T06:33:10.114334750Z
 req_type: Task
 tags:
 - containment
@@ -32,6 +32,20 @@ comments:
   content: 'Absorbed into PR #4387 (TASK-3133 r3) by the advisor-122 ruling 2026-11-22 18:42 (relayed by product-15). The r3 brief carries this task''s ACs (dedicated disposable scratch outside /tmp, /var/tmp and target; CI refuses a CARGO_TARGET_DIR fallback; no leftovers; exec-capable for copied test binaries). Close this task when #4387 lands.'
   created_at: 2026-11-23T01:43:50.811535521Z
   modified_at: 2026-11-23T01:43:50.811535521Z
+- id: 01a2304f-060a-7050-ad7e-d2135e342800
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 23:32):
+    # TASK-3838 (MAIN; advisor-123 23:40 approved; drain). Lane: CODEX. NEW branch from main. ≤250 changed lines. Commit trailer: (TASK-3838). Test fixtures and helpers ONLY; no production code.
+    STEP 0: reproduce on main first. If the bwrap fixtures (bug_2169_contained_clone_bwrap_tests, bug_2383_*) already keep scratch outside target/ and the /tmp grant, close with evidence (file:line plus a run) and no code.
+    DO (AC1-AC3): a shared helper in the test_env module allocates disposable fixture scratch OUTSIDE CARGO_TARGET_DIR and outside the ambient /tmp write grant (e.g. /var/tmp or $XDG_RUNTIME_DIR, whatever the containment grant excludes), with cleanup on drop. Make the nested-bwrap fixtures use it. Under CI=true the helper REFUSES to fall back into CARGO_TARGET_DIR, with a clear error. Add a check or test that, after the affected tests, no fixture directories remain under target/.
+    SHARED TEST INFRA RULE: run `make test-touched` (not just one targeted run) and paste its result.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T06:33:10.114334750Z
+  modified_at: 2026-12-01T06:33:10.114334750Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
