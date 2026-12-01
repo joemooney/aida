@@ -1,0 +1,35 @@
+id: 01a232a1-ac80-73c2-bb97-42905949e129
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-851
+agreed_id: STORY-3324
+title: 'Review PR-4995: Review preparation: custom-provider auth, bounded diagnostics, missing revisions and historical GitLab comparisons (Refs STORY-3120)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-3120-review-portability-fixes`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4995>
+  - Branch: `story-3120-review-portability-fixes` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3120
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4995` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T17:23:05.984761323Z
+modified_at: 2026-12-01T17:23:05.984761323Z
+req_type: Story
+filed_at:
+  code_sha: aa67ad33a6fe29d14418c14f304fd294ad871ec0
+  branch: story-3120-review-portability-fixes
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: antigravity
