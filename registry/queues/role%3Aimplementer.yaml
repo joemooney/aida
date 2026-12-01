@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  position: -1565000
+  added_by: role:implementer
+  note: 'punt: test found TOON ID-case bug'
+  added_at: 2026-12-01T07:20:58.316510827Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
   position: -1564000
   added_by: role:implementer
