@@ -11,7 +11,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T06:41:55.577729446Z
-modified_at: 2026-11-30T06:41:55.577729446Z
+modified_at: 2026-12-01T04:48:01.252497347Z
 req_type: Task
 tags:
 - carried-from:BUG-2793
@@ -21,6 +21,14 @@ relationships:
 - rel_type: References
   target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
   created_at: 2026-11-30T06:42:17.701930755Z
+comments:
+- id: 01a22fee-b88e-77a3-ac28-27e7332e338b
+  author: joe
+  content: 'HELD (advisor-123 21:47 pool screen, recorded by product-17): review_prepare.rs is being rewritten by BUG-2802 r4 (#4991) and Joe''s #4995, so these tests would conflict. Re-queue after #4991 lands.'
+  created_at: 2026-12-01T04:48:01.252497347Z
+  modified_at: 2026-12-01T04:48:01.252497347Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 filed_at:
   code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
   branch: pr-4940
