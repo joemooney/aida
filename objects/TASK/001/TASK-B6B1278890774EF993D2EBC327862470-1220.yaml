@@ -9,12 +9,12 @@ description: |
   - AC1: A shared test_env.rs helper allocates disposable fixture scratch outside CARGO_TARGET_DIR and outside the ambient /tmp write grant (e.g. /var/tmp), and the bwrap fixtures use it.
   - AC2: Under CI=true the helper refuses to fall back into CARGO_TARGET_DIR, with a clear error.
   - AC3: After the affected tests run, a scan finds no fixture directories left under target/.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T15:01:45.275506823Z
+modified_at: 2026-12-01T17:20:31.698873321Z
 req_type: Task
 tags:
 - containment
@@ -281,6 +281,11 @@ comments:
   created_at: 2026-12-01T15:01:45.275503287Z
   modified_at: 2026-12-01T15:01:45.275503287Z
   session_id: 01a231fd55df
+- id: 01a2329f-51d2-7b01-86aa-398ac908cbd1
+  author: lane-recovery
+  content: Reference merge `c131304a732f81501d6973d9341073f850584811` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-01T17:20:31.698859834Z
+  modified_at: 2026-12-01T17:20:31.698859834Z
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
@@ -370,6 +375,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2329f-51d2-7b01-86aa-3990ee218270
+  author: lane-recovery
+  timestamp: 2026-12-01T17:20:31.698873255Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
