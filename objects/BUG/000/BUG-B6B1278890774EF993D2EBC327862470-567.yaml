@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T22:33:42.138164887Z
+modified_at: 2026-12-01T22:34:28.104809166Z
 req_type: Bug
 tags:
 - strict
@@ -404,6 +404,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-2807. The generated worksheet and the exact-head publication declare this a completing change.. Triage reason: r3 strict CR #5047 @0b0f7777 (model fix)'
   created_at: 2026-12-01T22:33:42.138163122Z
   modified_at: 2026-12-01T22:33:42.138163122Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233be-78f3-7c63-8cad-359c8c67c435
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2807):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0b0f7777ceb7
+    Recorded: 2026-12-01T22:27:29.231288421+00:00
+    Findings:
+    1. BUG-2807.AC1/AC2 — Required-check discovery and the exact-commit CI API still bypass retry on transient failures. At aida-cli-lib/src/forge.rs:2207 and :2212 a nonzero HTTP 503 or truncated required-check JSON becomes an ordinary error (the parser returns Option). At :6202 the commit CI API likewise returns an ordinary error on HTTP 503, including for actions/runs/{id} reads from the commit-check reader. The final proof propagates these errors at aida-cli-lib/src/pr_train_verified.rs:347 and :363, and aida-cli-lib/src/pr_train.rs:4653 only retries typed errors. Before any merge call, a confirmed abort can therefore close the green train and eject its members. Carry a typed unavailable response from these adapters and cover both recovery and exhaustion through the live journal.
+    2. BUG-2807.AC1/AC2 — The final metadata and pinned hold-label reads still have transient exits that can retire a green train. The scoped SINGLE_ATTEMPT setting removes the old retry for a nonzero pr view network response at aida-cli-lib/src/forge.rs:3373–3409. The label read at aida-cli-lib/src/pr_train_verified.rs:334 also converts its String failure to a generic anyhow error, including the truncated JSON flattened at aida-cli-lib/src/merge_hold.rs:955 and the 5xx stderr now forwarded at :1501. These errors bypass the final retry and reach abort if independent reads remain healthy. Keep typed transport and decoding failures across these reads, with fault coverage that reaches the final metadata and label checks while still rejecting a confirmed hold or changed head.
+    3. BUG-2807.AC1 — The train retry now treats definitive evidence failures as transient. At aida-cli-lib/src/pr_train.rs:1244 train_runs_at wraps every Actions failure in TrainCiReadError, including a response for a different head or a run explicitly owned by another PR (aida-cli-lib/src/forge_tier_runs.rs:129–155). The new loop at pr_train.rs:4653 retries all such errors and also retries any serde_json::Error, including malformed local gate-ledger data from aida-cli-lib/src/pr_train_verified.rs:1195. This repeatedly runs the proof and pauses on deadline instead of surfacing the definitive refusal. Classify transport and incomplete response data at the observation boundary, preserve definitive identity and local evidence errors, and test that they make no retry or merge call.
+    4. BUG-2807.AC2 — Each retry can spend another full proof record from the same train's ledger budget. The loop at aida-cli-lib/src/pr_train.rs:4638 recreates verified() after a failed final refresh or merge call. At aida-cli-lib/src/pr_train_verified.rs:227–234 that path appends a TrainCoverage event on every attempt, even for the same proof. A train whose ledger fits one proof but crosses the 16 MiB cap after repeated appends receives an ordinary EvidenceTooLarge before the retry deadline. This attempt has no issued-merge marker, so a confirmed abort can close the green train instead of suspending it. Reuse the persisted audit when it matches freshly verified evidence and exercise a retry near the cap.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T22:34:10.547898917Z
+  modified_at: 2026-12-01T22:34:10.547898917Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
