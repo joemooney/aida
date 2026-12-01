@@ -1,0 +1,31 @@
+id: 01a23203-188d-7010-844f-2648b14712ef
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1948
+title: 'Review follow-up: maintenance_schedule.rs:1580–1605. The new transport skips the MailReceived event emitted '
+description: |-
+  From STORY-3321
+  Reviewed sha: 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071
+
+  maintenance_schedule.rs:1580–1605. The new transport skips the MailReceived event emitted by normal mailbox send in mailbox_cmd.rs:580–596. A schedule configured to triage via MailReceived will miss this mail's event trigger. Publish the event for newly delivered mail and suppress replay events for duplicate deliveries.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T14:29:53.421751737Z
+modified_at: 2026-12-01T14:29:53.421751737Z
+req_type: Task
+tags:
+- carried-from:STORY-3321
+- finding-hash:f2f36086
+- from-review:STORY-3321
+relationships:
+- rel_type: References
+  target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
+  created_at: 2026-12-01T14:30:18.228389374Z
+filed_at:
+  code_sha: 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071
+  branch: pr-5042
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 91739a20663
+  vendor: claude
+  session: 01a231fc4593
