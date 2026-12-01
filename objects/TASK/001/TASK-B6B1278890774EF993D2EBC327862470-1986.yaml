@@ -1,0 +1,31 @@
+id: 01a23295-112f-7ed0-ac36-92f40c3419ce
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1986
+title: 'Review follow-up: BUG-2807 implementation brief — the authoritative brief caps the change at 120 changed lin'
+description: |-
+  From BUG-2807
+  Reviewed sha: f3a40eea0529b65e555d91f8c6c32cca84dbe61d
+
+  BUG-2807 implementation brief — the authoritative brief caps the change at 120 changed lines. The pinned landing diff changes 174 lines (162 additions and 12 deletions), as the implementer's self-review also notes. Bring the change within the brief or obtain an explicit revision of that limit.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T17:09:19.791564995Z
+modified_at: 2026-12-01T17:09:19.791564995Z
+req_type: Task
+tags:
+- carried-from:BUG-2807
+- finding-hash:57d016ff
+- from-review:BUG-2807
+relationships:
+- rel_type: References
+  target_id: 01a23215-35e5-7a21-a932-609d2f79b569
+  created_at: 2026-12-01T17:09:19.791623995Z
+filed_at:
+  code_sha: f3a40eea0529b65e555d91f8c6c32cca84dbe61d
+  branch: pr-5047
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a2328f3aa5
