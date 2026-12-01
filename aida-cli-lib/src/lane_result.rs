@@ -150,7 +150,7 @@ impl Attempt {
                 allow_second_person: true,
                 queue_for_role,
             },
-            &main.join(".aida-store"),
+            crate::mailbox_cmd::MailboxTarget(&main.join(".aida-store"), true),
         )
         .with_context(recovery)
     }

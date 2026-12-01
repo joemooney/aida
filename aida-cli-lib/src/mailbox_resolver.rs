@@ -591,9 +591,9 @@ impl RecipientDirectory {
             return self
                 .people
                 .get(name)
-                .map(|_| ResolvedRecipient {
+                .map(|person| ResolvedRecipient {
                     relay_run: None,
-                    address: key.clone(),
+                    address: person.clone(),
                     reader_notice: None,
                     cohort: None,
                 })
@@ -1490,11 +1490,13 @@ mod tests {
         );
         let live = RecipientDirectory::load(tmp.path(), &store).unwrap();
         assert_eq!(live.resolve("joe").unwrap().address, "Joe");
+        let expiry_principal = live.resolve_send("person:joe", true).unwrap();
+        assert_eq!(expiry_principal.address, "Joe");
         let role = live.resolve("advisor").unwrap();
         assert_eq!(role.address, "advisor");
         assert!(role.reader_notice.unwrap().contains("advisor-reader"));
         let person = live.resolve("person:Advisor").unwrap();
-        assert_eq!(person.address, "person:advisor");
+        assert_eq!(person.address, "Advisor");
         assert!(person.reader_notice.is_none());
         assert!(live.resolve("person:missing").is_err());
         assert!(live.resolve("codex-one").is_err());
