@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T13:57:02.882809793Z
+modified_at: 2026-12-01T14:31:41.096158809Z
 req_type: Story
 relationships:
 - rel_type:
@@ -72,6 +72,12 @@ comments:
   created_at: 2026-12-01T13:57:02.882806770Z
   modified_at: 2026-12-01T13:57:02.882806770Z
   session_id: 01a231bfe770
+- id: 01a23204-bea1-7661-8142-f8b65728fdab
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T14:31:41.473590351Z
+  modified_at: 2026-12-01T14:31:41.473590351Z
+  session_id: 01a231fc4593
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
@@ -114,6 +120,14 @@ history:
   timestamp: 2026-12-01T13:55:46.412751769Z
   session_id: 01a231bfe770
   changes: []
+- id: 01a23204-bea1-7661-8142-f8af2df0100e
+  author: aida-orchestrator
+  timestamp: 2026-12-01T14:31:41.473583803Z
+  session_id: 01a231fc4593
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -124,3 +138,19 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for completing STORY-b6b1278890774ef993d2ebc327862470-848 (STORY-3321). Reviewed all three files in the generated worksheet's landing diff against pinned main 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1 and landed tree 97c93b3fa8ca6513e58e2757352623509f48fd1b. Attestation is for original PR head 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071. FAST compile and gates passed at that head with full test shards skipped. Used source inspection and existing CI evidence. No local tests or builds were run. The pinned base is one commit ahead. Its TASK-3737 change alters schedule done job lookup and host-skip checks, and adds a related test module. The findings apply to the landed tree and none depends on the changed lookup or host-skip behavior.
+
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC1: unverified
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC2: unverified
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC3: unverified
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC4: verified by source inspection of the regression runnable as cargo test -p aida-cli-lib failure_reports_mail_each_trip_and_alert_once. The fixture asserts a non-empty report in mail and one urgent alert on the third distinct trip, sustained through the fourth.
+
+    The supplied aida criteria list marks AC1–AC4 untraced. The new story-level test covers the basic AC4 regression and the happy paths of AC1–AC3, with the remaining behavior and coverage defects detailed in the findings.
+  recovery_hint: address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T14:31:41.096158809Z
