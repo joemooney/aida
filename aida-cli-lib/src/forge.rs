@@ -2740,6 +2740,8 @@ impl std::fmt::Display for OpenChangeListingTimeout {
 
 impl std::error::Error for OpenChangeListingTimeout {}
 
+pub(crate) const GITHUB_OPEN_CHANGE_LIMIT: usize = 1000;
+
 /// Every open GitHub change with its title, labels and check rollup, in one
 /// bounded read. `pin` fixes the host and clears inherited routing, as the
 /// caller's pinned discovery does. This is a plain read for the landing
@@ -2759,7 +2761,7 @@ pub(crate) fn github_open_changes_detailed(
             "--state",
             "open",
             "--limit",
-            "1000",
+            &GITHUB_OPEN_CHANGE_LIMIT.to_string(),
             "--repo",
             slug,
             "--json",

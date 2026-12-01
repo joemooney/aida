@@ -164,6 +164,12 @@ pub(crate) struct Item {
     pub action: String,
 }
 
+impl Item {
+    fn provisional(&self) -> bool {
+        self.key.contains(":inspect")
+    }
+}
+
 /// Why a check is red on an approved head.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -878,6 +884,8 @@ pub(crate) struct HostLine {
 pub(crate) struct PrLine {
     pub pr: u64,
     pub class: Class,
+    #[serde(skip)]
+    conclusive: bool,
     pub state: &'static str,
     pub head: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1003,6 +1011,11 @@ pub(crate) fn build_report(
         }
         changes.push(PrLine {
             pr: fact.number,
+            conclusive: match fact.standing {
+                Standing::Unknown(_) => false,
+                Standing::Landing | Standing::Reviewing(_) => true,
+                _ => fact.since.is_some() && !item.as_ref().is_some_and(Item::provisional),
+            },
             class: item.as_ref().map_or(Class::Moving, |item| item.class),
             state: fact.state.label(),
             head: short(&fact.head).to_string(),
@@ -1274,6 +1287,9 @@ fn base_check(
 
 // trace:TASK-3875 | ai:codex
 fn prune_red_detail(memory: &mut Memory, changes: &[super::Pr], facts: &[PrFact], cut: bool) {
+    if cut {
+        return;
+    }
     let inventory: BTreeMap<_, _> = changes.iter().map(|pr| (pr.id, &pr.head)).collect();
     let ineligible: BTreeSet<_> = facts
         .iter()
@@ -1283,9 +1299,7 @@ fn prune_red_detail(memory: &mut Memory, changes: &[super::Pr], facts: &[PrFact]
     memory.red_detail.retain(|key, _| {
         pr_key_number(key)
             .and_then(|pr| inventory.get(&pr).map(|head| (pr, head)))
-            .map_or(cut, |(pr, head)| {
-                *key == rerun_key(pr, head) && !ineligible.contains(&pr)
-            })
+            .is_some_and(|(pr, head)| *key == rerun_key(pr, head) && !ineligible.contains(&pr))
     });
 }
 
@@ -1606,12 +1620,11 @@ fn observe(
             return Ok((report, load_memory(&root), root, Reruns::new()));
         }
     };
-    // Discovery cut by the deadline keeps the pages read; the rest is unknown.
     // trace:BUG-2730 | ai:claude
     let partial = match (partial, pass.discovery_cut) {
         (partial, false) => partial,
         (partial, true) => Some(format!(
-            "{}; changes past the discovery deadline unknown",
+            "{}; changes outside the discovery coverage unknown",
             partial.unwrap_or_else(|| format!(
                 "PARTIAL: covered PRs {:?}",
                 prs.iter().map(|fact| fact.number).collect::<Vec<_>>()
@@ -1711,6 +1724,7 @@ fn observe(
     let mut proposed = Memory::default();
     let mut report = build_report(&facts, policy, &mut proposed, now);
     report.partial = partial;
+    reconcile_routes(&report, &pass.changes, !pass.discovery_cut, &mut memory);
     print_timings(setup_time, observed);
     Ok((report, memory, root, proposed.reruns))
 }
@@ -1904,7 +1918,7 @@ pub(crate) fn plan_routes(
     now: DateTime<Utc>,
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
-    for item in &report.stuck {
+    for item in report.stuck.iter().filter(|item| !item.provisional()) {
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
         if !memory.routed.contains_key(&item.key) {
@@ -1928,25 +1942,30 @@ fn route(root: &Path, report: &Report, memory: &mut Memory, policy: &Policy, now
 }
 
 // trace:TASK-3875 | ai:codex
-fn reconcile_routes(report: &Report, memory: &mut Memory) {
-    let covered: BTreeMap<_, _> = report
+fn reconcile_routes(report: &Report, changes: &[super::Pr], complete: bool, memory: &mut Memory) {
+    let inventory: BTreeMap<_, _> = changes.iter().map(|pr| (pr.id, &pr.head)).collect();
+    let observed: BTreeMap<_, _> = report
         .changes
         .iter()
-        .map(|line| (line.pr, &line.head))
+        .map(|line| (line.pr, line.conclusive))
         .collect();
-    let head =
-        |key: &str| pr_key_number(key).and_then(|pr| covered.get(&pr).map(|head| (pr, head)));
-    let uncovered = |key: &str| report.partial.is_some() && head(key).is_none();
-    // A stall that is gone is forgotten, so its return routes again.
+    let keep = |key: &str, active: bool| {
+        let head = pr_key_number(key).and_then(|pr| inventory.get(&pr).map(|head| (pr, head)));
+        match head {
+            Some((pr, head)) if key == rerun_key(pr, head) => {
+                active || observed.get(&pr) != Some(&true)
+            }
+            _ => !complete,
+        }
+    };
     let current = |key: &String| {
-        key.split_once(':').is_some_and(|(_, pr)| uncovered(pr))
-            || report.stuck.iter().any(|item| &item.key == key)
+        key.split(':')
+            .nth(1)
+            .is_some_and(|pr| keep(pr, report.stuck.iter().any(|item| &item.key == key)))
     };
     memory.routed.retain(|key, _| current(key));
     memory.mail_pending.retain(current);
-    memory.reruns.retain(|key, _| {
-        uncovered(key) || head(key).is_some_and(|(pr, head)| *key == rerun_key(pr, head))
-    });
+    memory.reruns.retain(|key, _| keep(key, true));
 }
 
 pub(crate) fn route_with(
@@ -1959,7 +1978,6 @@ pub(crate) fn route_with(
 ) {
     let store =
         crate::detect_distributed_store_from(root).unwrap_or_else(|| root.join(".aida-store"));
-    reconcile_routes(report, memory);
     let plan = plan_routes(report, memory, policy, now);
     for (seat, plan) in &plan.seats {
         // The due job is raised for a new stall only; a failed mail alone
@@ -2069,9 +2087,6 @@ fn scan_with_budgets(
         eprintln!("throughput-guard: {partial}");
     }
     if route_findings {
-        if report.partial.is_some() {
-            reconcile_routes(&report, &mut memory);
-        }
         record_run(&mut memory, &report);
         save_memory(&root, &memory);
         if let Some(run) = memory.runs.last() {

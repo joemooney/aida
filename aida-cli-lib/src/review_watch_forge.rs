@@ -272,11 +272,17 @@ impl Repository {
         }
         command.current_dir(root).stdin(Stdio::null());
         self.pin_command(&mut command);
-        let timeout =
-            crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(30))?;
-        let out = crate::command_output_with_timeout(command, timeout).with_context(|| {
-            format!("{program} discovery timed out or failed to spawn; ensure {program} is on PATH")
-        })?;
+        use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+        let cap = std::time::Duration::from_secs(30);
+        let cap = crate::forge_lookup::FORGE_LOOKUP_TIMEOUT
+            .with(|timeout| timeout.get().map_or(cap, |limit| cap.min(limit)));
+        let timed_out = || crate::forge::OpenChangeListingTimeout(root.to_path_buf());
+        let timeout = crate::forge_lookup::remaining_call_budget(cap).map_err(|_| timed_out())?;
+        let out = match command_output_with_timeout_detail(command, timeout) {
+            BoundedCommandOutput::Completed(out) => out,
+            BoundedCommandOutput::TimedOut => return Err(timed_out().into()),
+            BoundedCommandOutput::SpawnFailed => anyhow::bail!("could not spawn {program}"),
+        };
         anyhow::ensure!(
             out.status.success(),
             "forge discovery failed ({})",
@@ -312,12 +318,15 @@ impl Repository {
     ) -> Result<(Vec<T>, bool)> {
         let mut changes = Vec::new();
         let mut ids = BTreeSet::new();
+        let deadline = crate::forge_lookup::forge_lookup_deadline();
         for page in 1..=10 {
+            if deadline.is_some_and(|end| std::time::Instant::now() >= end) {
+                return Ok((changes, true));
+            }
             let value = match self.json(root, None, page) {
                 Ok(value) => value,
-                Err(_)
-                    if crate::forge_lookup::forge_lookup_deadline()
-                        .is_some_and(|end| std::time::Instant::now() >= end) =>
+                Err(err)
+                    if deadline.is_some() && err.is::<crate::forge::OpenChangeListingTimeout>() =>
                 {
                     return Ok((changes, true));
                 }

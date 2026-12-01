@@ -4,22 +4,37 @@ use super::*;
 #[test]
 fn task_3875_partial_routing_reconciles_covered_prs() {
     let mut memory = Memory::default();
-    let mut report = build_report(
-        &facts(vec![fact(1, &approved(0))]),
-        &Policy::default(),
+    let policy = Policy::default();
+    let mut unknown = fact(1, &Fake::default());
+    unknown.standing = Standing::Unknown("CI unreadable".into());
+    let mut red = red_pr(2, red(Vec::new(), &[]));
+    red.red = None;
+    let inventory: Vec<_> = (1..=5).map(|id| change(id, "main", "topic")).collect();
+    let report = build_report(
+        &facts(vec![unknown, red, fact(5, &approved(0))]),
+        &policy,
         &mut memory,
         now(),
     );
-    report.partial = Some("partial listing".into());
-    for key in ["PR-1@old", "PR-10@old"] {
-        let stall = format!("STUCK-MERGE:{key}");
+    assert!(report.stuck[0].key.ends_with(":inspect"));
+    assert_eq!(plan_routes(&report, &memory, &policy, now()).seats.len(), 0);
+
+    let seed = |memory: &mut Memory, key: &str| {
+        let stall = format!("STUCK-MERGE-RED:{key}:rerun");
         memory.routed.insert(stall.clone(), now());
         memory.mail_pending.insert(stall);
         memory.reruns.insert(key.into(), vec![1]);
+    };
+    for pr in &inventory[..4] {
+        seed(&mut memory, &rerun_key(pr.id, &pr.head));
     }
-    reconcile_routes(&report, &mut memory);
-    let kept = "STUCK-MERGE:PR-10@old";
-    assert_eq!(memory.routed, [(kept.into(), now())].into());
-    assert_eq!(memory.mail_pending, [kept.into()].into());
-    assert_eq!(memory.reruns, [("PR-10@old".into(), vec![1])].into());
+    let mut expected = memory.clone();
+    seed(&mut memory, "PR-4@old");
+    seed(&mut memory, "PR-6@closed");
+    seed(&mut memory, &rerun_key(5, &inventory[4].head));
+    expected
+        .reruns
+        .insert(rerun_key(5, &inventory[4].head), vec![1]);
+    reconcile_routes(&report, &inventory, true, &mut memory);
+    assert_eq!(memory, expected);
 }

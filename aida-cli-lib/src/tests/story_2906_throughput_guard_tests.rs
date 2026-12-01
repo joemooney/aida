@@ -878,12 +878,12 @@ fn the_red_log_allowance_reaches_every_red_change_across_runs() {
         &mut memory,
         &changes,
         &[fact(2, &approved(60)), unknown],
-        true,
+        false,
     );
     assert!(["PR-1@old", "PR-2@h2"]
         .iter()
         .all(|key| !memory.red_detail.contains_key(*key)));
-    assert_eq!(memory.red_detail.len(), 7);
+    assert_eq!(memory.red_detail.len(), 3);
     prune_red_detail(&mut memory, &changes[..1], &[], false);
     assert_eq!(memory.red_detail.keys().collect::<Vec<_>>(), ["PR-1@h1"]);
 }
@@ -1255,6 +1255,7 @@ fn a_scheduled_run_raises_due_jobs_and_mail_once_and_escalates_to_the_operator()
     let mut moving = facts(Vec::new());
     moving.landings = Some(Ok(vec![later]));
     let report = build_report(&moving, &policy, &mut memory, later);
+    reconcile_routes(&report, &[], true, &mut memory);
     route(root, &report, &mut memory, &policy, later);
     assert!(memory.routed.is_empty());
     assert_eq!(memory.escalated_at, None);
@@ -1316,6 +1317,7 @@ fn a_mail_wake_that_failed_is_sent_again_on_the_next_run() {
     let report = build_report(&stalls, &policy, &mut owed, now());
     route_with(root, &report, &mut owed, &policy, now(), broken);
     let report = build_report(&facts(Vec::new()), &policy, &mut owed, now());
+    reconcile_routes(&report, &[], true, &mut owed);
     route_with(root, &report, &mut owed, &policy, now(), broken);
     assert!(owed.mail_pending.is_empty() && owed.routed.is_empty());
 }
@@ -1748,6 +1750,17 @@ exec /usr/bin/git "$@"
     let memory = load_memory(root);
     let run = memory.runs.last().unwrap();
     assert!(findings.is_empty() && run.changes == 0 && run.partial.is_some());
+    std::fs::remove_file(root.join("listing-slow")).unwrap();
+    let drafts = vec![serde_json::json!({"isDraft": true}); crate::forge::GITHUB_OPEN_CHANGE_LIMIT];
+    std::fs::write(root.join("rows"), serde_json::to_vec(&drafts).unwrap()).unwrap();
+    std::fs::write(
+        memory_path(root),
+        r#"{"red_detail":{"PR-9@omitted":{"at":"2020-01-01T00:00:00Z","checks":[]}}}"#,
+    )
+    .unwrap();
+    let (report, memory, _, _) = observe(root, &Policy::default(), now(), budget, budget).unwrap();
+    assert!(report.partial.unwrap().contains("discovery coverage"));
+    assert!(memory.red_detail.contains_key("PR-9@omitted"));
 }
 
 // A GitLab listing whose second page outlives the deadline keeps page one.
@@ -1755,7 +1768,10 @@ exec /usr/bin/git "$@"
 #[test]
 fn bug_2730_discovery_deadline_keeps_listed_pages() {
     use std::time::Duration as StdDuration;
-    if crate::test_env::run_path_isolated_test() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("throughput-guard timings: setup=")
+        );
         return;
     }
     let tmp = tempfile::tempdir().unwrap();
@@ -1780,8 +1796,8 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         .success());
     let rows: Vec<_> = (1..=100)
         .map(|iid| {
-            serde_json::json!({"iid":iid,"state":"opened","draft":false,"sha":"a".repeat(40),
-            "source_branch":"topic","target_branch":"main","author":{"username":"w"}})
+            serde_json::json!({"iid":iid,"state":"opened","draft":iid != 1,"sha":"a".repeat(40),
+            "source_branch":"train/example","target_branch":"main","author":{"username":"w"},"title":"fixture"})
         })
         .collect();
     std::fs::write(root.join("page1"), serde_json::to_vec(&rows).unwrap()).unwrap();
@@ -1789,22 +1805,24 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         &root.join("glab"),
         "#!/bin/sh\ncase \"$*\" in *page=1) cat page1 ;; *) exec sleep 20 ;; esac\n",
     );
+    crate::test_exec::write_executable(
+        &root.join("git"),
+        "#!/bin/sh\ncase \"$1\" in fetch|ls-remote) exit 1 ;; esac\nexec /usr/bin/git \"$@\"\n",
+    );
     let path = format!("{}:/usr/bin:/bin", root.display());
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    let budget = StdDuration::from_secs(8);
+    let page_cap = StdDuration::from_secs(1);
+    let (report, _, _, _) = crate::forge_lookup::with_forge_lookup_timeout(page_cap, || {
+        observe(root, &Policy::default(), now(), budget, page_cap)
+    })
+    .unwrap();
+    assert_eq!(report.changes.len(), 1);
+    assert!(report
+        .partial
+        .unwrap()
+        .starts_with("PARTIAL: covered PRs [1]"));
     let repo = crate::review_watch::forge::Repository::load(root).unwrap();
-    let started = std::time::Instant::now();
-    let (changes, cut) =
-        crate::forge_lookup::with_forge_lookup_deadline(StdDuration::from_secs(3), || {
-            repo.discover_with(root, |change, _| Ok(change.id))
-        })
-        .unwrap();
-    assert!(cut, "the deadline cut must be reported");
-    assert_eq!(changes, (1..=100).collect::<Vec<u64>>());
-    assert!(started.elapsed() < StdDuration::from_secs(10));
-    // The unscoped reader still refuses an incomplete inventory.
-    let refused =
-        crate::forge_lookup::with_forge_lookup_deadline(StdDuration::from_secs(3), || {
-            repo.discover(root)
-        });
-    assert!(refused.is_err());
+    let unscoped = crate::forge_lookup::with_forge_lookup_timeout(page_cap, || repo.discover(root));
+    assert!(unscoped.is_err());
 }

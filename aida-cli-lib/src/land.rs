@@ -1635,13 +1635,14 @@ type GitHubChecks = BTreeMap<u64, serde_json::Value>;
 fn discover_rich(
     root: &Path,
     repo: &crate::review_watch::forge::Repository,
-) -> Result<Option<(Vec<Pr>, GitHubChecks)>> {
+) -> Result<Option<(Vec<Pr>, GitHubChecks, bool)>> {
     let Some(slug) = repo.github_slug() else {
         return Ok(None);
     };
     let rows = crate::forge::github_open_changes_detailed(root, &slug, &|command| {
         repo.pin_command(command)
     })?;
+    let saturated = rows.len() >= crate::forge::GITHUB_OPEN_CHANGE_LIMIT;
     let text = |row: &serde_json::Value, key: &str| -> Result<String> {
         row.get(key)
             .and_then(|v| v.as_str())
@@ -1686,7 +1687,7 @@ fn discover_rich(
             ci: None,
         });
     }
-    Ok(Some((changes, checks)))
+    Ok(Some((changes, checks, saturated)))
 }
 
 /// Everything one pass derived, with the facts the snapshot is built from.
@@ -1708,7 +1709,7 @@ pub(crate) struct Pass {
     pub notes: Vec<String>,
     /// What the pass could not read and so does not show.
     pub warnings: Vec<String>,
-    /// Discovery stopped at the read deadline: changes past it are unknown.
+    /// Discovery stopped at its deadline or listing limit.
     /// trace:BUG-2730 | ai:claude
     pub discovery_cut: bool,
 }
@@ -1728,7 +1729,7 @@ pub(crate) fn open_change_count(start: &Path) -> Result<usize> {
     let root = crate::review_watch::forge::main_root(start)?;
     let repo = crate::review_watch::forge::Repository::load(&root)?;
     Ok(match discover_rich(&root, &repo)? {
-        Some((changes, _)) => changes.len(),
+        Some((changes, _, _)) => changes.len(),
         None => repo.discover(&root)?.len(),
     })
 }
@@ -1754,7 +1755,7 @@ pub(crate) fn live_pass_with<T>(
     let root = crate::review_watch::forge::main_root(start)?;
     let repo = crate::review_watch::forge::Repository::load(&root)?;
     let (changes, github_checks, discovery_cut) = match discover_rich(&root, &repo)? {
-        Some((changes, checks)) => (changes, checks, false),
+        Some(listing) => listing,
         None => {
             let (changes, cut) = repo.discover_with(&root, |change, row| {
                 let title = row["title"]
