@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:28.963865780Z
-modified_at: 2026-12-01T07:21:34.193976743Z
+modified_at: 2026-12-01T07:25:33.284927582Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -36,6 +36,21 @@ comments:
   modified_at: 2026-12-01T07:14:20.567646031Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2307e-9d20-74f3-938a-545645df574c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 5c6d68110ceeda957c6acf8a22ae9ca9a3847f8e. Inspected the origin/main merge-base diff and the native working-tree diff, including untracked-file status. TASK-3681 is a partial slice. The only working-tree change is the comments above the existing BUG-2629 regression in aida-cli-lib/src/tests/bug_2629_rework_scan_tests.rs:97.
+
+    - BUG-2629 AC1: [evidence: behavioral-test] PARTIAL. The already-present ac56b111 trace resolves to the regression at line 106. The under-10-second assertion at line 137 measures review resolution in a synthetic fixture. It does not time the full command on the current repository ledger.
+    - BUG-2629 AC2: [evidence: behavioral-test] PARTIAL. The criteria report leaves aca2b718 untraced. The existing fresh-pickup test at aida-cli-lib/src/tests/queue_work_tests.rs:5142 asserts both fresh and drain routing refusal, but does not run queue rework or measure its ledger reads. Source inspection places the implementer rework preflight before review discovery in aida-cli-lib/src/queue_cmd/rework.rs:757. A command-path regression asserting zero reads is outside the comments-only brief.
+    - BUG-2629 AC3: [evidence: behavioral-test] The already-present ac915e51 trace resolves to the same regression. Lines 62–94 build the fixture with 1200 unrelated ledgers plus the target. Line 133 asserts the bounded byte count.
+
+    Deep pass: the existing canonical IDs and criterion suffixes resolve to the intended test through the actual criteria command. No parser, formatting protocol, loop or authority path is changed. The fixture distinguishes one target from 1200 unrelated ledgers, and the second test exercises lost-binding recovery. The key failure mode is a false AC2 claim from a generic routing test, so the comment now states the distinction. No tests were weakened or removed. The tracked change contains only comments and there are no untracked additions. git diff --check, changed-file rustfmt, and check-ratchets.py --only-set passed. Launcher validation was submitted separately.
+  created_at: 2026-12-01T07:25:33.284927582Z
+  modified_at: 2026-12-01T07:25:33.284927582Z
+  session_id: 01a2307a4fbf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-c188-7682-8ca5-7fe92871fd00
   author: joe

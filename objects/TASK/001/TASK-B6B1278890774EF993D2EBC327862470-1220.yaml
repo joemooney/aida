@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:12:15.484953842Z
+modified_at: 2026-12-01T07:24:35.820912424Z
 req_type: Task
 tags:
 - containment
@@ -62,6 +62,16 @@ comments:
     Final validation. The moved helper regression passed after the broader CLI fixture run and both target paths scanned clean. The broader run returned 57 passed and 34 failed. The fixture-dependent failures were EROFS, and one unchanged adjacent process test lacked a matching aida binary. cargo fmt --all -- --check, check-ratchets.py --only-set (284 tests), aida-ci-guards --lib (51 passed), and the corrected make check-ci-fast (exit 0) passed. The first fast gate caught the ratchet registration shape, which was fixed and rerun. The lane runner rejected make test-touched with "a lane job must start with cargo". Draft finding TASK-73022632d35647cca3858b18ac0723e3-097 records the host-validation blocker. Handoff is a partial slice pending live host validation.
   created_at: 2026-12-01T07:12:15.484953842Z
   modified_at: 2026-12-01T07:12:15.484953842Z
+  session_id: 01a2305b4fc6
+  harness_version: codex-cli 0.167.0
+- id: 01a2307d-bc8f-77f1-8c76-59c5b0d2edef
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4ab9b771dfbf782d302d31b7fc41a91e408eb18d and the uncommitted fast-gate fix. The staged portability check revealed that its scanner examines platform scopes within each file. The regression now declares the Linux scope on the test itself at aida-testkit/src/test_env/bwrap_scratch_tests.rs:2. The parent module remains test-only and the targeted regression executed and passed. Verified formatting, the portability baseline and source check, the 284-test ratchet manifest, and the sandboxed fast gate. The existing live validation limits and partial handoff still apply.
+  created_at: 2026-12-01T07:24:35.820912424Z
+  modified_at: 2026-12-01T07:24:35.820912424Z
   session_id: 01a2305b4fc6
   harness_version: codex-cli 0.167.0
 history:
