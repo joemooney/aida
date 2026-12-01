@@ -76,6 +76,8 @@ pub(crate) struct FailureTrip {
     pub performance: Vec<PerformanceAudit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audit_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report: Option<String>,
 }
 
 /// Correlated evidence attached to a due seat job. Kept separate from the
@@ -153,6 +155,8 @@ pub(crate) struct JobLedger {
     pub due_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_failure: Option<RoutedFailure>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unconsumed_trips: Vec<String>,
     /// Condition jobs: the current / most recent episode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub episode: Option<Episode>,
@@ -495,6 +499,9 @@ pub(crate) fn reapply_delta(
         episode,
         cold_boot_at
     );
+    if fresh.last_run == base.last_run && next.unconsumed_trips != base.unconsumed_trips {
+        out.unconsumed_trips.clone_from(&next.unconsumed_trips);
+    }
     // BUG-1961: failure_trips is an append-only history, not a scalar, so a
     // whole-field take would clobber a concurrent writer's trips. Append the
     // trips THIS tick added (in `next`, not in `base`) onto the fresh list by
@@ -649,6 +656,7 @@ mod tests {
             due_since: None,
             due_reason: None,
             due_failure: None,
+            unconsumed_trips: Vec::new(),
             episode: Some(Episode {
                 fired_at: Some(at(0, 0)),
                 cleared_at: Some(at(0, 30)),
@@ -749,6 +757,7 @@ mod tests {
                 ceiling_breached: true,
             }],
             audit_error: None,
+            report: None,
         });
         let yaml = serde_yaml::to_string(&current).unwrap();
         assert!(!yaml.contains("secret"));
@@ -764,6 +773,7 @@ mod tests {
             status: 1,
             performance: Vec::new(),
             audit_error: None,
+            report: None,
         };
         let mut base = JobLedger::new("performance-guard");
         base.failure_trips.push(trip("old"));

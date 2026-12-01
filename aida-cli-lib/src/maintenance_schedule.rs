@@ -1366,6 +1366,7 @@ where
             let mut newest: Option<DateTime<Utc>> = None;
             let mut kind_hit: Option<String> = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
+            let mut trips = BTreeMap::new();
             let scan: &[Event] = if continue_on { &[] } else { events };
             for ev in scan {
                 // trace:BUG-1655 | ai:claude
@@ -1374,6 +1375,18 @@ where
                 };
                 if cursor.is_some_and(|c| ev.ts <= c) {
                     continue;
+                }
+                // trace:STORY-3321 | ai:codex
+                if let EventKind::CronJobFailed {
+                    job,
+                    error,
+                    trip_id: Some(id),
+                    ..
+                } = &ev.kind
+                {
+                    if task.kind == JobKind::Seat && last_run.is_none_or(|ts| ev.ts > ts) {
+                        trips.insert(id, (job, error));
+                    }
                 }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
@@ -1401,19 +1414,50 @@ where
                 }
             }
             if let (Some(ts), Some(kind)) = (newest, kind_hit) {
-                state
-                    .tasks
+                let staged = staged_ledgers
                     .entry(task.name.clone())
-                    .or_default()
-                    .last_seen_event_ts = Some(ts);
+                    .or_insert_with(|| JobLedger::new(&task.name));
+                let mailed = (|| -> Result<()> {
+                    let mut pending = staged.unconsumed_trips.clone();
+                    let seats = task
+                        .seats
+                        .iter()
+                        .find(|seat| *seat == "*")
+                        .map_or(task.seats.as_slice(), std::slice::from_ref);
+                    for (id, (job, body)) in trips {
+                        for seat in seats {
+                            schedule_mail(project_root, seat, id, job, body, false)?;
+                        }
+                        if pending.len() < 3 && !pending.contains(id) {
+                            pending.push(id.clone());
+                        }
+                    }
+                    if staged.unconsumed_trips.len() < 3 && pending.len() == 3 {
+                        let key = format!("{}@{}", task.name, pending[2]);
+                        let owner = crate::gate::kernel_deps::operator_principal();
+                        let owner = if owner.is_empty() { "operator" } else { &owner };
+                        schedule_mail(project_root, owner, &key, &task.name, ROUTE_ALERT, true)?;
+                    }
+                    staged.unconsumed_trips = pending;
+                    Ok(())
+                })();
+                if let Err(err) = mailed {
+                    lines.push(format!(
+                        "schedule tick: {} could not mail trip: {err}",
+                        task.name
+                    ));
+                } else {
+                    state
+                        .tasks
+                        .entry(task.name.clone())
+                        .or_default()
+                        .last_seen_event_ts = Some(ts);
+                }
                 touched = true;
                 triggers.push(Trigger::Event(kind));
                 // The matched event is retained until `schedule done`; this is
                 // the actual pickup artifact, not a pointer to mutable latest.
-                staged_ledgers
-                    .entry(task.name.clone())
-                    .or_insert_with(|| JobLedger::new(&task.name))
-                    .due_failure = due_failure;
+                staged.due_failure = due_failure;
             }
         }
 
@@ -1510,6 +1554,70 @@ where
         save_state(project_root, state)?;
     }
     Ok(lines)
+}
+
+// trace:STORY-3321 | ai:codex
+fn schedule_mail(
+    root: &Path,
+    seat: &str,
+    trip: &str,
+    job: &str,
+    body: &str,
+    urgent: bool,
+) -> Result<()> {
+    use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
+    use sha2::{Digest, Sha256};
+    let seat = crate::canonical_role_name(seat).to_ascii_lowercase();
+    let id = format!(
+        "schedule-{:x}",
+        Sha256::digest(serde_json::to_vec(&(urgent, &seat, trip))?)
+    );
+    let home = crate::mailbox_store::mailbox_home(root);
+    let path = crate::mailbox_store::mailbox_dir(home.root()).join(format!("{id}.json"));
+    if path.try_exists()? {
+        return Ok(());
+    }
+    crate::mailbox_store::write_message(
+        home.root(),
+        &Message {
+            thread_id: id.clone(),
+            id,
+            subject: Some(job.to_string()),
+            from: "aida-schedule".into(),
+            to: if seat == "*" {
+                Recipient::Broadcast
+            } else {
+                Recipient::Agent(seat)
+            },
+            timestamp: Utc::now().timestamp_millis(),
+            in_reply_to: None,
+            body: format!("{job} ({trip})\n\n{body}"),
+            urgent,
+            intent: Intent::Fyi,
+            retracted: false,
+            deleted: false,
+            archived: false,
+            from_source: SenderSource::Explicit,
+            from_role: None,
+            from_seat: None,
+            relayed_from: None,
+        },
+    )
+}
+
+const ROUTE_ALERT: &str = "Still due after at least three failure trips";
+
+fn unconsumed_route_finding(ledger: &JobLedger) -> Option<crate::DoctorFinding> {
+    ledger
+        .due_since
+        .filter(|_| ledger.unconsumed_trips.len() == 3)?;
+    Some(crate::DoctorFinding {
+        category: "scheduler-driver".into(),
+        id: format!("schedule-route-unconsumed:{}", ledger.job),
+        summary: format!("Schedule route {}: {ROUTE_ALERT}", ledger.job),
+        action: "Review the evidence with `aida schedule due`, then report the job done".into(),
+        safe_heal: false,
+    })
 }
 
 /// Exit status recorded for a substrate job whose command this binary does
@@ -1729,6 +1837,7 @@ fn done_as(
         l.due_since = None;
         l.due_reason = None;
         l.due_failure = None;
+        l.unconsumed_trips.clear();
     })?;
     let mut state = load_state(project_root)?;
     let entry = state.tasks.entry(job.to_string()).or_default();
@@ -3164,6 +3273,13 @@ pub(crate) fn scheduler_driver_doctor_findings(
             findings.extend(build_invalid_route_findings(&c.tasks));
             // trace:BUG-2142 | ai:claude
             findings.extend(build_unsupported_command_findings(&c.tasks));
+            let ledgers = schedule_ledger::load_all(&store_root(project_root));
+            findings.extend(
+                c.tasks
+                    .iter()
+                    .filter(|task| task.enabled)
+                    .filter_map(|task| unconsumed_route_finding(ledgers.get(&task.name)?)),
+            );
             findings
         })
         .unwrap_or_default();
@@ -4244,7 +4360,9 @@ fn record_outcome_local(
                                 outcome.status
                             )
                         },
-                    ),
+                    ) + &trip
+                        .and_then(|t| t.report.as_deref())
+                        .map_or_else(String::new, |report| format!("\n{report}")),
                     trip_id: trip.map(|t| t.trip_id.clone()),
                     performance: trip.map(|t| t.performance.clone()).unwrap_or_default(),
                 },
@@ -4346,7 +4464,7 @@ fn failure_trip(
                     .performance_audits
                     .into_iter()
                     .take(schedule_ledger::MAX_PERFORMANCE_AUDITS)
-                    .collect(),
+                    .collect::<Vec<_>>(),
                 None,
             ),
             Ok(_) => (
@@ -4361,12 +4479,21 @@ fn failure_trip(
     } else {
         (Vec::new(), None)
     };
+    let typed = is_performance.then(|| serde_json::to_string(&performance).unwrap_or_default());
+    let stdout = typed.as_deref().unwrap_or(outcome.stdout.trim());
+    let report = task
+        .command
+        .as_ref()
+        .filter(|c| audit_error.is_none() && c.args.contains(&"--fail-on-findings"))
+        .filter(|_| !stdout.is_empty())
+        .map(|_| stdout[..stdout.floor_char_boundary(8 * 1024)].to_owned());
     Some(schedule_ledger::FailureTrip {
         trip_id,
         at: now,
         status: outcome.status,
         performance,
         audit_error,
+        report,
     })
 }
 
@@ -4505,7 +4632,11 @@ fn append_log(
                 })
                 .collect::<Vec<_>>()
                 .join(";");
-            format!(" trip_id={} performance=[{}]", trip.trip_id, evidence)
+            let report = trip.report.as_deref().unwrap_or_default();
+            format!(
+                " trip_id={} performance=[{evidence}] stdout={report:?}",
+                trip.trip_id
+            )
         })
         .unwrap_or_default(),
         outcome.stderr.trim()
