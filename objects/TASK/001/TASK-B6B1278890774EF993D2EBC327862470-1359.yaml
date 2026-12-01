@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T12:57:24.232828239Z
+modified_at: 2026-12-01T12:58:47.843296826Z
 req_type: Task
 tags:
 - small
@@ -188,6 +188,22 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): r3 (codex, ≤80 lines, Refs). (1) Inconclusive same-head evidence must NOT clear routing memory: only conclusive evidence clears it (the r2 rule, now also for same-head rows). (2) Suppressing an :inspect item keeps the investigation wake, so the wake is retained until conclusive. (3) A capped GitLab page means an incomplete inventory, so nothing reaches the fetch-or-evict path. One test each.'
   created_at: 2026-12-01T12:57:14.466822583Z
   modified_at: 2026-12-01T12:57:14.466822583Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231af-6ad3-7812-8c80-152719f2745a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5014):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 27742a3be9b9
+    Recorded: 2026-12-01T12:29:17.021511180+00:00
+    Findings:
+    1. AC1 (TASK-3875), aida-cli-lib/src/land_stalls.rs:1014 and :1952. Routing memory can still be cleared by inconclusive same-head evidence. With one PR-caused check and another check confirmed red on the base, the stored key is :rework+base-red. If the base check lookup then fails, red_cause still selects PrCaused from the first check, but the key becomes :rework. PrLine marks the row conclusive because it has a timestamp and the new key lacks :inspect. Reconciliation deletes the old routed and mail_pending entries, losing the mail retry and allowing a duplicate due job when base evidence returns. Derive reconciliation certainty from the evidence for the previously routed action and add a mixed-check regression with a transient base lookup failure.
+    2. aida-cli-lib/src/land_stalls.rs:1921. Suppressing every :inspect item from seat routing removes the existing investigation wake even on a complete pass. Every approved red GitLab MR has unread job detail by design at :1658, so an aged red MR can stay visible as a stall indefinitely without an advisor due job or a mail retry. The filter also drops :inspect+base-red, which includes a confirmed base fix-forward. Preserve investigation routing on complete passes while retaining prior same-head evidence through inconclusive reads. Cover an undetermined red stall and a mixed stall with confirmed base red.
+    3. aida-cli-lib/src/land.rs:1786 and :877. A GitLab page that hits its per-call cap now reaches fetch with an incomplete inventory and time left in the guard budget. The shared fetch deletes refs/aida/land entries for open MRs and their base branches on later pages because they are absent from the partial listing. The previous per-call-timeout path returned before this mutation. Pass completeness through to fetch and restrict stale-ref pruning to complete listings. In the page-two timeout fixture, seed a ref for an omitted MR and confirm it survives.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T12:58:29.459724758Z
+  modified_at: 2026-12-01T12:58:29.459724758Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
