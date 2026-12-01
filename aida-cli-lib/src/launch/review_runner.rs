@@ -145,6 +145,15 @@ impl RunnerCall<'_> {
                 !resolved(parent).starts_with(&checkout),
                 "review runner must live outside the checkout"
             );
+        }
+        let real = path.canonicalize().context("review runner not found")?;
+        ensure!(
+            !real.starts_with(&checkout),
+            "review runner must live outside the checkout"
+        );
+        let orig_md = std::fs::metadata(&real).context("review runner not found")?;
+        ensure!(orig_md.is_file(), "review runner must be a regular file");
+        if let Some(parent) = path.parent() {
             if let Ok(dir_md) = std::fs::metadata(parent) {
                 ensure!(
                     dir_md.mode() & 0o002 == 0,
@@ -153,11 +162,6 @@ impl RunnerCall<'_> {
                 );
             }
         }
-        let real = path.canonicalize().context("review runner not found")?;
-        ensure!(
-            !real.starts_with(&checkout),
-            "review runner must live outside the checkout"
-        );
         let real = codex_auth::resolve_native_program(&real)?;
         let md = std::fs::metadata(&real).context("review runner not found")?;
         ensure!(md.is_file(), "review runner must be a regular file");
