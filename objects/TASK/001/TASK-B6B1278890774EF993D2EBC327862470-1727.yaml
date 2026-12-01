@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T17:20:48.477924846Z
+modified_at: 2026-12-01T17:23:46.832936746Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -372,6 +372,11 @@ comments:
   content: PR-5027 at ac04099678afec9084058f33c548a90be822c8ed conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T17:20:33.758242904Z
   modified_at: 2026-12-01T17:20:33.758242904Z
+- id: 01a232a2-0392-7891-9871-6c98263a0caa
+  author: joe
+  content: PR-5027 at ac04099678afec9084058f33c548a90be822c8ed conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-01T17:23:28.274587628Z
+  modified_at: 2026-12-01T17:23:28.274587628Z
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
