@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T14:36:23.999132919Z
+modified_at: 2026-12-01T14:37:45.122804120Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -79,6 +79,27 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 07:38): NARROW r2 (codex, drive, ≤120 lines) to AC1 + AC3. (AC1) Review-watch ALWAYS dispatches a reworked head past the round cap, or records an explicit refusal with a reason. The rework-budget check lives in ONE place shared by the watcher and the conflict-rework starter, with no second path. (AC3) No duplicates: before any launch, check for a live reviewer/reservation for that PR+head; manual queue-work refuses when another reviewer is live for the head. Tests use real leases, not pre-populated injections. DEFERRED on BUG-2806: stalled-reviews losing a verdict-free head after an unrelated comment/label; doctor checking only one effective verdict; manual queue-work with failed forge metadata.'
   created_at: 2026-12-01T14:36:13.457507660Z
   modified_at: 2026-12-01T14:36:13.457507660Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2320a-4a60-7b42-8e6e-097221205f78
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5041):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: af79ddafc9de
+    Recorded: 2026-12-01T14:13:35.600726047+00:00
+    Findings:
+    1. aida-cli-lib/src/review_watch.rs:1200. BUG-2806 AC1. The rework budget check lives in the watcher wrapper, while the same new automatic conflict rework can start through review_launch.rs:78 and :130 without that wrapper. The queue and orchestrated review preflights can reach these callers and queue implementer rework for an unreceipted conflicted head after the configured limit. Enforce the limit at the shared new-routing boundary, preserve existing-receipt refresh, and distinguish any explicit advisor override from ordinary automatic routing.
+    2. aida-cli-lib/src/stalled_reviews.rs:150. BUG-2806 AC2. A verdict-free head pushed seven hours ago can disappear from stalled-reviews after an unrelated PR comment or label edit. Both reset updatedAt, and the parking timestamp exists only while a head is parked. Use an exact-head observation or head-change timestamp that survives ordinary PR activity and changes in watcher state.
+    3. aida-cli-lib/src/stalled_reviews.rs:145. BUG-2806 AC2. Doctor checks ledger history and one effective current verdict. If a head already reviewed survives only in the per-head archive after a standalone reset, or is in retained publication history behind a newer current projection, doctor reports it as unreviewed even though watcher history sees its verdict. Use checked verdict evidence scoped to the observed head, including retained history, and distinguish unreadable evidence from absence.
+    4. aida-cli-lib/src/review_watch.rs:2300. BUG-2806 AC3. The manual/deputy queue-work path creates a live reviewer even when its separate forge metadata call fails (session_start.rs:3259–3273), so pr_head_sha can be absent. Both watcher probes ignore that lease, and a lease published after selection is likewise missed because child preflight at review_watch.rs:2854 rechecks history and pause but never other reviewer ownership. The watcher can still dispatch a duplicate attempt even when later queue branch checks stop the vendor. Persist the pinned checked-out head for ordinary reviewer launches and arbitrate manual/deputy and watcher ownership at the launch boundary. Exercise both missing metadata and a lease appearing after selection.
+    5. aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:355. BUG-2806 AC4. The added tests invoke require_rework_budget directly and inject an already fully populated lease before pre-probe/selection. They cannot catch a production routing path omitting the budget or a manual/deputy start racing selection. The doctor test supplies only fresh/old updatedAt values and never exercises unrelated PR activity or archive-only evidence. Add regressions through those production seams. The focused existing commands are cargo test -p aida-cli-lib task1993_new_head_waits_then_bug2806_reviews_past_rework_cap, cargo test -p aida-cli-lib review_watch_skips_manual_reviewer_only_at_the_same_head, and cargo test -p aida-cli-lib review_watch_stalled_reviews_read_only_scan.
+    6. aida-cli-lib/src/review_watch_notice.rs:80. The notice upgrade rewrites a pending legacy cap message body but keeps its ID. If the previous process published the mailbox file and died before marking sent, the existing retry compares body and rejects the new body as an ID collision on every subsequent poll (review_watch.rs:2749–2774). A legacy receipt already marked sent also suppresses the new rework-cap wake at the same configuration even though it asked for manual review of a different head. Preserve immutable delivery payloads and give the new notice semantics a distinct durable identity, with upgrade coverage for both states.
+    7. aida-cli-lib/src/review_watch_notice.rs:287. The cap mail now points the advisor at current-head findings but always prints a local verdict filename. With a ledger-only or synced current verdict, that path can be missing or refer to another head. The author notice already resolves the recording's actual evidence paths. Use the same per-record source lookup for the advisor notice.
+    8. docs/cli/06-roles-sessions.md:1656. The operator guide still says the cap parks unreviewed heads and writes a manual-review-requested audit event before mailing. This diff dispatches those heads and removes the event writer. Document the actual rework escalation and its audit behavior, including whether replacement durable audit evidence exists, so operators can find the correct record.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T14:37:44.928281339Z
+  modified_at: 2026-12-01T14:37:44.928281339Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
