@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T14:21:00.128153616Z
+modified_at: 2026-12-01T14:37:54.084736507Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -110,6 +110,27 @@ comments:
   modified_at: 2026-12-01T13:56:30.681728656Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2320a-7059-7ad1-b1fb-9a1866fda4ce
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cdc95270634e73a0efaeb1bedd509df491b18fb2. Reviewed the origin/main merge-base diff, the merge against its first parent, and the native worktree and untracked additions. The worktree is clean.
+
+    - AC1: The host launch pin flows into the staged trailer range in aida-cli-lib/src/ship_from_seat.rs:2224 and :2584. The regression at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:24 and :47 exercises inherited history and a moved integration tracking ref.
+    - AC2: aida-cli-lib/src/ship_from_seat.rs:1966 uses the unambiguous store lookup. The actual publication at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:49 accepts a mixed-case origin ID with padded digits.
+    - AC3: aida-cli-lib/src/ship_from_seat.rs:1950 puts the SHA and ID in the primary error for every violation. The fixture at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:52 checks a completing and a Refs trailer together, the unchanged remote tip, and quarantine cleanup.
+    - AC4: aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:24 through :46 publishes an integration-based seat to the fixture origin with an unresolved origin-form ID in the inherited base.
+
+    Deep pass covered ID normalization and both trailer forms, a moved ref, zero/one/multiple violations, and the boundary between a recorded seat and host publication. The base pin comes from the host and a missing pin returns an error. The focused run exercised invalid-trailer refusal, foreign PR head refusal and punt/hold vetoes. The existing missing-store fallback remains a limitation of trailer validation. The regression exercises a moved tracking ref, while a later merge importing new ancestry is outside that fixture.
+
+    Replaying the merge found only the ratchet manifest conflict. The resulting test-entry set equals the union of both parents. No trailer logic or tests required a merge resolution, and no tests were weakened.
+
+    Validation on the reviewed head: cargo fmt --all -- --check passed; check-ratchets.py --only-set matched 288 tests; the ship_from_seat filter ran 17 tests, all passing; aida-ci-guards ran 51 tests, all passing; make check-ci-fast passed all 48 selected gates. GitHub FAST CI is green on the pre-merge PR head a0b12c7f93. Hosted CI for the reviewed head follows host publication.
+  created_at: 2026-12-01T14:37:54.084736507Z
+  modified_at: 2026-12-01T14:37:54.084736507Z
+  session_id: 01a231f6acb1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe

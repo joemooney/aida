@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T14:24:31.954293762Z
+modified_at: 2026-12-01T14:38:53.220704319Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -248,6 +248,21 @@ comments:
   content: 'Deferred from PR #4954 round 2 under the advisor ruling. Findings 4–9 cover aggregate transcript and rollout scan limits, non-UTF-8 brief paths, per-receipt diagnostics and read/write size limits, time-bounded receipt discovery, pre-upgrade quote evidence, and a full launcher-to-inbox and public doctor regression. The final round is limited to personal alert routing and empty CODEX_HOME.'
   created_at: 2026-12-01T14:24:31.954293762Z
   modified_at: 2026-12-01T14:24:31.954293762Z
+  session_id: 01a231f4fc64
+  harness_version: codex-cli 0.167.0
+- id: 01a2320b-57ae-7e41-b478-992461c6a419
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: bf7789eeebc343ec839ba46a99240f1a438db75d plus the native working-tree diff. Reviewed the merge-base diff against origin/main and the 58-line rework. The new publication is a Refs-only slice.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/lane_result.rs:687 verifies the stored person:advisor recipient, the mixed-case unseated operator's default unread inbox and acknowledgement, and exclusion of a separate advisor-role reader. aida-cli-lib/src/vendors/terminal_quote.rs:307 sets an empty CODEX_HOME and verifies that the home-relative sessions path supplies task_complete.last_agent_message instead of the stream fallback.
+
+    The deep pass checked spelling and case across capture, resolution and read matching, reserved-prefix collisions with shared audiences, and the absence of a sender-side cohort for qualified persons. The unenrolled role-only fixture still verifies refusal with recovery detail. The child environment check handles empty values from overrides and inheritance at the same lookup boundary. Relative and symlinked session paths are exercised by the rollout fixture.
+
+    Validation on the final patch passed all nine TASK-3978 tests, all 51 CI guard tests, make check-ci-fast, cargo fmt --all -- --check, the 287-test ratchet manifest check, and git diff --check. PR-head CI follows host publication. The broader acceptance criteria and deferred review findings are outside this slice.
+  created_at: 2026-12-01T14:38:53.220704319Z
+  modified_at: 2026-12-01T14:38:53.220704319Z
   session_id: 01a231f4fc64
   harness_version: codex-cli 0.167.0
 history:

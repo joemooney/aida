@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T14:33:13.686234999Z
+modified_at: 2026-12-01T14:36:55.448031146Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -117,6 +117,19 @@ comments:
   modified_at: 2026-12-01T14:25:51.023196315Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23209-8b5b-7e32-a675-a43a835852eb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 65fa49c62ad5c685e636b039d17e73004f979b08 and the uncommitted native-seat patch. Reviewed the origin/main merge-base diff, the origin/integration merge-base diff, the working-tree diff, and the untracked list. Round 2 changes only tests/test_showcase_build.py (15 additions, 5 deletions).
+
+    F1: [evidence: behavioral-test] tests/test_showcase_build.py:34 resolves script URLs against the page before filtering. The regression at line 388 preserves the leading non-deferred ./app.js, and the order check at line 433 rejects the extra declaration on an in-memory mutation of the real index page. The full pytest file passed (27 tests).
+
+    Cross-reference and format probes: the order check, defer check, and JS fixture consume the same normalized names. ../, query, fragment, and surrounding whitespace variants resolve. Case differences, a different directory, a different origin, and query-only references do not match. Multiplicity checks retain duplicates in order and validate unmodified pages, including pages with zero or one expected head scripts. The in-memory mutation also verified that a correctly ordered qualified theme.js URL passes. Round 2 changes no authority paths. Residual scope by ruling: F2 duplicate HTML attributes and F3 non-executable inline script selection remain deferred under TASK-HOME-1849.
+  created_at: 2026-12-01T14:36:55.448031146Z
+  modified_at: 2026-12-01T14:36:55.448031146Z
+  session_id: 01a23205e0c6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
