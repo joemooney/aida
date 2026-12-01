@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T11:22:05.326988260Z
+modified_at: 2026-12-01T11:22:44.529361003Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -146,6 +146,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3682 completes in this PR. The generated worksheet has no formal Acceptance/Verify section. The criteria below come from the canonical requirement and its authoritative implementation and merge briefs.. Triage reason: r1 CR on #5027 @b5ed795a'
   created_at: 2026-12-01T11:22:05.326986388Z
   modified_at: 2026-12-01T11:22:05.326986388Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23157-ab87-76c3-a888-c3dabe6cb9a8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3682):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b5ed795a13df
+    Recorded: 2026-12-01T11:16:54.432074498+00:00
+    Findings:
+    1. TASK-3682 leaves production GitHub launches invisible to the attribution log. In forge.rs:2173 github_required_checks runs a direct output call, :2316 runs direct merge attempts, :3026 runs direct registration polls, and :3661 uses a blocking status call for the train's CI watch (called at pr_train.rs:4318 and :4338). None reaches a recorder. Other raw paths also bypass the instrumented runners, including pr_list.rs:165 and history_timeline.rs:1780. The top-consumer report consequently undercounts real launches, including train traffic. Inventory direct output/status/spawn callers alongside the shared runners and route GitHub launches through the same attribution boundary. Add a positive regression through a formerly uncovered production path.
+    2. The unbounded paths record at output collection, after child exit, rather than at launch. forge_lookup.rs:100 and :150, forge.rs:3434 and :3483, and the new direct Result::inspect sites in agent_launch, ci_failures, ci_probe, ci_watch, phase_driver, phase_driver_trait, phase_gates, plan_cmd, pr_ship_batch, reconcile_evidence, status_prs and status_sections share this issue, as does pr_lookup.rs:2898. A child that has already launched and consumed the API budget remains invisible while it hangs, and a subsequent output collection error or caller exit can lose the row entirely. Successful slow launches are dated at completion and can be assigned to the wrong hourly interval. Record after successful spawn before waiting, retain ETXTBSY spawn retry semantics, and verify attribution before the fixture exits and across nonzero exit and retry.
+    3. A contended attribution log can suspend subprocess deadlines and cleanup. bounded_process.rs:259 records immediately after spawn and before pipe draining or the timeout clock at :317. forge_calls.rs:102 acquires the log lock with blocking lock_exclusive. A stalled writer can therefore leave an already launched child outside timeout and signal handling, and a scoped forge-read deadline can pass while the runner is blocked. The tail reader at forge.rs:6082 and emergency runner at :7731 have the same blocking call before supervising their children. Keep rotation serialized while bounding or skipping telemetry on contention so the child supervision contract still holds. Cover a held log lock with a bounded child regression.
+    4. The shared process runner infers GitHub identity from a basename or the ambient test override (forge_calls.rs:54–61). This tags any unrelated command whose file name is gh, and tags an unrelated executable when its path matches AIDA_TEST_GH_BINARY even if this call was constructed for a different tool. Every non-gh use of the generic runner also copies the entire ambient environment to make that check. Pass explicit GitHub context from the forge adapter or use a forge-specific launch boundary, with coverage that GitLab and non-forge children produce no GitHub rows.
+    5. The original implementation commit fe30d33c4ae5990c260efec4fd6fe15a33b61b5d exceeds the authoritative brief's 150-changed-line limit. Its Git shortstat is 137 insertions and 49 deletions, including 173 total changed Rust lines, before the later merge-only update. Consolidate the launch instrumentation to meet the stated scope or obtain an explicit revision of the limit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T11:22:38.855536582Z
+  modified_at: 2026-12-01T11:22:38.855536582Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
