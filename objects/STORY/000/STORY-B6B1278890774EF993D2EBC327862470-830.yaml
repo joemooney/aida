@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T05:13:20.666630843Z
+modified_at: 2026-12-01T05:29:30.822859701Z
 req_type: Story
 tags:
 - landing
@@ -885,6 +885,24 @@ comments:
   modified_at: 2026-12-01T04:32:33.682462819Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23014-61e3-70d0-b350-37f21e4f441b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f5cf379a14071e1efff55003e5cb7c2a31c7f45, plus the native working-tree patch. Reviewed the merge-base diff against origin/main and the pending patch through HEAD. The native launcher owns the new commit and push.
+
+    - AC1: [evidence: behavioral-test] `task_3931_scheduled_job_reports_every_cause_through_scan` covers the acknowledged supervised PR under a healthy Busy lock and verifies it runs no additional probe. The same fixture covers idle suppression, newcomers, receipt replacement, escalation and a new landing.
+    - AC2: [evidence: behavioral-test] `landing_drought_fetches_only_the_observed_head_and_refuses_mismatched_labels` uses a forge stub and a local Git origin. It checks that the absent observed commit arrives without changing refs or FETCH_HEAD and that mismatched or missing head evidence still refuses. The retained-report test also checks the exact report ID in the advisor pickup.
+    - AC3: [evidence: behavioral-test] `landing_drought_tick_retries_until_the_advisor_artifact_is_retained` forces the advisor ledger write to fail after logging the report and appending its event. The saved cursor and receipt stay untouched, and the next tick routes that report. The existing timeout fixture exercises the advisor route and descendant cleanup.
+
+    The deep pass checked report-ID matching, advisor seat aliases, JSON parsing, zero or multiple event routes, replay after ledger failure, receipt compare-and-swap, and full SHA validation before passing Git its object argument. The pinned fetch only runs on read-only diagnostics. The production approval, hold, mandate and spec gates still decide admission. The fixture uses a local origin, so hosted object availability and hosted CI remain publication evidence. The PR body records that all three findings were already present at `8a9bff04`.
+
+    Validation completed so far includes cargo fmt, the 283-test ratchet manifest, 51 CI guard tests, and all 48 fast gates. The final targeted watchdog run is in progress under the lane launcher.
+  created_at: 2026-12-01T05:29:30.822859701Z
+  modified_at: 2026-12-01T05:29:30.822859701Z
+  session_id: 01a230054e1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
