@@ -1,0 +1,32 @@
+id: 01a231e3-478b-7930-af77-14a51aacfca8
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-570
+title: 'Review PR-5042: [AI:codex] fix(schedule): mail failed checks and escalate unconsumed routes (STORY-3321)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a231bf`) for branch `story-b6b1278890774ef993d2ebc327862470-848`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5042>
+  - Branch: `story-b6b1278890774ef993d2ebc327862470-848` → `main`
+
+  ## Covers
+
+  - STORY-3321
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5042` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T13:55:08.299671447Z
+modified_at: 2026-12-01T13:55:08.299671447Z
+req_type: Story
+filed_at:
+  code_sha: 91739a206631be16eef34899d5be1f0a23c15082
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 91739a2066
+  session: 01a231bfe770
