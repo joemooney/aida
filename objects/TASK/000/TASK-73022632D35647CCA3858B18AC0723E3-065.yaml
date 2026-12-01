@@ -200,6 +200,22 @@ comments:
   modified_at: 2026-12-01T08:59:22.025022981Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230e1-2d38-7880-a49e-1d6743d05c7f
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 02:12):
+    # TASK-3574 r3 on #5013 (MAIN; advisor-123 01:59 ruling on the r2 CR @02831d97; DRIVE; STRICT review; round 3 of 4). Lane: CODEX. EXISTING branch of #5013 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3574) trailer. ≤100 changed lines. No change to what gc deletes.
+    ONE INVARIANT (aida-cli-lib/src/agent_registry_root.rs): an owner is DEAD only on POSITIVE proof for THAT checkout. Its OWN .git pointer is present, parsed, and resolves to an EXISTING admin dir, AND nothing live matches. Everything else is UNKNOWN (possibly live, so the marker is kept).
+    F1: the ancestor walk must NOT borrow an enclosing checkout's resolution for a NESTED checkout whose own pointer is missing. A missing own pointer means Unknown.
+    F2: validate the WHOLE pointer before calling it a nonmatch: it contains no NUL, parses as a gitdir pointer, and the admin dir it names exists. A malformed pointer means Unknown.
+    TESTS (required): (a) a nested lane1 + missing pointer + live agent → marker KEPT; (b) a malformed pointer + live lease → marker KEPT; (c) the r1/r2 tests still pass (lane→lane1 held; truly dead with a resolved mapping is still Dead; a missing pointer + live lease is kept).
+    DEFERRED (do not address): F3, over-retention from an unrelated standalone checkout (the safe direction).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for agent_registry_root, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T09:12:50.530329199Z
+  modified_at: 2026-12-01T09:12:50.530329199Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 - id: 01a230ea-022b-7f92-bc71-fc0eaea79cc2
   author: dirtlab
   content: 'Round 3 advisor deferral for PR #5013 F3. An unrelated standalone checkout with a live lease or process can retain pruned linked-worktree markers as Unknown. This over-retention remains deferred by the advisor ruling.'
