@@ -1,0 +1,38 @@
+id: 01a233e2-34ef-7203-9fb8-33b7c8f7033a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-855
+agreed_id: STORY-3328
+title: 'Review PR-5070: [AI:claude] chore(integration): CommonMark fence indent limit, MCP claim-release refusal hint and init comment fixes [promotion 75] (TASK-4019 TASK-3704 TASK-3678 TASK-3705)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-75`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5070>
+  - Branch: `promote/integration-75` → `main`
+
+  ## Covers
+
+  - TASK-4019
+  - TASK-3704
+  - TASK-3678
+  - TASK-3705
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5070` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T23:13:12.431983352Z
+modified_at: 2026-12-01T23:13:12.431983352Z
+req_type: Story
+filed_at:
+  code_sha: 22bbd4434e861354172cc0080074012d6da54cd8
+  branch: promote/integration-75
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362f
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
