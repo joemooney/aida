@@ -1,0 +1,31 @@
+id: 01a2315d-219c-7cb2-bb63-cb8b530c8c61
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1916
+title: 'Review follow-up: work.rs:5014, :5121–5128 and :7621–7640. On a changed queue head, pass two rewrites the at'
+description: |-
+  From BUG-2740
+  Reviewed sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
+
+  work.rs:5014, :5121–5128 and :7621–7640. On a changed queue head, pass two rewrites the attempt receipt to the new scope or discards it for a different role before testing the reserved route. Keep the original attempt bound to its original scope and check the reserved route before mutating the receipt. Exercise a queue-head change during the wait.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:28:36.764013088Z
+modified_at: 2026-12-01T11:28:36.764013088Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:e9bd18af
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-12-01T11:28:36.764071231Z
+filed_at:
+  code_sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a23157318a

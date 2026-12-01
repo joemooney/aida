@@ -1,0 +1,31 @@
+id: 01a2315d-2031-79b3-a123-2e0f8a21171e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1915
+title: 'Review follow-up: work.rs:5550–5552 and :5582–5588, with lane_admission.rs:299–302 and :442 onward. The host'
+description: |-
+  From BUG-2740
+  Reviewed sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
+
+  work.rs:5550–5552 and :5582–5588, with lane_admission.rs:299–302 and :442 onward. The host-wide socket stays reserved across pickup sync and setup, while its expiry starts at the later launch boundary. Enough stalled syncs can consume every cold-start slot with no vendor starting. Bound the setup reservation lifetime and require a valid reservation or re-admission before spawn.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:28:36.401751869Z
+modified_at: 2026-12-01T11:28:36.401751869Z
+req_type: Task
+tags:
+- carried-from:BUG-2740
+- finding-hash:44ed2d44
+- from-review:BUG-2740
+relationships:
+- rel_type: References
+  target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  created_at: 2026-12-01T11:28:36.401809505Z
+filed_at:
+  code_sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
+  branch: pr-4951
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a23157318a
