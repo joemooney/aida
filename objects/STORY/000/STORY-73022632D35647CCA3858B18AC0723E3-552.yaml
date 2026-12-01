@@ -1,0 +1,31 @@
+id: 01a230ad-11b9-7ab0-90f5-5a3c59df6014
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-552
+title: 'Review PR-5018: [AI:codex] test(cli): assert local add stdout omits allocation jargon (TASK-3685)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2307b`) for branch `task-3685-add-stdout-assertion`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5018>
+  - Branch: `task-3685-add-stdout-assertion` → `integration`
+
+  ## Covers
+
+  - TASK-3685
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5018` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T08:16:18.361460976Z
+modified_at: 2026-12-01T08:16:18.361460976Z
+req_type: Story
+filed_at:
+  code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209
