@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:37:24.174028627Z
+modified_at: 2026-12-01T07:55:22.016925407Z
 req_type: Task
 tags:
 - containment
@@ -80,6 +80,13 @@ comments:
   created_at: 2026-12-01T07:37:24.174023787Z
   modified_at: 2026-12-01T07:37:24.174023787Z
   session_id: 01a2305b4fc6
+- id: 01a23099-e592-7742-9256-198c563911e8
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 00:57): the #5015 r1 CR @0d1c7b8f stands on both, but the slice stays in TEST INFRA. Round 2 (codex, same branch, ≤120 lines, Refs TASK-3838). (F1) test_env.rs:41-47 must not make /var/tmp the SOLE scratch parent. Probe candidates in order: an explicit env override, /var/tmp, then the previous location. Use the first one that is writable AND outside CARGO_TARGET_DIR. If none qualifies, fall back to the PREVIOUS behaviour rather than panic, and log which parent was chosen. Do NOT edit containment.rs or lane_job.rs grants (strict paths). Add a test with an unwritable /var/tmp substitute that shows the fallback. (F2, AC3: leftovers scan in the same CI job as the affected tests) is SPLIT OUT. It changes CI workflow wiring (strict, the CI gate runner), so it is not this drain slice. Product files it as a follow-up task under TASK-3838 (STRICT, mode drive), citing the reviewer''s shard analysis. This PR keeps its AC3 ratchet as is and claims only AC1/AC2 in its body.'
+  created_at: 2026-12-01T07:55:21.874220313Z
+  modified_at: 2026-12-01T07:55:21.874220313Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
