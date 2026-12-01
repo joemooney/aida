@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: forge launch records are flushed (with the same bounded budget) before EVERY std::process::exit in drain_cmd.rs (~:1285, :1294, :1330, :1379), not only when dispatch returns to cli_entry.rs:319. A test: a drain resume that exits through process::exit after an instrumented forge probe persists its launch record.
   - AC2: the raw gh launch ratchet (story_2401_forge_read_ratchet_tests.rs ~:248-270) also catches the associated-method spelling `Command::output(&mut command)` (and the matching status/spawn forms), so a second raw launch written that way in forge.rs::checks_registered fails the ratchet.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T21:16:51.878388937Z
+modified_at: 2026-12-01T21:17:45.134410738Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -85,6 +85,13 @@ comments:
   modified_at: 2026-12-01T21:16:33.572594834Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23378-812e-7f01-8dc0-3738bbf37bf0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-4020 (TASK-b6b1278890774ef993d2ebc327862470-1987) — PARTIAL. Reviewed the full landed diff against pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. The landed tree matches the original PR head tree.. Triage reason: r1 CR #5062 @5d9a89db'
+  created_at: 2026-12-01T21:17:45.134406198Z
+  modified_at: 2026-12-01T21:17:45.134406198Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
@@ -135,6 +142,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23378-812e-7f01-8dc0-372839df851b
+  author: joe
+  timestamp: 2026-12-01T21:17:45.134394906Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
@@ -145,15 +161,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4020 (TASK-b6b1278890774ef993d2ebc327862470-1987) — PARTIAL. Reviewed the full landed diff against pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. The landed tree matches the original PR head tree.
-    TASK-b6b1278890774ef993d2ebc327862470-1987.AC1 — unverified. Source inspection confirms all ten drain exits preserve their exit codes and use the CLI's existing 50 ms flush. The new resume test can pass with that flush removed because its single checked record can already be on disk before the refusal.
-    TASK-b6b1278890774ef993d2ebc327862470-1987.AC2 — verified by the three-spelling fixture in cargo test -p aida-cli-lib --lib task3682_forge_command_allowlist and source inspection of the exact allowlist comparison. checks_registered constructs gh directly and its existing retry helper counts as one launch. A second launch in any of the three associated forms adds one to forge.rs and violates the fixed total. The implementer reports the targeted tests passed.
-    The supplied untraced-criteria checklist identifies AC1 and AC2. The diff adds behavioral exercises for both, with the AC1 regression gap above, and neither test has a criterion-level trace. The exact head's fast gates and merge-hold gate passed; fast compile was pending. No local tests were run. The review-claim command was refused by the read-only filesystem.
-  recovery_hint: address the review findings, move TASK-4020 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T21:15:05.513076827Z
