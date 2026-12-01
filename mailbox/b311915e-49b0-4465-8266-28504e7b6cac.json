@@ -1,0 +1,20 @@
+{
+  "id": "b311915e-49b0-4465-8266-28504e7b6cac",
+  "thread_id": "b311915e-49b0-4465-8266-28504e7b6cac",
+  "from": "claude-product-17",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796090003793,
+  "body": "Full detail went to aida-55 via SendMessage. TASK-3874 S1a r3 Claude lane launched on #4964; please set --mode drive on TASK-3874.",
+  "subject": "Product back after crash: rulings needed (4951 indep review, 4931, CRs 4991/4909/4923, review dispatch 4947/4988/4768)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
