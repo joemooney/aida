@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T01:50:56.975064567Z
+modified_at: 2026-12-01T02:00:17.712344838Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -220,6 +220,21 @@ comments:
   modified_at: 2026-12-01T01:50:56.746127917Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f55-554a-7193-a02c-92ee051847ba
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:00):
+    # BUG-2802 r3 on #4991 (advisor-123 18:49 ruling: the r2 CR @ee06c31b stands, all three blocking findings). Lane: CLAUDE (codex's cyber filter refuses this content). MAIN, EXISTING branch of #4991 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the (BUG-2802) trailer. Stay scoped to these three findings. Keep it to ≤300 changed lines vs main.
+    F1 (AC1): open_confined_leaf (aida-cli-lib/src/review_prepare.rs ~2905) must NOT return a bare File. Keep the pinned parent / confinement context alive through content consumption at its callers (~2475 and ~2590). Recheck confinement at the actual read boundary: after read_to_end and before the bytes are used. Refuse if the parent has left the checkout.
+    F2 (AC1): failure cleanup at ~1087 currently checks ancestry before unlinkat, discards the result and returns the earlier error. After a successful unlinkat, verify confinement AGAIN, and surface a failed check as an unconfined-mutation error instead of discarding it.
+    F3 (AC2): the tests at ~6437 and ~6457 must exercise the PRODUCTION content-read path. Move the parent AFTER open and BEFORE content consumption, assert refusal, and keep the assertion that the outside tree is unchanged. Keep the positive control, and make it actually consume the opened file.
+    DEFERRED (do not address here): updating the PR description (finding 4).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run the review_prepare tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and push to #4991. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T02:00:17.712344838Z
+  modified_at: 2026-12-01T02:00:17.712344838Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
