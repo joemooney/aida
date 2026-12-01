@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:38.718668072Z
-modified_at: 2026-12-01T18:41:11.879617231Z
+modified_at: 2026-12-01T19:01:38.034862022Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -38,6 +38,23 @@ comments:
   modified_at: 2026-12-01T18:33:43.528602801Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232fb-e606-7f23-8a56-557d7486aff9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 436bef678ba98a12502e95a58df48429db8ddb5c (integration base plus the uncommitted native-lane patch).
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/queue_cmd/work.rs:1049 renders the existing MCP release_task with its lease_id argument for claim rows and preserves the session command for regular rows. aida-cli-lib/src/mcp_schema.rs:1011 defines that argument. aida-mcp/src/mcp.rs:3977 resolves the embedded ID and removes the claim file.
+
+    AC2: [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:99 checks the exact regular-session action, and :117 checks the MCP action and absence of session-end advice for a claim-only refusal. The mixed-lease test checks both actions and excludes an unrelated branch. The final targeted run executed four tests and passed. The CI guard suite passed 51 tests.
+
+    Probes: The existing classifier tests the case-sensitive filename prefix used by mcp_claim_path. The argument is JSON-encoded, including quoting and newline escapes, and uses the lease ID rather than the scope. The canonical caller reaches the formatter only after a positive blocker count, and the fixtures cover one and multiple blockers. Claim-like names keep the existing classification and the MCP handler independently verifies mcp_claim before removal. The existing release_task_refuses_non_mcp_lease test covers that refusal. The patch modifies only diagnostic formatting, with no tool invocation, authority change, or weakened guard.
+
+    Fix: The first fast gate caught omitted sibling tests in the ratchet entry. Registered the complete module in scripts/ratchet-set.json:4. The manifest check selected 310 tests, all eight ratchet tooling tests passed, and workspace formatting passed. Inspected the origin/main merge-base diff and the working-tree diff. The committed delta comes from the supplied integration base, and there are no untracked additions. No exact-head forge CI exists for this uncommitted patch.
+  created_at: 2026-12-01T19:01:38.034862022Z
+  modified_at: 2026-12-01T19:01:38.034862022Z
+  session_id: 01a232e86254
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22874-cfa9-7341-95d7-be901ecc9685
   author: joe
