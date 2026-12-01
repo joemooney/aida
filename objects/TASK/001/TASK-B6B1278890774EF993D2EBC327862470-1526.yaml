@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T12:52:50.040067633Z
+modified_at: 2026-12-01T12:53:40.740262160Z
 req_type: Task
 tags:
 - admission
@@ -447,6 +447,22 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): r4 = LAST (codex, ≤80 lines). ONE predicate, v1_record_valid(record, now): non-empty token, non-Open step, non-empty member heads that are real commit SHAs (no UUID, no CI ids), and a deadline not before now at park time. park(), publication eligibility AND explicit unpark all call it; no path bypasses it. Tests: a past-deadline park is refused; a UUID/CI-member row is refused for publication; unpark of an invalid record is refused. A new r4 blocker goes to Joe.'
   created_at: 2026-12-01T12:52:41.683126510Z
   modified_at: 2026-12-01T12:52:41.683126510Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231ab-0254-7833-aa50-6b405796899e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4768):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4a5f3949548d
+    Recorded: 2026-12-01T12:31:46.262376896+00:00
+    Findings:
+    1. TASK-3920 AC2/S1a, pr_train_journal.rs:647–654 and 692–710. park() accepts and atomically replaces the slot with a v1 checkpoint whose deadline precedes its park time, whose fairness position follows its park time, or whose lifetime exceeds the cap. The reader rejects that same checkpoint as malformed and returns no effective reservation. A caller can therefore receive Ok(true) and proceed as if admission is reserved when it is not, even if a valid reservation previously occupied the slot. Apply the reader's intrinsic timestamp ordering and lifetime checks before replacement. Extend the malformed-time fixtures to assert writer refusal and preservation of an existing slot.
+    2. TASK-3920 AC2/S1a, pr_train_journal.rs:569–596 and 647–671. A live, unexpired v1 row with a UUID, step Ci and one member tuple is accepted for publication and withholding even if branch, train tip, expected main and the member's head are empty. An empty branch or tip cannot match a valid journal entry (Entry::validate at lines 76–88), and an empty expected-main value or member head cannot describe the signed revalidation snapshot. Such a record can withhold future admission despite describing no usable checkpoint. Validate the required checkpoint identifiers on both paths and add independently malformed fixture values.
+    3. TASK-3920 AC2/S1a, pr_train_journal.rs:681–689 and 1198–1225. Explicit unpark bypasses the v1 checkpoint predicate. A fresh Open, Gate or no-member row seeded by the existing malformed-checkpoint fixture still has the live ticket's token, so park(dir, None, token) immediately unlinks it even though parked() ignores it and retains it during the grace period. Apply the supported-version and checkpoint-shape checks before token-checked deletion, leaving malformed cleanup to the reader, and exercise this with a matching token against a fresh invalid row.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T12:53:40.564678952Z
+  modified_at: 2026-12-01T12:53:40.564678952Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
