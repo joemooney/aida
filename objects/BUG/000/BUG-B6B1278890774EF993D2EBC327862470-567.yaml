@@ -9,13 +9,35 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T14:49:40.581541630Z
+modified_at: 2026-12-01T15:07:37.537568987Z
 req_type: Bug
+tags:
+- strict
+history:
+- id: 01a23225-294c-70f0-abb4-48eee17298e3
+  author: joe
+  timestamp: 2026-12-01T15:07:05.932593475Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a23225-a4c1-70b3-b699-b19c987055aa
+  author: joe
+  timestamp: 2026-12-01T15:07:37.537568255Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: strict
+execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
   branch: main
