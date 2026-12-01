@@ -1,0 +1,27 @@
+id: 01a2339b-1d24-7483-8937-7ffb40b8d285
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-571
+agreed_id: BUG-2811
+title: 'BUG-2804 follow-up: typed base-lookup errors refuse/retry instead of falling back; fetch the base ref before the trailer walk'
+description: |
+  Follow-up to BUG-2804 (#5039), filed on the advisor-123 15:16 ruling: #5039 was approved at the r4 cap as net-safer and fail-closed; these two edge cases re-create today's refusal (never admit a bad trailer) and are left for this follow-up.
+
+  ## Acceptance
+  - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
+  - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
+  - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T21:55:33.284629419Z
+modified_at: 2026-12-01T21:55:33.284629419Z
+req_type: Bug
+filed_at:
+  code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
