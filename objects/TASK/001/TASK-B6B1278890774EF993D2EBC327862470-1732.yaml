@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper bound (aida-core/src/git_ops.rs store_gc / StoreGcSettings). Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host. The memory floor and lane-cap guard still apply. Follow-up: cap project values at a host-level maximum or read them from the trusted default-branch config.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-01T08:39:27.215211426Z
+modified_at: 2026-12-01T08:59:54.336695351Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -57,6 +57,12 @@ comments:
   modified_at: 2026-12-01T08:39:27.215211426Z
   session_id: 01a230bc5c20
   harness_version: codex-cli 0.167.0
+- id: 01a230d4-fc60-70c3-a93a-29b671f1c481
+  author: aida-publication-done
+  content: Implementer push 130a5c10be02 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T08:59:54.336694761Z
+  modified_at: 2026-12-01T08:59:54.336694761Z
+  session_id: 01a230bc5c20
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
   author: joe
@@ -95,6 +101,14 @@ history:
   session_id: 01a230bc5c20
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a230d4-fc60-70c3-a93a-29a546074b22
+  author: aida-publication-done
+  timestamp: 2026-12-01T08:59:54.336693300Z
+  session_id: 01a230bc5c20
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
