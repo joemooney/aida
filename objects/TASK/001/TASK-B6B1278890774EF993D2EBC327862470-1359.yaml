@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T09:09:08.881115869Z
+modified_at: 2026-12-01T09:25:30.542732193Z
 req_type: Task
 tags:
 - small
@@ -162,6 +162,21 @@ comments:
   modified_at: 2026-12-01T08:50:55.439156867Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230eb-c261-75d1-ab13-2e3d5707e83c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8066660f089aa6e94985934246497f5120328230. Merge-only Refs TASK-3875 slice.
+
+    AC1: [evidence: behavioral-test] The merge preserves both parents' changes outside the ratchet manifest. The round-two routing fixture covers unknown primary evidence, unread red detail, closed and superseded changes, and skipped current heads (aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs:5). The production scan fixtures cover GitHub listing timeout and saturation (aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1629) and GitLab page-two timeout with page one retained (same file, line 1769).
+
+    The merge-base diff and native working-tree diff were reviewed. The ratchet manifest is the exact union of both parents. Store-writer regeneration reordered one row with identical parsed entries and metadata. Cross-reference and format probes checked the shared listing limit, the PR/head key format, and typed timeout propagation. Multiplicity and adversarial probes checked full raw pages with draft filtering, omitted and superseded heads, and the distinction between timeout and malformed or failed forge reads. The merge introduced no behavioral conflict or change to the retained round-two code.
+
+    Validation passed for formatting, ratchet selection (286 tests), CI guards (51 executed tests), and the fast gate (48 gates). The corrected land::stalls::tests filter executed 28 tests, all passed, including the routing, GitHub timeout and saturation, and GitLab page-two fixtures. The initial filename filter selected zero tests and supplied no evidence. AC2 and the deferred lane-display finding are outside this slice. Native-seat publication is still pending.
+  created_at: 2026-12-01T09:24:46.252605433Z
+  modified_at: 2026-12-01T09:25:30.542732043Z
+  session_id: 01a230dcfbb4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
@@ -204,6 +219,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a230ec-76f1-7ee3-a35c-f07c2ade8877
+  author: dirtlab
+  timestamp: 2026-12-01T09:25:33.041883231Z
+  session_id: 01a230dcfbb4
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
