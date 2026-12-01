@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T15:42:05.800812793Z
+modified_at: 2026-12-01T15:43:53.522747311Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -175,6 +175,22 @@ comments:
   modified_at: 2026-12-01T15:41:18.993763149Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23247-471d-7b91-95a8-00416d216387
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 08:43):
+    # BUG-2804 r2 on #5039 (MAIN; advisor-123 08:45 ruling on the CR @cdc95270; DRIVE; TOP PRIORITY). Lane: CODEX. EXISTING branch of #5039 (rework it in place; it is NOT a reason to stop). Keep the (BUG-2804) trailer. ≤60 changed lines.
+    F1 (AC1): ship_from_seat.rs ~2584. The two-dot walk from the launch SHA includes BASE commits merged into the seat AFTER launch (the supported host rework path merges the PR's current base into the seat). Validate trailers ONLY on the seat's own commits: use the merge-base / three-dot range against the CURRENT base, OR exclude commits reachable from the base (or --first-parent base merges). Add a test of the host rework path: the seat merges an updated base carrying an origin-form trailer, then adds its own commit, and ship succeeds.
+    F2 (AC2): the regression must also exercise the --commit-pending path (the pending-message trailer check at ~316 uses the new resolver), with an origin-form ID in the pending message.
+    F3: add criterion-level traces for BUG-2804 AC1-AC4 to the regression (bug_2804_ship_from_seat_tests.rs); paste `aida criteria BUG-2804` output showing them traced.
+    F4: the refusal (~1952-1959) keeps PER-REFERENCE reasons ("rejected" vs "does not resolve"), listing each SHA + ID; never a blanket "does not resolve".
+    F5: update the module overview (ship_from_seat.rs ~14): the stat is against the launch pin / merge-base, not the default branch.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for ship_from_seat, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T15:43:53.522747311Z
+  modified_at: 2026-12-01T15:43:53.522747311Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
