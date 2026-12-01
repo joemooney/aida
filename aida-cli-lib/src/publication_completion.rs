@@ -49,6 +49,11 @@ pub(crate) fn slice_plan_outstanding(store: &RequirementsStore, req: &Requiremen
         )
 }
 
+// trace:TASK-3743 | ai:codex
+fn has_completion_blocker(store: &RequirementsStore, req: &Requirement) -> bool {
+    slice_plan_outstanding(store, req) || crate::criteria::acceptance_criteria(&req.description).1
+}
+
 /// True when `child` was filed from a plan's `## Followups` section (it
 /// carries the `followup-src:` provenance tag the filer stamps).
 fn is_plan_followup(child: &Requirement) -> bool {
@@ -88,9 +93,7 @@ pub(crate) fn slice_evidence(store: &RequirementsStore, req: &Requirement) -> Sl
 /// unlocked snapshot whose slice graph is `evidence`; the locked store must
 /// carry the same graph — same edges, and every child with the same status,
 /// archive flag and existence — or the decision is stale and nothing is
-/// written. A child reopened, unarchived, added, removed or deleted in
-/// between all refuse. `flip` runs only on an unchanged graph with no
-/// outstanding slice, on the locked copy of spec `id`.
+/// written. Outstanding slices and unchecked criteria also prevent `flip`.
 pub(crate) fn done_write_under_lock(
     locked: &mut RequirementsStore,
     id: uuid::Uuid,
@@ -100,7 +103,7 @@ pub(crate) fn done_write_under_lock(
     let Some(parent) = locked.requirements.iter().find(|r| r.id == id) else {
         return false;
     };
-    if slice_evidence(locked, parent) != *evidence || slice_plan_outstanding(locked, parent) {
+    if slice_evidence(locked, parent) != *evidence || has_completion_blocker(locked, parent) {
         return false;
     }
     match locked.requirements.iter_mut().find(|r| r.id == id) {
@@ -110,9 +113,8 @@ pub(crate) fn done_write_under_lock(
 }
 
 /// D1: whether a publication completes `spec`. False when the lane declared
-/// a partial slice or the spec has outstanding slices, and (A2) whenever the
-/// host cannot establish that it has none: no store, or a spec it cannot
-/// resolve.
+/// a partial slice, the spec has outstanding slices or unchecked acceptance
+/// criteria, or the host cannot resolve the spec.
 pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, partial: bool) -> bool {
     if partial {
         return false;
@@ -121,7 +123,7 @@ pub(crate) fn completes_spec(store: Option<&RequirementsStore>, spec: &str, part
         return false;
     };
     match store.get_requirement_unambiguous(spec) {
-        Ok(Some(req)) => !slice_plan_outstanding(store, req),
+        Ok(Some(req)) => !has_completion_blocker(store, req),
         _ => false,
     }
 }
@@ -225,7 +227,7 @@ pub(crate) fn mark_done_after_push_with(
 /// The host's completion decision for one confirmed implementer push.
 /// `completes` is the veto every later publication step carries (round-7
 /// finding 1): true only when the publication subject completes the spec AND
-/// the slice graph re-read under the writer lock has no outstanding child.
+/// the locked store has no outstanding child or unchecked acceptance criterion.
 /// A partial decision makes the PR title a `(Refs SPEC)`, whatever the seat's
 /// commit subject says.
 // trace:BUG-2696 | ai:claude
@@ -250,7 +252,7 @@ pub(crate) fn push_completion_with(
     let (id, evidence) = match store.get_requirement_unambiguous(spec)? {
         Some(req)
             if subject_completes(Some(&store), subject, req)
-                && !slice_plan_outstanding(&store, req) =>
+                && !has_completion_blocker(&store, req) =>
         {
             (req.id, slice_evidence(&store, req))
         }
@@ -450,6 +452,8 @@ mod tests {
             .status
             .clone()
     }
+
+    include!("tests/task_3743_criteria_fence_tests.rs");
 
     // AC1: every completing push sets Done, a rework round included.
     #[test]

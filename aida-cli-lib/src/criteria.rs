@@ -254,22 +254,17 @@ pub(crate) fn is_post_deployment_criterion(text: &str) -> bool {
 pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Criterion> {
     // trace:BUG-1216 | ai:codex
     // trace:BUG-1219 | ai:codex
-    // Parse both supported section forms. A malformed/migrating spec that has
-    // both must not silently lose the inline criteria to heading precedence.
-    let lines = acceptance_lines(description);
-    [
-        headed_acceptance_criteria(&lines),
-        inline_acceptance_criteria(&lines),
-    ]
-    .into_iter()
-    .flatten()
-    .map(|text| criterion_from_text(spec, &text))
-    .collect()
+    acceptance_criteria(description)
+        .0
+        .into_iter()
+        .map(|text| criterion_from_text(spec, &text))
+        .collect()
 }
 
 // trace:TASK-3743 | ai:codex
-fn acceptance_lines(description: &str) -> Vec<Option<&str>> {
-    use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag};
+pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+
     // pulldown-cmark accepts only spaces after a closing fence. Preserve byte offsets.
     static FENCE_TABS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?m)(?:`{3}|~{3})[ \t]*\t[ \t]*\r?$").unwrap()
@@ -277,67 +272,88 @@ fn acceptance_lines(description: &str) -> Vec<Option<&str>> {
     let markdown = FENCE_TABS.replace_all(description, |suffix: &regex::Captures<'_>| {
         suffix[0].replace('\t', " ")
     });
-    let mut fences = Parser::new(&markdown)
+    let mut events = Parser::new_ext(&markdown, Options::ENABLE_TASKLISTS)
         .into_offset_iter()
-        .filter_map(|(event, range)| match event {
-            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => Some(range),
-            _ => None,
-        })
         .peekable();
-    let mut start = 0;
-    // Retain fence boundaries while hiding their contents from both section scans.
-    description
-        .lines()
-        .zip(description.split_inclusive('\n'))
-        .map(|(line, raw)| {
-            while fences.peek().is_some_and(|fence| fence.end <= start) {
-                fences.next();
+    // Keep headed criteria before legacy inline criteria for reporting.
+    let (mut headed, mut inline) = (Vec::new(), Vec::new());
+    let mut section = None;
+    let mut list_depth = 0;
+    let mut unchecked = false;
+    while let Some((event, range)) = events.next() {
+        match event {
+            Event::Start(tag @ (Tag::BlockQuote(_) | Tag::CodeBlock(_))) => {
+                events
+                    .by_ref()
+                    .find(|(event, span)| *span == range && *event == Event::End(tag.to_end()));
             }
-            start += raw.len();
-            (!fences.peek().is_some_and(|fence| fence.start < start)).then_some(line)
-        })
-        .collect()
-}
-
-fn headed_acceptance_criteria(section_lines: &[Option<&str>]) -> Vec<String> {
-    let mut in_section = false;
-    let mut lines = Vec::new();
-    for &line in section_lines {
-        let line = match line {
-            Some(line) => line,
-            None if in_section => break,
-            None => continue,
-        };
-        let trimmed = line.trim();
-        if let Some(title) = trimmed.strip_prefix('#') {
-            let title = title.trim_start_matches('#').trim();
-            if in_section && !title.is_empty() {
-                break;
+            Event::Start(Tag::List(_)) => list_depth += 1,
+            Event::End(TagEnd::List(_)) => list_depth -= 1,
+            Event::Start(Tag::Heading { .. }) if list_depth == 0 => {
+                let mut title = String::new();
+                for (event, _) in events.by_ref() {
+                    match event {
+                        Event::End(TagEnd::Heading(_)) => break,
+                        Event::Text(text) | Event::Code(text) => title.push_str(&text),
+                        _ => {}
+                    }
+                }
+                let title = title.trim().to_ascii_lowercase();
+                section = (title == "acceptance" || title.starts_with("acceptance criteria"))
+                    .then_some(false);
             }
-            if title.eq_ignore_ascii_case("acceptance")
-                || title
-                    .to_ascii_lowercase()
-                    .starts_with("acceptance criteria")
-            {
-                in_section = true;
-                continue;
+            Event::Start(Tag::Paragraph) if list_depth == 0 => {
+                let mut lines = description[range].lines();
+                let destination = match section {
+                    Some(false) => &mut headed,
+                    _ if lines.any(is_inline_acceptance_marker) => {
+                        section = Some(true);
+                        &mut inline
+                    }
+                    _ => {
+                        section = None;
+                        continue;
+                    }
+                };
+                destination.extend(
+                    lines.map(str::trim).filter_map(|text| {
+                        explicit_acceptance_prefix(text).map(|_| text.to_owned())
+                    }),
+                );
             }
-        }
-        if in_section {
-            lines.push(line);
+            Event::Start(Tag::Item) if section.is_some() => {
+                let mut end = range.end;
+                // Read the item's own text up to the first nested block.
+                while let Some((event, span)) = events.peek() {
+                    match event {
+                        Event::End(TagEnd::Item) => break,
+                        Event::Start(
+                            Tag::List(_)
+                            | Tag::CodeBlock(_)
+                            | Tag::BlockQuote(_)
+                            | Tag::Heading { .. }
+                            | Tag::HtmlBlock,
+                        ) => {
+                            end = span.start;
+                            break;
+                        }
+                        Event::TaskListMarker(false) => unchecked = true,
+                        _ => {}
+                    }
+                    events.next();
+                }
+                let rows = collect_bulleted_criteria(description[range.start..end].lines());
+                if section == Some(true) {
+                    inline.extend(rows);
+                } else {
+                    headed.extend(rows);
+                }
+            }
+            _ => {}
         }
     }
-    collect_bulleted_criteria(lines)
-}
-
-fn inline_acceptance_criteria(lines: &[Option<&str>]) -> Vec<String> {
-    for (index, line) in lines.iter().enumerate() {
-        if line.is_some_and(is_inline_acceptance_marker) {
-            let section = lines[index + 1..].iter().copied().map_while(|line| line);
-            return collect_bulleted_criteria(section);
-        }
-    }
-    Vec::new()
+    headed.extend(inline);
+    (headed, unchecked)
 }
 
 fn is_inline_acceptance_marker(line: &str) -> bool {
@@ -389,6 +405,7 @@ fn bullet_text(t: &str) -> Option<&str> {
         .or_else(|| t.strip_prefix("- [X] "))
         .or_else(|| t.strip_prefix("- "))
         .or_else(|| t.strip_prefix("* "))
+        .or_else(|| t.strip_prefix("+ "))
         .or_else(|| numbered_prefix(t))?;
     let rest = rest.trim();
     (!rest.is_empty()).then_some(rest)
@@ -1200,11 +1217,15 @@ fn print_human_report(report: &CriteriaReport) {
         println!();
         println!("{} {}", row.criterion.id.cyan().bold(), row.criterion.text);
         if row.state == CriterionState::InspectionRequired {
-            println!("  inspection-required {:?}: reviewer must verify evidence; declaration is not proof", row.evidence_type);
+            println!(
+                "  inspection-required {:?}: reviewer must verify evidence; declaration is not proof",
+                row.evidence_type
+            );
         } else if row.state == CriterionState::PostDeployment {
             println!(
                 "  {} cannot be traced before this change ships; move the outcome, measurement window, and falsifying threshold to a follow-up measurement spec blocked by {}",
-                "post-deployment".yellow(), report.spec
+                "post-deployment".yellow(),
+                report.spec
             );
         } else if row.tests.is_empty() {
             println!("  {} no traced tests", "untraced".yellow());
@@ -1520,11 +1541,10 @@ mod tests {
 
         let desc = "## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence";
         let criteria = parse_acceptance_criteria("BUG-1", desc);
-        assert_eq!(criteria.len(), 1);
+        assert_eq!(criteria.len(), 2);
         assert_eq!(criteria[0].text, "before fence");
+        assert_eq!(criteria[1].text, "after fence");
     }
-
-    include!("tests/task_3743_criteria_fence_tests.rs");
 
     #[test]
     fn heading_and_inline_acceptance_sections_are_both_preserved() {

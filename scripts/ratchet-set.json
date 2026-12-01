@@ -6,11 +6,12 @@
       "target": [
         "--lib"
       ],
-      "filter": "acceptance_fences_hide_examples_and_preserve_real_criteria",
+      "filter": "task_3743_",
       "scope": "filter",
       "source": "aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs",
       "tests": [
-        "acceptance_fences_hide_examples_and_preserve_real_criteria"
+        "task_3743_acceptance_fences_hide_examples_and_preserve_real_criteria",
+        "task_3743_acceptance_controls_publication"
       ]
     },
     {
