@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T11:27:20.311010962Z
+modified_at: 2026-12-01T12:04:30.254527540Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -181,6 +181,36 @@ comments:
   modified_at: 2026-12-01T11:23:01.066135675Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23171-0b11-7523-9f13-058d38926a00
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4. Reviewed the PR diff against merge base ac1fd34e49197f4656b17e4e116ebe8ad042b9ee and the native working-tree delta. Round two is 149 changed lines with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The output helper invokes attribution after the successful ETXTBSY-retrying spawn and before wait_with_output at aida-term/src/process_retry.rs:80. The unbounded lookup fixture checks its row before exiting 7 in aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:195. The real live-writer ETXTBSY regression also passed.
+    - AC2: [evidence: behavioral-test] PASS. The held-log-lock fixture runs a long-lived child with a 20 ms bound at aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:201. The append sidecar still serializes rotation, with two immediate nonblocking attempts at aida-cli-lib/src/forge_calls.rs:104. The bounded and emergency runners start their clocks before recording. The tail runner already established its deadline before spawning.
+    - AC3: [evidence: configuration-validation] PASS. The registered guard at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:247 checks the forge-module builder baseline alongside the existing workspace raw-gh allowlist. A synthetic additional raw builder increased the count from 61 to 62. The final aida-ci-guards run passed 52 tests, and check-ratchets.py --only-set matched 290 registered tests.
+
+    Deep-pass probes checked command routing and argv consistency, captured stdio and nonzero status, retry multiplicity and single attribution, and concurrent rotation and held-lock behavior. Telemetry remains best effort when the sidecar is held. The guard is lexical and count-based. The existing raw launch migrations, explicit forge identity, and first-round line count are assigned to Product's follow-up under the advisor ruling.
+
+    Validation passed: targeted attribution module (4 tests), ETXTBSY regression (1 test), aida-ci-guards (52 tests), make check-ci-fast, cargo fmt --all -- --check, and git diff --check. An earlier compile attempt caught an invalid Stdio import, which was corrected before the successful runs. Host publication follows this native worktree handoff.
+  created_at: 2026-12-01T11:50:21.168471897Z
+  modified_at: 2026-12-01T11:50:21.168471897Z
+  session_id: 01a2315bb487
+  harness_version: codex-cli 0.167.0
+- id: 01a2317c-c3bd-7271-9986-55faaae0c46c
+  author: aida-publication-done
+  content: Implementer push 2ed4e685dd6d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T12:03:09.885845930Z
+  modified_at: 2026-12-01T12:03:09.885845930Z
+  session_id: 01a2315bb487
+- id: 01a2317d-fdae-7ab2-8eba-b5143da4af3f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-b6b1278890774ef993d2ebc327862470-1727` at head `2ed4e685dd6d888a1099e25bb80dc93efd1c7573`.'
+  created_at: 2026-12-01T12:04:30.254524272Z
+  modified_at: 2026-12-01T12:04:30.254524272Z
+  session_id: 01a2315bb487
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
@@ -267,6 +297,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2317c-c3bd-7271-9986-55e2f6275793
+  author: aida-publication-done
+  timestamp: 2026-12-01T12:03:09.885844417Z
+  session_id: 01a2315bb487
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef

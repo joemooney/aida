@@ -1,0 +1,44 @@
+id: 01a2317e-484e-7382-af41-5cf17bf78735
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-563
+title: 'Review PR-5033: [AI:codex] fix(criteria): ignore fenced acceptance examples (TASK-3743)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2315e`) for branch `task-b6b1278890774ef993d2ebc327862470-1840`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5033>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1840` → `main`
+
+  ## Covers
+
+  - TASK-3743
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5033` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T12:04:49.358950430Z
+modified_at: 2026-12-01T12:05:03.105355101Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
+  created_at: 2026-12-01T12:05:03.105330879Z
+  created_by: dirtlab
+history:
+- id: 01a2317e-8be4-7040-917e-711f6462dd68
+  author: dirtlab
+  timestamp: 2026-12-01T12:05:06.660449173Z
+  session_id: 01a2315e0453
+  changes: []
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e49
+  session: 01a2315e0453

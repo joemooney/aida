@@ -1,0 +1,44 @@
+id: 01a2317d-e086-7750-841f-5b0ee0c9f93c
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-562
+title: 'Review PR-5032: [AI:codex] fix(train): report E2 ledger timeouts as inconclusive (TASK-3724)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2315f`) for branch `task-b6b1278890774ef993d2ebc327862470-1761`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5032>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1761` → `main`
+
+  ## Covers
+
+  - TASK-3724
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5032` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T12:04:22.790432637Z
+modified_at: 2026-12-01T12:05:00.378063991Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
+  created_at: 2026-12-01T12:05:00.378017059Z
+  created_by: dirtlab
+history:
+- id: 01a2317e-7cc4-7fa0-a923-e9cb496430cc
+  author: dirtlab
+  timestamp: 2026-12-01T12:05:02.788081725Z
+  session_id: 01a2315f911e
+  changes: []
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e49
+  session: 01a2315f911e
