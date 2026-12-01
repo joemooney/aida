@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 766b2356640d60e360096795d943086c61851b2a
 
   first_markdown_heading toggles in_fence on any ``` or ~~~ line regardless of the opening fence's character and length, so a ~~~ line inside a ``` block (or a longer/shorter fence) closes the fence early and a following '# comment' can be picked as the heading. Follow-up: track the opening fence marker.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T07:15:39.476562223Z
+modified_at: 2026-12-01T07:30:22.971224378Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -52,6 +52,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23083-067b-7ce0-bf6e-1f36b954aacd
+  author: aida-session-start
+  timestamp: 2026-12-01T07:30:22.971221852Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 766b2356640d60e360096795d943086c61851b2a
