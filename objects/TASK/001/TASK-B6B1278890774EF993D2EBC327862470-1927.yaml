@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T17:58:32.014044120Z
+modified_at: 2026-12-01T17:59:52.199444234Z
 req_type: Task
 relationships:
 - rel_type:
@@ -186,6 +186,20 @@ comments:
   modified_at: 2026-12-01T17:58:31.845602739Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232c3-b707-7201-846c-8e3d6ccff456
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 10:59):
+    # TASK-4014 r3 on #5043 (MAIN; advisor-123 11:07 ruling on the r2 CR @2d809b4f). Lane: CODEX. EXISTING branch of #5043 (rework it in place; it is NOT a reason to stop). Keep the (TASK-4014) trailer. ≤80 changed lines.
+    F5 (AC4, the main miss): with the calibration key unset or false (the default), a reviewer launch must be BYTE-IDENTICAL to the launch before this PR: no round-calibration context appended, no other behaviour change, including on a strict project with a pinned head. Add a test that compares the default-off launch prompt and arguments with the pre-PR baseline.
+    F1/F3 (AC3): ONE shared previous-head resolver used by EVERY reviewer launch path, including a direct `aida queue work PR-N --role reviewer` outside an orchestrated watcher. It numbers rounds correctly (round 3 is round 3, not 1, after two recorded verdicts on H1 and H2) and passes the prior head. It orders the candidate verdicts by the ledger record timestamp (not file order or body recorded_at). Tests: a direct launch on H3 after H1 and H2 reports round 3 with prior head H2; an older verdict appended later doesn't beat the newer one.
+    DEFERRED (don't do): F2 (a cross-node same-head WAITING resume) and F4 (GitLab legacy standalone verdicts).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_launch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T17:59:52.199444234Z
+  modified_at: 2026-12-01T17:59:52.199444234Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
