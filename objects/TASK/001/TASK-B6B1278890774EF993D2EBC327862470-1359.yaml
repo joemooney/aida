@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T08:43:41.938196872Z
+modified_at: 2026-12-01T08:50:55.439156867Z
 req_type: Task
 tags:
 - small
@@ -149,6 +149,19 @@ comments:
   content: PR-5014 at f4b2a65d0c764d37a2b1ab45550dd8cb4d900d0d conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T08:43:41.709276069Z
   modified_at: 2026-12-01T08:43:41.709276069Z
+- id: 01a230cd-3b08-7411-8a9d-98115a77caaf
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:50):
+    # TASK-3875 MERGE-ONLY round on #5014 (MAIN; advisor-123 01:52 ruling; drain). Lane: CODEX. EXISTING branch of #5014 (rework it in place; it is NOT a reason to stop). Keep the (Refs TASK-3875) trailer.
+    DO: `git merge origin/main` (a merge commit; NEVER rebase, never force push), and NOTHING ELSE. Resolve the conflicts toward main's current land_stalls behaviour while KEEPING r2's logic (conclusive-evidence-only routing memory with inventory completeness passed separately; no red-detail pruning on a saturated listing; a GitLab page timeout keeps the collected pages). Regenerate generated files rather than hand-picking (ratchet sets: union; store-writers.toml: `python3 scripts/check-store-writers.py --regenerate`).
+    STOP RULE: if a conflict touches land_stalls LOGIC beyond mechanical resolution (both sides changed the same decision), STOP and report it. Do not pick a side silently.
+    IGNORE any "REVIEW FINDINGS TO ADDRESS" the pickup carries: the r2 ruling stands and r2 is already on this branch. The merge IS the work. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; check-ratchets.py --only-set; ONE targeted test run for land_stalls; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. Paste the results and push to #5014. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:50:55.439156867Z
+  modified_at: 2026-12-01T08:50:55.439156867Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
