@@ -1,0 +1,34 @@
+id: 01a232a5-c20c-7541-a98e-6f321be89bce
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-852
+agreed_id: STORY-3325
+title: 'Review PR-4870: [AI:antigravity] feat(review): reuse shared native codex resolver, map standard API key env vars, fix agy print stdin, and surface clean quota errors (TASK-3972)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3972-review-runner-native-and-auth`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4870>
+  - Branch: `task-3972-review-runner-native-and-auth` → `main`
+
+  ## Covers
+
+  - STORY-3120
+  - TASK-3972
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4870` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T17:27:33.644321655Z
+modified_at: 2026-12-01T17:27:33.644321655Z
+req_type: Story
+filed_at:
+  code_sha: 1ada07e8d6a738d386ad1ae3dd930ab4f6ba14c9
+  branch: task-3972-review-runner-native-and-auth
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: antigravity
