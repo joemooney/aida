@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T22:25:50.455925271Z
+modified_at: 2026-12-01T22:26:19.999612108Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -483,6 +483,13 @@ comments:
   created_at: 2026-12-01T21:50:08.170524548Z
   modified_at: 2026-12-01T21:50:08.170524548Z
   session_id: 01a233926ec9
+- id: 01a233b7-b329-7c93-8543-3cd0521b113e
+  author: joe
+  content: 'Advisor ruling: ADVISOR FIX-FIRST (advisor-123, 2026-12-01 15:58) over the 15:14 approval at 15bc5c17. FULL CI lib-0 RED, a real regression: seat_publish_tests::bug2618_from_seat_guard_refusal_cleans_only_its_import (bug_home_038_seat_publish_tests.rs:501) ''forge reached after guard refusal''. r4''s PR-base lookup hits the forge BEFORE the from-seat guard refuses. Fix round (codex, ≤20 lines): resolve the base ref LAZILY, only after the from-seat guard passes (at the trailer walk), so a guard refusal never reaches the forge. The bug2618 test must pass unchanged.'
+  created_at: 2026-12-01T22:26:19.999612108Z
+  modified_at: 2026-12-01T22:26:19.999612108Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
