@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T21:08:43.205592771Z
+modified_at: 2026-12-01T21:30:05.980505160Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -46,6 +46,29 @@ comments:
   modified_at: 2026-12-01T21:00:21.660477659Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23383-d337-77e1-964f-34a121ef824a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0a32e7aed18176b595306022deaa43f258e8edfa (identical to origin/main). Reviewed the full pending diff against HEAD and checked for untracked additions. Native checkout leaves work pending for host publication.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:62 exercises a renamed true claim, prefix-only legacy claim, normal session, prefixed explicit false, and a prefixed non-boolean. It also verifies the refusal still counts every blocker. Existing singular and strict scan checks remain in the same module.
+
+    AC2: [evidence: manual-inspection] Followed the classifier at aida-cli-lib/src/leases.rs:382 into the formatter at aida-cli-lib/src/queue_cmd/work.rs:1029. Its only production caller is canonical_resume_branch, reached by queue pickup and phase-1 WIP admission. The label is interpolated after the blocker set is chosen. Checked session end and reap, clone reclaim, worktree advisory and GC paths, doctor/status, and MCP release and listing consumers. None receives the label or uses the refusal text as a decision input. The host PR description starts with the caller inventory. Existing canonical refusal regression bug_2549_canonical_branch_with_foreign_lease_refuses at aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:895 was inspected.
+
+    Strict probes
+    - Consistency and format. The exact top-level TOML key and boolean match the MCP parser. False overrides the prefix. The TOML parser handles quoting, comments, and whitespace. A present non-boolean yields unknown.
+    - Multiplicity. Empty blocker lists bypass the formatter. The existing singular and expanded multi-blocker tests cover one and many. The formatter handles each selected path independently.
+    - Adversarial and authority. The existing regular-file reader uses nonblocking opens. Missing or rewritten files whose parsed lease differs yield an unknown label. Refusal, recovery command, and destructive predicates do not depend on the new read. The extended refusal test keeps malformed claim metadata in the blocker set. Existing tests were preserved.
+    - Fix during review. Shortened an equivalent fixture filename to pass rustfmt and keep the patch at 40 changed lines.
+    - Residual risk. A concurrent writer can update just the claim field between the strict scan and diagnostic read. The reported kind uses the later read after matching the parsed lease. This can affect the label only.
+
+    Validation: lease-refusal filter 3 passed, aida-ci-guards 52 passed, formatting and git diff checks passed, ratchet inventory matched 300 tests, and make check-ci-fast reported 48 gates passed. Exact PR-head CI is pending host publication and independent strict review.
+  created_at: 2026-12-01T21:30:05.980505160Z
+  modified_at: 2026-12-01T21:30:05.980505160Z
+  session_id: 01a2336feda8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
