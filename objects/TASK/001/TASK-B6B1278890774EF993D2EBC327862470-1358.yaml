@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T02:59:13.840468352Z
+modified_at: 2026-12-01T02:59:40.774017832Z
 req_type: Task
 tags:
 - integration
@@ -634,6 +634,13 @@ comments:
   modified_at: 2026-12-01T02:59:13.670858638Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f8b-823c-76a3-9e89-ec95eff4428e
+  author: joe
+  content: 'DEFERRED (advisor-123 20:01 ruling on the #4964 r3 CR @ca6bd451; recorded by product-17): F4: local ancestry overrides. Ordinary info/grafts and shallow metadata pass admission, but git merge-base reads them independently of replace refs, so the same commit objects can yield a different merge base and therefore a different patch identity or advisory risk (review_risk.rs 103-108, 123-147, 155-157). Follow-up: ignore grafts and refuse a shallow checkout unless the comparison can establish complete ancestry. Not addressed in S1a r4.'
+  created_at: 2026-12-01T02:59:40.774017832Z
+  modified_at: 2026-12-01T02:59:40.774017832Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
