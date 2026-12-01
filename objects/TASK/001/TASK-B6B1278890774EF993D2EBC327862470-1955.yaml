@@ -93,6 +93,13 @@ comments:
   modified_at: 2026-12-01T18:05:12.002205562Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232d1-51e9-7fd2-be6b-83160bef1bb3
+  author: joe
+  content: 'From the #4954 fix-round review (@e728f641, 11:14), deferred here because this spec owns the shared person-address normaliser: (F1) keep existing personal inboxes'' identity when adding the lane-only person: destination (a roster can contain both forms; mailbox_logical.rs:290-295, mailbox_cmd.rs:451-455). (F2) use the same address validity rules (length bounds) at dispatch (lane_result.rs:1023-1031) and inbox construction (mailbox_logical.rs:276-292). #5053''s review should check both.'
+  created_at: 2026-12-01T18:14:44.844710403Z
+  modified_at: 2026-12-01T18:14:44.844710403Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
