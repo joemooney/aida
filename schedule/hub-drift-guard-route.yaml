@@ -9,6 +9,6 @@ note: 'advisor-123 04:58: gitlab mirror of aida-store reported diverged on push;
 due_since: 2026-12-01T12:16:56.456326527Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-01T18:56:52.271959980Z
+  trip_id: hub-drift-guard@2026-12-01T19:22:00.014641542Z
   job: hub-drift-guard
   error: 'exit 1: '
