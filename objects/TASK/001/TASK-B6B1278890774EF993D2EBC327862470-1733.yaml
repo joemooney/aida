@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T09:45:43.844106816Z
+modified_at: 2026-12-01T09:46:27.753886068Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -119,6 +119,23 @@ comments:
   content: 'DEFERRED (advisor-123 02:46 ruling on the #5026 r1 CR; recorded by product-17): p3, unbounded growth of the low-memory GC-skip events with no drain or rotation. Follow-up: cap or rotate the event stream, or aggregate into a counter, so frequent skips cannot grow it without bound.'
   created_at: 2026-12-01T09:45:43.844106816Z
   modified_at: 2026-12-01T09:45:43.844106816Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a230ff-f88f-7ef3-a484-cb5b1ff8d0c5
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 02:46):
+    # TASK-3701 r2 on #5026 (INTEGRATION track; advisor-123 02:46 ruling on the r1 CR; drain). Lane: CODEX. EXISTING branch of #5026 (task-3701-gc-skip-event; rework it in place; it is NOT a reason to stop). If it conflicts with origin/integration, `git merge origin/integration` (a merge commit; never rebase). Keep the (TASK-3701) trailer. ≤60 changed lines.
+    BLOCKER: the low-memory GC-skip record must NOT depend on the store dir's PARENT having .aida (aida-cli-lib/src/store_cmd.rs ~109; events.rs ~1243). Resolve the event root from the project that OWNS the sync: the caller's project root, or the workspace root for a workspace sync. If none is writable, write to a store-local diagnostics location or a doctor-visible counter. NEVER drop it silently.
+    TESTS (required): a workspace-layout sync and an explicit `--file <store-dir>` sync EACH leave a findable skip record. Keep the existing quiet-stderr test passing.
+    DEFERRED (do not address): unbounded event growth without a drain (p3).
+    REVIEWER NOTE from r1 publish (only if it is in scope of the blocker): the r1 write path went via /proc/self/fd, a silent no-op on macOS; the new resolution must not rely on /proc.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (a known bug). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for store_cmd/events, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T09:46:27.753886068Z
+  modified_at: 2026-12-01T09:46:27.753886068Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
