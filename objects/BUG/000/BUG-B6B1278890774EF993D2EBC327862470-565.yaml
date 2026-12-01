@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-01T13:03:25.605432449Z
+modified_at: 2026-12-01T13:26:14.759536856Z
 req_type: Bug
 tags:
 - strict
@@ -38,6 +38,24 @@ comments:
   modified_at: 2026-12-01T12:55:15.177972344Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231c8-d636-7ed3-8464-059a0956bcf5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082. Reviewed `git diff origin/main...HEAD`, the native `git diff HEAD`, and the untracked inventory (empty).
+
+    AC1: [evidence: behavioral-test] The private-clone branch dispatch test reclaimed the independently published equivalent patch. Fresh origin ancestry and verbatim patch equivalence are checked in aida-cli-lib/src/seat_clone.rs:1812. The scope and canonical dispatch wiring in aida-cli-lib/src/queue_cmd/work.rs:1005 and :6388 was inspected.
+    AC2: [evidence: behavioral-test] The same test reclaimed a clone whose sole extra commit was a clean automatic merge of origin HEAD. It retained the variant with an edited merge tree.
+    AC3: [evidence: behavioral-test] Unpublished work, absent origin evidence and a live holder retained the clone and lease. The refusal named `aida session end 2805c1`. The final teardown still applies the holder and mail-retention guards.
+    AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_2455_force_claim_clone_tests.rs:476 covers the cases above. The targeted lane run executed 8 tests and all passed. The guard crate executed 51 tests and all passed. `make check-ci-fast` (including workspace formatting), `check-ratchets.py --only-set` (286 tests in the manifest) and `git diff --check` passed. Exact publication-head CI awaits host publication.
+
+    Deep-pass: checked exact ref and OID matching, whitespace-sensitive patch IDs, and zero/multiple uncovered commits. Manual Git probes refused stale tracking refs, whitespace-only mismatches, a second unpublished commit, and a conflict resolution. Fixed the merge fixture to select the published base OID, used an absolute alternate path for the temporary merge tree, and made non-NotFound clone metadata errors refuse. Existing force-claim tests were preserved.
+
+    Partial slice: this validation covers private-clone queue dispatch. Linked worktrees and the direct PR-review relaunch path need separate acceptance evidence. The diff changes 281 lines including tests and deletions, above the 150-line brief. Bounded or unavailable origin history retains the clone.
+  created_at: 2026-12-01T13:26:14.759536856Z
+  modified_at: 2026-12-01T13:26:14.759536856Z
+  session_id: 01a231b2e184
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe

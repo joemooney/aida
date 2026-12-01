@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T13:15:14.782627937Z
+modified_at: 2026-12-01T13:27:37.338314674Z
 req_type: Bug
 comments:
 - id: 01a231a7-70fd-70d3-b4d0-556b36fe2b5b
@@ -54,6 +54,14 @@ comments:
     Validation so far: 1 publication regression passed, 51 CI guard tests passed, 287 manifest entries matched, and 8 ratchet planner tests passed. The launcher formatting step passed. The regression uses a local bare origin with --no-pr. Hosted CI and actual forge publication follow the native handoff.
   created_at: 2026-12-01T13:15:14.782627937Z
   modified_at: 2026-12-01T13:15:14.782627937Z
+  session_id: 01a231a9a50b
+  harness_version: codex-cli 0.167.0
+- id: 01a231ca-18df-7fd2-a0b1-ba5a91ea258b
+  author: dirtlab
+  content: |
+    Final self-review update for the native diff at 91739a206631be16eef34899d5be1f0a23c15082. The Git auto-maintenance source guard could not see through the new test module's imported helper. The fixture now passes the shared no-maintenance options explicitly at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:8. Final behavioral evidence is at lines 44, 49 and 56 of that file. The targeted test passed again, and the launcher fast gate passed with workspace formatting, ratchet planning and the Git auto-maintenance guard. AIDA accepted the completing native publication declaration.
+  created_at: 2026-12-01T13:27:37.338314674Z
+  modified_at: 2026-12-01T13:27:37.338314674Z
   session_id: 01a231a9a50b
   harness_version: codex-cli 0.167.0
 history:

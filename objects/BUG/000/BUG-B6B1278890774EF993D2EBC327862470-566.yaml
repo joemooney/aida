@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T13:06:56.289083413Z
+modified_at: 2026-12-01T13:25:08.888493622Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -36,6 +36,22 @@ comments:
   modified_at: 2026-12-01T12:56:03.047051230Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231c7-d73c-7572-8a4f-241fa6cd045a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082; origin/main...HEAD is empty. Reviewed the native working diff and untracked paths (none), with patch SHA-256 8c145b2ed33857dd1586075ddd4dd6bf3f1a0d1943c6c544da57ce7fcd1d20e5.
+
+    AC1: [evidence: behavioral-test] The pre-probe, selector and launch checks now separate head review from the rework cap in review_watch.rs. task1993_new_head_waits_then_bug2806_reviews_past_rework_cap and task3808_four_round_cap_escalates_rework_but_allows_review passed on the first run. The adversarial pass found a conflict-routing bypass at the cap. Fixed it at all watcher conflict-routing entry points and extended the first regression to prove refusal of a new rework round. Repeat launcher job j20261201T132218379-2-0 is pending.
+    AC2: [evidence: behavioral-test] review_watch.rs logs the conflict routes that previously returned silently. review_watch_stalled_reviews_read_only_scan passed for the 60-minute boundary and an older verdict on a different head. Doctor's GitHub PR updatedAt fallback can delay findings after unrelated PR activity when no earlier exact-head parking receipt exists.
+    AC3: [evidence: behavioral-test] review_watch_skips_manual_reviewer_only_at_the_same_head passed. Both the pre-probe and locked selection use the same exact-head reviewer-lease match and existing ownership reader. Strict lease read errors refuse and log instead of permitting admission. Controller checks, queue ownership and distributed reservation checks remain in the launch path.
+    AC4: [evidence: behavioral-test] Initial review_watch run 345 passed and guard suite 51 passed. Formatting, ratchet manifest (286 tests) and diff whitespace passed. Repeat FAST gate j20261201T132238340-2-0 is pending.
+
+    Deep pass covered exact SHA and scope matching, case normalization, legacy verdicts and leases, zero/multiple recordings and leases, stale receipts, and malformed lease refusal. The patch is a partial slice relative to the brief: 384 changed lines including regression updates exceeds the 150-line scope, and a final repeat is outstanding. No reviewer verdict recorded.
+  created_at: 2026-12-01T13:25:08.888493622Z
+  modified_at: 2026-12-01T13:25:08.888493622Z
+  session_id: 01a231b6391f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
