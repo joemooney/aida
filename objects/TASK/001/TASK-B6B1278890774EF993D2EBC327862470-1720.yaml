@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T20:47:59.387462065Z
+modified_at: 2026-12-01T21:00:21.660477659Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -31,6 +31,21 @@ comments:
   modified_at: 2026-12-01T20:47:59.387462065Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23368-f7d6-7f93-bcba-7d6b925f9ff2
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 14:00):
+    # TASK-3680 (MAIN; advisor-123 14:13 approved; DRIVE; tagged STRICT: the lease-kind classification can feed reap/reclaim, where #5013/#5040 stalled). Lane: CODEX. NEW branch from main. ≤40 changed lines. Commit trailer: (TASK-3680). Read `aida show TASK-3680 --full` first.
+    PROBLEM: the lease KIND (MCP claim vs session) is derived from the FILE NAME prefix `mcp-claim.` rather than the lease's own `mcp_claim` field, which release_task treats as the authority. They agree for files claim_task writes, but a renamed or hand-written claim is labelled a session.
+    DO (AC1): classify the kind from the lease's `mcp_claim` FIELD, falling back to the filename prefix only when the field is absent.
+    STRICT REQUIREMENT (AC2): FIRST list, in the PR description, EVERY consumer of the lease kind (grep the classifier's callers: session end / reap / reclaim / gc / doctor / refusal text / status listings…). Change NONE of their behaviour beyond receiving the corrected classification. NO change to reap, reclaim, release, session-end or gc LOGIC. If any consumer would now take a DIFFERENT destructive action (reap/reclaim/delete) for some existing lease file, STOP and report it rather than proceeding.
+    TESTS: a claim file with `mcp_claim` set but a non-`mcp-claim.` filename is classified as a claim; a file with the prefix but no field still classifies as a claim (fallback); a normal session lease is unchanged.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the lease-classification tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T21:00:21.660477659Z
+  modified_at: 2026-12-01T21:00:21.660477659Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
