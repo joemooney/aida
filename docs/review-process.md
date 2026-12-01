@@ -291,11 +291,11 @@ Git is required in every mode. Workspace mode compares local changes with HEAD a
 The optional CLI ledger check accounts for each reviewable file as reviewed or skipped with a reason. Merge gates operate independently.
 
 1. **SHA-256-Sealed Inventory & 100% File Coverage (`--verify-coverage <ledger.json>`)**:
-   - Classifies every changed or scanned file into `reviewable_files` vs `excluded_files` (with explicit exclusion reasons: `non_regular:symlink|gitlink|other` (never followed or read), `binary_file`, `pure_deletion`, `generated_or_lockfile`, `aida_substrate`, `secret_sensitive_path`, `user_excluded:<glob>`, or `oversize: N estimated tokens > cap M`).
+   - Lists policy exemptions in `excluded_files` and files that cannot be reviewed in `unreviewed_files`. Binary, non-regular, unreadable and unsplittable files count in the coverage denominator. The report names each under **NOT REVIEWED**.
    - Seals the scope with `inventory_sha256` and records whether the file contains the literal `trace:` marker, without validating an ID.
    - When `--verify-coverage` is passed, `aida review prepare` fails closed unless 100% of `reviewable_files` are explicitly marked `reviewed` or `skipped` (with a non-empty reason).
 2. **Zero-LLM Token-Budgeted Semantic Batching**:
-   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation lists over-cap files and their token estimates in the exclusions and coverage report, then batches the remaining files. Companions include `foo_test`, `test_foo`, JUnit-style `FooTest` (with `src/test/` mirroring `src/main/`) and HDL testbenches `foo_tb` or `tb_foo`.
+   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation, ledger verification and live review use the same plan for tracked ranges. Over-cap textual patches are split into bounded target-line windows, packing consecutive hunks where they fit. The live runner must return reviewed coverage for every window before the file earns credit. A missing or skipped window leaves the file NOT REVIEWED and yields exit 6 on an otherwise successful run. Companions include `foo_test`, `test_foo`, JUnit-style `FooTest` (with `src/test/` mirroring `src/main/`) and HDL testbenches `foo_tb` or `tb_foo`.
 3. **Core Playbooks + Whole-File Substring Security Facets**:
    - Matches files against built-in language playbooks (`rust`, `cargo_toml`, `go`, `typescript_js`, `python`, `c_cpp`, `java_kotlin`, `matlab`, `hdl_rtl`, `shell`, `sql`, `config_data`) layered beneath optional project rules in `.aida/review-rules.toml`.
    - For Rust files, injects an always-on core checklist (~250 tokens mapped directly to AIDA's finding classes: `fail-open`, `absent-evidence-reads-as-good`, `perf`, `portability`, `contract-drift`, `incomplete-fix`, `untested-path`) and appends conditional facets (`rust_unsafe_ffi`, `rust_async_concurrency`, `rust_io_subprocess_security`, `rust_macros` distilled from the Rust API Guidelines, ANSSI Secure Rust, and Tokio) **only** when their substrings appear anywhere in the reviewed files, including unchanged lines and comments.
@@ -314,7 +314,9 @@ The finder agent is chosen in this order:
 3. `vendor` in `[agents]`, read only from trusted config: the merge base's `.aida/agents.toml`, then the merge base's `.aida/config.toml`, then your `~/.aida/agents.toml` (claude or codex only). The checkout under review is never read, so a change cannot pick its own reviewer.
 4. claude, the built-in default.
 
-The command prints the agent it picked and where the choice came from, for example `run review: using claude from [agents] vendor`.
+The command first prints the agent it picked, for example `Reviewing with Claude Code (pass --agent codex to use the Codex CLI).`, adding `set in your agent settings` when `[agents] vendor` chose it.
+
+Codex and agy run inside a bubblewrap sandbox. Before any batch, the review checks that the sandbox can start; a missing `bwrap` refuses with an install hint, and a sandbox that cannot start (for example, unprivileged user namespaces turned off) refuses with a message pointing at `aida doctor --fix-sandbox`. The check never skips the sandbox. A challenger whose sandbox cannot start is unavailable, so the finder's findings stay unchallenged (exit 4).
 
 A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
 
@@ -358,8 +360,9 @@ The `--write` report, the SARIF file and any permitted `--post-comment` are stil
 | 3 | Not used by `aida review prepare`. It is the `--auto-complete` drive's hard failure. |
 | 4 | Partial review: the challenger was unavailable. The finder report and SARIF are still written. |
 | 5 | Nothing to review: no files changed in the range, commit or working tree, so no file was reviewed and no agent was started. The report says so, and SARIF marks the run as not successful with zero files reviewed. |
+| 6 | Not a pass: some changed files could not be reviewed, because a window lacked reviewed coverage or the file was unsplittable, unreadable, binary or non-regular. The error, the report (a NOT REVIEWED section), `--json` (`coverage_verification.passed: false`, with each file in `not_reviewable_by_batch`) and SARIF (`executionSuccessful: false`, one error notification per file) all name each file and why. These files count in the coverage denominator. SARIF encodes each path as the findings' locations are (percent-encoded, relative to `%SRCROOT%`). Without `--run-review` or `--verify-coverage`, a listing exits 6 only when no changed file can be reviewed at all; a listing that still has files to batch exits 0 and marks the rest NOT REVIEWED. Files excluded by policy (generated files, lockfiles, vendored code, your exclude patterns, secret paths, deletions) need no review and do not cause exit 6. |
 
-When `--fail-on` matches and the challenger was also unavailable, exit code 1 wins. No other `aida review prepare` path exits 4.
+When more than one applies, exit code 1 wins, then 6, then 4: a `--fail-on` match beats unreviewed files, and unreviewed files beat an unavailable challenger. No other `aida review prepare` path exits 4.
 
 ### Output paths and scan paths
 

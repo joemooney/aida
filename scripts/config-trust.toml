@@ -348,8 +348,8 @@ channels = ["home"]
 sites = 1
 
 [readers."aida-cli-lib/src/maintenance_schedule.rs"]
-channels = ["worktree", "prose"]
-sites = 3
+channels = ["worktree", "trusted", "prose"]
+sites = 4
 
 [readers."aida-cli-lib/src/mass_change.rs"]
 channels = ["worktree", "write"]
@@ -482,8 +482,8 @@ channels = ["worktree"]
 sites = 5
 
 [readers."aida-core/src/git_ops.rs"]
-channels = ["home"]
-sites = 1
+channels = ["home", "worktree"]
+sites = 2
 
 # BUG-2131: [contained] enable from the main checkout, read only to decide
 # whether old-git store git refuses; it can only make AIDA refuse more.
@@ -676,6 +676,10 @@ auto_claim_size = "policy"
 [keys.worktree.ultraplan]
 mode = "policy"
 suggest_threshold = "policy"
+
+[keys.worktree."store.gc"]
+window_memory_mib = "policy"
+threads = "policy"
 
 [keys.worktree."store.sync"]
 auto_push = "policy"
@@ -982,6 +986,9 @@ kind = "policy"
 
 [keys.trusted."pr-rebase"]
 smoke_check = "command"
+
+[keys.trusted.landing]
+watch_host = "policy" # trace:TASK-3903 | ai:codex
 
 [keys.trusted.notify]
 command = "command"

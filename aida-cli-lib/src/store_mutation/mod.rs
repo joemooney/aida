@@ -12,7 +12,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub(super) const SOURCE: &str = include_str!("service.py");
 
@@ -189,7 +189,7 @@ pub(super) struct Session {
     pub(super) epoch: String,
     helper: UnixStream,
     stopped: Arc<AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
+    finished: Option<std::sync::mpsc::Receiver<()>>,
     worker: Arc<Mutex<Option<String>>>,
 }
 impl Session {
@@ -305,7 +305,8 @@ impl Session {
         let host_epoch = uuid::Uuid::parse_str(&epoch)?;
         let host_specs = specs.clone();
         let host_binding = format!("{}:{}:{}:{}", grant_id, subject, lease_id, started);
-        let thread = std::thread::Builder::new()
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::Builder::new()
             .name("store-service-authority".into())
             .spawn(move || {
                 while !stop.load(Ordering::Acquire) {
@@ -388,6 +389,7 @@ impl Session {
                         let _ = host.set_read_timeout(Some(Duration::from_millis(100)));
                     }
                 }
+                let _ = done.send(());
             })?;
         Ok(Self {
             config,
@@ -395,7 +397,7 @@ impl Session {
             epoch,
             helper,
             stopped,
-            thread: Some(thread),
+            finished: Some(finished),
             worker,
         })
     }
@@ -484,28 +486,92 @@ fn rejection_code(reason: &crate::gate::seat_authority::GrantRejection) -> u8 {
 fn root_path(root: &PinnedRoot) -> &Path {
     &root.path
 }
-impl Drop for Session {
-    fn drop(&mut self) {
+// trace:TASK-3893 | ai:codex
+impl Session {
+    fn stop(&self) {
         self.stopped.store(true, Ordering::Release);
+        // This endpoint is duplicated into the helper. Closing our descriptor
+        // alone would leave an idle service blocked on its peer.
         let _ = self.helper.shutdown(std::net::Shutdown::Both);
-        if let Some(thread) = self.thread.take() {
-            // No request can use the shut-down channel. Existing authority
-            // readers may block on external storage; never make teardown wait
-            // indefinitely for one. There is just one guardian per launch.
-            let end = std::time::Instant::now() + Duration::from_millis(200);
-            while !thread.is_finished() && std::time::Instant::now() < end {
-                std::thread::sleep(Duration::from_millis(5));
+    }
+
+    pub(super) fn close(&mut self, deadline: Instant) -> std::io::Result<()> {
+        self.stop();
+        if let Some(finished) = &self.finished {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return Err(std::io::ErrorKind::TimedOut.into());
             }
-            if thread.is_finished() {
-                let _ = thread.join();
+            finished
+                .recv_timeout(remaining)
+                .map_err(|error| match error {
+                    std::sync::mpsc::RecvTimeoutError::Timeout => {
+                        std::io::ErrorKind::TimedOut.into()
+                    }
+                    std::sync::mpsc::RecvTimeoutError::Disconnected => std::io::Error::other(
+                        "store service exited before shutdown acknowledgement",
+                    ),
+                })?;
+            self.finished.take();
+            if Instant::now() >= deadline {
+                return Err(std::io::ErrorKind::TimedOut.into());
             }
         }
+        Ok(())
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.stop();
+        // Only explicit close waits for the host operation to finish.
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3893 | ai:codex
+    #[test]
+    fn task_3893_recovery_session_close_observes_deadline_and_drop_detaches() {
+        use std::sync::mpsc;
+        let (helper, mut peer) = UnixStream::pair().unwrap();
+        let duplicate = helper.try_clone().unwrap();
+        let (release, blocked) = mpsc::channel();
+        let (done, shutdown) = mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            let mut byte = [0];
+            assert_eq!(peer.read(&mut byte).unwrap(), 0);
+            // Model a host operation still unwinding after transport shutdown.
+            blocked.recv_timeout(Duration::from_secs(5)).unwrap();
+            let _ = done.send(());
+        });
+        let mut session = Session {
+            config: serde_json::Value::Null,
+            endpoint: String::new(),
+            epoch: String::new(),
+            helper,
+            stopped: Arc::new(AtomicBool::new(false)),
+            finished: Some(shutdown),
+            worker: Arc::new(Mutex::new(None)),
+        };
+        let started = Instant::now();
+        let deadline = started + Duration::from_millis(20);
+        assert_eq!(
+            session.close(deadline).unwrap_err().kind(),
+            std::io::ErrorKind::TimedOut
+        );
+        assert!(Instant::now() >= deadline);
+        let stopped = session.stopped.clone();
+        drop(session);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(stopped.load(Ordering::Acquire));
+        release.send(()).unwrap();
+        thread.join().unwrap();
+        drop(duplicate);
+    }
+
     // trace:TASK-3225 | ai:codex
     #[test]
     fn task_3225_worker_binding_uses_canonical_start_identity() {

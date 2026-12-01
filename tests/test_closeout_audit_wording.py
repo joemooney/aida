@@ -5,7 +5,8 @@ import unittest
 
 
 class CloseoutAuditWordingTest(unittest.TestCase):
-    # trace:BUG-2731 | ai:codex
+    # trace:TASK-3905 | ai:codex
+    # trace:BUG-b6b1278890774ef993d2ebc327862470-492.AC1 | ai:codex
     def test_keep_open_verdict(self):
         root = Path(__file__).resolve().parents[1]
         guide = Path(".aida/discipline/advisor-role.md")

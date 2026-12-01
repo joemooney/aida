@@ -124,6 +124,7 @@ fn story_3131_s2_scan_reads_the_train_lock_from_the_main_worktree() {
     assert!(local.is_none(), "the seat's own .aida holds no train lock");
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
 #[test]
 fn story_3131_defaults_when_section_absent() {
     let policy = Policy::read(None).unwrap();
@@ -145,6 +146,7 @@ fn story_3131_defaults_when_section_absent() {
     assert!(Policy::read(Some(&zero)).is_err());
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
 #[test]
 fn story_3131_old_approval_reported_with_cause_fresh_one_not() {
     let now = Utc::now();
@@ -219,6 +221,8 @@ fn story_3131_old_approval_reported_with_cause_fresh_one_not() {
     assert!(evaluate(&prs, &off, now, None, None, "main").is_empty());
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC1 | ai:codex
 #[test]
 fn story_3131_report_vs_investigate() {
     let report: toml::Value = toml::from_str("[landing_watchdog]\naction = \"report\"").unwrap();
@@ -466,6 +470,7 @@ fn story_3131_s2_train_lock_advice_follows_progress() {
 
 /// No automatic train picks up a supervised PR: a held lock never hides
 /// that it needs an operator train.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
 #[test]
 fn story_3131_s2_supervised_outranks_a_busy_train_lock() {
     let now = Utc::now();
@@ -639,6 +644,7 @@ fn story_3131_s2_retained_block_is_the_held_reviews_cause() {
 /// The scheduled `doctor check landing-drought --fail-on-findings` job, end to
 /// end through `scan()`: every cause present at once is reported, and only the
 /// failing ones fail the job. trace:TASK-3931 | ai:claude
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
 #[cfg(unix)]
 #[test]
 fn task_3931_scheduled_job_reports_every_cause_through_scan() {

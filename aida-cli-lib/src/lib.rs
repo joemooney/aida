@@ -333,6 +333,8 @@ mod review_cmd;
 mod review_gates;
 // trace:STORY-3076 | ai:antigravity
 mod review_prepare;
+// trace:STORY-3283 | ai:antigravity
+mod review_report;
 mod review_waiting;
 // trace:STORY-1742 | ai:claude
 #[cfg(unix)]
@@ -1231,6 +1233,10 @@ mod story_2737_sync_main_script_tests;
 #[cfg(test)]
 #[path = "tests/forge_binary_resolution_tests.rs"]
 mod forge_binary_resolution_tests;
+
+#[cfg(test)]
+#[path = "tests/task_3684_forge_caller_tests.rs"]
+mod task_3684_forge_caller_tests;
 
 // ───────────────────────────────────────────────────────────────────
 // STORY-79 — background fetch from statusline (auto-freshness)

@@ -221,10 +221,17 @@ fn bug_2749_missing_checkout_preserves_registered_index() {
     assert_eq!(std::fs::read(&index).unwrap(), staged);
     assert!(!wt.exists());
 
-    for preview in [true, false] {
-        let rows = crate::mail_retention::prune_removed_sources(&root, false, preview).unwrap();
-        assert_eq!(rows[0].1, crate::mail_retention::PruneOutcome::Declined);
-    }
+    // trace:TASK-3907 | ai:codex
+    let assert_mail_prune_keeps_index = |expected: &[u8]| {
+        for preview in [true, false] {
+            let rows = crate::mail_retention::prune_removed_sources(&root, false, preview).unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].0.path, wt);
+            assert_eq!(rows[0].1, crate::mail_retention::PruneOutcome::Declined);
+            assert_eq!(std::fs::read(&index).unwrap(), expected);
+        }
+    };
+    assert_mail_prune_keeps_index(&staged);
     let sibling = tmp.path().join("clean-sibling");
     git(&root, &["worktree", "add", "-q", sibling.to_str().unwrap()]);
     std::fs::remove_dir_all(sibling).unwrap();
@@ -247,6 +254,7 @@ fn bug_2749_missing_checkout_preserves_registered_index() {
     assert_eq!(clear(), RegistrationClearOutcome::Declined);
     assert_eq!(std::fs::read(&index).unwrap(), damaged);
     std::fs::write(&index, "corrupt index").unwrap();
+    assert_mail_prune_keeps_index(b"corrupt index");
     assert_eq!(clear(), RegistrationClearOutcome::Declined);
     std::fs::remove_file(index).unwrap();
     assert_eq!(clear(), RegistrationClearOutcome::Declined);
@@ -300,6 +308,10 @@ fn bug_2749_gc_rechecks_after_scan() {
 
 #[test]
 fn bug_2749_compact_and_store_reattach_preserve_staged_registrations() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")]);
     let (_tmp, root) = create_fixture_repo();
     let attach = || aida_core::git_ops::create_store_worktree(&root, ".aida-store", "aida-store");
     git(&root, &["branch", "aida-store"]);

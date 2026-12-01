@@ -10,7 +10,6 @@
       "scope": "module",
       "source": "aida-core/src/review_engine.rs",
       "tests": [
-        "ab_arm_adversarial_requires_exact_arm_name",
         "s1_runner_findings_sarif_and_threshold",
         "s6_polyglot_and_hdl_playbooks_match_and_carry_checklists",
         "s6_junit_and_testbench_companions_share_a_stem",
@@ -49,10 +48,14 @@
         "test_glob_matches_with_braces_and_doublestar",
         "test_verify_coverage_ledger_enforces_100_percent_accountability",
         "test_verify_observation_citations",
+        "t3869_path_text_form_is_lossless_and_injective",
         "s7_s8_telemetry_f_beta_codegraph_and_consolidation",
+        "ab_arm_adversarial_requires_exact_arm_name",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
-        "snippetless_doc_finding_falls_back_to_first_heading_outside_fences"
+        "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
+        "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
     },
     {
@@ -69,7 +72,6 @@
         "s3a2_run_review_refuses_findings_outside_the_inventory",
         "s3fu_git_text_uses_host_git_hardening",
         "s4_adversarial_run_suppresses_but_gates_refuted_findings",
-        "author_detection_refuses_when_git_log_fails",
         "s5_post_comment_is_opt_in_and_requires_pr",
         "s5_posted_comment_renders_agent_text_inert",
         "story3202_post_comment_refuses_unverified_agy_before_any_run",
@@ -85,12 +87,13 @@
         "bug2775_runner_errors_name_runner_pass_batch_and_cause",
         "bug2775_run_review_agent_resolves_and_states_the_default",
         "bug2779_top_level_error_keeps_its_cause",
-        "task3961_code_spans_are_unpadded_unless_needed",
-        "task3961_missing_acceptance_is_a_visible_note",
         "task3958_run_review_on_uncommitted_work_says_what_to_do",
         "task3958_missing_agent_cli_is_reported_up_front",
+        "t3869_escape_shaped_names_are_screened_at_the_reader",
         "t3869_excluded_paths_are_classified_before_any_open",
         "t3869_non_regular_entries_skipped_with_named_reason",
+        "runner_patch_omits_excluded_replaced_directory_children",
+        "t3869_non_utf8_path_round_trips_to_sarif",
         "t3869_pinned_root_survives_concurrent_symlink_swap",
         "t3869_specs_resolve_only_through_store_and_refuse_unknown",
         "bug2783_unconfined_runner_review_is_never_posted",
@@ -107,9 +110,24 @@
         "task3953_empty_range_says_nothing_to_review_never_a_pass",
         "task3953_clean_workspace_says_nothing_to_review",
         "s8_codegraph_reads_only_trusted_index_never_checkout_and_records_telemetry",
+        "author_detection_refuses_when_git_log_fails",
+        "task3961_code_spans_are_unpadded_unless_needed",
+        "task3961_missing_acceptance_is_a_visible_note",
+        "t3869_window_heading_quotes_encoded_filename",
+        "t3869_sparse_scan_omits_absent_regular_files",
+        "telemetry_report_keeps_default_branch_exclusions",
+        "t3869_unborn_scan_telemetry_report",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
-        "task3969_user_gitignore_lines_are_never_rewritten"
+        "task3969_user_gitignore_lines_are_never_rewritten",
+        "bug2793_unreviewed_message_escapes_control_characters",
+        "bug2793_unreviewed_files_are_never_a_pass_in_any_output",
+        "bug2793_listing_of_only_unreviewable_files_exits_6_with_encoded_sarif",
+        "story3283_human_cards_and_html_sanitize_escapes_and_confine_writes",
+        "markdown_target_overrides_global_json",
+        "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
+        "task3670_unstartable_sandbox_refuses_before_any_batch",
+        "bug2793_packs_whole_hunks_then_splits_large_hunks"
       ],
       "scope": "module"
     },
@@ -152,7 +170,8 @@
         "s3b_runner_argv_carries_only_validated_tuning",
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
-        "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint"
+        "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
       ],
       "scope": "module"
     },
@@ -438,6 +457,23 @@
       "tests": [
         "task_3965_no_unreviewed_version_spawn_bypasses_the_bounded_probe"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "review_report::tests::",
+      "source": "aida-cli-lib/src/review_report.rs",
+      "tests": [
+        "report_preserves_optional_context_and_reports_written_sarif",
+        "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
+        "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
+        "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
+        "story3283_html_report_has_strict_csp_and_no_remote_assets",
+        "story3283_golden_render_human_cards_and_html_for_small_bundle"
+      ],
+      "scope": "module"
     }
   ],
   "shared_modules": {

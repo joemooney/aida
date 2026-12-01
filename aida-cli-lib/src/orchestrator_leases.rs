@@ -905,6 +905,11 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         crate::review_prepare::NOTHING_TO_REVIEW_EXIT_CODE,
         "review prepare: nothing to review",
     ),
+    // trace:BUG-2793 | ai:claude
+    (
+        crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE,
+        "review prepare: changed files not reviewed",
+    ),
     (drain_next_n::DRAIN_CAP_EXIT_CODE, "drain cap reached"),
     (pr_rebase::REBASE_EXIT_CODE_CONFLICT, "pr rebase conflict"),
     (pr_rebase::REBASE_EXIT_CODE_REFUSED, "pr rebase refused"),
@@ -1029,6 +1034,13 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
         .is_some()
     {
         return named_exit_code(crate::review_prepare::NOTHING_TO_REVIEW_EXIT_CODE);
+    }
+    // trace:BUG-2793 | ai:claude
+    if err
+        .downcast_ref::<crate::review_prepare::UnreviewedFilesExit>()
+        .is_some()
+    {
+        return named_exit_code(crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE);
     }
     err.downcast_ref::<pr_rebase::RebaseFailureExit>()
         .map(|sig| named_exit_code(sig.code))

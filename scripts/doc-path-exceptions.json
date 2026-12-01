@@ -120,12 +120,6 @@
     "reason": "Synthetic test fixture or generated output path; not a repository document."
   },
   {
-    "source": "aida-cli-lib/src/init_cmd.rs",
-    "target": "docs/competitive-analysis/ecosystem-watch.md",
-    "count": 1,
-    "reason": "Synthetic test fixture or generated output path; not a repository document."
-  },
-  {
     "source": "aida-cli-lib/src/intake.rs",
     "target": "docs/guide.md",
     "count": 1,
@@ -236,12 +230,6 @@
   {
     "source": "aida-cli-lib/src/research.rs",
     "target": "docs/research/d.json",
-    "count": 2,
-    "reason": "Synthetic test fixture or generated output path; not a repository document."
-  },
-  {
-    "source": "aida-cli-lib/src/scaffold_init.rs",
-    "target": "docs/competitive-analysis/ecosystem-watch.md",
     "count": 2,
     "reason": "Synthetic test fixture or generated output path; not a repository document."
   },
@@ -444,21 +432,9 @@
     "reason": "Synthetic test fixture or generated output path; not a repository document."
   },
   {
-    "source": "aida-cli-lib/src/tests/story_255_discipline_pack_tests.rs",
-    "target": "docs/competitive-analysis/ecosystem-watch.md",
-    "count": 1,
-    "reason": "Synthetic test fixture or generated output path; not a repository document."
-  },
-  {
     "source": "aida-cli-lib/src/tests/task_492_brief_tests.rs",
     "target": "docs/plans/2026-06-05-x.md",
     "count": 1,
-    "reason": "Synthetic test fixture or generated output path; not a repository document."
-  },
-  {
-    "source": "aida-core/build.rs",
-    "target": "docs/competitive-analysis/ecosystem-watch.md",
-    "count": 2,
     "reason": "Synthetic test fixture or generated output path; not a repository document."
   },
   {

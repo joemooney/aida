@@ -2928,7 +2928,8 @@ fn stale_cache_with_a_competing_refresh_holder() {
 }
 
 /// Group 5: opportunistic `git gc --auto` runs after the store window: its
-/// pre-auto-gc hook sees the store lock free and no store lock held by aida.
+/// pre-auto-gc hook sees the store writer lock free while the repack lock
+/// is held by AIDA and inherited by Git.
 #[test]
 fn gc_runs_after_the_store_window() {
     let fx = fixture();
@@ -2951,8 +2952,15 @@ fn gc_runs_after_the_store_window() {
         if let Some(v) = line.strip_prefix("lock=") {
             assert_eq!(v, "free", "{lines:?}");
         }
-        if let Some(v) = line.strip_prefix("aida_locks=") {
-            assert!(fixture_locks(&fx, v).is_empty(), "{lines:?}");
+        for prefix in ["git_locks=", "aida_locks="] {
+            if let Some(v) = line.strip_prefix(prefix) {
+                let repack_lock = fx.home.join(".aida/store-repack.lock");
+                assert_eq!(
+                    fixture_locks(&fx, v),
+                    [repack_lock.display().to_string()],
+                    "{lines:?}"
+                );
+            }
         }
     }
 }
@@ -3027,4 +3035,220 @@ fn hook_refresh_notes_a_hooks_path_outside_the_git_dir() {
     let t = text(&out);
     assert!(t.contains("Note: core.hooksPath"), "{t}");
     assert!(t.contains(fx.hooks.to_str().unwrap()), "{t}");
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc() {
+    let fx = fixture();
+    for n in 0..50 {
+        std::fs::write(fx.store.join("gc-fixture"), n.to_string()).unwrap();
+        git(&fx.store, &["add", "gc-fixture"]);
+        git(&fx.store, &["commit", "-qm", "seed distinct pack"]);
+        git(&fx.store, &["repack", "-qd"]);
+    }
+    let counts = git(&fx.store, &["count-objects", "-v"]);
+    let packs: usize = counts
+        .lines()
+        .find_map(|line| line.strip_prefix("packs: "))
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(packs >= 50, "{counts}");
+
+    let trace = fx.base.join("sync-git.jsonl");
+    let output = fx
+        .cmd(&fx.repo, &["db", "sync", "--pull"], false)
+        .env("GIT_TRACE2_EVENT", &trace)
+        .env("AIDA_HEADLESS_LANE", "fixture-lane")
+        .env("AIDA_STORE_GC_AGGRESSIVE_PACKS", "50")
+        .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let trace = std::fs::read_to_string(trace).unwrap();
+    let mut auto_gc = 0;
+    for event in trace.lines() {
+        let event: serde_json::Value = serde_json::from_str(event).unwrap();
+        if event["event"] != "start" {
+            continue;
+        }
+        let args = event["argv"].as_array().unwrap();
+        for pair in args.windows(2) {
+            assert!(!(pair[0] == "gc" && pair[1] == "--aggressive"), "{event}");
+            if pair[0] == "gc" && pair[1] == "--auto" {
+                assert!(args.contains(&"pack.window=10".into()), "{event}");
+                assert!(args.contains(&"pack.depth=50".into()), "{event}");
+                assert!(args.contains(&"pack.windowMemory=512m".into()), "{event}");
+                assert!(args.contains(&"pack.threads=2".into()), "{event}");
+                auto_gc += 1;
+            }
+        }
+    }
+    assert_eq!(auto_gc, 1, "{trace}");
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_scheduled_compaction_logs_low_memory_skip() {
+    use std::io::Write;
+
+    let fx = fixture();
+    let config = fx.repo.join(".aida/config.toml");
+    let mut file = std::fs::OpenOptions::new()
+        .append(true)
+        .open(config)
+        .unwrap();
+    writeln!(
+        file,
+        r#"
+[[schedule.jobs]]
+name = "store-compaction"
+command = "store compact"
+every = "1d"
+enabled = true
+"#
+    )
+    .unwrap();
+    let disabled = fx.run(&["schedule", "run", "store-compaction"]);
+    assert!(!disabled.status.success(), "{disabled:?}");
+    assert!(text(&disabled).contains("no scheduled job named 'store-compaction'"));
+    assert!(!fx.repo.join(".aida/schedule.log").exists());
+
+    std::fs::create_dir_all(fx.home.join(".aida")).unwrap();
+    std::fs::write(
+        fx.home.join(".aida/store-local.toml"),
+        format!(
+            "[repo.{:?}]\nscheduled_compaction = true\n",
+            fx.repo.display().to_string()
+        ),
+    )
+    .unwrap();
+
+    let trace = fx.base.join("compact-git.trace");
+    let output = fx
+        .cmd(&fx.repo, &["schedule", "run", "store-compaction"], false)
+        .env("GIT_TRACE", &trace)
+        .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1000000000")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let log = std::fs::read_to_string(fx.repo.join(".aida/schedule.log")).unwrap();
+    assert!(
+        log.contains("status=0 stderr=Skipping store repack:"),
+        "{log}"
+    );
+    assert!(log.contains("below the 1000000000 MiB floor"), "{log}");
+    assert!(!std::fs::read_to_string(trace)
+        .unwrap()
+        .contains("gc --aggressive"));
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_compaction_skips_a_busy_host() {
+    let fx = fixture();
+    let state = fx.home.join(".aida");
+    std::fs::create_dir_all(&state).unwrap();
+    let lock = std::fs::File::create(state.join("store-repack.lock")).unwrap();
+    fs2::FileExt::lock_exclusive(&lock).unwrap();
+    let out = fx.run_ok(&["store", "compact"]);
+    assert!(text(&out).contains("another compaction holds the host lock"));
+    drop(lock);
+
+    std::fs::write(
+        state.join("host.toml"),
+        "[queue]\nstandalone_implementer_cap = 1\n",
+    )
+    .unwrap();
+    let slots = state.join("standalone-implementers");
+    std::fs::create_dir_all(&slots).unwrap();
+    std::fs::File::create(slots.join(".lock")).unwrap();
+    for pid in [1, 2] {
+        // Foreign PID observations conservatively consume capacity.
+        std::fs::write(
+            slots.join(format!("{pid}.json")),
+            format!(r#"{{"pid":{pid},"pid_namespace":0,"spec":"BUG-2686"}}"#),
+        )
+        .unwrap();
+    }
+    let out = fx.run_ok(&["store", "compact"]);
+    assert!(text(&out).contains("host is over its lane cap"));
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_project_limits_reach_git_and_respect_lower_repo_limits() {
+    use std::io::Write;
+    let fx = fixture();
+    let mut config = std::fs::OpenOptions::new()
+        .append(true)
+        .open(fx.repo.join(".aida/config.toml"))
+        .unwrap();
+    writeln!(
+        config,
+        "\n[store.gc]\nwindow_memory_mib = 640 # per thread\nthreads = 3"
+    )
+    .unwrap();
+    for (trace_name, memory, threads) in [("project", "640m", "3"), ("repo", "786432", "1")] {
+        if trace_name == "repo" {
+            git(&fx.store, &["config", "pack.windowMemory", "768k"]);
+            git(&fx.store, &["config", "pack.threads", "1"]);
+        }
+        let trace = fx.base.join(format!("{trace_name}.trace"));
+        let output = fx
+            .cmd(&fx.repo, &["store", "compact"], false)
+            .env("GIT_TRACE2_EVENT", &trace)
+            .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let trace = std::fs::read_to_string(trace).unwrap();
+        let expected = serde_json::json!([
+            "-c",
+            format!("pack.windowMemory={memory}"),
+            "-c",
+            format!("pack.threads={threads}"),
+            "gc",
+            "--aggressive"
+        ]);
+        assert!(
+            trace.lines().any(|line| {
+                let event: serde_json::Value = serde_json::from_str(line).unwrap();
+                event["event"] == "start"
+                    && event["argv"]
+                        .as_array()
+                        .is_some_and(|args| args.ends_with(expected.as_array().unwrap()))
+            }),
+            "{trace}"
+        );
+    }
+}
+
+// trace:BUG-2686 | ai:codex
+#[test]
+fn bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack() {
+    let fx = fixture();
+    for args in [
+        &["db", "sync", "--pull"][..],
+        &["store", "compact", "--squash", "--yes"],
+    ] {
+        let trace = fx.base.join(args[0]);
+        let output = fx
+            .cmd(&fx.repo, args, false)
+            .env("GIT_TRACE", &trace)
+            .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1000000000")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(
+            text(&output).contains("below the 1000000000 MiB floor"),
+            args[0] == "store"
+        );
+        let trace = std::fs::read_to_string(trace).unwrap();
+        assert!(
+            !trace.contains("gc --aggressive") && !trace.contains("gc --auto"),
+            "{trace}"
+        );
+    }
 }

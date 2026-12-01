@@ -439,8 +439,11 @@ pub fn render_human(steps: &[NextStep]) -> Option<String> {
 /// trace-link breadcrumb teaching the ONE move that wires code to the spec.
 /// Returns the full multi-line footer; the breadcrumb always renders even when
 /// `status` yields no transitions, so the newcomer always learns the trace step.
+/// `id` is the ID as `Added:` printed it; `trace_id` is the stored form a
+/// trace comment must carry (a display alias is never persisted).
 // trace:STORY-737 | ai:claude
-pub fn render_human_add_footer(status: &str, id: &str) -> String {
+// trace:TASK-3671 | ai:claude
+pub fn render_human_add_footer(status: &str, id: &str, trace_id: &str) -> String {
     use colored::Colorize;
     let mut out = String::new();
     if let Some(block) = render_human(&spec_next(status, id)) {
@@ -451,7 +454,7 @@ pub fn render_human_add_footer(status: &str, id: &str) -> String {
     out.push_str(&format!(
         "  {} Link your code to it: add a {} comment where you implement it.",
         arrow.dimmed(),
-        format!("// trace:{id}").cyan(),
+        format!("// trace:{trace_id}").cyan(),
     ));
     out
 }
@@ -776,7 +779,7 @@ mod tests {
     // approve/reject AND always teaches the trace step.
     #[test]
     fn render_human_add_footer_pairs_next_block_with_trace_breadcrumb() {
-        let footer = render_human_add_footer("draft", "TASK-1");
+        let footer = render_human_add_footer("draft", "TASK-1", "TASK-1");
         // The lifecycle Next: block (same idiom as `aida show`).
         assert!(
             footer.contains("Next:"),
@@ -806,7 +809,7 @@ mod tests {
     // newcomer always learns the trace step regardless of lifecycle state.
     #[test]
     fn render_human_add_footer_always_emits_trace_breadcrumb() {
-        let footer = render_human_add_footer("frobnicated", "BUG-9");
+        let footer = render_human_add_footer("frobnicated", "BUG-9", "BUG-9");
         assert!(!footer.contains("Next:"), "no transitions → no Next: block");
         assert!(footer.contains("// trace:BUG-9"));
     }

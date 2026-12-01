@@ -48,6 +48,65 @@ impl FileChangeKind {
     }
 }
 
+/// Lossless, injective text form of a raw git path: printable UTF-8 is kept,
+/// `\` becomes `\\` and each control or invalid UTF-8 byte becomes `\xHH`.
+/// `decode_path` returns the exact bytes. trace:TASK-3869 | ai:claude
+pub fn encode_path(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len());
+    for chunk in bytes.utf8_chunks() {
+        for ch in chunk.valid().chars() {
+            if ch.is_control() {
+                for b in ch.encode_utf8(&mut [0; 4]).bytes() {
+                    write!(out, "\\x{b:02X}").unwrap();
+                }
+            } else if ch == '\\' {
+                out.push_str("\\\\");
+            } else {
+                out.push(ch);
+            }
+        }
+        for b in chunk.invalid() {
+            write!(out, "\\x{b:02X}").unwrap();
+        }
+    }
+    out
+}
+
+/// The raw bytes `encode_path` encoded. A `\` starting no escape stays
+/// literal, so a hand-written path such as `a\b` keeps its bytes.
+// trace:TASK-3869 | ai:claude
+pub fn decode_path(text: &str) -> Vec<u8> {
+    let (bytes, mut out, mut i) = (text.as_bytes(), Vec::with_capacity(text.len()), 0);
+    while i < bytes.len() {
+        let hex = bytes
+            .get(i + 2..i + 4)
+            .and_then(|h| std::str::from_utf8(h).ok());
+        let byte = hex.filter(|h| h.bytes().all(|c| c.is_ascii_hexdigit()));
+        match (bytes[i], bytes.get(i + 1), byte) {
+            (b'\\', Some(b'\\'), _) => (out.push(b'\\'), i += 2),
+            (b'\\', Some(b'x'), Some(h)) => (out.push(u8::from_str_radix(h, 16).unwrap()), i += 4),
+            (b, ..) => (out.push(b), i += 1),
+        };
+    }
+    out
+}
+
+/// Git forbids NUL in paths. Represent each invalid byte by one NUL for
+/// character globbing, preserving separators and valid Unicode literally.
+/// Display escapes must never participate in policy matching.
+fn policy_path(raw: &[u8]) -> std::borrow::Cow<'_, str> {
+    if let Ok(text) = std::str::from_utf8(raw) {
+        return text.into();
+    }
+    let mut text = String::with_capacity(raw.len());
+    for chunk in raw.utf8_chunks() {
+        text.push_str(chunk.valid());
+        text.extend(chunk.invalid().iter().map(|_| '\0'));
+    }
+    text.into()
+}
+
 /// Raw entry describing one changed path discovered from git.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RawDiffEntry {
@@ -147,10 +206,28 @@ pub struct ExcludedFile {
     pub reason: String,
 }
 
+impl ExcludedFile {
+    /// True when the file is left out because it could not be reviewed
+    /// (too large for a batch, binary, or not a regular file), not because
+    /// a policy says it needs no review. Such a file counts as reviewable
+    /// but NOT REVIEWED: it keeps coverage below 100% and the result from
+    /// reading as a pass. Policy exclusions (generated, lockfile, substrate,
+    /// secret, user pattern, pure deletion) need no review.
+    // trace:BUG-2793 | ai:claude
+    pub fn is_unreviewed(&self) -> bool {
+        self.reason.starts_with("oversize: ")
+            || self.reason == ExclusionReason::BinaryFile.label()
+            || self.reason.starts_with("non_regular:")
+            || self.reason.starts_with("unreadable")
+    }
+}
+
 /// Complete classified inventory of a diff or workspace change set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassifiedInventory {
     pub reviewable_files: Vec<ReviewableFile>,
+    #[serde(default)]
+    pub unreviewed_files: Vec<ExcludedFile>,
     pub excluded_files: Vec<ExcludedFile>,
     pub inventory_sha256: String,
 }
@@ -443,15 +520,17 @@ impl PlaybookRegistry {
 
     /// Resolve the effective base playbook for a relative repository path.
     pub fn resolve(&self, rel_path: &str) -> ResolvedPlaybook {
+        let raw = decode_path(rel_path);
+        let rel_path = policy_path(&raw);
         let builtin = self
             .builtin_rules
             .iter()
-            .find(|(glob, _)| glob.matches(rel_path))
+            .find(|(glob, _)| glob.matches(&rel_path))
             .map(|(_, rule)| rule)
             .unwrap_or(&self.default_playbook);
 
         for (index, (glob, custom)) in self.custom_rules.iter().enumerate() {
-            if glob.matches(rel_path) {
+            if glob.matches(&rel_path) {
                 if custom.merge_builtin {
                     return ResolvedPlaybook {
                         id: format!("{}+{}", builtin.id, custom.id),
@@ -678,7 +757,7 @@ fn expand_braces(pattern: &str) -> Vec<String> {
 }
 
 fn glob_to_regex(pat: &str) -> String {
-    let mut out = String::from("^");
+    let mut out = String::from("(?s)^");
     let chars: Vec<char> = pat.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -756,7 +835,7 @@ pub fn classify_compiled(
     // entry is excluded and never read. trace:TASK-3869 | ai:claude
     std::iter::once(entry.path.as_str())
         .chain(entry.old_path.as_deref())
-        .find_map(|path| classify_path_exclusion(path, user_excludes))
+        .find_map(|path| classify_raw_path_exclusion(&decode_path(path), user_excludes))
         .or(entry.non_regular.map(ExclusionReason::NonRegular))
 }
 
@@ -767,6 +846,14 @@ pub fn classify_path_exclusion(
     path: &str,
     user_excludes: &[(&str, CompiledGlob)],
 ) -> Option<ExclusionReason> {
+    classify_raw_path_exclusion(path.as_bytes(), user_excludes)
+}
+
+pub fn classify_raw_path_exclusion(
+    raw: &[u8],
+    user_excludes: &[(&str, CompiledGlob)],
+) -> Option<ExclusionReason> {
+    let path = policy_path(raw);
     let norm = path.replace('\\', "/");
     let file_name = Path::new(&norm)
         .file_name()
@@ -916,6 +1003,19 @@ pub fn classify_with_exclusions(
     token_cap: usize,
     mut trace_detector: impl FnMut(&str) -> bool,
 ) -> ClassifiedInventory {
+    let limit = |_: &str| token_cap;
+    let trace = |path: &str| Ok(trace_detector(path));
+    classify_with_limits(entries, registry, excludes, limit, trace)
+}
+
+// trace:BUG-2793 | ai:codex
+pub fn classify_with_limits(
+    entries: &[RawDiffEntry],
+    registry: &PlaybookRegistry,
+    excludes: &[(&str, CompiledGlob)],
+    limit: impl Fn(&str) -> usize,
+    mut trace_detector: impl FnMut(&str) -> Result<bool, String>,
+) -> ClassifiedInventory {
     let mut reviewable_files = Vec::new();
     let mut excluded_files = Vec::new();
 
@@ -934,6 +1034,7 @@ pub fn classify_with_exclusions(
     for entry in &sorted_entries {
         let estimated_tokens =
             estimate_file_tokens(entry.patch_bytes, entry.additions, entry.deletions);
+        let token_cap = limit(&entry.path);
         let reason = classify_compiled(entry, excludes)
             .map(|r| r.label())
             .or_else(|| {
@@ -941,16 +1042,16 @@ pub fn classify_with_exclusions(
                     format!("oversize: {estimated_tokens} estimated tokens > cap {token_cap}")
                 })
             });
-        if let Some(reason_str) = reason {
+        let trace = reason.map_or_else(|| trace_detector(&entry.path), Err);
+        if let Err(reason_str) = trace {
             frame(&["excluded", &entry.path, &reason_str]);
             excluded_files.push(ExcludedFile {
                 path: entry.path.clone(),
                 kind: entry.kind,
                 reason: reason_str,
             });
-        } else {
+        } else if let Ok(has_trace_comment) = trace {
             let playbook = registry.resolve(&entry.path);
-            let has_trace_comment = trace_detector(&entry.path);
             frame(&["reviewable", &entry.path, entry.kind.as_str(), &playbook.id]);
             reviewable_files.push(ReviewableFile {
                 path: entry.path.clone(),
@@ -966,16 +1067,32 @@ pub fn classify_with_exclusions(
     }
 
     let inventory_sha256 = format!("{:x}", hasher.finalize());
+    let (unreviewed_files, excluded_files) = excluded_files
+        .into_iter()
+        .partition(ExcludedFile::is_unreviewed);
     ClassifiedInventory {
         reviewable_files,
+        unreviewed_files,
         excluded_files,
         inventory_sha256,
     }
 }
 
+// trace:BUG-2793 | ai:codex
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PatchWindow {
+    pub target_lines: Vec<usize>,
+    pub start: usize,
+    pub end: usize,
+    pub body: String,
+    pub tokens: usize,
+}
+
 /// One token-bounded review batch produced by [`bundle_review_batches`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReviewBatch {
+    #[serde(skip)]
+    pub chunk: Option<PatchWindow>,
     pub batch_index: usize,
     pub label: String,
     pub playbook_ids: Vec<String>,
@@ -1167,6 +1284,7 @@ pub fn bundle_review_batches(
                 estimated_tokens = estimated_tokens.saturating_add(m.estimated_tokens);
             }
             ReviewBatch {
+                chunk: None,
                 batch_index: idx + 1,
                 label,
                 playbook_ids: playbooks.into_iter().collect(),
@@ -1263,7 +1381,16 @@ pub fn verify_coverage_ledger(
         }
     }
 
-    let total_reviewable = inventory.reviewable_files.len();
+    // Files that could not be reviewed are reviewable files nobody reviewed:
+    // they sit in the denominator and fail the pass. trace:BUG-2793 | ai:claude
+    let not_reviewable_by_batch: Vec<ExcludedFile> = inventory
+        .excluded_files
+        .iter()
+        .filter(|f| f.is_unreviewed())
+        .chain(&inventory.unreviewed_files)
+        .cloned()
+        .collect();
+    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
     let accounted = reviewed_count + skipped_count.saturating_sub(skipped_without_reason.len());
     let coverage_rate_pct = if total_reviewable == 0 {
         100
@@ -1271,17 +1398,14 @@ pub fn verify_coverage_ledger(
         (accounted * 100) / total_reviewable
     };
 
-    let passed =
-        ambiguous.is_empty() && unaccounted_files.is_empty() && skipped_without_reason.is_empty();
+    let passed = ambiguous.is_empty()
+        && unaccounted_files.is_empty()
+        && skipped_without_reason.is_empty()
+        && not_reviewable_by_batch.is_empty();
 
     CoverageVerificationReport {
         passed,
-        not_reviewable_by_batch: inventory
-            .excluded_files
-            .iter()
-            .filter(|f| f.reason.starts_with("oversize: "))
-            .cloned()
-            .collect(),
+        not_reviewable_by_batch,
         total_reviewable,
         reviewed_count,
         skipped_count,
@@ -1293,7 +1417,7 @@ pub fn verify_coverage_ledger(
 }
 
 /// Resolved 1-based inclusive line span for a quoted code snippet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct AnchoredSpan {
     pub start_line: usize,
     pub end_line: usize,
@@ -1636,6 +1760,29 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
     None
 }
 
+/// The SARIF `artifactLocation.uri` for a repo-relative path, relative to
+/// `%SRCROOT%`: every byte but `[A-Za-z0-9/-._~]` is percent-encoded, so a
+/// space, `#`, `%`, `\` or a non-ASCII byte stays part of the filename.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_artifact_uri(path: impl AsRef<[u8]>) -> String {
+    let mut uri = String::new();
+    for &byte in path.as_ref() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            uri.push(char::from(byte));
+        } else {
+            use std::fmt::Write;
+            write!(uri, "%{byte:02X}").unwrap();
+        }
+    }
+    uri
+}
+
+/// SARIF 2.1 §3.11.5: literal braces in a message string are doubled.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_message_text(text: &str) -> String {
+    text.replace('{', "{{").replace('}', "}}")
+}
+
 /// Convert anchored review findings into a SARIF 2.1.0 JSON document suitable for
 /// GitHub Code Scanning (`github/codeql-action/upload-sarif`).
 // trace:STORY-3120 | ai:codex
@@ -1673,9 +1820,9 @@ pub fn findings_to_sarif_json_with_suppressed(
             })
         });
 
-        let level = match severity_rank(&f.severity) {
-            Some(3..=4) | None => "error",
-            Some(2) => "warning",
+        let level = match effective_severity_rank(f) {
+            3..=4 => "error",
+            2 => "warning",
             _ => "note",
         };
 
@@ -1686,16 +1833,7 @@ pub fn findings_to_sarif_json_with_suppressed(
         let start_line = start.max(1);
         let end_line = end.max(start_line);
 
-        // Encode path bytes so reserved characters remain part of the filename.
-        let mut uri = String::new();
-        for byte in f.path.bytes() {
-            if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
-                uri.push(char::from(byte));
-            } else {
-                use std::fmt::Write;
-                write!(uri, "%{byte:02X}").unwrap();
-            }
-        }
+        let uri = sarif_artifact_uri(decode_path(&f.path));
 
         let mut message_text = f.message.clone();
         if let Some(suggestion) = f.suggestion_code.as_deref() {
@@ -1705,8 +1843,7 @@ pub fn findings_to_sarif_json_with_suppressed(
             }
         }
 
-        // SARIF 2.1 §3.11.5 requires doubling literal braces in message strings.
-        let message_text = message_text.replace('{', "{{").replace('}', "}}");
+        let message_text = sarif_message_text(&message_text);
         let mut result = serde_json::json!({
             "ruleId": rule_id,
             "level": level,
@@ -1810,6 +1947,10 @@ pub fn severity_rank(severity: &str) -> Option<u8> {
     }
 }
 
+fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
+    severity_rank(&finding.severity).unwrap_or(4)
+}
+
 /// Return all findings whose severity meets or exceeds `threshold` (`critical`, `high`, `medium`, `low`).
 // trace:STORY-3120 | ai:codex
 pub fn findings_exceeding_threshold<'a>(
@@ -1823,7 +1964,7 @@ pub fn findings_exceeding_threshold<'a>(
     })?;
     Ok(findings
         .iter()
-        .filter(|f| severity_rank(&f.severity).unwrap_or(4) >= min_rank)
+        .filter(|f| effective_severity_rank(f) >= min_rank)
         .collect())
 }
 
@@ -2565,9 +2706,9 @@ where
         if trimmed_existing.is_empty() {
             continue;
         }
-        evaluable += 1;
         match read_current_file(&f.path) {
             Some(current_body) => {
+                evaluable += 1;
                 let still_has_defect =
                     anchor_snippet_lines(&current_body, trimmed_existing, f.start_line).is_some();
                 if !still_has_defect {
@@ -2582,9 +2723,7 @@ where
                     }
                 }
             }
-            None => {
-                addressed += 1;
-            }
+            None => continue,
         }
     }
 
@@ -2960,7 +3099,8 @@ pub fn sanitize_unescaped_json_inner_quotes(input: &str) -> String {
 
 /// Consolidate cross-batch duplicate findings (folding doc counterparts that share >= 2
 /// backticked identifiers into primary code findings, and deduplicating cross-batch code
-/// findings that share the same category and >= 3 backticked identifiers).
+/// findings that share the same category and >= 3 backticked identifiers). The most severe
+/// member of each merge group stays primary, independent of input order.
 // trace:STORY-3120 | ai:antigravity
 pub fn consolidate_cross_batch_findings(
     findings: Vec<RawReviewFinding>,
@@ -2990,22 +3130,44 @@ pub fn consolidate_cross_batch_findings(
             .collect()
     };
 
-    let mut code_findings: Vec<RawReviewFinding> = Vec::new();
-    let mut doc_findings: Vec<RawReviewFinding> = Vec::new();
-    for f in findings {
+    // Visit findings most severe first, with a total tie-break, so every merge group keeps
+    // its most severe member as primary and the result does not depend on input order.
+    // Primaries are returned in their original input order.
+    // trace:TASK-3623 | ai:claude
+    let canonical = |a: &(usize, RawReviewFinding), b: &(usize, RawReviewFinding)| {
+        let (fa, fb) = (&a.1, &b.1);
+        effective_severity_rank(fb)
+            .cmp(&effective_severity_rank(fa))
+            .then_with(|| fa.path.cmp(&fb.path))
+            .then_with(|| fa.start_line.cmp(&fb.start_line))
+            .then_with(|| fa.end_line.cmp(&fb.end_line))
+            .then_with(|| fa.category.cmp(&fb.category))
+            .then_with(|| fa.message.cmp(&fb.message))
+            .then_with(|| fa.severity.cmp(&fb.severity))
+            .then_with(|| fa.existing_code.cmp(&fb.existing_code))
+            .then_with(|| fa.suggestion_code.cmp(&fb.suggestion_code))
+            .then_with(|| fa.resolved_span.cmp(&fb.resolved_span))
+            .then_with(|| fa.anchor_status.cmp(&fb.anchor_status))
+    };
+
+    let mut code_findings: Vec<(usize, RawReviewFinding)> = Vec::new();
+    let mut doc_findings: Vec<(usize, RawReviewFinding)> = Vec::new();
+    for (idx, f) in findings.into_iter().enumerate() {
         if is_doc_path(&f.path) {
-            doc_findings.push(f);
+            doc_findings.push((idx, f));
         } else {
-            code_findings.push(f);
+            code_findings.push((idx, f));
         }
     }
+    code_findings.sort_by(canonical);
+    doc_findings.sort_by(canonical);
 
-    let mut deduped_code: Vec<RawReviewFinding> = Vec::with_capacity(code_findings.len());
+    let mut deduped_code: Vec<(usize, RawReviewFinding)> = Vec::with_capacity(code_findings.len());
     let mut folded_dismissed: Vec<DismissedReviewFinding> = Vec::new();
 
-    for f in code_findings {
+    for (idx, f) in code_findings {
         let f_ids = extract_ids(&f.message);
-        if let Some(existing) = deduped_code.iter_mut().find(|e| {
+        if let Some((_, existing)) = deduped_code.iter_mut().find(|(_, e)| {
             let same_loc = e.path == f.path
                 && e.category == f.category
                 && e.start_line.is_some()
@@ -3027,22 +3189,26 @@ pub fn consolidate_cross_batch_findings(
                 ),
             });
         } else {
-            deduped_code.push(f);
+            deduped_code.push((idx, f));
         }
     }
 
-    for doc_f in doc_findings {
+    let code_ids: Vec<_> = deduped_code
+        .iter()
+        .map(|(_, f)| extract_ids(&f.message))
+        .collect();
+    for (doc_idx, doc_f) in doc_findings {
         let doc_ids = extract_ids(&doc_f.message);
-        let matched_code = if doc_ids.len() >= 2 {
-            deduped_code.iter_mut().find(|cf| {
-                let cf_ids = extract_ids(&cf.message);
-                doc_ids.intersection(&cf_ids).count() >= 2
-            })
-        } else {
-            None
-        };
-
-        if let Some(primary) = matched_code {
+        if let Some(index) = code_ids
+            .iter()
+            .position(|ids| doc_ids.intersection(ids).take(2).count() == 2)
+        {
+            let primary = &mut deduped_code[index].1;
+            // A more severe documentation counterpart lifts the primary, so the gate still
+            // sees its severity. trace:TASK-3623 | ai:claude
+            if effective_severity_rank(&doc_f) > effective_severity_rank(primary) {
+                primary.severity = doc_f.severity.clone();
+            }
             let doc_loc = match doc_f.start_line {
                 Some(line) => format!("{}:{line}", doc_f.path),
                 None => doc_f.path.clone(),
@@ -3060,11 +3226,15 @@ pub fn consolidate_cross_batch_findings(
                 ),
             });
         } else {
-            deduped_code.push(doc_f);
+            deduped_code.push((doc_idx, doc_f));
         }
     }
 
-    (deduped_code, folded_dismissed)
+    deduped_code.sort_by_key(|(idx, _)| *idx);
+    (
+        deduped_code.into_iter().map(|(_, f)| f).collect(),
+        folded_dismissed,
+    )
 }
 
 #[cfg(test)]
@@ -3198,6 +3368,27 @@ mod tests {
     }
 
     // trace:TASK-3872 | ai:codex
+    /// Raw path bytes survive the text form exactly, and distinct byte
+    /// strings never share one. trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_path_text_form_is_lossless_and_injective() {
+        let cases: [&[u8]; 6] = [
+            b"caf\xe9.rs",
+            br"caf\xE9.rs",
+            br"a\\b",
+            "naïve.rs".as_bytes(),
+            b"\xff\\x",
+            b"",
+        ];
+        let encoded: BTreeSet<String> = cases.iter().map(|c| encode_path(c)).collect();
+        assert_eq!(encoded.len(), cases.len());
+        for c in cases {
+            assert_eq!(decode_path(&encode_path(c)), c);
+        }
+        assert_eq!(encode_path(b"caf\xe9.rs"), r"caf\xE9.rs");
+        assert_eq!(encode_path("naïve.rs".as_bytes()), "naïve.rs");
+    }
+
     #[test]
     fn h2b_compiled_globs_bound_expansion() {
         let rules = [String::from("*{*,x}/FoO")];
@@ -3343,19 +3534,73 @@ mod tests {
         entries[0].additions = 3;
         let inv =
             classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
-        assert_eq!(inv.excluded_files.len(), 1);
-        assert_eq!(inv.excluded_files[0].path, "large.rs");
+        assert_eq!(inv.unreviewed_files.len(), 1);
+        assert_eq!(inv.unreviewed_files[0].path, "large.rs");
         assert_eq!(
-            inv.excluded_files[0].reason,
+            inv.unreviewed_files[0].reason,
             "oversize: 36 estimated tokens > cap 32"
         );
         assert_eq!(
             verify_coverage_ledger(&inv, &CoverageLedger::default()).not_reviewable_by_batch,
-            inv.excluded_files
+            inv.unreviewed_files
         );
         let batches = bundle_review_batches(&inv.reviewable_files, 32, 2).unwrap();
         assert_eq!(batches.len(), 1);
         assert_eq!(batches[0].files, ["small.rs"]);
+    }
+
+    /// A file left out because it could not be reviewed (oversize, binary,
+    /// non-regular) is reviewable but NOT REVIEWED: it fails the pass and
+    /// counts in the coverage denominator. Policy exclusions do not.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not() {
+        let mut entries = diff_entries(
+            &[
+                "big.rs",
+                "small.rs",
+                "logo.png",
+                "link",
+                "Cargo.lock",
+                "gone.rs",
+            ],
+            false,
+        );
+        entries[0].additions = 3; // 36 tokens > cap 32
+        entries[2].is_binary = true;
+        entries[3].non_regular = Some(NonRegularKind::Symlink);
+        entries[5].kind = FileChangeKind::Deleted;
+        let inv =
+            classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.reviewable_files.len(), 1);
+        let reviewed = CoverageLedger {
+            files: vec![FileCoverageEntry {
+                path: "small.rs".into(),
+                status: FileCoverageStatus::Reviewed,
+                reason: None,
+            }],
+        };
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(!rep.passed);
+        let unreviewed: Vec<_> = rep
+            .not_reviewable_by_batch
+            .iter()
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(unreviewed, ["big.rs", "link", "logo.png"]);
+        assert_eq!(rep.total_reviewable, 4);
+        assert_eq!(rep.reviewed_count, 1);
+        assert_eq!(rep.coverage_rate_pct, 25);
+
+        // Policy exclusions alone keep today's pass.
+        let policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs"], false);
+        let inv =
+            classify_diff_inventory(&policy, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.excluded_files.len(), 2);
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(rep.passed, "{rep:?}");
+        assert!(rep.not_reviewable_by_batch.is_empty());
+        assert_eq!((rep.total_reviewable, rep.coverage_rate_pct), (1, 100));
     }
 
     #[test]
@@ -3878,6 +4123,7 @@ mod tests {
                     has_trace_comment: true,
                 },
             ],
+            unreviewed_files: Vec::new(),
             excluded_files: Vec::new(),
             inventory_sha256: "abc".to_string(),
         };
@@ -4344,5 +4590,196 @@ fn beta() {
             forge_md.contains("STORY-3120") && forge_md.contains("```suggestion"),
             "{forge_md}"
         );
+    }
+
+    // trace:TASK-3623 | ai:claude
+    #[test]
+    fn consolidate_keeps_higher_severity_primary_regardless_of_order() {
+        let base = RawReviewFinding {
+            path: "src/lib.rs".into(),
+            severity: "low".into(),
+            category: "bug".into(),
+            message: "Style nit on this line".into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: Some(10),
+            end_line: Some(10),
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let unknown = RawReviewFinding {
+            severity: "sev-unknown".into(),
+            ..base.clone()
+        };
+        let (kept, _) = consolidate_cross_batch_findings(vec![base.clone(), unknown.clone()]);
+        assert_eq!(kept, vec![unknown.clone()]);
+        assert_eq!(
+            findings_exceeding_threshold(&kept, "critical")
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let anchored = RawReviewFinding {
+            resolved_span: Some(AnchoredSpan {
+                start_line: 30,
+                end_line: 30,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+            ..base.clone()
+        };
+        for other in [
+            RawReviewFinding {
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 40,
+                    end_line: 40,
+                    match_kind: "exact".into(),
+                }),
+                ..anchored.clone()
+            },
+            RawReviewFinding {
+                anchor_status: Some("trimmed_whitespace".into()),
+                ..anchored.clone()
+            },
+        ] {
+            for pair in [
+                vec![anchored.clone(), other.clone()],
+                vec![other.clone(), anchored.clone()],
+            ] {
+                let (kept, folded) = consolidate_cross_batch_findings(pair);
+                assert_eq!(kept, vec![anchored.clone()]);
+                assert_eq!(folded.len(), 1);
+                assert_eq!(folded[0].finding, other);
+            }
+        }
+        let code = RawReviewFinding {
+            message: "`alpha_fn` `beta_fn`".into(),
+            ..base.clone()
+        };
+        let doc = RawReviewFinding {
+            path: "guide.md".into(),
+            message: "`alpha_fn` `beta_fn` `gamma_fn` `delta_fn`".into(),
+            ..unknown
+        };
+        let independent = RawReviewFinding {
+            path: "api.md".into(),
+            severity: "medium".into(),
+            message: "`gamma_fn` `delta_fn`".into(),
+            ..base.clone()
+        };
+        let (kept, folded) = consolidate_cross_batch_findings(vec![
+            code,
+            independent.clone(),
+            doc.clone(),
+            independent.clone(),
+        ]);
+        assert_eq!(kept[0].severity, doc.severity);
+        assert_eq!(kept[1..], [independent.clone(), independent]);
+        assert_eq!(folded.len(), 1);
+        assert_eq!(folded[0].finding, doc);
+        let same_line_high = RawReviewFinding {
+            severity: "high".into(),
+            message: "Distinct overflow defect on this line".into(),
+            ..base.clone()
+        };
+        let ids_medium = RawReviewFinding {
+            path: "src/a.rs".into(),
+            severity: "medium".into(),
+            message: "`alpha_fn` calls `beta_fn` with `gamma_val`".into(),
+            start_line: Some(3),
+            end_line: Some(3),
+            ..base.clone()
+        };
+        let ids_critical = RawReviewFinding {
+            path: "src/b.rs".into(),
+            severity: "critical".into(),
+            message: "`alpha_fn` leaks `beta_fn` state into `gamma_val`".into(),
+            start_line: Some(40),
+            end_line: Some(40),
+            ..base.clone()
+        };
+        let doc_high = RawReviewFinding {
+            path: "docs/guide.md".into(),
+            severity: "high".into(),
+            message: "Docs for `delta_fn` and `epsilon_fn` are wrong".into(),
+            start_line: Some(1),
+            end_line: Some(1),
+            ..base.clone()
+        };
+        let code_low_for_doc = RawReviewFinding {
+            path: "src/c.rs".into(),
+            message: "`delta_fn` disagrees with `epsilon_fn`".into(),
+            start_line: Some(7),
+            end_line: Some(7),
+            ..base.clone()
+        };
+        let all = [
+            base,
+            same_line_high,
+            ids_medium,
+            ids_critical,
+            doc_high,
+            code_low_for_doc,
+        ];
+
+        let summarize = |input: Vec<RawReviewFinding>| {
+            let (kept, folded) = consolidate_cross_batch_findings(input);
+            let mut kept: Vec<(String, String, Option<usize>)> = kept
+                .into_iter()
+                .map(|f| (f.path, f.severity, f.start_line))
+                .collect();
+            kept.sort();
+            let mut folded: Vec<(String, String, Option<usize>)> = folded
+                .into_iter()
+                .map(|d| (d.finding.path, d.finding.severity, d.finding.start_line))
+                .collect();
+            folded.sort();
+            (kept, folded)
+        };
+
+        let expected_kept = vec![
+            ("src/b.rs".to_string(), "critical".to_string(), Some(40)),
+            ("src/c.rs".to_string(), "high".to_string(), Some(7)),
+            ("src/lib.rs".to_string(), "high".to_string(), Some(10)),
+        ];
+        let expected_folded = vec![
+            ("docs/guide.md".to_string(), "high".to_string(), Some(1)),
+            ("src/a.rs".to_string(), "medium".to_string(), Some(3)),
+            ("src/lib.rs".to_string(), "low".to_string(), Some(10)),
+        ];
+
+        // Every permutation of the input reports the same primaries and suppressions.
+        let n = all.len();
+        let mut order: Vec<usize> = (0..n).collect();
+        let mut c = vec![0usize; n];
+        let check = |order: &[usize]| {
+            let input: Vec<RawReviewFinding> = order.iter().map(|&i| all[i].clone()).collect();
+            let (kept, folded) = summarize(input);
+            assert_eq!(kept, expected_kept, "order {order:?}");
+            assert_eq!(folded, expected_folded, "order {order:?}");
+        };
+        check(&order);
+        let mut i = 0;
+        while i < n {
+            if c[i] < i {
+                if i % 2 == 0 {
+                    order.swap(0, i);
+                } else {
+                    order.swap(c[i], i);
+                }
+                check(&order);
+                c[i] += 1;
+                i = 0;
+            } else {
+                c[i] = 0;
+                i += 1;
+            }
+        }
+
+        // Reported primaries keep their input order.
+        let (kept, _) = consolidate_cross_batch_findings(all.to_vec());
+        let paths: Vec<&str> = kept.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, vec!["src/lib.rs", "src/b.rs", "src/c.rs"]);
     }
 }
