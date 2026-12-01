@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T22:36:20.656319153Z
-modified_at: 2026-12-01T13:38:13.297800273Z
+modified_at: 2026-12-01T15:33:43.589068132Z
 req_type: Task
 tags:
 - carried-from:TASK-3623
@@ -22,6 +22,21 @@ relationships:
 - rel_type: References
   target_id: 01a22176-386d-7243-a76b-15feefbeedee
   created_at: 2026-11-29T22:36:20.656375294Z
+comments:
+- id: 01a2323d-faa9-7c81-a659-6eb842c23bb2
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 08:33):
+    # TASK-3715 (INTEGRATION track; advisor-123 06:50 approved; drain; launched after #4991 BUG-2802 landed). Lane: CODEX. Your branch task-3715-telemetry-effective-severity was pre-created at origin/integration 357140ea530 (which includes #4991's review_prepare.rs changes). Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤60 changed lines. Commit trailer: (TASK-3715).
+    DO: when a documentation counterpart with severity error or an unknown severity lifts a low code primary (aida-core/src/review_engine.rs ~3070-3074), the new confirmed row carries that RAW label, and build_review_telemetry_record (review_prepare.rs ~2600-2605) counts both labels as low, although the shared evaluator treats error as high and unknown as critical (and SARIF emits error). Use the SHARED EFFECTIVE-severity evaluator when counting confirmed severities and the weighted review score. Add a test with an error-labelled and an unknown-labelled promoted row.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, or review_prepare.rs lines ~1166-1225, ~4474-4521 or ~5812 (Joe's #4995 is changing those), STOP and report instead of editing it.
+    NOTE: on integration, ship --from-seat may refuse with "trailer reference(s) … do not resolve" until BUG-2804 (#5039) lands. If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_prepare/review_engine, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T15:33:43.589068132Z
+  modified_at: 2026-12-01T15:33:43.589068132Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23026-3272-7490-94f8-22c4053b0cc3
   author: joe
