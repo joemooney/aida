@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T04:29:17.964754907Z
+modified_at: 2026-12-01T04:40:59.330583862Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -157,6 +157,23 @@ comments:
   modified_at: 2026-12-01T04:03:54.489530844Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fe7-f297-7003-8699-177336a43003
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 31678d840d4f24c17c2b7528243d97e328337cc3 and the pending working-tree resolution of integration parent 31fcb5da43706c3ab6307f1f57cb79e5f8c46e75. Reviewed the origin/main merge-base diff and the native worktree diff. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The focused doctor regression exits successfully with a manual finding, lists pending paths, links to docs/getting-started.md, and contains no Git staging or commit command (aida-cli/tests/task_3956_init_first_id.rs:154). The scan builds a finding without allocating a spec ID (aida-cli-lib/src/doctor/uncommitted_scaffold.rs:43).
+    AC2: [evidence: behavioral-test] Hooks-enabled init produces a pending settings finding. The regression checks the wiring and hook script in HEAD and confirms the warning clears after commit (aida-cli/tests/task_3956_init_first_id.rs:144).
+    AC3: [evidence: behavioral-test] Deletion and staged deletion with an untracked replacement yield one settings entry labeled “differs from HEAD” (aida-cli/tests/task_3956_init_first_id.rs:181).
+    AC4: [evidence: behavioral-test] The regression verifies escaped newline, ESC, and backtick in the decoded finding (aida-cli/tests/task_3956_init_first_id.rs:148).
+
+    Deep pass verified the checked names against the init outputs, NUL-delimited porcelain and debug escapes, and zero, one, and multiple findings or paths. A synthetic Git checkout confirmed the duplicate status records from a staged deletion and working-tree replacement and that removed AIDA ignore rules match the current filter. The resolution preserves both doctor handlers and the integration init hint. No new authority paths. Prefix-based ownership and report-wide Git inspection failures remain deferred per advisor.
+    Validation passed: 1 targeted CLI regression, 51 CI guard tests, cargo fmt --all -- --check, the 286-test ratchet manifest check, make check-ci-fast, and git diff --check. Hosted CI evidence is pending the host commit.
+  created_at: 2026-12-01T04:40:59.330583862Z
+  modified_at: 2026-12-01T04:40:59.330583862Z
+  session_id: 01a22fdcfbc2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
