@@ -1823,10 +1823,10 @@ fn run_review_agent(
     let unverified =
         (named.iter().filter_map(|n| review_vendor(n).ok())).find(|v| !v.confinement_verified);
     if let Some(v) = unverified {
+        // trace:TASK-3677 | ai:codex
         eprintln!(
-            "{} is not used as a default reviewer \
-             (its tool confinement is not verified); pass --agent {} to run it",
-            v.program, v.program
+            "To review with {}, pass --agent {}. Its tool restrictions still need verification.",
+            v.display, v.program
         );
     }
     // A second fence: even a resolved unverified vendor is never the default.
@@ -5511,10 +5511,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
-            assert!(
-                !stderr.contains("agy is not used as a default reviewer"),
-                "{stderr}"
-            );
+            assert!(!stderr.contains("--agent agy"), "{stderr}");
             assert!(
                 !stderr.contains("[agents]") && !stderr.contains("built-in default"),
                 "{stderr}"
@@ -5558,8 +5555,13 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     fn story3202_unverified_vendor_is_refused_as_a_default() {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stderr = String::from_utf8_lossy(&out.stderr);
-            let note = "agy is not used as a default reviewer";
-            assert_eq!(stderr.matches(note).count(), 3, "{stderr}");
+            let note = "To review with the Antigravity CLI, pass --agent agy. \
+                        Its tool restrictions still need verification.";
+            assert_eq!(
+                stderr.lines().filter(|line| *line == note).count(),
+                3,
+                "{stderr}"
+            );
             return;
         }
         let home = aida_core::home::home_dir().unwrap();
