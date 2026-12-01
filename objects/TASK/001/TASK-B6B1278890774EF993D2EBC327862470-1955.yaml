@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T18:44:14.219364353Z
+modified_at: 2026-12-01T19:12:49.603241058Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -131,6 +131,13 @@ comments:
   created_at: 2026-12-01T18:44:14.219358813Z
   modified_at: 2026-12-01T18:44:14.219358813Z
   session_id: 01a232d26a60
+- id: 01a23306-2138-7810-85b8-7afd123c13a7
+  author: joe
+  content: 'Advisor ruling: ADVISOR SKETCH SIGN-OFF + r2 (advisor-123, 12:24) for TASK-4015 after #5053 r1 @9e2f4e4a. ONE CANONICAL STORED FORM: store and match ONLY the BARE catalog username (e.g. joe). person:<user> is a PARSE-TIME INPUT ALIAS, normalised to the bare form on the way in by ONE shared normaliser, and is NEVER stored or written to any filename, ledger, sidecar or index. Every reader (Message::addressed_to, mailbox_cmd ~1603, shift ~2006, cleanup, urgent/overdue) compares bare forms only. Length limits apply to the bare username (no prefix arithmetic). A pre-existing literal ''person:joe'' roster ID is refused at enrollment (single-operator project; no compat shim). This dissolves F1-F6. Tests: send to person:joe, joe reads it; known/escalate/urgent paths agree; the 128-byte bound is checked on the bare name; cleanup uses the same directory. r2 codex, ≤150, should shrink the diff.'
+  created_at: 2026-12-01T19:12:49.464453864Z
+  modified_at: 2026-12-01T19:12:49.464453864Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
