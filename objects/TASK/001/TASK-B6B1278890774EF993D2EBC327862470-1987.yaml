@@ -1,0 +1,26 @@
+id: 01a232e2-e1e4-7fa0-8968-4bfde850aad0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1987
+agreed_id: TASK-4020
+title: 'TASK-3682 follow-up: flush forge launch records before drain''s process::exit, and catch Command::output(&mut cmd) in the raw-launch ratchet'
+description: |
+  Follow-up to TASK-3682 (#5027), filed on the advisor-123 11:43 ruling: #5027 was approved at the r4 cap as net-safer; these two coverage gaps were found in the final review (@9c1f5fb2).
+
+  ## Acceptance
+  - AC1: forge launch records are flushed (with the same bounded budget) before EVERY std::process::exit in drain_cmd.rs (~:1285, :1294, :1330, :1379), not only when dispatch returns to cli_entry.rs:319. A test: a drain resume that exits through process::exit after an instrumented forge probe persists its launch record.
+  - AC2: the raw gh launch ratchet (story_2401_forge_read_ratchet_tests.rs ~:248-270) also catches the associated-method spelling `Command::output(&mut command)` (and the matching status/spawn forms), so a second raw launch written that way in forge.rs::checks_registered fails the ratchet.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T18:34:19.492464793Z
+modified_at: 2026-12-01T18:34:19.492464793Z
+req_type: Task
+filed_at:
+  code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: dbe14599f88
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
