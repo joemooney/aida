@@ -2,6 +2,14 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli",
+      "target": ["--test", "output_format_json"],
+      "scope": "filter",
+      "filter": "format",
+      "source": "aida-cli/tests/output_format_json.rs",
+      "tests": ["bug_2808_review_prepare_write_format", "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"]
+    },
+    {
       "package": "aida-testkit",
       "target": [
         "--lib"

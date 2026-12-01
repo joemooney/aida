@@ -980,12 +980,12 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     Ok(())
 }
 
-// trace:TASK-3977 | ai:codex
+// trace:TASK-3977 BUG-2808 | ai:codex
 fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> bool {
-    let markdown = path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
-    explicit_json || (global_json && !markdown)
+    explicit_json
+        || path
+            .extension()
+            .map_or(global_json, |ext| ext.eq_ignore_ascii_case("json"))
 }
 
 // trace:TASK-3862 BUG-2802 | ai:codex
@@ -3780,7 +3780,9 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
         }
     }
 
-    let rendered = if args.json {
+    let rendered = if args.write.as_deref().map_or(args.json, |path| {
+        write_json_report(path, args.json, crate::output_format_is_json())
+    }) {
         let summaries = summarize_review_telemetry_by_arm(&records);
         serde_json::to_string_pretty(&serde_json::json!({
             "total_runs": records.len(),
