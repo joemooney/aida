@@ -455,6 +455,7 @@ pub(crate) fn known_mailbox_recipients(
     let project_root = store_root.parent().unwrap_or(store_root);
     let mut map = known_identity_spellings(project_root);
     for (key, spelling) in known_mailbox_people(store_root) {
+        map.insert(format!("person:{key}"), format!("person:{key}"));
         map.entry(key).or_insert(spelling);
     }
     map
