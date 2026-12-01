@@ -1546,10 +1546,8 @@ mod tests {
             checkout.path().display()
         );
         script(bin.path(), CODEX_SIGN_IN_PROBE.program, &body);
-        let inherited_path = aida_core::exec_context::Environment::capture()
-            .var("PATH")
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let env_cap = aida_core::exec_context::Environment::capture();
+        let inherited_path = env_cap.var("PATH").unwrap_or_default();
         let path = format!("{}:{}:/usr/bin:/bin", bin.path().display(), inherited_path);
         let env = vars(&[
             ("PATH", &path),
