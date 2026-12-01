@@ -2203,9 +2203,12 @@ fn land_merges_a_clean_train_pinned_and_closes_each_member() {
         ("Lcar2".into(), "Lcar1".into()),
     ];
     let train = train_of("m0", &fms(&[1, 2]));
-    let mut rails = ForgeRails::new(&mut f, "t".into());
+    let dir = tempfile::tempdir().unwrap();
+    let mut rails = ForgeRails::new(&mut f, "t".into()).with_journal(dir.path());
     opened(&mut rails, &train);
     assert_eq!(rails.land(&train).unwrap(), Landing::Landed("m0".into()));
+    let phases = timing::Report::latest(dir.path()).unwrap().summary();
+    assert!(phases.contains("Train #901") && phases.contains("final gate re-check"));
     assert!(rails.warnings.is_empty(), "{:?}", rails.warnings);
     assert_eq!(
         rails.landed_on_main,
