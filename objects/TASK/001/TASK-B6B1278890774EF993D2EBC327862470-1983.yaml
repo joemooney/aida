@@ -15,8 +15,25 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T17:12:22.318919594Z
+modified_at: 2026-12-01T17:40:38.956377711Z
 req_type: Task
+comments:
+- id: 01a232b2-28d9-7043-ae9a-81502baa1914
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 10:40):
+    # TASK-4017 = STORY-3321 S1 (MAIN; advisor-123 re-slice 09:51; Joe's alarm-delivery priority). Lane: CODEX. NEW branch from main. ≤150 changed lines (hard: the prior PR #5042 was closed for oversize). PR title trailer: Refs STORY-3321 in the BODY, and the completing group in the title is (TASK-4017) ONLY. Read `aida show TASK-4017 --full` and `aida show STORY-3321 --full` first. Closed #5042 (branch of the r2 attempt) is reference material only; do NOT reuse its code wholesale.
+    SCOPE: DELIVERY ONLY (rendering, MailReceived and pruning are TASK-4018).
+    AC1 ledger-first: persist the tripped route (with its rendered body) in the route ledger BEFORE sending; deliver to EVERY explicit seat named by every matching route; drive retry of undelivered mail from the persisted ledger, never by re-reading events.jsonl.
+    AC2 exactly-once and isolation: each (trip, seat) delivery is idempotent (a stable message id, or a sent marker atomic with the mail); a failed delivery for one job never withholds another job's event cursor.
+    TESTS (4): a two-seat route delivers to both; a failure, then events.jsonl rotation, then a retry from the ledger; a crash after the write but before the marker sends exactly once; one failing job leaves an unrelated job's cursor advancing.
+    STOP RULE: if AC1+AC2 can't fit in 150 lines, STOP after AC1 with its tests, push, and report what's left. Do not exceed the bound.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for maintenance_schedule, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T17:40:38.956377711Z
+  modified_at: 2026-12-01T17:40:38.956377711Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
