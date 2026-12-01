@@ -239,6 +239,13 @@ comments:
   created_at: 2026-12-01T12:19:38.718280936Z
   modified_at: 2026-12-01T12:19:38.718280936Z
   session_id: 01a23184c209
+- id: 01a2318e-464a-75c0-a8eb-497abc7f181c
+  author: joe
+  content: 'PARKED (advisor-123 05:30; morning-list item 0g; recorded by product-17). r3 punted on scope: the distributed store resolver returns only the store PATH, so the db and implicit sync dispatchers have no already-resolved project root to pass (the store parent can differ from the workspace root). Threading the owning root out of the resolver is core store plumbing, too big for this slice. r3 work is RETAINED unpublished in dell1 seat aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-1733 (commit 0a44dd7bfd, lease 01a23184c209). #5026 stays open at ea1eb0fc.'
+  created_at: 2026-12-01T12:21:51.636955695Z
+  modified_at: 2026-12-01T12:21:51.636955695Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
