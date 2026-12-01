@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T09:43:20.243572461Z
+modified_at: 2026-12-01T09:43:55.527021294Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -85,6 +85,13 @@ comments:
   created_at: 2026-12-01T09:43:20.511792718Z
   modified_at: 2026-12-01T09:43:20.511792718Z
   session_id: 01a230f7ed66
+- id: 01a230fd-073f-7031-b9d1-62a46cbabe7c
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 02:45): the #5026 r1 CR @f2db5618 stands on its one blocker. Round 2 (codex, same integration branch, ≤60 lines). The low-memory GC-skip record must not depend on the store directory''s PARENT having .aida (store_cmd.rs:109, events.rs:1243). Resolve the event root from the project that owns the sync (the caller''s project root, or the workspace root for a workspace sync). If no writable .aida root exists, write the record to a store-local diagnostics location (or bump a doctor-visible counter there). Never drop it silently. Tests: a workspace layout (aida-store beside repos) and an explicit --file <store-dir> each leave a findable record. The p3 (unbounded event growth without a drain) is deferred; record it on TASK-3701.'
+  created_at: 2026-12-01T09:43:38.559041107Z
+  modified_at: 2026-12-01T09:43:38.559041107Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
