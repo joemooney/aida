@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-01T21:48:01.532385570Z
+modified_at: 2026-12-01T21:59:36.339652958Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -143,6 +143,21 @@ comments:
   modified_at: 2026-12-01T21:40:21.415668342Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2339e-d4ed-7b40-90bc-87ae9d70b5d3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2f93e86f8e68387a5086e99e006bddb2258a2374. The native seat started at this merge of the prior PR head 6cf64f861d and origin/main 81ae99c362f. Compared the merge-base diff and checked the working tree for tracked and untracked changes.
+
+    - AC1 [evidence: behavioral-test] and AC2 [evidence: behavioral-test]. The real CLI regression `bug_2808_review_prepare_write_format` passed (1 executed). It verifies Markdown for `out.md`, JSON for `out.json`, and JSON on stdout without `--write`. See `aida-cli/tests/output_format_json.rs:23`, `aida-cli-lib/src/output_policy.rs:102`, and `aida-cli-lib/src/review_prepare.rs:851`.
+    - AC3 [evidence: documentation-inspection]. Checked the extension precedence rule, explicit `--json` override, and runnable Markdown example at `docs/cli/06-roles-sessions.md:987` against the dispatcher and renderer.
+    - Deep pass checked dispatch and renderer agreement, case-insensitive JSON extensions, absent and multiple-dot extensions, the single-value write argument, and ratchet set membership across both parents. All four PR source, test, and documentation paths match the approved pre-merge head byte for byte. No merge-induced logic conflict or actionable finding surfaced. The ratchet manifest is the test-level union of both parents and source validation matches 310 tests.
+    - Formatting and diff whitespace checks passed. The lane's fast gate and aida-ci-guards tests were pending at this comment. GitHub CI visible on #5056 covers the prior head, 6cf64f861d. The host publication declaration preserves the existing subject and trailer. Fresh review is required at the published head, followed by #5021 and #5056 in the same train before promotions 74 and 75.
+  created_at: 2026-12-01T21:59:36.339652958Z
+  modified_at: 2026-12-01T21:59:36.339652958Z
+  session_id: 01a23393db64
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe

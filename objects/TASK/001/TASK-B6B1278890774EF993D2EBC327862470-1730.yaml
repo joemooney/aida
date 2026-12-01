@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T21:45:55.415609877Z
+modified_at: 2026-12-01T21:59:17.556371370Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -513,6 +513,22 @@ comments:
   modified_at: 2026-12-01T21:37:18.591791997Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2339e-8baf-7f23-b497-2385032d09c6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e3c0ebf6b786605ab13c26181e4c17e42bac905a. Merge-only round on PR #5021, with the previous PR head 3d9890a79f and p73 81ae99c362 as parents. Compared the merge-base diff from origin/main and checked the clean worktree for unstaged and untracked paths.
+
+    AC1: [evidence: behavioral-test] The no-upstream CLI fixture in aida-cli/tests/task_3694_first_run_next_ids.rs:50 derives the ID from the TOON add confirmation, compares it against TOON show and both next-command tables, and executes the emitted rejection command. The single targeted run passed all 10 tests across task_3694_first_run_next_ids, story_105_agreed_and_local_ids, and story_078_node_aliases, including both cases cited in the earlier ID-format finding.
+
+    Cross-reference, format, and multiplicity probes checked the stored ID shared by the TOON add confirmation, TOON show and next commands, the zero/one/two stored-ID paths, and mixed-case and padded IDs through the existing shared ID comparison. The four PR source and test files and seven p73 source and test files matched their respective parents byte-for-byte. scripts/ratchet-set.json matched the union of the parents' test sets, and --only-set matched 309 tests. No logic conflicts or merge-introduced defects were found.
+
+    Formatting and diff whitespace checks passed. All 52 aida-ci-guards library tests and all 48 make check-ci-fast gates passed. The launcher reported a stale build overlay after the no-build fast gate. Both Cargo test jobs completed successfully without that notice. Fresh review and hosted CI for the new head follow host publication. The advisor called for #5021 and #5056 in one train ahead of p74/p75.
+  created_at: 2026-12-01T21:59:17.556371370Z
+  modified_at: 2026-12-01T21:59:17.556371370Z
+  session_id: 01a23391f5f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
