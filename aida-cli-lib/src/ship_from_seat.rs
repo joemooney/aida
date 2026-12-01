@@ -312,10 +312,9 @@ pub(crate) fn pending_message_check(
     );
     let store = crate::load_store_for_lookup(main);
     let commits = vec![("(pending)".to_string(), subject)];
-    let trailer_ids = trailer_ids_checked(&commits, |id| {
-        crate::trace::resolve_spec_in_store(store.as_ref(), id)
-    })
-    .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
+    let trailer_ids =
+        trailer_ids_checked(&commits, |id| resolve_seat_trailer_spec(store.as_ref(), id))
+            .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
     if let Some(explicit) = explicit_spec {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)
             .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
@@ -1949,12 +1948,34 @@ where
         });
     }
     if !violations.is_empty() {
+        // trace:BUG-2804 | ai:codex — keep the references in the error summary itself.
+        let references = violations
+            .iter()
+            .map(|v| format!("{} ({})", v.sha, v.spec_id))
+            .collect::<Vec<_>>()
+            .join("; ");
         anyhow::bail!(
-            "{}",
-            crate::trace::format_trailer_guard_refusal("ship --from-seat", &violations).join("\n")
+            "ship --from-seat: {} commit trailer reference(s) name a spec that does not resolve: {references}",
+            violations.len()
         );
     }
     Ok(trailer_ids)
+}
+
+// trace:BUG-2804 | ai:codex — match show's unambiguous SPEC-ID lookup.
+fn resolve_seat_trailer_spec(
+    store: Option<&aida_core::RequirementsStore>,
+    id: &str,
+) -> crate::trace::SpecResolution {
+    use crate::trace::SpecResolution::{Live, Missing, Rejected};
+    let Some(store) = store else {
+        return Live;
+    };
+    match store.get_requirement_unambiguous(id) {
+        Ok(Some(req)) if req.status == aida_core::RequirementStatus::Rejected => Rejected,
+        Ok(Some(_)) => Live,
+        Ok(None) | Err(_) => Missing,
+    }
 }
 
 /// An explicit `aida ship <SPEC> --from-seat` spec must be one the seat's
@@ -2200,13 +2221,16 @@ pub(crate) fn run_from_with_reconciliation(
     // trace:BUG-2488 | ai:codex
     // An unchanged seat cannot produce a nonempty bundle. Inspect before
     // invoking the bundler, including direct host publication retries.
-    if !crate::seat_clone::branch_has_commits_beyond_base(&seat, &branch)? {
+    // trace:BUG-2804 | ai:codex — the host pins the actual launch base for this seat.
+    let base = crate::seat_clone::pinned_base(&main, &seat.root)
+        .context("could not read seat base pin")?;
+    if !crate::seat_clone::branch_has_commits_beyond_base(&seat, &branch, &base)? {
         println!("implementer: no-change (seat has no commits beyond its base)");
         return Ok(());
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts);
+    let checked = check_staged(&main, &staged, &opts, &base);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2244,7 +2268,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts)?;
+                check_staged(&main, &staged, &opts, &base)?;
             }
             Ok(())
         })();
@@ -2527,11 +2551,11 @@ pub(crate) fn publication_subject_since(
 }
 
 /// Everything [`run_from`] checks on a staged import before it pushes: the
-/// diff stat against the default branch, the STORY-469 trailer check and an
+/// diff stat against the launch base, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
-fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<()> {
-    let (quarantine, tip) = (&staged.reference, &staged.tip);
+fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions, base: &str) -> Result<()> {
+    let tip = &staged.tip;
     eprintln!(
         "  {} bundle verified ({tip}){}",
         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -2541,14 +2565,9 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
             ""
         }
     );
-    let base = crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
-    let base_oid = git_text(
-        main,
-        &["rev-parse", "--verify", &format!("{base}^{{commit}}")],
-    )?;
     let stat = git_text(
         &staged.repo,
-        &["diff", "--stat", &format!("{base_oid}...{quarantine}")],
+        &["diff", "--stat", &format!("{base}...{tip}")],
     )?;
     eprintln!("  changes against {base}:");
     for line in stat.lines() {
@@ -2562,10 +2581,9 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
             "warning:".yellow().bold()
         );
     }
-    let trailer_ids =
-        seat_trailer_check(&staged.repo, &format!("{base_oid}..{quarantine}"), |id| {
-            crate::trace::resolve_spec_in_store(store.as_ref(), id)
-        })?;
+    let trailer_ids = seat_trailer_check(&staged.repo, &format!("{base}..{tip}"), |id| {
+        resolve_seat_trailer_spec(store.as_ref(), id)
+    })?;
     if let Some(explicit) = opts.spec.as_deref() {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)?;
     }

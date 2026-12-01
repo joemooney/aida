@@ -44,8 +44,12 @@ pub(super) fn leased_clone(fx: &Fixture, name: &str, id: &str) -> PathBuf {
 
 /// [`leased_clone`] on `branch`.
 pub(super) fn leased_clone_on(fx: &Fixture, name: &str, id: &str, branch: &str) -> PathBuf {
+    leased_at(fx, name, id, branch, "origin/main")
+}
+
+pub(super) fn leased_at(fx: &Fixture, name: &str, id: &str, branch: &str, base: &str) -> PathBuf {
     let clone = fx.root.join(format!("{CLONE_DIR_PREFIX}aida-{name}"));
-    create(&fx.main, &clone, branch, "origin/main").unwrap();
+    create(&fx.main, &clone, branch, base).unwrap();
     let path = crate::lease_path(&fx.main, id);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let mut body = format!(

@@ -1,0 +1,66 @@
+use super::super::s4_host_git_tests::leased_at;
+use super::*;
+
+// trace:BUG-2804 | ai:codex
+#[test]
+fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
+    let fx = fixture();
+    let git_write = |dir: &Path, args: &[&str]| {
+        let args = [aida_core::git_ops::NO_AUTO_MAINTENANCE.as_slice(), args].concat();
+        git_ok(dir, &args);
+    };
+    let branch = "seat-integration";
+    let base_ref = "refs/remotes/origin/integration";
+    let mut store = aida_core::RequirementsStore::new();
+    store.requirements.push(title_spec("Seat publication"));
+    let mut pending = title_spec("Pending agreed ID");
+    pending.spec_id = Some("TASK-0123456789abcdef0123456789abcdef-042".into());
+    pending.req_type = aida_core::RequirementType::Task;
+    store.requirements.push(pending);
+    crate::test_env::write_project_config_fixture(&fx.main, "store_path = \".aida-store\"\n");
+    crate::test_env::home_fixture_storage(fx.main.join(".aida-store"))
+        .save(&store)
+        .unwrap();
+    let seed = "fix: inherited (TASK-0123456789abcdef0123456789abcdef-9999)";
+    git_ok(&fx.main, &["checkout", "-qb", "integration"]);
+    git_write(&fx.main, &["commit", "--allow-empty", "-qm", seed]);
+    git_write(&fx.main, &["push", "-qu", "origin", "integration"]);
+    git_ok(&fx.main, &["checkout", "-q", "main"]);
+    let clone = leased_at(&fx, "lane", "c0ffee002804", branch, base_ref);
+    git_ok(&clone, &["config", "user.name", "Seat"]);
+    git_ok(&clone, &["config", "user.email", "seat@example.com"]);
+    let commit = |subject: &str| {
+        git_write(&clone, &["commit", "--allow-empty", "-qm", subject]);
+        git_ok(&clone, &["rev-parse", "HEAD"])
+    };
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| panic!("--no-pr reached the forge"),
+        after_open: &|_, _| panic!("--no-pr opened a PR"),
+    };
+    let publish = || crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps);
+    let remote = format!("refs/heads/{branch}");
+    let tip = commit("fix: seat (BUG-1)");
+    publish().unwrap();
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    // A tracking-ref move after launch cannot change which commits were inherited.
+    git_ok(&fx.main, &["update-ref", base_ref, "origin/main"]);
+    let tip = commit("fix: pending origin identity (TASK-0123456789ABCDEF0123456789ABCDEF-0042)");
+    publish().unwrap();
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    commit("fix: unknown seat trailer (TASK-999999)");
+    let missing = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
+    commit("fix: unknown seat reference (Refs BUG-999999)");
+    let refs = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
+    let error = publish().unwrap_err().to_string();
+    let summary = error.lines().next().unwrap();
+    for item in [
+        format!("{missing} (TASK-999999)"),
+        format!("{refs} (BUG-999999)"),
+    ] {
+        assert!(summary.contains(&item), "{error}");
+    }
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    assert!(import_refs(&fx.main).is_empty());
+}

@@ -613,6 +613,9 @@ fn bug_2604_seat_publication_selects_track_base() {
     }
 }
 
+#[path = "bug_2804_ship_from_seat_tests.rs"]
+mod bug_2804;
+
 /// TASK-2712 (the advisor's N3 fallback): a native Codex lane cannot commit
 /// in its own sandbox, so `aida ship` inside its seat refuses with the
 /// host-commit recovery, and `--commit-pending` in a dry run commits nothing.

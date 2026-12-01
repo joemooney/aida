@@ -1777,17 +1777,18 @@ pub(crate) fn has_commits_beyond_base(main: &Path, clone: &Path) -> Result<bool>
         })
         .context("could not read seat branch lease")?;
     let seat = host_recorded_clone(main, clone).context("could not validate seat clone")?;
-    branch_has_commits_beyond_base(&seat, &lease.branch)
+    let base = pinned_base(&seat.main, &seat.root).context("could not read seat base pin")?;
+    branch_has_commits_beyond_base(&seat, &lease.branch, &base)
 }
 
 // trace:BUG-2488 | ai:codex
 pub(crate) fn branch_has_commits_beyond_base(
     seat: &HostRecordedClone,
     branch: &str,
+    base: &str,
 ) -> Result<bool> {
     let main = &seat.main;
     let clone = &seat.root;
-    let base = pinned_base(main, clone).context("could not read seat base pin")?;
     let branch = format!("refs/heads/{branch}");
     let out = run_sandboxed_until(
         clone,
