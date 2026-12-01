@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: -1653000
+  added_by: role:implementer
+  note: r4 punted on cap only; waived
+  added_at: 2026-12-01T20:33:23.420098898Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
   position: -1652000
   added_by: role:implementer
@@ -32,13 +39,6 @@
   added_by: role:implementer
   note: '#5021 conflicts after #5027'
   added_at: 2026-12-01T20:14:10.800830261Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
-  position: -1644000
-  added_by: role:implementer
-  note: 'r3 CR #5039 @ae6351bf (base ref)'
-  added_at: 2026-12-01T19:51:12.561366684Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23215-35e5-7a21-a932-609d2f79b569
