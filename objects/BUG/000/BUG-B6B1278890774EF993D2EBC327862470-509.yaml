@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T01:53:01.191751126Z
+modified_at: 2026-12-01T01:57:02.768807027Z
 req_type: Bug
 tags:
 - launch
@@ -509,6 +509,19 @@ comments:
   modified_at: 2026-12-01T01:53:01.015721311Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f52-319b-78c2-a52f-2fdf93f4daf4
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:57):
+    # BUG-2748 r3 on #4909 (advisor-123 18:51 ruling: the r2 CR @2aaf2f16 stands). Lane: CODEX. MAIN, EXISTING branch of #4909 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the (BUG-2748) trailer. Stay scoped to these two findings; no other changes. Keep it to ≤300 changed lines vs main.
+    F1 (AC1): in aida-cli-lib/src/codex_bg_receipt.rs ~685-702 and ~822-869, a Supervisor owner and the separate supervisor field can currently name DIFFERENT identities (start ticks only need to parse). Require that both name the SAME identity (the transfer writer at agent_codex_background.rs:992-995 already writes them equal). BOTH readers must refuse on a disagreement. Add a test that asserts the refusal on a disagreement in each reader.
+    F2 (round-2 F4): the admission scan branch at codex_bg_receipt.rs ~787-792 needs its own regression test. Use a fully attributed, unscoped, unreadable receipt (NOT malformed JSON, which refuses before the scan) and run admission against deterministic Occupied, Unknown and Clear process evidence. Assert that ONLY Clear admits.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run the codex_bg_receipt tests (story_2254_codex_bg_receipt_tests), `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and push to #4909. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T01:57:02.768807027Z
+  modified_at: 2026-12-01T01:57:02.768807027Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
