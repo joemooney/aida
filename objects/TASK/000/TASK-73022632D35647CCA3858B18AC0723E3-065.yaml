@@ -252,6 +252,12 @@ comments:
   created_at: 2026-12-01T09:48:10.979980489Z
   modified_at: 2026-12-01T09:48:10.979980489Z
   session_id: 01a230e5bf9b
+- id: 01a23112-0224-7982-ad00-98240b9b6bae
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T10:06:33.508370597Z
+  modified_at: 2026-12-01T10:06:33.508370597Z
+  session_id: 01a2310e11f7
 - id: 01a23129-3e4b-7992-926d-3fbd56def99e
   author: dirtlab
   content: |
@@ -384,6 +390,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a23112-0224-7982-ad00-981e16ac044a
+  author: aida-orchestrator
+  timestamp: 2026-12-01T10:06:33.508364167Z
+  session_id: 01a2310e11f7
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
