@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T17:44:13.129139640Z
+modified_at: 2026-12-01T17:56:04.122473270Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -296,6 +296,13 @@ comments:
   content: PR-5033 at 76b4a2dd45251bfa0072ccbaf7e158cf0dd259b8 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T17:44:12.908679774Z
   modified_at: 2026-12-01T17:44:12.908679774Z
+- id: 01a232bf-db06-76b2-af31-439077a09d8e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 11:05): MERGE-ONLY round on #5033 (codex, same branch): `git merge origin/main` only (no rebase), keep r4''s single-transition invariant; STOP and report if a conflict touches completion logic. Review at the merged head.'
+  created_at: 2026-12-01T17:56:03.974368812Z
+  modified_at: 2026-12-01T17:56:03.974368812Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
