@@ -53,6 +53,7 @@ fn log_path() -> PathBuf {
 }
 
 fn callers() -> Vec<String> {
+    crate::forge_calls::flush_for_tests();
     std::fs::read_to_string(log_path())
         .unwrap()
         .lines()
@@ -201,6 +202,7 @@ fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     assert_eq!(callers(), ["cli"]);
     let lock = std::fs::File::open(log_path().with_extension("log.lock")).unwrap();
     fs2::FileExt::try_lock_exclusive(&lock).unwrap();
+    let _scope = crate::forge_calls::scope("stalled-log");
     let start = std::time::Instant::now();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
@@ -208,4 +210,5 @@ fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     });
     assert!(crate::command_output_with_timeout(command(), Duration::from_millis(20)).is_none());
     assert!(start.elapsed() < Duration::from_secs(2));
+    assert_eq!(callers(), ["cli", "stalled-log"]);
 }

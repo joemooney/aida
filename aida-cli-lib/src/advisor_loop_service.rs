@@ -1727,6 +1727,7 @@ mod loop_tests {
         probe.output().unwrap();
         crate::forge_calls::record_command(&probe);
 
+        crate::forge_calls::flush_for_tests();
         let log = std::fs::read_to_string(crate::forge_calls::log_path().unwrap()).unwrap();
         let callers: Vec<_> = log
             .lines()

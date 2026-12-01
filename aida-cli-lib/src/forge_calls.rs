@@ -67,13 +67,41 @@ pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
                 .is_ok_and(|path| exe == path))
 }
 
-/// Append one call for the current caller.
+type AppendJob = Box<dyn FnOnce() + Send>;
+static APPENDS: std::sync::LazyLock<std::sync::mpsc::SyncSender<AppendJob>> =
+    std::sync::LazyLock::new(|| {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<AppendJob>(256);
+        let _ = std::thread::Builder::new().spawn(move || rx.into_iter().for_each(|job| job()));
+        tx
+    });
+
+/// Queue a launch without waiting for the log filesystem.
 pub(crate) fn record() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static DROPPED: AtomicU64 = AtomicU64::new(0);
     let caller = SCOPES
         .with_borrow(|scopes| scopes.last().map(|label| **label))
         .unwrap_or_else(|| CALLER.get());
-    let Some(path) = log_path() else { return };
-    let _ = append(&path, chrono::Utc::now().timestamp(), caller);
+    let at = chrono::Utc::now().timestamp();
+    let job = move || {
+        if let Some(path) = log_path() {
+            let _ = append(&path, at, caller);
+        }
+    };
+    if APPENDS.try_send(Box::new(job)).is_err() {
+        DROPPED.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn flush_for_tests() {
+    let (done, wait) = std::sync::mpsc::channel();
+    let ack = move || {
+        let _ = done.send(());
+    };
+    assert!(APPENDS.try_send(Box::new(ack)).is_ok());
+    wait.recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
 }
 
 pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> {
@@ -102,6 +130,10 @@ pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> 
     // Keep the lock inode stable across rotation and hold it through the write.
     // trace:TASK-3692 | ai:codex
     let (lock, _) = open_regular(&path.with_extension("log.lock"))?;
+    #[cfg(test)]
+    if caller == "stalled-log" {
+        fs2::FileExt::lock_exclusive(&lock)?;
+    }
     let try_lock = || fs2::FileExt::try_lock_exclusive(&lock);
     try_lock().or_else(|_| try_lock())?;
     let (mut log, metadata) = open_regular(path)?;
