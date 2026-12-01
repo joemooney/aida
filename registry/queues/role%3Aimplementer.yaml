@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
+  position: -1622000
+  added_by: role:implementer
+  note: 'fix-first: #4954 lib-0 red (expiry mail)'
+  added_at: 2026-12-01T16:38:02.491115968Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
   position: -1621000
   added_by: role:implementer
@@ -60,13 +67,6 @@
   added_by: role:implementer
   note: 'r2 CR #5014 @27742a3b'
   added_at: 2026-12-01T12:59:24.033245002Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
-  position: -1595000
-  added_by: role:implementer
-  note: 'r2 CR #4954 @ed75d1ba (fan-out)'
-  added_at: 2026-12-01T12:56:31.248396894Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
