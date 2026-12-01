@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-86ed94c4acab13d79b8ccc3f71a1e29afcd2efa50a49885f422dde17a3fe235e",
+  "thread_id": "review-watch-86ed94c4acab13d79b8ccc3f71a1e29afcd2efa50a49885f422dde17a3fe235e",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796161228731,
+  "body": "PR-5039 reached the 4-round review cap: the reviews of `7913b53a9148804bc60923a4f482cd95d7332c51`, `ae6351bf042d98da3359d85aa8f283d825f0f0c0`, `cdc95270634e73a0efaeb1bedd509df491b18fb2`, `fb1e6a3b23f389d824904c3006232ed565b9ad9d` each blocked done. Its head 15bc5c1724e871d60771f657d5c3da0ba17880cc has no review, and the watcher will not start another. Manual review requested. Decide the next step: review the head by hand, or re-scope or close the change. Its findings are in `.aida/review-verdicts/PR-5039.json`.",
+  "subject": "PR-5039: 4-round review cap reached",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
