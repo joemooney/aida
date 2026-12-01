@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3685",
+  "publishes": [
+    {
+      "at": "2026-12-01T12:42:36.906728190Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T08:44:43.749956987Z",
+      "spec": "TASK-3685",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5018,
+        "verdict": "APPROVED",
+        "reviewed_sha": "10aa8acc4be41e1518a81e51a121be148db14d74"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:29:05.051151161Z",
+      "spec": "TASK-3685",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5022,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c95edf30483629626b325541a2e2ed812caf0b7f"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:30:34.621220017Z",
+      "spec": "TASK-3685",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed all 12 files in the supplied 31,568-byte diff against main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The attested PR head has the same tree as landed tree 5ea7693fcbabb30962f5fd7a5a4d5f2e37c50420. FAST gates, workspace test compilation, the ratchet run and the merge-hold check passed at this head. No local builds or tests were run.\n\nTASK-3674 — PASS\n- Terminal cards show the challenger note and its optional behavior — verified by existing renderer source and exact-head CI for cargo test -p aida-cli-lib task3674_terminal_cards_render_optional_review_context.\n- Terminal cards show the optional CodeGraph context, including multiple entries and safe terminal rendering — verified by the same exact-head test and the CLI renderer call site.\n\nTASK-3578 — PARTIAL\n- Non-TTY init leaves a durable, warn-only doctor reminder, lists pending managed .gitignore/config and Claude scaffold paths, links to setup guidance, and consumes no spec ID — verified by the production scan and exact-head CI for cargo test -p aida-cli --test task_3956_init_first_id non_tty_init_scaffold_reminder_clears_after_commit.\n- Hook wiring and scripts are present in the warning and the warning clears after the generated files land — verified by the same exact-head test.\n- Tracked deletions and a staged deletion with a working-tree replacement are reported once as differences from HEAD — verified by the same exact-head test.\n- Displayed path controls and backticks are escaped — verified by the same exact-head test.\n- A pending shipped nested skill example is reported and its tracked deletion is detected — verified by the same exact-head test.\n- An added generated CLAUDE.md import is reported, the matcher derives from the scaffolder's constant, and unrelated prose edits with a committed import stay quiet — verified by the same exact-head test and the staged/unstaged diff source.\n- Detecting a CLAUDE.md with an absent import in both the committed and pending versions — not-applicable-because the advisor explicitly carried this remaining gap to TASK-3999 after the member PR's round cap.\n- Resolving the actual primary checkout and using its own Git state from a linked worktree — unverified. Exact-head CI for cargo test -p aida-cli --test task_3956_init_first_id init_scaffold_check_ignores_git_overrides_from_a_linked_worktree verifies the three named overrides. Git's common-directory override can still redirect the check, as detailed in the blocking finding.\n- Shared managed-file inventory, generated local skill README, non-Markdown skill helpers and hook-only comparison of shared settings.json — not-applicable-because the advisor carried these to TASK-3999.\n- Exact ownership for the hook and command globs, and isolation of a failed scan from the full doctor report — not-applicable-because the advisor explicitly deferred these in the member review.\n- TASK-3999 also mentions CRLF import matching. The Rust string puts an actual carriage-return byte before the optional quantifier. I found no source evidence for the cited literal-backslash-r defect.\n\nTASK-3689 — PARTIAL\n- A different marker inside a fenced block preserves the open fence — verified by exact-head CI for cargo test -p aida-core snippetless_doc_finding_tracks_opening_fence.\n- A shorter run preserves the fence, and a matching run of equal or greater length closes it only with a whitespace suffix — verified by the same exact-head test.\n- The tracked opener is an actual Markdown fence — unverified. Backtick-delimited inline spans at the start of a line can latch a false open fence and suppress the heading that follows.\n- Heading indentation — not-applicable-because TASK-3695 owns the unchanged leading-space rule.\n\nTASK-3685 — PASS\n- The existing add test exercises human stdout, requires the Added line, Next footer and trace breadcrumb, and checks both banned terms across stdout while retaining the stderr assertions — verified by source inspection and the implementer's passing cargo test -p aida-cli --test story_095_block_delegation add_says_once_per_session_why_blocks_are_unusable on the member patch. FAST compiled this test at the promotion head.\n\nTASK-3681 — Refs-only comments and trace slice. Uncovered BUG-2629 criteria are informational.\n- AC1 trace and synthetic lookup timing — verified by aida criteria BUG-2629 and the under-10-second assertion in cargo test -p aida-cli-lib bug_2629_rework_review_reads_only_the_specs_ledgers.\n- AC1 full command timing on the production ledger or phase progress output — unverified.\n- AC2 other-track refusal before ledger discovery — unverified. The comment accurately describes the missing command-path regression.\n- AC3 a regression bounds the scan with over 1,000 ledgers — verified by aida criteria BUG-2629 and source inspection of the existing 1,200-unrelated-ledger fixture and byte bound in cargo test -p aida-cli-lib bug_2629_rework_review_reads_only_the_specs_ledgers.\n\nThe ratchet manifest adds the intended tests, and the existing core-budget group and store-writer row retain their original contents after moving. Changes Requested is based on source-confirmed defects. FAST CI is green.",
+        "recovery_hint": "address the review findings, move TASK-3685 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:37:57.132230598Z",
+      "spec": "TASK-3685",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5025,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4d9b2ac24a36c1719b5da3df11a04b21a8f76dd1"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:32:18.383524210Z",
+      "spec": "TASK-3685",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5025
+      }
+    },
+    {
+      "ts": "2026-12-01T12:42:36.604743807Z",
+      "spec": "TASK-3685",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d0e70b68eb9e6c29858a348396d12b7e601962c3",
+        "pr": 5025,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
