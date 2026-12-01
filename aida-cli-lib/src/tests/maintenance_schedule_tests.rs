@@ -1235,6 +1235,9 @@ fn watch_host_requires_agreement_and_a_known_node() {
     }
 }
 
+#[path = "maintenance_schedule_done_tests.rs"]
+mod done_tests;
+
 fn git(root: &Path, args: &[&str]) {
     assert!(crate::test_git::git_command()
         .current_dir(root)
