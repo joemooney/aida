@@ -11,7 +11,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T06:47:18.626563191Z
-modified_at: 2026-11-30T06:47:18.626563191Z
+modified_at: 2026-12-01T04:47:35.106013381Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -21,6 +21,14 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T06:47:39.068577984Z
+comments:
+- id: 01a22fee-5208-70c0-8221-106ef2eee538
+  author: joe
+  content: 'STALE (advisor-123 21:47 pool screen, recorded by product-17): note_worker_error and last_exit_error do not exist anywhere in aida-cli-lib/src. Reject candidate for the next grooming pass.'
+  created_at: 2026-12-01T04:47:35.106013381Z
+  modified_at: 2026-12-01T04:47:35.106013381Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
   branch: pr-4931
