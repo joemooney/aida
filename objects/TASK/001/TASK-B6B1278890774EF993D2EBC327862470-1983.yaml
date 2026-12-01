@@ -1,0 +1,28 @@
+id: 01a23286-f296-7781-ac62-70cab2bc5a10
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1983
+agreed_id: TASK-4017
+title: 'STORY-3321 S1: scheduled route mail reaches every named seat exactly once (ledger-first delivery, retry from the persisted ledger, per-job cursor isolation)'
+description: |
+  STORY-3321 slice S1 (re-slice after #5042 r2: 11 findings and 342 lines vs a 150 bound; advisor-123 09:51). DELIVERY ONLY: a scheduled job's failure route reliably reaches every seat it names, exactly once, surviving restarts and event-log rotation. Report rendering, the MailReceived event and trip_mail pruning are S2.
+
+  ## Acceptance
+  - AC1: ledger-first delivery. A tripped route is persisted in the route ledger (with its rendered body) BEFORE any mail is sent, and mail goes to EVERY explicit seat the route names (not only the first seat, and not only the first matching route). Retry of undelivered mail is driven from the persisted ledger, never by re-reading events.jsonl, so it survives log rotation.
+  - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
+  - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
+  - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:53:54.454744048Z
+modified_at: 2026-12-01T16:53:54.454744048Z
+req_type: Task
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
