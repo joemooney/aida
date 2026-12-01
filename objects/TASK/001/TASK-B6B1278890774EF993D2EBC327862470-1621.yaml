@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T03:28:39.570825206Z
+modified_at: 2026-12-01T03:29:06.737933433Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -110,6 +110,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3578 completing scope. Full five-file diff reviewed at 31678d840d4f24c17c2b7528243d97e328337cc3. The generated worksheet has no formal Acceptance or Verify section. Criteria below come from the approval comment and authoritative brief.. Triage reason: r1 CR on #4996 @31678d84'
   created_at: 2026-12-01T03:28:39.570818478Z
   modified_at: 2026-12-01T03:28:39.570818478Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22fa6-2206-7271-99e6-61c554a66509
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3578):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 31678d840d4f
+    Recorded: 2026-12-01T03:24:41.046827727+00:00
+    Findings:
+    1. Lines 11–16 omit `.claude/settings.json`, which normal hooks-enabled init generates to activate the Claude hook scripts (`aida-core/src/scaffolding/mod.rs:2732`). The printed fix can commit all listed scripts and leave the wiring local, and the next check then reports clean even though a new lane still lacks the hook configuration. Detect pending AIDA-managed hook wiring and include it in the remedy. Extend the regression to run init with hooks enabled and verify from the committed tree that both the wiring and the scripts landed. The current test disables hooks at `aida-cli/tests/task_3956_init_first_id.rs:144`.
+    2. Lines 36–45 and 70–71 diagnose index-only edits but tell the user to run `git commit --only` on the paths. Git takes the working-tree versions and updates the index for those paths. If an AIDA ignore rule is staged while working `.gitignore` matches HEAD, the hint fails to commit it. If another listed path makes the commit succeed, Git replaces the staged-only `.gitignore` content with its working-tree version, losing the staged edit from the index. Preserve selected staged changes and distinguish staged and unstaged content when generating the remedy. Cover a mixed-index case alongside an unrelated staged path. Git commit semantics: https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---only.
+    3. Lines 20–31 and 60–71 treat a removal like newly written scaffolding. A deleted tracked `.aida/config.toml` is accepted without a state check, and Git's `-G` also matches removed AIDA rules. The printed `commit --only` therefore recommends publishing the deletions, after which doctor stops warning while a fresh lane is missing the config or runtime ignores. Distinguish deletions and replacements from pending generated content and offer review or recovery guidance instead of the scaffold commit command for those states.
+    4. Lines 13–16 use the `aida-*` prefix as proof of ownership. An independently authored `.claude/skills/aida-team/SKILL.md` or `.claude/commands/aida-team.md` becomes a scaffold finding and enters the same add-and-commit command even after all actual init output is committed. Restrict the fix list to shipped inventory or verified AIDA-managed content so a user-authored file stays outside the command.
+    5. Line 791 propagates a diagnostic failure before the full doctor report is rendered. A Git inspection failure or even one legal non-UTF-8 Git filename matching the new pathspecs (`uncommitted_scaffold.rs:20`) suppresses all other doctor findings. Make inspection failure visible within the full report and preserve the other diagnostics. Handle raw Git path bytes explicitly or safely report unsupported paths.
+    6. Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does not make Git pathnames display-safe, and `doctor/report.rs:513` prints the action directly to the terminal. A matching pathname with terminal controls, a newline or a backtick can corrupt the display or the command boundary. Render such paths safely and avoid emitting a pasteable command for a path that cannot be represented safely in that output mode.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T03:29:06.566965311Z
+  modified_at: 2026-12-01T03:29:06.566965311Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
