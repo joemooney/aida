@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T06:33:45.312931219Z
+modified_at: 2026-12-01T06:34:03.168121533Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -281,6 +281,18 @@ comments:
   modified_at: 2026-12-01T06:33:45.123593295Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2304f-d828-7d13-81cc-a7ca345c038c
+  author: joe
+  content: |-
+    DEFERRED from the #4996 r3 review (ff51f80f3b4), per the advisor's 23:39 ruling. Not for r4; these go to one follow-up if r4 lands.
+    1. Git repository-selection overrides: the uncommitted_scaffold git probes (status/diff, uncommitted_scaffold.rs ~82-86) inherit GIT_WORK_TREE / GIT_INDEX_FILE etc., so the warning can describe another checkout or index while saying "primary". Sanitize the repo-selection env for the probes and cover a linked-worktree invocation.
+    2. .claude/settings.json is shared with the user (scaffolding/mod.rs ~1125-1134). Any user edit currently triggers the scaffold warning. Compare only the AIDA-managed hook entries for tracked modifications, keeping the pending, removed and replaced cases.
+    3. .claude/skills/local/README.md is AIDA-generated (scaffolding/mod.rs ~2107), but classify_skill_key excludes it, so shipped_claude_skill_paths misses it. Add that specific path without including user-authored local skills.
+    Also open from r3 pre-check: shipped_claude_skill_paths keeps only rel_path ending ".md"; any non-.md shipped skill helper would be missed.
+  created_at: 2026-12-01T06:34:03.168121533Z
+  modified_at: 2026-12-01T06:34:03.168121533Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
