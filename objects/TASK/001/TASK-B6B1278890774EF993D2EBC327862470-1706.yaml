@@ -9,12 +9,12 @@ description: |-
   - AC1: at admission, apply protected_path_reason, the FLOOR only (gate/, the trust/config files, human_gates.protected_paths; NOT the broad STRICT_PATHS), to an EXPLICIT drain as well: a drain PR whose diff touches the floor is treated as supervised, with a plain reason naming the path.
   - AC2: an explicit drain PR that touches no floor path is unaffected.
   - AC3: tests both ways, plus the reason text; `aida pr train --check` shows the fallback reason.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:11:22.096176450Z
+modified_at: 2026-12-01T05:12:18.648461891Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -265,6 +265,13 @@ comments:
   modified_at: 2026-12-01T05:11:21.953200619Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23004-9dd8-74e1-bbb3-96a1cc39c2a7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the full supplied diff for PR 4906 and verified it against pinned main 96c36c806d53dc49cc5fc8ac927dfd3e0c2bf8f6 and landed tree 15defb284adda0e31b309119478d6c6118d25547. TASK-3976 is the completing claim. AC1 FAIL: phase-4 and wave callers now reach the effective-mode check, but direct ship omits the final unattended recheck and can skip retarget-base protection under a mandate. AC2 FAIL: ordinary explicit drains pass with readable evidence, but an early transient lookup failure can leave a durable supervision hold after recovery. AC3 PASS for the requested train reporting: the live fixture covers a named terminal check and names the built-in path, supervised fallback and invalid policy field together. Exact-head GitHub FAST source gates, compile and aggregate build passed. The merge-hold-gate status was pending. Review used source and existing CI evidence. The head is one commit behind the pinned base. That commit changes background-launch receipt attribution, and none of the findings depends on it.. Triage reason: r2 CR on #4906 @10f00ce5'
+  created_at: 2026-12-01T05:12:18.648457003Z
+  modified_at: 2026-12-01T05:12:18.648457003Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
@@ -406,6 +413,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23004-9dd8-74e1-bbb3-96975e7cfcba
+  author: joe
+  timestamp: 2026-12-01T05:12:18.648448229Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -414,11 +430,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Reviewed the full supplied diff for PR 4906 and verified it against pinned main 96c36c806d53dc49cc5fc8ac927dfd3e0c2bf8f6 and landed tree 15defb284adda0e31b309119478d6c6118d25547. TASK-3976 is the completing claim. AC1 FAIL: phase-4 and wave callers now reach the effective-mode check, but direct ship omits the final unattended recheck and can skip retarget-base protection under a mandate. AC2 FAIL: ordinary explicit drains pass with readable evidence, but an early transient lookup failure can leave a durable supervision hold after recovery. AC3 PASS for the requested train reporting: the live fixture covers a named terminal check and names the built-in path, supervised fallback and invalid policy field together. Exact-head GitHub FAST source gates, compile and aggregate build passed. The merge-hold-gate status was pending. Review used source and existing CI evidence. The head is one commit behind the pinned base. That commit changes background-launch receipt attribution, and none of the findings depends on it.'
-  recovery_hint: address the review findings, move TASK-3976 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T05:11:10.345100295Z
