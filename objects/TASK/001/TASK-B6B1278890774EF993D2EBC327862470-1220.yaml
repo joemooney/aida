@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T14:28:12.393529526Z
+modified_at: 2026-12-01T14:49:27.618257398Z
 req_type: Task
 tags:
 - containment
@@ -255,6 +255,24 @@ comments:
     - Operator scratch paths containing apostrophes or non-UTF-8 bytes can break existing shell, TOML, and path consumers. A follow-up should preserve those paths end to end or reject unsupported spellings during probing and continue selection.
   created_at: 2026-12-01T14:28:12.393529526Z
   modified_at: 2026-12-01T14:28:12.393529526Z
+  session_id: 01a231fd55df
+  harness_version: codex-cli 0.167.0
+- id: 01a23215-0885-78a0-bfd2-bfc2235a958b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: df1b7c39c2b3c4b7982222a6e0adfc48cdee99fb. Reviewed the origin/main merge-base diff and the final native working-tree diff. The working tree has no untracked additions. Round 3 totals 60 changed lines and has a lease-bound partial publication declaration for PR #5015 with the existing Refs TASK-3838 trailer.
+
+    - AC1: [evidence: behavioral-test] Round 3 verified. aida-testkit/src/test_env.rs:157–174 rejects /dev/shm and shared tmpfs candidates, including statfs errors before allocation. The regression at aida-testkit/src/test_env/bwrap_scratch_tests.rs:45 verifies candidate fall-through and refusal on another tmpfs parent. The legacy BUG-2169 private TMPDIR path remains available because the fixture binds that path back into its nested sandbox. The filtered CLI suite reported the BUG-2383 Cargo-home control test and the BUG-2169 isolated test as passing. This run did not force live mode.
+    - AC2: [evidence: behavioral-test] Round 3 verified for the advisor's workspace-root rule. aida-testkit/src/test_env.rs:120–135 resolves one configured target from the workspace before comparison. The regression at aida-testkit/src/test_env/bwrap_scratch_tests.rs:58 checks the resolved path list. The existing target-symlink refusal test also passed. Cargo started outside the workspace with --manifest-path can resolve a relative value differently and falls outside this rule.
+    - AC3: Outside round 3. The existing immediate-child teardown regression passed. Nested leftover coverage remains open.
+
+    Adversarial sweep. Allocation and teardown use the same target list. An empty setting selects the default target and an absolute setting stays absolute. Statfs receives OS path bytes, and candidate rejection still advances to the next path. Existing target canonicalization handles symlink aliases. The ratchet group selects all three tests in the existing scratch-test file, as checked by both ratchet scanners. The change is confined to test code and introduces no launch authority or write grants. Existing tests remain enabled.
+
+    Validation on the final edits: 18 testkit tests, 105 CLI tests with one ignored, 51 CI guard tests, all 48 fast gates, formatting, portability, and the 290-test ratchet source check passed. The launcher refused the direct make test-touched job, so both Cargo commands from its plan ran through the launcher. The first test run exposed a /tmp diagnostic ordering regression, which was fixed. Focused source checks verified the standalone Linux test annotation and scratch-module ratchet registration after their respective gate findings. Host env transport and operator path spelling are recorded together in the round 3 deferrals comment.
+  created_at: 2026-12-01T14:49:27.618257398Z
+  modified_at: 2026-12-01T14:49:27.618257398Z
   session_id: 01a231fd55df
   harness_version: codex-cli 0.167.0
 history:
