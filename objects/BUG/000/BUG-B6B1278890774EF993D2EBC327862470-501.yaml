@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T02:40:45.420938310Z
+modified_at: 2026-12-01T02:41:18.282061862Z
 req_type: Bug
 tags:
 - admission
@@ -600,6 +600,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Full-sweep review of PR-4951 at e3e19a80fa7650615ea7f23f48021dd97550aea9, completing BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740). Reviewed the entire landing diff from protected main c0249497a19212ca68554e94e79a7ef670cd7d54 to tree 564fd50cccbc45d5f06177e6d2dcf66c742c819b. The PR head is ten commits behind. Each finding is present in the PR changes on both the head and the pinned landing tree.. Triage reason: #4951 rereview CR @e3e19a80'
   created_at: 2026-12-01T02:40:45.420930100Z
   modified_at: 2026-12-01T02:40:45.420930100Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f7a-5ce5-7f60-9e98-385c45907d36
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e3e19a80fa76
+    Recorded: 2026-12-01T02:23:01.345089323+00:00
+    Findings:
+    1. BUG-2740.AC2 — store_lock.rs:192–221. command_summary stops at the first word outside a short allowlist, so a normal holder such as `aida --format json db sync --pull` is reported as `aida <redacted>`. This loses the operation even when procfs provides a complete command line. Preserve recognized subcommand identity across supported global options while keeping values and free text private. The external-holder regression at aida-cli-lib/src/lane_admission.rs:666 asserts only the python3 executable and redaction. Add a real AIDA command-line assertion.
+    2. BUG-2740.AC2 — store_lock.rs:145–187 and :234–284. A killed writer can leave store-writer-info.lock behind. If a later or foreign-namespace writer has the same numeric PID and its live argv is unreadable, describe_pid prints the old command as the current holder's command. The record carries no PID namespace, process start identity or lock generation. Bind verified fallback attribution to the observed holder identity and display only explicitly unverified history when correlation fails. The stale-record test covers a different PID only. Add a reused-PID or cross-namespace numeric-collision case.
+    3. store_lock.rs:145–162, :264–283 and :381–429. Timeout reporting always opens and reads the sidecar on the same store filesystem, even when procfs could identify the live holder. A regular-file read can block on a stalled filesystem despite O_NONBLOCK. This inserts store I/O after both the mediated Busy deadline and the disk-pressure fail-fast deadline, where returning promptly matters most. Keep the bounded paths independent of synchronous store-side reads at expiry, and skip the fallback whenever live evidence is sufficient.
+    4. queue_cmd/work.rs:5550–5552 and :5582–5587, with aida-cli-lib/src/lane_admission.rs:297–301 and :505. Pickup reserves a host-wide socket before the blocking pre-pickup sync, but the release timer starts only at standalone launch. If enough syncs stall, they can occupy all cold-start capacity indefinitely and block healthy pickups across projects even though no agent is starting. Bound reservation time during setup and fail or re-admit outside the store writer lock before spawning when a reservation expires. Cover a stalled setup with an independent pickup.
+    5. queue_cmd/work.rs:5013–5014, :5121–5127 and :7621–7643. If a queue-head pickup selected A before waiting and the head becomes B, the second pass rewrites the attempt receipt to B before refusing the route change. If the new route is for a different role, it can delete the receipt instead. The aborted attempt belongs to A. Compare the reserved route before mutating the receipt, and cover a changed queue head during the wait.
+    6. queue_cmd/work.rs:5196–5208 and :6772–6780. The cached preflight vendor survives the potentially unbounded slot wait. If the vendor stays the same but another lane records an outage during the wait, neither later preflight runs and the pickup can proceed despite that outage. Recheck vendor availability on the authoritative pass and add a wait-boundary regression.
+    7. Deferred follow-up identified in the prior round and still present at queue_cmd/work.rs:5550 and :5591. A standalone implementer pickup given --rereview can wait indefinitely for a cold-start slot before receiving the invalid-role refusal. Validate rereview eligibility before waiting while leaving the authorized admission at its existing boundary.
+    8. Deferred follow-up identified in the prior round and still present at queue_cmd/work.rs:5542–5546, :5678–5685 and :6503. The typed disk refusal is carried through sync and branch reconciliation and written before the later duplicate-claim check. Space can recover during sync, or sync can reveal another owner's claim, yet the command still annotates the queue using the earlier disk reading. Recheck disk and claim eligibility before persisting the deferral.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:41:18.053812912Z
+  modified_at: 2026-12-01T02:41:18.053812912Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
