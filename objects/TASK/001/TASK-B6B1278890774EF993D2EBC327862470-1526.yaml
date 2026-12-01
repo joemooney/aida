@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T01:14:06.615458033Z
+modified_at: 2026-12-01T02:08:37.924128782Z
 req_type: Task
 tags:
 - admission
@@ -367,6 +367,13 @@ comments:
   created_at: 2026-12-01T01:14:06.615452816Z
   modified_at: 2026-12-01T01:14:06.615452816Z
   session_id: 01a22f07b0a1
+- id: 01a22f5c-06f8-78d2-a4f1-a4a45397f9e3
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 19:14): the r2 CR on #4768 @df772809 stands on (a) and (b). Round 3 (codex), same PR. (a) A v1 record counts as effective only when the token is non-empty, the step is a terminal/committed one (not Open), and member heads are non-empty. Anything else is refused. Add one test per refused shape. (b) Add a fixture with a non-v1 (future) version and assert it is refused, so dropping the version predicate fails a test. (c) Size: get production lines under 300 if trimming is honest. Do NOT drop AC coverage or tests to hit the number. Test lines past the cap are waived for this round; no split mid-round. No other changes.'
+  created_at: 2026-12-01T02:08:09.976832416Z
+  modified_at: 2026-12-01T02:08:09.976832416Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
