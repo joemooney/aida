@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ship_from_seat / native_publication take the lane's declared slice status (from the brief or the exit summary): a claim of "all ACs" yields the completing "(SPEC)" trailer; "Refs SPEC" only for a declared slice. Enforced in code, not only the prompt.
   - AC2: An end-to-end test through the real ship path for both cases.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T02:51:25.758368807Z
+modified_at: 2026-12-01T02:59:02.369925557Z
 req_type: Task
 tags:
 - lanes
@@ -923,6 +923,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a22f8a-9a61-7d82-bd3a-68602a7cb12d
+  author: aida-session-start
+  timestamp: 2026-12-01T02:59:02.369922345Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
