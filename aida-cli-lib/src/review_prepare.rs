@@ -37,7 +37,7 @@ use aida_core::review_engine::{
 use aida_core::review_engine::{anchor_snippet_lines, AnchoredSpan};
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
 use aida_core::review_engine::{decode_path, encode_path};
-use aida_core::review_engine::{estimate_file_tokens, PatchWindow};
+use aida_core::review_engine::{effective_severity_rank, estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
 use rustix::fs::{self as fd_fs, AtFlags, FileType, Mode, OFlags};
@@ -1823,10 +1823,10 @@ fn run_review_agent(
     let unverified =
         (named.iter().filter_map(|n| review_vendor(n).ok())).find(|v| !v.confinement_verified);
     if let Some(v) = unverified {
+        // trace:TASK-3677 | ai:codex
         eprintln!(
-            "{} is not used as a default reviewer \
-             (its tool confinement is not verified); pass --agent {} to run it",
-            v.program, v.program
+            "To review with {}, pass --agent {}. Its tool restrictions still need verification.",
+            v.display, v.program
         );
     }
     // A second fence: even a resolved unverified vendor is never the default.
@@ -3553,10 +3553,11 @@ fn build_review_telemetry_record(
     let mut unanchored_count = 0usize;
 
     for f in anchored_findings {
-        match f.severity.trim().to_ascii_lowercase().as_str() {
-            "critical" => critical_count += 1,
-            "high" => high_count += 1,
-            "medium" => medium_count += 1,
+        // trace:TASK-3715 | ai:codex
+        match effective_severity_rank(f) {
+            4 => critical_count += 1,
+            3 => high_count += 1,
+            2 => medium_count += 1,
             _ => low_count += 1,
         }
         let cat = if f.category.trim().is_empty() {
@@ -4266,6 +4267,50 @@ fn collect_batch_dependency_manifests(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3715 | ai:codex
+    #[test]
+    fn telemetry_counts_effective_severity_of_promoted_doc_findings() {
+        let findings = serde_json::from_str(r#"[
+            {"path":"first.rs","severity":"low","category":"bug","message":"`alpha_fn` and `beta_fn`"},
+            {"path":"first.md","severity":"error","category":"bug","message":"`alpha_fn` and `beta_fn`"},
+            {"path":"second.rs","severity":"low","category":"bug","message":"`gamma_fn` and `delta_fn`"},
+            {"path":"second.md","severity":"unrecognized","category":"bug","message":"`gamma_fn` and `delta_fn`"}
+        ]"#).unwrap();
+        let (confirmed, dismissed) = consolidate_cross_batch_findings(findings);
+        assert!(confirmed
+            .iter()
+            .all(|finding| finding.path.ends_with(".rs")));
+
+        let record = build_review_telemetry_record(
+            "test",
+            "scan",
+            None,
+            None,
+            None,
+            &classify_with_exclusions(&[], &PlaybookRegistry::default(), &[], 0, |_| false),
+            &[],
+            &[],
+            &[],
+            None,
+            None,
+            None,
+            None,
+            &RunnerExecutionMetrics::default(),
+            0,
+            0,
+            0,
+            &confirmed,
+            dismissed.len(),
+            None,
+            false,
+        );
+        assert_eq!(record.confirmed_findings, 2);
+        assert_eq!(record.critical_count, 1);
+        assert_eq!(record.high_count, 1);
+        assert_eq!(record.medium_count + record.low_count, 0);
+        assert_eq!(record.severity_weighted_score, 15);
+    }
 
     /// Ordinary spans are unpadded; padding stays where CommonMark needs it.
     // trace:TASK-3961 | ai:claude
@@ -5310,6 +5355,80 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         assert!(split_review_patch(&ticks, "a", 12000).is_none());
     }
 
+    // trace:TASK-3774 | ai:codex
+    #[test]
+    fn task3774_over_cap_patch_preserves_separate_hunks() {
+        let first = format!(" context\n-old\n+{}\n+first end\n", "a".repeat(210));
+        let second = format!(
+            "-old\n+{}\n+second end\n\\ No newline at end of file\n",
+            "b".repeat(210)
+        );
+        let patch = format!(
+            "diff --git a/file.rs b/file.rs\n@@ -4,2 +4,3 @@\n{first}@@ -30 +31,2 @@\n{second}"
+        );
+        let cap = 128;
+        assert!(estimate_file_tokens(patch.len(), 4, 2) > cap);
+        let windows = split_review_patch(&patch, "file.rs", cap).unwrap();
+        assert_eq!(windows.len(), 2);
+        for (window, (lines, body)) in windows.iter().zip([(4..=6, first), (31..=32, second)]) {
+            assert_eq!((window.start, window.end), (*lines.start(), *lines.end()));
+            assert_eq!(window.target_lines, lines.collect::<Vec<_>>());
+            assert_eq!(window.body, body);
+            assert!(window.tokens <= cap);
+        }
+    }
+
+    // trace:TASK-3774 | ai:codex
+    #[test]
+    fn task3774_workspace_splits_over_cap_untracked_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let path = "untracked.rs";
+        let content = format!(
+            "// {}\n// {}\n// {}\n",
+            "a".repeat(20_000),
+            "b".repeat(20_000),
+            "c".repeat(20_000)
+        );
+        assert!(estimate_file_tokens(content.len(), 3, 0) > DEFAULT_BATCH_TOKEN_BUDGET);
+        std::fs::write(root.join(path), content).unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                path: vec![path.into()],
+                no_codegraph: true,
+                json: true,
+                write: Some("workspace.json".into()),
+                ..Default::default()
+            },
+            &Storage::new(root.join("requirements.yaml")),
+        )
+        .unwrap();
+
+        let bundle: ReviewPreparationBundle =
+            serde_json::from_slice(&std::fs::read(root.join("workspace.json")).unwrap()).unwrap();
+        assert_eq!(bundle.mode, "workspace");
+        assert!(bundle.inventory.unreviewed_files.is_empty());
+        let [file] = bundle.inventory.reviewable_files.as_slice() else {
+            panic!("expected one reviewable file: {:?}", bundle.inventory);
+        };
+        assert_eq!(
+            (file.path.as_str(), file.kind, file.additions),
+            (path, FileChangeKind::Untracked, 3)
+        );
+        assert_eq!(bundle.batches.len(), 2);
+        for (batch, label) in bundle.batches.iter().zip([
+            "untracked.rs: target lines 1-2",
+            "untracked.rs: target lines 3-3",
+        ]) {
+            assert_eq!(batch.label, label);
+            assert_eq!(batch.files, [path]);
+            assert!(batch.estimated_tokens <= DEFAULT_BATCH_TOKEN_BUDGET);
+        }
+    }
+
     /// A plain listing (no --run-review) whose only changed files cannot be
     /// reviewed exits 6 naming them, never 0; one that still has a file to
     /// batch exits 0. SARIF percent-encodes the path as findings' locations
@@ -5513,10 +5632,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             // The checkout's files are not even read: no agy note.
             let stderr = String::from_utf8_lossy(&out.stderr);
-            assert!(
-                !stderr.contains("agy is not used as a default reviewer"),
-                "{stderr}"
-            );
+            assert!(!stderr.contains("--agent agy"), "{stderr}");
             assert!(
                 !stderr.contains("[agents]") && !stderr.contains("built-in default"),
                 "{stderr}"
@@ -5560,8 +5676,13 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     fn story3202_unverified_vendor_is_refused_as_a_default() {
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stderr = String::from_utf8_lossy(&out.stderr);
-            let note = "agy is not used as a default reviewer";
-            assert_eq!(stderr.matches(note).count(), 3, "{stderr}");
+            let note = "To review with the Antigravity CLI, pass --agent agy. \
+                        Its tool restrictions still need verification.";
+            assert_eq!(
+                stderr.lines().filter(|line| *line == note).count(),
+                3,
+                "{stderr}"
+            );
             return;
         }
         let home = aida_core::home::home_dir().unwrap();
