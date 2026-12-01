@@ -2073,6 +2073,8 @@ pub(crate) fn run_vendor_headless_to_exit(
                         &HeadlessChildHooks {
                             customize: Some(apply_lane_env),
                             on_delivery,
+                            host_publication: host_published
+                                && implementer_job_lane(seat, lease_id, lane_tree).is_some(),
                             before_spawn: Some(&|| {
                                 if !resume {
                                     if let Some((lease, (tree, _))) =
@@ -2581,6 +2583,12 @@ pub(crate) struct HeadlessChildHooks<'a> {
     pub(crate) on_spawn: Option<&'a dyn Fn(u32)>,
     #[cfg(test)]
     pub(crate) after_worker_stamp: Option<&'a dyn Fn(u32)>,
+    #[cfg(test)]
+    pub(crate) after_holder_capture: Option<
+        &'a dyn Fn(aida_core::proc_identity::HolderRecord) -> aida_core::proc_identity::HolderRecord,
+    >,
+    /// The drain will publish pending edits from the host after the worker exits.
+    pub(crate) host_publication: bool,
     pub(crate) on_delivery: Option<&'a dyn Fn()>,
     /// Consume prior-attempt markers only after command policy/prepare succeeds.
     pub(crate) before_spawn: Option<&'a dyn Fn() -> Result<()>>,
@@ -2877,6 +2885,12 @@ fn run_vendor_headless_child(
     if let Some(on_spawn) = hooks.on_spawn {
         on_spawn(child.id());
     }
+    #[cfg(test)]
+    TEST_BEFORE_HEADLESS_WORKER_STAMP.with(|hook| {
+        if let Some(before_stamp) = hook.take() {
+            before_stamp(&child);
+        }
+    });
     #[cfg(target_os = "linux")]
     if let Some(id) = lease_id {
         use aida_core::proc_identity::{HolderRecord, HolderRefusal, ProcIdentity};
@@ -2894,11 +2908,15 @@ fn run_vendor_headless_child(
             .unwrap_or_else(|| crate::find_project_root_from(&worker_cwd))
             .map(|root| crate::main_worktree_root_from(&root))
             .and_then(|root| {
-                // Own both standalone stamps here so terminal evidence can
-                // only qualify the generation written by this launch.
+                // Own both stamps for host publication. Capture the retained
+                // child before finish() can reap it, including a fast exit.
                 // trace:TASK-3367 | ai:codex
                 let pid = child.id();
-                let initial_generation = if lease_root.is_some() {
+                let capture_for_publication = lease_root.is_some() || hooks.host_publication;
+                let captured = capture_for_publication
+                    .then(|| ProcIdentity::capture_child(&child).ok())
+                    .flatten();
+                let initial_generation = if capture_for_publication {
                     let first = stamp_lease_holder_at(
                         &root,
                         id,
@@ -2914,21 +2932,25 @@ fn run_vendor_headless_child(
                 } else {
                     None
                 };
-                // Capture before finish() can reap the retained Child.
-                let captured = initial_generation
-                    .as_ref()
-                    .and_then(|_| ProcIdentity::capture_child(&child).ok());
                 let holder = holder_capture.finish(&mut child);
-                let exited = captured.filter(|_| {
-                    matches!(holder.refusal(), Some(HolderRefusal::IdentityChanged))
-                        && matches!(child.try_wait(), Ok(Some(_)))
+                #[cfg(test)]
+                let holder = match hooks.after_holder_capture {
+                    Some(after_capture) => after_capture(holder),
+                    None => holder,
+                };
+                let recover = captured.as_ref().filter(|_| match holder.refusal() {
+                    // The child can exit between finish() and the lease
+                    // write. Preserve the first exact stamp in either state.
+                    Some(HolderRefusal::EvidenceUnavailable(_)) => true,
+                    Some(HolderRefusal::IdentityChanged) => matches!(child.try_wait(), Ok(Some(_))),
+                    _ => false,
                 });
                 stamp_lease_holder_at(
                     &root,
                     id,
                     pid,
                     &holder,
-                    exited.as_ref().zip(initial_generation.as_deref()),
+                    initial_generation.as_deref().map(|first| (first, recover)),
                 )
             });
         if let Err(error) = stamped {
@@ -2999,6 +3021,12 @@ fn run_vendor_headless_child(
     } else {
         status
     })
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_BEFORE_HEADLESS_WORKER_STAMP:
+        std::cell::Cell<Option<fn(&std::process::Child)>> = const { std::cell::Cell::new(None) };
 }
 
 /// STORY-306: build the argv (after the `claude` program name) for a headless

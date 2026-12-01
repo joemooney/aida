@@ -174,7 +174,7 @@ pub(crate) fn stamp_lease_holder_at(
     lease_id: &str,
     pid: u32,
     holder: &aida_core::proc_identity::HolderRecord,
-    exited_child: Option<(&aida_core::proc_identity::ProcIdentity, &str)>,
+    previous_stamp: Option<(&str, Option<&aida_core::proc_identity::ProcIdentity>)>,
 ) -> Result<String> {
     use aida_core::proc_identity::HolderRefusal;
     use toml_edit::{value, DocumentMut};
@@ -183,10 +183,12 @@ pub(crate) fn stamp_lease_holder_at(
         .join(".aida")
         .join("sessions")
         .join(format!("{lease_id}.toml"));
-    let start_time = if exited_child.is_none() {
-        crate::process_probe::process_start_identity(pid)
-    } else {
+    let start_time = if previous_stamp.is_some_and(|(_, retained)| {
+        retained.is_some() || matches!(holder.refusal(), Some(HolderRefusal::IdentityChanged))
+    }) {
         None
+    } else {
+        crate::process_probe::process_start_identity(pid)
     };
     // trace:STORY-1662 | ai:claude
     let (generation, record_author) = with_lease_write_lock(project_root, || {
@@ -195,38 +197,51 @@ pub(crate) fn stamp_lease_holder_at(
         let mut doc = body
             .parse::<DocumentMut>()
             .with_context(|| format!("parsing lease {}", path.display()))?;
-        // The first standalone stamp recorded authorship and a generation.
-        // A retained, reaped Child can qualify that stamp even if the worker
-        // was already a zombie when the first writer tried live capture.
+        let prior = doc
+            .get("holder_record")
+            .and_then(|v| v.as_str())
+            .and_then(|raw| {
+                serde_json::from_str::<aida_core::proc_identity::HolderRecord>(raw).ok()
+            });
+        // The first host stamp recorded authorship and a generation. Fence
+        // the follow-up before either write path can replace a successor.
         // trace:TASK-3367 | ai:codex
-        if let Some((exited, generation)) = exited_child {
+        if let Some((generation, _)) = previous_stamp {
+            anyhow::ensure!(
+                prior.as_ref().is_none_or(|prior| prior.generation() == generation),
+                "lease {lease_id} retains a different worker generation; refusing follow-up stamp"
+            );
+        }
+        // Retained-child evidence can qualify the first stamp even when the
+        // worker was already a zombie during live capture.
+        if let Some((generation, Some(retained))) = previous_stamp {
             if let Ok(lease) = toml::from_str::<crate::SessionLease>(&body) {
-                let namespace = exited.pidns_inode.to_string();
+                let namespace = retained.pidns_inode.to_string();
                 let bound = lease
                     .holder_record
                     .as_deref()
                     .and_then(|raw| crate::leases::bound_lease_holder(&lease, raw).ok());
                 if lease.id == lease_id
-                    && pid == exited.pid
-                    && lease.active_pid == Some(exited.pid)
+                    && pid == retained.pid
+                    && lease.active_pid == Some(retained.pid)
                     && (lease.pid_namespace.is_some() || lease.active_pid_ns.is_some())
                     && lease
                         .pid_namespace
-                        .is_none_or(|ns| ns == exited.pidns_inode)
+                        .is_none_or(|ns| ns == retained.pidns_inode)
                     && lease
                         .active_pid_ns
                         .as_deref()
                         .is_none_or(|ns| ns == namespace)
                     && lease.active_pid_start_time.as_deref()
-                        == Some(exited.legacy_ticks_start().as_str())
+                        == Some(retained.legacy_ticks_start().as_str())
                 {
                     if let Some(prior) = bound.filter(|prior| {
                         prior.generation() == generation
                             && matches!(prior.refusal(), Some(HolderRefusal::EvidenceUnavailable(_)))
-                            && prior.launch_identity().is_none_or(|id| id == exited)
+                            && prior.launch_identity().is_none_or(|id| id == retained)
                     }) {
                         if prior.launch_identity().is_none() {
-                            let qualified = prior.with_launch_identity(exited.clone());
+                            let qualified = prior.with_launch_identity(retained.clone());
                             doc["holder_record"] = value(serde_json::to_string(&qualified)?);
                             aida_core::write_atomic(&path, doc.to_string())
                                 .with_context(|| format!("writing lease {}", path.display()))?;
@@ -237,12 +252,6 @@ pub(crate) fn stamp_lease_holder_at(
             }
         }
         // trace:STORY-2537 trace:BUG-2458 | ai:codex
-        let prior = doc
-            .get("holder_record")
-            .and_then(|v| v.as_str())
-            .and_then(|raw| {
-                serde_json::from_str::<aida_core::proc_identity::HolderRecord>(raw).ok()
-            });
         let prior = prior.as_ref().filter(|record| record.validate().is_ok());
         if let Some(prior) = prior {
             let id = prior.validate().expect("validated holder");

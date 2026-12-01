@@ -1205,6 +1205,7 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
     enum FirstStamp {
         Live,
         Zombie,
+        UnavailableAdmission,
         Missing,
         OtherBoot,
         OtherGeneration,
@@ -1213,6 +1214,7 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
     for case in [
         FirstStamp::Live,
         FirstStamp::Zombie,
+        FirstStamp::UnavailableAdmission,
         FirstStamp::Missing,
         FirstStamp::OtherBoot,
         FirstStamp::OtherGeneration,
@@ -1236,6 +1238,7 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
             first_stamp.replace(Some(id));
         };
         let expected_stamp = std::cell::RefCell::new(None);
+        let successor_stamp = std::cell::RefCell::new(None);
         let after_worker_stamp = |pid| {
             let captured = first_stamp.borrow();
             let id = captured.as_ref().unwrap();
@@ -1255,10 +1258,12 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
                 assert!(first.launch_identity().is_none());
             } else {
                 assert_eq!(first.launch_identity(), Some(id));
-                release(id);
+                if case != FirstStamp::UnavailableAdmission {
+                    release(id);
+                }
             }
             match case {
-                FirstStamp::Live | FirstStamp::Zombie => {}
+                FirstStamp::Live | FirstStamp::Zombie | FirstStamp::UnavailableAdmission => {}
                 FirstStamp::Missing => {
                     stamped.remove("holder_record");
                 }
@@ -1270,15 +1275,43 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
                     );
                 }
                 FirstStamp::OtherGeneration => {
-                    let mut other: serde_json::Value = serde_json::from_str(raw).unwrap();
-                    other["generation"] = uuid::Uuid::new_v4().to_string().into();
-                    stamped["holder_record"] = toml_edit::value(other.to_string());
+                    let successor = ProcIdentity::capture(std::process::id()).unwrap();
+                    let holder = proc_identity::HolderRecord::refused(
+                        proc_identity::HolderRefusal::EvidenceUnavailable(
+                            "successor fixture".into(),
+                        ),
+                    )
+                    .with_launch_identity(successor.clone());
+                    stamped["active_pid"] = toml_edit::value(i64::from(successor.pid));
+                    stamped["active_pid_start_time"] =
+                        toml_edit::value(successor.legacy_ticks_start());
+                    stamped["holder_record"] =
+                        toml_edit::value(serde_json::to_string(&holder).unwrap());
+                    successor_stamp.replace(Some(stamped.to_string()));
                 }
             }
-            if !matches!(case, FirstStamp::Live | FirstStamp::Zombie) {
+            if matches!(
+                case,
+                FirstStamp::Missing | FirstStamp::OtherBoot | FirstStamp::OtherGeneration
+            ) {
                 std::fs::write(&lease, stamped.to_string()).unwrap();
             }
             expected_stamp.replace(Some(first.with_launch_identity(id.clone())));
+        };
+        let after_holder_capture = |holder| {
+            if case != FirstStamp::UnavailableAdmission {
+                return holder;
+            }
+            let captured = first_stamp.borrow();
+            let id = captured.as_ref().unwrap();
+            assert_eq!(proc_identity::observe(id, true), Verdict::Alive);
+            let unavailable = proc_identity::HolderRecord::refused(
+                proc_identity::HolderRefusal::EvidenceUnavailable(
+                    "cooperative capture fixture".into(),
+                ),
+            );
+            release(id);
+            unavailable
         };
         let status = crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
             crate::session::run_standalone_implementer_child(
@@ -1296,20 +1329,29 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
                     customize: Some(&customize),
                     on_spawn: Some(&on_spawn),
                     after_worker_stamp: Some(&after_worker_stamp),
+                    after_holder_capture: Some(&after_holder_capture),
                     ..Default::default()
                 },
             )
-        })
-        .unwrap();
-        assert!(status.success(), "{status}");
+        });
         std::fs::remove_file(&signal).unwrap();
 
-        let final_stamp: toml::Value =
-            toml::from_str(&std::fs::read_to_string(&lease).unwrap()).unwrap();
+        let persisted = std::fs::read_to_string(&lease).unwrap();
+        if case == FirstStamp::OtherGeneration {
+            let err = status.expect_err("a follow-up stamp must refuse a successor generation");
+            assert!(format!("{err:#}").contains("different worker generation"));
+            assert_eq!(Some(persisted), successor_stamp.into_inner());
+            continue;
+        }
+        assert!(status.unwrap().success(), "{case:?}");
+        let final_stamp: toml::Value = toml::from_str(&persisted).unwrap();
         let raw = final_stamp["holder_record"].as_str().unwrap();
         let message = "fix: pending (BUG-1)";
         let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
-        if matches!(case, FirstStamp::Live | FirstStamp::Zombie) {
+        if matches!(
+            case,
+            FirstStamp::Live | FirstStamp::Zombie | FirstStamp::UnavailableAdmission
+        ) {
             assert_eq!(Some(holder), expected_stamp.into_inner(), "{case:?}");
             let head = crate::ship_from_seat::commit_seat_pending(
                 &fx.main,
@@ -1319,8 +1361,11 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
                 &test_commit,
             )
             .unwrap();
-            assert!(head.is_some(), "the exited worker's edits can be committed");
-            std::fs::write(clone.join("retry.txt"), "pending\n").unwrap();
+            assert!(
+                head.is_some(),
+                "{case:?}: the exited worker's edits can be committed"
+            );
+            std::fs::write(clone.join("retry.txt"), format!("pending after {case:?}\n")).unwrap();
         } else {
             assert_eq!(
                 holder.refusal(),
@@ -1339,6 +1384,95 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
             assert!(err.to_string().contains("could not be verified"), "{err:#}");
         }
     }
+}
+
+// trace:TASK-3367 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_3367_native_drain_fast_exit_leaves_exact_publication_evidence() {
+    use aida_core::proc_identity::{self, DeadReason, ProcIdentity, Verdict};
+
+    let fx = fixture();
+    let _space = crate::machine_readiness::test_lane_available_bytes(100 * 1024 * 1024 * 1024);
+    crate::test_env::write_project_config_fixture(
+        &fx.main,
+        &format!(
+            "[contained.vendors]\n{} = \"native\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n",
+            crate::vendors::native_setup::KEY,
+        ),
+    );
+    git_ok(&fx.main, &["add", ".aida/config.toml"]);
+    git_ok(&fx.main, &["commit", "-qm", "native policy"]);
+    git_ok(
+        &fx.main,
+        &["update-ref", "refs/remotes/origin/main", "HEAD"],
+    );
+    let lane = "c0ffee003368";
+    let branch = "native-fast-exit";
+    let clone = seat_with_publication_pending(&fx, branch, lane, branch);
+    let worker = fx.root.join("drain-worker");
+    // A failed exit skips the external fast gate. Exercise its pending-commit
+    // check separately below, without needing a sandbox or forge.
+    crate::test_exec::write_executable(&worker, "#!/bin/sh\nexit 37\n");
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        &fx.main,
+        None,
+        &[
+            ("AIDA_AGENT_CMD", worker.to_str()),
+            ("AIDA_OS_WRAP", Some("0")),
+            ("AIDA_CONTAINED", None),
+        ],
+    );
+    let _cwd = crate::session::contained_cwd_seam::pin(&fx.main);
+    let ns = ProcIdentity::capture(std::process::id())
+        .unwrap()
+        .pidns_inode
+        .to_string();
+    crate::session::TEST_BEFORE_HEADLESS_WORKER_STAMP.with(|hook| {
+        hook.set(Some(|child| {
+            let id = ProcIdentity::capture_child(child).unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while proc_identity::observe(&id, true) != Verdict::Dead(DeadReason::Exited) {
+                assert!(std::time::Instant::now() < deadline, "worker did not exit");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }));
+    });
+    let status = crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
+        crate::session::run_vendor_headless_to_exit(
+            Some(&fx.main),
+            crate::session::HeadlessVendor::Codex,
+            "prompt",
+            lane,
+            &fx.root.join("drain-worker.log"),
+            &crate::headless_tee::TeeOptions::default(),
+            true,
+            Some(lane),
+            "implementer",
+            &crate::gate::seat_authority::HeadlessChildGrant::Baseline {
+                cause: "fixture".into(),
+            },
+            Some((&clone, branch)),
+            false,
+            None,
+        )
+    });
+    crate::session::TEST_BEFORE_HEADLESS_WORKER_STAMP.with(|hook| {
+        assert!(
+            hook.take().is_none(),
+            "launch never reached its worker stamp: {status:?}"
+        );
+    });
+    assert_eq!(status.unwrap().code(), Some(37));
+    let head = crate::ship_from_seat::commit_seat_pending(
+        &fx.main,
+        &clone,
+        Some("BUG-1"),
+        "fix: pending (BUG-1)",
+        &test_commit,
+    )
+    .unwrap();
+    assert!(head.is_some(), "the drain worker's edits can be committed");
 }
 
 /// Advisor F6: a clone path replaced (or swapped for a symbolic link) after
