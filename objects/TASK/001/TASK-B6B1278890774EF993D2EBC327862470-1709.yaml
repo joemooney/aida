@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T07:06:38.642532924Z
+modified_at: 2026-12-01T07:15:39.476562223Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a22174-8b1f-7561-8cfc-700a90d79735
   created_at: 2026-11-29T15:32:09.376407534Z
+comments:
+- id: 01a23075-e0cd-7a70-baa6-2a861ad8122f
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:15):
+    # TASK-3689 (INTEGRATION track; advisor-123 00:10 approved it as drain). Lane: CODEX. Your branch task-3689-heading-fence-tracking was pre-created at origin/integration 5c6d68110ce. Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤80 changed lines. Commit trailer: (TASK-3689).
+    DO: aida-core/src/review_engine.rs first_markdown_heading (~1744): it toggles in_fence on ANY ``` or ~~~ line regardless of the opening fence, so a ~~~ line inside a ``` block (or a shorter fence) closes it early and a following "# comment" is taken as the heading. Track the opening fence marker: the same character, and a closing run at least as long, per CommonMark. Add tests: ~~~ inside ```; a shorter closing fence; a normal close. Do NOT touch the leading-space rule (that is TASK-3695, which comes later).
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T07:15:39.476562223Z
+  modified_at: 2026-12-01T07:15:39.476562223Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22878-1cd9-7823-88ae-c351aa278423
   author: joe
