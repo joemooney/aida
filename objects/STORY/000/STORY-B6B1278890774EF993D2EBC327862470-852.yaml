@@ -23,8 +23,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T17:27:33.644321655Z
-modified_at: 2026-12-01T17:27:33.644321655Z
+modified_at: 2026-12-01T17:29:59.278088154Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-12-01T17:29:59.278038102Z
+  created_by: joe
+history:
+- id: 01a232a8-037f-7142-be39-cb2a5801c4e1
+  author: joe
+  timestamp: 2026-12-01T17:30:01.471431661Z
+  changes: []
 filed_at:
   code_sha: 1ada07e8d6a738d386ad1ae3dd930ab4f6ba14c9
   branch: task-3972-review-runner-native-and-auth
