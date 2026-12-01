@@ -1,0 +1,31 @@
+id: 01a231b3-dfd4-7462-a894-cd9c155b7f94
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1935
+title: 'Review follow-up: Piped first-run onboarding still predicts uppercase node hex in aida-cli-lib/src/init_cmd.'
+description: |-
+  From TASK-3694
+  Reviewed sha: 0ebeb6c98718180578638188c70619cbe7a198a2
+
+  Piped first-run onboarding still predicts uppercase node hex in aida-cli-lib/src/init_cmd.rs:1714, while the TOON Added line in requirements_cli.rs:3628 prints the lowercase stored hex. The example remains usable because spec lookup is case-insensitive, but it no longer predicts the printed ID verbatim. Use the same format-specific presentation for the prediction and add a TOON case to task_3956_init_first_id.rs.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T13:03:21.556528850Z
+modified_at: 2026-12-01T13:03:21.556528850Z
+req_type: Task
+tags:
+- carried-from:TASK-3694
+- finding-hash:a4838f25
+- from-review:TASK-3694
+relationships:
+- rel_type: References
+  target_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  created_at: 2026-12-01T13:04:11.775559125Z
+filed_at:
+  code_sha: 0ebeb6c98718180578638188c70619cbe7a198a2
+  branch: pr-5021
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a231af98e7
