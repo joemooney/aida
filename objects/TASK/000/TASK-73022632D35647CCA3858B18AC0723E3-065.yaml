@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T10:43:21.883596534Z
+modified_at: 2026-12-01T11:41:01.682098053Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -421,6 +421,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23168-805d-79a1-afac-fb1197f4e404
+  author: joe
+  timestamp: 2026-12-01T11:41:01.917895040Z
+  session_id: 01a231645c0c
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
@@ -438,7 +443,21 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: 'TASK-3574 strict review. PASS: the regression maps the collision-suffixed lane1 admin path to a live lease and confirms Dead with only a resolved nonmatching linked-worktree lease. PASS: the new reap-mode fixture retains the marker for a live lease with a missing pointer. The marker deletion mechanics are unchanged. FAIL: the broader requirement to retain the marker on unresolved liveness still fails for nested live checkouts with a missing pointer and for live leases with malformed pointers. Both findings apply on the pinned landed tree and are independent of the extra protected-base commit. The ratchet entry survives that commit. Exact-head FAST source gates, compile and aggregate Build passed, and merge-hold-gate was pending. No local tests were run under reviewer policy.'
+  detail: |-
+    TASK-3574 — FAIL. Reviewed the complete six-file landed diff against protected main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The original head has the pinned landed tree be5c439928bd93f336c82e2b72c87a9a20477f99. The generated worksheet has no inline Acceptance section. The criteria below come from the recorded approval and advisor rulings.
+
+    1. Collision-suffixed lane1 maps to its live lease — verified by source inspection of the real Git fixture and its Live assertions, with prior implementer execution reported for cargo test -p aida-cli-lib agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path.
+    2. A resolved owner with no matching live holder is Dead — verified by the same fixture's Dead assertion after removal of the matching lease while the other lane's lease remains.
+    3. A pruned owner with a missing checkout pointer and a live lease retains its marker — verified by the reap-mode missing-pointer assertion and the Unknown early return when the admin backlink is absent.
+    4. A pruned owner with a malformed checkout pointer and a live lease retains its marker — verified by the reap-mode NUL fixture for the specified pruned case, where the missing admin itself forces Unknown. General validation of unresolved mapping is covered separately below.
+    5. A live process in or below the nested checkout keeps the marker when the middle checkout's pointer and admin are gone — verified by the reap-mode nested process and third-checkout process assertions. The third-checkout lease case also holds the marker.
+    6. An empty-HEAD non-admin target with a live lease keeps a pruned marker — verified by the reap-mode fixture for the specified pruned case. The pre-prune judge assertion also checks a target outside worktrees and a real admin whose backlink names the wrong checkout.
+    7. An unresolved mapping can never yield Dead and no checkout may borrow resolution across levels — unverified. The absolute backlink path bypasses Git mapping verification and can yield Dead for an unresolved owner. See finding 1.
+    8. Only a real Git worktree admin under the common Git directory with a reciprocal backlink counts as resolved evidence — unverified. The absolute backlink path skips the proof, and the new validator can accept a directory with an empty HEAD and self-described common directory. See findings 1 and 2.
+    9. Deletion mechanisms and scoped admission rules stay unchanged — verified by inspection of the pinned diff and the unchanged age, stale-identity and lifecycle-lock checks in aida-core/src/mailbox_lifecycle/leftovers.rs and mod.rs.
+    10. Standalone-checkout over-retention — not-applicable-because the advisor explicitly deferred F3 on TASK-3574.
+
+    Exact-head GitHub FAST compile, FAST gates and Ubuntu aggregate passed. The merge-hold gate was pending at review time. Focused test evidence comes from source and the recorded implementer run. No local test or build was run. The final-round advisor ruling calls for leaving PR #5013 open and escalating to Joe if a blocker remains.
   recovery_hint: address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-01T08:57:23.133575383Z
+  shelved_at: 2026-12-01T11:41:01.682098053Z
