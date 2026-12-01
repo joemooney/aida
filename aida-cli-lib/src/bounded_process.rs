@@ -256,6 +256,8 @@ fn run_bounded(
         // belongs in the wrapper, not at each call site.
         // trace:BUG-1735 | ai:claude
         .spawn_retrying_etxtbsy()?;
+    let start = std::time::Instant::now();
+    crate::forge_calls::record_command(&cmd);
     // Only used to target the kill below; on non-unix targets nothing reads
     // it, so it is cfg-gated too rather than left as a dead binding.
     #[cfg(unix)]
@@ -313,7 +315,6 @@ fn run_bounded(
         };
         let _ = stderr_tx.send(stderr);
     });
-    let start = std::time::Instant::now();
     let mut killed = false;
     // BUG-1993: back off from 1 ms to 20 ms. A flat 20 ms poll added up to
     // 20 ms to every short bounded call (most git probes finish in ~10 ms),

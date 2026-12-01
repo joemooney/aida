@@ -490,9 +490,7 @@ pub(crate) fn resolve_forge_binary_before(
 /// forge-generic resolver, preserving pre-Slice-0 behavior byte-for-byte.
 /// trace:BUG-74 trace:STORY-621 | ai:claude
 pub(crate) fn resolve_gh_binary() -> Option<std::path::PathBuf> {
-    let gh = resolve_forge_binary("gh", "AIDA_TEST_GH_BINARY", "AIDA_DEBUG_GH")?;
-    crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
-    Some(gh)
+    resolve_forge_binary("gh", "AIDA_TEST_GH_BINARY", "AIDA_DEBUG_GH")
 }
 
 /// Resolve `gh` using the shared BUG-74/79 PATH-walk and fallback directories,
