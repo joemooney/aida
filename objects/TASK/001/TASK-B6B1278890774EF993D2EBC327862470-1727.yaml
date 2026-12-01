@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T11:20:09.737340978Z
+modified_at: 2026-12-01T11:18:54.593857777Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -128,6 +128,12 @@ comments:
   modified_at: 2026-12-01T11:20:02.543233531Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23155-8480-7aa1-902d-8d1f7baae45b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T11:20:17.792388602Z
+  modified_at: 2026-12-01T11:20:17.792388602Z
+  session_id: 01a2314d5859
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
@@ -190,6 +196,14 @@ history:
   session_id: 01a230fd3ca6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23155-8480-7aa1-902d-8d069f9142df
+  author: aida-orchestrator
+  timestamp: 2026-12-01T11:20:17.792382950Z
+  session_id: 01a2314d5859
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -202,3 +216,19 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3682 completes in this PR. The generated worksheet has no formal Acceptance/Verify section. The criteria below come from the canonical requirement and its authoritative implementation and merge briefs.
+    AC1. Resolution, availability probes and command preparation leave no attribution row | verified by source inspection of kernel.rs:492, forge_calls.rs:54, forge.rs:2521 and review_watch_forge.rs:212, and the regression assertions at task_3684_forge_caller_tests.rs:159–162.
+    AC2. Record each actual GitHub CLI launch at spawn | unverified. Several production launch paths produce no row. Several instrumented paths record only after child exit and successful output collection.
+    AC3. Concurrent threads retain their own caller labels | verified by the thread-local scope implementation at forge_calls.rs:19–46 and the overlapping-launch assertions at task_3684_forge_caller_tests.rs:164–191.
+    AC4. Normal nested and out-of-order drops restore the remaining scope or the default | verified by the identity-based removal and last-live-scope read at forge_calls.rs:34–43 and :68–71, and the scope assertions at task_3684_forge_caller_tests.rs:179–191.
+    AC5. Merge the protected base while preserving worker labels, serialized rotation, and the ratchet inventory | verified by the merge commit's two parents, the unchanged base append function, the worker label assignments, and a comparison showing the landed ratchet test inventory is the union of both parents. The inherited attribution defects remain covered by AC2.
+    AC6. Keep the original implementation within 150 changed lines | unverified. Git reports 186 changed lines in the original implementation commit, including 173 in Rust files alone.
+    GitHub Actions run 46624207525 succeeded at the exact reviewed SHA with FAST compile and gates. The implementer reports earlier focused test success and explicitly notes that the final merge's local filter omitted the new TASK-3682 test. The focused behaviors above were inspected in source. No local test or build was run during review.
+  recovery_hint: address the review findings, move TASK-3682 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T11:18:54.593857777Z
