@@ -1,0 +1,31 @@
+id: 01a23269-67a5-7741-a496-dfe4450a9ccc
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1958
+title: 'Review follow-up: TASK-3578, line 803 and aida-cli-lib/src/doctor/uncommitted_scaffold.rs:21–29. A legal non'
+description: |-
+  From TASK-3689
+  Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+
+  TASK-3578, line 803 and aida-cli-lib/src/doctor/uncommitted_scaffold.rs:21–29. A legal non-UTF-8 filename under a matching hook/command pathspec fails the whole stdout decode, and any scan error short-circuits the full doctor report. Parse and escape raw Git path bytes and preserve other findings when this scan fails.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T16:21:38.341904022Z
+modified_at: 2026-12-01T16:21:38.341904022Z
+req_type: Task
+tags:
+- carried-from:TASK-3689
+- finding-hash:cec8e36b
+- from-review:TASK-3689
+relationships:
+- rel_type: References
+  target_id: 01a227ef-1a2d-7c40-897e-306341451eaa
+  created_at: 2026-12-01T16:21:38.341964069Z
+filed_at:
+  code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a23264458e
