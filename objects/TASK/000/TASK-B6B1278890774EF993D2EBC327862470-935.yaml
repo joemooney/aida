@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T02:36:08.797015696Z
+modified_at: 2026-12-01T02:37:02.901541581Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -440,6 +440,21 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 19:30): #4988 TASK-3367 r3 CR @c5ab5516 stands on both findings. Round 4 (codex), which is the LAST round (cap 4; lease code, DRIVE). (a) Fast-exit recovery must cover the native Codex drain path (headless.rs 2061-2063, 2896-2932, lease_root=None). A child the host held exactly must not be stamped IdentityChanged and lose its post-exit commit. Also keep a valid first stamp when cooperative capture returns EvidenceUnavailable. Add tests for both paths. (b) lease_lock.rs 202-303: when the locked reread names a DIFFERENT generation, REFUSE the terminal write. Never fall through to the ordinary writer or replace the successor''s PID, generation or start evidence. INVERT the OtherGeneration regression so it asserts the successor lease stays intact. No other changes. If r4 draws a new blocker, the remainder is deferred and goes to one more independent review or to Joe, with no r5.'
   created_at: 2026-12-01T02:35:59.113409590Z
   modified_at: 2026-12-01T02:35:59.113409590Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f76-7771-77d2-9ab8-f2bbe9f14757
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4988):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c5ab55162046
+    Recorded: 2026-12-01T02:19:46.908575061+00:00
+    Findings:
+    1. TASK-3367, aida-cli-lib/src/session/headless.rs:2061–2063, 2896–2932. Fast-exit recovery misses the native Codex drain, which calls this launcher with lease_root=None and still runs the host post-exit commit at lines 2137–2154. A child that exits before PendingHolder::finish checks it is reaped and stamped IdentityChanged. The seat write gate then refuses, leaving pending edits uncommitted even though the host held the exact child. The standalone branch can also lose a valid first stamp when cooperative capture returns EvidenceUnavailable (for example, with no machine ID) and the child exits between finish returning and the second stamp's live capture. Recovery only tests IdentityChanged, and the normal writer replaces the first boot-bound stamp with a bootless one. Carry retained-child evidence through every launch path that uses host publication and preserve exact evidence across these exit orderings. Add production-path coverage for the native drain and the unavailable-admission exit boundary.
+    2. TASK-3367, aida-cli-lib/src/session/lease_lock.rs:202–264, 277–303. The terminal generation check fences qualification only. A mismatch falls through to the ordinary writer, which discards any prior EvidenceUnavailable holder before checking for a competing generation. If a newer host stamp has recorded another worker with valid launch_identity, an older reaped child can replace that worker's PID, generation and start evidence with its own IdentityChanged record. The OtherGeneration regression currently expects the stale write to replace the intervening stamp. Refuse the terminal write when the locked reread identifies a different generation and test that the successor lease remains intact.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:37:02.705656398Z
+  modified_at: 2026-12-01T02:37:02.705656398Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
