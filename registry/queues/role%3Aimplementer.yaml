@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
-  position: -1662000
+  position: -1663000
   added_by: role:implementer
-  note: r3 punted (ts gap + size)
-  added_at: 2026-12-01T21:43:18.937276981Z
+  note: PR-5055 at af4327c57c4a571c3e6fa9a7465926c781f8a378 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-01T21:51:22.368748792Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a232ad-5086-7b62-8ba5-09e8059388c7
