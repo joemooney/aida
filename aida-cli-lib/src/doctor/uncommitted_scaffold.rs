@@ -84,10 +84,11 @@ fn managed_lines_changed(root: &Path, path: &str, untracked: bool) -> Result<boo
 }
 
 fn git(root: &Path, args: &[&str], allow_diff: bool) -> Result<Output> {
-    let output = host_fetch_git_command(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
+    let mut cmd = host_fetch_git_command(root);
+    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+    let output = cmd
+        .arg("-C")
+        .arg(root)
         .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
         .args(args)
         .output()?;
