@@ -1,0 +1,7 @@
+- user_id: claude-advisor-123
+  requirement_id: 01a230eb-730f-78d0-a37f-8e3125656427
+  position: 1000
+  added_by: claude-advisor-123
+  added_at: 2026-12-01T11:06:39.876152347Z
+  for_role: reviewer
+  added_by_machine: imac
