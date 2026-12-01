@@ -1725,6 +1725,8 @@ fn run(
     let runner = lane_jobs.clone().map(|lane| {
         crate::lane_job::Runner::start_published(lane, &main_root, Some(startup.release_handle()))
     });
+    let terminal_quote = std::cell::RefCell::new(None);
+    let capture_quote = |quote| *terminal_quote.borrow_mut() = quote;
     let run_child = |prompt: &str, log: &Path, resume: bool, hold: &dyn Fn() -> bool| {
         crate::session::run_standalone_implementer_child(
             // Bind the stamp to this launch's lease root, even uncontained.
@@ -1743,6 +1745,7 @@ fn run(
                 customize: Some(&customize),
                 on_spawn: Some(&on_spawn),
                 on_delivery,
+                on_terminal_quote: Some(&capture_quote),
                 resume,
                 hold_reap: Some(hold),
                 before_spawn: Some(&|| {
@@ -1776,6 +1779,7 @@ fn run(
     });
     // trace:STORY-2640 | ai:codex — keep the grant and runner through repair.
     let mut finished = finished?;
+    let terminal_quote = terminal_quote.take();
     attempt.check_started()?; // trace:STORY-2690 | ai:codex
     reconcile_signals(&main_root, &worktree, launch.spec)?;
     let host_published =
@@ -2092,7 +2096,7 @@ fn run(
     let kind = attempt.finish_outcome(&outcome, status.success(), unshipped.is_some(), untested)?;
     if matches!(outcome, Outcome::NoChange) && kind == crate::lane_result::Kind::NoChangeWithReason
     {
-        if let Err(error) = attempt.alert_no_work(&main_root, &worktree, &run_log) {
+        if let Err(error) = attempt.alert_no_work(&main_root, terminal_quote.as_deref()) {
             eprintln!("could not deliver no-work alert: {error:#}");
         }
     }

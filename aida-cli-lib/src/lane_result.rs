@@ -59,16 +59,14 @@ pub(crate) struct Attempt {
 impl Attempt {
     pub(crate) fn begin(main: &Path, spec: &str, branch: Option<&str>) -> Result<Self> {
         let id = uuid::Uuid::new_v4();
+        let main = crate::main_worktree_root_from(main);
         let attempt = Self {
-            path: crate::main_worktree_root_from(main)
-                .join(".aida/lane-results")
-                .join(format!("{id}.json")),
+            path: main.join(".aida/lane-results").join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
                 version: 1,
-                dispatcher: Some(
-                    crate::queue_misc::resolve_mail_sender_seat()
-                        .map(|s| format!("seat:{s}"))
-                        .unwrap_or_else(|| crate::resolve_mail_sender_identity(None).0),
+                dispatcher: dispatch_inbox(
+                    &main,
+                    &crate::collect_mail_identity_facts_in(Some(&main)),
                 ),
                 briefs: Vec::new(),
                 attempt: id,
@@ -101,58 +99,55 @@ impl Attempt {
         self.receipt.borrow_mut().briefs = paths;
     }
 
-    pub(crate) fn alert_no_work(&self, main: &Path, worktree: &Path, log: &Path) -> Result<()> {
-        let rollout = std::fs::File::open(log)
-            .ok()
-            .and_then(|file| {
-                use std::io::Read;
-                let mut prefix = Vec::new();
-                file.take(65536).read_to_end(&mut prefix).ok()?;
-                crate::codex_resume::thread_id_from_stream(&String::from_utf8_lossy(&prefix))
-            })
-            .and_then(|id| {
-                let root = crate::vendor_activity::codex_sessions_root()?;
-                crate::codex_resume::find_rollout(&root, &id).filter(|r| {
-                    r.cwd.as_deref() == Some(worktree)
-                        && r.started
-                            .is_some_and(|at| at >= self.receipt.borrow().created_at)
-                })
-            });
-        let quote = rollout
-            .and_then(|r| last_message(&r.path))
-            .or_else(|| last_message(log))
-            .unwrap_or_else(|| "last agent message unavailable".into());
-        let mut r = self.receipt.borrow_mut();
-        let paths = r
-            .briefs
-            .iter()
-            .map(|p| p.display().to_string())
-            .collect::<Vec<_>>();
-        let brief = if paths.is_empty() {
+    pub(crate) fn alert_no_work(&self, main: &Path, quote: Option<&str>) -> Result<()> {
+        let mut receipt = self.receipt.borrow_mut();
+        let brief = if receipt.briefs.is_empty() {
             "(none supplied)".into()
         } else {
-            paths.join(", ")
+            receipt
+                .briefs
+                .iter()
+                .map(|path| format!("{:?}", path.to_string_lossy()))
+                .collect::<Vec<_>>()
+                .join(", ")
         };
+        let quote = quote.unwrap_or("unavailable");
         let body = format!(
-            "{} produced no work. Brief: {brief}\nLast agent message: {quote}",
-            r.spec
+            "{} produced no work. Brief: {brief}. Last agent message: {quote}",
+            receipt.spec
         );
-        let recipient = r.dispatcher.clone().context("missing dispatching seat")?;
-        r.detail = Some(body.clone());
-        drop(r);
+        let recipient = receipt.dispatcher.clone();
+        receipt.detail = Some(body.clone());
+        drop(receipt);
         self.persist()?;
-        let mut cmd = std::process::Command::new(crate::resolve_aida_exe());
-        cmd.current_dir(main)
-            .args(["mailbox", "send", "--to", &recipient])
-            .args(["--subject", "Lane produced no work", "--", &body]);
-        let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(20))
-            .context("mail delivery timed out")?;
-        anyhow::ensure!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        Ok(())
+
+        // The attempt receipt is the host recovery record if no personal inbox
+        // could be verified or the mailbox storage itself cannot be written.
+        let recovery = || format!("alert retained in {}", self.path.display());
+        let to = recipient
+            .context("no verified dispatch inbox")
+            .with_context(recovery)?;
+        let queue_for_role = to.starts_with("seat:");
+        crate::mailbox_cmd::handle_mailbox_command(
+            &crate::cli::MailboxCommand::Send {
+                to: Some(to),
+                broadcast: false,
+                body: Some(body),
+                subject: Some("Lane produced no work".into()),
+                body_file: None,
+                stdin: false,
+                thread: None,
+                in_reply_to: None,
+                from: None,
+                urgent: false,
+                intent: "fyi".into(),
+                relayed_from: None,
+                allow_second_person: true,
+                queue_for_role,
+            },
+            &main.join(".aida-store"),
+        )
+        .with_context(recovery)
     }
 
     fn persist(&self) -> Result<()> {
@@ -602,18 +597,72 @@ mod tests {
         attempt
             .finish_outcome(&Outcome::NoChange, true, false, false)
             .unwrap();
-        let log = root.join("events");
-        std::fs::write(&log, r#"{"type":"event_msg","payload":{"type":"task_complete","last_agent_message":"stopped at branch check"}}"#).unwrap();
-        assert_eq!(
-            last_message(&log).as_deref(),
-            Some("stopped at branch check")
+        use aida_core::mailbox_identity::{
+            IdentityEnv, MailIdentityFacts, SessionBinding, SessionBindingFacts,
+        };
+        let row = crate::agent_registry::registry_path(root, "dispatcher");
+        std::fs::create_dir_all(row.parent().unwrap()).unwrap();
+        let identity = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+        let live_row = format!(
+            "id = 'dispatcher'\nagent_type = 'codex'\npid = {}\npid_start = '{}'\npid_namespace = {}\nname = 'dispatcher'\nseat = 'dispatch'\nrole = 'advisor'\nstarted_at = '2026-10-20T00:00:00Z'\nlast_active_at = '2026-10-20T00:00:00Z'\nworktree_path = '{}'\nsource = 'agent-launcher'\n",
+            identity.pid, identity.legacy().start, identity.pidns_inode, root.display(),
         );
-        std::fs::write(&log, r#"{"type":"assistant","message":{"content":[{"type":"text","text":"brief said stop"}]}}"#).unwrap();
-        let exe = root.join("aida");
-        crate::test_exec::write_executable(&exe, "#!/bin/sh\nprintf '%s\\n' \"$@\" > mail");
-        let _exe = crate::kernel::test_aida_exe::set(exe);
-        attempt.alert_no_work(root, root, &log).unwrap();
-        let mail = std::fs::read_to_string(root.join("mail")).unwrap();
+        std::fs::write(&row, &live_row).unwrap();
+        let env = IdentityEnv::observed();
+        let binding = SessionBinding::Bound(SessionBindingFacts::verify(&row, &env).unwrap());
+        let facts = MailIdentityFacts::observed(binding, &Default::default(), env);
+        let recipient = dispatch_inbox(root, &facts);
+        assert_eq!(recipient.as_deref(), Some("seat:dispatch"));
+        attempt.receipt.borrow_mut().dispatcher = recipient;
+        std::fs::write(
+            &row,
+            format!("{live_row}ended_at = '2026-10-20T00:00:00Z'\n"),
+        )
+        .unwrap();
+
+        let directory =
+            crate::mailbox_resolver::RecipientDirectory::load(root, &root.join(".aida-store"))
+                .unwrap();
+        assert!(directory.resolve_send("seat:dispatch", false).is_err());
+        let log = root.join("events");
+        std::fs::write(
+            &log,
+            concat!(
+                r#"{"type":"assistant","message":{"content":[{"type":"text","text":"brief said stop\u0000\u001b[2J"}]}}"#,
+                "\n",
+                r#"{"type":"result","subtype":"success"}"#,
+            ),
+        ).unwrap();
+        let quote = crate::vendors::terminal_quote::capture(
+            aida_core::vendors::LaunchVendor::Claude,
+            &log,
+            root,
+            None,
+            chrono::Utc::now(),
+        )
+        .unwrap();
+        attempt.alert_no_work(root, Some(&quote)).unwrap();
+        let messages = crate::mailbox_store::read_local_messages(root).unwrap();
+        assert_eq!(messages.len(), 1);
+        assert_eq!(
+            messages[0].to,
+            aida_core::mailbox::Recipient::Agent("seat:dispatch".into())
+        );
+        let id = &messages[0].id;
+        let persisted = crate::mailbox_store::mailbox_dir(root)
+            .join(".deliveries")
+            .join(format!("{id}.json"));
+        let sidecar = aida_core::mailbox_delivery::DeliverySidecar::parse(
+            &std::fs::read(persisted).unwrap(),
+            id,
+        )
+        .unwrap();
+        assert_eq!(sidecar.queued_ids().count(), 1);
+        assert_eq!(
+            sidecar.deliveries[0].cohort.as_ref().unwrap().role,
+            "seat:dispatch"
+        );
+
         let now = chrono::Utc::now();
         let findings = recent_no_work(root, now).unwrap();
         assert_eq!(findings.len(), 1);
@@ -621,12 +670,46 @@ mod tests {
         for expected in ["TASK-3978", brief.to_str().unwrap(), "brief said stop"] {
             assert!(body.contains(expected), "{body}");
         }
-        let recipient = attempt.receipt.borrow().dispatcher.clone().unwrap();
-        assert!(mail.contains(&format!("--to\n{recipient}\n")));
-        assert!(mail.contains(body));
+        assert_eq!(&messages[0].body, body);
+        assert!(!body.chars().any(char::is_control));
+        assert!(body.contains(r#"Last agent message: "brief said stop\0"#));
         assert!(recent_no_work(root, now + chrono::Duration::hours(3))
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn task_3978_unseated_role_never_receives_the_alert_as_a_cohort() {
+        use aida_core::mailbox_identity::{IdentityEnv, MailIdentityFacts, SessionBinding};
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_USER", Some("unenrolled-dispatcher")),
+            ("AIDA_SESSION_ROLE", Some("advisor")),
+            ("AIDA_ROTATION_SEAT", Some("foreign-seat")),
+        ]);
+        // Both addresses could name other sessions' inboxes.
+        std::fs::create_dir_all(root.join(".aida/handoff/foreign-seat")).unwrap();
+        let facts = MailIdentityFacts::observed(
+            SessionBinding::Unbound,
+            &Default::default(),
+            IdentityEnv::observed(),
+        );
+        let attempt = Attempt::begin(root, "TASK-3978", None).unwrap();
+        let recipient = dispatch_inbox(root, &facts);
+        assert!(recipient.is_none());
+        attempt.receipt.borrow_mut().dispatcher = recipient;
+        let error = attempt.alert_no_work(root, None).unwrap_err();
+        assert!(format!("{error:#}").contains("no verified dispatch inbox"));
+        assert!(crate::mailbox_store::read_local_messages(root)
+            .unwrap()
+            .is_empty());
+        let receipt: Receipt =
+            serde_json::from_slice(&std::fs::read(attempt.path).unwrap()).unwrap();
+        assert!(receipt
+            .detail
+            .unwrap()
+            .ends_with("Last agent message: unavailable"));
     }
 
     // trace:TASK-3815 | ai:codex
@@ -860,27 +943,30 @@ mod tests {
 }
 
 // trace:TASK-3978 | ai:codex
-fn last_message(log: &Path) -> Option<String> {
-    let events = crate::vendor_outage::tail_events(log)?;
-    events.iter().rev().find_map(|v| {
-        let text = match v["type"].as_str()? {
-            "event_msg" if v["payload"]["type"] == "task_complete" => {
-                v["payload"]["last_agent_message"].as_str()?.to_owned()
+fn dispatch_inbox(
+    main: &Path,
+    facts: &aida_core::mailbox_identity::MailIdentityFacts,
+) -> Option<String> {
+    use aida_core::mailbox_identity::{classified_identities, seat_address, IdentityClass};
+
+    let store = main.join(".aida-store");
+    let directory = crate::mailbox_resolver::RecipientDirectory::load(main, &store).ok()?;
+    if facts.own_handle().is_some() {
+        if let Some(seat) = facts.seat().and_then(seat_address) {
+            if directory.resolve_send(&seat, true).is_ok() {
+                return Some(seat);
             }
-            "item.completed" if v["item"]["type"] == "agent_message" => {
-                v["item"]["text"].as_str()?.to_owned()
-            }
-            "assistant" => v["message"]["content"]
-                .as_array()?
-                .iter()
-                .filter(|b| b["type"] == "text")
-                .filter_map(|b| b["text"].as_str())
-                .collect::<Vec<_>>()
-                .join("\n"),
-            _ => return None,
-        };
-        (!text.trim().is_empty()).then(|| text.chars().take(4000).collect())
-    })
+        }
+    }
+    // Check the catalog through the explicit person namespace. A session's
+    // role, vendor and launch aliases do not identify its dispatch inbox.
+    let user = facts.user();
+    let person = format!("person:{user}");
+    (classified_identities(facts)
+        .iter()
+        .any(|(id, class)| *class != IdentityClass::Shared && id.eq_ignore_ascii_case(user))
+        && directory.resolve_send(&person, false).is_ok())
+    .then_some(person)
 }
 
 pub(crate) fn recent_no_work(
@@ -919,11 +1005,27 @@ pub(crate) fn recent_no_work(
             findings.push(crate::doctor_root::DoctorFinding {
                 category: "no-work-produced".into(),
                 id: r.spec,
-                summary: r.detail.unwrap_or_default(),
+                summary: escape_legacy_summary(&r.detail.unwrap_or_default()),
                 action: "Review the dispatch brief".into(),
                 safe_heal: false,
             });
         }
     }
     Ok(findings)
+}
+
+// Legacy receipts may have been written before the launcher escaped the quote.
+fn escape_legacy_summary(summary: &str) -> String {
+    use std::fmt::Write;
+    let mut safe = String::with_capacity(summary.len());
+    for ch in summary.chars() {
+        if ch.is_control()
+            || matches!(ch, '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        {
+            let _ = write!(safe, "{}", ch.escape_debug());
+        } else {
+            safe.push(ch);
+        }
+    }
+    safe
 }
