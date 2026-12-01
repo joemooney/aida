@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T15:19:23.325415650Z
+modified_at: 2026-12-01T15:39:32.704884120Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -202,6 +202,24 @@ comments:
   modified_at: 2026-12-01T15:13:18.390710857Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23242-e026-7ce0-b1db-a388a82c8822
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 92ba5b700ddaa917ecb33e3908fcb8ea51cf25c9 with the 80-line round-three worktree diff. Reviewed the merge-base diff against origin/main and the native worktree diff. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The legacy Acceptance paragraph, AC1 label and unchecked bullet share the Markdown parser. The task_3743_acceptance_controls_publication regression checks both reported rows and refusal on the publication snapshot and locked Done write (aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs:42).
+    AC2: [evidence: behavioral-test] PASS. The reopened-after-publication regression checks the same explicit PR title against checked and reopened criteria, then checks the landed completion write at the lock boundary (aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs:4).
+    AC3: [evidence: behavioral-test] PASS. The literal tab regression checks the reported criterion and publication refusal in task_3743_acceptance_controls_publication (aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs:42).
+
+    Probes covered label and whitespace normalization, literal tabs and CRLF, fences and block quotes, checked and unchecked tasks, and multiple or nested criteria. Explicit titles bypass the existing closure hold by design, so the checkbox veto is applied in trailer admission and repeated under the landing write lock. Admission retains the existing coverage check and deduplicates refusal notes. The squash subject stays explicit when withholding a title's only trailer would otherwise leave the title empty. Existing tests were retained.
+
+    Validation passed on the worktree: 111 criteria/publication tests, 51 CI guard tests, 48 fast gates, cargo fmt, the ratchet manifest check, and git diff --check. The title-only fallback was inspected in source. Forge CI at the new head awaits host publication.
+  created_at: 2026-12-01T15:39:32.704884120Z
+  modified_at: 2026-12-01T15:39:32.704884120Z
+  session_id: 01a2322fcd0a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
