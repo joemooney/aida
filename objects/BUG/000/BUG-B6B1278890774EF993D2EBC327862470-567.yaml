@@ -14,10 +14,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T15:07:37.537568987Z
+modified_at: 2026-12-01T15:13:20.607740629Z
 req_type: Bug
 tags:
 - strict
+comments:
+- id: 01a2322b-5f2a-7000-826b-b190fb44c398
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 08:13):
+    # BUG-2807 (MAIN; advisor-123 08:08 approved; DRIVE; tagged STRICT; train code). Lane: CODEX. NEW branch from main. ≤120 changed lines. Commit trailer: (BUG-2807). Read `aida show BUG-2807 --full` first.
+    PROBLEM: train #5044 (green CI) CLOSED UNMERGED because the final merge step's `gh api repos/{owner}/{repo}/actions/runs?head_sha=…` call returned a truncated body: "could not invoke `gh pr merge`: … failed: unexpected end of JSON input". The members had to be re-trained. Find where the train's final merge step makes that actions/runs lookup and the merge call (pr_train.rs and the forge layer).
+    DO:
+    AC1: on a truncated or invalid JSON response, or a transient 5xx, RETRY with a bounded backoff (e.g. 3 attempts) within the train's existing deadline before giving up. Never retry a definitive refusal (e.g. not mergeable, or a required check red).
+    AC2: if it still fails, leave the train RESUMABLE (members not ejected, the green CI result kept, a clear resumable error) and alert, rather than closing a green train and forcing a full re-train.
+    AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train MERGES; and one where it stays truncated: the train is left resumable, not closed.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for pr_train, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T15:13:20.607740629Z
+  modified_at: 2026-12-01T15:13:20.607740629Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
