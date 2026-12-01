@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'trip predated live binary 584e94 (has #3506); rerun rc=0, 55 free-text deferrals kept Unknown per STORY-2402 ruling'
+due_since: 2026-12-01T01:45:17.180715122Z
+due_reason: on CronJobFailed:defer-resurface
+due_failure:
+  trip_id: defer-resurface@2026-12-01T01:00:28.404298956Z
+  job: defer-resurface
+  error: 'exit 124: timed out: defer resurface did not complete within 120s (killed)'
