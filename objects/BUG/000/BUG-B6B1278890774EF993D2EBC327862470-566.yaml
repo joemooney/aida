@@ -15,8 +15,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T12:37:09.031631064Z
+modified_at: 2026-12-01T12:56:03.047051230Z
 req_type: Bug
+comments:
+- id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 05:55):
+    # BUG-2806 (MAIN; advisor-123 05:58 approved; DRIVE). Lane: CODEX. NEW branch from main. ≤150 changed lines. Commit trailer: (BUG-2806). Read `aida show BUG-2806 --full` first.
+    PROBLEM: review-watch silently skipped REWORKED heads of PRs past its round cap ("0 dispatched"). #4951 sat unreviewed about 7 h. Later it re-picked some reworked heads and DUPLICATED reviews the advisor had dispatched by hand.
+    DO:
+    AC1: a reworked head (a new head after a request-changes) is ALWAYS dispatched for review, or explicitly refused with a logged reason, regardless of round count. The round cap stops new rework ROUNDS, not reviews of an existing head.
+    AC2: every skipped head is logged with its reason; `aida doctor` reports any open PR whose current head has had no verdict and no live reviewer for 60+ min.
+    AC3: no duplicate dispatch: before launching, check for a live reviewer on the same head, including a manual or deputy-dispatched `aida queue work PR-N` reviewer.
+    AC4: regressions for each.
+    Related: STORY-2768 (the landing reconciler, the long-term owner); do not restructure review-watch, keep it to these fixes.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_watch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T12:56:03.047051230Z
+  modified_at: 2026-12-01T12:56:03.047051230Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
