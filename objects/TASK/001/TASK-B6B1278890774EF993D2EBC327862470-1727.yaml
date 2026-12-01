@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T18:09:45.915018204Z
+modified_at: 2026-12-01T18:32:22.132242691Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -431,6 +431,12 @@ comments:
   created_at: 2026-12-01T18:09:45.915013285Z
   modified_at: 2026-12-01T18:09:45.915013285Z
   session_id: 01a232afc5d7
+- id: 01a232e1-1856-7ae0-b12c-e8bd63282523
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T18:32:22.358047600Z
+  modified_at: 2026-12-01T18:32:22.358047600Z
+  session_id: 01a232d847f0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
@@ -603,6 +609,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a232e1-1856-7ae0-b12c-e8af5932fe74
+  author: aida-orchestrator
+  timestamp: 2026-12-01T18:32:22.358042887Z
+  session_id: 01a232d847f0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -615,3 +629,25 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3682 — FAIL. The generated worksheet has no formal Acceptance/Verify section. The criteria below come from the canonical task, the authoritative rework briefs, and the merge-only brief. The review covered the complete landed diff from dbe14599f883bf1118aac50af6a8cd79cdb79534 to 77194c7da3c6ba62d218e0a651a4427320a844cb.
+
+    - AC1, availability resolution and command construction leave no row: verified by source inspection of kernel.rs and forge.rs and the fixture in `cargo test -p aida-cli-lib task3682_forge_call_tracks_launch_and_live_thread_scopes`.
+    - AC1, independent caller scopes and correct nested and out-of-order restoration: verified by the thread-local, guard-identity implementation in forge_calls.rs and the same fixture.
+    - AC1, each instrumented successful spawn queues before output collection, including later nonzero exits and timeouts, with existing ETXTBSY retry preserved on capturing paths: verified by process_retry.rs, the bounded, tail, and emergency runners, and the same fixture's live-child row and timeout assertions.
+    - AC2, bounded handoff keeps log filesystem work off subprocess supervision, contention retries twice without blocking, and the sidecar serializes append and rotation: verified by forge_calls.rs and the held-lock case in the same fixture.
+    - AC2, normal CLI shutdown drains within a bounded budget and counts pending drops: unverified. The returning dispatch path has a 50 ms drain and the implementer reported a passing `cargo test -p aida-cli --test task_1335_reconcile_unavailable_evidence task3682_quick_cli_exit_persists_forge_calls`. Normal explicit exits can bypass it (finding 1).
+    - AC3, register the launch ratchet and count the existing retry helper, including checks_registered: verified by source inspection of the matcher, baseline and scripts/ratchet-set.json, and the fixture in `cargo test -p aida-cli-lib task3682_forge_command_allowlist`.
+    - AC3, reject new raw launch sites: unverified. The matcher misses direct associated-method launch syntax on an existing GitHub command (finding 2).
+    - Merge-only acceptance, retain the PR logic and regenerate the manifest with both parents' tests: verified by Git tree comparison and a data comparison of the parent and merged manifests. The reviewed tree matches the PR head tree.
+    - Existing raw caller migration: not-applicable-because the advisor deferred it to TASK-4013.
+    - Explicit forge identity and the original round-one line-count finding: not-applicable-because the advisor deferred both to TASK-4013.
+
+    At the attested head, FAST source gates, FAST compile, and Build passed. The merge-hold status still awaited clearance. Review used source, the implementer's existing results, and hosted CI status. No local Rust tests or builds were run.
+  recovery_hint: address the review findings, move TASK-3682 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T18:32:22.132242691Z
