@@ -381,7 +381,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             // Numstat alone misses even a single oversized line. Measure the runner's
             // actual patch once and retain it for ordinary batches.
             let old = entry.old_path.as_deref();
-            match file_patch(&project_root, &range, &entry.path, old) {
+            match file_patch(&project_root, &range, &entry.path, old, &excludes) {
                 Ok(patch) => patch,
                 Err(err) => {
                     unreadable.insert(entry.path.clone(), format!("unreadable patch: {err}"));
@@ -1372,12 +1372,42 @@ fn window_anchor(part: &PatchWindow, snippet: &str, hint: Option<usize>) -> Opti
         .min_by_key(|n| hint.map_or(0, |h| n.start_line.abs_diff(h)))
 }
 
-fn file_patch(root: &Path, range: &str, path: &str, old: Option<&str>) -> Result<String> {
+// trace:BUG-2801 | ai:codex
+fn file_patch(
+    root: &Path,
+    range: &str,
+    path: &str,
+    old: Option<&str>,
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<String> {
+    // Tabs force Git to C-quote each endpoint separately. This makes the
+    // expected header unambiguous even for names containing spaces or " b/".
+    const SRC: &str = "a\t/";
+    const DST: &str = "b\t/";
+    let old_path = decode_path(old.unwrap_or(path));
+    let new_path = decode_path(path);
+    anyhow::ensure!(
+        ![&old_path, &new_path]
+            .into_iter()
+            .any(|p| raw_review_path_excluded(p, excludes)),
+        "excluded path in review patch"
+    );
+    let quoted = |prefix: &str, raw: &[u8]| {
+        aida_core::git_ops::porcelain_quote([prefix.as_bytes(), raw].concat())
+    };
+    let header = format!(
+        "diff --git {} {}\n",
+        quoted(SRC, &old_path),
+        quoted(DST, &new_path)
+    );
     let mut args: Vec<std::ffi::OsString> = [
         "diff",
         "--no-ext-diff",
         "--no-color",
         "--find-renames",
+        "--submodule=short",
+        &format!("--src-prefix={SRC}"),
+        &format!("--dst-prefix={DST}"),
         "--end-of-options",
         range,
         "--",
@@ -1387,7 +1417,22 @@ fn file_patch(root: &Path, range: &str, path: &str, old: Option<&str>) -> Result
     .collect();
     args.extend(std::iter::once(path).chain(old).map(path_arg));
     let args: Vec<&OsStr> = args.iter().map(|arg| arg.as_os_str()).collect();
-    Ok(String::from_utf8(git_bytes(root, &args)?)?)
+    let output = git_bytes(root, &args)?;
+    let mut patch = Vec::new();
+    let mut include = false;
+    for line in output.split_inclusive(|&b| b == b'\n') {
+        if line.starts_with(b"diff --git ") {
+            include = line == header.as_bytes();
+        }
+        if include {
+            patch.extend_from_slice(line);
+        }
+    }
+    anyhow::ensure!(
+        output.is_empty() || !patch.is_empty(),
+        "missing expected file header in review patch"
+    );
+    Ok(String::from_utf8(patch)?)
 }
 
 /// One batch's context: acceptance criteria, playbooks and each file's diff,
@@ -1435,7 +1480,13 @@ fn batch_prompt(
         let patch = if let Some(cached) = patches.get(path) {
             cached
         } else {
-            loaded = file_patch(root, range, path, renames.get(path.as_str()).copied())?;
+            loaded = file_patch(
+                root,
+                range,
+                path,
+                renames.get(path.as_str()).copied(),
+                excludes,
+            )?;
             &loaded
         };
         let patch = if patch.trim().is_empty() {
@@ -3377,9 +3428,10 @@ fn handle_telemetry_report(project_root: &Path, args: &ReviewPrepareArgs) -> Res
     }
 
     if records.iter().any(|rec| rec.sarif_archive_path.is_some()) {
-        let (_, base, _, merge_base) = resolve_comparison_endpoints(project_root, args)?;
-        if let Some(revision) = merge_base.as_deref().or(base.as_deref()) {
-            let mut patterns = committed_review_rules(project_root, Some(revision))?.exclude;
+        // Without a trusted default branch (including an unborn repository),
+        // skip archive and cited-source reads. trace:BUG-2801 | ai:codex
+        if let Some(revision) = crate::trusted_config::trusted_default_branch_sha(project_root) {
+            let mut patterns = committed_review_rules(project_root, Some(&revision))?.exclude;
             patterns.extend(args.exclude.iter().cloned());
             let excludes = compile_exclusions(&patterns)?;
             for rec in &mut records {
@@ -6084,6 +6136,59 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         );
     }
 
+    // trace:BUG-2801 | ai:codex
+    #[test]
+    fn runner_patch_omits_excluded_replaced_directory_children() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let runner = temp.path().join("runner");
+        let prompt = temp.path().join("prompt");
+        crate::test_exec::write_executable(
+            &runner,
+            r#"#!/bin/sh
+cat > "${0%/*}/prompt"
+echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
+"#,
+        );
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        git_text(&root, &["init", "-qb", "main"]).unwrap();
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = ['leaf/private.txt']",
+        )
+        .unwrap();
+        std::fs::create_dir(root.join("leaf")).unwrap();
+        std::fs::write(root.join("leaf/private.txt"), "synthetic-private-line").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        git_text(&root, &["checkout", "-qb", "reviewed"]).unwrap();
+        std::fs::remove_dir_all(root.join("leaf")).unwrap();
+        std::fs::write(root.join("leaf"), "public replacement\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                from: Some("main".into()),
+                path: vec!["leaf".into()],
+                run_review: true,
+                ..Default::default()
+            },
+            &Storage::new(root.join("requirements.yaml")),
+        )
+        .unwrap();
+        let sent = std::fs::read_to_string(prompt).unwrap();
+        assert!(sent.contains("+public replacement"), "{sent}");
+        assert!(
+            !sent.contains("leaf/private.txt") && !sent.contains("synthetic-private-line"),
+            "{sent}"
+        );
+    }
+
     /// A Latin-1 file name is inventoried, batched, read, anchored, reported
     /// escaped and written to SARIF as the exact bytes; a UTF-8 name beside
     /// it is unchanged. trace:TASK-3869 | ai:claude
@@ -7469,6 +7574,68 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 && report.contains("`link`: not a regular file (symlink)"),
             "{report}"
         );
+    }
+
+    // trace:BUG-2801 | ai:codex
+    #[test]
+    fn telemetry_report_keeps_default_branch_exclusions() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-qb", "main"]).unwrap();
+        std::fs::create_dir(root.join(".aida")).unwrap();
+        let rules = root.join(".aida/review-rules.toml");
+        std::fs::write(&rules, "exclude = ['audit.txt']").unwrap();
+        std::fs::write(root.join("audit.txt"), "synthetic-audit").unwrap();
+        std::fs::write(root.join("public.txt"), "synthetic-public").unwrap();
+        git_text(root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        git_text(root, &["checkout", "-qb", "reviewed"]).unwrap();
+        std::fs::write(rules, "exclude = []").unwrap();
+        git_text(root, &["add", "-u"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                scan: true,
+                record_telemetry: true,
+                ..Default::default()
+            },
+            &Storage::new(root.join(".aida-store")),
+        )
+        .unwrap();
+        let dir = root.join(".aida/review-telemetry");
+        let record: ReviewTelemetryRecord =
+            serde_json::from_slice(&std::fs::read(dir.join("reviews.jsonl")).unwrap()).unwrap();
+        let finding = |path: &str, snippet: &str| {
+            serde_json::json!({
+                "locations": [{"physicalLocation": {"artifactLocation": {"uri": path}}}],
+                "properties": {"existingCode": snippet}
+            })
+        };
+        let sarif = serde_json::json!({"runs": [{"results": [
+            finding("audit.txt", "synthetic-audit"), finding("public.txt", "synthetic-public")
+        ]}]});
+        std::fs::write(
+            root.join(record.sarif_archive_path.unwrap()),
+            sarif.to_string(),
+        )
+        .unwrap();
+        LEAF_OPENS.with(|o| o.borrow_mut().clear());
+        handle_telemetry_report(
+            root,
+            &ReviewPrepareArgs {
+                json: true,
+                write: Some("report.json".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let opened = LEAF_OPENS.with(|o| o.take());
+        assert!(opened.contains(&b"public.txt".to_vec()));
+        assert!(!opened.contains(&b"audit.txt".to_vec()));
     }
 
     #[test]
