@@ -96,6 +96,21 @@ comments:
   modified_at: 2026-12-01T06:17:03.941674854Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23040-4817-7e00-a635-c074071a24f3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-1744):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ad1672e77cce
+    Recorded: 2026-12-01T05:43:58.732698101+00:00
+    Findings:
+    1. tests/test_showcase_build.py:367 — The test claims to assert picker markup on every showcase page, but the fixed list excludes the published home page (docs/showcase/index.html) and eleven other published pages with pickers (air-gapped, authority, autonomy, capabilities, configuration, getting-started, glossary, integrations, metrics, setup and trust). Removing the picker from index.html leaves the new assertions unchanged. Include the home page and derive the published guide set from publication.json, alongside the static pages and generated fixtures.
+    2. tests/test_showcase_build.py:414 — The fixture searches raw HTML for src="app.js" or slices a hard-coded range beginning at const themePicks, then executes code directly in the VM. For example, changing the enclosing inline script on code-review.html to type="text/plain" disables its picker in a browser while all fixture assertions still execute the same JavaScript. Identify executable script elements and exercise the theme code through those elements so a disabled or disconnected script fails the wiring check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T06:17:28.855184045Z
+  modified_at: 2026-12-01T06:17:28.855184045Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
