@@ -2,30 +2,6 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "filter": "task_home_1758_ci_wait_resumes_pre_throttle_idle_time",
-      "scope": "filter",
-      "source": "aida-cli-lib/src/ci_probe.rs",
-      "tests": [
-        "task_home_1758_ci_wait_resumes_pre_throttle_idle_time"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "filter": "task3888_throttle_preserves_prior_idle_time",
-      "scope": "filter",
-      "source": "aida-cli-lib/src/ci_probe.rs",
-      "tests": [
-        "task3888_throttle_preserves_prior_idle_time"
-      ]
-    },
-    {
       "package": "aida-core",
       "target": [
         "--lib"
@@ -499,6 +475,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -511,6 +499,30 @@
         "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_home_1758_ci_wait_resumes_pre_throttle_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task_home_1758_ci_wait_resumes_pre_throttle_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3888_throttle_preserves_prior_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task3888_throttle_preserves_prior_idle_time"
+      ]
     }
   ],
   "shared_modules": {
