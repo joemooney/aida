@@ -1082,27 +1082,31 @@ fn scaffold_summary_rows_show_paths_with_line_counts() {
     );
 }
 
-/// The hint folds AIDA's skill directories into one quoted pathspec.
-// trace:TASK-3952 | ai:claude
+/// The hint lists every shipped skill individually and excludes private skills.
+// trace:TASK-3580 | ai:codex
 #[test]
-fn git_add_hint_folds_aida_skills_into_one_pathspec() {
-    let paths: Vec<String> = [
-        "CLAUDE.md",
-        ".agents/skills/.aida-delivered",
-        ".agents/skills/aida-a",
-        ".agents/skills/aida-b",
-    ]
-    .map(String::from)
-    .to_vec();
-    assert_eq!(
-        git_add_hint_paths(&paths),
-        [
-            "CLAUDE.md",
-            ".agents/skills/.aida-delivered",
-            "'.agents/skills/aida-*'"
-        ]
-    );
-    assert_eq!(git_add_hint_paths(&paths[..1]), ["CLAUDE.md"]);
+fn git_add_hint_lists_shipped_skills_only() {
+    use aida_core::scaffolding::inventory::{portable_skill_inventory, PORTABLE_PACK};
+    use aida_core::scaffolding::refresh::DELIVERED_MANIFEST;
+
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    let shipped = portable_skill_inventory(&ScaffoldConfig::default());
+    assert!(!shipped.is_empty());
+
+    let mut expected = vec![format!("{PORTABLE_PACK}/{DELIVERED_MANIFEST}")];
+    expected.extend(shipped.keys().map(|name| format!("{PORTABLE_PACK}/{name}")));
+    for path in &expected[1..] {
+        std::fs::create_dir_all(root.join(path)).unwrap();
+    }
+    let private_skill = root.join(PORTABLE_PACK).join("aida-mine");
+    std::fs::create_dir_all(&private_skill).unwrap();
+    std::fs::write(private_skill.join("SKILL.md"), "Private skill\n").unwrap();
+    std::fs::write(root.join(&expected[0]), "").unwrap();
+
+    let hint = git_add_hint_paths(&portable_pack_commit_paths(root));
+    assert_eq!(hint, expected.join(" "));
+    assert_eq!(git_add_hint_paths(&["CLAUDE.md".into()]), "CLAUDE.md");
 }
 
 /// The `--commit` flag parses, and the older spelling still works.
