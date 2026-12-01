@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T11:41:01.682098053Z
+modified_at: 2026-12-01T12:32:04.655349322Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -305,6 +305,13 @@ comments:
   created_at: 2026-12-01T10:43:21.883592881Z
   modified_at: 2026-12-01T10:43:21.883592881Z
   session_id: 01a2311bd8f6
+- id: 01a23197-b5b8-7f71-a028-2a369c201f5f
+  author: joe
+  content: 'JOE DECISION 2026-12-01 05:28 (agreed to product-17''s recommendation): CLOSE #5013 and RE-SKETCH. r1 regressed the missing-pointer case that main''s basename match held, and four rounds kept finding new nesting cases, so the PR can''t land as is. Next: an advisor sketch stating ONE invariant (Dead only on bidirectional proof for that checkout, no borrowing across levels, including the leftovers-scanner path) before any lane. Retained r4 seat: aida-seat-aida-task-73022632d35647cca3858b18ac0723e3-065-2.'
+  created_at: 2026-12-01T12:32:04.655349322Z
+  modified_at: 2026-12-01T12:32:04.655349322Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
