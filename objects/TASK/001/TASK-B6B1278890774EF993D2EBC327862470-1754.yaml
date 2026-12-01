@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-11-30T11:17:26.636562359Z
+modified_at: 2026-12-01T00:46:33.634763361Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -47,6 +47,11 @@ comments:
   created_at: 2026-11-30T11:17:26.636551842Z
   modified_at: 2026-11-30T11:17:26.636551842Z
   session_id: 01a22c0e1387
+- id: 01a22f11-50a5-7e13-ba96-529109a5c219
+  author: joe
+  content: 'DEFERRED, S2 (advisor aida-d3 2026-11-30 17:50 split ruling; recorded by product-15): #4954 r1 covers the AC1 core only (recipient attribution; the transcript under the contained CODEX_HOME; last message by event boundary; sanitizing the transcript text). S2 = the AC3 doctor scan: review findings (6) one bad receipt must not suppress the scan, plus (7) and (8). Findings (5) and (9) are deferred.'
+  created_at: 2026-12-01T00:46:33.634763361Z
+  modified_at: 2026-12-01T00:46:33.634763361Z
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
