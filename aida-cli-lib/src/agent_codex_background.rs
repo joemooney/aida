@@ -30,6 +30,7 @@ use super::codex_bg_receipt::{
 };
 use super::*;
 use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
 
 /// The private descriptor the dispatcher→supervisor and supervisor→barrier
 /// channels are installed at in the child.
@@ -582,6 +583,7 @@ impl Drop for DispatcherGuard {
             |r| {
                 r.phase = Phase::RefusedBeforeExecution;
                 r.owner = Owner::Released;
+                r.released_before_transfer = true;
                 r.reason
                     .get_or_insert_with(|| "refused before the worker was started".into());
             },
@@ -2064,7 +2066,7 @@ pub(crate) fn launch_status_at(
                     );
                 }
             }
-            let _ = writeln!(out, "  an unknown receipt never permits cleanup; once nothing runs for it: `aida agent recover-launch {attempt} --retire-unknown`");
+            let _ = writeln!(out, "  incomplete attribution requires restoration or attested release. Retirement requires complete attribution and a clear scan: `aida agent recover-launch {attempt} --retire-unknown`");
         }
         ReceiptRead::Known(r) => {
             let _ = writeln!(out, "attempt {}: {}", r.attempt, r.phase.as_str());
@@ -2121,7 +2123,7 @@ pub(crate) fn recover_launch(attempt: &str, retire_unknown: bool) -> Result<()> 
         .context("no detached launch receipts exist for this project")?;
     let own = own_process_chain();
     if retire_unknown {
-        let kept = receipt::retire_unknown(&dir, &root, attempt)?;
+        let kept = receipt::retire_unknown(&dir, &root, attempt, Path::new("/proc"))?;
         println!(
             "retired unknown attempt {attempt}: no process runs for it; its receipt is kept as evidence at {}",
             kept.display()
@@ -2142,10 +2144,7 @@ pub(crate) fn attempt_occupancy(
     own: &std::collections::HashSet<u32>,
     recovery: bool,
 ) -> receipt::Occupancy {
-    let launcher = match &r.owner {
-        Owner::Dispatcher(p) => Some(p),
-        _ => None,
-    };
+    let launcher = r.dispatcher.as_ref();
     let probe = receipt::OccupancyProbe {
         recovery,
         worktree: Some(&r.worktree),
@@ -2190,7 +2189,7 @@ pub(crate) fn recover_launch_at(
     let r = match receipt::read_receipt(dir, root, attempt) {
         ReceiptRead::Known(r) => *r,
         ReceiptRead::Unknown(why) => anyhow::bail!(
-            "attempt {attempt} is UNKNOWN ({why}); nothing was changed and its scope stays held. Once nothing runs for it, retire it with `aida agent recover-launch {attempt} --retire-unknown`"
+            "attempt {attempt} is UNKNOWN ({why}); nothing was changed and its scope stays held. Inspect `aida agent launch-status {attempt}`; incomplete attribution requires restoration or attested release. With complete attribution and a clear scan, use `aida agent recover-launch {attempt} --retire-unknown`"
         ),
     };
     if !r.phase.holds_scope() {
@@ -2232,7 +2231,7 @@ pub(crate) fn recover_launch_at(
             "attempt {attempt} is not provably over: {what}; nothing was changed"
         ),
         receipt::Occupancy::Unknown(why) => anyhow::bail!(
-            "attempt {attempt} cannot be proven over ({why}); its state is UNKNOWN and nothing was changed"
+            "attempt {attempt} cannot be proven over ({why}); its state is UNKNOWN and nothing was changed. Inspect `aida agent launch-status {attempt}`"
         ),
     }
     if let Some(w) = &r.worker {
@@ -2257,6 +2256,7 @@ pub(crate) fn recover_launch_at(
             Ok(())
         },
         |now| {
+            now.released_before_transfer = now.phase == Phase::Prepared;
             now.phase = Phase::Exited;
             now.owner = Owner::Released;
             if now.terminal.is_none() {
