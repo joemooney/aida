@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T20:13:16.926886602Z
+modified_at: 2026-12-01T20:14:09.772845105Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -451,6 +451,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:14; SUPERSEDES earlier rulings for this round) MERGE-ONLY round (codex, same branch, branch= form): git merge origin/main only (main moved at 0a32e7aed18 when #5027 landed), no rebase, keep this PR''s logic unchanged; STOP and report if a conflict touches logic. Then a fresh review at the merged head; train IMMEDIATELY on full green, ideally together with the other merged PRs.'
   created_at: 2026-12-01T20:13:08.316881143Z
   modified_at: 2026-12-01T20:13:08.316881143Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2333e-48bf-7571-a4f2-70d04056fee6
+  author: joe
+  content: '#5021 conflicts after #5027'
+  created_at: 2026-12-01T20:14:09.599858511Z
+  modified_at: 2026-12-01T20:14:09.599858511Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
