@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-01T22:11:42.724109963Z
+modified_at: 2026-12-01T22:20:31.950441092Z
 req_type: Bug
 comments:
 - id: 01a23385-d6d8-79c2-a226-a7ab44597a0e
@@ -54,6 +54,15 @@ comments:
     Residual limits. If the separate bounded SHA lookup also fails the diagnostic identifies seat HEAD as unavailable. The live fixture exercises standalone publication and session end, with no end-to-end drain assertion. The full diff is 263 changed lines including tests and ratchet registration, above the brief’s 150-line limit. The final targeted and fast-gate launcher reruns were queued at review time.
   created_at: 2026-12-01T22:11:42.724109963Z
   modified_at: 2026-12-01T22:11:42.724109963Z
+  session_id: 01a2339264b1
+  harness_version: codex-cli 0.167.0
+- id: 01a233b1-fda0-7393-980b-8a0fa08f80dc
+  author: dirtlab
+  content: |-
+    ## Final validation
+    The final native tree passed the live BUG-2810 regression (1 passed, job j20261201T220914959-2-0) and make check-ci-fast (48 gates, job j20261201T220848422-2-0). All 52 aida-ci-guards tests passed in job j20261201T215319161-2-0. Formatting, whitespace and the ratchet manifest (309 tests) passed. The self-review scope caveats still apply. This is a partial publication handoff because the full diff exceeds the 150-line brief.
+  created_at: 2026-12-01T22:20:31.950441092Z
+  modified_at: 2026-12-01T22:20:31.950441092Z
   session_id: 01a2339264b1
   harness_version: codex-cli 0.167.0
 history:
