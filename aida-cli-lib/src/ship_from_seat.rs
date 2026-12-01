@@ -2236,8 +2236,15 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let forge = (deps.forge)(&main);
-    let pr_base = match forge.change_for_branch(&branch) {
+    // trace:BUG-2804 | ai:codex — guard before the trailer walk can query the forge.
+    if !opts.dry_run {
+        drop_quarantine_on_refusal(
+            &staged,
+            false,
+            crate::pr_head_guard::check_branch(&main, &branch),
+        )?;
+    }
+    let lookup_pr_base = |forge: &dyn crate::forge::Forge| match forge.change_for_branch(&branch) {
         Ok(crate::forge::ChangeLookup::Found(change)) if change.id != 0 => forge
             .change_metadata(change.id, &mut crate::network_retry::NoopSink)
             .ok()
@@ -2250,7 +2257,10 @@ pub(crate) fn run_from_with_reconciliation(
             .filter(|base| !base.is_empty()),
         _ => None,
     };
-    let pr_base = pr_base.unwrap_or_else(|| seat_pr_base(&main));
+    let pr_base = std::cell::LazyCell::new(|| {
+        let forge = (deps.forge)(&main);
+        lookup_pr_base(forge.as_ref()).unwrap_or_else(|| seat_pr_base(&main))
+    });
     let checked = check_staged(&main, &staged, &opts, &base, &pr_base);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
@@ -2580,7 +2590,7 @@ fn check_staged(
     staged: &Staged,
     opts: &FromSeatOptions,
     base: &str,
-    pr_base: &str,
+    pr_base: &std::cell::LazyCell<String, impl FnOnce() -> String>,
 ) -> Result<()> {
     let tip = &staged.tip;
     eprintln!(
@@ -2609,6 +2619,7 @@ fn check_staged(
         );
     }
     // trace:BUG-2804 | ai:codex — resolve the host ref before walking staged ancestry.
+    let pr_base = pr_base.as_str();
     let base_oid = git_text(
         main,
         &[
