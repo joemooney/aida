@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:41:55.577729446Z
-modified_at: 2026-12-01T16:14:26.570816006Z
+modified_at: 2026-12-01T16:14:44.172417449Z
 req_type: Task
 tags:
 - carried-from:BUG-2793
@@ -65,6 +65,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3774-window-split-tests` at head `dbf5f986479eeb33772a3470286502a8d30420d1`.'
   created_at: 2026-12-01T16:14:26.570812494Z
   modified_at: 2026-12-01T16:14:26.570812494Z
+  session_id: 01a232440372
+- id: 01a23263-15cc-72f3-b4eb-ec1372beb559
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3774-window-split-tests` at head `dbf5f986479eeb33772a3470286502a8d30420d1`.'
+  created_at: 2026-12-01T16:14:44.172412556Z
+  modified_at: 2026-12-01T16:14:44.172412556Z
   session_id: 01a232440372
 history:
 - id: 01a2303a-89e8-7922-8d03-9cafb805949f
