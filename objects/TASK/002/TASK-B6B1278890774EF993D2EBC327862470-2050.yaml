@@ -1,0 +1,31 @@
+id: 01a2339e-9d08-7f51-b7f0-de082145ba24
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2050
+title: 'Review follow-up: aida-cli-lib/src/leases.rs:384 adds an unbounded second file read in the refusal formatter'
+description: |-
+  From TASK-3680
+  Reviewed sha: 2b6430d0beb43e32de4becc41f91d0dc82ff0a00
+
+  aida-cli-lib/src/leases.rs:384 adds an unbounded second file read in the refusal formatter. Even after the strict scan has successfully read a small, valid blocker, replacing that path with a large regular file before formatting can make the command allocate and parse the replacement before it can report the known refusal. Use the already-read evidence for the diagnostic so it does no extra file I/O.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T21:59:22.632854625Z
+modified_at: 2026-12-01T21:59:22.632854625Z
+req_type: Task
+tags:
+- carried-from:TASK-3680
+- finding-hash:5760b930
+- from-review:TASK-3680
+relationships:
+- rel_type: References
+  target_id: 01a22814-bc39-7781-90de-faaf820c2c7c
+  created_at: 2026-12-01T21:59:49.624659612Z
+filed_at:
+  code_sha: 2b6430d0beb43e32de4becc41f91d0dc82ff0a00
+  branch: pr-5066
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a2339c339b
