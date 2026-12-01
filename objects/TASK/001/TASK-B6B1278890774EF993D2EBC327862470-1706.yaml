@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T03:11:18.878935365Z
+modified_at: 2026-12-01T03:14:17.900954774Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -184,6 +184,13 @@ comments:
   created_at: 2026-12-01T03:11:19.140606328Z
   modified_at: 2026-12-01T03:11:19.140606328Z
   session_id: 01a22f918cf6
+- id: 01a22f98-9234-7970-ae02-e228c830ade1
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 20:16): the #4906 r1 CR @3cc0434d stands on all 3 findings. Round 2 (codex, gate code, strict). (a) The phase-4 merge / burndown wave supervision check (phase_driver_trait.rs ~3008-3028) must use the EFFECTIVE mode, so explicit Drain on a protected path is supervised exactly as on the other paths. Route it through the same helper the other paths use, and test explicit Drain + protected path in the wave. (b) The direct ship explicit-drain decision must load protected-path policy at the RETARGET base, not local origin/HEAD (pr_cmd/mod.rs ~1029, pr_service.rs ~195). Test a retargeted base whose policy differs. (c) `pr train --check` with unreadable policy must still screen the built-in protected paths and report the drain fallback (pr_train.rs ~2866), failing closed. No other changes.'
+  created_at: 2026-12-01T03:14:17.780274568Z
+  modified_at: 2026-12-01T03:14:17.780274568Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
