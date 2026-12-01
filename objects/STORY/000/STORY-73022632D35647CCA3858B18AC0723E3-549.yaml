@@ -1,0 +1,34 @@
+id: 01a23088-2448-7511-9b27-c3eaecbbad5b
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-549
+title: 'Review PR-5015: [AI:codex] test(containment): isolate nested bwrap fixture scratch (Refs TASK-3838)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2305b`) for branch `task-b6b1278890774ef993d2ebc327862470-1220`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5015>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1220` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-3838
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5015` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T07:35:58.280948538Z
+modified_at: 2026-12-01T07:35:58.280948538Z
+req_type: Story
+filed_at:
+  code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209
+  session: 01a2305b4fc6
