@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T21:40:39.982802304Z
+modified_at: 2026-12-01T21:42:20.802889533Z
 req_type: Task
 relationships:
 - rel_type:
@@ -281,6 +281,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:04; SUPERSEDES the 13:42 r3 ruling) TASK-4017 r4 = LAST (codex). Size: ≤120 changed lines this round, ≤280 for the whole PR (raised from 60/210 because the sketch genuinely needs the staging and tests). SALVAGE the retained r3 seat''s work. Close the gap: stage the trip''s EVENT TIMESTAMP (the exact value the cursor stores, last_seen_event_ts) alongside the trip id and bounded body; once every recipient is created or exists, advance the cursor TO that staged timestamp. No event-log lookup is needed, so it works after the log rotates. Test: stage, rotate both log generations, retry → delivered and the cursor advances past the trip. A miss at r4 (blocker or size) goes to Joe.'
   created_at: 2026-12-01T21:40:39.982802304Z
   modified_at: 2026-12-01T21:40:39.982802304Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2338e-ae74-7a63-85f3-2441075b2a4d
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:04; SUPERSEDES the 13:42 r3 ruling) TASK-4017 r4 = LAST (codex). Size: ≤120 changed lines this round, ≤280 for the whole PR (raised from 60/210 because the sketch genuinely needs the staging and tests). SALVAGE the retained r3 seat''s work. Close the gap: stage the trip''s EVENT TIMESTAMP (the exact value the cursor stores, last_seen_event_ts) alongside the trip id and bounded body; once every recipient is created or exists, advance the cursor TO that staged timestamp. No event-log lookup is needed, so it works after the log rotates. Test: stage, rotate both log generations, retry → delivered and the cursor advances past the trip. A miss at r4 (blocker or size) goes to Joe.'
+  created_at: 2026-12-01T21:41:58.516389945Z
+  modified_at: 2026-12-01T21:41:58.516389945Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
