@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T15:40:41.614339649Z
+modified_at: 2026-12-01T15:42:05.800812793Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -155,6 +155,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2804 (completing) — FAIL. The full landed diff was reviewed against protected main 3d5ec663795c. The regression covers the original integration launch history, while the supported rework base-merge path can still validate inherited trailers.. Triage reason: r1 CR #5039 @cdc95270'
   created_at: 2026-12-01T15:40:41.614336879Z
   modified_at: 2026-12-01T15:40:41.614336879Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23244-7d11-76f1-9daf-bc896a197c9c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2804):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cdc95270634e
+    Recorded: 2026-12-01T15:28:11.582521533+00:00
+    Findings:
+    1. BUG-2804.AC1, ship_from_seat.rs:2584. The launch SHA excludes the history present at pickup, but the two-dot walk includes base-branch commits merged after launch. The supported host rework path explicitly merges the PR's current base into the seat and leaves that merge for ship (seat_clone.rs:4348–4350). If main advances from M0 to M1 and M1 has a trailer whose spec is now rejected or missing, a main-based seat with a valid fix will refuse publication after importing M1. The previous origin/main exclusion omitted M1. The same range includes newly inherited integration history when an integration seat merges an advanced base. Use trusted base-merge evidence to exclude those commits while keeping validation of commits the seat added. Add a regression that actually merges an advanced base carrying a bad trailer and then verifies both successful publication and refusal for a bad seat-authored trailer. The current test only moves the tracking ref.
+    2. BUG-2804.AC2, ship_from_seat.rs:316. The pre-commit trailer check switches to the new resolver, but the BUG-2804 regression passes no --commit-pending message. Its padded origin-ID assertion exercises only the staged bundle. Reverting just the pending-message resolver to the old matcher would leave that assertion green and would still reject the same valid origin-form reference before commit. Add a pending-message regression that exercises the normalized origin ID through the changed preflight.
+    3. BUG-2804.AC1–AC4, bug_2804_ship_from_seat_tests.rs:5. The supplied aida criteria report lists all four criteria as untraced, and the new regression has only a bare BUG-2804 trace. The behavioral assertions cover AC2–AC4 and the fresh-seat portion of AC1, but the evidence remains invisible to criterion-level checks. Attach the documented criterion-qualified trace markers to the tests that verify each criterion.
+    4. ship_from_seat.rs:1952–1959. The new single-line refusal drops the existing per-reference reason and says that every offending spec does not resolve. A rejected spec resolves successfully, and the previous message identified that condition. Keep the SHA and ID on the first line and preserve the rejection reason so users can distinguish a rejected spec from an unknown ID.
+    5. ship_from_seat.rs:14. The module overview still promises a diff stat against the default branch, but check_staged now prints the stat against the launch pin. Update the overview to describe the actual comparison.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T15:41:18.993763149Z
+  modified_at: 2026-12-01T15:41:18.993763149Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
