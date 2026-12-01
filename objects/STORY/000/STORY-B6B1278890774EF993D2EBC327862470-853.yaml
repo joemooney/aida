@@ -1,0 +1,38 @@
+id: 01a23387-8379-7602-9534-737fc41f2194
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-853
+agreed_id: STORY-3326
+title: 'Review PR-5065: [AI:claude] chore(integration): showcase theme fixture, review telemetry severity, review_prepare window tests and the Antigravity notice [promotion 74] (TASK-B6B1278890774EF993D2EBC32'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-74`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5065>
+  - Branch: `promote/integration-74` → `main`
+
+  ## Covers
+
+  - TASK-B6B1278890774EF993D2EBC327862470-1849
+  - TASK-3677
+  - TASK-3715
+  - TASK-3774
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5065` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T21:34:08.761307497Z
+modified_at: 2026-12-01T21:34:08.761307497Z
+req_type: Story
+filed_at:
+  code_sha: 016234d62ef8f79568486b63510078220d63f21c
+  branch: promote/integration-74
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
