@@ -9,12 +9,12 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T18:16:29.521739443Z
+modified_at: 2026-12-01T18:44:04.213138667Z
 req_type: Bug
 tags:
 - strict
@@ -145,6 +145,12 @@ comments:
   created_at: 2026-12-01T18:16:29.521736318Z
   modified_at: 2026-12-01T18:16:29.521736318Z
   session_id: 01a232b151c0
+- id: 01a232eb-ce97-7af1-83df-c850c6167567
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T18:44:04.375655777Z
+  modified_at: 2026-12-01T18:44:04.375655777Z
+  session_id: 01a232e8810c
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
@@ -214,6 +220,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a232eb-ce97-7af1-83df-c845f4275994
+  author: aida-orchestrator
+  timestamp: 2026-12-01T18:44:04.375651168Z
+  session_id: 01a232e8810c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -224,3 +238,18 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    FAIL for BUG-2807 (BUG-b6b1278890774ef993d2ebc327862470-567), a completing change in the generated worksheet. Reviewed all eight files in landed tree d8d391fc7544636c05ef63275c09553f647e0a43 on protected main 4b3dcc1de525f612a5df238096f2dfae0f02c4ca and attest original PR head b658827f600d0be1349b0ea0eee0aa073b4ae10e. The head is one commit behind. The intervening release commit did not change the files involved in the findings.
+
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC1 unverified
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC2 unverified
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC3 verified by the fake-forge regression source and the implementer's reported pre-merge pass of cargo test -p aida-cli-lib --lib bug2807_final_train_ci_retries_or_keeps_the_green_train, with unchanged train code and fixture at the reviewed head.
+
+    The regression injects one truncated Actions response, then valid data, and asserts both riders land. It also covers one Actions HTTP 500 and checks that repeated Actions truncation leaves the train open, retains the Merge journal and tested riders, and prints an operator warning. The failing hosted CI run at the exact head ended with runner shutdown (exit 143) while building the ratchet test. The aggregate job reports that compile job failure. There is no hosted result for the regression at this head. No local build or tests were run.
+  recovery_hint: address the review findings, move BUG-2807 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T18:44:04.213138667Z
