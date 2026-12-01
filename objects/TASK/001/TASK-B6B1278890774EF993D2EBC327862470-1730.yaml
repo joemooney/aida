@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T09:34:07.959010265Z
+modified_at: 2026-12-01T09:34:26.567323567Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -188,6 +188,21 @@ comments:
   modified_at: 2026-12-01T09:34:07.706773754Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a230f5-19a4-7c31-b15d-4d73caac45a9
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 02:34):
+    # TASK-3694 r2 on #5021 (MAIN; advisor-123 02:36 fix-first ruling; a request-changes is recorded at 94405b31; drain). Lane: CODEX. EXISTING branch of #5021 (task-3694-toon-friendly-id; rework it in place; it is NOT a reason to stop). Keep the (TASK-3694) trailer. ≤40 changed lines.
+    PROBLEM: full CI is RED on the CI (contracts) job. tests/test_bug2017_bootstrap.py:68 raises StopIteration at `first_uuid = next(key for key, row in before_mcp.items() if row.get("spec_id") == first)`. The test takes `first` from `aida add` output and looks for the MCP row with that spec_id. After r1 routed the TOON add/show next-IDs through friendly_id, the captured ID no longer equals the stored spec_id.
+    RULE: the ID that `aida add` / `aida show` print must stay usable as an EXACT lookup. PREFER keeping the CANONICAL stored spec_id wherever machine-parsed output emits it (the Added: line and the TOON fields that scripts parse), and use friendly_id for display only. Keep r1's fix for the case mismatch in the emitted NEXT COMMANDS (they must match the stored ID exactly). Do NOT loosen test_bug2017_bootstrap.py.
+    TESTS: the r1 test (aida-cli/tests/task_3694_first_run_next_ids.rs) still passes; test_bug2017_bootstrap.py passes.
+    BEFORE PUSHING: run the contracts check that covers tests/test_bug2017_bootstrap.py (find its runner in .github/workflows/ci.yml, the CI (contracts) job, or run `python3 tests/test_bug2017_bootstrap.py` against your built binary) and paste the result.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run the task_3694 test, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T09:34:26.567323567Z
+  modified_at: 2026-12-01T09:34:26.567323567Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
