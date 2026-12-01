@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T22:09:50.994432938Z
+modified_at: 2026-12-01T22:10:10.038274886Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -128,6 +128,20 @@ comments:
   modified_at: 2026-12-01T22:09:50.811712682Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233a8-e187-7341-82f7-b3c4f147dc57
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 15:10):
+    # TASK-3680 r2 on #5066 (MAIN; the CR @2b6430d0; DRIVE; tagged STRICT). Lane: CODEX. EXISTING branch of #5066 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3680) trailer. ≤30 changed lines. Still NO change to reap / reclaim / release / session-end / gc logic.
+    ONE CAUSE, TWO FINDINGS: the strict scan parses the lease into SessionLease, which drops `mcp_claim`, so the refusal formatter RE-READS the file (aida-cli-lib/src/leases.rs ~:384-393, queue_cmd/work.rs ~:999-1029). (F1) a TOCTOU: the file can be rewritten between the scan and the formatting, and the label comes from the second read. (F2) the second read is unbounded: a large replacement file is allocated and parsed before the known refusal is reported.
+    DO: carry `mcp_claim` (or the derived lease kind) out of the strict scan's SINGLE bounded read, e.g. keep the field on the parsed struct or return the kind alongside it, and use THAT in the refusal. DELETE the second file read entirely.
+    TEST: the refusal's lease kind comes from the scan; a file replaced between the scan and formatting doesn't change the label and isn't read again (e.g. assert via a read counter, or replace with a large file and observe no second parse).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the leases + queue_cmd::work tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T22:10:10.038274886Z
+  modified_at: 2026-12-01T22:10:10.038274886Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
