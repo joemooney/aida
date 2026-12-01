@@ -82,6 +82,13 @@ comments:
   created_at: 2026-12-01T05:44:48.063639449Z
   modified_at: 2026-12-01T05:44:48.063639449Z
   session_id: 01a2301f3f24
+- id: 01a2303f-283f-7e53-9a9a-f866f7cdd3c6
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 23:20): the #5007 r1 CR @ad1672e7 stands. Round 2 (codex, same branch, new commit, ≤40 lines, test-only). Derive the picker page set from the publication: glob docs/showcase/*.html and keep the pages that carry a theme picker, plus the built guide and library pages. Do not use a fixed list. Assert the derived set is non-empty and includes index.html. A page losing its picker must fail the test. No other changes.'
+  created_at: 2026-12-01T06:16:15.167485572Z
+  modified_at: 2026-12-01T06:16:15.167485572Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
