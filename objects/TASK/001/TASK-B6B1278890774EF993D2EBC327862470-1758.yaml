@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: c484519e15cbe8f6d611484e171079bda26e59d3
 
   ci_probe.rs: the F5 test (task3888_throttle_preserves_prior_idle_time) covers only the resume_idle_clock arithmetic; no test drives wait_for_ci_terminal through a throttled poll to prove the idle verdict ignores throttled time (passes 0) and that the idle window resumes from the pre-throttle idle time afterwards. Follow-up: add a loop-level test with an injected backoff.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:57:11.878566549Z
-modified_at: 2026-12-01T07:15:11.694766513Z
+modified_at: 2026-12-01T08:46:19.382359476Z
 req_type: Task
 tags:
 - carried-from:TASK-3888
@@ -77,6 +77,11 @@ comments:
   modified_at: 2026-12-01T05:25:56.151342469Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230c8-8c81-7490-92e6-789c91afdd52
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-B6B1278890774EF993D2EBC327862470-1758 was In Progress when merge 147e699d522c1ec1c81ca8b2684d601d4008ef3d completed it; verify that no active round remains.'
+  created_at: 2026-12-01T08:46:19.265729230Z
+  modified_at: 2026-12-01T08:46:19.265729230Z
 history:
 - id: 01a22fe9-c6b2-7f73-a582-1eef8343c442
   author: joe
@@ -106,6 +111,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a230c8-8c81-7490-92e6-78ad341f0fbc
+  author: aida-auto-bump
+  timestamp: 2026-12-01T08:46:19.265738263Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a230c8-8cf6-7501-83e8-38b77c42b9b3
+  timestamp: 2026-12-01T08:46:19.382354718Z
+  agent: aida
+  commit_sha: 147e699d522c1ec1c81ca8b2684d601d4008ef3d
+  summary: 'APPROVE. Reviewed the complete ten-file landed diff on pinned main 2abf7ce209a6d889879f0109090f7cce72e0e75f and confirmed the landed tree 28cea01cd71af235e2c79cf4ae8e928e56ff023f matches the original PR head. The generated worksheet lists three completing follow-ups with no formal Acceptance or Verify sections. The lines below cover the criteria from their full descriptions and recorded briefs. TASK-HOME-1812 — PASS - TASK-3892 AC1 criterion links for unknown-field regressions — verified by `aida criteria TASK-3892` and inspection of the Service, Binding and Failures test at advisor_loop_service.rs:1741 and the pause journal and admission Hub test at task_1993_review_watch_tests.rs:6210. - TASK-3892 AC2 criterion link for paired retry fields — verified by `aida criteria TASK-3892` and inspection of the retry deadline/counter test at task_1993_review_watch_tests.rs:6252. The scan resolves both criteria with no unanchored tests, and the three test bodies are untouched. TASK-HOME-1758 — PASS - The real wait loop passes zero idle time on throttled polls and keeps polling past the idle window — verified by `cargo test -p aida-cli-lib --lib task_home_1758_ci_wait_resumes_pre_throttle_idle_time`, green in PR #5012 FAST compile. Both throttled polls record zero against a 20-second idle window. - The wait loop resumes from the idle time accumulated before throttling — verified by the same exact-head test, which observes 30 seconds on the first unthrottled poll with no progress signal. The existing arithmetic regression also passed in FAST compile. - Preserve production wait behavior — verified by source comparison of the non-test path, including poll ordering, retry delay, progress accounting and terminal handling. TASK-HOME-1848 — PASS - System follows OS changes with unavailable storage on about, code-review, features, engineering-audit and reviewbench-report — verified by inspection of all five in-memory listeners and `python3 -m unittest tests.test_showcase_build.ShowcaseBuildTests.test_system_theme_survives_navigation_and_reload`, reported passing in the TASK-HOME-1848 implementation evidence. The reviewed showcase files and test match commit 50c4cf8e0e6ba76bf8538735be92f9b0ef5bf1c7. The fixture checks both OS transitions, selected-button state and the explicit Light override with throwing storage, alongside the existing storage-backed navigation and reload checks. The exact-head FAST build and merge-hold check are green. Regression evidence came from existing CI and the recorded implementation run. No local tests or builds were run. No actionable findings.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: c484519e15cbe8f6d611484e171079bda26e59d3
@@ -115,3 +134,7 @@ filed_at:
   aida_build_sha: bb130424889
   vendor: claude
   session: 01a229f26084
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T08:46:19.265734445Z
+  completion_sha: 147e699d522c1ec1c81ca8b2684d601d4008ef3d
