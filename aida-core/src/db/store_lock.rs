@@ -18,6 +18,7 @@
 //!
 //! trace:BUG-1612 | ai:claude
 
+use crate::proc_identity::DiagnosticProcessIdentity;
 use anyhow::{Context, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -163,32 +164,71 @@ fn describe_observed_holder(
     if pids.is_empty() {
         return record.map_or_else(
             || "holder unavailable".into(),
-            |record| {
-                format!(
-                    "unverified last recorded holder pid={} command={}",
-                    record.pid, record.command
-                )
-            },
+            |record| format!("holder unavailable; {}", record.unverified_description()),
         );
     }
     pids.into_iter()
-        .map(|pid| describe_pid(pid, live_command(pid), record.as_ref()))
+        .map(|pid| {
+            let live = live_command(pid);
+            let identity = (live.is_none() && record.as_ref().is_some_and(|r| r.pid == pid))
+                .then(|| DiagnosticProcessIdentity::capture(Some(pid), pid));
+            describe_pid(pid, live, identity.as_ref(), record.as_ref())
+        })
         .collect::<Vec<_>>()
         .join(", ")
 }
 
-fn describe_pid(pid: u32, live: Option<String>, record: Option<&HolderRecord>) -> String {
-    let command = live
-        .as_deref()
-        .or_else(|| record.filter(|r| r.pid == pid).map(|r| r.command.as_str()));
-    format!(
-        "holder pid={pid} command={}",
-        command.unwrap_or("<unavailable>")
-    )
+fn describe_pid(
+    pid: u32,
+    live: Option<String>,
+    identity: Option<&DiagnosticProcessIdentity>,
+    record: Option<&HolderRecord>,
+) -> String {
+    if let Some(command) = live {
+        return format!("holder pid={pid} command={command}");
+    }
+    let unavailable = format!("holder pid={pid} command=<unavailable>");
+    let Some(record) = record else {
+        return unavailable;
+    };
+    if pid == record.pid && identity.is_some_and(|live| live.matches(&record.identity)) {
+        return format!("holder pid={pid} command={}", record.command);
+    }
+    format!("{unavailable}; {}", record.unverified_description())
 }
 
-// Only expose recognized command words. Arbitrary positionals can contain
-// prompts, comment bodies and credentials even without a sensitive flag.
+// Options from aida-cmdkit's GlobalArgs. Root-only options precede the first
+// subcommand. Consume opaque values even when they resemble command words.
+fn next_command_word<'a>(
+    args: &mut impl Iterator<Item = &'a [u8]>,
+    at_root: bool,
+) -> Option<&'a [u8]> {
+    loop {
+        let arg = args.next()?;
+        let (flag, inline) = match arg.iter().position(|&b| b == b'=') {
+            Some(eq) => (&arg[..eq], true),
+            None => (arg, false),
+        };
+        match flag {
+            b"--canonical-ids" if !inline => continue,
+            b"--asciinema" | b"--path" if at_root && !inline => continue,
+            b"--format" => {}
+            b"--file" | b"--project" | b"-p" | b"--server" | b"-s" | b"--cast-out"
+            | b"--cast-title"
+                if at_root => {}
+            _ if at_root && arg.len() > 2 && (arg.starts_with(b"-p") || arg.starts_with(b"-s")) => {
+                continue;
+            }
+            _ => return Some(arg),
+        }
+        if !inline && args.next()?.starts_with(b"-") {
+            return Some(b"<redacted>");
+        }
+    }
+}
+
+// Only expose recognized words in their command positions. Arbitrary
+// positionals can contain prompts, comment bodies and credentials.
 fn command_summary(argv: &[u8]) -> Option<String> {
     let mut args = argv.strip_suffix(&[0]).unwrap_or(argv).split(|&b| b == 0);
     let program = std::str::from_utf8(args.next()?).ok()?;
@@ -201,20 +241,31 @@ fn command_summary(argv: &[u8]) -> Option<String> {
     if command.is_empty() {
         return None;
     }
-    for arg in args {
-        let word = match arg {
-            b"db" | b"sync" | b"--pull" | b"queue" | b"work" | b"edit" | b"comment" | b"add"
-            | b"cache" | b"refresh" => std::str::from_utf8(arg).ok()?,
-            _ => "<redacted>",
-        };
-        if command.len() + 1 + word.len() > 256 {
-            break;
+    let has_redacted_args = if program == "aida" {
+        loop {
+            let Some(arg) = next_command_word(&mut args, command == "aida") else {
+                break false;
+            };
+            let word = match (command.as_str(), arg) {
+                ("aida", b"db") => " db",
+                ("aida", b"queue") => " queue",
+                ("aida", b"comment") => " comment",
+                ("aida", b"cache") => " cache",
+                ("aida", b"edit") => " edit",
+                ("aida db", b"sync") => " sync",
+                ("aida queue", b"work") => " work",
+                ("aida comment", b"add") => " add",
+                ("aida cache", b"refresh") => " refresh",
+                ("aida db sync", b"--pull") => " --pull",
+                _ => break true,
+            };
+            command.push_str(word);
         }
-        command.push(' ');
-        command.push_str(word);
-        if word == "<redacted>" {
-            break;
-        }
+    } else {
+        args.next().is_some()
+    };
+    if has_redacted_args && command.len() + " <redacted>".len() <= 256 {
+        command.push_str(" <redacted>");
     }
     Some(command)
 }
@@ -234,6 +285,17 @@ fn live_command(pid: u32) -> Option<String> {
 struct HolderRecord {
     pid: u32,
     command: String,
+    #[serde(flatten)]
+    identity: DiagnosticProcessIdentity,
+}
+
+impl HolderRecord {
+    fn unverified_description(&self) -> String {
+        format!(
+            "unverified (recorded by an earlier writer) pid={} command={}",
+            self.pid, self.command
+        )
+    }
 }
 
 // A killed writer can leave a record. Never use it for admission or reclamation.
@@ -243,11 +305,17 @@ fn holder_path(root: &Path) -> PathBuf {
 
 fn record_holder(root: &Path) -> std::io::Result<()> {
     let pid = std::process::id();
+    let proc_pid = std::fs::read_link("/proc/self")
+        .ok()
+        .and_then(|path| path.to_str()?.parse::<u32>().ok());
     persist_holder(
         root,
         &HolderRecord {
             pid,
-            command: live_command(pid).unwrap_or_else(|| "<unavailable>".into()),
+            command: proc_pid
+                .and_then(live_command)
+                .unwrap_or_else(|| "<unavailable>".into()),
+            identity: DiagnosticProcessIdentity::capture(proc_pid, pid),
         },
     )
 }
@@ -866,11 +934,20 @@ fn bug_2740_missed_scan_and_namespace_hidden_holder() {
     assert_eq!(crate::file_lock::scan_lock_rows(|| scans.next()), vec![17]);
     let root = tempfile::tempdir().unwrap();
     let guard = acquire(root.path()).unwrap();
+    let record = recorded_holder(root.path()).unwrap();
+    assert!(record.identity.pid_start_time.is_some());
+    assert_eq!(
+        record.identity.pid_namespace,
+        crate::pid_observer::current_pid_namespace()
+    );
     let description = describe_observed_holder(root.path(), guard.file.as_ref().unwrap(), || {
         Some(String::new())
     });
     assert!(
-        description.contains(&format!("holder pid={} command=", std::process::id())),
+        description.contains(&format!(
+            "unverified (recorded by an earlier writer) pid={} command=",
+            std::process::id()
+        )),
         "{description}"
     );
     drop(guard);
@@ -891,19 +968,63 @@ fn bug_2740_private_argv_and_stale_holder_record() {
         let argv = format!("/bin/aida\0db\0sync\0{secret}\0");
         let command = command_summary(argv.as_bytes()).unwrap();
         assert_eq!(command, "aida db sync <redacted>");
-        persist_holder(root.path(), &HolderRecord { pid: 17, command }).unwrap();
+        let identity = DiagnosticProcessIdentity {
+            pid_start_time: Some(20),
+            pid_namespace: Some(30),
+            boot_id: Some("test-boot".into()),
+        };
+        persist_holder(
+            root.path(),
+            &HolderRecord {
+                pid: 17,
+                command,
+                identity,
+            },
+        )
+        .unwrap();
         assert!(!std::fs::read_to_string(holder_path(root.path()))
             .unwrap()
             .contains("private"));
-        let record = recorded_holder(root.path());
+        let record = recorded_holder(root.path()).unwrap();
         assert_eq!(
-            describe_pid(17, command_summary(b"\0"), record.as_ref()),
+            describe_pid(17, None, Some(&record.identity), Some(&record)),
             "holder pid=17 command=aida db sync <redacted>"
         );
         assert_eq!(
-            describe_pid(18, None, record.as_ref()),
-            "holder pid=18 command=<unavailable>"
+            describe_pid(18, None, Some(&record.identity), Some(&record)),
+            "holder pid=18 command=<unavailable>; unverified (recorded by an earlier writer) pid=17 command=aida db sync <redacted>"
         );
+        for (start, namespace) in [(Some(21), Some(30)), (Some(20), Some(31)), (None, None)] {
+            let observed = DiagnosticProcessIdentity {
+                pid_start_time: start,
+                pid_namespace: namespace,
+                boot_id: Some("test-boot".into()),
+            };
+            assert_eq!(
+                describe_pid(17, None, Some(&observed), Some(&record)),
+                "holder pid=17 command=<unavailable>; unverified (recorded by an earlier writer) pid=17 command=aida db sync <redacted>"
+            );
+        }
+    }
+    let legacy: HolderRecord =
+        serde_json::from_str(r#"{"pid":17,"command":"aida db sync"}"#).unwrap();
+    assert_eq!(
+        describe_pid(17, None, Some(&legacy.identity), Some(&legacy)),
+        "holder pid=17 command=<unavailable>; unverified (recorded by an earlier writer) pid=17 command=aida db sync"
+    );
+    for (argv, expected) in [
+        (
+            b"aida\0--project\0db\0--format=json\0queue\0--canonical-ids\0work\0sync\0".as_slice(),
+            "aida queue work <redacted>",
+        ),
+        (
+            b"aida\0-pprivate\0-s=private\0--file\0private\0db\0sync\0--pull\0",
+            "aida db sync --pull",
+        ),
+        (b"aida\0--\0db\0sync\0", "aida <redacted>"),
+        (b"aida\0--unknown\0db\0sync\0", "aida <redacted>"),
+    ] {
+        assert_eq!(command_summary(argv).as_deref(), Some(expected));
     }
     assert_eq!(command_summary(&vec![b'x'; 300]).unwrap().len(), 256);
 }

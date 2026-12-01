@@ -16,6 +16,51 @@ pub struct ProcIdentity {
     pub starttime: u64,
 }
 
+/// Best-effort process identity for diagnostic records. Missing fields
+/// prevent attribution, and this evidence grants no process authority.
+// trace:BUG-2740.AC2 | ai:codex
+#[derive(PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct DiagnosticProcessIdentity {
+    pub pid_start_time: Option<u64>,
+    pub pid_namespace: Option<u64>,
+    pub boot_id: Option<String>,
+}
+
+impl DiagnosticProcessIdentity {
+    pub fn capture(proc_pid: Option<u32>, inner_pid: u32) -> Self {
+        let procfs = Path::new("/proc");
+        let pid_start_time = proc_pid.and_then(|pid| {
+            // The sidecar PID is expressed in the writer's own namespace.
+            let status = std::fs::read_to_string(procfs.join(format!("{pid}/status"))).ok()?;
+            if nspids(&status)?.last().copied() != Some(inner_pid) {
+                return None;
+            }
+            match read_stat(procfs, pid).ok()? {
+                StatRead::Found {
+                    state, start_ticks, ..
+                } if !is_exited(state) => Some(start_ticks),
+                _ => None,
+            }
+        });
+        Self {
+            pid_start_time,
+            pid_namespace: proc_pid.and_then(|pid| {
+                crate::process_probe::ProbeSource::system()
+                    .pid_namespace(pid)
+                    .ok()
+            }),
+            boot_id: boot_id(procfs).ok(),
+        }
+    }
+
+    pub fn matches(&self, recorded: &Self) -> bool {
+        self.pid_start_time.is_some()
+            && self.pid_namespace.is_some()
+            && self.boot_id.is_some()
+            && self == recorded
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeadReason {
     Reboot,
