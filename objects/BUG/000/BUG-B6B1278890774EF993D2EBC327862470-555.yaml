@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T01:18:59.312510192Z
+modified_at: 2026-12-01T01:44:05.194093354Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -141,6 +141,22 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:57:28.762670927Z
   modified_at: 2026-12-01T00:57:28.762670927Z
+- id: 01a22f3a-02d7-7050-bad2-47d69e0f6737
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 42ad69673ace, plus the pending native worktree diff and untracked-file check. The publication declaration is a partial slice on #4907.
+
+    AC1: [evidence: behavioral-test] tests/test_store_mutation.py covers ring permission refusal, copied-key permission refusal, copied-key timeout refusal, and grantless return. Each restriction case asserts no worker start, exact invalidation of the allocations owned by the launch, and survival of the source grant. Delaying each cleanup registration in memory made its corresponding test fail. The real link test also checks grantless ring invalidation with a retained witness link. The Rust shell-handoff fixture re-execs one exact test through the shared executable lookup and retains independent witness links. The initial Rust run returned early without a session keyring. Re-running the launcher-built test binary after joining a fresh private ring passed all six targeted tests, with a separate one-test child result for the handoff proof.
+
+    AC1: [evidence: configuration-validation] The FULL hosted gates shard provisions subordinate UID and GID mappings and requires the charged-quota test. Parsed the workflow and checked the setup block with bash -n. The fixture verifies a distinct non-root UID and prints all three post-exit qnkeys assertions. This seat's newuidmap cannot write uid_map. Required mode failed explicitly both with that mapping refusal and with unshare absent. The three live recovery values still need the hosted run.
+
+    The deep pass checked restriction ordering, key and ring ownership, empty grant behavior, UID ranges, and isolated child dispatch. The Python store-mutation and writer-inventory suites reported 96 passes and one isolated quota skip. Formatting, the ratchet manifest, and all 51 shared source guards passed. Follow-up gate fixes classify UID provisioning as hosted-only, consolidate fixture environment reads, and remove the stale production writer entry for the test-only handoff fixture. Findings 5 and 6 remain deferred under the pickup ruling. AC2 doctor changes were removed for S2.
+  created_at: 2026-12-01T01:30:59.768893340Z
+  modified_at: 2026-12-01T01:44:05.194093149Z
+  session_id: 01a22f2e9bf8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
@@ -199,6 +215,18 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22f42-87a4-7e90-b2df-63d2c652775c
+  author: dirtlab
+  timestamp: 2026-12-01T01:40:18.980938687Z
+  session_id: 01a22f2e9bf8
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a22f46-0805-7402-b45f-6d52f06e0071
+  author: dirtlab
+  timestamp: 2026-12-01T01:44:08.453349154Z
+  session_id: 01a22f2e9bf8
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31

@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T01:07:35.326967111Z
+modified_at: 2026-12-01T01:42:01.737522424Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -72,6 +72,38 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:49:02.557735520Z
   modified_at: 2026-12-01T00:49:02.557735520Z
+- id: 01a22f3a-8724-7b10-adb7-337caff37f4a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cb6e1ab5f5631f0d13f6f5e3c41b2590f2e8030e plus the full native working-tree diff and the new vendors/terminal_quote.rs. Checked the merge-base diff for PR #4954 and the pending edits together.
+
+    AC1: [evidence: behavioral-test] Findings 1–4 are the binding scope. lane_result.rs:946 resolves a bound dispatch seat or known person at pickup. lane_result.rs:102 reuses the mailbox resolver and store, with queued delivery for a known seat after the holder exits. The lane_result.rs:589 fixture reads back the saved message and actual queued delivery sidecar. The test at lane_result.rs:682 proves a role-only session with an unverified seat cannot forward the quote, and the receipt retains explicit recovery evidence.
+
+    AC1: [evidence: behavioral-test] launch/contained.rs:1635 and session/headless.rs:2808 carry the prepared launch's vendor home into terminal capture before state teardown. vendors/terminal_quote.rs:119 corroborates thread, cwd, invocation time and turn boundaries. The fixtures at vendors/terminal_quote.rs:259 and :336 exercise an isolated private home, a stale resumed turn, a terminal event larger than 256 KiB, later traffic, and a textless or open turn. The fixture at vendors/terminal_quote.rs:312 and the stored-mail test at lane_result.rs:589 exercise escaped terminal controls, NUL and explicit quotation. The mail body stays in-process.
+
+    AC4: [evidence: behavioral-test] Regression coverage is for this AC1 slice. The full launcher-to-doctor fixture (finding 9), receipt-safe brief paths (finding 5), and AC3 scan and legacy-evidence work (findings 6–8) are deferred by the pickup brief. AC2 and AC5 are outside this slice.
+
+    Adversarial pass checked address qualification and known-seat policy at pickup and send, duplicate or foreign rollouts, missing and unmatched turn boundaries, invalid and oversized events, escaped control and Unicode characters, and late output. Authority stays with the host launcher and the existing mailbox recipient policy. Read-only transcript handles refuse symlinks/nonregular files at the opened leaf. The host-only send uses the existing writer inventory boundary. Absent or ambiguous evidence is reported explicitly. Events over 16 MiB cannot provide an excerpt. With no verified personal inbox, the host receipt retains the alert. The contained-home fixture uses synthetic vendor output.
+
+    Validation passed on the native worktree. The launcher executed 5 TASK-3978 tests, 3 Codex resume tests and 51 CI guard tests. The fast gate passed all 48 local checks. Workspace rustfmt, the 282-test ratchet manifest, the store-writer inventory and git diff --check passed. Hosted CI awaits the host-published commit.
+  created_at: 2026-12-01T01:31:34.034930207Z
+  modified_at: 2026-12-01T01:31:34.034930207Z
+  session_id: 01a22f241833
+  harness_version: codex-cli 0.167.0
+- id: 01a22f44-1b76-7101-8654-ff733072d790
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 116e97168b334269628b7ffd7b3a0d446dce7c6e plus the pending fast-gate repair in aida-cli-lib/src/vendors/terminal_quote.rs:17. The host's ExecContext guard exposed the newly tracked module's direct environment read. The repair uses the shared Environment snapshot for inheriting commands, preserving the precedence of explicit child settings and removals. The guard ledger required no changes.
+
+    AC1: [evidence: behavioral-test] The launcher reran all 5 TASK-3978 tests successfully. All 19 ExecContext ratchet tests passed with the module tracked. Workspace formatting, the 282-test ratchet manifest, and git diff --check passed. The host will rerun its configured fast gate on the repair commit.
+  created_at: 2026-12-01T01:42:01.737522424Z
+  modified_at: 2026-12-01T01:42:01.737522424Z
+  session_id: 01a22f241833
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
