@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
+  position: -1652000
+  added_by: role:implementer
+  note: 'r2 CR #5055 @b45a3a02 (3 findings)'
+  added_at: 2026-12-01T20:27:06.496376559Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
   position: -1651000
   added_by: role:implementer
@@ -39,13 +46,6 @@
   added_by: role:implementer
   note: r2 not attempted (pickup took the 10:27 merge-only ruling)
   added_at: 2026-12-01T19:37:40.907654946Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
-  position: -1640000
-  added_by: role:implementer
-  note: 'r1 CR #5055 @dc2b21ea (7 blockers; outbox design)'
-  added_at: 2026-12-01T19:11:50.552913184Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
