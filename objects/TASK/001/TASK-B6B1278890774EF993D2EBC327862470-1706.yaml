@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T03:15:12.738256189Z
+modified_at: 2026-12-01T03:15:41.397219155Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -196,6 +196,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed all 1,252 lines of PR 4906’s landed diff against protected main 4692264736e52b86718a6f27c85d0724e30d206f, landed tree 9122969e1e46929f569048fc34206ecbe2004570. TASK-3976 is a completing claim. AC1 fails because unattended queue, burndown, and direct ship paths can still land protected explicit drains. AC2 passes for ordinary paths with readable evidence, including the trailing-space pathname and a path outside the protected floor. AC3 is partial. The tests cover ordinary paths and named terminal output, but live train check drops a known protected filename when a config layer cannot be read. The reviewed head is one commit behind the pinned base. The base adds train timing and related test and inventory changes. None of the findings depends on that base commit. Exact-head FAST checks passed and merge-hold-gate was pending. Review used source and existing CI evidence.. Triage reason: r1 CR on #4906 @3cc0434d'
   created_at: 2026-12-01T03:15:12.738252635Z
   modified_at: 2026-12-01T03:15:12.738252635Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f99-d838-7933-ad73-72898d766563
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3976):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3cc0434d86db
+    Recorded: 2026-12-01T03:11:09.863256288+00:00
+    Findings:
+    1. TASK-3976.AC1 — Apply the protected-path fallback to the unattended phase-4 merge and burndown wave. In aida-cli-lib/src/phase_driver_trait.rs:3008–3028 the queue drain's supervision check still uses only the stored execution mode, so explicit Drain passes. It can then reach Caller::Drain at line 2955. The burndown wave also checks only the stored mode at aida-cli-lib/src/burndown_run.rs:1356 and reaches Caller::Burndown at line 1464. The shared guard in aida-cli-lib/src/gate/landing_merge.rs:551 checks freshness and caller authority but does not apply the explicit-drain path rule. In CI-gated mode, a current, otherwise approved PR that touches a built-in protected file can still merge through either unattended path. Apply the shared floor check to their pinned base and head, and cover both protected and ordinary cases through the production admission paths.
+    2. TASK-3976.AC1 — Bind direct ship's explicit-drain decision to the protected base. aida-cli-lib/src/pr_cmd/mod.rs:1029–1042 reads the change against origin/<retarget_base>, but aida-cli-lib/src/pr_service.rs:195–201 loads path policy via local origin/HEAD or a conventional ref. If origin/HEAD still names the old default after a branch switch, an up-to-date PR can change a path protected by the current default while the old policy leaves it in unattended drain. The later preflight and merge guard refresh refs and check other landing rules without revisiting this path decision. Use the same verified base for policy and diff, and revalidate the decision under the merge lease. Cover the stale-origin/HEAD case through direct ship as well as the train.
+    3. TASK-3976.AC1 and AC3 — Preserve the known built-in path in live train refusals with unreadable policy. aida-cli-lib/src/pr_train.rs:2866–2878 returns a config-only error before it resolves the mode or screens the diff. Thus pr train --check for an explicit-drain PR touching a built-in path shows neither the path nor its supervised fallback if a policy layer is malformed. The fallback at aida-cli-lib/src/gate/unset_mode.rs:575–592 already preserves both details when reached. Keep admission closed, retain the known path in the reported refusal, and assert both the path and the config error in the live check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T03:15:41.240313201Z
+  modified_at: 2026-12-01T03:15:41.240313201Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
