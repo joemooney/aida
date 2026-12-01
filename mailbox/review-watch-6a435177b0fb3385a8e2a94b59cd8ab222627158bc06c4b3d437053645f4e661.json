@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-6a435177b0fb3385a8e2a94b59cd8ab222627158bc06c4b3d437053645f4e661",
+  "thread_id": "review-watch-6a435177b0fb3385a8e2a94b59cd8ab222627158bc06c4b3d437053645f4e661",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796125421835,
+  "body": "PR-5013 at 4d5b271df694e8ba4647b8eed1902f7c9ccfac0b: the review by reviewer:2c59f9df-e8ed-40d2-a5b7-1edc5ebdb0bf recorded `request-changes` with 2 finding(s), round 4 of 4. The findings are in `.aida/gate-ledger/PR-5013.jsonl`. This was the last review round under the 4-round cap: a new head is not reviewed automatically, and the advisor decides the next step.",
+  "subject": "PR-5013: review requested changes (round 4 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
