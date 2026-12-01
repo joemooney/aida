@@ -1,0 +1,28 @@
+id: 01a23196-905b-7f00-b7be-c17b22e08ae2
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1927
+agreed_id: TASK-4014
+title: 'Reviewer calibration: unmet-claimed-ac means a concrete failure within the AC''s scope on changed code; net-safety rule; flag round-3+ fan-out'
+description: |
+  Joe approved 2026-12-01 05:28 (product-17 recommendation 2). The project already sets `[review] blocking_tiers = ["p1", "data-loss", "security-authority-bypass", "unmet-claimed-ac"]` (TASK-3814). But on 2026-11-30/12-01 strict reviewers kept filing NEW adversarial edge cases as "ACn fails" each round. TASK-3574, TASK-3874, TASK-3367 and BUG-2589 each ran out of rounds and went to Joe, and STORY-3131 drew 14 findings after an earlier approval. Most findings extended a claim beyond what the AC states, or concerned code the PR didn't change.
+
+  ## Acceptance
+  - AC1: the reviewer prompt defines `unmet-claimed-ac` narrowly: a CONCRETE failing scenario WITHIN the AC's stated scope, against code the PR changed. Edge cases beyond the AC's text, and pre-existing behaviour the PR didn't touch, are follow-ups, not blockers.
+  - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
+  - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
+  - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T12:31:20.667160398Z
+modified_at: 2026-12-01T12:31:20.667160398Z
+req_type: Task
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
