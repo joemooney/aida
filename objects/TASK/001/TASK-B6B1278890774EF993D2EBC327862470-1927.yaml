@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T17:58:05.498667149Z
+modified_at: 2026-12-01T17:58:32.014044120Z
 req_type: Task
 relationships:
 - rel_type:
@@ -166,6 +166,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round-one completion worksheet for TASK-4014. Reviewed all seven changed files against pinned main dbe14599f883bf1118aac50af6a8cd79cdb79534 and landed tree 0d2ba768e4823a9f4d238e5acc204b4fbb74db61. Attested original PR head 2d809b4f4c99f598b8967ae1ce6a103b3a4e6bad, three commits behind main. The intervening base changes do not affect the reported scenarios. The launch supplied four criteria without test traces. The diff contains behavioral tests for the rendering and one supplied-context launch scenario, with the remaining gaps called out below. The implementer reported both targeted tests passing and template sync/check in scratch. FAST gates, FAST compilation, and Build (ubuntu-latest) passed at the exact PR head. The merge-hold gate was pending. The review used source and existing evidence.. Triage reason: r2 CR #5043 @2d809b4f'
   created_at: 2026-12-01T17:58:05.498665378Z
   modified_at: 2026-12-01T17:58:05.498665378Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a232c2-1ca5-7430-9414-8b2708b2f7a0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4014):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2d809b4f4c99
+    Recorded: 2026-12-01T17:31:55.387411398+00:00
+    Findings:
+    1. TASK-4014.AC3 — Direct reviewer launches mislabel round three as round one and omit the prior head. After two recorded refusals on H1 and H2, run the documented direct `aida queue work PR-N --role reviewer` on H3, outside an orchestrator or watcher. Neither injects a round or head into this invocation. The shared composer at aida-cli-lib/src/review_launch.rs:92-101 emits 'Review round: 1. Previous reviewed head: unknown.' even though the history is available and the standalone launcher pins H3 later at aida-cli-lib/src/queue_cmd/work.rs:7957-7963. Interactive spec review also calls the composer before pinning its head (aida-cli-lib/src/review_commands.rs:1190 and :1222). Resolve the round from durable evidence when the caller provides none and use the actual launch head for the history lookup. Test a direct round-three launch without either dispatcher variable.
+    2. TASK-4014.AC3 — Verified cross-node history can lose the last different head on a same-head WAITING resume. On a peer with only signed history, one enrolled node publishes H1, H2, and then WAITING on H3. Publication creation supersedes that node's earlier receipts across all heads (aida-cli-lib/src/gate/review_publication.rs:751-755), so the effective watcher projection read by aida-cli-lib/src/review_launch.rs:191 drops H2 before the launch filters out H3. Expect H2; the prompt says 'unknown' or picks an older node's head. The same projection can also misorder heads when several nodes reviewed one head, because answering() picks by verdict and node/UUID rather than recording time (review_publication.rs:1144-1154). Select from verified historical publications before per-head effective-answer projection and test a peer-only WAITING resume.
+    3. TASK-4014.AC3 — The latest distinct ledger verdict can lose to an older one because the launch ignores the ledger's timestamp. For example, with H1 recorded at 10:00 and H2 appended at 11:00 with no body recorded_at (supported by the verdict parser and ledger ordering), review H3. verdict_history supplies H2's event time (aida-cli-lib/src/gate/review_verdict.rs:1751-1754), but review_launch.rs:195-217 discards it and ranks H2 behind the dated H1. It also ignores the primary-side bound on future-dated bodies. Use the established ledger time rule at review_verdict.rs:1639-1648 and report unknown when legacy ordering cannot be established. Test multiple distinct previous heads, including the event-time fallback.
+    4. TASK-4014.AC3 — GitLab legacy standalone verdicts are omitted from the previous-head lookup. For MR-N with a latest earlier verdict in the supported legacy PR-N file or archive and no matching ledger/publication, review_launch.rs:179-191 only reads the MR-N file and archive. The watcher explicitly reads both local keys for this historical format (aida-cli-lib/src/review_watch.rs:1102-1118), so a round-three watcher can identify the round but the reviewer gets an older head or 'unknown'. Include the supported local history aliases while keeping the ledger and publication reads scoped to the MR.
+    5. TASK-4014.AC4 — Calibration's default-off setting does not preserve launch behavior. On a strict project with the key unset or false, a normal watcher launch with a pinned head still appends round-calibration context and runs the new ledger/archive and signed-publication history reads at aida-cli-lib/src/review_launch.rs:91-105 and :185-193. The base emits the policy prompt without that context or history work. The settings test calls only the policy renderer, so it misses the change in the normal launch path. Gate the calibration context and lookup on the same trusted opt-in and cover absent/false in a launch test.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T17:58:31.845602739Z
+  modified_at: 2026-12-01T17:58:31.845602739Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
