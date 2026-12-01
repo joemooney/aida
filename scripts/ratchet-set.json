@@ -503,6 +503,7 @@
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
         "report_preserves_optional_context_and_reports_written_sarif",
+        "task3674_terminal_cards_render_optional_review_context",
         "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
