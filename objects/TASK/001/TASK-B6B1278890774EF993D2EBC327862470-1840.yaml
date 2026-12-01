@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T11:08:40.865744320Z
+modified_at: 2026-12-01T11:24:27.910925895Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T14:37:30.542392545Z
+comments:
+- id: 01a23159-bcc4-7802-9f39-766a7a10b633
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:24):
+    # TASK-3743 (MAIN; advisor-123 04:25 approved; DRIVE; completion-adjacent). Lane: CODEX. NEW branch from main. ≤80 changed lines. Commit trailer: (TASK-3743).
+    PROBLEM: an unchecked Markdown example inside an Acceptance section can VETO a completing publication. The description scanner stops at BACKTICK fences only (aida-cli-lib/src/criteria.rs ~342-359), so `## Acceptance` followed by a `~~~` fence containing `- [ ] example` treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs ~61-69, ~110-114).
+    DO: recognise TILDE fences (and fence length/character matching per CommonMark) in the description scanner, so task-list lines inside any fenced block are never criteria. Tests: a ~~~ fence holding `- [ ] example` inside Acceptance does NOT veto completion; a real unchecked criterion still does. Do NOT touch criteria.rs ~304-307 / ~367-387 (that is TASK-3711, which comes after you).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for criteria/publication_completion, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:24:27.910925895Z
+  modified_at: 2026-12-01T11:24:27.910925895Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
