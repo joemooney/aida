@@ -15,12 +15,12 @@ description: |-
   Wanted: (1) find what the CPU is spent on (a profile or timing log around the final gate) and make the green-to-merge step take seconds; (2) print one line per phase of the final gate so progress is visible.
 
   Acceptance: on a 3-member train, time from 'train PR is green' to the merge call is under 30 seconds, and each final-gate phase logs a line with its duration.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-12-01T02:35:06.279442448Z
+modified_at: 2026-12-01T02:54:45.803428936Z
 req_type: Bug
 tags:
 - landing
@@ -368,6 +368,11 @@ comments:
     A reference merge (commit 076b61a29957, `(Refs BUG-2584)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-01T02:35:06.279438174Z
   modified_at: 2026-12-01T02:35:06.279438174Z
+- id: 01a22f86-b02b-77e1-a19a-42c643e7b519
+  author: lane-recovery
+  content: Reference merge `4692264736e52b86718a6f27c85d0724e30d206f` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-01T02:54:45.803417377Z
+  modified_at: 2026-12-01T02:54:45.803417377Z
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
@@ -534,6 +539,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22f86-b02b-77e1-a19a-42d58c07ac91
+  author: lane-recovery
+  timestamp: 2026-12-01T02:54:45.803428808Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 5ea861d7358b33c4422c965a8e2285fd41b2ba6e
