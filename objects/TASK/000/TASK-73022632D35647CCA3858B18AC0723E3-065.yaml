@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3478.
   Branch: task-3478-gc-mailbox-temps  ·  Commit: ae8d56e450  (PR #4777)
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T09:48:10.979984340Z
+modified_at: 2026-12-01T10:06:33.225830286Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -252,6 +252,12 @@ comments:
   created_at: 2026-12-01T09:48:10.979980489Z
   modified_at: 2026-12-01T09:48:10.979980489Z
   session_id: 01a230e5bf9b
+- id: 01a23112-0224-7982-ad00-98240b9b6bae
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T10:06:33.508370597Z
+  modified_at: 2026-12-01T10:06:33.508370597Z
+  session_id: 01a2310e11f7
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
@@ -360,6 +366,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a23112-0224-7982-ad00-981e16ac044a
+  author: aida-orchestrator
+  timestamp: 2026-12-01T10:06:33.508364167Z
+  session_id: 01a2310e11f7
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
@@ -377,7 +391,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: 'TASK-3574 strict review. PASS: the regression maps the collision-suffixed lane1 admin path to a live lease and confirms Dead with only a resolved nonmatching linked-worktree lease. PASS: the new reap-mode fixture retains the marker for a live lease with a missing pointer. The marker deletion mechanics are unchanged. FAIL: the broader requirement to retain the marker on unresolved liveness still fails for nested live checkouts with a missing pointer and for live leases with malformed pointers. Both findings apply on the pinned landed tree and are independent of the extra protected-base commit. The ratchet entry survives that commit. Exact-head FAST source gates, compile and aggregate Build passed, and merge-hold-gate was pending. No local tests were run under reviewer policy.'
+  detail: 'TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review: FAIL against the round-three requirement to obtain positive ownership evidence before reaping. The collision-suffixed lease and resolved dead-owner cases are covered, and the new regression covers the reported missing-pointer and NUL cases. Two remaining paths can still mark a possibly live owner Dead and admit its nonce-era marker for deletion. The deletion routine itself is unchanged. Reviewed the pinned main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee to landed tree 76dc42845c95ffcb57a134a0d5924f0c0b4086ba diff. CI fast gates passed and FAST compile was pending at review time. Source review only, with no local build or test execution.'
   recovery_hint: address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-01T08:57:23.133575383Z
+  shelved_at: 2026-12-01T10:06:33.225830286Z
