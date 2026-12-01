@@ -1,0 +1,31 @@
+id: 01a2332f-83d4-7b51-a7ec-421219c7b4f6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2017
+title: 'Review follow-up: TASK-3695, aida-core/src/review_engine.rs:1790. The ATX check uses char::is_whitespace aft'
+description: |-
+  From TASK-3696
+  Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+
+  TASK-3695, aida-core/src/review_engine.rs:1790. The ATX check uses char::is_whitespace after the hashes, so a line with NBSP immediately after the hash wins over a subsequent real heading. Recognize ASCII space, tab or end of line as the separator. https://spec.commonmark.org/0.31.2/#atx-headings
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T19:58:01.684039306Z
+modified_at: 2026-12-01T19:58:01.684039306Z
+req_type: Task
+tags:
+- carried-from:TASK-3696
+- finding-hash:bce19fa5
+- from-review:TASK-3696
+relationships:
+- rel_type: References
+  target_id: 01a227ef-626c-7283-b25a-6a2ff1502090
+  created_at: 2026-12-01T19:58:01.684084635Z
+filed_at:
+  code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a23329043c
