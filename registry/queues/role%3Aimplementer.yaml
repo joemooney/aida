@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
-  position: -1589000
+  position: -1590000
   added_by: role:implementer
-  note: 'r2 CR on #5026 @ea1eb0fc: simplify'
-  added_at: 2026-12-01T11:43:42.694490599Z
+  added_at: 2026-12-01T11:44:13.730200790Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
