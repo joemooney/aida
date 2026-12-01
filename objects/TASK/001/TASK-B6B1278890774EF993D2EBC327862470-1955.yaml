@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T20:55:07.614629407Z
+modified_at: 2026-12-01T20:56:04.345831774Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -269,6 +269,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:57; SUPERSEDES the 13:14 merge-only ruling) TASK-4015 MERGE round WITH AN EXPLICIT RESOLUTION RULE (codex, ≤40 lines beyond the merge). Resolve the semantic conflict with #4954 (landed) to #5053''s SIGNED canonical-identity model: REMOVE #4954''s qualified person: audience / literal-key grant (mailbox_logical.rs ~284-297); the no-work alert resolves person:<user> to the bare username via the ONE shared normaliser and still reaches the unseated operator. MUST pass: #4954''s no-work alert test, the mandate expiry test (story_b6b_166) and #5053''s own tests. No other changes.'
   created_at: 2026-12-01T20:55:07.614629407Z
   modified_at: 2026-12-01T20:55:07.614629407Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23364-a773-7502-9234-af13bd311a18
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:57; SUPERSEDES the 13:14 merge-only ruling) TASK-4015 MERGE round WITH AN EXPLICIT RESOLUTION RULE (codex, ≤40 lines beyond the merge). Resolve the semantic conflict with #4954 (landed) to #5053''s SIGNED canonical-identity model: REMOVE #4954''s qualified person: audience / literal-key grant (mailbox_logical.rs ~284-297); the no-work alert resolves person:<user> to the bare username via the ONE shared normaliser and still reaches the unseated operator. MUST pass: #4954''s no-work alert test, the mandate expiry test (story_b6b_166) and #5053''s own tests. No other changes.'
+  created_at: 2026-12-01T20:56:04.211379212Z
+  modified_at: 2026-12-01T20:56:04.211379212Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
