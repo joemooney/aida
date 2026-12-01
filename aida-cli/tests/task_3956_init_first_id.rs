@@ -234,19 +234,54 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
 fn init_scaffold_check_ignores_git_overrides_from_a_linked_worktree() {
     let (_tmp, repo, home) = fresh_project(false);
     let (_other, alternate, _) = fresh_project(false);
-    git(&repo, &["worktree", "add", "-q", "--detach", "linked"]);
-    std::fs::write(repo.join(".gitignore"), ".aida/*\n").unwrap();
+    std::fs::write(repo.join(".gitignore"), "target/\n").unwrap();
+    std::fs::write(alternate.join(".gitignore"), "target/\n").unwrap();
     git(&repo, &["add", "--", ".gitignore"]);
-    let out = aida(&repo.join("linked"), &home)
+    git(&repo, &["commit", "-qm", "chore: add ignore file"]);
+    git(&repo, &["worktree", "add", "-q", "--detach", "linked"]);
+    std::fs::write(repo.join(".gitignore"), "target/\n.aida/*\n").unwrap();
+    let skill = ".claude/skills/aida-pr/examples/pr-description-template.md";
+    let skill_path = repo.join(skill);
+    std::fs::create_dir_all(skill_path.parent().unwrap()).unwrap();
+    std::fs::write(skill_path, "Pending shipped template\n").unwrap();
+    let doctor = || aida(&repo.join("linked"), &home);
+    let mut repository_overrides = doctor();
+    repository_overrides
         .env("GIT_DIR", alternate.join(".git"))
         .env("GIT_WORK_TREE", &alternate)
         .env("GIT_INDEX_FILE", alternate.join(".git/index"))
-        .env("GIT_COMMON_DIR", alternate.join(".git"))
-        .args(["doctor", "check", "uncommitted-scaffold", "--json"])
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let expected = ".gitignore (pending scaffolding)";
-    assert!(stdout.contains(expected), "{stdout}");
+        .env("GIT_COMMON_DIR", alternate.join(".git"));
+    let mut counted_config = doctor();
+    counted_config
+        .env("GIT_CONFIG_COUNT", "1")
+        .env("GIT_CONFIG_KEY_0", "core.worktree")
+        .env("GIT_CONFIG_VALUE_0", &alternate);
+    let mut quoted_config = doctor();
+    quoted_config.env(
+        "GIT_CONFIG_PARAMETERS",
+        format!("'core.worktree={}'", alternate.display()),
+    );
+    let mut literal_pathspecs = doctor();
+    literal_pathspecs.env("GIT_LITERAL_PATHSPECS", "1");
+    for mut cmd in [
+        repository_overrides,
+        counted_config,
+        quoted_config,
+        literal_pathspecs,
+    ] {
+        let out = cmd
+            .args(["doctor", "check", "uncommitted-scaffold", "--json"])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{cmd:?}: {out:?}");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            stdout.contains(".gitignore (differs from HEAD)"),
+            "{cmd:?}: {stdout}"
+        );
+        assert!(
+            stdout.contains(&format!("{skill} (pending scaffolding)")),
+            "{cmd:?}: {stdout}"
+        );
+    }
 }
