@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T12:03:27.916488997Z
+modified_at: 2026-12-01T12:03:52.024350193Z
 req_type: Story
 tags:
 - landing
@@ -933,6 +933,12 @@ comments:
   created_at: 2026-12-01T11:23:01.998280898Z
   modified_at: 2026-12-01T11:23:01.998280898Z
   session_id: 01a231515bd1
+- id: 01a2317d-6858-7b83-8dda-dea480be40b7
+  author: joe
+  content: 'Joe 2026-12-01 05:05: added AC4-AC6 (delivery). Detection already works (landing-drought fired all night); the failure was delivery: seat routes are only listed by ''aida schedule due'', which no seat polled, and the run discarded its findings. The next slice should be DELIVERY (mail + escalation of unconsumed routes, findings kept in schedule.log, due:N in the statusline), not more detection. Seat-memory rules are a stopgap, not the fix; retire the product seat''s shell alarm (/tmp/claude-1000/main-age-alarm.sh) once AC4 lands.'
+  created_at: 2026-12-01T12:03:52.024350193Z
+  modified_at: 2026-12-01T12:03:52.024350193Z
+  session_id: 01a20440-f576-7051-ae10-3ab1f3514777
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
