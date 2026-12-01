@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T11:48:57.078419746Z
+modified_at: 2026-12-01T11:49:35.698545328Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -244,6 +244,13 @@ comments:
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-12-01T11:48:57.240343951Z
   modified_at: 2026-12-01T11:48:57.240343951Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23170-5690-7943-b289-ff2d5ebfd808
+  author: joe
+  content: 'Advisor ruling: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 04:52) over the approval at 7a823a56. FULL CI (cli-0) is RED and deterministic: aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (line 331) and ::story_105_non_root_add_dispenses_from_a_delegated_block (line 526). This is the same ID-format family as r2: the TOON add/show ID change breaks agreed/local-ID assertions. Round 3 (codex, same branch, ≤40 lines): keep the story_105 contract and do not loosen its tests. The TOON surfaces must print exactly the ID form story_105 asserts (agreed vs local) while copy-paste next commands still resolve. Before pushing, run the FULL aida-cli test set that touches ID output (story_105, test_bug2017_bootstrap, task_3694_first_run_next_ids), not only the new test.'
+  created_at: 2026-12-01T11:49:35.504284397Z
+  modified_at: 2026-12-01T11:49:35.504284397Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
