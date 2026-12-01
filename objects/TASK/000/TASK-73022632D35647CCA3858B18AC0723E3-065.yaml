@@ -265,6 +265,22 @@ comments:
   modified_at: 2026-12-01T10:07:30.886518588Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2311d-0435-71d0-b971-675597a2854a
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF r4 (advisor-123 03:11/03:14; the advisor's store write timed out, so recorded by product-17): # TASK-3574 r4 on #5013: the LAST round (MAIN; advisor-123 03:11 ruling on the r3 CR @075f8fdc; DRIVE; STRICT review). Lane: CODEX. EXISTING branch of #5013 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3574) trailer. ≤100 changed lines. No change to what gc deletes. aida-cli-lib/src/agent_registry_root.rs.
+    The invariant is unchanged: an owner is DEAD only on POSITIVE proof for THAT checkout; everything else is UNKNOWN (marker kept).
+    F2 (BIDIRECTIONAL proof; worktree_admin_path ~584-598): a pointer target counts as THIS checkout's admin dir ONLY if (a) it lies under <common-dir>/worktrees/ AND (b) its `gitdir` file resolves back to THIS checkout's .git. A dir that merely contains a HEAD file (or fails either check) is UNKNOWN.
+    F1 (NO BORROWING ACROSS LEVELS; ~563-571): if ANY checkout on the path from the observed process or lease UP TO the marker's checkout has a missing or unresolvable pointer, the result is UNKNOWN, even when a deeper checkout resolves its own pointer.
+    TESTS (required): (a) the reviewer's three-level fixture (lane → nested lane1 [admin lane1, pointer and admin dir gone] → a third linked checkout beneath it with a LIVE process at its root and no lease for lane1) KEEPS the marker; (b) a damaged pointer naming a non-admin dir with an empty HEAD + a live lease KEEPS the marker; (c) all r1-r3 tests still pass.
+    DEFERRED (do not address): F3, standalone-checkout over-retention.
+    FINAL-ROUND RULE: this is the last round. Keep strictly to F1/F2.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for agent_registry_root, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push. -- FINAL-ROUND OUTCOME RULE: if r4 draws a NEW blocker, #5013 stays OPEN and goes to Joe's morning list. No r5 and no advisor approval over a strict gc CR. It does NOT land as is (r1 regressed the missing-pointer case that main's basename match held).
+  created_at: 2026-12-01T10:18:11.022023512Z
+  modified_at: 2026-12-01T10:18:11.022023512Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 - id: 01a23129-3e4b-7992-926d-3fbd56def99e
   author: dirtlab
   content: |
