@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
+  position: -1645000
+  added_by: role:implementer
+  note: PR-5053 at 4be40ceb6853f26d62a65c0a4fe4eda3242221d3 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-01T20:06:07.819309477Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
   position: -1644000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: r3 punted on size (285 vs 80)
   added_at: 2026-12-01T19:18:24.362932923Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
-  position: -1641000
-  added_by: role:implementer
-  note: 'r1 CR #5053 @9e2f4e4a (two spellings → one canonical form)'
-  added_at: 2026-12-01T19:14:14.086423627Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
