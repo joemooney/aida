@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  position: -1670000
+  added_by: role:implementer
+  added_at: 2026-12-01T23:13:26.821095652Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
   position: -1669000
   added_by: role:implementer
@@ -46,13 +52,6 @@
   added_by: role:implementer
   note: '#5056 conflicts after p73'
   added_at: 2026-12-01T21:40:37.865087131Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
-  position: -1660000
-  added_by: role:implementer
-  note: '#5021 conflicts after p73'
-  added_at: 2026-12-01T21:37:33.981968198Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
