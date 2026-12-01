@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T07:49:52.067402913Z
+modified_at: 2026-12-01T07:50:19.592818362Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -99,6 +99,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review. The generated worksheet links one spec and has no inline Acceptance section. The approval and strict-review comments supply the criteria below.. Triage reason: r1 CR on #5013 @d6be6e7d'
   created_at: 2026-12-01T07:49:52.067396536Z
   modified_at: 2026-12-01T07:49:52.067396536Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23095-482f-7b00-982b-af56efa87e1e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3574):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d6be6e7d53c4
+    Recorded: 2026-12-01T07:47:36.947153433+00:00
+    Findings:
+    1. aida-cli-lib/src/agent_registry_root.rs:539-567 (TASK-3574): A missing or unreadable checkout .git pointer now makes a pruned worktree's live lease or live descendant process a definite nonmatch. For example, if a live checkout named lane loses its .git file and Git prunes the admin entry lane, the former basename check still held the marker. The new lookup returns None and a complete lease/process snapshot then yields Dead. The scoped GC admits and unlinks the nonce-era marker on that result (aida-core/src/mailbox_lifecycle/leftovers.rs:345-352). The marker is the durable evidence that makes mailbox access refuse if the creation nonce is missing. Preserve the marker when a possible live holder's admin identity cannot be resolved, while retaining exact matches and the truly dead result. Add a regression with a live lease and a missing or unreadable pointer that checks GC keeps the marker. The protected base's extra commit does not affect this path.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T07:50:19.439179831Z
+  modified_at: 2026-12-01T07:50:19.439179831Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
