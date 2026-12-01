@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   story_1690_train_tests.rs:7321–7326 are aligned with the opening closure instead of its body. Format the test before rerunning FULL CI, whose gates shard checks Rust formatting.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.716992527Z
-modified_at: 2026-11-29T21:37:41.716992527Z
+modified_at: 2026-12-01T18:25:09.770726263Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a232da-7e8a-7d42-afe7-b22b83f65287
+  author: joe
+  timestamp: 2026-12-01T18:25:09.770720519Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
   branch: pr-4897
