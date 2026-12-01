@@ -1,0 +1,32 @@
+id: 01a231e6-2b3e-71c2-8f33-71901a15efbc
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-571
+title: 'Review PR-5043: [AI:codex] feat(review): calibrate blocking findings (TASK-4014)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a231c4`) for branch `task-b6b1278890774ef993d2ebc327862470-1927`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5043>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1927` → `main`
+
+  ## Covers
+
+  - TASK-4014
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5043` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T13:58:17.662163750Z
+modified_at: 2026-12-01T13:58:17.662163750Z
+req_type: Story
+filed_at:
+  code_sha: 91739a206631be16eef34899d5be1f0a23c15082
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 91739a2066
+  session: 01a231c4fc7e
