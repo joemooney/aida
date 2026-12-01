@@ -4065,13 +4065,13 @@ fn story_3131_landing_drought_timeout_alerts_the_advisor() {
             let mut sleeper = ProcessCommand::new("/bin/sh");
             sleeper.args([
                 "-c",
-                "setsid sh -c 'echo $$ > nested; exec sleep 60' & wait",
+                r#"setsid sh -c 'echo $$ > probe; setsid sh -c "echo \$\$ > fetch; exec sleep 60" & wait' & wait"#,
             ]);
             Ok(run_with_kill_timeout(
                 sleeper,
                 cmd.display,
                 root,
-                std::time::Duration::from_millis(100),
+                std::time::Duration::from_millis(400),
             ))
         },
     )
@@ -4086,15 +4086,17 @@ fn story_3131_landing_drought_timeout_alerts_the_advisor() {
         )],
         &events::read_all(root),
     );
-    let nested = std::fs::read_to_string(root.join("nested")).unwrap();
-    let stat = format!("/proc/{}/stat", nested.trim());
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    while std::fs::read_to_string(&stat).is_ok_and(|s| !s.contains(") Z ")) {
-        assert!(
-            std::time::Instant::now() < until,
-            "nested train survived scheduler timeout"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
+    for name in ["probe", "fetch"] {
+        let pid = std::fs::read_to_string(root.join(name)).unwrap();
+        let stat = format!("/proc/{}/stat", pid.trim());
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::fs::read_to_string(&stat).is_ok_and(|s| !s.contains(") Z ")) {
+            assert!(
+                std::time::Instant::now() < until,
+                "{name} survived scheduler timeout"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
     }
     let error = schedule_ledger::load(&store_root(root), "landing-drought-route")
         .and_then(|ledger| ledger.due_failure)
@@ -4104,18 +4106,47 @@ fn story_3131_landing_drought_timeout_alerts_the_advisor() {
     assert!(error.contains(command), "{error}");
 }
 
+#[cfg(unix)]
 #[test]
 fn landing_drought_tick_retries_until_the_advisor_artifact_is_retained() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let command = "doctor check landing-drought --fail-on-findings";
+    let report = serde_json::json!({
+        "handoff": {
+            "previous": null,
+            "next": {"base":"main","tip":"fixture","escalated":false,"alerted":[42]}
+        },
+        "findings":[{"action":"PR 42 refused at corpus gate; controller idle; no waiters"}]
+    })
+    .to_string();
     let tick = |hour| {
-        tick_with_executor(root, config(vec![task("landing-drought", "10m", command)]),
-        &mut ScheduleState::default(), at(hour), false, |_, _| Ok(TaskOutcome {
-            status: 1, stderr: "one finding".into(),
-            stdout: serde_json::json!({"handoff":{"previous":null,"next":{"base":"main","tip":"fixture","escalated":false,"alerted":[42]}},
-                "findings":[{"action":"PR 42 refused at corpus gate; controller idle; no waiters"}]}).to_string(),
-        })).unwrap()
+        tick_with_executor(
+            root,
+            config(vec![task("landing-drought", "10m", command)]),
+            &mut ScheduleState::default(),
+            at(hour),
+            false,
+            |root, cmd| {
+                let mut child = ProcessCommand::new("/bin/sh");
+                child.args([
+                    "-c",
+                    r#"test "$AIDA_SCHEDULE_CHILD" = 1 || exit 2
+printf '%s\n' "$1"
+echo 'one finding' >&2
+exit 1"#,
+                    "fixture",
+                    &report,
+                ]);
+                Ok(run_with_kill_timeout(
+                    child,
+                    cmd.display,
+                    root,
+                    LANDING_DROUGHT_TIMEOUT,
+                ))
+            },
+        )
+        .unwrap()
     };
     let log = log_path(root);
     std::fs::create_dir_all(&log).unwrap();
@@ -4123,10 +4154,37 @@ fn landing_drought_tick_retries_until_the_advisor_artifact_is_retained() {
     let receipt = root.join(".aida/landing-drought.json");
     assert!(!receipt.exists());
     std::fs::remove_dir(&log).unwrap();
+    let events_path = events::events_path(root);
+    std::fs::remove_file(&events_path).unwrap();
+    std::fs::create_dir(&events_path).unwrap();
     tick(13);
-    assert!(std::fs::read_to_string(log)
-        .unwrap()
-        .contains("PR 42 refused at corpus gate"));
+    assert!(
+        !receipt.exists(),
+        "a logged diagnosis without a route stays armed"
+    );
+    std::fs::remove_dir(events_path).unwrap();
+    tick(14);
+    bug_1655_route(
+        root,
+        vec![seat_task(
+            "landing-drought-route",
+            &["advisor"],
+            None,
+            &["CronJobFailed:landing-drought"],
+        )],
+        &events::read_all(root),
+    );
+    let error = schedule_ledger::load(&store_root(root), "landing-drought-route")
+        .and_then(|ledger| ledger.due_failure)
+        .and_then(|failure| failure.error)
+        .expect("the advisor receives the retained report reference");
+    let (_, id) = error.split_once(".aida/schedule.log report=").unwrap();
+    let body = std::fs::read_to_string(log).unwrap();
+    let report = body
+        .lines()
+        .find_map(|line| line.strip_prefix(&format!("report={id} ")))
+        .unwrap();
+    assert!(report.contains("PR 42 refused at corpus gate; controller idle; no waiters"));
     assert!(std::fs::read_to_string(receipt)
         .unwrap()
         .contains("fixture"));

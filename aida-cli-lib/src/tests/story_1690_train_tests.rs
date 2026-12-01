@@ -7549,6 +7549,70 @@ fn landing_drought_dry_run_coverage() {
     assert_eq!(dry_run_coverage(&mut checks, 41).unwrap_err(), "excluded");
 }
 
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
+#[test]
+fn landing_drought_refuses_labels_from_a_different_head() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let root = repo();
+    let r = root.path();
+    git(
+        r,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/test/train.git",
+        ],
+    );
+    let bin = tempfile::tempdir().unwrap();
+    let expected = "a".repeat(40);
+    let path = format!(
+        "{}:{}",
+        bin.path().display(),
+        aida_core::exec_context::Environment::capture()
+            .var("PATH")
+            .unwrap()
+    );
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("PATH", &path),
+        ("AIDA_DROUGHT_EXPECTED_HEAD", &expected),
+    ]);
+    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
+    let mut checks = LiveChecks {
+        project_root: r,
+        main_worktree: r,
+        forge: forge.as_ref(),
+        base: "main",
+        named: true,
+        read_only: true,
+        actor_probe: None,
+        request_full: false,
+        released_member: None,
+    };
+    for (observed, error) in [
+        (expected.to_uppercase(), None),
+        ("b".repeat(40), Some("PR head changed")),
+        (String::new(), Some("PR head unverifiable")),
+    ] {
+        let row = serde_json::json!({
+            "url": "https://github.com/test/train/pull/41",
+            "state": "OPEN",
+            "headRefOid": observed,
+            "labels": []
+        });
+        crate::test_exec::write_executable(
+            &bin.path().join("gh"),
+            &format!("#!/bin/sh\nprintf '%s\\n' '{row}'\n"),
+        );
+        match error {
+            Some(error) => assert!(checks.labels(41).unwrap_err().contains(error)),
+            None => assert!(checks.labels(41).unwrap().is_some()),
+        }
+    }
+}
+
 // trace:TASK-3636 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]

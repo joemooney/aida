@@ -4076,6 +4076,7 @@ fn command_timeout(command: &ScheduledCommand) -> std::time::Duration {
 
 /// Hard ceiling on one landing-drought run. trace:STORY-3131 | ai:claude
 pub(crate) const LANDING_DROUGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+const LANDING_DROUGHT_OUTPUT_CAP: usize = 8 * 1024 * 1024;
 
 fn run_aida_command(project_root: &Path, command: &ScheduledCommand) -> Result<TaskOutcome> {
     let mut cmd = ProcessCommand::new(crate::aida_exe_path());
@@ -4121,7 +4122,11 @@ fn run_with_kill_timeout(
         crate::bounded_process::command_output_with_timeout_stderr(cmd, timeout)
     } else if drought {
         (
-            crate::bounded_process::command_output_with_tree_timeout(cmd, timeout, 8 * 1024 * 1024),
+            crate::bounded_process::command_output_with_tree_timeout(
+                cmd,
+                timeout,
+                LANDING_DROUGHT_OUTPUT_CAP as u64,
+            ),
             Vec::new(),
         )
     } else {
@@ -4132,6 +4137,17 @@ fn run_with_kill_timeout(
     };
     let elapsed_ms = started.elapsed().as_millis();
     let (mut outcome, mut phase_stderr) = match output {
+        crate::BoundedCommandOutput::Completed(output)
+            if drought
+                && (output.stdout.len() > LANDING_DROUGHT_OUTPUT_CAP
+                    || output.stderr.len() > LANDING_DROUGHT_OUTPUT_CAP) =>
+        {
+            return TaskOutcome {
+                status: TIMEOUT_EXIT_STATUS,
+                stdout: String::new(),
+                stderr: format!("{display} exceeded its output limit"),
+            };
+        }
         crate::BoundedCommandOutput::Completed(output) => {
             let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
             (
@@ -4203,6 +4219,9 @@ fn record_outcome_local(
         .command
         .as_ref()
         .is_some_and(|c| c.display == "doctor check landing-drought --fail-on-findings");
+    let report_id = trip
+        .filter(|_| drought && !outcome.stdout.is_empty())
+        .map(|trip| trip.trip_id.as_str());
     let mut logged = false;
     if outcome.status != 0
         || task
@@ -4210,7 +4229,7 @@ fn record_outcome_local(
             .as_ref()
             .is_some_and(|c| c.display == "shift tick")
     {
-        if let Err(err) = append_log(project_root, task, outcome, trip) {
+        if let Err(err) = append_log(project_root, task, outcome, trip, report_id) {
             eprintln!("warning: could not append schedule outcome log: {err}");
         } else {
             logged = true;
@@ -4226,7 +4245,7 @@ fn record_outcome_local(
             .is_some_and(|command| command.display == "store compact")
             && !outcome.stderr.trim().is_empty()
         {
-            if let Err(err) = append_log(project_root, task, outcome, None) {
+            if let Err(err) = append_log(project_root, task, outcome, None, None) {
                 eprintln!("warning: could not append schedule log: {err}");
             }
         }
@@ -4248,7 +4267,14 @@ fn record_outcome_local(
                             {
                                 watch_failure_error(outcome.status, &outcome.stderr)
                             } else {
-                                routed_failure_error(outcome.status, &outcome.stderr)
+                                let error = routed_failure_error(outcome.status, &outcome.stderr);
+                                match report_id {
+                                    Some(id) if logged => {
+                                        format!("{error}; .aida/schedule.log report={id}")
+                                    }
+                                    Some(_) => format!("{error}; diagnosis log write failed"),
+                                    None => error,
+                                }
                             }
                         },
                         |error| {
@@ -4502,6 +4528,7 @@ fn append_log(
     task: &Task,
     outcome: &TaskOutcome,
     trip: Option<&schedule_ledger::FailureTrip>,
+    report_id: Option<&str>,
 ) -> Result<()> {
     use std::io::Write;
     let path = log_path(project_root);
@@ -4541,12 +4568,8 @@ fn append_log(
         .unwrap_or_default(),
         outcome.stderr.trim()
     )?;
-    if task
-        .command
-        .as_ref()
-        .is_some_and(|c| c.display == "doctor check landing-drought --fail-on-findings")
-    {
-        writeln!(file, "{}", outcome.stdout.trim())?;
+    if let Some(id) = report_id {
+        writeln!(file, "report={id} {}", outcome.stdout.trim())?;
         file.sync_data()?;
     }
     Ok(())

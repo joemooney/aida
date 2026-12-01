@@ -348,6 +348,7 @@ pub(crate) struct Handoff {
 }
 
 pub(crate) fn acknowledge(root: &Path, handoff: Handoff) -> Result<()> {
+    let root = crate::main_worktree_root_from(root);
     let dir = std::fs::File::open(root.join(".aida"))?;
     fs2::FileExt::lock_exclusive(&dir)?;
     let receipt = root.join(".aida/landing-drought.json");
@@ -366,12 +367,12 @@ fn train_diagnosis(
     head: &str,
     timeout: std::time::Duration,
 ) -> String {
-    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    use crate::bounded_process::{command_output_with_tree_timeout, BoundedCommandOutput};
     cmd.env("AIDA_DROUGHT_EXPECTED_HEAD", head)
         .current_dir(root)
         .args(["pr", "train", "--dry-run"])
         .arg(number.to_string());
-    match command_output_with_timeout_capped(cmd, timeout, 65536) {
+    match command_output_with_tree_timeout(cmd, timeout, 65536) {
         BoundedCommandOutput::Completed(out) => {
             let truncated = out.stdout.len() > 65536 || out.stderr.len() > 65536;
             format!(
@@ -605,7 +606,10 @@ fn ready_of(pr: &serde_json::Value, l: &Lookups<'_>) -> Result<Option<Ready>> {
         return Ok(None);
     }
     let number = pr["number"].as_u64().context("PR number missing")?;
-    let head = pr["headRefOid"].as_str().context("invalid PR head")?;
+    let head = pr["headRefOid"]
+        .as_str()
+        .filter(|head| crate::forge::is_full_commit_sha(head))
+        .context("PR head unverifiable in open change listing")?;
     let rollup = &pr["statusCheckRollup"];
     let ci = crate::land::ci_of_rollup(rollup);
     let green_at = crate::land::green_rollup_at(rollup).map(|t| t.with_timezone(&Utc));
@@ -839,16 +843,17 @@ fn scan_listing(
                     let head = pr.head.as_str();
                     workers.push((
                         finding,
+                        head,
                         scope.spawn(move || diagnose(root, number, head, timeout)),
                     ));
                 }
-                for (finding, worker) in workers {
+                for (finding, head, worker) in workers {
                     let detail = worker
                         .join()
                         .map_err(|_| anyhow::anyhow!("train diagnosis worker panicked"))??;
-                    finding
-                        .action
-                        .push_str(&format!("\n{context}\ntrain --dry-run: {detail}"));
+                    finding.action.push_str(&format!(
+                        "\n{context}\ntrain --dry-run for {head}: {detail}"
+                    ));
                 }
                 Ok(())
             })?;

@@ -275,7 +275,7 @@ enabled = true
 name = "landing-drought-route"
 seats = ["advisor"]
 on = ["CronJobFailed:landing-drought"]
-prompt = "INVESTIGATE the landing-drought failure in .aida/schedule.log. If the job errored or timed out (exit 124), report 'landing guard unhealthy' to the operator: the guard is blind. Otherwise, for each stuck PR, confirm the cause it names (supervised needs an operator train, full CI tier missing or cancelled, red required check, unknown), then act on its prescribed next action. Page the operator for anything you cannot move."
+prompt = "INVESTIGATE the landing-drought failure using the report ID in the event to find the matching report= line in .aida/schedule.log. If the job errored, timed out (exit 124), or the report is unavailable, report 'landing guard unhealthy' to the operator. Otherwise, for each stuck PR, confirm the reported cause and act on its prescribed next action. Page the operator for anything you cannot move."
 enabled = true
 
 [[schedule.jobs]]

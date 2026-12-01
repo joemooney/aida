@@ -2678,6 +2678,14 @@ impl MemberChecks for LiveChecks<'_> {
         let labels =
             crate::merge_hold::fetch_pinned_change(self.project_root, self.forge.kind(), pr)
                 .map_err(|e| e.to_string())?;
+        if let Some(expected) = self.diagnostic_head() {
+            let observed = labels
+                .as_ref()
+                .filter(|change| change.is_open())
+                .and_then(|change| change.head_sha.as_deref())
+                .unwrap_or_default();
+            verify_diagnostic_head(&expected, observed)?;
+        }
         if let Some(probe) = &mut self.actor_probe {
             let Some(change) = labels.as_ref().filter(|change| {
                 change.is_open() && change.head_sha.is_some() && change.head_sha == probe.head
@@ -5943,13 +5951,12 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             request_full: !opts.dry_run,
             released_member: None,
         };
-        if opts.dry_run {
-            let coverage = dry_run_coverage(&mut checks, pr)
-                .unwrap_or_else(|why| format!("coverage not established: {why}"));
-            println!("  #{pr} mandate coverage: {coverage}");
-        }
+        let coverage = opts.dry_run.then(|| {
+            dry_run_coverage(&mut checks, pr)
+                .unwrap_or_else(|why| format!("coverage not established: {why}"))
+        });
         // trace:TASK-3917 | ai:claude
-        match admit_member(
+        let admitted = admit_member(
             &mut checks,
             &main_worktree,
             &base,
@@ -5957,7 +5964,19 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             opts,
             (&open_trains, &leased_trains),
             train_closed(&main_worktree, forge.as_ref()),
-        )? {
+        )?;
+        let diagnosing = checks.diagnostic_head().is_some();
+        if diagnosing {
+            // Coverage, labels, and message evidence use separate reads.
+            // Confirm the head again before publishing either diagnosis.
+            checks.metadata(pr).map_err(|why| {
+                anyhow::anyhow!("PR #{pr} diagnosis could not confirm its observed head: {why}")
+            })?;
+        }
+        if let Some(coverage) = coverage {
+            println!("  #{pr} mandate coverage: {coverage}");
+        }
+        match admitted {
             Ok(m) => {
                 println!("  ✓ #{pr} ready at {}: {}", short(&m.head), m.subject);
                 members.push(m);
@@ -5970,6 +5989,12 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             Err(error) => {
                 let reason = error.reason();
                 println!("  ✗ #{pr} not eligible: {reason}");
+                // The watchdog asks about one PR. Its refusal is complete
+                // here; fetching the base to build an empty train can time
+                // out and discard the reason already printed.
+                if diagnosing && !opts.all_ready && opts.prs.len() == 1 {
+                    return Ok(());
+                }
                 refused.push(Ejected { pr, reason });
             }
         }
