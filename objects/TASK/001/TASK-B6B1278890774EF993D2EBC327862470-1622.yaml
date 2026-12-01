@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   git_add_hint_paths (init_cmd.rs:528-540) replaces the precise per-skill paths from portable_pack_commit_paths with the glob '.agents/skills/aida-*'. That glob also stages user-authored aida-* skills AIDA does not ship, which BUG-1639's invariant at init_cmd.rs:387-391 explicitly excludes. Running the printed hint could commit a user's private skill. Follow-up: list the shipped skill names, or document the glob's reach in the hint.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:50.076795902Z
-modified_at: 2026-12-01T03:55:53.544971443Z
+modified_at: 2026-12-01T05:15:04.498664427Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -133,6 +133,20 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a23007-251f-7cc1-80e7-9ae9c3d9c394
+  author: aida-auto-bump
+  timestamp: 2026-12-01T05:15:04.351886681Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a23007-25b2-7111-9ec7-a5e5b48a1487
+  timestamp: 2026-12-01T05:15:04.498659794Z
+  agent: aida
+  commit_sha: dbb02ae8561e690c5c491b3d607905fa7bb7af50
+  summary: Reviewed all five changed files in the pinned landing diff against main at 96c36c806d53dc49cc5fc8ac927dfd3e0c2bf8f6. No actionable defects found. The PR is one commit behind the protected base. That commit changes launch receipt handling and does not overlap the reviewed files. TASK-b6b1278890774ef993d2ebc327862470-1414 (TASK-3899). TASK-b6b1278890774ef993d2ebc327862470-1414.AC1 (each listed finding is fixed with a test or explicitly closed with evidence) — verified by the focused store-free dispatch and shared collector in aida-cli-lib/src/doctor_cmd.rs and the regression cargo test -p aida-cli-lib task_3899_core_budget_reports_without_a_loadable_store. The diff supplies this regression for TASK-3304, the sole listed finding. It exercises healthy output, a low-budget finding, and the requested typed failure against an unloadable store. The implementer recorded a passing run, and the touched files match member head 71ffd5867d25 byte for byte. TASK-b6b1278890774ef993d2ebc327862470-1622 (TASK-3580). The acceptance criterion comes from the spec's approval comment. TASK-b6b1278890774ef993d2ebc327862470-1622.AC1 (the hint lists shipped skill paths only, with a test) — verified by aida-cli-lib/src/init_cmd.rs passing the exact stageable paths to the renderer and the regression cargo test -p aida-cli-lib git_add_hint_lists_shipped_skills_only. The fixture expects every shipped portable skill and excludes the user-authored aida-mine directory. The implementer recorded a passing run, and both touched files match member head 6bd9c0fd8ad9 byte for byte. CI pending at review time. FAST source gates and the merge-hold check passed at the attested head. FAST compilation was still running. No local tests were run during this review.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
@@ -142,3 +156,7 @@ filed_at:
   aida_build_sha: f0ad200d8c6
   vendor: claude
   session: 01a2206d9751
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T05:15:04.351879212Z
+  completion_sha: dbb02ae8561e690c5c491b3d607905fa7bb7af50
