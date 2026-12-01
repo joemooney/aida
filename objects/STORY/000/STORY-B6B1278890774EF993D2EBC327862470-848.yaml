@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T13:41:35.576316967Z
+modified_at: 2026-12-01T13:54:46.659275297Z
 req_type: Story
 comments:
 - id: 01a231ae-5521-7870-8261-4ff367890243
@@ -54,6 +54,12 @@ comments:
   modified_at: 2026-12-01T13:41:35.576316865Z
   session_id: 01a231bfe770
   harness_version: codex-cli 0.167.0
+- id: 01a231e2-f303-7010-ab55-b8fd2c9035a6
+  author: aida-publication-done
+  content: Implementer push 24f6b9b5e612 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T13:54:46.659274580Z
+  modified_at: 2026-12-01T13:54:46.659274580Z
+  session_id: 01a231bfe770
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
@@ -83,6 +89,14 @@ history:
   session_id: 01a231bfe770
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a231e2-f303-7010-ab55-b8e3af168d96
+  author: aida-publication-done
+  timestamp: 2026-12-01T13:54:46.659270678Z
+  session_id: 01a231bfe770
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
