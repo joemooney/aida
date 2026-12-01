@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor-123 04:58: gitlab mirror of aida-store reported diverged on push; the hourly aida remote reconcile cron bridges hubs. No force-push. Re-check after the next reconcile.'
+due_since: 2026-12-01T12:16:56.456326527Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-01T12:01:43.671604416Z
+  job: hub-drift-guard
+  error: 'exit 1: '

@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor-123 04:58: drought since p70 (01:41) confirmed. Causes: #5021 red full CI (fix-first CR + r3 requeued); #4991 and #5025 approved with contracts CI pending (advisor auto-train loop armed); review-watch stall fixed by manual dispatch from 03:33. Trip body was empty (STORY-3131 F6, parked).'
+due_since: 2026-12-01T12:16:56.456326527Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-01T12:01:43.671604416Z
+  job: landing-drought
+  error: 'exit 1: '
