@@ -1,0 +1,31 @@
+id: 01a230ef-484f-7520-8b7a-1db9b4b88892
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1903
+title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname, '
+description: |-
+  From TASK-3685
+  Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f
+
+  TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname, and doctor_cmd.rs:803 propagates the scan error before the full report is rendered. Keep a failed scaffold scan visible as a diagnostic while preserving other doctor findings, and handle Git path bytes safely.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T09:28:37.711139278Z
+modified_at: 2026-12-01T09:28:37.711139278Z
+req_type: Task
+tags:
+- carried-from:TASK-3685
+- finding-hash:91552e50
+- from-review:TASK-3685
+relationships:
+- rel_type: References
+  target_id: 01a2284d-0e15-7570-be5f-a6050c549b50
+  created_at: 2026-12-01T09:29:00.160106978Z
+filed_at:
+  code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
+  branch: pr-5022
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a230db80d4
