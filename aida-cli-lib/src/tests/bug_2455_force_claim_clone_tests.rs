@@ -470,3 +470,81 @@ fn bug_2552_bwrap_refused_holder_requires_dead_clean_pushed_clone() {
         }
     }
 }
+
+// trace:BUG-2805 | ai:codex
+#[test]
+fn bug_2805_bwrap_force_claim_clone_tests_automatic_publication_proof() {
+    if !bwrap_live() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    for case in [
+        "equivalent",
+        "merge",
+        "unpublished",
+        "edited-merge",
+        "live",
+        "no-origin",
+    ] {
+        let fx = fixture();
+        let _env = crate::test_env::AmbientGuard::hermetic_and(
+            &fx.main,
+            None,
+            &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
+        );
+        let clone = leased_clone_on(&fx, "2805", "2805c1", "rework");
+        git_ok(&clone, &["config", "user.name", "T"]);
+        git_ok(&clone, &["config", "user.email", "t@example.com"]);
+        git_ok(
+            &clone,
+            &["remote", "add", "fixture", fx.origin.to_str().unwrap()],
+        );
+        let commit = |dir: &Path, file, title| {
+            std::fs::write(dir.join(file), file).unwrap();
+            git_ok(dir, &["add", file]);
+            git_ok(dir, &["commit", "-qm", title]);
+        };
+        commit(&clone, "seat.txt", "seat work");
+        if matches!(case, "equivalent" | "live" | "no-origin") {
+            commit(&fx.main, "seat.txt", "hand-published work");
+            git_ok(&fx.main, &["push", "origin", "HEAD:refs/heads/rework"]);
+        } else if case.ends_with("merge") {
+            git_ok(&clone, &["push", "fixture", "rework"]);
+            // Remove the fixture tracking ref: publication must come from origin.
+            git_ok(&clone, &["remote", "remove", "fixture"]);
+            commit(&fx.main, "base.txt", "base work");
+            git_ok(&fx.main, &["push", "origin", "main"]);
+            let base = super::tests::git_ok(&fx.main, &["rev-parse", "HEAD"]);
+            git_ok(&clone, &["merge", "-qm", "merge base", &base]);
+            if case == "edited-merge" {
+                std::fs::write(clone.join("extra.txt"), "unpublished").unwrap();
+                git_ok(&clone, &["add", "extra.txt"]);
+                git_ok(&clone, &["commit", "--amend", "--no-edit"]);
+            }
+        }
+        if case == "no-origin" {
+            git_ok(&fx.main, &["remote", "remove", "origin"]);
+        }
+        set_owner(
+            &fx.main,
+            Some(if case == "live" {
+                std::process::id()
+            } else {
+                dead_pid()
+            }),
+        );
+        let result = crate::queue_cmd::preflight_queue_work_branch_reclaiming(
+            &fx.main,
+            Some("rework"),
+            None,
+            false,
+        );
+        if matches!(case, "equivalent" | "merge") {
+            result.unwrap();
+            assert!(!clone.exists() && crate::list_leases(&fx.main).is_empty());
+        } else {
+            assert!(format!("{:#}", result.unwrap_err()).contains("aida session end 2805c1"));
+            assert!(clone.exists() && crate::list_leases(&fx.main).len() == 1);
+        }
+    }
+}

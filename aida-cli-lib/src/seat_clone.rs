@@ -1807,6 +1807,104 @@ pub(crate) fn branch_has_commits_beyond_base(
     Ok(!out.is_empty())
 }
 
+/// Return the exact local OIDs covered by fresh origin evidence for reclaim.
+// trace:BUG-2805 | ai:codex
+pub(crate) fn reclaim_coverage(
+    main: &Path,
+    clone: &Path,
+    branch: &str,
+) -> Result<(Option<String>, Vec<String>)> {
+    anyhow::ensure!(
+        host_recorded_clone(main, clone).is_some(),
+        "unrecognized seat clone"
+    );
+    anyhow::ensure!(
+        matches!(probe(main, clone), Probe::Known(facts) if facts.dirty.is_empty()),
+        "clone is dirty or unreadable"
+    );
+    refresh_origin_branch(main, branch, ORIGIN_REFRESH_CAP);
+    let query = origin_read_command(main, &["ls-remote", "origin", "HEAD", "refs/heads/*"]);
+    let out = crate::command_output_with_timeout(query, ORIGIN_REFRESH_CAP)
+        .context("origin branch lookup timed out")?;
+    anyhow::ensure!(out.status.success(), "origin branch lookup failed");
+    let branch_ref = format!("refs/heads/{branch}");
+    let (mut pr, mut base, mut heads) = ("", "", Vec::new());
+    for line in std::str::from_utf8(&out.stdout)?.lines() {
+        let (oid, name) = line
+            .split_once('\t')
+            .context("invalid origin advertisement")?;
+        anyhow::ensure!(is_full_oid(oid), "invalid advertised origin object");
+        match name {
+            "HEAD" => base = oid,
+            name if name == branch_ref => pr = oid,
+            _ => {}
+        }
+        heads.push(oid);
+    }
+    anyhow::ensure!(
+        (1..=ORIGIN_HEADS_CAP).contains(&heads.len()),
+        "no bounded origin head inventory"
+    );
+    let script = r#"set -euo pipefail
+scratch=$(mktemp -d)
+export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE="$scratch/no-grafts"
+test "$(git rev-parse --is-shallow-repository)" = false
+head=$(git rev-parse --verify HEAD^{commit})
+{
+  printf '%s\n' "$head"
+  git for-each-ref --format='%(refname)' | sed '/^refs\/remotes\/origin\//d'
+  printf '%s\n' "${@:3}" | git cat-file --batch-check='%(objectname) %(objecttype)' |
+    awk '$2 == "commit" {print "^" $1}'
+  if git show-ref --verify --quiet refs/stash; then
+    git log -g --format=%H refs/stash --
+  else
+    test "$?" -eq 1
+  fi
+} | git rev-list --stdin --max-count=129 > "$scratch/missing"
+mapfile -t missing < "$scratch/missing"
+test "${#missing[@]}" -le 128
+printf '%s\n' "$head"
+if [ "${#missing[@]}" -eq 0 ]; then exit 0; fi
+patches() {
+  git log --root --format='commit %H' --no-merges --no-renames --no-ext-diff \
+    --no-textconv --full-index --binary -p "$@" | git patch-id --verbatim
+}
+for oid in "${missing[@]}"; do
+  parents=$(git rev-list --parents -n1 "$oid")
+  read -r commit parent second extra <<< "$parents"
+  test "$commit" = "$oid"
+  if [ -n "$second" ]; then
+    [[ "${#missing[@]}" -eq 1 && -z "$extra" && -n "$2" ]]
+    git merge-base --is-ancestor "$second" "$2"
+    mkdir -p "$scratch/objects/info"
+    git rev-parse --path-format=absolute --git-path objects > "$scratch/objects/info/alternates"
+    tree=$(GIT_OBJECT_DIRECTORY="$scratch/objects" git merge-tree --write-tree --no-messages "$parent" "$second")
+    test "$tree" = "$(git rev-parse "$oid^{tree}")"
+  else
+    test -n "$1"
+    if [ ! -f "$scratch/patches" ]; then patches -n 4096 "$1" > "$scratch/patches"; fi
+    patch=$(patches -n1 "$oid")
+    test -n "$patch"
+    cut -d' ' -f1 "$scratch/patches" | grep -Fx -- "${patch%% *}" >/dev/null
+  fi
+done
+printf '%s\n' "${missing[@]}"
+"#;
+    let args: Vec<_> = ["-c", script, "aida-reclaim", pr, base]
+        .into_iter()
+        .chain(heads)
+        .map(std::ffi::OsStr::new)
+        .collect();
+    let output = probe_run(clone, main, &args, "bash")
+        .map_err(|why| anyhow::anyhow!("origin coverage could not be proved: {why}"))?;
+    let mut lines = output.lines();
+    let head = lines
+        .next()
+        .filter(|oid| is_full_oid(oid))
+        .context("invalid reclaim HEAD")?;
+    Ok((Some(head.to_string()), lines.map(str::to_owned).collect()))
+}
+
 /// Count commits held by the seat but by no remote: HEAD and the lease branch
 /// for worktrees, all local branches for private clones. Unlike salvage
 /// accounting, a local host ref or base pin never excuses a commit.
