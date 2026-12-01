@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T02:07:55.147732877Z
+modified_at: 2026-12-01T02:23:43.395196698Z
 req_type: Task
 tags:
 - integration
@@ -597,6 +597,12 @@ comments:
   modified_at: 2026-12-01T02:07:55.147732877Z
   session_id: 01a22f4f06c6
   harness_version: 2.1.319 (Claude Code)
+- id: 01a22f6a-4523-7d70-9af3-204132627915
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3874-risk-merge-base` at head `ca6bd451754999200ddf31e2969f4098908d84f2`.'
+  created_at: 2026-12-01T02:23:43.395192490Z
+  modified_at: 2026-12-01T02:23:43.395192490Z
+  session_id: 01a22f4f06c6
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
