@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T11:51:21.849015977Z
+modified_at: 2026-12-01T11:51:56.670414777Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -274,6 +274,23 @@ comments:
   modified_at: 2026-12-01T11:51:21.648294396Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23172-ee20-78e3-83e3-9a62b1119f30
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:51):
+    # TASK-3694 r3 on #5021 (MAIN; advisor-123 04:55 fix-first ruling; a request-changes is recorded at 7a823a56; drain). Lane: CODEX. EXISTING branch of #5021 (task-3694-toon-friendly-id; rework it in place; it is NOT a reason to stop). Keep the (TASK-3694) trailer. ≤40 changed lines.
+    PROBLEM: the full-tier CI (cli-0) job is RED at 7a823a56 (run 46636324184). These fail deterministically:
+     - aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (aida-cli/tests/story_105_agreed_and_local_ids.rs:331)
+     - aida-cli::story_105_agreed_and_local_ids::story_105_non_root_add_dispenses_from_a_delegated_block (:526)
+    The r1/r2 change to the TOON add/show ID output no longer prints the agreed/local ID form story_105 asserts.
+    RULE: keep the story_105 contract; do NOT loosen any test. The TOON output prints EXACTLY the agreed/local ID form story_105 asserts, AND the emitted next-commands still resolve as an exact lookup (r1's purpose), AND the canonical stored spec_id stays usable where machine-parsed (r2's purpose). Pick the rendering that satisfies all three; if they genuinely conflict, STOP and report it with the exact conflicting assertions rather than weakening a test.
+    BEFORE PUSHING (paste results): `cargo test -p aida-cli --test story_105_agreed_and_local_ids`; `cargo test -p aida-cli --test task_3694_first_run_next_ids`; `python3 tests/test_bug2017_bootstrap.py` against your built binary (or the CI contracts runner for it).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Also `cargo test -p aida-ci-guards --lib` and make check-ci-fast. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:51:56.670414777Z
+  modified_at: 2026-12-01T11:51:56.670414777Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
