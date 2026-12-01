@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T20:52:11.972291540Z
+modified_at: 2026-12-01T21:34:22.359961475Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -492,6 +492,13 @@ comments:
   created_at: 2026-12-01T20:52:11.972288234Z
   modified_at: 2026-12-01T20:52:11.972288234Z
   session_id: 01a23345c5cd
+- id: 01a23388-1d1a-7730-abc9-e9ddb4a48e95
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:03; SUPERSEDES earlier rulings for this round) MERGE-ONLY round (codex, branch= form): git merge origin/main only (main moved at 81ae99c362f when p73 landed), no rebase, keep this PR''s logic unchanged; STOP on a logic conflict. Then a fresh review; #5021 + #5056 train TOGETHER in ONE train before p74/p75.'
+  created_at: 2026-12-01T21:34:22.359961475Z
+  modified_at: 2026-12-01T21:34:22.359961475Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
