@@ -256,9 +256,10 @@ pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Cr
     // trace:BUG-1219 | ai:codex
     // Parse both supported section forms. A malformed/migrating spec that has
     // both must not silently lose the inline criteria to heading precedence.
+    let lines = acceptance_lines(description);
     [
-        headed_acceptance_criteria(description),
-        inline_acceptance_criteria(description),
+        headed_acceptance_criteria(&lines),
+        inline_acceptance_criteria(&lines),
     ]
     .into_iter()
     .flatten()
@@ -266,10 +267,47 @@ pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Cr
     .collect()
 }
 
-fn headed_acceptance_criteria(description: &str) -> Vec<String> {
+// trace:TASK-3743 | ai:codex
+fn acceptance_lines(description: &str) -> Vec<Option<&str>> {
+    use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag};
+    // pulldown-cmark accepts only spaces after a closing fence. Preserve byte offsets.
+    static FENCE_TABS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?m)(?:`{3}|~{3})[ \t]*\t[ \t]*\r?$").unwrap()
+    });
+    let markdown = FENCE_TABS.replace_all(description, |suffix: &regex::Captures<'_>| {
+        suffix[0].replace('\t', " ")
+    });
+    let mut fences = Parser::new(&markdown)
+        .into_offset_iter()
+        .filter_map(|(event, range)| match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => Some(range),
+            _ => None,
+        })
+        .peekable();
+    let mut start = 0;
+    // Retain fence boundaries while hiding their contents from both section scans.
+    description
+        .lines()
+        .zip(description.split_inclusive('\n'))
+        .map(|(line, raw)| {
+            while fences.peek().is_some_and(|fence| fence.end <= start) {
+                fences.next();
+            }
+            start += raw.len();
+            (!fences.peek().is_some_and(|fence| fence.start < start)).then_some(line)
+        })
+        .collect()
+}
+
+fn headed_acceptance_criteria(section_lines: &[Option<&str>]) -> Vec<String> {
     let mut in_section = false;
     let mut lines = Vec::new();
-    for line in description.lines() {
+    for &line in section_lines {
+        let line = match line {
+            Some(line) => line,
+            None if in_section => break,
+            None => continue,
+        };
         let trimmed = line.trim();
         if let Some(title) = trimmed.strip_prefix('#') {
             let title = title.trim_start_matches('#').trim();
@@ -292,11 +330,11 @@ fn headed_acceptance_criteria(description: &str) -> Vec<String> {
     collect_bulleted_criteria(lines)
 }
 
-fn inline_acceptance_criteria(description: &str) -> Vec<String> {
-    let lines: Vec<_> = description.lines().collect();
+fn inline_acceptance_criteria(lines: &[Option<&str>]) -> Vec<String> {
     for (index, line) in lines.iter().enumerate() {
-        if is_inline_acceptance_marker(line) {
-            return collect_bulleted_criteria(lines[index + 1..].iter().copied());
+        if line.is_some_and(is_inline_acceptance_marker) {
+            let section = lines[index + 1..].iter().copied().map_while(|line| line);
+            return collect_bulleted_criteria(section);
         }
     }
     Vec::new()
@@ -316,7 +354,7 @@ fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Ve
     let mut saw_blank = false;
     for line in lines {
         let trimmed = line.trim();
-        if trimmed.starts_with("```") || trimmed.starts_with('#') {
+        if trimmed.starts_with('#') {
             break;
         }
         if trimmed.is_empty() {
@@ -1485,6 +1523,8 @@ mod tests {
         assert_eq!(criteria.len(), 1);
         assert_eq!(criteria[0].text, "before fence");
     }
+
+    include!("tests/task_3743_criteria_fence_tests.rs");
 
     #[test]
     fn heading_and_inline_acceptance_sections_are_both_preserved() {

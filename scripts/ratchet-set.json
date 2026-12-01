@@ -3,6 +3,14 @@
   "groups": [
     {
       "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "acceptance_fences_hide_examples_and_preserve_real_criteria",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs",
+      "tests": ["acceptance_fences_hide_examples_and_preserve_real_criteria"]
+    },
+    {
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],
