@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T02:00:53.523429792Z
+modified_at: 2026-12-01T02:46:31.456488997Z
 req_type: Task
 tags:
 - lanes
@@ -571,6 +571,13 @@ comments:
   modified_at: 2026-12-01T02:00:53.523429792Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f7f-248b-7630-bb5e-6b376bb25737
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 19:45): the #4994 r1 CR @b87c3987 blocks on its 4 findings marked blocking. Round 1 (codex, same branch). (1) save_held_completions (~610) must propagate fs errors, and the scan must not report complete or advance the checkpoint if it fails (exits ~3016 and ~3153). (2) Durable closure holds must not complete a spec from a Refs landing. (3) Refs suppression resolves store identity BEFORE comparing IDs (649-663, 2640-2665). Test a subject alias plus a bare native body ID. (4) The Draft candidate pass (~2737) must not promote a parent with an open child; route it through the same veto. F5 (a held parent counted as evidence for a different review story) and F6 (stale audit text and docs) are deferred. Keep the veto at the single db_reconcile transition per SKETCH v2.'
+  created_at: 2026-12-01T02:46:31.307730077Z
+  modified_at: 2026-12-01T02:46:31.307730077Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
