@@ -1,13 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-11-21T09:56:26.465117724Z
+last_run: 2026-12-01T11:55:37.638745926Z
 last_by:
   seat: advisor
-  vendor: codex
+  session: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  vendor: claude
 result: done
-note: Fast-forwarded the GitLab store mirror to confirmed GitHub tip dded58e07daa via aida remote mirror-sync. Verified both live hubs advertise aida-store dded58e07daa and main aa567732958f. Local-only store changes still need the normal host commit and publication.
-due_since: 2026-11-21T16:59:02.946972006Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-01T11:36:27.207062661Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'advisor-123 04:58: gitlab mirror of aida-store reported diverged on push; the hourly aida remote reconcile cron bridges hubs. No force-push. Re-check after the next reconcile.'
