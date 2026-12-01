@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T00:22:33.434759911Z
+modified_at: 2026-12-01T00:22:37.080326874Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -394,6 +394,20 @@ comments:
   created_at: 2026-11-30T22:49:13.932877896Z
   modified_at: 2026-11-30T22:49:13.932877896Z
   session_id: 01a22e82aac6
+- id: 01a22efb-6459-77e3-a31f-cfab0c4241d9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4988):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0157a05f2e0e
+    Recorded: 2026-11-30T23:05:09.651620241+00:00
+    Findings:
+    1. TASK-3367, aida-cli-lib/src/session/headless.rs:2871 and aida-cli-lib/src/session/lease_lock.rs:198–225,259–265. The fast-exit fix still loses recoverable pending work when the child exits before or during the first on_spawn lease stamp. The callback does attempt bookkeeping and an optional on_started callback before it stamps. The legacy stat read can still obtain the zombie's exact start ticks, but ProcIdentity::capture(pid) refuses a zombie, so the stamp has no launch_identity. The retained Child then supplies the exact boot, namespace, PID and start ticks and is definitively reaped, but the second stamp requires a preexisting launch_identity. It overwrites the stamp with IdentityChanged and the host commit or remote-head reconciliation refuses despite the launcher's exact evidence. Bind terminal evidence through the retained Child and the same launch/lease under the lock. Keep unrelated or ambiguous stamps closed. Add a production-path regression that releases the child before the first stamp captures liveness and checks that the host can commit its pending edits.
+    2. TASK-3367, aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1204–1286. The fast-exit regression supplies either an exact prior holder or no holder. Both branches still pass if the lease writer reduces the launch_identity comparison to a presence check or drops the boot comparison. The seat preflight's separate malformed-coordinate tests do not exercise preservation. Add an otherwise well-formed prior stamp for a different boot or generation and assert that the second stamp refuses to preserve it and the host commit callback remains untouched.
+    3. TASK-3367, aida-cli-lib/src/review_watch_forge.rs:637–642. Every retained PID-only ref still incurs a git rev-parse subprocess and a metadata lookup on every watcher startup, even though the retention decision now ignores its mtime. Old dead PID-only refs accumulate this startup cost until manual cleanup. Skip the mtime lookup for PID-only names or continue before it, and keep the lookup for PID-less legacy refs.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:22:36.889895941Z
+  modified_at: 2026-12-01T00:22:36.889895941Z
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
