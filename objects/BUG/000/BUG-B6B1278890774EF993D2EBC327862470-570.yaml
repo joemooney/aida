@@ -14,8 +14,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-01T22:32:18.594629536Z
+modified_at: 2026-12-01T23:09:11.015265542Z
 req_type: Bug
+relationships:
+- rel_type: Child
+  target_id: 01a233dc-b498-7ed0-a165-8794cb303231
+  created_at: 2026-12-01T23:08:45.846362024Z
+  created_by: joe
 comments:
 - id: 01a23385-d6d8-79c2-a226-a7ab44597a0e
   author: joe
@@ -93,6 +98,12 @@ history:
   timestamp: 2026-12-01T21:47:08.459806494Z
   session_id: 01a2339264b1
   harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a233de-ec57-7931-b33f-fedb72e8a955
+  author: joe
+  timestamp: 2026-12-01T23:09:37.239232096Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
   changes: []
 execution_mode: drive
 filed_at:
