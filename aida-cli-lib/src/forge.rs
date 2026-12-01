@@ -2728,6 +2728,18 @@ fn bug_2690_branch_update_refuses_moved_heads_targets_and_unreadable_holds() {
     assert!(validate_landing_update_target(&live, "abc", "feature", "main").is_err());
 }
 
+// trace:TASK-3875 | ai:codex
+#[derive(Debug)]
+pub(crate) struct OpenChangeListingTimeout(pub PathBuf);
+
+impl std::fmt::Display for OpenChangeListingTimeout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the forge listing of open changes timed out")
+    }
+}
+
+impl std::error::Error for OpenChangeListingTimeout {}
+
 /// Every open GitHub change with its title, labels and check rollup, in one
 /// bounded read. `pin` fixes the host and clears inherited routing, as the
 /// caller's pinned discovery does. This is a plain read for the landing
@@ -2738,6 +2750,7 @@ pub(crate) fn github_open_changes_detailed(
     slug: &str,
     pin: &dyn Fn(&mut Command),
 ) -> Result<Vec<serde_json::Value>> {
+    use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
     let mut command = Command::new("gh");
     command
         .args([
@@ -2756,9 +2769,16 @@ pub(crate) fn github_open_changes_detailed(
         .current_dir(root)
         .stdin(std::process::Stdio::null());
     pin(&mut command);
-    let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(60))?;
-    let out = crate::command_output_with_timeout(command, timeout)
-        .context("the forge listing of open changes failed to run or timed out")?;
+    let timed_out = || OpenChangeListingTimeout(root.to_path_buf());
+    let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(60))
+        .map_err(|_| timed_out())?;
+    let out = match command_output_with_timeout_detail(command, timeout) {
+        BoundedCommandOutput::Completed(out) => out,
+        BoundedCommandOutput::TimedOut => return Err(timed_out().into()),
+        BoundedCommandOutput::SpawnFailed => {
+            anyhow::bail!("the forge listing of open changes failed to run")
+        }
+    };
     anyhow::ensure!(
         out.status.success(),
         "the forge listing of open changes failed: {}",

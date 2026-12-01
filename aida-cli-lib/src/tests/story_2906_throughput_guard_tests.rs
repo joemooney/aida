@@ -865,18 +865,31 @@ fn the_red_log_allowance_reaches_every_red_change_across_runs() {
     let third = read_red_details(&ci, &budget, "main", &heads, &mut memory, &policy, later);
     assert_eq!(read(&third).len(), 8);
     assert_eq!(ci.job_calls().len(), 8);
-    // A head that is no longer red is forgotten.
-    read_red_details(
-        &ci,
-        &budget,
-        "main",
-        &heads[..1],
+    let mut changes: Vec<_> = (1..=4).map(|n| change(n, "main", "topic")).collect();
+    for pr in &mut changes {
+        pr.head = format!("h{}", pr.id);
+    }
+    let mut unknown = fact(3, &Fake::default());
+    unknown.standing = Standing::Unknown("CI unreadable".into());
+    memory
+        .red_detail
+        .insert("PR-1@old".into(), memory.red_detail["PR-1@h1"].clone());
+    prune_red_detail(
         &mut memory,
-        &policy,
-        later,
+        &changes,
+        &[fact(2, &approved(60)), unknown],
+        true,
     );
+    assert!(["PR-1@old", "PR-2@h2"]
+        .iter()
+        .all(|key| !memory.red_detail.contains_key(*key)));
+    assert_eq!(memory.red_detail.len(), 7);
+    prune_red_detail(&mut memory, &changes[..1], &[], false);
     assert_eq!(memory.red_detail.keys().collect::<Vec<_>>(), ["PR-1@h1"]);
 }
+
+#[path = "task_3875_throughput_guard_tests.rs"]
+mod task_3875;
 
 // One red head with a hundred failed jobs on a forge where every call takes
 // its full bound: the reads stop inside the budget and the rest is unread.
@@ -1619,7 +1632,8 @@ fn bug_2730_slow_approval_forge_reports_partial_before_ceiling() {
         assert!(stderr.contains("throughput-guard: PARTIAL: covered PRs [1, 3], skipped PRs [2]"));
         assert!(stderr.contains("throughput-guard: routing deferred (deadline)"));
         assert!(stderr.contains("throughput-guard timings: setup="));
-        assert!(stderr.contains(" observations="));
+        assert!(stderr.contains(" observations=0ns details/report="));
+        assert!(stderr.contains("throughput-guard: PARTIAL: covered PRs [];"));
         return;
     }
     let tmp = tempfile::tempdir().unwrap();
@@ -1672,7 +1686,7 @@ fn bug_2730_slow_approval_forge_reports_partial_before_ceiling() {
         // metadata (`pr view 2`) is slow. trace:BUG-2730 | ai:claude
         r#"#!/bin/sh
 case "$1 $2" in
-  "pr list") cat rows ;;
+  "pr list") [ ! -f listing-slow ] || exec sleep 20; cat rows ;;
   "--version " ) echo 'gh version 2' ;;
   "api --help") echo 'Usage: gh api <endpoint> [flags]' ;;
   "pr view") [ "$3" = 2 ] || exit 1; touch reading; exec sleep 20 ;;
@@ -1728,6 +1742,12 @@ exec /usr/bin/git "$@"
         assert!(memory.routed.is_empty());
         assert!(git(&["branch", "--list", "aida-store"]).is_empty());
     }
+    std::fs::write(root.join("listing-slow"), "").unwrap();
+    let budget = StdDuration::from_secs(3);
+    let findings = scan_with_budgets(root, true, budget, budget).unwrap();
+    let memory = load_memory(root);
+    let run = memory.runs.last().unwrap();
+    assert!(findings.is_empty() && run.changes == 0 && run.partial.is_some());
 }
 
 // A GitLab listing whose second page outlives the deadline keeps page one.
