@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T09:25:43.146617061Z
+modified_at: 2026-12-01T09:26:10.027666361Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -88,6 +88,28 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 02:16): FIX-UP from the #5022 p71 review. first_markdown_heading opens a false fence on a triple-backtick INLINE span (an info string containing a backtick), so a later heading is missed. Integration track, codex, ≤15 lines: per CommonMark, a backtick fence opener whose info string contains a backtick is not a fence. Add a test where an inline ```code``` line is followed by a heading that is found. No other changes. Rides p72; SEQUENCING: launch ONLY after TASK-3695 (now running on the same function) merges into integration; branch from that tip. TASK-3696 waits behind both.'
   created_at: 2026-12-01T09:24:33.699885475Z
   modified_at: 2026-12-01T09:24:33.699885475Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a230ec-d562-7062-8435-5f9b6ea2210f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3689):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c95edf304836
+    Recorded: 2026-12-01T09:13:22.859771874+00:00
+    Findings:
+    1. TASK-3578: The primary checkout probe can resolve a different repository through an inherited GIT_COMMON_DIR. Git constructs its main-worktree record from the common directory, which the scrubbing in worktree_gc.rs:1093–1107 leaves set. uncommitted_scaffold.rs:86–93 also inherits it. The diagnostic can report the alternate repository as clean while the intended primary checkout has pending scaffold changes. Clear the common-directory override on root discovery and status/diff, and extend the linked-worktree regression to cover it. Git source: https://github.com/git/git/blob/master/worktree.c#L105-L127
+    2. TASK-3689: first_markdown_heading at review_engine.rs:1752–1754 treats every backtick prefix of length at least three as an opener. A line containing only a triple-backtick-delimited inline span has backticks in the would-be info string and is ordinary Markdown text. With two such paragraphs followed by an ATX heading, the old toggle returned the heading and the new parser stays in a false fence through EOF. Reject a backtick opener when its suffix contains a backtick and add a regression for the heading after inline spans. This is independent of the deferred leading-space rule. CommonMark: https://spec.commonmark.org/0.31.2/#fenced-code-blocks
+    3. TASK-3578: worktree_gc.rs:1100–1105 parses newline-delimited worktree output into a lossy UTF-8 PathBuf. A primary checkout whose directory name contains a newline is truncated, and one with non-UTF-8 bytes is rewritten, so the new check may fail or scan the wrong directory. Use NUL-delimited porcelain and preserve the returned path bytes. Git documentation: https://git-scm.com/docs/git-worktree
+    4. TASK-3578: uncommitted_scaffold.rs:12–21 passes :(glob) and :(literal) pathspecs into Git while inheriting GIT_LITERAL_PATHSPECS. With literal pathspecs enabled in the calling environment those arguments are literal filenames, so a pending shipped skill or hook can disappear from the warning. Pin pathspec interpretation for the diagnostic and exercise a shipped nested file under the override. Git documentation: https://git-scm.com/docs/git
+    5. TASK-3578: The CLAUDE.md pickaxe check at uncommitted_scaffold.rs:27–30 and 70–83 sees added or removed import lines. A new or edited CLAUDE.md that lacks the import, with no matching line on either side, stays quiet. Compare the managed import state directly and exercise the absent-import case.
+    6. TASK-3578: The hand-maintained path list at uncommitted_scaffold.rs:11–20 and the Markdown-only template filter at scaffolding/mod.rs:528 omit generated paths, including .claude/skills/local/README.md and shipped non-Markdown skill helpers. Source the check from one scaffolder-owned inventory and verify it against actual init outputs.
+    7. TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only changes trigger an AIDA warning even when the AIDA hooks match HEAD. Compare the managed hook entries inside the shared file.
+    8. TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenames as scaffold. User-authored files with that prefix appear in the warning. Restrict ownership to shipped or otherwise verified managed paths.
+    9. TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname, and doctor_cmd.rs:803 propagates the scan error before the full report is rendered. Keep a failed scaffold scan visible as a diagnostic while preserving other doctor findings, and handle Git path bytes safely.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T09:25:57.218342679Z
+  modified_at: 2026-12-01T09:25:57.218342679Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
