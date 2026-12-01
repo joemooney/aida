@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T00:22:54.878226009Z
+modified_at: 2026-12-01T00:22:58.424633137Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -142,6 +142,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original head tree. BUG-2802 AC1 FAIL: descriptor-relative lookup and the in-checkout identity test are present, but the November 30 advisor ruling requires a fresh boundary check at each operation and post-mutation verification. AC2 PARTIAL: the traced moved-directory test checks helper-entry refusal and an unchanged outside tree, but misses actual content reads and report publication after a move. FAST CI passed at the exact head. This verdict is based on source review and existing CI evidence.. No triage reason was given.'
   created_at: 2026-12-01T00:22:54.878221052Z
   modified_at: 2026-12-01T00:22:54.878221052Z
+- id: 01a22efb-b77d-7ad3-a79f-c85466201a4a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2802):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6c548a3bdbb3
+    Recorded: 2026-11-30T23:35:51.130597083+00:00
+    Findings:
+    1. BUG-2802 AC1 fails at aida-cli-lib/src/review_prepare.rs:1046 and :1118. The output helpers check ancestry once before several distinct operations. Replacement omits fresh checks at the temporary-file write, rename and failure cleanup, and append omits a fresh check at the actual write. The final check can report an error after an out-of-checkout mutation has already occurred. Apply the advisor's pre-operation and post-mutation checks at each step, including creation and cleanup. Also refresh the check before the child open and fallback stat in open_child_dir at :2701, including after mkdirat returns EXIST.
+    2. BUG-2802 AC1 fails at aida-cli-lib/src/review_prepare.rs:2827, :2424 and :2539. open_confined_leaf checks ancestry around open and then returns a bare File. Its callers read bytes after the parent confinement handle has been dropped, so a directory already outside by the time the read starts can still supply content to review. Retain the pinned parent through content consumption and check ancestry at the actual read boundary.
+    3. BUG-2802 AC2 is partial at aida-cli-lib/src/review_prepare.rs:6367. The regression verifies refusal when the move precedes helper entry and checks the outside snapshot. Its read assertion only tests open, and its rename assertion can succeed by refusing at helper entry without exercising the publication boundary. Extend the regression coverage to verify refusal at the actual content read and report publication boundaries, with outside contents unchanged.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:22:58.173942722Z
+  modified_at: 2026-12-01T00:22:58.173942722Z
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
