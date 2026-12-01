@@ -2100,9 +2100,11 @@ fn complete_init_scaffolding(
     // trace:STORY-829 | ai:codex
     let discipline_report = ensure_discipline_pack_scaffold(root, force).unwrap_or_default();
 
-    // No ecosystem-watch ledger here: that file belongs to AIDA's own release
-    // process. The ecosystem-scan skill only reads the ledger if a project has one.
+    // AIDA's release process owns its ledger, so init skips scaffolding it.
+    // The ecosystem-scan skill and command direct agents to append dated entries
+    // to docs/competitive-analysis/ecosystem-watch.md.
     // trace:TASK-3669 | ai:claude
+    // trace:TASK-3704 | ai:codex
 
     // Scaffold the project manifest — the checked-in statement of what this
     // project IS, pre-filled from the directory name, the README lead and
