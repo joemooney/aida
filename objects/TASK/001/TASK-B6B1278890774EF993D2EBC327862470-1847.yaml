@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   docs/showcase/app.js:29 — The new unconditional showcaseTheme read aborts app.js before it registers the navigation click, Escape and aria-expanded handlers if theme.js fails to load. A cached pre-change page can also request the new unversioned app.js without ever requesting theme.js. Isolate theme initialization from navigation so the menu controls still initialize in that case.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:33:15.614026290Z
-modified_at: 2026-12-01T04:03:36.523318317Z
+modified_at: 2026-12-01T04:22:00.487384139Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -48,6 +48,12 @@ comments:
   modified_at: 2026-12-01T04:03:36.523318317Z
   session_id: 01a22fc11adf
   harness_version: codex-cli 0.167.0
+- id: 01a22fd6-9027-74e3-8e09-c509565cc0d1
+  author: aida-publication-done
+  content: Implementer push 032cdb376106 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T04:22:00.487383549Z
+  modified_at: 2026-12-01T04:22:00.487383549Z
+  session_id: 01a22fc11adf
 history:
 - id: 01a22f97-1305-73e3-9747-f65297ef9657
   author: joe
@@ -71,6 +77,14 @@ history:
   session_id: 01a22fc11adf
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22fd6-9027-74e3-8e09-c4f3bec134d1
+  author: aida-publication-done
+  timestamp: 2026-12-01T04:22:00.487381840Z
+  session_id: 01a22fc11adf
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
