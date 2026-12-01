@@ -62,6 +62,13 @@ comments:
   created_at: 2026-12-01T04:18:19.624413559Z
   modified_at: 2026-12-01T04:18:19.624413559Z
   session_id: 01a22fbf9313
+- id: 01a22fd7-55b7-7771-8978-ec1ae836b1ed
+  author: joe
+  content: 'Closed as already fixed (product-17, 21:23). The lane reported ''already fixed'' with no change, and integration-89 independently confirmed it: docs/review-process.md:298 on integration documents (a) windowing of tracked over-cap ranges, (b) whole-file credit only when every window was reviewed, and (c) NOT REVIEWED with exit 6. The fix landed with BUG-2793 (1d42add4a7a). No PR.'
+  created_at: 2026-12-01T04:22:28.740926773Z
+  modified_at: 2026-12-01T04:22:28.740926773Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22f96-aef0-7842-b6f1-e76e3a3b5f91
   author: joe
