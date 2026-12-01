@@ -1224,6 +1224,86 @@ pub(crate) fn classify_seat_no_change(
     })
 }
 
+// trace:TASK-3978 | ai:codex
+fn finish_attempt(
+    attempt: &crate::lane_result::Attempt,
+    main: &Path,
+    outcome: &Outcome,
+    success: bool,
+    unshipped: bool,
+    untested: bool,
+    terminal_quote: &std::cell::RefCell<Option<String>>,
+) -> Result<crate::lane_result::Kind> {
+    use crate::lane_result::Kind;
+    let kind = attempt.finish_outcome(outcome, success, unshipped, untested)?;
+    if matches!(outcome, Outcome::NoChange) && kind == Kind::NoChangeWithReason {
+        if let Err(error) = attempt.alert_no_work(main, terminal_quote.borrow().as_deref()) {
+            eprintln!("could not deliver no-work alert: {error:#}");
+        }
+    }
+    Ok(kind)
+}
+
+#[cfg(test)]
+#[test]
+fn task_3978_no_work_settlement_reads_quote_after_native_gate_repair() {
+    use crate::lane_result::{recent_no_work, Attempt, Kind};
+    use std::cell::{Cell, RefCell};
+
+    for repaired in [Some(r#""repair found no work""#), None] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let attempt = Attempt::begin(root, "TASK-3978", Some("lane")).unwrap();
+        attempt.started(std::process::id());
+        let terminal_quote = RefCell::new(Some(r#""initial turn""#.to_owned()));
+        let capture_quote = |quote| *terminal_quote.borrow_mut() = quote;
+        let checks = Cell::new(0);
+        let repaired_turn = Cell::new(false);
+        crate::lane_fast_gate::begin(root, "lane").unwrap();
+        crate::lane_fast_gate::native_rounds(
+            root,
+            "lane",
+            || {
+                checks.set(checks.get() + 1);
+                let marker = if repaired_turn.get() { "pass" } else { "fail" };
+                Ok(Some((
+                    "same-head".into(),
+                    marker.into(),
+                    "gate check".into(),
+                )))
+            },
+            |_| {
+                capture_quote(repaired.map(str::to_owned));
+                repaired_turn.set(true);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(checks.get(), 2);
+        assert_eq!(crate::lane_fast_gate::marker(root, "lane"), "pass");
+        let outcome = classify_no_change(Outcome::NoPr, true, || Ok(false)).unwrap();
+        assert_eq!(
+            finish_attempt(
+                &attempt,
+                root,
+                &outcome,
+                true,
+                false,
+                false,
+                &terminal_quote
+            )
+            .unwrap(),
+            Kind::NoChangeWithReason,
+        );
+        let findings = recent_no_work(root, chrono::Utc::now()).unwrap();
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].summary.ends_with(&format!(
+            "Last agent message: {}",
+            repaired.unwrap_or("unavailable")
+        )));
+    }
+}
+
 /// A self-publishing lane that exited 0 with a clean seat and commits it
 /// never pushed has done its work; its launcher publishes them by the route
 /// `aida ship <SPEC> --from-seat <seat>` takes, and the lane-end fast gate
@@ -1725,6 +1805,8 @@ fn run(
     let runner = lane_jobs.clone().map(|lane| {
         crate::lane_job::Runner::start_published(lane, &main_root, Some(startup.release_handle()))
     });
+    let terminal_quote = std::cell::RefCell::new(None);
+    let capture_quote = |quote| *terminal_quote.borrow_mut() = quote;
     let run_child = |prompt: &str, log: &Path, resume: bool, hold: &dyn Fn() -> bool| {
         crate::session::run_standalone_implementer_child(
             // Bind the stamp to this launch's lease root, even uncontained.
@@ -1743,6 +1825,7 @@ fn run(
                 customize: Some(&customize),
                 on_spawn: Some(&on_spawn),
                 on_delivery,
+                on_terminal_quote: Some(&capture_quote),
                 resume,
                 hold_reap: Some(hold),
                 before_spawn: Some(&|| {
@@ -2089,7 +2172,15 @@ fn run(
     let (outcome, unshipped) = settle_outcome(outcome, &launch_seat, &seat);
     let (_, mut code) = report(&outcome, status.code(), unshipped.as_ref());
     // trace:STORY-2690 | ai:codex
-    let kind = attempt.finish_outcome(&outcome, status.success(), unshipped.is_some(), untested)?;
+    let kind = finish_attempt(
+        &attempt,
+        &main_root,
+        &outcome,
+        status.success(),
+        unshipped.is_some(),
+        untested,
+        &terminal_quote,
+    )?;
     // trace:BUG-2705 | ai:claude
     persist_exit_notes(
         &attempt,
