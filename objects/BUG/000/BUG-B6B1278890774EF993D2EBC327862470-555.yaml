@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T12:16:47.418859268Z
+modified_at: 2026-12-01T12:17:56.117471399Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -263,6 +263,21 @@ comments:
   modified_at: 2026-12-01T12:16:47.211240645Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2318a-b596-74a1-8f88-90bacd3e6301
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 05:17):
+    # BUG-2794 r3 on #4907 (MAIN; advisor-123 05:19 ruling on the r2 CR @0dc20ad7; keyring/containment; STRICT review). Lane: CLAUDE (codex's filter refuses containment content). EXISTING branch of #4907 (rework it in place; it is NOT a reason to stop). Keep the PR's existing (Refs BUG-2794) trailer. ≤120 changed lines. Address ONLY F1-F4.
+    F1: the new live regression `bug_2794_launch_drop_stops_supervisor_before_and_after_exe` (aida-cli-lib/src/containment/tests/launch_tests.rs ~113) is NOT in the structural test selection that CI's containment shard runs. Register it there, and PROVE it's selected: paste the shard's selection list or a dry-run listing that includes it.
+    F2: the production Rust test (launch_tests.rs ~113-150; tests/test_store_mutation.py ~75-112) uses an EMPTY grant and only observes "no vendor output". Use a REAL NON-EMPTY grant, so the test exercises the keyring setup and cleanup it claims to.
+    F3: aida-cli-lib/src/launch/contained.rs ~2352-2366. After closing the cancellation pipe, the wait on the key owner is UNCONDITIONAL, so a stopped or wedged owner never services EOF. Make it a BOUNDED wait; on expiry, kill the owner and REPORT it (a clear error and a test).
+    F4: aida-cli-lib/src/containment/contained_host.py ~713-718, ~798. A forced stop kills and reaps only the Python broker, bypassing its finally block that kills and reaps bwrap. Make a forced stop run the broker's bwrap cleanup: signal the broker so its handler runs, or clean up from the launcher. Add a test that NO keyring and NO bwrap residue remains after a forced stop.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run the containment launch_tests + test_store_mutation.py, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T12:17:56.117471399Z
+  modified_at: 2026-12-01T12:17:56.117471399Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
