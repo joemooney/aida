@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-01T21:24:24.361409214Z
+modified_at: 2026-12-01T21:40:06.529872302Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-01T21:24:24.361409214Z
   session_id: 01a23367c6f3
   harness_version: codex-cli 0.167.0
+- id: 01a2338c-f901-7450-a600-a1fcd1f05108
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3688-other-track-refusal-test` at head `9447e5c49f94598853d465481f3af723cdde70be`.'
+  created_at: 2026-12-01T21:40:06.529869485Z
+  modified_at: 2026-12-01T21:40:06.529869485Z
+  session_id: 01a23367c6f3
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
