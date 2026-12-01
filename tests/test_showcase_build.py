@@ -16,9 +16,14 @@ class ThemePickMarkup(HTMLParser):
     def __init__(self):
         super().__init__()
         self.picks = []
+        self.has_picker_header = False
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if tag == 'header' and {'nav', 'guide-header', 'topbar'}.intersection(
+            (attributes.get('class') or '').split()
+        ):
+            self.has_picker_header = True
         if 'data-theme-pick' in attributes:
             self.picks.append((tag, attributes))
 
@@ -364,14 +369,25 @@ assert.equal(document.activeElement, trigger);
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_system_theme_survives_navigation_and_reload(self):
         showcase = REPO / 'docs/showcase'
-        pages = [self.site / name for name in ('guide.html', 'library.html')]
-        pages += [showcase / (name + '.html') for name in
-                  ('code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report', 'workflow')]
+        published = {}
+        for page in sorted(showcase.glob('*.html')):
+            if page.stem.endswith('-template'):
+                continue
+            markup = ThemePickMarkup()
+            markup.feed(page.read_text())
+            # Shared picker headers keep a page covered if all its controls disappear.
+            if markup.picks or markup.has_picker_header:
+                published[page] = markup
+        self.assertTrue(published)
+        self.assertIn(showcase / 'index.html', published)
+        pages = dict(published)
+        for name in ('guide.html', 'library.html'):
+            page = self.site / name
+            pages[page] = ThemePickMarkup()
+            pages[page].feed(page.read_text())
         buttons = {}
-        for page in pages:
+        for page, markup in pages.items():
             with self.subTest(page=page.name):
-                markup = ThemePickMarkup()
-                markup.feed(page.read_text())
                 self.assertCountEqual(
                     [(tag, attrs.get('type'), attrs.get('data-theme-pick'),
                       attrs.get('aria-label'), attrs.get('aria-pressed')) for tag, attrs in markup.picks],
