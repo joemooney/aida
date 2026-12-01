@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T12:16:59.309023984Z
+modified_at: 2026-12-01T12:22:14.374532377Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -40,6 +40,20 @@ comments:
   modified_at: 2026-12-01T12:11:24.798092061Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2318e-3c89-7e82-b2ab-946c9058e880
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d4f597c4836bf015a69d7d8d4cd31588c286d9f; reviewed the merge-base diff against origin/main and the native working-tree diff. HEAD matches origin/integration. The task adds only tests/test_showcase_build.py (75 changed lines); there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. tests/test_showcase_build.py:413 asserts the actual picker controls. Lines 419 and 466 assert and execute the parsed head order and check the System palette before picker setup, including About.
+    AC2: [evidence: behavioral-test] PASS. tests/test_showcase_build.py:501 asserts Dark/terminal before clicking Light and checks Light/paper before and after a scheme change. Line 519 checks the exact writes.
+
+    Adversarial sweep: Checked that parsed button and script attributes match the VM inputs, that boolean async is rejected even when spelled async="false", and that the assertions distinguish missing and duplicate entries. Fixed the parser to ignore inert template and noscript contents. Eight mutations on temporary copies were detected, covering missing System, removed/moved/inert About initializer, reversed order, async, an initializer that does not set the palette, and a Light handler that only persists. The Node-enabled showcase suite ran 26 tests successfully. The fixture checks the DOM contract and script timing relative to picker setup in a VM; browser paint is outside its coverage. The fast gate is tracked separately by lane job j20261201T121752086-2-0; exact-head hosted CI awaits publication.
+  created_at: 2026-12-01T12:22:14.374532377Z
+  modified_at: 2026-12-01T12:22:14.374532377Z
+  session_id: 01a231878a0f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe

@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T12:11:08.839366156Z
+modified_at: 2026-12-01T12:23:04.263722712Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -291,6 +291,24 @@ comments:
   modified_at: 2026-12-01T11:51:56.670414777Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2318e-ff52-7ad0-9249-bea2bdcf4b8e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7a823a564a3ddab31f5741b938c70b19bbbc8b97. Reviewed the origin/main merge-base diff and the pending native worktree diff. The round 3 patch has 23 changed lines and no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/requirements_cli.rs:3633 prints the agreed ID first with the exact stored local ID in parentheses. The root and delegated STORY-105 fixtures passed with their original assertions, and the root fixture verifies the entire pair at aida-cli/tests/story_105_agreed_and_local_ids.rs:335. Both IDs resolve in the existing fixture.
+    AC2: [evidence: behavioral-test] PASS. aida-cli/tests/task_3694_first_run_next_ids.rs:95 compares the stored local ID in TOON add and show and their next commands, checks the human show commands, and executes the emitted reject command at line 120. Both TOON commands use the primary stored lookup ID. The approval command is checked verbatim because its execution requires advisor authority.
+    AC3: [evidence: behavioral-test] PASS. tests/test_bug2017_bootstrap.py:68 passed against the rebuilt CLI, including exact stored spec_id matching, MCP round trips, restart, concurrent allocation and HUB/HOME promotion. The human node-alias suite also passed.
+
+    Deep pass. The add confirmation and next steps share the primary lookup ID, and the existing show fields carry the primary and local ID separately. Pair formatting preserves case and padding in each stored token. The test fixtures cover one ID and two distinct IDs, including a local-only fallback when a delegated block is unavailable. The existing normalized equality predicate avoids repeating equivalent IDs. The formatter leaves title text and TOON field escaping on the existing paths. The patch adds no authority, gate, storage or ID-parsing path.
+
+    Validation. CLI lane job j20261201T121645234-2-0 passed STORY-105 (4/4), TASK-3694 (1/1) and STORY-078 (5/5). The Python bootstrap contract passed. CI guards passed 51/51 in j20261201T121251382-2-0. Formatting and git diff --check passed, the ratchet source check matched 286 tests, and make check-ci-fast passed all 48 gates in j20261201T121650475-2-0. Hosted FULL CI at the new PR head remains pending host publication.
+  created_at: 2026-12-01T12:23:04.263722712Z
+  modified_at: 2026-12-01T12:23:04.263722712Z
+  session_id: 01a23183ce80
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
