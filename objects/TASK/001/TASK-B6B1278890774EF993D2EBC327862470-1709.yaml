@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T08:53:16.098662892Z
+modified_at: 2026-12-01T09:24:48.677153343Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -83,6 +83,13 @@ comments:
   modified_at: 2026-12-01T08:02:30.021871221Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230eb-8f23-7f42-81c7-379ddac6b753
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 02:16): FIX-UP from the #5022 p71 review. first_markdown_heading opens a false fence on a triple-backtick INLINE span (an info string containing a backtick), so a later heading is missed. Integration track, codex, ≤15 lines: per CommonMark, a backtick fence opener whose info string contains a backtick is not a fence. Add a test where an inline ```code``` line is followed by a heading that is found. No other changes. Rides p72; SEQUENCING: launch ONLY after TASK-3695 (now running on the same function) merges into integration; branch from that tip. TASK-3696 waits behind both.'
+  created_at: 2026-12-01T09:24:33.699885475Z
+  modified_at: 2026-12-01T09:24:33.699885475Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22878-1cd9-7823-88ae-c351aa278423
   author: joe
