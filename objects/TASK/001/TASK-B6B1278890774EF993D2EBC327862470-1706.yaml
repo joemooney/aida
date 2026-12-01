@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:28:42.914275393Z
+modified_at: 2026-12-01T05:29:38.214421219Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -323,6 +323,20 @@ comments:
     r4 is the LAST round (cap 4) and runs on this sketch. Start from the retained r3 seat work (aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-1706-2) where it fits. Another bypass found in r4 defers the slice to Joe.
   created_at: 2026-12-01T05:28:42.914275393Z
   modified_at: 2026-12-01T05:28:42.914275393Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23014-7a25-71b3-9bc1-889cfcaac645
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR SKETCH + SIGNOFF (advisor-123, 2026-11-30 22:40), TASK-3976 after the r3 STOP (verified-train bypass, #4906).
+    Single transition = the per-attempt LANDING GUARD that forge.rs already defines (Forge::merge_change_guarded: the "guard runs immediately before EACH mutating transport call"). No new layer.
+    1. ONE guard. The explicit-drain protected-path screen moves INTO the landing recheck guard closure. The guard re-reads the change's LIVE target base from the forge on every attempt. It does not use the base captured at proof time (landing_merge ~445-488 currently rechecks the captured OLD base). It loads protected-path policy at that live base, computes the effective mode, and refuses when explicit Drain touches a protected path. It also refuses when the live base differs from the base the change was screened or approved against (retarget = refuse, retryable).
+    2. EVERY merge goes through it. Forge::merge_train_change (pr_train_verified.rs:189, forge.rs:3707) must invoke the same guard inside its attempt loop, exactly like merge_change_guarded. The verified context supplies the guard; it is not optional and has no default. Direct ship, unattended, mandate ship and the verified train all call a *_guarded entry point. A ratchet test asserts that no production call site uses plain merge_change / an unguarded merge_train_change.
+    3. Transient forge or metadata read failures inside the guard are retryable refusals that persist no hold; only a positive protected match persists a hold (as in the r3 ruling).
+    Tests: each caller (ship, unattended, mandate, verified train) with explicit Drain on a path protected at a RETARGETED base is refused before the merge call. A retarget between proof and merge is refused. A transient read leaves no hold.
+    r4 is the LAST round (cap 4) and runs on this sketch. Start from the retained r3 seat work (aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-1706-2) where it fits. Another bypass found in r4 defers the slice to Joe.
+  created_at: 2026-12-01T05:29:38.085001372Z
+  modified_at: 2026-12-01T05:29:38.085001372Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
