@@ -8,12 +8,12 @@ description: |-
   Acceptance criteria:
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
   - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T04:24:40.098625132Z
+modified_at: 2026-12-01T15:34:58.744405421Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -516,6 +516,27 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2323e-ae80-7f43-8fc1-17ea81031541
+  author: aida-auto-bump
+  timestamp: 2026-12-01T15:34:58.432051857Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2323e-afb8-71e0-9267-6f26b280efe0
+  timestamp: 2026-12-01T15:34:58.744400204Z
+  agent: aida
+  commit_sha: ebc2cc2175fcbec0289b25f27e4fc94551501614
+  summary: Reviewed all five files in the pinned landing diff against protected main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee and the completing-spec worksheet for BUG-2802 (origin BUG-b6b1278890774ef993d2ebc327862470-562). The four intervening base commits overlap only in scripts/ratchet-set.json. The landed manifest retains the base entries and adds all five BUG-2802 tests. The follow-up does not depend on intervening base changes. BUG-b6b1278890774ef993d2ebc327862470-562.AC1 — verified by source inspection of the descriptor-relative calls, operation-boundary checks, and the AC1-traced tests bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo, bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked, and bug_2802_ac1_write_error_after_partial_write_reports_confinement. Both replace and append recheck confinement when a write fails after a partial write and preserve the I/O error in the diagnostic. Unix uses the same descriptor-relative calls. The November 30 advisor ruling accepts the documented check-to-use window with post-mutation detection. BUG-b6b1278890774ef993d2ebc327862470-562.AC2 — verified by source inspection of the AC2-traced tests bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation and bug_2802_ac2_move_between_helper_steps_refuses_the_next_step. They exercise the open-to-content-read boundary, append, report publication, and child creation, and compare outside contents and entries after the move. The supplied untraced list names both criteria. The diff contains criterion-level traces under the spec's agreed ID, BUG-2802, and the tests match the current advisor ruling. GitHub FAST gates and compilation passed at the original PR head. The separate merge-hold status was pending at review time. No local tests or builds were run.
+  punted:
+  - 'punted: Request changes on BUG-2802. The full pinned landing diff was reviewed against the generated completing-spec worksheet. BUG-b6b1278890774ef993d2ebc327862470-562.AC1 — unverified. Source verifies the dirfd-relative conversion and removal of /proc/self/fd path re-resolution. The moved-directory test demonstrates that those operations still succeed outside the checkout. BUG-b6b1278890774ef993d2ebc327862470-562.AC2 — unverified. The regression moves the pinned directory outside the checkout between pin and use, then asserts the outside effects the criterion requires it to prevent. BUG-2802 (bug protocol), the PR touches at least one test file — met. The protocol counts the added inline Rust test in aida-cli-lib/src/review_prepare.rs. The original head is two commits behind the pinned main base c0249497a19212ca68554e94e79a7ef670cd7d54. Neither finding depends on code changed by those base commits. CI was pending at the exact reviewed head and the fast gates had passed. Assessment used source and existing CI evidence.'
+  - 'punted: Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original head tree. BUG-2802 AC1 FAIL: descriptor-relative lookup and the in-checkout identity test are present, but the November 30 advisor ruling requires a fresh boundary check at each operation and post-mutation verification. AC2 PARTIAL: the traced moved-directory test checks helper-entry refusal and an unchanged outside tree, but misses actual content reads and report publication after a move. FAST CI passed at the exact head. This verdict is based on source review and existing CI evidence.'
+  - 'punted: Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original PR head tree. BUG-2802 AC1 FAIL: descriptor-relative operations and the fresh prechecks on the main output path are present, but content consumption lacks a confinement check and cleanup unlink lacks the required post-mutation check. AC2 PARTIAL: the new mid-helper tests cover report publication, append, and directory creation, while the read case only exercises opening. The spec records the November 30 ruling requiring a check at each read and a post-check for each mutation. The implementation cites a later read exception, but the available authoritative spec and worksheet do not establish it. FAST CI passed at the exact head. Review relied on source and existing CI evidence.'
+  - 'punted: Reviewed the complete landed diff on protected main 4692264736e52b86718a6f27c85d0724e30d206f. BUG-2802 AC1 fails on the partial-write error path even though descriptor-relative operations, content-read checks and the successful cleanup post-check are in place. AC2 passes by source inspection of the traced tests covering the moved parent, actual content consumption and publication boundary with unchanged outside snapshots. FAST CI passed at the original PR head. The separate merge-hold check was pending. No local tests were run. Neither finding depends on the intervening base change, which overlaps this PR only in the store-writer inventory.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 01603f9e2aaf9def56523809adf93a8d61aee03b
@@ -530,3 +551,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-30T22:28:42.871035175Z
   implemented_by: dirtlab
+  completed_at: 2026-12-01T15:34:58.432043692Z
+  completion_sha: ebc2cc2175fcbec0289b25f27e4fc94551501614
