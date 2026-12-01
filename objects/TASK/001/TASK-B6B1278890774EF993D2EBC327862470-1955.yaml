@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T19:18:00.509291769Z
+modified_at: 2026-12-01T19:48:44.542123262Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -184,6 +184,26 @@ comments:
   modified_at: 2026-12-01T19:14:43.457126631Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23327-05c6-7670-ad03-2e5103794654
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 09b97c5d1901fbeeebd507000dedf7982b0f194a plus the uncommitted round-two diff. Also reviewed the integrated patch against new main 3e32e4e34f87388c38de9b9e0d36554977a26e9c.
+
+    AC1: [evidence: behavioral-test] The shared parser handles qualified input and reserves the prefix at enrollment. Delivery uses the bare catalog spelling. The mailbox regression exercised both destination spellings, stranded and shift classification, phantom and bulk archive, and urgent and overdue counts for a verified matching handle. Real delivery and inbox reads passed for every bare length from 122 to 128 bytes, and 129 bytes was refused.
+
+    AC2: [evidence: behavioral-test] The combined mailbox and TASK-3978 run on the new-main source passed all 10 tests after the acknowledgement fix. The unseated-operator test exercised the launcher, bare dispatcher receipt, delivered message, explicit inbox, and receipt. It also verified that the similarly named shared role does not see the alert.
+
+    Cross-reference, format, multiplicity, and authority probes covered mixed-case and padded input, duplicate spelling, the bare byte boundary, prefix enrollment refusal, and recipient-only acknowledgement. The explicit person route skips role and relay bindings. The first integrated test exposed a receipt refusal after successful display. The CLI now resolves the display audience and revalidates acknowledgement against the same checkout. There is no migration of prefixed mail under the advisor ruling.
+
+    Local validation: mailbox regression passed 1 test, aida-ci-guards passed 51 tests, and make check-ci-fast passed 48 gates including workspace formatting. Ratchet source validation passed on both versions. Shortstat on the seat's pinned base is 123 additions and 27 removals. On new main it is 79 additions and 68 removals.
+
+    Publication remains host-side. The native seat still pins the older Git base. The integrated patch for the post-#4954 main is /tmp/task-4015.2k3OpJ/TASK-4015-on-3e32e4e34f.patch. It includes the launcher receipt and send-path changes, in addition to the mailbox changes. Integrate the newer main before publishing the final round-two head.
+  created_at: 2026-12-01T19:48:44.542123262Z
+  modified_at: 2026-12-01T19:48:44.542123262Z
+  session_id: 01a2330a8bc9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
