@@ -165,7 +165,7 @@ pub(crate) fn stamp_lease_active_pid_at(
     pid: u32,
 ) -> Result<()> {
     let holder = aida_core::proc_identity::HolderRecord::capture(pid);
-    stamp_lease_holder_at(project_root, lease_id, pid, &holder, None)
+    stamp_lease_holder_at(project_root, lease_id, pid, &holder, None).map(|_| ())
 }
 
 // trace:STORY-2537 trace:BUG-2458 | ai:codex
@@ -174,8 +174,8 @@ pub(crate) fn stamp_lease_holder_at(
     lease_id: &str,
     pid: u32,
     holder: &aida_core::proc_identity::HolderRecord,
-    exited_child: Option<&aida_core::proc_identity::ProcIdentity>,
-) -> Result<()> {
+    exited_child: Option<(&aida_core::proc_identity::ProcIdentity, &str)>,
+) -> Result<String> {
     use aida_core::proc_identity::HolderRefusal;
     use toml_edit::{value, DocumentMut};
 
@@ -189,25 +189,26 @@ pub(crate) fn stamp_lease_holder_at(
         None
     };
     // trace:STORY-1662 | ai:claude
-    let written = with_lease_write_lock(project_root, || {
+    let (generation, record_author) = with_lease_write_lock(project_root, || {
         let body = std::fs::read_to_string(&path)
             .with_context(|| format!("reading lease {}", path.display()))?;
         let mut doc = body
             .parse::<DocumentMut>()
             .with_context(|| format!("parsing lease {}", path.display()))?;
-        // The first standalone stamp already recorded authorship and the
-        // worker coordinates. Keep it only if the retained, now reaped
-        // Child confirms that exact boot, namespace, PID and start time.
-        // An absent or mismatched stamp falls through to the refusal write.
+        // The first standalone stamp recorded authorship and a generation.
+        // A retained, reaped Child can qualify that stamp even if the worker
+        // was already a zombie when the first writer tried live capture.
         // trace:TASK-3367 | ai:codex
-        if let Some(exited) = exited_child {
+        if let Some((exited, generation)) = exited_child {
             if let Ok(lease) = toml::from_str::<crate::SessionLease>(&body) {
                 let namespace = exited.pidns_inode.to_string();
                 let bound = lease
                     .holder_record
                     .as_deref()
                     .and_then(|raw| crate::leases::bound_lease_holder(&lease, raw).ok());
-                if lease.active_pid == Some(exited.pid)
+                if lease.id == lease_id
+                    && pid == exited.pid
+                    && lease.active_pid == Some(exited.pid)
                     && (lease.pid_namespace.is_some() || lease.active_pid_ns.is_some())
                     && lease
                         .pid_namespace
@@ -218,12 +219,20 @@ pub(crate) fn stamp_lease_holder_at(
                         .is_none_or(|ns| ns == namespace)
                     && lease.active_pid_start_time.as_deref()
                         == Some(exited.legacy_ticks_start().as_str())
-                    && bound.is_some_and(|prior| {
-                        matches!(prior.refusal(), Some(HolderRefusal::EvidenceUnavailable(_)))
-                            && prior.launch_identity() == Some(exited)
-                    })
                 {
-                    return Ok(false);
+                    if let Some(prior) = bound.filter(|prior| {
+                        prior.generation() == generation
+                            && matches!(prior.refusal(), Some(HolderRefusal::EvidenceUnavailable(_)))
+                            && prior.launch_identity().is_none_or(|id| id == exited)
+                    }) {
+                        if prior.launch_identity().is_none() {
+                            let qualified = prior.with_launch_identity(exited.clone());
+                            doc["holder_record"] = value(serde_json::to_string(&qualified)?);
+                            aida_core::write_atomic(&path, doc.to_string())
+                                .with_context(|| format!("writing lease {}", path.display()))?;
+                        }
+                        return Ok((generation.to_owned(), false));
+                    }
                 }
             }
         }
@@ -293,10 +302,10 @@ pub(crate) fn stamp_lease_holder_at(
         if let Ok(lease) = toml::from_str::<crate::SessionLease>(&doc.to_string()) {
             crate::ownership::dual::lease_written(project_root, &lease);
         }
-        Ok(true)
+        Ok((selected.generation().to_owned(), true))
     })?;
-    if !written {
-        return Ok(());
+    if !record_author {
+        return Ok(generation);
     }
     // BUG-1918: the spawned worker — not the launcher that claimed — works
     // this lease; record its process as one of the lease's authors so the
@@ -312,7 +321,7 @@ pub(crate) fn stamp_lease_holder_at(
             start_time.as_deref(),
         )],
     );
-    Ok(())
+    Ok(generation)
 }
 
 /// STORY-2254: stamp a detached worker onto its lease, strictly. Under the

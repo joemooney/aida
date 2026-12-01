@@ -1657,9 +1657,6 @@ fn run(
             lane_jobs.apply_selector(cmd);
         }
     };
-    // The child is spawned, not exec'd: stamp it on the lease for every
-    // vendor, so `aida ps` reads the lane as live (signoff C6), and record
-    // it as the lease's worker (BUG-1918).
     // BUG-2781 AC3: when and as which pid the agent ran, to name its end.
     // trace:BUG-2781 | ai:claude
     let lane_started = std::time::SystemTime::now();
@@ -1669,20 +1666,6 @@ fn run(
         attempt.started(pid); // trace:STORY-2690 | ai:codex
         if let Some(on_started) = on_started {
             on_started();
-        }
-        if let Err(e) =
-            crate::session::stamp_lease_active_pid_at(launch.project_root, launch.lease_id, pid)
-        {
-            eprintln!(
-                "{} could not stamp the implementer's pid on lease {}: {e:#}",
-                "Warning:".yellow().bold(),
-                launch.lease_id
-            );
-            crate::gate::review_authority::record_launched_worker(
-                launch.project_root,
-                launch.lease_id,
-                pid,
-            );
         }
     };
     // BUG-044: a run that parks on its own background build is resumed, not
@@ -1751,6 +1734,7 @@ fn run(
                     }
                     Ok(())
                 }),
+                ..Default::default()
             },
         )
     };

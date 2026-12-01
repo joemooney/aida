@@ -2579,6 +2579,8 @@ pub(crate) fn scrub_launcher_session_env(cmd: &mut std::process::Command) {
 pub(crate) struct HeadlessChildHooks<'a> {
     pub(crate) customize: Option<&'a dyn Fn(&mut std::process::Command)>,
     pub(crate) on_spawn: Option<&'a dyn Fn(u32)>,
+    #[cfg(test)]
+    pub(crate) after_worker_stamp: Option<&'a dyn Fn(u32)>,
     pub(crate) on_delivery: Option<&'a dyn Fn()>,
     /// Consume prior-attempt markers only after command policy/prepare succeeds.
     pub(crate) before_spawn: Option<&'a dyn Fn() -> Result<()>>,
@@ -2815,7 +2817,11 @@ fn run_vendor_headless_child(
                 on_spawn(worker);
             }
             if let Some(id) = lease_id {
-                stamp_lease_active_pid(id, worker)?;
+                if let Some(root) = lease_root {
+                    stamp_lease_active_pid_at(&crate::main_worktree_root_from(root), id, worker)?;
+                } else {
+                    stamp_lease_active_pid(id, worker)?;
+                }
             }
             crate::lane_liveness::register_headless_lane_for_child(
                 log_path,
@@ -2873,19 +2879,7 @@ fn run_vendor_headless_child(
     }
     #[cfg(target_os = "linux")]
     if let Some(id) = lease_id {
-        use aida_core::proc_identity::{HolderRefusal, ProcIdentity};
-        // The standalone callback stamped this retained Child. Capture its
-        // generation while it still pins the PID, even if it has exited.
-        // Only a definite reap can corroborate the earlier stamp.
-        // trace:TASK-3367 | ai:codex
-        let captured = lease_root
-            .filter(|_| hooks.on_spawn.is_some())
-            .and_then(|_| ProcIdentity::capture_child(&child).ok());
-        let holder = holder_capture.finish(&mut child);
-        let exited = captured.filter(|_| {
-            matches!(holder.refusal(), Some(HolderRefusal::IdentityChanged))
-                && matches!(child.try_wait(), Ok(Some(_)))
-        });
+        use aida_core::proc_identity::{HolderRecord, HolderRefusal, ProcIdentity};
         // Resolve from the explicit launch context, never the launcher's cwd:
         // standalone/rework launches can run for another linked checkout.
         // trace:STORY-2537 trace:BUG-2458 | ai:codex
@@ -2900,7 +2894,42 @@ fn run_vendor_headless_child(
             .unwrap_or_else(|| crate::find_project_root_from(&worker_cwd))
             .map(|root| crate::main_worktree_root_from(&root))
             .and_then(|root| {
-                stamp_lease_holder_at(&root, id, child.id(), &holder, exited.as_ref())
+                // Own both standalone stamps here so terminal evidence can
+                // only qualify the generation written by this launch.
+                // trace:TASK-3367 | ai:codex
+                let pid = child.id();
+                let initial_generation = if lease_root.is_some() {
+                    let first = stamp_lease_holder_at(
+                        &root,
+                        id,
+                        pid,
+                        &HolderRecord::capture(pid),
+                        None,
+                    )?;
+                    #[cfg(test)]
+                    if let Some(after_stamp) = hooks.after_worker_stamp {
+                        after_stamp(pid);
+                    }
+                    Some(first)
+                } else {
+                    None
+                };
+                // Capture before finish() can reap the retained Child.
+                let captured = initial_generation
+                    .as_ref()
+                    .and_then(|_| ProcIdentity::capture_child(&child).ok());
+                let holder = holder_capture.finish(&mut child);
+                let exited = captured.filter(|_| {
+                    matches!(holder.refusal(), Some(HolderRefusal::IdentityChanged))
+                        && matches!(child.try_wait(), Ok(Some(_)))
+                });
+                stamp_lease_holder_at(
+                    &root,
+                    id,
+                    pid,
+                    &holder,
+                    exited.as_ref().zip(initial_generation.as_deref()),
+                )
             });
         if let Err(error) = stamped {
             // The retained Child pins this PID. A failed handoff must not

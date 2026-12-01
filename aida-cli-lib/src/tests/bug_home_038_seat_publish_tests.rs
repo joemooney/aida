@@ -1201,33 +1201,84 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
         cmd.env("TASK_3367_EXIT", &signal);
     };
 
-    for keep_stamp in [true, false] {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum FirstStamp {
+        Live,
+        Zombie,
+        Missing,
+        OtherBoot,
+        OtherGeneration,
+    }
+
+    for case in [
+        FirstStamp::Live,
+        FirstStamp::Zombie,
+        FirstStamp::Missing,
+        FirstStamp::OtherBoot,
+        FirstStamp::OtherGeneration,
+    ] {
         std::fs::write(&lease, &unstamped).unwrap();
         let first_stamp = std::cell::RefCell::new(None);
+        let release = |id: &ProcIdentity| {
+            std::fs::write(&signal, "").unwrap();
+            // Leave the zombie to the launcher, which must reap this Child.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while proc_identity::observe(id, true) != Verdict::Dead(DeadReason::Exited) {
+                assert!(std::time::Instant::now() < deadline, "worker did not exit");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
         let on_spawn = |pid| {
             let id = ProcIdentity::capture(pid).unwrap();
-            crate::session::stamp_lease_active_pid_at(&fx.main, lane, pid).unwrap();
+            if case == FirstStamp::Zombie {
+                release(&id);
+            }
+            first_stamp.replace(Some(id));
+        };
+        let expected_stamp = std::cell::RefCell::new(None);
+        let after_worker_stamp = |pid| {
+            let captured = first_stamp.borrow();
+            let id = captured.as_ref().unwrap();
+            assert_eq!(id.pid, pid);
             let mut stamped = std::fs::read_to_string(&lease)
                 .unwrap()
                 .parse::<toml_edit::DocumentMut>()
                 .unwrap();
+            assert_eq!(stamped["active_pid"].as_integer(), Some(i64::from(pid)));
+            assert_eq!(
+                stamped["active_pid_start_time"].as_str(),
+                Some(id.legacy_ticks_start().as_str())
+            );
             let raw = stamped["holder_record"].as_str().unwrap();
-            let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
-            assert_eq!(holder.launch_identity(), Some(&id));
-            first_stamp.replace(Some(raw.to_owned()));
-            if !keep_stamp {
-                stamped.remove("holder_record");
+            let first: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
+            if case == FirstStamp::Zombie {
+                assert!(first.launch_identity().is_none());
+            } else {
+                assert_eq!(first.launch_identity(), Some(id));
+                release(id);
+            }
+            match case {
+                FirstStamp::Live | FirstStamp::Zombie => {}
+                FirstStamp::Missing => {
+                    stamped.remove("holder_record");
+                }
+                FirstStamp::OtherBoot => {
+                    let mut other = id.clone();
+                    other.boot_id = uuid::Uuid::new_v4().to_string();
+                    stamped["holder_record"] = toml_edit::value(
+                        serde_json::to_string(&first.clone().with_launch_identity(other)).unwrap(),
+                    );
+                }
+                FirstStamp::OtherGeneration => {
+                    let mut other: serde_json::Value = serde_json::from_str(raw).unwrap();
+                    other["generation"] = uuid::Uuid::new_v4().to_string().into();
+                    stamped["holder_record"] = toml_edit::value(other.to_string());
+                }
+            }
+            if !matches!(case, FirstStamp::Live | FirstStamp::Zombie) {
                 std::fs::write(&lease, stamped.to_string()).unwrap();
             }
-
-            std::fs::write(&signal, "").unwrap();
-            // Observe the zombie without reaping it. finish() in the launcher
-            // must reap this very Child before the second lease stamp.
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-            while proc_identity::observe(&id, true) != Verdict::Dead(DeadReason::Exited) {
-                assert!(std::time::Instant::now() < deadline, "worker did not exit");
-                std::thread::sleep(std::time::Duration::from_millis(5));
-            }
+            expected_stamp.replace(Some(first.with_launch_identity(id.clone())));
         };
         let status = crate::gate::review_authority::with_pid_namespace(Some(&ns), || {
             crate::session::run_standalone_implementer_child(
@@ -1244,6 +1295,7 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
                 &crate::session::HeadlessChildHooks {
                     customize: Some(&customize),
                     on_spawn: Some(&on_spawn),
+                    after_worker_stamp: Some(&after_worker_stamp),
                     ..Default::default()
                 },
             )
@@ -1256,8 +1308,9 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
             toml::from_str(&std::fs::read_to_string(&lease).unwrap()).unwrap();
         let raw = final_stamp["holder_record"].as_str().unwrap();
         let message = "fix: pending (BUG-1)";
-        if keep_stamp {
-            assert_eq!(Some(raw), first_stamp.into_inner().as_deref());
+        let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
+        if matches!(case, FirstStamp::Live | FirstStamp::Zombie) {
+            assert_eq!(Some(holder), expected_stamp.into_inner(), "{case:?}");
             let head = crate::ship_from_seat::commit_seat_pending(
                 &fx.main,
                 &clone,
@@ -1269,10 +1322,10 @@ fn task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp() {
             assert!(head.is_some(), "the exited worker's edits can be committed");
             std::fs::write(clone.join("retry.txt"), "pending\n").unwrap();
         } else {
-            let holder: proc_identity::HolderRecord = serde_json::from_str(raw).unwrap();
             assert_eq!(
                 holder.refusal(),
-                Some(&proc_identity::HolderRefusal::IdentityChanged)
+                Some(&proc_identity::HolderRefusal::IdentityChanged),
+                "{case:?}"
             );
             assert!(holder.launch_identity().is_none());
             let err = crate::ship_from_seat::commit_seat_pending(

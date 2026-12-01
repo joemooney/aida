@@ -634,9 +634,7 @@ pub(super) fn sweep_probe_refs(root: &Path) -> usize {
                 .and_then(|rest| rest.split('/').next())
                 .unwrap_or_default(),
         );
-        let mtime = probe
-            .created
-            .is_none()
+        let mtime = (probe.created.is_none() && probe.pid.is_none())
             .then(|| loose_ref_mtime(root, name))
             .flatten();
         if probe_ref_in_use(&probe, now, mtime) {
