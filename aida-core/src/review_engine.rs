@@ -1682,6 +1682,7 @@ where
 /// back to the first heading (a file-level anchor for a doc finding). Otherwise it returns `None`
 /// and the finding stays unlocated rather than receiving an invented line.
 // trace:STORY-3120 TASK-3618 | ai:claude
+// trace:TASK-3696 | ai:codex
 pub fn infer_doc_or_omission_anchor(
     path: &str,
     file_content: &str,
@@ -1696,8 +1697,14 @@ pub fn infer_doc_or_omission_anchor(
         once_cell::sync::Lazy::new(|| Regex::new(r"#(\d{2,6})\b").expect("static issue ref regex"));
     for cap in ISSUE_REF_RE.captures_iter(message) {
         if let Some(m) = cap.get(0) {
-            let needle = m.as_str();
-            if let Some((idx, line)) = lines.iter().enumerate().find(|(_, l)| l.contains(needle)) {
+            let issue = regex::escape(m.as_str());
+            let reference =
+                Regex::new(&format!(r"{issue}(?:\D|$)")).expect("issue reference regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| reference.is_match(l))
+            {
                 return Some((idx + 1, idx + 1, (*line).to_string()));
             }
         }
@@ -1708,8 +1715,14 @@ pub fn infer_doc_or_omission_anchor(
     });
     for cap in BACKTICK_RE.captures_iter(message) {
         if let Some(m) = cap.get(1) {
-            let token = m.as_str();
-            if let Some((idx, line)) = lines.iter().enumerate().find(|(_, l)| l.contains(token)) {
+            let token = regex::escape(m.as_str());
+            let identifier = Regex::new(&format!(r"(?:^|\W){token}(?:\W|$)"))
+                .expect("identifier boundary regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| identifier.is_match(l))
+            {
                 return Some((idx + 1, idx + 1, (*line).to_string()));
             }
         }
@@ -1751,7 +1764,10 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
             let marker = t.as_bytes()[0];
             let length = t.bytes().take_while(|&byte| byte == marker).count();
             match open_fence {
-                None => open_fence = Some((marker, length)),
+                None if marker == b'~' || !t[length..].contains('`') => {
+                    open_fence = Some((marker, length));
+                }
+                None => {}
                 Some((opening_marker, opening_length)) => {
                     if marker == opening_marker
                         && length >= opening_length
@@ -4434,6 +4450,40 @@ fn beta() {
         assert_eq!(f.existing_code.as_deref(), Some("fn bar() {}"));
     }
 
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_identifier_matches_require_boundaries() {
+        let content = "// barrier\nlet foo_bar = 0;\nlet bar2 = 0;\nlet ébar = 0;";
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", content, "`bar`"),
+            None
+        );
+        for line in ["bar()", "bar = 0"] {
+            let content = format!("{content}\n{line}");
+            assert_eq!(
+                infer_doc_or_omission_anchor("src/lib.rs", &content, "`bar`"),
+                Some((5, 5, line.to_string()))
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "fooxbar()\nfoo.bar()", "`foo.bar`"),
+            Some((2, 2, "foo.bar()".to_string()))
+        );
+    }
+
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_issue_reference_cannot_match_a_longer_number() {
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123", "#12"),
+            None
+        );
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123\n// #12a", "#12"),
+            Some((2, 2, "// #12a".to_string()))
+        );
+    }
+
     // trace:TASK-3618 | ai:claude
     #[test]
     fn snippetless_doc_finding_falls_back_to_first_heading_outside_fences() {
@@ -4470,6 +4520,11 @@ fn beta() {
             ("equal marker run", "~~~\n# comment\n~~~\n# Title", 4),
             ("longer marker run", "```\n# comment\n```` \t\n# Title", 4),
             ("closing suffix", "```\n```sh\n# comment\n```\n# Title", 5),
+            (
+                "inline code spans",
+                "```code```\n\n```more```\n\n# Title",
+                5,
+            ),
         ] {
             assert_eq!(
                 infer_doc_or_omission_anchor("README.md", content, "Missing a section"),
