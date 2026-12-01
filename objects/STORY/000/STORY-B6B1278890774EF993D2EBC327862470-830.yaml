@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T03:29:07.528739178Z
+modified_at: 2026-12-01T03:32:09.615967620Z
 req_type: Story
 tags:
 - landing
@@ -840,6 +840,13 @@ comments:
   created_at: 2026-12-01T03:29:08.065079002Z
   modified_at: 2026-12-01T03:29:08.065079002Z
   session_id: 01a22fa230d3
+- id: 01a22fa8-d53f-7522-8081-e0d49cf5c341
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 20:34): the #4931 CR @0792bc13 stands on all 3. They are small, and they hit the story''s own title ("alert once per drought episode and report train refusals"). Round codex, same branch, ≤200 changed lines. (1) Write due_failure to the ledger FIRST, then advance last_seen_event_ts and save the cursor only after that write succeeds. Add a test where the ledger write fails, the cursor does not move, and the next tick re-delivers. (2) Acknowledgement suppression (777-805) must hold for the whole drought episode, even while another train holds a healthy Busy lock: drought_finding (~437) goes through the same suppression. Test an ack, then Busy from another train, then no re-alert. (3) Under AIDA_DROUGHT_EXPECTED_HEAD, fetch the approved tip into the scheduler clone before the Head gate (LiveChecks::fetch_head 2702-2706), or report "head not fetched" as an explicit refusal reason rather than stopping silently. Test it. In the PR body, say for each finding whether it was already present at 8a9bff04 or introduced by the merge resolution.'
+  created_at: 2026-12-01T03:32:03.519126974Z
+  modified_at: 2026-12-01T03:32:03.519126974Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
