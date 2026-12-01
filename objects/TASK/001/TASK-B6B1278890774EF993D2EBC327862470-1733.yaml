@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T12:19:38.718284052Z
+modified_at: 2026-12-01T12:32:38.969136865Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -244,6 +244,13 @@ comments:
   content: 'PARKED (advisor-123 05:30; morning-list item 0g; recorded by product-17). r3 punted on scope: the distributed store resolver returns only the store PATH, so the db and implicit sync dispatchers have no already-resolved project root to pass (the store parent can differ from the workspace root). Threading the owning root out of the resolver is core store plumbing, too big for this slice. r3 work is RETAINED unpublished in dell1 seat aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-1733 (commit 0a44dd7bfd, lease 01a23184c209). #5026 stays open at ea1eb0fc.'
   created_at: 2026-12-01T12:21:51.636955695Z
   modified_at: 2026-12-01T12:21:51.636955695Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a23198-366b-7971-8043-6c380cb93868
+  author: joe
+  content: 'JOE DECISION 2026-12-01 05:28 (agreed to product-17''s recommendation): DROP the file-writing approach; if anything, SHRINK to an in-process skip counter shown by `aida doctor` (no new files, no root plumbing). #5026 is to be closed, or replaced by that tiny slice.'
+  created_at: 2026-12-01T12:32:38.969136865Z
+  modified_at: 2026-12-01T12:32:38.969136865Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
