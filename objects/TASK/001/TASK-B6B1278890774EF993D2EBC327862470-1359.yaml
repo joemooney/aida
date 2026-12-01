@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T06:38:20.209995954Z
+modified_at: 2026-12-01T07:04:10.979184790Z
 req_type: Task
 tags:
 - small
@@ -42,6 +42,22 @@ comments:
   modified_at: 2026-12-01T06:32:21.976073373Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2306b-0bee-7c53-978f-fbd78856918e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: bd4d9763c95d9acfc906233c5311daa5aa96e2f6. The merge-base diff was empty. Reviewed the native pending diff and the new untracked test file.
+
+    AC1: [evidence: behavioral-test] The GitHub listing timeout emits phase timings and saves zero coverage as partial, exercised by bug_2730_slow_approval_forge_reports_partial_before_ceiling (aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1627). The red cache prunes superseded heads and conclusively ineligible changes while preserving skipped or unknown observations, exercised by the_red_log_allowance_reaches_every_red_change_across_runs (same file, line 808). Partial routing keeps uncovered PR memory and removes stale covered entries, exercised by task_3875_partial_routing_reconciles_covered_prs (aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs:5).
+    AC2: N/A for this Refs-only slice. AC2 remains open.
+
+    Deep-pass probes checked consistent PR key encoding and exact numeric matching, persisted JSON compatibility, empty and mixed coverage, and timeout versus other listing failures. The routing test exercises PR-1 alongside PR-10. The listing fixture's slow signer checks that the partial path skips store-backed routing. No actionable finding remained after the test registration fix.
+
+    Final tree validation passed. Watcher tests 28/28, CI guard tests 51/51, fast gate 48/48, ratchet manifest tests 8/8, rustfmt, and git diff --check. The fast gate reported sandbox DNS warnings and skipped optional tooling fixtures. Forge CI will run at the host-published head.
+  created_at: 2026-12-01T07:04:10.979184790Z
+  modified_at: 2026-12-01T07:04:10.979184790Z
+  session_id: 01a230532140
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe

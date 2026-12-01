@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T07:02:21.334870447Z
+modified_at: 2026-12-01T07:08:13.511516767Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -35,6 +35,42 @@ comments:
   modified_at: 2026-12-01T06:33:43.251476075Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2306b-2776-70a3-8a98-d5ab6aea26fb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: bd4d9763c95d9acfc906233c5311daa5aa96e2f6. The origin/main...HEAD diff is empty. Reviewed the native working diff and the untracked CLI test. The patch adds 126 test and test-registration lines.
+
+    AC2: [evidence: behavioral-test] FAIL on current main. The new test at aida-cli/tests/task_3694_first_run_next_ids.rs:58 drives a fresh no-upstream init, TOON add, TOON show, and human show. It takes the ID directly from Added: and uses it to look up the spec. The comparison at line 109 ran via lane job j20261201T065552350-2-0 and failed on TOON add and show, with both human show commands matching. The casing divergence comes from requirements_cli.rs:3949 and :7244. Human show uses friendly_id at :7945. A manual run of the installed main binary with a separate temporary repo and HOME reproduced all three outcomes.
+
+    Deep-pass probes
+    1. Cross-reference consistency surfaced the uppercase display versus lowercase stored node hex mismatch. The test compares whole commands with case and padding intact.
+    2. Format inspection checked the TOON table and human Next block independently. The fixture uses a plain title and forces formatter selection, so it checks the draft command rows without accepting case normalization.
+    3. Multiplicity inspection checked that the test requires both draft transitions on each surface and fails for absent commands.
+    4. Isolation inspection checked the temporary HOME, clean child environment, no remotes, and disabled init hooks. The two failing TOON paths reproduce on fresh clones.
+    5. Authority inspection found no changed authority, gate, sandbox, or storage-writer path. Existing tests retained their assertions.
+
+    Validation: rustfmt and git diff --check passed. The ratchet source validator matched 284 tests and aida-ci-guards passed 51 tests. FAST source gate job j20261201T065617207-2-0 was submitted separately. The new CLI test executed one test and failed as detailed above.
+
+    Fixes: applied rustfmt to the added test and registered it in scripts/ratchet-set.json:314. Residual blocker: a test-only patch cannot align the TOON output. Finding TASK-73022632d35647cca3858b18ac0723e3-096 records the mismatch. Punted for a scope decision and kept the edits uncommitted.
+  created_at: 2026-12-01T07:04:17.994544668Z
+  modified_at: 2026-12-01T07:04:17.994544668Z
+  session_id: 01a230613890
+  harness_version: codex-cli 0.167.0
+- id: 01a2306e-7cfa-7573-87e6-dc3039c9dc8b
+  author: dirtlab
+  content: Implementer self-review validation update. Lane job j20261201T065617207-2-0 finished successfully. make check-ci-fast passed all 46 runnable FAST source gates. The targeted CLI regression remains red on the two TOON paths, and the Needs Attention punt stands.
+  created_at: 2026-12-01T07:07:56.502327068Z
+  modified_at: 2026-12-01T07:07:56.502327068Z
+  session_id: 01a230613890
+  harness_version: codex-cli 0.167.0
+- id: 01a2306e-bf5e-7ba2-a71b-33caaa04f72e
+  author: dirtlab
+  content: FAST gate count correction. The runner summary reports 48 gates passed. The previous update undercounted the passes. The overall result remains exit 0.
+  created_at: 2026-12-01T07:08:13.511516767Z
+  modified_at: 2026-12-01T07:08:13.511516767Z
+  session_id: 01a230613890
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
