@@ -24,8 +24,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T17:23:05.984761323Z
-modified_at: 2026-12-01T17:23:05.984761323Z
+modified_at: 2026-12-01T17:24:27.421006512Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
+  created_at: 2026-12-01T17:24:27.420957567Z
+  created_by: joe
+history:
+- id: 01a232a2-f333-71e3-9f9c-b8e03812e4db
+  author: joe
+  timestamp: 2026-12-01T17:24:29.619507651Z
+  changes: []
 filed_at:
   code_sha: aa67ad33a6fe29d14418c14f304fd294ad871ec0
   branch: story-3120-review-portability-fixes
