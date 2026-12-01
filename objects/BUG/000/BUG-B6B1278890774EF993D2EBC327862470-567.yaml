@@ -202,6 +202,21 @@ comments:
   modified_at: 2026-12-01T18:48:54.059359149Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232f5-d49c-7640-b161-622485f75649
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ff210195af36b527226380b908c091eebae35276. The merge's second parent is origin/main at 4b3dcc1de525f612a5df238096f2dfae0f02c4ca. The merge made no train logic changes and has no unresolved conflicts. The advisor limited this round to merging, regeneration and review.
+
+    AC1: [evidence: behavioral-test] Partial. The fixture at aida-cli-lib/src/tests/bug2807_train_tests.rs:5 injects Actions failures only. The merge at aida-cli-lib/src/forge.rs:2334 still uses case-sensitive retry patterns, passes no deadline and can retry without first observing whether the PR landed. Proof refresh starts its own clock at aida-cli-lib/src/pr_train_verified.rs:365.
+    AC2: [evidence: behavioral-test] Partial. The fixture asserts the journal and open train on Actions retry exhaustion. Required-check discovery and commit-check failures still bypass that path at aida-cli-lib/src/pr_train_verified.rs:354 and :372. A valid Actions reply with a short page still exits via an untyped error at aida-cli-lib/src/forge_tier_runs.rs:105.
+    AC3: [evidence: behavioral-test] The fixture sends one truncated Actions reply followed by a valid reply and asserts the train merges. The lane test was submitted for this exact head.
+
+    Cross-reference, response format, pagination and authority sweep reproduced the open review findings by inspection. Exact-tip mismatch and a settled non-green result still refuse at aida-cli-lib/src/pr_train_verified.rs:901 and :917. The merge-base diff is 177 insertions and 23 deletions across 8 files, exceeding the 120-line brief. No scope expansion into logic fixes in this merge-only round. The independent review command refused to run Git in the private seat clone. PR #5047 still advertised b658827f600d0be1349b0ea0eee0aa073b4ae10e at the time of this check.
+  created_at: 2026-12-01T18:55:00.059863715Z
+  modified_at: 2026-12-01T18:55:00.059863715Z
+  session_id: 01a232f29486
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
