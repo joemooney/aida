@@ -94,9 +94,12 @@ fn fixture(root: &Path) {
     .unwrap();
 }
 
-/// AC3: a rework review resolution over a 1200-ledger store reads the
-/// target spec's ledger, not the store: bytes read stay a small multiple of
-/// the target's own ledger, independent of the other 1200.
+/// AC1: review resolution takes under 10 seconds on the synthetic fixture.
+/// AC3: with 1200 unrelated ledgers, bytes read stay bounded by the target
+/// ledger's size and a fixed overhead.
+/// AC2 requires a separate test of the rework command's other-track refusal
+/// before ledger discovery. This test calls review resolution directly.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1723 | ai:codex
 // trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac56b111 | ai:claude
 // trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac915e51 | ai:claude
 #[test]

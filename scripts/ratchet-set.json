@@ -26,6 +26,22 @@
       ]
     },
     {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
@@ -78,6 +94,7 @@
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "snippetless_doc_finding_tracks_opening_fence",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
         "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
@@ -487,22 +504,11 @@
       "target": [
         "--lib"
       ],
-      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
-      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "task_3899_core_budget_reports_without_a_loadable_store"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
         "report_preserves_optional_context_and_reports_written_sarif",
+        "task3674_terminal_cards_render_optional_review_context",
         "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
@@ -510,6 +516,18 @@
         "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
+      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3899_core_budget_reports_without_a_loadable_store"
+      ]
     }
   ],
   "shared_modules": {

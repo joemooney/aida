@@ -398,16 +398,22 @@ assert.equal(document.activeElement, trigger);
 
         script = r"""
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const {resolve} = require('node:path');
 const read = name => fs.readFileSync(name, 'utf8');
 const buttons = JSON.parse(process.argv[1]);
 const workflow = process.argv[2];
 const store = new Map();
 const writes = [];
-const localStorage = {
+const storage = {
   getItem: key => store.get(key) ?? null,
   setItem(key, value) { writes.push([key, value]); store.set(key, value); },
 };
-function load(page, dark) {
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
+const blockedStorage = {
+  getItem() { throw new Error('Storage unavailable'); },
+  setItem() { throw new Error('Storage unavailable'); }
+};
+function load(page, dark, localStorage = storage) {
   const html = read(page);
   const picks = buttons[page].map(attrs => {
     const attributes = new Map(Object.entries(attrs));
@@ -477,6 +483,18 @@ for (const page of Object.keys(buttons)) {
   destination.assertTheme('system', 'paper');
   load(page, true).assertTheme('system', 'terminal');
   assert.deepEqual(writes, ['light', 'dark', 'system'].map(choice => ['aida-theme', choice]), page);
+}
+for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
+  const source = load(resolve(page + '.html'), true, blockedStorage);
+  source.click('system');
+  source.assertTheme('system', 'terminal');
+  source.changeScheme(false);
+  source.assertTheme('system', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('system', 'terminal');
+  source.click('light');
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
 }
 """
         subprocess.run(['node', '-e', script, json.dumps(buttons), str(showcase / 'workflow.html')],
