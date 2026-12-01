@@ -1,0 +1,27 @@
+id: 01a232dc-ea0c-7963-a94f-2d6b61c61f96
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-569
+agreed_id: BUG-2809
+title: 'release.sh fails on a long release: PR body over GitHub''s 65,536-char limit, and the regenerated CHANGELOG trips the doc-path gate'
+description: |
+  Found cutting v0.17.0 on 2026-12-01 (#5052, 1,201 commits since v0.16.0). Two steps in scripts/release.sh failed on a long release, and both had to be finished by hand.
+
+  ## Acceptance
+  - AC1: the release PR body stays under GitHub's 65,536-character limit. `gh pr create` failed with 'Body is too long' because the body was the full per-commit tag notes (139 KB). Use a bounded summary in the PR body that points at CHANGELOG.md and the tag notes, and keep the full notes only on the annotated tag.
+  - AC2: the regenerated CHANGELOG passes the docs gate. Historical commit subjects quoting doc paths that have since moved or been removed made check-doc-paths fail (13 references). Either exempt CHANGELOG.md history from that check structurally, or have release prep add the counted exceptions, so the release PR doesn't go red on history.
+  - Note (not a code change): the protect-release-tags ruleset rightly blocks agents from pushing v* tags. Document in the release skill/runbook that the tag step is always the operator's.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T18:27:48.364502883Z
+modified_at: 2026-12-01T18:27:48.364502883Z
+req_type: Bug
+filed_at:
+  code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: dbe14599f88
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
