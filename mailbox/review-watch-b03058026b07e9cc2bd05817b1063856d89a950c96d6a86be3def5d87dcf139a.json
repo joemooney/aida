@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-b03058026b07e9cc2bd05817b1063856d89a950c96d6a86be3def5d87dcf139a",
+  "thread_id": "review-watch-b03058026b07e9cc2bd05817b1063856d89a950c96d6a86be3def5d87dcf139a",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796109169262,
+  "body": "PR-5007 at 6b3d4d1ee10984ac84865dc98c234f807406dfb5 is behind its base branch `integration` with overlapping paths. Merge `integration` into the branch and push before review. The watcher did not update the branch.",
+  "subject": "PR-5007: merge `integration` before review",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
