@@ -1,0 +1,27 @@
+id: 01a23313-34fc-7b83-bfaf-f5e691d9b20c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1989
+agreed_id: TASK-4021
+title: 'TASK-4014 follow-up: one shared previous-head resolver for every reviewer launch path (real round number, ledger-timestamp order)'
+description: |
+  Follow-up to TASK-4014 (#5043), split out on the advisor-123 12:33 ruling: r3 implemented this together with F5 in 285 lines against an 80-line cap; r4 ships only F5. The r3 work is saved on dell1 at ~/ai/aida/.aida/salvage/TASK-4014-r3-uncommitted.patch (it applies cleanly to #5043's head 2d809b4f + main dbe14599f8) and can be reused.
+
+  ## Acceptance
+  - AC1: ONE shared previous-head resolver is used by EVERY reviewer launch path, including a direct `aida queue work PR-N --role reviewer` outside an orchestrated watcher. It reports the real round number (round 3 after recorded verdicts on H1 and H2, not round 1) and passes the prior head.
+  - AC2: candidate verdicts are ordered by the ledger record timestamp (not file order or the body's recorded_at), so an older verdict appended later never beats a newer one.
+  - Tests: a direct launch on H3 after H1 and H2 reports round 3 with prior head H2; an older verdict appended later loses. Budget ~250 lines.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T19:27:06.492027027Z
+modified_at: 2026-12-01T19:27:06.492027027Z
+req_type: Task
+filed_at:
+  code_sha: 4b3dcc1de525f612a5df238096f2dfae0f02c4ca
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
