@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.518576725Z
-modified_at: 2026-12-01T04:26:55.274334656Z
+modified_at: 2026-12-01T04:32:37.314616101Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -68,6 +68,13 @@ comments:
   created_at: 2026-12-01T04:26:55.274331356Z
   modified_at: 2026-12-01T04:26:55.274331356Z
   session_id: 01a22fbe12af
+- id: 01a22fe0-a474-7091-91ba-0f5ae69a09b7
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5002 TASK-3703 @ dc04a3c3178 (the lane has ended): PASS. Doc-comment only (scaffold_init.rs, +2/-2). It drops the stale ''idempotent in the same way the discipline pack and ecosystem-watch scaffolds are'' claim in favour of the plain ''left alone unless force is set'', and adds a trace line. No code or behaviour change; no strict paths.'
+  created_at: 2026-12-01T04:32:37.314616101Z
+  modified_at: 2026-12-01T04:32:37.314616101Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22905-6cfb-7fe2-9d00-325ad1557d39
   author: joe
