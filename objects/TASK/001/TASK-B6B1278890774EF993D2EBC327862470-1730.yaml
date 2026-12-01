@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T22:14:35.307138892Z
+modified_at: 2026-12-01T23:12:01.411590043Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -535,6 +535,13 @@ comments:
   created_at: 2026-12-01T22:14:35.307135452Z
   modified_at: 2026-12-01T22:14:35.307135452Z
   session_id: 01a23391f5f0
+- id: 01a233e1-8e6e-7ed2-a0f1-6a0e0aa2715c
+  author: joe
+  content: 'Advisor ruling: (pre-authorised by advisor-123 at 16:33; recorded by product-17 16:12) MERGE-ONLY round: p74 #5065 landed at 9ce49341eeb and the approved PR conflicts again. `git merge origin/main` only (no rebase, no force push); keep this PR''s logic; regenerate generated files; STOP if a conflict touches logic. Then a review at the merged head, and train #5056 + #5021 TOGETHER.'
+  created_at: 2026-12-01T23:12:01.411590043Z
+  modified_at: 2026-12-01T23:12:01.411590043Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
