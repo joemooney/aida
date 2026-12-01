@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T22:25:14.033877679Z
+modified_at: 2026-12-01T22:29:28.515022952Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -142,6 +142,13 @@ comments:
   created_at: 2026-12-01T22:25:14.280135203Z
   modified_at: 2026-12-01T22:25:14.280135203Z
   session_id: 01a233b44530
+- id: 01a233ba-8f84-71a2-ba6c-a4ed6ed33089
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 16:03) TASK-4020 r3 (codex, ≤30 lines, TEST-ONLY). Drive handle_drain_resume in the child through at least the live-orchestrator refusal branch (drain_cmd.rs ~1300) and assert the launch record survives. Add a guard that no bare std::process::exit remains in drain_cmd: route every exit through one helper and assert it (or a grep-style ratchet test).'
+  created_at: 2026-12-01T22:29:28.515022952Z
+  modified_at: 2026-12-01T22:29:28.515022952Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
