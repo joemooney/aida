@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T18:48:08.942867141Z
+modified_at: 2026-12-01T18:48:35.987146315Z
 req_type: Bug
 tags:
 - strict
@@ -163,6 +163,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL for BUG-2807 (BUG-b6b1278890774ef993d2ebc327862470-567), a completing change in the generated worksheet. Reviewed all eight files in landed tree d8d391fc7544636c05ef63275c09553f647e0a43 on protected main 4b3dcc1de525f612a5df238096f2dfae0f02c4ca and attest original PR head b658827f600d0be1349b0ea0eee0aa073b4ae10e. The head is one commit behind. The intervening release commit did not change the files involved in the findings.. Triage reason: r1 CR #5047 @b658827f (per-call fan-out → one wrapper)'
   created_at: 2026-12-01T18:48:08.942865576Z
   modified_at: 2026-12-01T18:48:08.942865576Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a232ef-f2dc-79d3-9b50-cc42f93d464a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2807):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b658827f600d
+    Recorded: 2026-12-01T18:43:54.314895658+00:00
+    Findings:
+    1. unmet-claimed-ac | BUG-2807.AC1 | aida-cli-lib/src/forge.rs:2322. The merge transport only adds case-sensitive substrings, including '(HTTP 5', to the generic retry config. A gh pr merge failure reporting 'gh: HTTP 500' matches none of the default patterns and gives up after one attempt, although the Actions adapter treats that same response as transient. Use consistent transient classification and exercise the actual merge command with a one-shot and exhausted 5xx or malformed reply, plus a definitive refusal that issues only one call.
+    2. unmet-claimed-ac | BUG-2807.AC1 | aida-cli-lib/src/forge.rs:2334 and aida-cli-lib/src/pr_train_verified.rs:365. The merge retry runner receives no deadline and invokes gh pr merge via unbounded output. Each proof refresh starts a fresh 180-second clock that only bounds Actions calls, leaving the commit-check calls outside that shared budget. A hung merge can prevent recovery, and a slow attempt can still consume another full proof wait. Carry one absolute budget across the final proof, subprocesses, retry gates and backoff. Exercise budget exhaustion and preserve an ambiguous merge result for reconciliation.
+    3. unmet-claimed-ac | BUG-2807.AC1 and AC2 | aida-cli-lib/src/pr_train_verified.rs:354 and :372, aida-cli-lib/src/forge.rs:6236. Required-check discovery is outside the retry loop, and a transient nonzero exit such as HTTP 500 from exact-tip commit checks becomes an ordinary error. Either failure can reach drive's abort path before the first merge call, retire the green train and eject riders once non-landing is confirmed. Retry transient failures from both reads and suspend on exhaustion while preserving definitive policy and red-CI refusals. The new fixture only injects Actions failures.
+    4. unmet-claimed-ac | BUG-2807.AC1 and AC2 | aida-cli-lib/src/forge_tier_runs.rs:89-108 and aida-cli-lib/src/pr_train_verified.rs:886. A syntactically valid partial Actions response, for example total_count 1 with an empty workflow_runs array, produces an untyped error and bypasses both retry and suspension. Distinguish incomplete or malformed response data from a definitive identity or policy refusal. Cover recovery and exhaustion with a partial Actions page.
+    5. unmet-claimed-ac | BUG-2807.AC1 and AC2 | aida-cli-lib/src/pr_train_verified.rs:311-343. The final proof's train metadata and pinned-label reads also bypass retry and resumable exhaustion on malformed replies. A one-off truncated gh pr view response during either read, followed by successful reads during non-landing confirmation, can lead to retirement and rider ejection. Preserve typed transient errors through those reads and apply bounded retry and suspension while keeping settled head, identity and hold refusals fail closed.
+    6. BUG-2807 binding implementation brief | The pinned landing diff has 200 changed lines (177 additions and 23 deletions). Even the pre-union implementation was reported at 174 changed lines, above the brief's 120-line cap. Reduce the change to the specified size or obtain an explicit revision of the cap.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T18:48:35.804821392Z
+  modified_at: 2026-12-01T18:48:35.804821392Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
