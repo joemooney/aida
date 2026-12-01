@@ -357,7 +357,8 @@ fn imported_trailers(
         &["rev-parse", "--verify", &format!("{base}^{{commit}}")],
     )?;
     let range = format!("{base_oid}..{}", staged.reference);
-    let commits = crate::trace::read_commits_in_range_unadjusted(&staged.repo, &range, &[])?;
+    let commits =
+        crate::trace::read_commits_in_range_unadjusted(&staged.repo, &range, &["--no-merges"])?;
     if let Some((sha, subject)) = commits.iter().find(|(_, subject)| {
         crate::extract_spec_ids_from_commit(subject).is_empty()
             && crate::pr_ship::extract_authorship_spec_ids_from_subject(subject).is_empty()

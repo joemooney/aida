@@ -69,8 +69,22 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     git_ok(&clone, &["rev-parse", "HEAD^^2"]);
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
     assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    git_ok(&clone, &["checkout", "-qb", "seat-side"]);
     commit("fix: unknown seat trailer (TASK-999999)");
     let missing = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
+    git_ok(&clone, &["checkout", "-q", branch]);
+    commit("fix: main seat line (BUG-1)");
+    git_write(
+        &clone,
+        &["merge", "--no-ff", "-qm", "Merge seat work", "seat-side"],
+    );
+    let error = publish().unwrap_err().to_string();
+    assert!(
+        error.contains(&format!("{missing} (TASK-999999) does not resolve")),
+        "{error}"
+    );
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    assert!(import_refs(&fx.main).is_empty());
     commit("fix: rejected seat reference (Refs BUG-2)");
     let refs = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
     let error = publish().unwrap_err().to_string();

@@ -1895,7 +1895,7 @@ where
     F: FnMut(&str) -> crate::trace::SpecResolution,
 {
     // trace:BUG-2632 | ai:codex — publication checks the exact imported range.
-    let commits = crate::trace::read_commits_in_range_unadjusted(repo, range, &[])?;
+    let commits = crate::trace::read_commits_in_range_unadjusted(repo, range, &["--no-merges"])?;
     if commits.is_empty() {
         anyhow::bail!("refusing to publish: the seat branch adds no commit ({range})");
     }
@@ -2587,10 +2587,22 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions, base: &str
             "warning:".yellow().bold()
         );
     }
+    // trace:BUG-2804 | ai:codex — resolve the host ref before walking staged ancestry.
+    let current_base =
+        crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
+    let base_oid = git_text(
+        main,
+        &[
+            "rev-parse",
+            "--verify",
+            crate::git_arg_guard::END_OF_OPTIONS,
+            &format!("{current_base}^{{commit}}"),
+        ],
+    )?;
     let commits = crate::trace::read_commits_in_range_unadjusted(
         &staged.repo,
         &format!("{base}..{tip}"),
-        &["--first-parent"], // Host rework merges the PR base as a second parent.
+        &[&format!("^{base_oid}")],
     )?;
     let trailer_ids =
         trailer_ids_checked(&commits, |id| resolve_seat_trailer_spec(store.as_ref(), id))?;

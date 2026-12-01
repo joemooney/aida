@@ -2426,7 +2426,7 @@ pub(crate) fn read_commits_in_range(
         .map(|(base, head)| crate::review_git_evidence::completion_range(project_root, base, head))
         .transpose()?;
     let range = adjusted.as_deref().unwrap_or(range);
-    read_commits_in_range_unadjusted(project_root, range, &[])
+    read_commits_in_range_unadjusted(project_root, range, &["--no-merges"])
 }
 
 /// Read the exact range supplied by seat publication. Its imported commits are
@@ -2445,7 +2445,6 @@ pub(crate) fn read_commits_in_range_unadjusted(
         .args(log_options)
         // trace:BUG-1622 | ai:claude
         .args([
-            "--no-merges",
             "--pretty=format:%h\x1f%s",
             git_arg_guard::END_OF_OPTIONS,
             range,
