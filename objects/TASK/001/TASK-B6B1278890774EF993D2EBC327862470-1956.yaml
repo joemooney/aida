@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: the CLI reference for `--write` (docs/cli/) states that an explicit file extension wins over global --format: `--write out.md` keeps Markdown under `--format json`, with a one-line example. Docs only; no code change.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:16:41.297386686Z
-modified_at: 2026-12-01T16:17:28.913642673Z
+modified_at: 2026-12-01T16:18:47.927650070Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -26,6 +26,16 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23266-cdf7-7553-924e-aec4c01802c5
+  author: joe
+  timestamp: 2026-12-01T16:18:47.927643786Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
   branch: main
