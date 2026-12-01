@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-01T11:11:26.352881214Z
+modified_at: 2026-12-01T11:24:57.291478706Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -23,6 +23,20 @@ relationships:
 - rel_type: References
   target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
   created_at: 2026-11-30T04:11:29.698773391Z
+comments:
+- id: 01a2315a-2e52-7a81-87f1-f0c6963eba38
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:24):
+    # TASK-3724 (MAIN; advisor-123 04:25 approved; DRIVE; tagged STRICT; train path). Lane: CODEX. NEW branch from main. ≤120 changed lines. Commit trailer: (TASK-3724).
+    PROBLEM: aida-cli-lib/src/pr_train_check.rs ~553 and pr_train_regen.rs ~255. The newly reachable E2 fallback runs `ls-tree`, `cat-file` and scratch-index git commands through host_git's direct Command::output(), OUTSIDE the scoped `--check --timeout` runner, so a slow ledger blob or index read can stall past the report deadline. And if the fallback later returns a timeout-related error, stack_eligible labels it a COMPLETED ejection (Evidence::Read).
+    DO: route those E2-fallback git calls through the SCOPED runner (the same deadline as the rest of --check). A timeout or deadline error is reported as UNKNOWN (inconclusive), NEVER as a completed ejection / Evidence::Read. Tests: a fallback git call that exceeds the deadline returns within the deadline and reports Unknown; a successful read still reports as before.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for pr_train_check/pr_train_regen, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:24:57.291478706Z
+  modified_at: 2026-12-01T11:24:57.291478706Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
