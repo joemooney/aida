@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T20:23:57.126507344Z
+modified_at: 2026-12-01T20:25:41.644013248Z
 req_type: Task
 relationships:
 - rel_type:
@@ -203,6 +203,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:42; SUPERSEDES the 12:15 r2 ruling for this round) TASK-4017 r3 (codex, ≤60 lines), per the r2 CR @b45a3a02. (F1) Stage the trip BEFORE any send: write the trip id (plus the bounded report body, ONLY because the source event can rotate away) into the EXISTING per-route ledger with the cursor UNADVANCED (:1418/:1507 ordering), and derive retries from that staged entry. Keep the staged record minimal; no other new fields. (F2) Attempt EVERY named recipient even if one fails (:1539-1576); advance the cursor only when all are created or already exist. (F3) Derive the idempotency key from the RESOLVED, canonical seat address (seat: integration == seat:integration). Tests: a failed send then a retry after event rotation still delivers; an unregistered first seat plus a live second seat → the live one receives it; two spellings → one message.'
   created_at: 2026-12-01T20:23:57.126507344Z
   modified_at: 2026-12-01T20:23:57.126507344Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23348-d769-79b0-a5e1-b07532787f9f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:42; SUPERSEDES the 12:15 r2 ruling for this round) TASK-4017 r3 (codex, ≤60 lines), per the r2 CR @b45a3a02. (F1) Stage the trip BEFORE any send: write the trip id (plus the bounded report body, ONLY because the source event can rotate away) into the EXISTING per-route ledger with the cursor UNADVANCED (:1418/:1507 ordering), and derive retries from that staged entry. Keep the staged record minimal; no other new fields. (F2) Attempt EVERY named recipient even if one fails (:1539-1576); advance the cursor only when all are created or already exist. (F3) Derive the idempotency key from the RESOLVED, canonical seat address (seat: integration == seat:integration). Tests: a failed send then a retry after event rotation still delivers; an unregistered first seat plus a live second seat → the live one receives it; two spellings → one message.'
+  created_at: 2026-12-01T20:25:41.481433996Z
+  modified_at: 2026-12-01T20:25:41.481433996Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
