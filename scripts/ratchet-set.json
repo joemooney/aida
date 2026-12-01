@@ -2,6 +2,19 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "scope": "module",
+      "filter": "bug_2698_lease_refusal_tests",
+      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
+      "tests": [
+        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
+        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
+        "bug_2698_refusal_uses_singular_for_one_lease",
+        "task_3678_claim_refusal_suggests_only_mcp_release"
+      ]
+    },
+    {
       "package": "aida-testkit",
       "target": [
         "--lib"

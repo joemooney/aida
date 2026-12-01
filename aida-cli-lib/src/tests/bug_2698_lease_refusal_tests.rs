@@ -31,7 +31,8 @@ fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     let plain = dir.join("aaaaaaaaaaaa.toml");
     std::fs::write(&plain, lease_toml("aaaaaaaaaaaa", "bug-2698", Some(4242))).unwrap();
     let claim = crate::mcp_claim::mcp_claim_path(&dir, "BUG-2698");
-    std::fs::write(&claim, lease_toml("bbbbbbbbbbbb", "bug-2698", None)).unwrap();
+    let claim_toml = lease_toml("bbbbbbbbbbbb", "bug-2698", None);
+    std::fs::write(&claim, format!("{claim_toml}mcp_claim = true\n")).unwrap();
     std::fs::write(
         dir.join("cccccccccccc.toml"),
         lease_toml("cccccccccccc", "other-branch", Some(1)),
@@ -80,7 +81,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         "MCP claim lease bbbbbbbbbbbb (BUG-2698)",
         &format!("file {}", claim.display()),
         "pid unknown",
-        "next: aida session end bbbbbbbbbbbb",
+        r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#,
         "host dell1",
         "owner test@example.com",
         "role implementer",
@@ -107,4 +108,17 @@ fn bug_2698_refusal_uses_singular_for_one_lease() {
         message.starts_with("canonical branch `bug-2698` still has a lease;"),
         "{message}"
     );
+    let last_line = message.lines().last();
+    assert_eq!(last_line, Some("    next: aida session end aaaaaaaaaaaa"));
+}
+
+// trace:TASK-3678 | ai:codex
+#[test]
+fn task_3678_claim_refusal_suggests_only_mcp_release() {
+    let (tmp, _plain, claim) = fixture();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let blockers: Vec<_> = leases.iter().filter(|(path, _)| *path == claim).collect();
+    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+    assert!(message.contains(r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#));
+    assert!(!message.contains("aida session end"), "{message}");
 }

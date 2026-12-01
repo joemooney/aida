@@ -1046,8 +1046,15 @@ pub(crate) fn canonical_branch_lease_refusal(
             lease.owner.as_str()
         };
         let role = lease.role.as_deref().unwrap_or("none");
+        // trace:TASK-3678 | ai:codex
+        let next = if is_claim {
+            let args = serde_json::json!({ "lease_id": lease.id });
+            format!("MCP release_task({args})")
+        } else {
+            format!("aida session end {}", lease.id)
+        };
         out.push_str(&format!(
-            "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: aida session end {id}",
+            "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
             id = lease.id,
             scope = lease.scope,
             file = path.display(),
