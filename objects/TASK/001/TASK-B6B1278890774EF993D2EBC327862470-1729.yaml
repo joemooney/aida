@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.245457097Z
-modified_at: 2026-12-01T07:46:18.602266134Z
+modified_at: 2026-12-01T07:46:32.161969563Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -56,6 +56,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3685-add-stdout-assertion` at head `10aa8acc4be41e1518a81e51a121be148db14d74`.'
   created_at: 2026-12-01T07:46:18.602262730Z
   modified_at: 2026-12-01T07:46:18.602262730Z
+  session_id: 01a2307be847
+- id: 01a23091-d061-7ae1-9a87-f1ca4a1c5eba
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3685-add-stdout-assertion` at head `10aa8acc4be41e1518a81e51a121be148db14d74`.'
+  created_at: 2026-12-01T07:46:32.161966489Z
+  modified_at: 2026-12-01T07:46:32.161966489Z
   session_id: 01a2307be847
 history:
 - id: 01a22876-f510-7d80-9aaa-5ed52cdc64b0
