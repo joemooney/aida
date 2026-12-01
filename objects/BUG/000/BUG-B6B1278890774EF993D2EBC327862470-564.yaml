@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T21:50:08.000965194Z
+modified_at: 2026-12-01T22:25:50.455925271Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -683,6 +683,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a233b7-3e9f-7d93-a79f-719bfc5760f6
+  author: joe
+  timestamp: 2026-12-01T22:26:16.863407843Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -700,15 +706,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    BUG-2804 is a completing spec. Request changes because publication can select the wrong exclusion ancestry for an existing PR or use a stale tracking tip for the right branch.
-    BUG-b6b1278890774ef993d2ebc327862470-564.AC1 — unverified
-    BUG-b6b1278890774ef993d2ebc327862470-564.AC2 — verified by source inspection of the shared unambiguous identity resolver and the staged and --commit-pending origin-ID assertions in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
-    BUG-b6b1278890774ef993d2ebc327862470-564.AC3 — verified by source inspection of the primary error construction and the mixed missing/rejected SHA-and-ID assertions in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
-    BUG-b6b1278890774ef993d2ebc327862470-564.AC4 — verified by source inspection of the integration launch fixture and its successful remote-tip assertion in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
-    The supplied untraced list was checked against the diff. The new test carries all four criterion traces and covers a successful integration rework and a refused divergent seat commit with available forge metadata and the tracking tip fetched during rework. The missing coverage is listed with the AC1 findings.
-    Reviewed the full landed diff against protected main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and attested the original PR head. The head is one commit behind. The protected-base change to scripts/ratchet-set.json preserves every group and test from the base in the landed tree and adds the BUG-2804 group. Neither finding depends on the newer base commit.
-    Exact-head FAST gates, FAST compilation and aggregate Build passed. FULL test shards were skipped and merge-hold clearance was pending. No local tests or builds were run under reviewer policy.
+  detail: 'Advisor ruling: ADVISOR FIX-FIRST (advisor-123, 2026-12-01 15:58) over the 15:14 approval at 15bc5c17. FULL CI lib-0 RED, a real regression: seat_publish_tests::bug2618_from_seat_guard_refusal_cleans_only_its_import (bug_home_038_seat_publish_tests.rs:501) ''forge reached after guard refusal''. r4''s PR-base lookup hits the forge BEFORE the from-seat guard refuses. Fix round (codex, ≤20 lines): resolve the base ref LAZILY, only after the from-seat guard passes (at the trailer walk), so a guard refusal never reaches the forge. The bug2618 test must pass unchanged.'
   recovery_hint: address the review findings, move BUG-2804 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-01T21:50:08.000965194Z
+  shelved_at: 2026-12-01T22:25:50.455925271Z
