@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T01:21:52.295409233Z
+modified_at: 2026-12-01T01:56:59.085010974Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -151,6 +151,21 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:57:48.552761805Z
   modified_at: 2026-12-01T00:57:48.552761805Z
+- id: 01a22f51-cc30-7970-a1d0-56edfe43d8d2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2baaa7cad547227ca31fcaaa24fd7f9c461488bf, with native working-tree edits. Compared origin/main...HEAD and the full HEAD working-tree diff. No untracked source additions.
+
+    - AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/pr_train.rs:1912 and :2843 pin the remotely discovered protected base before admission and use that commit for both the policy and diff. Final rechecks reuse the verified train base. The live regression in aida-cli-lib/src/tests/bug2406_train_tests.rs:2866 sets origin/HEAD to an old branch without the rule, requires the refusal to name car11, and checks that a malformed policy is unavailable.
+    - AC2: [evidence: behavioral-test] PASS. The same fixture admits car12. aida-cli-lib/src/tests/story_2824_train_check_tests.rs:51 covers ordinary strict-tier paths outside the floor.
+    - AC3: [evidence: behavioral-test] PASS. The live named terminal report asserts an eligible row with the protected path in both text and JSON and confirms the named human can land. aida-cli-lib/src/pr_train_check.rs:223 renders the fallback on eligible rows. The drain path comments and lazy-read test now cover both explicit and project-default drains.
+    - Deep pass. Cross-checked policy and diff pins at admission and final recheck, literal Git path handling, malformed TOML and missing evidence, eligible rows with and without a fallback, and stale local policy. Named terminal consent continues through the existing authority check. A mandate without protected-path confirmation cannot authorize an explicit drain fallback, tested at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:84. The final-audit fixtures use named terminal consent to stage their synthetic cover and retain the original post-release assertions.
+    - Validation. Final targeted Rust run passed 126 tests, including the live regression and all four audit cases. CI guards passed 51 tests, store-writer fixtures passed 59, and formatting, git diff --check and the ratchet inventory passed. The fast source run passed all 48 gates after the writer inventory update. A repeat on the final test fixture is in progress. Exact-head hosted CI awaits the native host commit.
+  created_at: 2026-12-01T01:56:59.085010974Z
+  modified_at: 2026-12-01T01:56:59.085010974Z
+  session_id: 01a22f316216
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
