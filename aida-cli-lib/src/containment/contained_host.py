@@ -683,7 +683,7 @@ def supervise_keyring_worker(run, cancel_fd, stop_requested):
     if pid == 0:
         def run_worker():
             os.close(cancel_fd)
-            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            signal.signal(signal.SIGTERM, worker_stop)
             checked(LIBC.prctl(1, signal.SIGKILL, 0, 0, 0), 'supervisor parent death signal refused')
             require(os.getppid() == owner, 'supervisor key owner disappeared')
             return run()
@@ -691,6 +691,8 @@ def supervise_keyring_worker(run, cancel_fd, stop_requested):
         status = 1
         try:
             status = host_exit(run_worker)
+        except SystemExit as stop:
+            status = stop.code
         finally:
             os._exit(status)
 
@@ -712,11 +714,28 @@ def supervise_keyring_worker(run, cancel_fd, stop_requested):
                     break
     finally:
         if not finished:
-            # The unreaped child pins its PID. Kill it before invalidating
+            # The unreaped child pins its PID. Stop it before invalidating
             # anything it still possesses, even if cancellation races exit.
-            os.kill(pid, signal.SIGKILL)
+            stop_worker(pid, 2)
         status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
     return status if status >= 0 else 128 - status
+
+
+# trace:BUG-2794 | ai:claude — TERM lets the worker's finally kill and reap
+# bwrap and the lane; a worker that ignores it is killed after the grace.
+def worker_stop(*_):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    raise SystemExit(128 + signal.SIGTERM)
+
+
+def stop_worker(pid, grace):
+    os.kill(pid, signal.SIGTERM)
+    end = time.monotonic() + grace
+    while os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
+        if time.monotonic() >= end:
+            os.kill(pid, signal.SIGKILL)
+            return
+        time.sleep(0.02)
 
 
 def close_key_owner_fds(cancel_fd):
@@ -795,12 +814,15 @@ def run_isolated_host(cfg, receipt_fd, acceptance_fd):
         str(broker_child.fileno() if broker_mode else -1), str(proxy_child.fileno()),
         str(connector_child.fileno()), str(port), json.dumps(cfg['preflight']), json.dumps(cfg.get('nested_userns', False))] + cfg['argv']
     # The exact allow-listed environment Rust built for this helper, unchanged.
-    process = subprocess.Popen(command, pass_fds=tuple(fds), env=dict(os.environ))
+    # bwrap dies with this worker even before its own monitor installs
+    # --die-with-parent. trace:BUG-2794 | ai:claude
+    process = subprocess.Popen(command, pass_fds=tuple(fds), env=dict(os.environ),
+                               preexec_fn=partial(LIBC.prctl, 1, signal.SIGKILL, 0, 0, 0))
     for fd in (info_w, block_r):
         os.close(fd)
     for s in (broker_child, proxy_child, connector_child):
         s.close()
-    notification = None
+    notification = lane = None
     try:
         raw, end = b'', time.monotonic() + 20
         while True:
@@ -817,6 +839,7 @@ def run_isolated_host(cfg, receipt_fd, acceptance_fd):
                     continue
             require(process.poll() is None, 'bwrap exited before namespace readiness')
         worker = int(info['child-pid'])
+        lane = os.pidfd_open(worker)
         # Identity is judged HOST-side: an in-namespace self read cannot.
         identity = [[str(os.getuid()), str(os.getuid()), '1']]
         mapping, end = None, time.monotonic() + 5
@@ -948,14 +971,21 @@ def run_isolated_host(cfg, receipt_fd, acceptance_fd):
         rc = process.wait()
         return rc if rc >= 0 else 128 - rc
     finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # a late stop must not cut cleanup short
         if mutation is not None:
             mutation.close()
         if authority is not None:
             authority.close()
+        if lane is not None:
+            try:
+                # Killing the lane's PID-namespace init ends every lane task.
+                signal.pidfd_send_signal(lane, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         if process.poll() is None:
             process.kill()
             process.wait()
-        for fd in (notification, receipt_fd, block_w, info_r, state_fd):
+        for fd in (notification, receipt_fd, block_w, info_r, state_fd, lane):
             if fd is not None:
                 try:
                     os.close(fd)

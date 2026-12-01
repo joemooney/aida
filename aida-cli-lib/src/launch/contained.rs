@@ -2351,7 +2351,9 @@ impl ContainedChild {
 }
 impl Drop for ContainedChild {
     fn drop(&mut self) {
-        let _ = stop_supervisor(&mut self.child, &mut self.cancellation);
+        if let Err(error) = stop_supervisor(&mut self.child, &mut self.cancellation) {
+            eprintln!("contained launch cleanup: {error}");
+        }
         // trace:TASK-3893 | ai:codex — preserve the existing service grace
         // period until the launch owner supplies its total close deadline.
         if let Some(service) = &mut self.mutation {
@@ -2362,8 +2364,32 @@ impl Drop for ContainedChild {
 
 // trace:BUG-2794 | ai:codex
 pub(crate) fn stop_supervisor(child: &mut Child, cancel: &mut Option<File>) -> std::io::Result<()> {
+    stop_supervisor_within(child, cancel, KEY_OWNER_STOP)
+}
+
+/// Longer than the owner's own worker grace, so a healthy owner always
+/// finishes invalidating its keys first. trace:BUG-2794 | ai:claude
+const KEY_OWNER_STOP: Duration = Duration::from_secs(5);
+
+pub(crate) fn stop_supervisor_within(
+    child: &mut Child,
+    cancel: &mut Option<File>,
+    bound: Duration,
+) -> std::io::Result<()> {
     drop(cancel.take());
-    child.wait().map(|_| ())
+    let deadline = Instant::now() + bound;
+    while child.try_wait()?.is_none() {
+        if Instant::now() >= deadline {
+            // A stopped or wedged owner never sees EOF; SIGKILL works on both.
+            child.kill()?;
+            child.wait()?;
+            let message = "the contained key owner did not stop in time and was killed; \
+                           its private lane keys were not invalidated";
+            return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, message));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    Ok(())
 }
 
 // trace:TASK-2708 | ai:claude — under tests/, which the TASK-1752 grant-env

@@ -103,7 +103,7 @@ def charged_quota_cycles(fixture_uid, invoking_uid):
                                  f'import os, signal; os.write({ready_w}, b"X"); signal.pause()'])
 
                     status = supervise_keyring_worker(worker, cancel_r, lambda: False)
-                    assert status == 128 + signal.SIGKILL, status
+                    assert status == 128 + signal.SIGTERM, status  # graceful stop, no escalation
             except BaseException:
                 import traceback
                 traceback.print_exc()
@@ -144,7 +144,7 @@ def charged_quota_cycles(fixture_uid, invoking_uid):
         recovered = charged()
         assert recovered == baseline, (mode, baseline, recovered)
         assert keyctl(KEYCTL_SEARCH, seed, C.c_char_p(b'user'), desc) == original
-        print(f'{mode}: post-SIGKILL qnkeys={recovered}, baseline={baseline}', flush=True)
+        print(f'{mode}: post-stop qnkeys={recovered}, baseline={baseline}', flush=True)
 
 
 class ContainedKeyringTests(unittest.TestCase):

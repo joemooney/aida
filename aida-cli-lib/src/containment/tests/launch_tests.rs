@@ -82,6 +82,9 @@ fn live_available_under(required: bool) -> bool {
     true
 }
 fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
+    granted_fixture(script, preflight, "")
+}
+fn granted_fixture(script: &str, preflight: &str, grant: &str) -> PreparedLaunch {
     let state = tempfile::tempdir().unwrap();
     std::fs::set_permissions(state.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let mut profile = WriteProfile::new();
@@ -100,7 +103,7 @@ fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
         ("AIDA_ROLE_INSTANCE".into(), "companion".into()),
         ("HTTP_PROXY".into(), format!("http://127.0.0.1:{port}")),
     ]);
-    let cfg = serde_json::json!({"grant":"","ttl":0,"mode":"normal","port":port,"allowed":[],
+    let cfg = serde_json::json!({"grant":grant,"ttl":60,"mode":"normal","port":port,"allowed":[],
         "state":state.path(),"policy_sha":"synthetic-sha","bwrap":profile.args(state.path()),
         "preflight":["/usr/bin/python3","-I","-S","-c",preflight],
         "argv":["/usr/bin/python3","-I","-S","-c",script]});
@@ -108,16 +111,48 @@ fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
     PreparedLaunch::from_config(profile, state, "synthetic-sha".into(), cfg, env, &root).unwrap()
 }
 
-// trace:BUG-2794 | ai:codex
+// trace:BUG-2794 | ai:claude — a real grant. The lane links the owner's ring
+// and copied key into a test-held witness ring, so a SIGKILL-only stop leaves
+// them readable; only the owner's invalidation makes them ENOKEY.
 #[test]
-fn bug_2794_launch_drop_stops_supervisor_before_and_after_exec() {
-    if !live_available() {
+fn bug_2794_bwrap_granted_launch_invalidates_keys_and_stops_wrapper() {
+    if !live_available() || !crate::grant_keyring::available() && !skip("no session keyring") {
         return;
     }
-    let vendor = "import signal; print('vendor-exec-ready', flush=True); signal.pause()";
-    let preflight = "print('seat_grant_valid=true expected_seat=true')";
-    let mut refused = fixture(vendor, preflight);
+    let id = uuid::Uuid::new_v4().to_string();
+    crate::grant_keyring::install(&id, b"bug-2794-source", 60).unwrap();
+    let ctl = |op: libc::c_long, a: libc::c_long, b: *mut u8, n: usize| unsafe {
+        libc::syscall(libc::SYS_keyctl, op, a, b, n, 0)
+    };
+    let witness = unsafe {
+        let (kind, name) = (c"keyring".as_ptr(), c"bug-2794-witness".as_ptr());
+        libc::syscall(libc::SYS_add_key, kind, name, std::ptr::null::<u8>(), 0, -3)
+    };
+    assert!(witness > 0 && ctl(5, witness, 0x3f3f_0000 as *mut u8, 0) == 0);
+    let link = format!(
+        "import ctypes as C, os\nL = C.CDLL(None, use_errno=True)\n\
+         k = lambda *a: L.syscall(250, *[C.c_long(x) if type(x) is int else x for x in a])\n\
+         ring = k(0, -3, 0); key = k(10, ring, b'user', b'aida-grant:{id}', 0)\n\
+         assert ring > 0 and key > 0 and k(8, ring, {witness}) == 0 == k(8, key, {witness})\n\
+         open(os.environ['HOME'] + '/witness', 'w').write(f'{{ring}} {{key}}')\n"
+    );
+    let preflight = format!("{link}print('seat_grant_valid=true expected_seat=true')");
+    let vendor =
+        format!("{link}import signal; print('vendor-exec-ready', flush=True); signal.pause()");
+    let serials = |dir: &Path| -> Vec<libc::c_long> {
+        let text = std::fs::read_to_string(dir.join("witness")).unwrap();
+        text.split(' ').map(|s| s.parse().unwrap()).collect()
+    };
+    let size = |serial| ctl(11, serial, std::ptr::null_mut(), 0);
+    let errno = || std::io::Error::last_os_error().raw_os_error();
+    let invalidated = |keys: Vec<_>| {
+        keys.into_iter()
+            .all(|k| size(k) < 0 && errno() == Some(libc::ENOKEY))
+    };
+
+    let mut refused = granted_fixture(&vendor, &preflight, &id);
     refused.policy_sha = "deliberate-receipt-mismatch".into();
+    let state = std::mem::replace(&mut refused._state, tempfile::tempdir().unwrap());
     let output = tempfile::tempfile().unwrap();
     let Err(error) = refused.spawn(output.try_clone().unwrap().into()) else {
         panic!("accepted mismatched receipt");
@@ -128,8 +163,9 @@ fn bug_2794_launch_drop_stops_supervisor_before_and_after_exec() {
         0,
         "vendor ran before acceptance"
     );
+    assert!(invalidated(serials(state.path())), "refusal left keys");
 
-    let mut run = fixture(vendor, preflight)
+    let mut run = granted_fixture(&vendor, &preflight, &id)
         .spawn(output.try_clone().unwrap().into())
         .unwrap();
     run.release().unwrap();
@@ -139,15 +175,39 @@ fn bug_2794_launch_drop_stops_supervisor_before_and_after_exec() {
         assert!(Instant::now() < deadline, "vendor never reached exec");
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(&marker, b"vendor-exec-ready\n");
-    let owner = run.child.id();
-    let started = aida_core::liveness::process_start_identity(owner).unwrap();
-    drop(run);
-    assert_ne!(
-        aida_core::liveness::process_start_identity(owner),
-        Some(started),
-        "key owner was not reaped"
+    let live = serials(run._state.path());
+    assert_eq!(
+        live.iter().map(|&k| size(k) > 0).collect::<Vec<_>>(),
+        [true; 2]
     );
+    let pids = [run.child.id(), run.receipt().wrapper_pid];
+    let started = pids.map(aida_core::liveness::process_start_identity);
+    let stopped = Instant::now();
+    drop(run);
+    assert!(stopped.elapsed() < Duration::from_secs(4), "escalated");
+    for (pid, start) in pids.into_iter().zip(started) {
+        let now = aida_core::liveness::process_start_identity(pid);
+        assert!(start.is_some() && now != start, "{pid} survived");
+    }
+    assert!(invalidated(live), "stop left keys");
+    use crate::grant_keyring::{read as held, KeyRead};
+    assert_eq!(held(&id), KeyRead::Held(b"bug-2794-source".to_vec()));
+    crate::grant_keyring::invalidate(&id);
+    ctl(21, witness, std::ptr::null_mut(), 0);
+}
+
+// trace:BUG-2794 | ai:claude — a stopped owner never services EOF.
+#[test]
+fn bug_2794_stopped_key_owner_is_killed_and_reported() {
+    let mut owner = Command::new("/bin/sleep").arg("60").spawn().unwrap();
+    unsafe { libc::kill(owner.id() as i32, libc::SIGSTOP) };
+    let (cancel, started) = (File::open("/dev/null").unwrap(), Instant::now());
+    let error = stop_supervisor_within(&mut owner, &mut Some(cancel), Duration::from_millis(300))
+        .unwrap_err();
+    assert!(started.elapsed() < Duration::from_secs(3), "unbounded");
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+    assert!(error.to_string().contains("was killed"), "{error}");
+    assert!(owner.try_wait().unwrap().is_some(), "owner left unreaped");
 }
 
 fn run_script(script: &str) -> String {
