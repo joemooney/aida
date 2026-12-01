@@ -301,6 +301,19 @@
       "package": "aida-cli",
       "target": [
         "--test",
+        "task_3694_first_run_next_ids"
+      ],
+      "filter": "first_run_next_commands_use_the_added_id_verbatim",
+      "source": "aida-cli/tests/task_3694_first_run_next_ids.rs",
+      "tests": [
+        "first_run_next_commands_use_the_added_id_verbatim"
+      ],
+      "scope": "filter"
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
         "bug_1502_format_json_audit"
       ],
       "filter": "checked_in_audit_",

@@ -3943,10 +3943,11 @@ fn run_add(
                         if let Some(sid) = last.spec_id.as_deref() {
                             if agent_output_mode() {
                                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-                                // Scripts consume the canonical ID from the TOON next block.
+                                // Match the ID shown by Added: for a local-only spec.
+                                // trace:TASK-3694 | ai:codex
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
-                                    &aida_core::id_identity::render_id(sid),
+                                    &last.friendly_id(),
                                 );
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
@@ -7238,10 +7239,11 @@ fn run_show(
                                 // the valid next transition(s) for THIS spec's current
                                 // state, templated with its id. trace:TASK-974
                                 // trace:BUG-1767 | ai:claude — stored-aware.
+                                // trace:TASK-3694 | ai:codex
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id(),
+                                    &friendly,
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
