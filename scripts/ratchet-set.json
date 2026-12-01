@@ -6,6 +6,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "task_home_1758_ci_wait_resumes_pre_throttle_idle_time",
       "scope": "filter",
       "source": "aida-cli-lib/src/ci_probe.rs",
@@ -171,7 +183,12 @@
         "markdown_target_overrides_global_json",
         "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
         "task3670_unstartable_sandbox_refuses_before_any_batch",
-        "bug2793_packs_whole_hunks_then_splits_large_hunks"
+        "bug2793_packs_whole_hunks_then_splits_large_hunks",
+        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
+        "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
+        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
       ],
       "scope": "module"
     },

@@ -1686,15 +1686,10 @@ fn done_as(
     seat: std::result::Result<Option<&str>, &str>,
     headless: bool,
 ) -> Result<()> {
-    // The mandate-renewal job is synthesized from the live mandate, not the
-    // registry, and clears itself once the mandate is renewed; reporting it
-    // is an acknowledgement with nothing to ledger.
-    // trace:TASK-2805 | ai:claude
-    if job == MANDATE_RENEWAL_JOB {
-        println!("✓ {job} acknowledged — it clears once the operator runs `aida mandate renew`");
-        return Ok(());
-    }
-    let config = load_registry(project_root)?;
+    // Resolve the listed job before applying its host skip, so it still
+    // takes precedence over a later entry or a built-in route of the same name.
+    // trace:TASK-3737 | ai:codex
+    let config = load_display_registry(project_root)?;
     let store = store_root(project_root);
     let task = config
         .as_ref()
@@ -1702,8 +1697,19 @@ fn done_as(
         .cloned()
         .or_else(|| builtin_routed_seat_task(&store, job));
     let Some(found) = task.as_ref() else {
+        // Synthetic mandate renewal clears itself after renewal and needs no ledger.
+        // trace:TASK-2805 | ai:claude
+        if job == MANDATE_RENEWAL_JOB {
+            println!(
+                "✓ {job} acknowledged — it clears once the operator runs `aida mandate renew`"
+            );
+            return Ok(());
+        }
         anyhow::bail!("no scheduled job named '{job}' (see `aida schedule list`)");
     };
+    if let Some(reason) = &found.watch_skip {
+        anyhow::bail!("{job}: {reason}");
+    }
     if crate::mail_backlog::is_operator_job(&found.seats) {
         let seat = match seat {
             Ok(seat) => seat,
