@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T03:10:26.803073931Z
+modified_at: 2026-12-01T03:16:16.332346387Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -269,6 +269,13 @@ comments:
   created_at: 2026-12-01T03:11:07.092046651Z
   modified_at: 2026-12-01T03:11:07.092046651Z
   session_id: 01a22f911c79
+- id: 01a22f9a-60b7-71c0-baba-5c97af31d8bb
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 20:16): the #4991 r3 CR @7cd96064 stands on its one AC1 finding. Round 4 is the LAST (cap 4), on a CLAUDE lane. Both output paths (review_prepare.rs ~1073 and ~1200) must run verify_write / the confinement recheck on the write_all ERROR path too. A partial write into a directory that moved outside reports the confinement failure, not just the I/O error. Add one test per path: move the directory, inject a write failure, assert the confinement refusal is surfaced and nothing outside changed. Also update the PR description (the deferred item). No other changes. A new blocker in r4 goes to one more independent review or to Joe; there is no r5.'
+  created_at: 2026-12-01T03:16:16.183427404Z
+  modified_at: 2026-12-01T03:16:16.183427404Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
