@@ -15,7 +15,7 @@
 //!   with zero external network assets.
 
 use crate::review_prepare::ReviewPreparationBundle;
-use aida_core::review_engine::RawReviewFinding;
+use aida_core::review_engine::{format_codegraph_batch_context_markdown, RawReviewFinding};
 use std::path::Path;
 
 /// Output format selected for `aida review prepare` when writing to stdout
@@ -511,12 +511,17 @@ pub(crate) fn render_bundle_human_cards(
         ));
     }
 
+    if bundle.coverage_verification.is_none() && !bundle.unreviewed().is_empty() {
+        let why = crate::review_prepare::unreviewed_message(bundle.unreviewed());
+        out.push_str(&sanitize_terminal_text(&why, true));
+        out.push('\n');
+    }
     if let Some(cov) = &bundle.coverage_verification {
         for file in &cov.not_reviewable_by_batch {
             out.push_str(&format!(
                 "{} {}: {} ({})\n",
                 cross_glyph.red().bold(),
-                "Not reviewable by batch".red().bold(),
+                "NOT REVIEWED".red().bold(),
                 sanitize_terminal_text(&file.path, false).bold(),
                 sanitize_terminal_text(&file.reason, false).dimmed()
             ));
@@ -571,7 +576,19 @@ pub(crate) fn render_bundle_human_cards(
         }
     }
 
+    // trace:TASK-3977 | ai:codex
+    if let Some(context) = &bundle.codegraph_context {
+        let section = format_codegraph_batch_context_markdown(context, None);
+        out.push_str(&sanitize_terminal_text(&section, true));
+    }
+
     if let Some(adv) = &bundle.adversarial {
+        if let Some(note) = &adv.note {
+            out.push_str(&format!(
+                "Challenger note: {}\n\n",
+                sanitize_terminal_text(note, true)
+            ));
+        }
         if let Some(cause) = &adv.challenger_unavailable {
             out.push_str(&format!(
                 "{} {}: {}\n\n",
@@ -787,7 +804,10 @@ pub(crate) fn render_bundle_human_cards(
 /// snippets, file paths, or commit messages renders strictly as inert text, and
 /// a restrictive `Content-Security-Policy` meta tag blocks all external resources.
 // trace:STORY-3283 | ai:antigravity
-pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
+pub(crate) fn render_bundle_html(
+    bundle: &ReviewPreparationBundle,
+    explicit_sarif_written: bool,
+) -> String {
     let mode_esc = escape_html_text(&bundle.mode);
     let mb_esc = bundle
         .merge_base
@@ -947,6 +967,27 @@ pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
         }
     }
 
+    // trace:TASK-3977 | ai:codex
+    let sarif_written = explicit_sarif_written
+        || bundle
+            .telemetry
+            .as_ref()
+            .is_some_and(|t| t.sarif_archive_path.is_some());
+    // trace:TASK-3679 | ai:codex
+    let refuted_badge = if sarif_written {
+        "SARIF suppressions (§3.27.23)"
+    } else {
+        "Challenger review"
+    };
+    let challenger_note_html = bundle.adversarial.as_ref().and_then(|adv| adv.note.as_deref())
+        .map(|note| format!(r#"<section class="card"><h3>Challenger note</h3><p class="finding-msg">{}</p></section>"#, escape_html_text(note)))
+        .unwrap_or_default();
+    let codegraph_html = bundle.codegraph_context.as_ref()
+        .map(|context| format_codegraph_batch_context_markdown(context, None))
+        .filter(|section| !section.is_empty())
+        .map(|section| format!(r#"<section class="card" aria-label="CodeGraph context"><pre class="finding-msg">{}</pre></section>"#, escape_html_text(&section)))
+        .unwrap_or_default();
+
     let mut refuted_drawer_html = String::new();
     if !refuted.is_empty() {
         let mut items = String::new();
@@ -972,7 +1013,7 @@ pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
         refuted_drawer_html.push_str(&format!(
             r#"<details class="card refuted-drawer">
   <summary class="drawer-summary">
-    <span><strong>Refuted / Suppressed by Challenger ({count})</strong> — filtered out under the 3-condition rubric (archived in SARIF §3.35 suppressions)</span>
+    <span><strong>Refuted / Suppressed by Challenger ({count})</strong> — filtered out under the 3-condition rubric</span>
     <span class="badge badge-info">Click to Expand ▾</span>
   </summary>
   <div class="table-wrap" style="margin-top:16px;">
@@ -1077,6 +1118,9 @@ pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
   <p style="margin:8px 0 0;">{why_esc}</p>
 </div>"#
         )
+    } else if !bundle.unreviewed().is_empty() {
+        let why = crate::review_prepare::unreviewed_message(bundle.unreviewed());
+        format!("<pre>{}</pre>", escape_html_text(&why))
     } else {
         String::new()
     };
@@ -1191,7 +1235,7 @@ pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
       <div class="kpi-cell">
         <div class="kpi-label">Refuted by Challenger</div>
         <div class="kpi-value">{refuted_len}</div>
-        <div><span class="badge badge-elite">SARIF §3.35 Archived</span></div>
+        <div><span class="badge badge-elite">{refuted_badge}</span></div>
       </div>
       <div class="kpi-cell">
         <div class="kpi-label">Exact Line Anchor</div>
@@ -1225,7 +1269,9 @@ pub(crate) fn render_bundle_html(bundle: &ReviewPreparationBundle) -> String {
       </div>
     </section>
 
+    {challenger_note_html}
     {refuted_drawer_html}
+    {codegraph_html}
 
     <section class="card" aria-label="Reviewable File Inventory">
       <div class="card-header">
@@ -1331,6 +1377,7 @@ mod tests {
                     playbook_id: "rust".into(),
                     has_trace_comment: true,
                 }],
+                unreviewed_files: Vec::new(),
                 excluded_files: vec![ExcludedFile {
                     path: "Cargo.lock".into(),
                     kind: FileChangeKind::Modified,
@@ -1339,6 +1386,7 @@ mod tests {
                 inventory_sha256: "abcdef0123456789abcdef0123456789".into(),
             },
             batches: vec![ReviewBatch {
+                chunk: None,
                 batch_index: 1,
                 label: "playbook:rust".into(),
                 playbook_ids: vec!["rust".into()],
@@ -1383,6 +1431,31 @@ mod tests {
             nothing_to_review: None,
             telemetry: None,
         }
+    }
+
+    // trace:TASK-3977 | ai:codex
+    #[test]
+    fn report_preserves_optional_context_and_reports_written_sarif() {
+        use aida_core::review_engine::{CodegraphFileFanIn, CodegraphReviewContext};
+        let mut bundle = sample_bundle();
+        bundle.adversarial.as_mut().unwrap().note = Some("Check <owner>\x1b[2J now".into());
+        bundle.codegraph_context = Some(CodegraphReviewContext {
+            file_fan_in: vec![CodegraphFileFanIn {
+                file_path: "src/<entry>.rs".into(),
+                distinct_caller_files: 3,
+                inbound_edges: 4,
+                is_high_fan_in_hub: false,
+            }],
+            ..Default::default()
+        });
+        let cards = render_bundle_human_cards(&bundle, None);
+        assert!(cards.contains("Challenger note: Check <owner> now"));
+        assert!(cards.contains("src/<entry>.rs") && cards.contains("4 inbound AST edges"));
+        let html = render_bundle_html(&bundle, false);
+        assert!(html.contains("Check &lt;owner&gt;") && html.contains("src/&lt;entry&gt;.rs"));
+        assert!(html.contains(r#"<meta http-equiv="Content-Security-Policy""#));
+        assert!(!html.contains("SARIF"));
+        assert!(render_bundle_html(&bundle, true).contains("SARIF suppressions (§3.27.23)"));
     }
 
     // trace:STORY-3283 | ai:antigravity
@@ -1468,7 +1541,7 @@ mod tests {
             adv.refuted[0].reason = "refuted \"' <img src=x onerror=alert(3)>".into();
         }
 
-        let html = render_bundle_html(&bundle);
+        let html = render_bundle_html(&bundle, false);
         assert!(!html.contains("<script>evil()"), "{html}");
         assert!(!html.contains("<script>p()"), "{html}");
         assert!(!html.contains("<script>alert("), "{html}");
@@ -1487,7 +1560,7 @@ mod tests {
     #[test]
     fn story3283_html_report_has_strict_csp_and_no_remote_assets() {
         let bundle = sample_bundle();
-        let html = render_bundle_html(&bundle);
+        let html = render_bundle_html(&bundle, false);
         assert!(
             html.contains("http-equiv=\"Content-Security-Policy\""),
             "{html}"
@@ -1548,7 +1621,7 @@ mod tests {
             "{cards}"
         );
 
-        let html = render_bundle_html(&bundle);
+        let html = render_bundle_html(&bundle, false);
         assert!(html.contains("<td><strong>D1</strong></td>"), "{html}");
         assert!(
             html.contains("<td><code>src/lib.rs:12</code></td>"),

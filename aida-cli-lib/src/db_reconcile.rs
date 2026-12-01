@@ -489,6 +489,7 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) spec_id: String,
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
+    requires_done: bool,
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -539,6 +540,10 @@ pub(crate) fn open_pr_withheld_message(
 pub(crate) struct HeldCompletion {
     pub(crate) spec_id: String,
     pub(crate) sha: String,
+    // Legacy retry rows omitted the distinction between Refs and completion.
+    // trace:BUG-2797 | ai:codex
+    #[serde(default)]
+    pub(crate) requires_done: Option<bool>,
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
@@ -549,8 +554,40 @@ impl HeldCompletion {
         Self {
             spec_id: flip.spec_id.clone(),
             sha: flip.sha.clone(),
+            requires_done: Some(flip.requires_done),
             open_pr,
         }
+    }
+
+    // Pre-upgrade retries stored only an id and SHA. Recover trailer intent
+    // from the commit, requiring Done if the object cannot be inspected.
+    // trace:BUG-2797 | ai:codex
+    fn requires_done_on_retry(
+        &self,
+        project_root: &std::path::Path,
+        store: &aida_core::RequirementsStore,
+        target: &Requirement,
+    ) -> bool {
+        self.requires_done.unwrap_or_else(|| {
+            if !matches!(self.sha.len(), 40 | 64)
+                || !self.sha.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return true;
+            }
+            crate::head_commit_message(project_root, &self.sha).map_or(true, |message| {
+                let subject = message
+                    .lines()
+                    .find(|line| !line.trim().is_empty())
+                    .unwrap_or("");
+                crate::pr_ship::refs_spec_ids_in_text(subject)
+                    .iter()
+                    .any(|id| {
+                        store
+                            .get_requirement_by_spec_id(id)
+                            .is_some_and(|r| r.id == target.id)
+                    })
+            })
+        })
     }
 }
 
@@ -683,6 +720,7 @@ impl AutoBumpFlip {
             spec_id,
             sha,
             prior_status,
+            requires_done: false,
         }
     }
 }
@@ -1365,7 +1403,10 @@ pub(crate) fn apply_auto_bump_flip(
 ) -> bool {
     // Re-check against the freshest copy — concurrent edits may have
     // moved it off an eligible status.
-    if !auto_bump_eligible_status(&r.status) {
+    // trace:BUG-2797 | ai:codex
+    if (flip.requires_done && r.status != RequirementStatus::Done)
+        || !auto_bump_eligible_status(&r.status)
+    {
         return false;
     }
     // trace:TASK-1600 | ai:codex
@@ -1699,7 +1740,9 @@ pub(crate) fn collect_released_closure_holds(
                 return None;
             }
             let spec_id = r.agreed_id.clone().or_else(|| r.spec_id.clone())?;
-            Some(AutoBumpFlip::new(spec_id, sha, r.status.clone()))
+            let mut flip = AutoBumpFlip::new(spec_id, sha, r.status.clone());
+            flip.requires_done = true;
+            Some(flip)
         })
         .collect()
 }
@@ -1720,7 +1763,10 @@ pub(crate) fn apply_closure_hold(
     if auto_bump_evidence_is_stale(project_root, r, &hold.flip.sha) {
         return false;
     }
-    if !auto_bump_eligible_status(&r.status) {
+    // trace:BUG-2797 | ai:codex
+    if (hold.flip.requires_done && r.status != RequirementStatus::Done)
+        || !auto_bump_eligible_status(&r.status)
+    {
         return false;
     }
     let mut changed = false;
@@ -2753,11 +2799,9 @@ fn auto_bump_scan(
         {
             continue;
         }
-        flips.push(AutoBumpFlip::new(
-            spec_id.clone(),
-            sha.clone(),
-            req.status.clone(),
-        ));
+        let mut flip = AutoBumpFlip::new(spec_id.clone(), sha.clone(), req.status.clone());
+        flip.requires_done = true;
+        flips.push(flip);
     }
     // BUG-102: also scan the store for Done-status review stories whose
     // title encodes a PR number that just merged. Composes the two
@@ -2885,11 +2929,14 @@ fn auto_bump_scan(
             continue;
         };
         if auto_bump_eligible_status(&req.status) {
-            flips.push(AutoBumpFlip::new(
-                held.spec_id.clone(),
-                held.sha.clone(),
-                req.status.clone(),
-            ));
+            let requires_done = held.requires_done_on_retry(project_root, &store, req);
+            if requires_done && req.status != RequirementStatus::Done {
+                continue;
+            }
+            let mut flip =
+                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
+            flip.requires_done = requires_done;
+            flips.push(flip);
         }
     }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
@@ -3017,14 +3064,15 @@ fn auto_bump_scan(
         }
         // BUG-1551: closure holds — same targeted write, one commit each.
         for hold in &closure_holds {
-            // Plain lookup: a checked one on a bare GitBackend reloads the whole
-            // store per spec. Trailer ids were vetted by trailer_spec_or_skip.
-            // trace:TASK-1468 | ai:claude
-            let Some(mut r) = backend.get_requirement_by_spec_id(&hold.flip.spec_id)? else {
-                continue;
-            };
-            if apply_closure_hold(&mut r, hold, now, project_root) {
-                backend.update_requirement(&r)?;
+            // Re-read the status under the same lock as the hold write.
+            // trace:BUG-2797 | ai:codex
+            let mut changed = false;
+            backend.update_atomically(|locked| {
+                if let Some(r) = locked.get_requirement_by_spec_id_mut(&hold.flip.spec_id) {
+                    changed = apply_closure_hold(r, hold, now, project_root);
+                }
+            })?;
+            if changed {
                 // STORY-1436: first time this merge is held — record the
                 // non-completion (deduped with the audit note, so a re-pull
                 // of the same held merge does not re-count it).

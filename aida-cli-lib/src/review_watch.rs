@@ -325,8 +325,20 @@ struct Supersede {
 }
 
 // trace:BUG-2758 | ai:codex
-fn is_zero_retries(count: &u8) -> bool {
-    *count == 0
+// Persist the counter and deadline together once either carries retry state.
+// trace:TASK-3892 | ai:codex
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+struct PickupRetry {
+    #[serde(default)]
+    pickup_retries: u8,
+    #[serde(default)]
+    pickup_retry_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl PickupRetry {
+    fn unused(&self) -> bool {
+        self.pickup_retries == 0 && self.pickup_retry_at.is_none()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -368,10 +380,8 @@ struct Attempt {
     #[serde(default)]
     setup_retry: bool,
     // trace:BUG-2720 | ai:codex
-    #[serde(default, skip_serializing_if = "is_zero_retries")]
-    pickup_retries: u8,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pickup_retry_at: Option<chrono::DateTime<chrono::Utc>>,
+    #[serde(flatten, skip_serializing_if = "PickupRetry::unused")]
+    pickup: PickupRetry,
     // trace:STORY-2401 | ai:codex
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     retryable_fetch: bool,
@@ -1771,14 +1781,14 @@ fn pickup_retry(
     {
         return Some(Err(format!("process exit unconfirmed ({diagnostic}); inspect before `aida review watch --release {key}`")));
     }
-    if attempt.pickup_retries >= 3 {
+    if attempt.pickup.pickup_retries >= 3 {
         return Some(Err(format!(
             "{PICKUP_RETRY_CAP}; inspect before `aida review watch --release {key}`"
         )));
     }
     let now = chrono::Utc::now();
-    let delay = chrono::Duration::seconds(60 << attempt.pickup_retries);
-    let deadline = *attempt.pickup_retry_at.get_or_insert(now + delay);
+    let delay = chrono::Duration::seconds(60 << attempt.pickup.pickup_retries);
+    let deadline = *attempt.pickup.pickup_retry_at.get_or_insert(now + delay);
     if now < deadline {
         return Some(Err(format!("pickup backoff until {deadline}")));
     }
@@ -1811,7 +1821,7 @@ fn pickup_retry(
         }
     };
     if let Err(error) = available {
-        attempt.pickup_retry_at = Some(now + delay);
+        attempt.pickup.pickup_retry_at = Some(now + delay);
         return Some(Err(error.to_string()));
     }
     Some(Ok(()))
@@ -1974,7 +1984,7 @@ fn select_with_probes(
     // A paused or capped watcher never ends a checkout: both are read first.
     // trace:TASK-3921 | ai:claude
     let paused = pause::current(store, chrono::Utc::now()).context(GlobalState)?;
-    let capped = held.is_some_and(|a| a.pickup_retries >= 3);
+    let capped = held.is_some_and(|a| a.pickup.pickup_retries >= 3);
     let reclaim = held
         .filter(|_| paused.is_none() && !capped)
         .map(|_| reclaim_tree());
@@ -1985,8 +1995,11 @@ fn select_with_probes(
     };
     let tree_probe = held
         .filter(|a| {
-            a.pickup_retries < 3
-                && (reclaimed || a.pickup_retry_at.is_some_and(|at| at <= chrono::Utc::now()))
+            a.pickup.pickup_retries < 3
+                && (reclaimed
+                    || a.pickup
+                        .pickup_retry_at
+                        .is_some_and(|at| at <= chrono::Utc::now()))
         })
         .map(|a| {
             let result = WorktreeProbe::capture(&store.root, &branch).and_then(|probe| {
@@ -2088,10 +2101,10 @@ fn select_with_probes(
                 attempt.no_verdict_retry_at = None;
             }
             no_verdict_attempts = attempt.no_verdict_attempts;
-            pickup_retries = attempt.pickup_retries;
+            pickup_retries = attempt.pickup.pickup_retries;
             // A freed branch has nothing to back off from. trace:TASK-3921 | ai:claude
             if reclaimed {
-                attempt.pickup_retry_at = Some(chrono::Utc::now());
+                attempt.pickup.pickup_retry_at = Some(chrono::Utc::now());
             }
             if let Some(result) = pickup_retry(store, &key, attempt, history.conclusive(&change.head), tree_probe.as_ref()) {
                 if let Err(reason) = result {
@@ -2173,7 +2186,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup_retries, pickup_retry_at: None, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
+        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -3309,6 +3322,24 @@ pub(crate) fn run_with_program(
         }
         let changes = match observe_pass_input(&root, "discovery", repo.discover_for_watch(&root)) {
             Ok(changes) => changes,
+            // trace:TASK-3888 | ai:codex
+            Err(error) if error.is::<forge::WatchThrottle>() => {
+                let reason = error.to_string();
+                eprintln!("review-watch: {reason}");
+                service::record_pass(
+                    &root,
+                    &service::PassCounts {
+                        stopped: Some(reason),
+                        ..Default::default()
+                    },
+                    &[],
+                );
+                if args.once {
+                    return Err(error);
+                }
+                idle_yielding(&root, &store, args.interval, &mut admission)?;
+                continue;
+            }
             Err(error) if !args.once => {
                 eprintln!("review-watch discovery refused: {error:#}");
                 // A worker that never gets past discovery still reports it.
@@ -3784,7 +3815,7 @@ fn reviewable_changes(
 // trace:STORY-b6b1278890774ef993d2ebc327862470-418.ac8cff0f | ai:codex
 fn observe_pass_input<T>(root: &Path, label: &str, result: Result<T>) -> Result<T> {
     if let Err(error) = &result {
-        if !is_busy(error) {
+        if !is_busy(error) && !error.is::<forge::WatchThrottle>() {
             service::controller_pass(root, Some(&format!("{label}: {error:#}")))?;
         }
     }
@@ -4046,12 +4077,22 @@ fn watch_change(
     .map(|_| ())
 }
 
+/// What the newest relevant CI run at a reviewed head says.
+// trace:BUG-2766 | ai:claude
+#[derive(Debug, PartialEq)]
+enum HeadCi {
+    FastSettled,
+    FastPending,
+    Full { pending: bool },
+}
+
 // trace:TASK-3877 | ai:codex
+// trace:BUG-2766 | ai:claude
 fn reviewed_fast_settled(
     root: &Path,
     repo: &forge::Repository,
     change: &forge::Change,
-) -> Result<bool> {
+) -> Result<HeadCi> {
     use crate::forge::tier_runs::{list, outcome};
     let slug = repo.github_slug().context("GitHub repository is unknown")?;
     let (_, project) = slug.split_once('/').context("GitHub project is unknown")?;
@@ -4071,7 +4112,7 @@ fn reviewed_fast_settled(
             .as_array()
             .context("missing CI owners")?;
         let [owner] = owners.as_slice() else {
-            return Ok(false);
+            return Ok(HeadCi::FastPending);
         };
         if owner["number"] == change.id && owner["base"]["ref"] == change.base {
             let number = run["run_number"]
@@ -4084,27 +4125,44 @@ fn reviewed_fast_settled(
         }
     }
     for run in owned.into_values().rev() {
-        if crate::forge::tier_runs::bucket(outcome(&run)?) == "pending" {
-            return Ok(false);
-        }
+        let pending = crate::forge::tier_runs::bucket(outcome(&run)?) == "pending";
         let id = run["id"].as_u64().context("missing CI run ID")?;
         let attempt = run["run_attempt"].as_u64().context("missing CI attempt")?;
         let path = format!("actions/runs/{id}/attempts/{attempt}/jobs");
         let jobs = list(&path, "jobs", &mut api)?;
-        if jobs.iter().any(|job| job["name"] == "ci-tier: fast") {
-            return Ok(true);
+        let named = |name: &str| jobs.iter().any(|job| job["name"] == name);
+        // A label event that leaves the tier alone reruns nothing; its
+        // skipping rows say nothing about FAST at this head.
+        if jobs.iter().any(|job| {
+            job["name"]
+                .as_str()
+                .is_some_and(|n| n.starts_with("label event"))
+        }) {
+            continue;
+        }
+        // A cancelled FULL run is left to request_full_ci_with to re-apply.
+        if named("ci-tier: full") && run["conclusion"] != "cancelled" {
+            return Ok(HeadCi::Full { pending });
+        }
+        if pending {
+            return Ok(HeadCi::FastPending);
+        }
+        if named("ci-tier: fast") {
+            return Ok(HeadCi::FastSettled);
         }
     }
-    Ok(false)
+    Ok(HeadCi::FastPending)
 }
 
-/// An approving, open spec-keyed verdict attested at its own reviewed head,
-/// indexed by that head. `aida review record <SPEC>` without `--pr` writes
-/// only the spec key; the exact head SHA identifies the PR it approved.
+/// The newest attested, open spec-keyed approval at each reviewed head.
+/// `aida review record <SPEC>` without `--pr` writes only the spec key; the
+/// exact head SHA identifies the PR it approved. Unattested approvals are
+/// kept so the pass reports them instead of omitting the PR.
 // trace:BUG-2764 | ai:claude
-fn spec_approvals_by_head(root: &Path) -> std::collections::BTreeMap<String, String> {
+// trace:BUG-2766 | ai:claude
+fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
     use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys};
-    let mut by_head = std::collections::BTreeMap::new();
+    let mut by_head = BTreeMap::new();
     for key in verdict_keys(root) {
         if crate::gate::ledger::ChangeKey::parse(&key).is_some() {
             continue;
@@ -4113,15 +4171,30 @@ fn spec_approvals_by_head(root: &Path) -> std::collections::BTreeMap<String, Str
             continue;
         };
         if let Some(head) = v.reviewed_sha.as_deref() {
-            if v.kind.approves()
-                && !v.is_closed()
-                && v.attestation.as_ref().is_some_and(|a| a.sha == head)
-            {
-                by_head.entry(head.to_string()).or_insert(key);
+            if v.kind.approves() && !v.is_closed() {
+                let at = recorded_time(&v);
+                // trace:BUG-2766 | ai:codex
+                let rank = (v.attestation.as_ref().is_some_and(|a| a.sha == head), at);
+                let slot = by_head
+                    .entry(head.to_string())
+                    .or_insert((key.clone(), rank));
+                if rank > slot.1 {
+                    *slot = (key, rank);
+                }
             }
         }
     }
     by_head
+        .into_iter()
+        .map(|(head, (key, _))| (head, key))
+        .collect()
+}
+
+// trace:BUG-2766 | ai:claude
+fn recorded_time(
+    v: &crate::gate::review_verdict::RecordedVerdict,
+) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    chrono::DateTime::parse_from_rfc3339(v.recorded_at.as_deref()?).ok()
 }
 
 /// The promotion pass. Writes one line per approved PR it considered to
@@ -4173,23 +4246,46 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         let pr = change.id;
         let key = change.key();
         let receipt = format!("{key}.full-ci");
-        let _lock = receipts.lock(&format!("{receipt}.lock"))?;
-        let own = read_recorded_verdict(root, &key);
-        // A PR's own verdict for its current head wins; otherwise an
-        // approval recorded under a spec key at exactly this head counts.
-        let (v, source) = match own {
-            Some(v) if v.reviewed_sha.as_deref() == Some(change.head.as_str()) => (v, key.clone()),
-            own => match spec_approvals
-                .get_or_init(|| spec_approvals_by_head(root))
-                .get(&change.head)
-                .and_then(|spec: &String| Some((read_recorded_verdict(root, spec)?, spec.clone())))
+        // Another holder (a concurrent pass or the train) owns this PR's
+        // receipt: report it and move on rather than failing the pass.
+        let _lock = match receipts.lock(&format!("{receipt}.lock")) {
+            Ok(lock) => lock,
+            Err(e)
+                if e.downcast_ref::<std::io::Error>()
+                    .is_some_and(|io| io.kind() == std::io::ErrorKind::WouldBlock) =>
             {
-                Some(found) => found,
-                None => match own {
-                    Some(v) => (v, key.clone()),
-                    None => return Ok(None),
-                },
-            },
+                return Ok(Some(format!(
+                    "{key}: skipped (busy: {receipt}.lock is held; retried next tick)"
+                )));
+            }
+            Err(e) => return Err(e),
+        };
+        let own = read_recorded_verdict(root, &key);
+        let spec = spec_approvals
+            .get_or_init(|| spec_approvals_by_head(root))
+            .get(&change.head)
+            .and_then(|spec: &String| Some((read_recorded_verdict(root, spec)?, spec.clone())));
+        // A PR's own approval for its current head wins. A refusal there
+        // wins too, unless a spec-keyed approval at exactly this head was
+        // recorded after it (an advisor override). Without an own verdict at
+        // the head, a spec-keyed approval at the head counts.
+        let (v, source) = match (own, spec) {
+            (Some(o), spec) if o.reviewed_sha.as_deref() == Some(change.head.as_str()) => {
+                match spec {
+                    Some(s)
+                        if !o.kind.approves()
+                            && recorded_time(&s.0).is_some_and(|t| {
+                                recorded_time(&o).is_some_and(|own_t| t > own_t)
+                            }) =>
+                    {
+                        s
+                    }
+                    _ => (o, key.clone()),
+                }
+            }
+            (_, Some(s)) => s,
+            (Some(o), None) => (o, key.clone()),
+            (None, None) => return Ok(None),
         };
         let Some(head) = v.reviewed_sha.clone() else {
             return Ok(None);
@@ -4222,8 +4318,15 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
             receipts.write(&receipt, identity.as_bytes())?;
             return skipped("approval is for a superseded head; discarded");
         }
-        if !reviewed_fast_settled(root, &repo, &change)? {
-            return skipped("FAST CI at this head has not finished");
+        match reviewed_fast_settled(root, &repo, &change)? {
+            HeadCi::FastSettled => {}
+            HeadCi::FastPending => return skipped("FAST CI at this head has not finished"),
+            HeadCi::Full { pending: true } => {
+                return skipped("ci:full already applied: FULL run at this head is in progress")
+            }
+            HeadCi::Full { pending: false } => {
+                return skipped("ci:full already applied: FULL run at this head has finished")
+            }
         }
         let edited = request_full_ci_with(root, pr, bounded, |root, cli, args| {
             let current = repo.change(root, pr).map_err(|e| e.to_string())?;
@@ -4245,8 +4348,21 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         )))
     };
     let (mut lines, mut failures) = (Vec::new(), Vec::new());
-    let changes = repo.discover(root).context("discover open pull requests")?;
-    for change in changes.into_iter().filter(|c| !c.gitlab) {
+    // trace:BUG-2766 | ai:codex
+    let (changes, cut) = repo
+        .discover_with(root, |change, row| {
+            let train = change
+                .head_branch
+                .as_deref()
+                .is_some_and(|b| b.starts_with("train/"))
+                || row["title"]
+                    .as_str()
+                    .is_some_and(|t| t.starts_with("[train]"));
+            Ok((!change.gitlab && !train).then_some(change))
+        })
+        .context("discover open pull requests")?;
+    anyhow::ensure!(!cut, "forge discovery ran out of time");
+    for change in changes.into_iter().flatten() {
         let key = change.key();
         match promote(change) {
             Ok(line) => lines.extend(line),
@@ -4452,11 +4568,201 @@ fn bug2764_promotion_failures_reach_stderr() {
     );
 }
 
+/// A git project under `tmp` with gh resolved from its root; returns the
+/// root, its head commit and the env guard.
+// trace:BUG-2766 | ai:claude
+#[cfg(test)]
+fn promotion_fixture(tmp: &Path) -> (PathBuf, String, crate::test_env::EnvVarsGuard) {
+    let root = tmp.join("project");
+    let home = tmp.join("home");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&home).unwrap();
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let guard = crate::test_env::EnvVarsGuard::apply(&[
+        ("HOME", Some(home.to_str().unwrap())),
+        ("AIDA_HOME", Some(home.to_str().unwrap())),
+        ("AIDA_PROJECT_ROOT", Some(root.to_str().unwrap())),
+        ("AIDA_DRIVE_ROOT", Some(root.to_str().unwrap())),
+        ("PATH", Some(path.as_str())),
+    ]);
+    let head = crate::test_git::commit_fixture(&root);
+    (root, head, guard)
+}
+
+#[cfg(test)]
+fn write_verdict(root: &Path, key: &str, body: serde_json::Value) {
+    let dir = root.join(".aida/review-verdicts");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(format!("{key}.json")), body.to_string()).unwrap();
+}
+
+/// AC1: an advisor override (a spec-keyed approval at the head, recorded
+/// after the PR's own request-changes there) is promoted; an approval older
+/// than the refusal is not.
+// trace:BUG-2766 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug2766_override_approval_after_refusal_promotes() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for override_newer in [true, false] {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, head, _env) = promotion_fixture(tmp.path());
+        install_full_ci_stub(&root, 81, &head);
+        std::fs::write(root.join("state"), "completed").unwrap();
+        std::fs::write(root.join("current"), &head).unwrap();
+        let attested = serde_json::json!({"sha": head});
+        write_verdict(
+            &root,
+            "PR-81",
+            serde_json::json!({"verdict":"request-changes",
+            "reviewed_sha":head,"recorded_at":"2026-11-25T23:00:00Z","recorder_attestation":attested}),
+        );
+        // A newer unattested sibling must not hide the attested decision.
+        write_verdict(
+            &root,
+            "STORY-2",
+            serde_json::json!({"verdict":"approved","reviewed_sha":head,
+                "recorded_at":"2026-11-26T00:00:00Z"}),
+        );
+        let at = if override_newer {
+            "2026-11-25T23:10:00Z"
+        } else {
+            "2026-11-25T22:50:00Z"
+        };
+        write_verdict(
+            &root,
+            "STORY-1",
+            serde_json::json!({"verdict":"approved",
+            "reviewed_sha":head,"recorded_at":at,"recorder_attestation":attested}),
+        );
+        let (result, lines, err) = promote_captured(&root);
+        result.unwrap();
+        let edits = std::fs::read_to_string(root.join("edits")).unwrap_or_default();
+        if override_newer {
+            assert_eq!(lines.len(), 1, "{lines:?} {err}");
+            assert!(lines[0].starts_with("PR-81: promoted"), "{lines:?}");
+            assert!(lines[0].contains("[STORY-1 @"), "{lines:?}");
+            assert_eq!(edits.trim(), "pr edit 81 -R o/r --add-label ci:full");
+        } else {
+            assert!(lines.is_empty(), "{lines:?}");
+            assert_eq!(edits, "");
+        }
+    }
+}
+
+/// AC2: a running label-event run is ignored (FAST is judged from the real
+/// fast run, so the PR is promoted), and a FULL run at the head is reported
+/// as such instead of "FAST CI at this head has not finished".
+// trace:BUG-2766 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug2766_label_event_runs_and_full_runs() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, head, _env) = promotion_fixture(tmp.path());
+    install_full_ci_stub(&root, 61, &head);
+    std::fs::write(root.join("current"), &head).unwrap();
+    write_verdict(
+        &root,
+        "PR-61",
+        serde_json::json!({"verdict":"approved",
+        "reviewed_sha":head,"recorder_attestation":{"sha":head}}),
+    );
+    let tick = |state: &str| {
+        std::fs::write(root.join("state"), state).unwrap();
+        let (result, lines, err) = promote_captured(&root);
+        result.unwrap();
+        assert_eq!(lines.len(), 1, "{state}: {lines:?} {err}");
+        lines[0].clone()
+    };
+    let line = tick("full");
+    assert!(
+        line.starts_with(
+            "PR-61: skipped (ci:full already applied: FULL run at this head is in progress)"
+        ),
+        "{line}"
+    );
+    assert!(!root.join("edits").exists());
+    assert!(tick("full_done").contains("FULL run at this head has finished"));
+    assert!(!root.join("edits").exists());
+    let line = tick("label");
+    assert!(line.starts_with("PR-61: promoted"), "{line}");
+}
+
+/// AC3: train PRs are never considered, and a held per-PR receipt lock is
+/// reported as "skipped (busy ...)" without failing the pass.
+// trace:BUG-2766 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug2766_train_prs_skipped_and_busy_lock() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, head, _env) = promotion_fixture(tmp.path());
+    forge::git(
+        &root,
+        &["remote", "add", "origin", "git@github.com:o/r.git"],
+    )
+    .unwrap();
+    let change = |pr: u64, branch: &str| {
+        serde_json::json!({"state":"OPEN","isDraft":false,"number":pr,"headRefOid":head,
+            "headRefName":branch,"title":if pr == 93 { "[train] batch" } else { "fix" },"baseRefName":"main","author":{"login":"alice"}})
+    };
+    // Any forge call past discovery fails, so considering PR-91 would fail.
+    let script = format!(
+        "#!/bin/sh\ncase \"$*\" in\n  *\"pr list\"*) echo '[{},{},{}]';;\n  *) exit 1;;\nesac\n",
+        change(93, "batch"),
+        change(91, "train/p40"),
+        change(92, "feat")
+    );
+    crate::test_exec::write_executable(&root.join("gh"), script);
+    write_verdict(
+        &root,
+        "PR-91",
+        serde_json::json!({"verdict":"approved",
+        "reviewed_sha":head,"recorder_attestation":{"sha":head}}),
+    );
+    write_verdict(
+        &root,
+        "PR-92",
+        serde_json::json!({"verdict":"approved","reviewed_sha":head}),
+    );
+    write_verdict(
+        &root,
+        "PR-93",
+        serde_json::json!({"verdict":"approved","reviewed_sha":head}),
+    );
+    let (result, lines, err) = promote_captured(&root);
+    result.unwrap();
+    assert_eq!(lines.len(), 1, "{lines:?} {err}");
+    assert!(
+        lines[0].starts_with("PR-92: skipped (approval carries no recorder"),
+        "{lines:?}"
+    );
+    let runtime = Directory::shared(&root.join(".aida")).unwrap();
+    let receipts = Directory::open(&runtime.path().join("full-ci-requests")).unwrap();
+    let _held = receipts.lock("PR-92.full-ci.lock").unwrap();
+    let (result, lines, err) = promote_captured(&root);
+    result.unwrap();
+    assert_eq!(lines.len(), 1, "{lines:?} {err}");
+    assert!(lines[0].starts_with("PR-92: skipped (busy: "), "{lines:?}");
+    assert_eq!(err, "");
+}
+
 #[cfg(test)]
 fn install_full_ci_stub(root: &Path, pr: u64, head: &str) {
     use serde_json::json;
     let change = json!({"state":"OPEN","isDraft":false,"number":pr,"headRefOid":head,"baseRefName":"main","author":{"login":"alice"}});
     let marker = json!({"name":"ci-tier: fast","head_sha":head,"status":"completed","conclusion":"success","details_url":"https://github.com/o/r/actions/runs/1/job/2"});
+    let label = json!({"name":"label event (CI tier unchanged)","head_sha":head,"status":"completed","conclusion":"skipped","details_url":"https://github.com/o/r/actions/runs/2/job/3"});
     let script = format!(
         r#"#!/bin/sh
 state=$(cat state)
@@ -4464,12 +4770,13 @@ base=$(cat base 2>/dev/null || echo main)
 case "$*" in
   *url,state,headRefOid,labels*) echo '{{"url":"https://github.com/o/r/pull/{pr}","state":"OPEN","headRefOid":"{head}","labels":[]}}';;
   *"pr list"*) if [ "$state" = stale ]; then echo '[{change}]' | sed "s/{head}/$(cat old)/"; else echo '[{change}]' | sed "s/main/$base/"; fi;;
-  *statusCheckRollup*) if [ "$state" = moved ]; then cp old current; fi; case "$state" in completed|newer) labels='[]';; *) labels='[{{"name":"ci:full"}}]';; esac; printf '{{"labels":%s,"statusCheckRollup":[]}}' "$labels";;
+  *statusCheckRollup*) if [ "$state" = moved ]; then cp old current; fi; case "$state" in completed|newer|label) labels='[]';; *) labels='[{{"name":"ci:full"}}]';; esac; printf '{{"labels":%s,"statusCheckRollup":[]}}' "$labels";;
   *"pr view"*) echo '{change}' | sed "s/{head}/$(cat current)/;s/main/$base/";;
-  *runs/1/attempts/1/jobs*) if [ "$state" = absent ]; then echo '{{"total_count":0,"jobs":[]}}'; else echo '{{"total_count":1,"jobs":[{marker}]}}'; fi;;
+  *runs/1/attempts/1/jobs*) case "$state" in absent) echo '{{"total_count":0,"jobs":[]}}';; full|full_done) echo '{{"total_count":1,"jobs":[{marker}]}}' | sed 's/ci-tier: fast/ci-tier: full/';; *) echo '{{"total_count":1,"jobs":[{marker}]}}';; esac;;
+  *runs/2/attempts/1/jobs*) if [ "$state" = label ]; then echo '{{"total_count":1,"jobs":[{label}]}}'; else echo '{{"total_count":0,"jobs":[]}}'; fi;;
   *workflows/ci.yml/runs*) owner={pr}; conclusion=null; extra=; count=1
-    case "$state" in foreign) owner=$((owner+1));; retargeted) base=other;; newer) extra=',{{"id":2,"run_number":2,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"queued"}}'; count=2;; esac
-    case "$state" in absent|newer|foreign|retargeted|completed|moved) state=completed; conclusion='"success"';; missing) state=completed;; esac
+    case "$state" in foreign) owner=$((owner+1));; retargeted) base=other;; newer|label) status=queued; [ "$state" = label ] && status=in_progress; extra=',{{"id":2,"run_number":2,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"'$status'","conclusion":null}}'; count=2;; esac
+    case "$state" in absent|newer|label|foreign|retargeted|completed|moved|full_done) state=completed; conclusion='"success"';; missing) state=completed;; full) state=in_progress;; esac
     printf '{{"total_count":%s,"workflow_runs":[{{"id":1,"run_number":1,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":%s,"base":{{"ref":"%s"}}}}],"status":"%s","conclusion":%s}}%s]}}' "$count" "$owner" "$base" "$state" "$conclusion" "$extra";;
   *status\?*) echo '{{"sha":"{head}","total_count":0,"statuses":[]}}';;
   *"pr edit"*) echo "$*" >> edits;;

@@ -1225,6 +1225,8 @@ fn regression_demo_two_green_prs_that_conflict_semantically_never_turn_main_red(
     let mut rails = LocalRails {
         repo: r.to_path_buf(),
         main: main.clone(),
+        ledger: None,
+        initial_plan: None,
         check: Box::new(guard_ci),
         history: Vec::new(),
     };
@@ -7481,4 +7483,55 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
     }
+}
+
+// trace:TASK-3636 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn train_sigterm_after_open_checkpoints_and_releases_lock() {
+    use std::time::{Duration, Instant};
+
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(dir) = environment.get("AIDA_TEST_TRAIN_OPEN_DRIVER") {
+        let dir = std::path::Path::new(dir);
+        journal::SIGTERM_TEST_DRIVER.set(true);
+        let _lock = journal::lock(dir).unwrap();
+        let entry = journal::Entry::new(train_of("main", &fms(&[1])), "train/signal-1".into());
+        journal::activate(dir, entry).unwrap();
+        journal::opened(901).unwrap();
+        assert!(journal::lock_held(dir).unwrap());
+        assert_eq!(journal::entries(dir).unwrap()[0].call, "train PR opened");
+        signal_hook::low_level::raise(libc::SIGTERM).unwrap();
+        loop {
+            std::thread::park();
+        }
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut child = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+        .args(["--exact", std::thread::current().name().unwrap()])
+        .env("AIDA_TEST_TRAIN_OPEN_DRIVER", tmp.path())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("driver exceeded SIGTERM watchdog");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(status.code(), Some(143));
+    let entries = journal::entries(tmp.path()).unwrap();
+    let [entry] = entries.as_slice() else {
+        panic!("expected one interrupted train journal");
+    };
+    assert_eq!(entry.call, "interrupted by SIGTERM; driver exited");
+    assert_eq!((entry.step.label(), entry.change_id), ("Open", Some(901)));
+    assert!(tmp.path().join("run.lock").is_file());
+    assert!(!journal::lock_held(tmp.path()).unwrap());
 }
