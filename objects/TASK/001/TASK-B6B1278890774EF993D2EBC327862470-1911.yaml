@@ -1,0 +1,34 @@
+id: 01a23156-4ba9-7b91-bd62-9f16b0b94d5b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1911
+agreed_id: TASK-4013
+title: Migrate the raw gh spawn sites through a single forge launch boundary (TASK-3682 follow-up; empties its ratchet allowlist)
+description: |
+  Follow-up to TASK-3682 (#5027), filed by product-17 on the advisor-123 04:25 ruling. TASK-3682 r2 only records at launch, makes the recorder non-blocking, and adds a RATCHET allowlisting the current raw gh spawn sites. This spec migrates those sites.
+
+  ## Problem
+  Production GitHub launches bypass the forge-call attribution recorder, so the top-consumer report undercounts real launches: forge.rs:2173 github_required_checks, :2316 direct merge attempts, :3026 registration polls, :3661 the train CI-watch status call (called at pr_train.rs:4318, :4338); also pr_list.rs:165 and history_timeline.rs:1780 (the r1 CR F1 on #5027).
+
+  Deferred from #5027 to here:
+  - F4: the shared process runner infers GitHub identity from the executable basename or the ambient AIDA_TEST_GH_BINARY override (forge_calls.rs:54-61). It tags unrelated commands named gh, and copies the whole ambient environment for every non-gh use. Pass explicit GitHub context from the forge adapter instead.
+  - F5: the r1 implementation commit exceeded the brief's 150-line limit (137+/49-). Size this migration in slices of 300 changed lines or fewer.
+
+  ## Acceptance
+  - AC1: Every production gh launch goes through ONE forge launch boundary that records attribution at launch, with explicit GitHub context. The TASK-3682 ratchet allowlist of raw gh spawn sites shrinks to EMPTY.
+  - AC2: The generic process runner no longer infers gh identity from basename or environment; a non-gh command is never tagged, and a test covers it.
+  - AC3: The top-consumer report counts the formerly raw sites, with a test per site category (checks, merge, registration poll, CI watch).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T11:21:08.777931560Z
+modified_at: 2026-12-01T11:21:08.777931560Z
+req_type: Task
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
