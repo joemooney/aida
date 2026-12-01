@@ -2426,7 +2426,7 @@ pub(crate) fn read_commits_in_range(
         .map(|(base, head)| crate::review_git_evidence::completion_range(project_root, base, head))
         .transpose()?;
     let range = adjusted.as_deref().unwrap_or(range);
-    read_commits_in_range_unadjusted(project_root, range)
+    read_commits_in_range_unadjusted(project_root, range, &[])
 }
 
 /// Read the exact range supplied by seat publication. Its imported commits are
@@ -2435,14 +2435,16 @@ pub(crate) fn read_commits_in_range(
 pub(crate) fn read_commits_in_range_unadjusted(
     project_root: &std::path::Path,
     range: &str,
+    log_options: &[&str],
 ) -> Result<Vec<(String, String)>> {
     use std::process::Command as PCmd;
     let output = PCmd::new("git")
         .arg("-C")
         .arg(project_root)
+        .arg("log")
+        .args(log_options)
         // trace:BUG-1622 | ai:claude
         .args([
-            "log",
             "--no-merges",
             "--pretty=format:%h\x1f%s",
             git_arg_guard::END_OF_OPTIONS,

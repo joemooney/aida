@@ -11,7 +11,7 @@
 //!   3. the host runs `git bundle verify` and accepts exactly one ref, the
 //!      lease's branch, whose prerequisites the host already has;
 //!   4. the bundle is fetched into `refs/aida/seat-import/<branch>`, never
-//!      into `refs/heads`; the diff stat against the default branch and the
+//!      into `refs/heads`; the diff stat against the launch pin and the
 //!      clone's config/hooks report are printed, and the STORY-469 trailer
 //!      check runs on the imported commits. A dry run fetches into a scratch
 //!      repository instead and stops here, leaving no ref in main. A refusal
@@ -1895,7 +1895,7 @@ where
     F: FnMut(&str) -> crate::trace::SpecResolution,
 {
     // trace:BUG-2632 | ai:codex — publication checks the exact imported range.
-    let commits = crate::trace::read_commits_in_range_unadjusted(repo, range)?;
+    let commits = crate::trace::read_commits_in_range_unadjusted(repo, range, &[])?;
     if commits.is_empty() {
         anyhow::bail!("refusing to publish: the seat branch adds no commit ({range})");
     }
@@ -1951,11 +1951,17 @@ where
         // trace:BUG-2804 | ai:codex — keep the references in the error summary itself.
         let references = violations
             .iter()
-            .map(|v| format!("{} ({})", v.sha, v.spec_id))
+            .map(|v| {
+                let reason = match v.verdict {
+                    crate::trace::TrailerVerdict::Nonexistent => "does not resolve",
+                    crate::trace::TrailerVerdict::Rejected => v.verdict.reason(),
+                };
+                format!("{} ({}) {reason}", v.sha, v.spec_id)
+            })
             .collect::<Vec<_>>()
             .join("; ");
         anyhow::bail!(
-            "ship --from-seat: {} commit trailer reference(s) name a spec that does not resolve: {references}",
+            "ship --from-seat: {} invalid commit trailer reference(s): {references}",
             violations.len()
         );
     }
@@ -2581,9 +2587,13 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions, base: &str
             "warning:".yellow().bold()
         );
     }
-    let trailer_ids = seat_trailer_check(&staged.repo, &format!("{base}..{tip}"), |id| {
-        resolve_seat_trailer_spec(store.as_ref(), id)
-    })?;
+    let commits = crate::trace::read_commits_in_range_unadjusted(
+        &staged.repo,
+        &format!("{base}..{tip}"),
+        &["--first-parent"], // Host rework merges the PR base as a second parent.
+    )?;
+    let trailer_ids =
+        trailer_ids_checked(&commits, |id| resolve_seat_trailer_spec(store.as_ref(), id))?;
     if let Some(explicit) = opts.spec.as_deref() {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)?;
     }

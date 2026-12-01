@@ -2,6 +2,10 @@ use super::super::s4_host_git_tests::leased_at;
 use super::*;
 
 // trace:BUG-2804 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-564.AC1 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-564.AC2 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-564.AC3 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-564.AC4 | ai:codex
 #[test]
 fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     let fx = fixture();
@@ -13,6 +17,10 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     let base_ref = "refs/remotes/origin/integration";
     let mut store = aida_core::RequirementsStore::new();
     store.requirements.push(title_spec("Seat publication"));
+    let mut rejected = title_spec("Rejected spec");
+    rejected.spec_id = Some("BUG-2".into());
+    rejected.status = aida_core::RequirementStatus::Rejected;
+    store.requirements.push(rejected);
     let mut pending = title_spec("Pending agreed ID");
     pending.spec_id = Some("TASK-0123456789abcdef0123456789abcdef-042".into());
     pending.req_type = aida_core::RequirementType::Task;
@@ -35,7 +43,7 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     };
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
-        commit: &no_commit,
+        commit: &crate::seat_clone::commit_pending,
         forge: &|_| panic!("--no-pr reached the forge"),
         after_open: &|_, _| panic!("--no-pr opened a PR"),
     };
@@ -49,15 +57,27 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     let tip = commit("fix: pending origin identity (TASK-0123456789ABCDEF0123456789ABCDEF-0042)");
     publish().unwrap();
     assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
+    let advance = format!("{seed}\n\nAdvance the PR base");
+    git_write(&fx.main, &["commit", "--allow-empty", "-qm", &advance]);
+    git_write(&fx.main, &["push", "-q", "origin", "main"]);
+    prepare_rework_merge_fixture(&fx.main, &clone, branch, false, 1, "c0ffee002804").unwrap();
+    std::fs::write(clone.join("pending.txt"), "seat fix\n").unwrap();
+    let mut pending = opts(&clone, false, true);
+    pending.commit_pending =
+        Some("fix: seat (BUG-1 TASK-0123456789ABCDEF0123456789ABCDEF-0042)".into());
+    crate::ship_from_seat::run_from(&fx.main, pending, &deps).unwrap();
+    git_ok(&clone, &["rev-parse", "HEAD^^2"]);
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
     commit("fix: unknown seat trailer (TASK-999999)");
     let missing = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
-    commit("fix: unknown seat reference (Refs BUG-999999)");
+    commit("fix: rejected seat reference (Refs BUG-2)");
     let refs = git_ok(&clone, &["rev-parse", "--short", "HEAD"]);
     let error = publish().unwrap_err().to_string();
     let summary = error.lines().next().unwrap();
     for item in [
-        format!("{missing} (TASK-999999)"),
-        format!("{refs} (BUG-999999)"),
+        format!("{missing} (TASK-999999) does not resolve"),
+        format!("{refs} (BUG-2) resolves to a rejected spec"),
     ] {
         assert!(summary.contains(&item), "{error}");
     }
