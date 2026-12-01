@@ -1,0 +1,32 @@
+id: 01a23263-f28f-7b92-aa93-242139588e1c
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-572
+title: 'Review PR-5047: [AI:codex] fix(train): preserve green trains after transient merge failures (BUG-2807)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23231`) for branch `bug-b6b1278890774ef993d2ebc327862470-567`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5047>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-567` → `main`
+
+  ## Covers
+
+  - BUG-2807
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5047` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:15:40.687212326Z
+modified_at: 2026-12-01T16:15:40.687212326Z
+req_type: Story
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2
+  session: 01a23231b674
