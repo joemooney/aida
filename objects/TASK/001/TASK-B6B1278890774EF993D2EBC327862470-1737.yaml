@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f70371417be226cefc5568eaaaba9666d6e0b850
 
   The re-wrapped comment at aida-cli-lib/src/init_cmd.rs:2226-2228 still ends a line early at 'Surface the' (a ragged wrap that was already flagged last round). Re-flow the paragraph.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.887366698Z
-modified_at: 2026-12-01T19:31:26.128270274Z
+modified_at: 2026-12-01T19:34:31.896526099Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -51,6 +51,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2331a-00d8-7d70-bf79-bb5a6d0c68ed
+  author: aida-session-start
+  timestamp: 2026-12-01T19:34:31.896523220Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: f70371417be226cefc5568eaaaba9666d6e0b850
