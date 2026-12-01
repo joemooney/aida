@@ -9,12 +9,12 @@ description: |-
   - AC1: at admission, apply protected_path_reason, the FLOOR only (gate/, the trust/config files, human_gates.protected_paths; NOT the broad STRICT_PATHS), to an EXPLICIT drain as well: a drain PR whose diff touches the floor is treated as supervised, with a plain reason naming the path.
   - AC2: an explicit drain PR that touches no floor path is unaffected.
   - AC3: tests both ways, plus the reason text; `aida pr train --check` shows the fallback reason.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:17:00.847583369Z
+modified_at: 2026-12-01T05:19:07.363648374Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -462,6 +462,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2300a-dc74-7043-b0a9-e55a8518629c
+  author: dirtlab
+  timestamp: 2026-12-01T05:19:07.892201756Z
+  session_id: 01a230088630
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -470,3 +479,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'Advisor-123 stop rule, TASK-3976.AC1 (the claimed single merge transition in F1/F2): the production verified train calls Forge::merge_train_change directly (pr_train_verified.rs:189, forge.rs:3707-3714), outside landing_merge::merge and its proposed per-attempt supervision guard. The train proof checks the target at pr_train_verified.rs:308-315 and screens each member at the original train.base at :398-413. If the train PR is retargeted after that target observation, the final forge metadata read at :135-140 checks only the unchanged head. Then landing_merge.rs:445-488 rechecks the captured old base, and forge.rs:2299-2322 issues the head-pinned merge without binding the live target. An otherwise mergeable train can therefore send a merge attempt against a new target whose policy protects an explicit Drain car path even after centralizing the direct-ship guard. Source inspection only. Stopping this round for the advisor sketch per the binding briefing.'
+  lean: Sketch a shared final-attempt contract that includes the verified train, binds the live target and pinned head, and states the scope of the operator-only emergency merge exception.
+  raised_by: implementer
+  raised_at: 2026-12-01T05:19:07.363648374Z
