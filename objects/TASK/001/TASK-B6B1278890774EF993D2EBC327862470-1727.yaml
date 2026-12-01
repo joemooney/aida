@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T09:24:29.313919079Z
+modified_at: 2026-12-01T09:25:39.512187881Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -66,6 +66,12 @@ comments:
   content: Implementer push fe30d33c4ae5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-01T09:23:56.398564618Z
   modified_at: 2026-12-01T09:23:56.398564618Z
+  session_id: 01a230bfc2dc
+- id: 01a230ec-9038-7291-9fe9-1c74b0d48996
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-b6b1278890774ef993d2ebc327862470-1727` at head `fe30d33c4ae5990c260efec4fd6fe15a33b61b5d`.'
+  created_at: 2026-12-01T09:25:39.512181900Z
+  modified_at: 2026-12-01T09:25:39.512181900Z
   session_id: 01a230bfc2dc
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
