@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T13:05:49.274418975Z
+modified_at: 2026-12-01T13:06:21.108724767Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -229,6 +229,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3682 — AC1 PASS: instrumented paths call the recorder after successful spawn, before collecting output, and the source fixture requires a record before its nonzero exit. Resolution stays silent and caller scopes are thread-local and restore correctly on nested and out-of-order drops. AC2 FAIL: the nonblocking lock handles contention, but synchronous log I/O can still prevent timeout enforcement and cleanup. AC3 FAIL: the builder count does not inventory or guard raw launch sites. Reviewed the landed tree against protected main at 91739a206631be16eef34899d5be1f0a23c15082. The head is one commit behind and the base''s overlapping ratchet manifest addition is preserved in the landed tree. Neither finding depends on the newer base changes. FAST gates, compile and Build passed at the reviewed head. The merge-hold status was pending. No local builds or tests were run.. Triage reason: r2 CR #5027 @2ed4e685'
   created_at: 2026-12-01T13:05:49.274417305Z
   modified_at: 2026-12-01T13:05:49.274417305Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231b6-9c8f-7110-a53f-22593ff51b1f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3682):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2ed4e685dd6d
+    Recorded: 2026-12-01T12:36:59.962308427+00:00
+    Findings:
+    1. TASK-3682 AC2: Keep filesystem writes off the subprocess supervision path. aida-cli-lib/src/bounded_process.rs:260, aida-cli-lib/src/forge.rs:6080, and aida-cli-lib/src/forge.rs:7730 record synchronously after spawning and before they can drain pipes, enforce a deadline, or kill and reap the child. aida-cli-lib/src/forge_calls.rs:79–112 still performs mkdir, open, metadata, rename and write on the log filesystem. If the filesystem serving AIDA_HOME stalls, for example on a disconnected network home, even opening the lock file can stall before the nonblocking flock runs. Starting the clock earlier cannot trigger cleanup while the supervising thread is inside that call. Capture the timestamp and caller at launch, then hand off the append without waiting on filesystem I/O. The held-lock regression covers flock contention; add evidence that a stalled append leaves child supervision active.
+    2. TASK-3682 AC3: Ratchet raw GitHub launch sites. aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:247–251 counts command builders in forge.rs without examining how the commands are launched. For example, adding a raw c.output_retrying_etxtbsy() call immediately before the attributed call at aida-cli-lib/src/forge.rs:3434 creates a new unrecorded GitHub launch with exactly the same builder count. The existing workspace check explicitly excludes forge.rs and forge_observed.rs, and its outside-file scanner likewise counts selected construction/resolver spellings rather than launch sites. Inventory the existing unrecorded launch sites and reject new raw output, status, or spawn calls on an existing GitHub command. The deferred migration of existing raw callers can stay in its assigned follow-up.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T13:06:20.943695911Z
+  modified_at: 2026-12-01T13:06:20.943695911Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
