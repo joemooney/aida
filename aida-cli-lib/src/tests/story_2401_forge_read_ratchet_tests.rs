@@ -243,6 +243,7 @@ fn story_2401_no_new_raw_gh_reads_outside_forge() {
 }
 
 // trace:TASK-3682 | ai:codex
+// trace:TASK-4020.AC2 | ai:codex
 #[test]
 fn task3682_forge_command_allowlist() {
     let function = regex::Regex::new(r"(?m)^\s*(?:pub(?:\([^\n]*?\))? )?(?:async )?fn\s+").unwrap();

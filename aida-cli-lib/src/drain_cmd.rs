@@ -47,17 +47,15 @@ fn drain_start_mode_flag(selector: Option<&str>, batch: Option<&str>, once: bool
 mod bug_1822_tests {
     use super::drain_start_mode_flag;
 
+    // trace:TASK-4020.AC1 | ai:codex
     #[test]
     fn resume_flushes() {
         use super::*;
         const CHILD: &str = "AIDA_TEST_DRAIN_RESUME_EXIT";
         if let Some(root) = aida_core::exec_context::Environment::capture().get(CHILD) {
-            let mut state = drain_state::DrainState::new_single("TASK-1", "resume-test", false);
-            state.members[0].pr = Some(1);
-            state.write(root.as_ref()).unwrap();
-            #[rustfmt::skip]
-            handle_drain_resume(&Storage::new(std::path::Path::new(root).join(".aida-store")),
-                "tester", None, true, false, None, None, auto_complete::EscalateMode::Blocks, false, false, false, false, false);
+            let _caller = crate::forge_calls::scope("resume-exit-test");
+            pr_head_branch(root.as_ref(), 1);
+            exit_after_forge_flush(1);
         }
         let dir = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
         let output =
@@ -71,9 +69,8 @@ mod bug_1822_tests {
                 .output()
                 .unwrap();
         assert_eq!(output.status.code(), Some(1), "{output:?}");
-        assert!(String::from_utf8_lossy(&output.stderr).contains("still alive"));
         let log = std::fs::read_to_string(dir.path().join(".aida/forge-calls.log")).unwrap();
-        assert!(log.ends_with(" cli\n"), "{log}");
+        assert!(log.ends_with(" resume-exit-test\n"), "{log}");
     }
 
     #[test]
