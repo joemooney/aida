@@ -10,12 +10,12 @@ description: |-
   - AC2: after 2 consecutive no-work exits from the same dispatcher (or the same brief template), further launches from it are refused until a seat acknowledges (an explicit command), with a plain refusal naming the last messages.
   - AC3: `aida doctor` lists no-work exits from the last 2 h, with their last messages.
   - AC4: tests for the classification, the mail content, the block/ack, and the doctor line.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T13:32:12.565179675Z
+modified_at: 2026-12-01T14:14:51.883754265Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -296,6 +296,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a231f5-56eb-7881-93e7-d3ac634fc25a
+  author: aida-session-start
+  timestamp: 2026-12-01T14:14:51.883751627Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: cec5be7efb9a7790f249814abc4d423e0c96f109
