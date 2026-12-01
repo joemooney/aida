@@ -765,7 +765,7 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
     assert_eq!(owners.judge(&checkout("/w/stale")), OwnerLiveness::Dead);
     assert_eq!(
         owners.judge(&Owner::Worktree(admins.join("gone"))),
-        OwnerLiveness::Dead
+        OwnerLiveness::Unknown
     );
     let blind = LeftoverOwners {
         complete: false,

@@ -526,7 +526,7 @@ impl LeftoverOwners {
 
     /// Live when a live or dormant lease, or a live agent process, holds the
     /// owner's checkout; Unknown when the owner is unattributed, a matching
-    /// lease is unjudgeable or the view is incomplete; otherwise Dead.
+    /// lease is unjudgeable, Git mapping is unresolved or the view is incomplete.
     // trace:TASK-3574 | ai:codex
     pub(crate) fn judge(&self, owner: &leftovers::Owner) -> leftovers::OwnerLiveness {
         use aida_core::liveness::LeaseState;
@@ -536,30 +536,45 @@ impl LeftoverOwners {
             Owner::Worktree(_) => None,
             Owner::Unattributed => return OwnerLiveness::Unknown,
         };
-        let points_to_admin = |path: &std::path::Path| match owner {
-            Owner::Worktree(admin) => worktree_admin_path(path).as_deref() == Some(admin.as_path()),
-            _ => false,
-        };
-        // A lease names its worktree root; a process may sit below it.
-        let leased =
-            |path: &std::path::Path| root.as_deref() == Some(path) || points_to_admin(path);
-        let held_by = |path: &std::path::Path| {
-            root.as_deref().is_some_and(|r| path.starts_with(r))
-                || path.ancestors().any(points_to_admin)
-        };
         let mut unknown = !self.complete;
         for (worktree, state) in &self.leases {
-            if worktree.as_os_str().is_empty() || !leased(worktree) {
+            if *state == LeaseState::Stale {
                 continue;
             }
-            match state {
-                LeaseState::Live | LeaseState::Dormant => return OwnerLiveness::Live,
-                LeaseState::Unknown => unknown = true,
-                LeaseState::Stale => {}
+            let matches = match owner {
+                Owner::Worktree(admin) => worktree_admin_path(worktree).map(|path| path == *admin),
+                _ => Some(root.as_deref() == Some(worktree)),
+            };
+            match matches {
+                Some(true) if *state != LeaseState::Unknown => return OwnerLiveness::Live,
+                Some(false) => {}
+                _ => unknown = true,
             }
         }
-        if self.session_cwds.iter().any(|cwd| held_by(cwd)) {
-            return OwnerLiveness::Live;
+        for cwd in &self.session_cwds {
+            if root.as_deref().is_some_and(|r| cwd.starts_with(r)) {
+                return OwnerLiveness::Live;
+            }
+            let Owner::Worktree(admin) = owner else {
+                continue;
+            };
+            // A process can be below its checkout. Missing pointers in ordinary
+            // subdirectories are expected when an ancestor resolves.
+            let mut resolved = false;
+            for path in cwd.ancestors() {
+                match worktree_admin_path(path) {
+                    Some(target) if target == *admin => return OwnerLiveness::Live,
+                    Some(_) => resolved = true,
+                    None => {
+                        let missing =
+                            |error: std::io::Error| error.kind() == std::io::ErrorKind::NotFound;
+                        unknown |= path.file_name() == admin.file_name()
+                            || !resolved
+                                && !path.join(".git").symlink_metadata().is_err_and(missing);
+                    }
+                }
+            }
+            unknown |= !resolved;
         }
         if unknown {
             OwnerLiveness::Unknown
@@ -573,6 +588,7 @@ impl LeftoverOwners {
 // trace:TASK-3574 | ai:codex
 #[cfg(unix)]
 fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf> {
+    let checkout = checkout.is_absolute().then_some(checkout)?;
     let git_file = checkout.join(".git").canonicalize().ok()?;
     let pointer = aida_core::seat_clone_detect::read_regular_file(&git_file)?;
     let target = pointer
