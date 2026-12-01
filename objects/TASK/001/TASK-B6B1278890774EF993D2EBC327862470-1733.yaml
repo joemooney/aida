@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T11:43:41.530529465Z
+modified_at: 2026-12-01T11:47:26.032791687Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -214,6 +214,25 @@ comments:
   modified_at: 2026-12-01T11:43:41.338304063Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2316e-d287-7991-99f7-c7f1c9f29b1d
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:47):
+    # TASK-3701 r3 on #5026 (INTEGRATION track; advisor-123 05:01 ruling on the r2 CR @ea1eb0fc: SIMPLIFY). Lane: CODEX. EXISTING branch task-3701-gc-skip-event (the branch of #5026; rework it in place; it is NOT a reason to stop). If it conflicts with origin/integration, `git merge origin/integration` (a merge commit; never rebase). Keep the (TASK-3701) trailer. ≤40 changed lines, NET-NEGATIVE welcome.
+    DO:
+    1. Each sync caller passes its ALREADY-RESOLVED project root into maybe_run_store_maintenance → the skip emit. No discovery inside the writer.
+    2. DELETE the root discovery in events.rs (the nearest-.git ancestor search and the workspace-manifest lookup, ~1269-1289) AND the worktree_gitdir_path fallback writer (~1292-1298). That also removes the blocking manifest read and the stdout text that broke `--sync --json`.
+    3. With NO writable .aida at the passed root: write ONE line to STDERR and return. The normal case stays quiet; the existing quiet-stderr test must still pass. Never print to stdout.
+    TESTS: a workspace layout lands the record in the CALLER's event stream; no writable .aida gives exactly one stderr line and NO stray file anywhere.
+    DEFERRED (do not address): unbounded growth / rotation of the event stream.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (a known bug). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for store_cmd/events/store_sync, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:47:26.032791687Z
+  modified_at: 2026-12-01T11:47:26.032791687Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
