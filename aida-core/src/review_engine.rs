@@ -1751,7 +1751,10 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
             let marker = t.as_bytes()[0];
             let length = t.bytes().take_while(|&byte| byte == marker).count();
             match open_fence {
-                None => open_fence = Some((marker, length)),
+                None if marker == b'~' || !t[length..].contains('`') => {
+                    open_fence = Some((marker, length));
+                }
+                None => {}
                 Some((opening_marker, opening_length)) => {
                     if marker == opening_marker
                         && length >= opening_length
@@ -4470,6 +4473,11 @@ fn beta() {
             ("equal marker run", "~~~\n# comment\n~~~\n# Title", 4),
             ("longer marker run", "```\n# comment\n```` \t\n# Title", 4),
             ("closing suffix", "```\n```sh\n# comment\n```\n# Title", 5),
+            (
+                "inline code spans",
+                "```code```\n\n```more```\n\n# Title",
+                5,
+            ),
         ] {
             assert_eq!(
                 infer_doc_or_omission_anchor("README.md", content, "Missing a section"),
