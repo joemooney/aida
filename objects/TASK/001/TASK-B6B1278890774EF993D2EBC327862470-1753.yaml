@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:36:20.656319153Z
-modified_at: 2026-12-01T16:31:18.821945787Z
+modified_at: 2026-12-01T16:31:41.411427196Z
 req_type: Task
 tags:
 - carried-from:TASK-3623
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3715-telemetry-effective-severity` at head `6665af9498df9611e94bcfea32018d1812ecc828`.'
   created_at: 2026-12-01T16:31:18.821939701Z
   modified_at: 2026-12-01T16:31:18.821939701Z
+  session_id: 01a232575e1e
+- id: 01a23272-9b63-7e33-bb3f-f7a7c98f0708
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3715-telemetry-effective-severity` at head `6665af9498df9611e94bcfea32018d1812ecc828`.'
+  created_at: 2026-12-01T16:31:41.411423769Z
+  modified_at: 2026-12-01T16:31:41.411423769Z
   session_id: 01a232575e1e
 history:
 - id: 01a23026-3272-7490-94f8-22c4053b0cc3
