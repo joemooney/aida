@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: d0ab91e28c94705e549db73bb1a08b59a7ac8079
 
   When a documentation counterpart with severity error or an unknown severity lifts a low code primary (aida-core/src/review_engine.rs:3070–3074), the new confirmed row carries that raw label. build_review_telemetry_record at aida-cli-lib/src/review_prepare.rs:2600–2605 counts both labels as low, although the shared evaluator treats error as high and unknown as critical and SARIF emits error. This skews confirmed severity counts and the weighted review score for the promoted row. Use the shared effective severity policy for the telemetry buckets and cover a folded row with a noncanonical label.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:36:20.656319153Z
-modified_at: 2026-12-01T15:33:43.589068132Z
+modified_at: 2026-12-01T16:02:29.313878438Z
 req_type: Task
 tags:
 - carried-from:TASK-3623
@@ -53,6 +53,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23257-df41-7b23-9220-34559e78d024
+  author: aida-session-start
+  timestamp: 2026-12-01T16:02:29.313877048Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: d0ab91e28c94705e549db73bb1a08b59a7ac8079
