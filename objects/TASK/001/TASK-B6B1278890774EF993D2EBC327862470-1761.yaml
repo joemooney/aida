@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-01T11:24:57.291478706Z
+modified_at: 2026-12-01T11:31:37.616137124Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -62,6 +62,13 @@ history:
   - field_name: tags
     old_value: carried-from:TASK-3653, finding-hash:f28ec40e, from-review:TASK-3653
     new_value: carried-from:TASK-3653, finding-hash:f28ec40e, from-review:TASK-3653, strict
+- id: 01a2315f-e410-7e72-84e3-fe4bbdf88a09
+  author: aida-session-start
+  timestamp: 2026-12-01T11:31:37.616135199Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
