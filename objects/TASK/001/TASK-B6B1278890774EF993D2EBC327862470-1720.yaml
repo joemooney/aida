@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T21:00:21.660477659Z
+modified_at: 2026-12-01T21:08:43.205592771Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -71,6 +71,13 @@ history:
   - field_name: tags
     old_value: carried-from:BUG-2698, finding-hash:d438242c, from-review:BUG-2698
     new_value: carried-from:BUG-2698, finding-hash:d438242c, from-review:BUG-2698, strict
+- id: 01a23370-3c45-75f1-ad21-4097c8478b6b
+  author: aida-session-start
+  timestamp: 2026-12-01T21:08:43.205589891Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
