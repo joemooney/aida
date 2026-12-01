@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T05:55:46.006381231Z
+modified_at: 2026-12-01T06:24:33.581699879Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -125,6 +125,21 @@ comments:
   modified_at: 2026-12-01T06:18:22.915541124Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23046-c51f-7cb1-9ccc-120411a795cb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 268619f1ac280856915a1e830c40fc9880de4793 and the uncommitted Round 2 diff. Inspected the origin/main merge-base diff and isolated the PR changes against origin/integration. The Round 2 diff changes only tests/test_showcase_build.py (22 additions and 6 deletions).
+
+    Round 2 page coverage: [evidence: behavioral-test] tests/test_showcase_build.py:373 discovers published pages from the HTML glob and asserts a non-empty set that includes index.html. Both generated fixtures join the existing button, aria-pressed, System media-change, storage and navigation checks at lines 384–471. All 26 tests in the module passed with Node 24.
+
+    Adversarial probes: checked the parsed CSS class tokens against the publication layouts, verified picker attributes still use the exact strings queried by JavaScript, and checked zero and multiple candidates through the selection and assertions. Removing all three controls independently on the home page, a generated published guide, a standalone page and a newly added standalone page produced the expected per-page test failures in an isolated copy. Cargo fmt, the ratchet manifest (285 tests) and the CI guard crate (51 tests) passed.
+
+    Residual limits: pages with an unfamiliar header are discovered by their picker markup, so a new layout needs its own independent header signal to detect total picker removal later. The prior executable-script-element finding is outside the binding Round 2 brief and remains open. This is a native-seat handoff with the Round 2 edits pending the host commit.
+  created_at: 2026-12-01T06:24:33.581699879Z
+  modified_at: 2026-12-01T06:24:33.581699879Z
+  session_id: 01a2304404be
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
