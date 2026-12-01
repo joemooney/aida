@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: -1644000
+  added_by: role:implementer
+  note: 'r3 CR #5039 @ae6351bf (base ref)'
+  added_at: 2026-12-01T19:51:12.561366684Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23215-35e5-7a21-a932-609d2f79b569
   position: -1643000
   added_by: role:implementer
@@ -32,13 +39,6 @@
   added_by: role:implementer
   note: '#5021 drift-ejected again (main moved)'
   added_at: 2026-12-01T18:39:17.900533698Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
-  position: -1637000
-  added_by: role:implementer
-  note: 'r2 CR #5039 @7913b53a'
-  added_at: 2026-12-01T18:36:18.116832832Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
