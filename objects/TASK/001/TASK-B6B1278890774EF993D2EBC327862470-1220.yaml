@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:56:49.986668441Z
+modified_at: 2026-12-01T07:57:57.248906002Z
 req_type: Task
 tags:
 - containment
@@ -107,6 +107,13 @@ comments:
   content: 'r1 CR on #5015 @0d1c7b8f'
   created_at: 2026-12-01T07:56:49.787230691Z
   modified_at: 2026-12-01T07:56:49.787230691Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2309c-1a7e-7103-a2e1-cb37faa4053d
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 01:00; SUPERSEDES 00:57): the #5015 r1 CR @0d1c7b8f stands on both. Round 2 (codex, same branch, ≤150 lines, Refs TASK-3838), TEST INFRA ONLY: no edits to containment.rs, lane_job.rs grants or CI workflows. (F1) test_env.rs:41-47 probes scratch parents in order: $AIDA_TEST_SCRATCH, /var/tmp, XDG_RUNTIME_DIR, then the previous location. Use the first one that is writable AND outside CARGO_TARGET_DIR. If none qualifies, fall back to the PREVIOUS behaviour (no panic) and log the chosen parent. Add a test with an unwritable /var/tmp substitute. (F2) Move the no-leftover check INTO the affected tests'' own teardown (a shared helper the bug_2169/bug_2383 fixtures call on drop), so it runs in the same process and shard as the live run, including forced-live. Keep the standalone ratchet. No CI workflow change.'
+  created_at: 2026-12-01T07:57:46.494086711Z
+  modified_at: 2026-12-01T07:57:46.494086711Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
