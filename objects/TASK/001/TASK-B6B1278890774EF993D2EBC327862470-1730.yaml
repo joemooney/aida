@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T09:29:19.755337240Z
+modified_at: 2026-12-01T09:32:34.457210695Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -158,6 +158,13 @@ comments:
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-12-01T09:30:16.836284756Z
   modified_at: 2026-12-01T09:30:16.836284756Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a230f2-e468-7db0-8ecc-2ce220be574d
+  author: joe
+  content: 'Advisor ruling: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 02:34) over the 08:45Z approval at 94405b31. FULL CI (contracts) is RED and deterministic: tests/test_bug2017_bootstrap.py:68 raises StopIteration because the ID captured from `aida add` output no longer equals the stored spec_id after the TOON friendly_id change. This is a real regression from this PR. Round 2 (codex, same branch, ≤40 lines): the printed ID must stay usable as an exact lookup. Either keep the canonical stored spec_id where machine-parsed output emits it and use friendly_id only for display, or make the contract test compare through the same documented normalization, whichever honours TASK-3694''s contract (copy-paste next commands work). Prefer fixing the output over loosening the test. Run the contracts job locally.'
+  created_at: 2026-12-01T09:32:34.280628295Z
+  modified_at: 2026-12-01T09:32:34.280628295Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
