@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T09:52:19.267455988Z
+modified_at: 2026-12-01T09:53:40.840301226Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -73,6 +73,13 @@ comments:
   created_at: 2026-12-01T09:52:19.446073501Z
   modified_at: 2026-12-01T09:52:19.446073501Z
   session_id: 01a231029e1f
+- id: 01a23106-376f-7c90-9f2c-137b297c2d6f
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 02:55): the #5024 r1 CR @ac243070 stands on its one blocker. Round 2 (codex, same branch, ≤30 lines). In maintenance_schedule.rs ~1693, do the registry lookup BEFORE the synthetic mandate-renewal acknowledgement. If a configured job of that name exists (including a host-skipped one), resolve it through the same host-skip reporting as other jobs. Use the synthetic acknowledgement only when it is the sole match. Add a regression with a configured land watch named mandate-renewal on a non-designated host, and keep the existing synthetic-only test.'
+  created_at: 2026-12-01T09:53:40.719473773Z
+  modified_at: 2026-12-01T09:53:40.719473773Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302d-5ac7-7570-9d9d-8c58247ed17d
   author: joe
