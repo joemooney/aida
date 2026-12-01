@@ -1,0 +1,25 @@
+id: 01a23264-df51-7cd2-99ee-a6e417a055db
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1956
+agreed_id: TASK-4016
+title: Document that an explicit --write .md target keeps Markdown under global --format json (extension wins)
+description: |
+  Docs-only residue of TASK-3690 (superseded by TASK-3977 AC3, #4914 ede25439d1), filed by product-17 on the advisor-123 09:20 ruling. #4914 made an explicit `.md` --write target keep Markdown even under global --format json, but no CLI doc states that rule.
+
+  ## Acceptance
+  - AC1: the CLI reference for `--write` (docs/cli/) states that an explicit file extension wins over global --format: `--write out.md` keeps Markdown under `--format json`, with a one-line example. Docs only; no code change.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:16:41.297386686Z
+modified_at: 2026-12-01T16:16:41.297386686Z
+req_type: Task
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
