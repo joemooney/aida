@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T10:08:27.364275450Z
+modified_at: 2026-12-01T10:19:19.652451667Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -161,6 +161,12 @@ comments:
   modified_at: 2026-12-01T10:08:27.364275450Z
   session_id: 01a231024766
   harness_version: codex-cli 0.167.0
+- id: 01a2311d-b2e4-7a12-8116-76f727c96f31
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3701-gc-skip-event` at head `ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e`.'
+  created_at: 2026-12-01T10:19:19.652448364Z
+  modified_at: 2026-12-01T10:19:19.652448364Z
+  session_id: 01a231024766
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
