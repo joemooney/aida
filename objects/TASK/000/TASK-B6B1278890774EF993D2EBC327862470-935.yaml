@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T04:20:24.709513049Z
+modified_at: 2026-12-01T12:48:30.112935211Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -501,6 +501,13 @@ comments:
   created_at: 2026-12-01T04:20:24.709508163Z
   modified_at: 2026-12-01T04:20:24.709508163Z
   session_id: 01a22fae4fe6
+- id: 01a231a6-a345-7aa0-837c-8e0ab5096cf5
+  author: joe
+  content: 'ADVISOR NET-SAFETY CALL (advisor-123, 2026-12-01 05:57) under Joe''s 05:28 rule: #4988 is NOT net-safer, so it needs a RE-SKETCH, not a landing. Finding [3]: the PR''s new follow-up stamp write can overwrite a SUCCESSOR worker''s PID, start token and holder when an intervening record lacks a decodable holder (is_none_or). Main never makes that write, so this is a potential regression. Finding [2] opens a new provisional-stamp interval where a concurrent commit can observe Dead before the refusal is persisted. The sketch needs one invariant: a follow-up mutation only on a POSITIVE match of the first generation and worker binding; provisional stamps are ineligible for seat writes until finalized; native resume routes through the same generation-bound handoff. #4988 stays open.'
+  created_at: 2026-12-01T12:48:30.112935211Z
+  modified_at: 2026-12-01T12:48:30.112935211Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
