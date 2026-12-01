@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T12:03:52.024350193Z
+modified_at: 2026-12-01T12:33:39.723763198Z
 req_type: Story
 tags:
 - landing
@@ -939,6 +939,13 @@ comments:
   created_at: 2026-12-01T12:03:52.024350193Z
   modified_at: 2026-12-01T12:03:52.024350193Z
   session_id: 01a20440-f576-7051-ae10-3ab1f3514777
+- id: 01a23199-48de-71d0-adda-4158d666128b
+  author: joe
+  content: 'JOE DECISION 2026-12-01 05:28: re-slice, DELIVERY first. The delivery slice is filed as STORY-3321 (mail to the routed seat plus a retained report body plus escalation of an unconsumed route). Detection already works on main. The dedup and episode findings from the #4931 review need an advisor sketch before any lane.'
+  created_at: 2026-12-01T12:33:39.723763198Z
+  modified_at: 2026-12-01T12:33:39.723763198Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
