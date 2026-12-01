@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T02:28:10.691862304Z
+modified_at: 2026-12-01T02:48:42.929759365Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -393,6 +393,13 @@ comments:
   content: 'DEFERRED from #4923 r3 CR (advisor-123, 2026-11-30): (F3) legacy file-backed stores or Git stores with unsupported index entries have no reconcile_key, so checkpointed stays false and idle pulls replay a growing range (store_push_pull 3497-3516, 3556-3561). Distinguish a completed scan without a reusable key from an unfinished one. (F4) a wrong-forge waiting key is classified like a transient lookup failure and blocks idle coalescing forever (review_waiting 33-45, 129-141). Classify out-of-scope keys separately. (F7) closure and plan-followup failures after the status commit are not retried, because terminal specs are ineligible on the next pass, and extract_plan_followups swallows some failures (db_reconcile 3321-3338, 3448-3458). Persist failed dependent work independently. F3/F4 are efficiency, F7 is side-effect durability; none loses a landing completion. Slice after S2 lands.'
   created_at: 2026-12-01T02:28:10.691862304Z
   modified_at: 2026-12-01T02:28:10.691862304Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f81-7f76-7bb2-86f1-d87197e04e87
+  author: joe
+  content: 'DEFERRED from #4923 r3 CR (advisor-123, 2026-11-30): (F3) legacy file-backed stores or Git stores with unsupported index entries have no reconcile_key, so checkpointed stays false and idle pulls replay a growing range (store_push_pull 3497-3516, 3556-3561). Distinguish a completed scan without a reusable key from an unfinished one. (F4) a wrong-forge waiting key is classified like a transient lookup failure and blocks idle coalescing forever (review_waiting 33-45, 129-141). Classify out-of-scope keys separately. (F7) closure and plan-followup failures after the status commit are not retried, because terminal specs are ineligible on the next pass, and extract_plan_followups swallows some failures (db_reconcile 3321-3338, 3448-3458). Persist failed dependent work independently. F3/F4 are efficiency, F7 is side-effect durability; none loses a landing completion. Slice after S2 lands.'
+  created_at: 2026-12-01T02:48:42.929759365Z
+  modified_at: 2026-12-01T02:48:42.929759365Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
