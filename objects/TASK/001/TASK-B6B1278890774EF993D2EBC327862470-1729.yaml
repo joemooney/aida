@@ -68,6 +68,13 @@ comments:
   created_at: 2026-12-01T07:46:32.161966489Z
   modified_at: 2026-12-01T07:46:32.161966489Z
   session_id: 01a2307be847
+- id: 01a230a4-887a-7dd3-933b-48a469f98cdc
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5018 @ 10aa8acc4be (hand-published): PASS. Test-only: the first aida add (now --format human --status draft) asserts stdout has Added:/Next:/the trace hint and contains neither ''node-local'' nor ''upstream'', closing the stderr-only gap.'
+  created_at: 2026-12-01T08:06:33.868534591Z
+  modified_at: 2026-12-01T08:06:33.868534591Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-f510-7d80-9aaa-5ed52cdc64b0
   author: joe
