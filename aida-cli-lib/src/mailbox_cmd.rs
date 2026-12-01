@@ -857,7 +857,12 @@ pub(crate) fn handle_mailbox_command(
             // uses, so a misaddressed handoff is visible instead of silently
             // stranded. trace:BUG-679 | ai:claude
             if *stranded {
-                let rows = stranded_mail_rows(project_root, &merged, &evidence);
+                let known = known_mailbox_identities(project_root);
+                let rows = aida_core::mailbox::stranded_recipients_read_by(
+                    &merged,
+                    |r| known.contains(&r.trim().to_lowercase()),
+                    |r, m| evidence.read_by(r, m),
+                );
                 warn_partial_evidence(&evidence);
                 if rows.is_empty() {
                     println!(
@@ -1592,20 +1597,7 @@ pub(crate) fn archive_phantom_inboxes_for(
     Ok(report)
 }
 
-fn stranded_mail_rows(
-    project_root: &std::path::Path,
-    messages: &[aida_core::mailbox::Message],
-    evidence: &mailbox_store::ReadEvidence,
-) -> Vec<aida_core::mailbox::StrandedRecipient> {
-    let known = known_mailbox_identities(project_root);
-    aida_core::mailbox::stranded_recipients_read_by(
-        messages,
-        |r| known.contains(&r.trim().to_lowercase()),
-        |r, m| evidence.read_by(r, m),
-    )
-}
-
-// trace:TASK-1211 trace:TASK-4015 | ai:codex
+// trace:TASK-1211 | ai:codex
 fn archive_mailbox_older_than(
     project_root: &std::path::Path,
     store_root: &std::path::Path,
@@ -1623,7 +1615,7 @@ fn archive_mailbox_older_than(
     let who_list: Vec<String> = match agent {
         Some(a) => vec![a.to_string()],
         None => aida_core::mailbox_identity::inbox_identities(
-            &crate::collect_mail_identity_facts_in(store_root.parent()),
+            &crate::collect_mail_identity_facts_in(Some(project_root)),
         ),
     };
 
@@ -3063,7 +3055,7 @@ mod tests {
     /// A store whose team roster lists the human `Joe` (stored spelling).
     // trace:TASK-1766 | ai:claude
     fn store_with_person_joe() -> (tempfile::TempDir, std::path::PathBuf) {
-        let project = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
+        let project = tempfile::tempdir().unwrap();
         let store = project.path().join(".aida-store");
         std::fs::create_dir_all(store.join("registry")).unwrap();
         std::fs::write(
@@ -3075,6 +3067,7 @@ mod tests {
     }
 
     include!("tests/task_4015_mailbox_tests.rs");
+
     // trace:TASK-1766 | ai:antigravity
     // trace:TASK-1766 | ai:claude
     #[test]

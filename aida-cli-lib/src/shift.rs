@@ -3243,7 +3243,7 @@ pub(crate) fn known_mail_recipients(project_root: &Path) -> BTreeSet<String> {
         .collect();
     let mut add = |s: &str| {
         let t = s.trim().to_lowercase();
-        if !t.is_empty() && !t.starts_with(aida_core::mailbox_identity::PERSON_PREFIX) {
+        if !t.is_empty() && aida_core::mailbox_identity::person_alias(&t).is_none() {
             known.insert(t);
         }
     };

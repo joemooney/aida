@@ -3,14 +3,24 @@
   "groups": [
     {
       "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
+      "target": ["--lib"],
       "filter": "mailbox_person_alert_reaches_unseated_operator",
       "scope": "filter",
       "source": "aida-cli-lib/src/tests/task_4015_mailbox_tests.rs",
+      "tests": ["mailbox_person_alert_reaches_unseated_operator"]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
       "tests": [
-        "mailbox_person_alert_reaches_unseated_operator"
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
       ]
     },
     {
@@ -492,18 +502,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "schedule_done_preserves_host_skipped_watch_identity",
-      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "schedule_done_preserves_host_skipped_watch_identity"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -542,17 +540,15 @@
       ]
     },
     {
-      "package": "aida-testkit",
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
       "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
       "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
+        "schedule_done_preserves_host_skipped_watch_identity"
       ]
     }
   ],

@@ -153,7 +153,6 @@ fn select_operator(
 ) -> Option<String> {
     let usable = |person: &String| {
         !person.chars().any(char::is_whitespace)
-            && aida_core::mailbox_identity::person_address(person).is_some()
             && aida_core::mailbox::recipient_id_rejection(person).is_none()
     };
     if let Some(person) = aida_user
@@ -402,7 +401,8 @@ impl RecipientDirectory {
         // of the run is live or the run is between sessions. A live session
         // under the label after the run ended is not the run.
         // trace:STORY-1843 | ai:claude
-        if resolved.cohort.is_none() {
+        if resolved.cohort.is_none() && aida_core::mailbox_identity::person_alias(target).is_none()
+        {
             resolved.relay_run = self
                 .relay_runs
                 .iter()
@@ -587,18 +587,14 @@ impl RecipientDirectory {
         if let Some(why) = aida_core::mailbox::recipient_id_rejection(target) {
             bail!("send refused: recipient {why}");
         }
-        use aida_core::mailbox_identity::{person_address, PERSON_PREFIX};
-        let prefix_len = PERSON_PREFIX.len();
-        let (prefix, name) = target.split_at_checked(prefix_len).unwrap_or_default();
-        if prefix.eq_ignore_ascii_case(PERSON_PREFIX) {
-            let address = person_address(name)
-                .ok_or_else(|| anyhow::anyhow!("send refused: invalid person address"))?;
+        // trace:TASK-4015 | ai:codex
+        if let Some(name) = aida_core::mailbox_identity::person_alias(target) {
             return self
                 .people
-                .get(&address[prefix_len..])
-                .map(|_| ResolvedRecipient {
+                .get(&name.to_lowercase())
+                .map(|person| ResolvedRecipient {
                     relay_run: None,
-                    address,
+                    address: person.clone(),
                     reader_notice: None,
                     cohort: None,
                 })
@@ -1500,7 +1496,7 @@ mod tests {
         assert_eq!(role.address, "advisor");
         assert!(role.reader_notice.unwrap().contains("advisor-reader"));
         let person = live.resolve("person:Advisor").unwrap();
-        assert_eq!(person.address, "person:advisor");
+        assert_eq!(person.address, "Advisor");
         assert!(person.reader_notice.is_none());
         assert!(live.resolve("person:missing").is_err());
         assert!(live.resolve("codex-one").is_err());

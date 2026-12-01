@@ -184,7 +184,7 @@ impl PeopleCatalogView {
         let mut by_key = HashMap::new();
         let mut add = |s: &str| {
             let t = s.trim();
-            if !t.is_empty() {
+            if bounded_mailbox_key(t) && person_alias(t).is_none() {
                 by_key
                     .entry(t.to_lowercase())
                     .or_insert_with(|| t.to_string());
@@ -745,7 +745,8 @@ pub struct MailIdentityFacts {
     own_recipient: Option<RecipientUuid>,
     own_vendor: Option<String>,
     user: String,
-    /// The user is an intentional person in the people catalog.
+    /// The user is an intentional person in the people catalog. Only
+    /// consulted when a bound handle differs from the user.
     user_is_known_person: bool,
     aliases: Vec<String>,
     role: Option<String>,
@@ -760,7 +761,8 @@ pub struct MailIdentityFacts {
 
 impl MailIdentityFacts {
     /// Combine this process's session binding, the store's people catalog
-    /// and its environment.
+    /// (consulted only when a bound handle differs from the user) and its
+    /// environment.
     pub fn observed(
         binding: SessionBinding,
         catalog: &PeopleCatalogView,
@@ -780,7 +782,11 @@ impl MailIdentityFacts {
             SessionBinding::Unbound => (None, None, None, false, env.seat.clone()),
             SessionBinding::Unverified(_) => (None, None, None, true, None),
         };
-        let user_is_known_person = catalog.contains(&env.user);
+        let user_is_known_person = (unverified
+            || own_handle
+                .as_deref()
+                .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
+            && catalog.contains(&env.user);
         Self {
             own_handle,
             own_recipient,
@@ -946,9 +952,7 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     let user = &facts.user;
     let mut ids: Vec<(String, IdentityClass)> = Vec::new();
     let mut push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
-        if !id.trim().to_lowercase().starts_with(PERSON_PREFIX)
-            && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id))
-        {
+        if person_alias(&id).is_none() && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
             ids.push((id, class));
         }
     };
@@ -987,28 +991,20 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     if let Some(handle) = own_handle {
         push(&mut ids, handle.to_string(), IdentityClass::Private);
     }
-    // Qualified person keys come only from the catalog-verified user.
-    // trace:TASK-4015 | ai:codex
-    if facts.user_is_known_person {
-        ids.extend(person_address(user).map(|key| (key, IdentityClass::Human)));
-    }
     ids
 }
 
-pub const PERSON_PREFIX: &str = "person:";
+/// Parse a qualified person input. Stored recipients use the bare catalog spelling.
+// trace:TASK-4015 | ai:codex
+pub fn person_alias(input: &str) -> Option<&str> {
+    let (prefix, name) = input.trim().split_once(':')?;
+    prefix.eq_ignore_ascii_case("person").then(|| name.trim())
+}
 
 pub(crate) fn bounded_mailbox_key(key: &str) -> bool {
     !key.is_empty()
         && key.len() <= 128
         && !key.chars().any(|c| c.is_control() || c == '/' || c == '\\')
-}
-
-/// Canonical direct inbox for a bare person name, within the logical key bound.
-// trace:TASK-4015 | ai:codex
-pub fn person_address(raw: &str) -> Option<String> {
-    let user = raw.trim().to_lowercase();
-    let address = format!("{PERSON_PREFIX}{user}");
-    (!user.is_empty() && bounded_mailbox_key(&address)).then_some(address)
 }
 
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);

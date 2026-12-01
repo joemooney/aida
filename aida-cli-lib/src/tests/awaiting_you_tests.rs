@@ -391,7 +391,7 @@ fn intent_mail(
 
 fn role_split(msgs: &[aida_core::mailbox::Message]) -> MailChannel {
     split_mail_scopes_for_role(
-        ["joe", ""],
+        "joe",
         Some("advisor"),
         &["advisor".to_string(), "claude".to_string()],
         msgs,
