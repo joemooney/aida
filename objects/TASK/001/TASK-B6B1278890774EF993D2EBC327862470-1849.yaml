@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T13:33:16.438344868Z
+modified_at: 2026-12-01T14:25:51.023196315Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -101,6 +101,22 @@ comments:
   modified_at: 2026-12-01T13:33:16.192196713Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231ff-c902-7793-9d11-ddd101a08d68
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 07:25):
+    # TASK-3770 (= TASK-HOME-1849) r2 on #5036 (INTEGRATION track; advisor-123 06:28 ruling on the r1 CR @4da3be68). Lane: CODEX. EXISTING branch task-home-1849-showcase-fixture (the branch of #5036; rework it in place; it is NOT a reason to stop). If it conflicts with origin/integration, `git merge origin/integration` (a merge commit; never rebase). Keep the (TASK-3770) trailer. ≤20 changed lines, TEST-ONLY.
+    F1 (blocker): tests/test_showcase_build.py ~32 and ~419-427. The exact src allowlist drops equivalent relative URLs (e.g. ./app.js) before asserting order, so a non-deferred <script src="./app.js"> inserted before theme.js passes while the browser breaks.
+    DO: NORMALISE each head-script src BEFORE the allowlist and order checks: resolve it relative to the page, strip ./ and query/fragment, and compare the resolved path (or the basename, for theme.js and app.js). Add a test: a non-deferred ./app.js placed before theme.js is CAUGHT.
+    DEFERRED (do not address): duplicate attributes (dict keeps the last; the browser keeps the first), and executing an inline slice the browser wouldn't run (type=application/json).
+    STRICT-PATH STOP: if your change would touch anything outside tests/test_showcase_build.py, STOP and report.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (a known bug; BUG-2804 is in progress). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    CHECKS: `python3 -m pytest tests/test_showcase_build.py` and paste the result; make check-ci-fast. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T14:25:51.023196315Z
+  modified_at: 2026-12-01T14:25:51.023196315Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
