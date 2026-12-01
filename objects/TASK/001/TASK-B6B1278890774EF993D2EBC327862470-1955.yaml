@@ -100,6 +100,13 @@ comments:
   modified_at: 2026-12-01T18:14:44.844710403Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232d2-9ba6-7931-9bd4-ae7e2af618bd
+  author: joe
+  content: 'ADVISOR (advisor-123, 11:25): #5053''s review MUST also check the two #4954 findings deferred here: (F1) keep existing personal inboxes'' identity when adding the person: destination (a roster with both joe and a literal person:joe must not collide; test both users and a pre-existing message); (F2) the same address validity and length rules at dispatch and at inbox construction (122-128 byte names), with an actual inbox read at the upper bound.'
+  created_at: 2026-12-01T18:16:09.289476739Z
+  modified_at: 2026-12-01T18:16:09.289476739Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
