@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T07:47:45.135637837Z
+modified_at: 2026-12-01T07:48:57.029481587Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -87,6 +87,13 @@ comments:
   created_at: 2026-12-01T07:47:45.341510524Z
   modified_at: 2026-12-01T07:47:45.341510524Z
   session_id: 01a2308f7bb5
+- id: 01a23094-05dc-7982-af93-71377a55919d
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 00:50): the #5013 r1 CR @d6be6e7d stands (fail-open on a liveness judgment). Round 2 (codex, same branch, strict, ≤80 lines). In LeftoverOwners::judge (agent_registry_root.rs ~539-567), when the gitdir/admin mapping CANNOT be resolved (a missing or unreadable checkout .git pointer, or a pruned admin entry), the result must be Unknown/possibly-live, NEVER Dead. Alternatively, fall back to the previous basename match, so any lease or live process that matched before still holds the owner. Dead only when the mapping resolved AND no live lease or process matches. The scoped GC (mailbox_lifecycle/leftovers.rs ~345-352) then keeps the marker. Tests: (1) a missing .git pointer with a live lease of the same basename keeps the marker; (2) the collision-suffixed lane→lane1 live case (r1) still holds; (3) a truly dead owner is still Dead. No change to deletion logic.'
+  created_at: 2026-12-01T07:48:56.924631479Z
+  modified_at: 2026-12-01T07:48:56.924631479Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
