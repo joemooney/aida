@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T05:00:27.249745172Z
+modified_at: 2026-12-01T05:22:34.009710169Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -442,6 +442,12 @@ comments:
   modified_at: 2026-12-01T05:00:27.249745172Z
   session_id: 01a22fe87b94
   harness_version: codex-cli 0.167.0
+- id: 01a2300e-0199-7cc0-a2c6-2952e477e230
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2589-s2-skip-idle-scan-v2` at head `1beb3b57045853ba39c85d2834e6efb58625b540`.'
+  created_at: 2026-12-01T05:22:34.009706845Z
+  modified_at: 2026-12-01T05:22:34.009706845Z
+  session_id: 01a22fe87b94
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
