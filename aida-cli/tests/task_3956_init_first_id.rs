@@ -187,11 +187,20 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
     let pending = check();
     let action = pending["findings"][0]["action"].as_str().unwrap();
     assert!(
-        action.ends_with(&format!(" {example} (pending scaffolding)")),
+        action.contains(&format!(" {example} (pending scaffolding)")),
         "{action}"
     );
     git(&repo, &["add", "--", example]);
     git(&repo, &["commit", "-qm", "chore: include PR skill example"]);
+    let action = check()["findings"][0]["action"].to_string();
+    assert!(
+        action.contains("CLAUDE.md (pending scaffolding)"),
+        "{action}"
+    );
+    git(&repo, &["add", "--", "CLAUDE.md"]);
+    git(&repo, &["commit", "-qm", "chore: include scaffold import"]);
+    let import = aida_core::scaffolding::CLAUDE_AIDA_IMPORT;
+    std::fs::write(repo.join("CLAUDE.md"), format!("{import}\nProject notes\n")).unwrap();
     assert_eq!(check()["findings"], serde_json::json!([]));
 
     std::fs::remove_file(repo.join(example)).unwrap();
@@ -219,4 +228,24 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
         replaced.contains(".claude/settings.json (differs from HEAD)"),
         "{replaced}"
     );
+}
+
+#[test]
+fn init_scaffold_check_ignores_git_overrides_from_a_linked_worktree() {
+    let (_tmp, repo, home) = fresh_project(false);
+    let (_other, alternate, _) = fresh_project(false);
+    git(&repo, &["worktree", "add", "-q", "--detach", "linked"]);
+    std::fs::write(repo.join(".gitignore"), ".aida/*\n").unwrap();
+    git(&repo, &["add", "--", ".gitignore"]);
+    let out = aida(&repo.join("linked"), &home)
+        .env("GIT_DIR", alternate.join(".git"))
+        .env("GIT_WORK_TREE", &alternate)
+        .env("GIT_INDEX_FILE", alternate.join(".git/index"))
+        .args(["doctor", "check", "uncommitted-scaffold", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let expected = ".gitignore (pending scaffolding)";
+    assert!(stdout.contains(expected), "{stdout}");
 }

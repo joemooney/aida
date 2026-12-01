@@ -37,7 +37,8 @@
       "tests": [
         "local_only_init_names_the_long_id_add_really_issues",
         "block_allocating_init_promises_no_id_it_cannot_predict",
-        "non_tty_init_scaffold_reminder_clears_after_commit"
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
       ]
     },
     {
