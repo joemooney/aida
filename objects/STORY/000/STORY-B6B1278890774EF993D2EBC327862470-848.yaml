@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T16:30:25.151218481Z
+modified_at: 2026-12-01T17:10:12.685114751Z
 req_type: Story
 relationships:
 - rel_type:
@@ -119,6 +119,13 @@ comments:
   created_at: 2026-12-01T15:41:32.186474363Z
   modified_at: 2026-12-01T15:41:32.186474363Z
   session_id: 01a2321d4d87
+- id: 01a23296-5ef7-7d63-8243-3d7ae4efde66
+  author: joe
+  content: 'Re-sliced (advisor 09:51): #5042 closed (r2: 11 findings, 342 lines vs a 150 bound). S1 = TASK-4017 (delivery: ledger-first, every explicit seat, retry from the persisted ledger, idempotent per (trip, seat), per-job cursor isolation; ≤150, Refs-only). S2 = TASK-4018 (rendering within the 9 KiB cap, MailReceived, trip_mail pruning; ≤100).'
+  created_at: 2026-12-01T17:10:12.685114751Z
+  modified_at: 2026-12-01T17:10:12.685114751Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
