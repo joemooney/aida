@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
 
   Traceability: the new tests carry only `// trace:BUG-2797`, so `aida criteria` still lists BUG-2797 AC1-AC3 as untraced, although bug_2797_held_refs_retry_preserves_active_and_recovered_status and bug_2797_refs_requires_done_at_the_locked_write (auto_bump_done_tests.rs:6676, :6738) exercise them. Tag the tests with the criterion IDs.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:20:03.673429657Z
-modified_at: 2026-12-01T04:05:30.493211572Z
+modified_at: 2026-12-01T04:29:09.771804759Z
 req_type: Task
 tags:
 - carried-from:BUG-2797
@@ -48,6 +48,12 @@ comments:
   modified_at: 2026-12-01T04:05:30.493211572Z
   session_id: 01a22fc2b250
   harness_version: codex-cli 0.167.0
+- id: 01a22fdd-1d0b-7a00-b501-b609949539db
+  author: aida-publication-done
+  content: Implementer push cfade9651615 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T04:29:09.771804278Z
+  modified_at: 2026-12-01T04:29:09.771804278Z
+  session_id: 01a22fc2b250
 history:
 - id: 01a22f97-7538-7a01-a816-d8980e20cfe3
   author: joe
@@ -71,6 +77,14 @@ history:
   session_id: 01a22fc2b250
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22fdd-1d0b-7a00-b501-b5f0f12dfc96
+  author: aida-publication-done
+  timestamp: 2026-12-01T04:29:09.771802427Z
+  session_id: 01a22fc2b250
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
