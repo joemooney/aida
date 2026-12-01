@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T01:44:05.194093354Z
+modified_at: 2026-12-01T01:49:59.381199383Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -148,13 +148,13 @@ comments:
 
     Reviewed HEAD: 42ad69673ace, plus the pending native worktree diff and untracked-file check. The publication declaration is a partial slice on #4907.
 
-    AC1: [evidence: behavioral-test] tests/test_store_mutation.py covers ring permission refusal, copied-key permission refusal, copied-key timeout refusal, and grantless return. Each restriction case asserts no worker start, exact invalidation of the allocations owned by the launch, and survival of the source grant. Delaying each cleanup registration in memory made its corresponding test fail. The real link test also checks grantless ring invalidation with a retained witness link. The Rust shell-handoff fixture re-execs one exact test through the shared executable lookup and retains independent witness links. The initial Rust run returned early without a session keyring. Re-running the launcher-built test binary after joining a fresh private ring passed all six targeted tests, with a separate one-test child result for the handoff proof.
+    AC1: [evidence: behavioral-test] tests/test_store_mutation.py covers ring permission refusal, copied-key permission refusal, copied-key timeout refusal, and grantless return. Each restriction case asserts no worker start, exact invalidation of the allocations owned by the launch, and survival of the source grant. Delaying each cleanup registration in memory made its corresponding test fail. The real link test checks grantless ring invalidation with a retained witness link. Running the launcher-built Rust test binary with a fresh private session keyring passed all six targeted tests. The handoff fixture produced a separate one-test child result and retained independent witness links.
 
-    AC1: [evidence: configuration-validation] The FULL hosted gates shard provisions subordinate UID and GID mappings and requires the charged-quota test. Parsed the workflow and checked the setup block with bash -n. The fixture verifies a distinct non-root UID and prints all three post-exit qnkeys assertions. This seat's newuidmap cannot write uid_map. Required mode failed explicitly both with that mapping refusal and with unshare absent. The three live recovery values still need the hosted run.
+    AC1: [evidence: configuration-validation] The FULL hosted gates shard provisions subordinate UID and GID ranges in the existing Linux dependency step, then requires the charged-quota test. Workflow parsing, shell probes for missing/existing ranges and non-gates routing, and the GitLab adapter fixtures passed. The charged-quota fixture verifies a distinct non-root UID and prints all three post-exit qnkeys assertions. This seat's newuidmap cannot write uid_map. Required mode failed explicitly both with that mapping refusal and with unshare absent. The three live recovery values still need the hosted run.
 
-    The deep pass checked restriction ordering, key and ring ownership, empty grant behavior, UID ranges, and isolated child dispatch. The Python store-mutation and writer-inventory suites reported 96 passes and one isolated quota skip. Formatting, the ratchet manifest, and all 51 shared source guards passed. Follow-up gate fixes classify UID provisioning as hosted-only, consolidate fixture environment reads, and remove the stale production writer entry for the test-only handoff fixture. Findings 5 and 6 remain deferred under the pickup ruling. AC2 doctor changes were removed for S2.
+    The deep pass checked restriction ordering, key and ring ownership, empty grant behavior, UID ranges, and isolated child dispatch. The Python store-mutation and writer-inventory suites reported 96 passes and one isolated quota skip. Formatting, the ratchet manifest, all 51 shared source guards and all 48 local FAST gates passed. Gate fixes consolidated the strict-fixture environment reads, removed the stale production writer entry for the test-only handoff fixture, and kept hosted setup within the existing GitLab-aware dependency route. Findings 5 and 6 remain deferred under the pickup ruling. AC2 doctor changes were removed for S2.
   created_at: 2026-12-01T01:30:59.768893340Z
-  modified_at: 2026-12-01T01:44:05.194093149Z
+  modified_at: 2026-12-01T01:49:59.381199339Z
   session_id: 01a22f2e9bf8
   harness_version: codex-cli 0.167.0
 history:
@@ -224,6 +224,12 @@ history:
 - id: 01a22f46-0805-7402-b45f-6d52f06e0071
   author: dirtlab
   timestamp: 2026-12-01T01:44:08.453349154Z
+  session_id: 01a22f2e9bf8
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a22f4b-6906-7523-ac11-6b35cd30e023
+  author: dirtlab
+  timestamp: 2026-12-01T01:50:00.966995557Z
   session_id: 01a22f2e9bf8
   harness_version: codex-cli 0.167.0
   changes: []
