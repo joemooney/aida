@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T14:31:41.096158809Z
+modified_at: 2026-12-01T14:40:47.484303270Z
 req_type: Story
 relationships:
 - rel_type:
@@ -78,6 +78,22 @@ comments:
   created_at: 2026-12-01T14:31:41.473590351Z
   modified_at: 2026-12-01T14:31:41.473590351Z
   session_id: 01a231fc4593
+- id: 01a2320d-72f5-71f3-bb1a-0649468f3692
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 07:40):
+    # STORY-3321 r2 (NARROWED to AC1 + AC2) on #5042 (MAIN; advisor-123 07:39 ruling). Lane: CODEX. EXISTING branch of #5042 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤150 changed lines. Address ONLY the items below.
+    ONE DELIVERY INVARIANT (maintenance_schedule.rs, schedule_ledger.rs): write the route LEDGER entry (WITH the retained, bounded report body) FIRST, then send the mail, then advance the event cursor. Any failure before the cursor moves means the next tick RE-DELIVERS.
+    - EXACTLY ONE mail per trip ID, across a wildcard route plus an explicit advisor route, and across two concurrent schedulers (key the mail on the trip ID; a dedupe marker in the ledger).
+    - The operator seat gets a RENDERED human summary, not a raw envelope string.
+    TESTS: a failure between ledger and mail re-delivers exactly once; wildcard + advisor routes give one mail; two schedulers give one mail; the operator message is rendered.
+    DEFERRED (do not address; a follow-up): AC3 escalation of unconsumed routes, and the stale last_seen_event_ts after an ack.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T14:40:47.484303270Z
+  modified_at: 2026-12-01T14:40:47.484303270Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
