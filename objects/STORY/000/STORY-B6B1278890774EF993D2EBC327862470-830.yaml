@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T02:06:36.654561779Z
+modified_at: 2026-12-01T02:26:53.038357551Z
 req_type: Story
 tags:
 - landing
@@ -803,6 +803,25 @@ comments:
   modified_at: 2026-12-01T01:59:29.511600968Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f6d-3437-7852-b96b-a754bd926e59
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3fda11951b (the local merge of origin/main at c0249497a1), its merge-base diff, and the pending native-seat diff for PR #4931.
+
+    AC1: [evidence: behavioral-test] The scan fixture covers a green held PR, clearance at the same base tip, manual inspection, one scheduled alert per episode or escalation, and a zero-probe repeat after acknowledgement. The scheduler retry fixture covers separate log-write and event-write failures before the receipt is advanced.
+
+    AC2: [evidence: behavioral-test] The scheduler retry fixture follows the subprocess report through CronJobFailed into the advisor's due-failure artifact and looks up the exact retained diagnosis by trip ID. The train fixtures cover read-only corpus refusal with the ledger and forge labels intact, head movement and missing SHA in the label read, and mandate preview. Resumed supervision preserves the worker's error with an unknown exit code.
+
+    AC3: [evidence: behavioral-test] The scheduler timeout fixture exercises the production kill path with both the train probe and its hanging fetch in distinct groups and checks the routed timeout.
+
+    Deep-pass findings and fixes: the generic event could not identify its report among log entries; it now includes the report's trip ID. Train labels are SHA-checked and the preview and admission results are withheld until the forge reconfirms the observed head. A diagnosed refusal skips an empty-train base fetch. The fast gate flagged an unannotated Unix shell in a fixture; that fixture is now marked Unix-only and the standalone portability check passes. The receipt remains advisory and train diagnostics use read-only gate admission.
+
+    Validation at posting: 26 watchdog tests passed on the earlier checkout, all 51 CI guard tests passed, and formatting, ratchet selection, route configuration and whitespace checks passed on the pending changes. The final targeted rerun and full fast-gate retry are in the lane queue. Only the host launcher can commit and publish this native seat's declared change.
+  created_at: 2026-12-01T02:26:53.038357551Z
+  modified_at: 2026-12-01T02:26:53.038357551Z
+  session_id: 01a22f5a53c9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
