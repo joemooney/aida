@@ -10,12 +10,12 @@ description: |
   - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
   - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
   - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T19:54:54.037517210Z
+modified_at: 2026-12-01T20:06:49.584987692Z
 req_type: Task
 relationships:
 - rel_type:
@@ -274,6 +274,12 @@ comments:
   modified_at: 2026-12-01T19:54:54.037517056Z
   session_id: 01a233156d91
   harness_version: codex-cli 0.167.0
+- id: 01a23337-91f0-7ed2-8e6b-b7c51fc63af1
+  author: aida-publication-done
+  content: Implementer push 4f8625c3fd09 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T20:06:49.584987206Z
+  modified_at: 2026-12-01T20:06:49.584987206Z
+  session_id: 01a233156d91
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
@@ -397,6 +403,14 @@ history:
   session_id: 01a233156d91
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23337-91f0-7ed2-8e6b-b7b140e6bdd6
+  author: aida-publication-done
+  timestamp: 2026-12-01T20:06:49.584982801Z
+  session_id: 01a233156d91
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee

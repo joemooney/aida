@@ -1,0 +1,42 @@
+id: 01a23336-6929-7802-a75d-d1674700a375
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-581
+title: 'Review PR-5061: [AI:codex] docs(init): reflow the discipline pack comment (TASK-3705)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23319`) for branch `task-3705-init-comment-reflow`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5061>
+  - Branch: `task-3705-init-comment-reflow` → `integration`
+
+  ## Covers
+
+  - TASK-3705
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5061` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T20:05:33.609762962Z
+modified_at: 2026-12-01T20:05:47.151320748Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a228dc-e4e7-7af1-acfb-893fc18d9136
+  created_at: 2026-12-01T20:05:47.151298944Z
+  created_by: dirtlab
+history:
+- id: 01a23336-a770-76b2-9794-835f9b5d0782
+  author: dirtlab
+  timestamp: 2026-12-01T20:05:49.552368810Z
+  changes: []
+filed_at:
+  code_sha: 3e32e4e34f87388c38de9b9e0d36554977a26e9c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3e32e4e34f
