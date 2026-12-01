@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T20:31:09.849588051Z
+modified_at: 2026-12-01T20:32:21.710834441Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -432,6 +432,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:52; SUPERSEDES the 13:07 r4 cap) BUG-2804 r4: the 30-line cap is WAIVED for this round. Publish the RETAINED r4 work as-is (85+/23-: base-ref reachability exclusion via ship''s own base resolution, plus the main and integration regressions; check-ci-fast green). This is a PUBLISH-ONLY round on the retained seat: commit with a (BUG-2804) trailer and push; NO new code. Its review decides; a new blocker goes to Joe.'
   created_at: 2026-12-01T20:31:09.849588051Z
   modified_at: 2026-12-01T20:31:09.849588051Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2334e-f24b-7632-b19b-3f3e7e780145
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:52; SUPERSEDES the 13:07 r4 cap) BUG-2804 r4: the 30-line cap is WAIVED for this round. Publish the RETAINED r4 work as-is (85+/23-: base-ref reachability exclusion via ship''s own base resolution, plus the main and integration regressions; check-ci-fast green). This is a PUBLISH-ONLY round on the retained seat: commit with a (BUG-2804) trailer and push; NO new code. Its review decides; a new blocker goes to Joe.'
+  created_at: 2026-12-01T20:32:21.579915088Z
+  modified_at: 2026-12-01T20:32:21.579915088Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
