@@ -410,3 +410,9 @@
   added_at: 2026-12-01T13:19:13.393178180Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
+  position: 2122000
+  added_by: dirtlab
+  added_at: 2026-12-01T13:21:15.185065683Z
+  for_role: implementer
