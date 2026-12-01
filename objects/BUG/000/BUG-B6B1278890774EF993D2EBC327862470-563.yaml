@@ -25,8 +25,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-11-30T16:28:45.560447889Z
+modified_at: 2026-12-01T16:08:46.506112885Z
 req_type: Bug
+comments:
+- id: 01a2325e-2a72-7e93-926d-ad401364bf9a
+  author: joe
+  content: 'EVIDENCE (product-17, 2026-12-01): 2 more occurrences of ''cannot bind fast gate to the seat head'' after a GREEN gate. (1) BUG-2589 r2, ~18:33 on 11-30. (2) TASK-3743 r3 on #5033, 08:58 on 12-01: lane job fast-b82008c7 ran make check-ci-fast and exited rc=0 after 510 s (target overlay fresh), then ''fast_gate=skipped(infrastructure): cannot bind fast gate to the seat head'' → ''native publication cannot recover a clean committed seat''. The seat was clean with one commit, 0b871f72, a ff from origin 92ba5b70. Hand-published from the iMac (bundle → ff push), lease 01a2322fcd0a ended. Cost: a green lane needed a manual publish.'
+  created_at: 2026-12-01T16:08:46.506112885Z
+  modified_at: 2026-12-01T16:08:46.506112885Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
