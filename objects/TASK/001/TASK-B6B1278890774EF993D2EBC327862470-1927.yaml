@@ -10,13 +10,24 @@ description: |
   - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
   - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
   - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T12:31:20.667160398Z
+modified_at: 2026-12-01T12:37:57.723082040Z
 req_type: Task
+history:
+- id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
+  author: joe
+  timestamp: 2026-12-01T12:37:57.723076057Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
   branch: main
