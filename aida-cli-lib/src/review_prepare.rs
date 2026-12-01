@@ -37,7 +37,7 @@ use aida_core::review_engine::{
 use aida_core::review_engine::{anchor_snippet_lines, AnchoredSpan};
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
 use aida_core::review_engine::{decode_path, encode_path};
-use aida_core::review_engine::{estimate_file_tokens, PatchWindow};
+use aida_core::review_engine::{effective_severity_rank, estimate_file_tokens, PatchWindow};
 use aida_core::review_engine::{ExcludedFile, FileCoverageEntry, FileCoverageStatus};
 use anyhow::{Context, Result};
 use rustix::fs::{self as fd_fs, AtFlags, FileType, Mode, OFlags};
@@ -3553,10 +3553,11 @@ fn build_review_telemetry_record(
     let mut unanchored_count = 0usize;
 
     for f in anchored_findings {
-        match f.severity.trim().to_ascii_lowercase().as_str() {
-            "critical" => critical_count += 1,
-            "high" => high_count += 1,
-            "medium" => medium_count += 1,
+        // trace:TASK-3715 | ai:codex
+        match effective_severity_rank(f) {
+            4 => critical_count += 1,
+            3 => high_count += 1,
+            2 => medium_count += 1,
             _ => low_count += 1,
         }
         let cat = if f.category.trim().is_empty() {
@@ -4264,6 +4265,50 @@ fn collect_batch_dependency_manifests(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3715 | ai:codex
+    #[test]
+    fn telemetry_counts_effective_severity_of_promoted_doc_findings() {
+        let findings = serde_json::from_str(r#"[
+            {"path":"first.rs","severity":"low","category":"bug","message":"`alpha_fn` and `beta_fn`"},
+            {"path":"first.md","severity":"error","category":"bug","message":"`alpha_fn` and `beta_fn`"},
+            {"path":"second.rs","severity":"low","category":"bug","message":"`gamma_fn` and `delta_fn`"},
+            {"path":"second.md","severity":"unrecognized","category":"bug","message":"`gamma_fn` and `delta_fn`"}
+        ]"#).unwrap();
+        let (confirmed, dismissed) = consolidate_cross_batch_findings(findings);
+        assert!(confirmed
+            .iter()
+            .all(|finding| finding.path.ends_with(".rs")));
+
+        let record = build_review_telemetry_record(
+            "test",
+            "scan",
+            None,
+            None,
+            None,
+            &classify_with_exclusions(&[], &PlaybookRegistry::default(), &[], 0, |_| false),
+            &[],
+            &[],
+            &[],
+            None,
+            None,
+            None,
+            None,
+            &RunnerExecutionMetrics::default(),
+            0,
+            0,
+            0,
+            &confirmed,
+            dismissed.len(),
+            None,
+            false,
+        );
+        assert_eq!(record.confirmed_findings, 2);
+        assert_eq!(record.critical_count, 1);
+        assert_eq!(record.high_count, 1);
+        assert_eq!(record.medium_count + record.low_count, 0);
+        assert_eq!(record.severity_weighted_score, 15);
+    }
 
     /// Ordinary spans are unpadded; padding stays where CommonMark needs it.
     // trace:TASK-3961 | ai:claude

@@ -1981,7 +1981,9 @@ pub fn severity_rank(severity: &str) -> Option<u8> {
     }
 }
 
-fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
+/// Rank a finding, treating unknown severity labels as critical.
+// trace:TASK-3715 | ai:codex
+pub fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
     severity_rank(&finding.severity).unwrap_or(4)
 }
 
