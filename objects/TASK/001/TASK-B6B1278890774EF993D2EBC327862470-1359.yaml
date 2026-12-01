@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T07:34:55.752492956Z
+modified_at: 2026-12-01T07:40:57.662987320Z
 req_type: Task
 tags:
 - small
@@ -101,6 +101,25 @@ comments:
   content: 'DEFERRED (advisor-123 00:35 ruling on the #5014 r1 CR @338dd32a; recorded by product-17): F5. The GitHub listing-timeout branch in land_stalls.rs (~1595-1606) skips lane discovery and saves an empty hosts vector, so snapshot_line (~1079-1083) prints ''no lanes'' in the scheduled log and last-run view even while workers are active. Follow-up: show lane coverage as unknown in that path, or collect the lane observation independently.'
   created_at: 2026-12-01T07:34:55.752492956Z
   modified_at: 2026-12-01T07:34:55.752492956Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a2308d-236d-7f63-a7aa-b477dd62b9a7
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:40):
+    # TASK-3875 AC1 r2 on #5014 (MAIN; advisor-123 00:35 ruling on the r1 CR @338dd32a; drain). Lane: CODEX. EXISTING branch of #5014 (rework it in place; it is NOT a reason to stop). Keep (Refs TASK-3875). ≤200 changed lines. Address ONLY these items.
+    F1+F2 as ONE rule in land_stalls.rs reconcile_routes (~1931-1948): routing memory (routed, mail_pending, reruns) changes ONLY on CONCLUSIVE evidence. Pass inventory completeness (the discovered heads, and whether the open-change listing was complete) separately from observation coverage. Then:
+     - a row whose Standing is Unknown (e.g. an unreadable hold or CI lookup) KEEPS its entries;
+     - a key the complete listing confirms closed, or superseded by a different head, is DROPPED;
+     - a head skipped by the per-PR observation deadline is KEPT.
+     Test each of the three.
+    F3: red-detail pruning (prune_red_detail ~1283-1288). A saturated listing (raw rows == the forge limit, checked BEFORE filtering drafts; GitHub caps at 1000 in forge.rs) means an INCOMPLETE inventory, so prune nothing. Test it.
+    F4: a GitLab discovery page that hits the typed per-page timeout (Repository::json 30 s) KEEPS the pages already collected, the same as the GitHub timeout fallback, so coverage and phase timings are still produced. Test it.
+    DEFERRED (do not touch): the GitHub-timeout branch printing "no lanes" (F5).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for land_stalls, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T07:40:57.662987320Z
+  modified_at: 2026-12-01T07:40:57.662987320Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
