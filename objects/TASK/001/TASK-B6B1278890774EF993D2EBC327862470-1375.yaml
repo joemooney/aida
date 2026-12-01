@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T02:46:39.983862869Z
+modified_at: 2026-12-01T02:47:40.002443004Z
 req_type: Task
 tags:
 - lanes
@@ -576,6 +576,25 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 19:45): the #4994 r1 CR @b87c3987 blocks on its 4 findings marked blocking. Round 1 (codex, same branch). (1) save_held_completions (~610) must propagate fs errors, and the scan must not report complete or advance the checkpoint if it fails (exits ~3016 and ~3153). (2) Durable closure holds must not complete a spec from a Refs landing. (3) Refs suppression resolves store identity BEFORE comparing IDs (649-663, 2640-2665). Test a subject alias plus a bare native body ID. (4) The Draft candidate pass (~2737) must not promote a parent with an open child; route it through the same veto. F5 (a held parent counted as evidence for a different review story) and F6 (stale audit text and docs) are deferred. Keep the veto at the single db_reconcile transition per SKETCH v2.'
   created_at: 2026-12-01T02:46:31.307730077Z
   modified_at: 2026-12-01T02:46:31.307730077Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f80-3013-7713-83fe-9c2d94a592b6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4994):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b87c39879c36
+    Recorded: 2026-12-01T02:27:27.763757454+00:00
+    Findings:
+    1. aida-cli-lib/src/db_reconcile.rs — The automatic scan can forget a child-held landing and still advance its checkpoint. save_held_completions (line 610) discards filesystem errors, and both exits (lines 3016 and 3153) report the scan complete based on unrelated recovery work. A failed write after the withheld comment is saved leaves no replayable evidence once the merge leaves the scan range because the comment is never read back as a hold. The same read/replace sequence permits an overlapping pull or train scan in the same checkout to overwrite an unrelated hold with an older snapshot. Make retention recoverable or serialize and merge updates to the retry state, and keep the scan eligible for replay when persistence fails. Add write-refusal and overlapping-scan coverage.
+    2. aida-cli-lib/src/db_reconcile.rs — Existing durable closure holds can still complete a spec from a Refs landing. Before this change a Done spec could enter the BlockedBy or closure-criteria hold path from refs_landed, and apply_closure_hold stored the SHA in a closure-hold comment without trailer intent. collect_released_closure_holds (line 1783) now re-offers that SHA once blockers clear, ahead of and independently from the requires_done_on_retry filter at line 2930. Validate old closure-note evidence on automatic release while preserving genuine completing holds. Cover an upgraded Done spec whose legacy Refs closure note becomes releasable outside the scan window.
+    3. aida-cli-lib/src/db_reconcile.rs — Refs suppression compares ID spellings before resolving store identity (lines 649–663 and 2640–2665). A squash can reference the agreed ID in its subject and retain a bare native ID for the same requirement in its body. The body candidate survives the string-level filter, then resolves to the referenced spec and can complete it or acquire a child-held retry. Resolve reference vetoes against requirement identity, as the legacy retry classifier already does, and cover the agreed/native alias case while preserving completion for genuinely different specs.
+    4. aida-cli-lib/src/db_reconcile.rs — The automatic reconciliation veto misses other landing-driven Done writes. The Draft candidate pass at line 2737 can promote a Draft parent with an open child to Done before child partitioning and never retains its landing for automatic release. A closure-held candidate with children that reopen after the scan can likewise pass apply_closure_hold at lines 3071 or 3121, which checks freshness and status while skipping the locked child check. Apply the child veto at these automatic write boundaries, preserving the normal Draft and dependency behavior once the child hold clears. The deferred manual command is outside this finding.
+    5. aida-cli-lib/src/db_reconcile.rs — A held parent still counts as completion evidence for a different review story. collect_covers_completed_review_flips runs at line 2896 on provisional candidates before the child partition at line 2948. A Done review story for a PR outside the scan window that implements this parent can reach Completed with the parent's SHA while the parent is held. Derive those review flips from confirmed completion or revalidate their source before writing.
+    6. aida-cli-lib/src/db_reconcile.rs — New audit comments still tell operators that a Refs landing completes a spec already marked Done (refs_landing_note, line 2241). The CLI lifecycle guide repeats the old rule at docs/cli/04-git-lifecycle.md:157, and the PR-open implementation comment relies on it at pr_merge_gate.rs:484. Update the emitted guidance and reference text to match the new behavior and explain how a genuinely completing landing is recognized.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:47:39.795718153Z
+  modified_at: 2026-12-01T02:47:39.795718153Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
