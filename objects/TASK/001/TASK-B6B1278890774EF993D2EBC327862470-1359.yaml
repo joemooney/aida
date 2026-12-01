@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T07:34:30.332551685Z
+modified_at: 2026-12-01T07:34:55.752492956Z
 req_type: Task
 tags:
 - small
@@ -96,6 +96,13 @@ comments:
   modified_at: 2026-12-01T07:34:30.100181492Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23087-aad2-70f2-b1ab-27c0e04859a2
+  author: joe
+  content: 'DEFERRED (advisor-123 00:35 ruling on the #5014 r1 CR @338dd32a; recorded by product-17): F5. The GitHub listing-timeout branch in land_stalls.rs (~1595-1606) skips lane discovery and saves an empty hosts vector, so snapshot_line (~1079-1083) prints ''no lanes'' in the scheduled log and last-run view even while workers are active. Follow-up: show lane coverage as unknown in that path, or collect the lane observation independently.'
+  created_at: 2026-12-01T07:34:55.752492956Z
+  modified_at: 2026-12-01T07:34:55.752492956Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
