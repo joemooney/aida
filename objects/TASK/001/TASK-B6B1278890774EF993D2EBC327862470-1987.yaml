@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T22:31:20.028170894Z
+modified_at: 2026-12-01T22:31:46.950958681Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -161,6 +161,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-4020 — PARTIAL. Reviewed the complete landing diff against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. AC1 is partial: all ten drain exits preserve their exit codes and use the shared bounded flush, and the new latch makes the helper-level regression sensitive to removal of the flush. The required regression through an actual drain-resume exit is missing. AC2 passes: the ratchet counts associated output, status and spawn calls, so an additional associated launch in GitHub checks_registered increases the measured count. Both criterion-level traces are present. The head is one commit behind main. The finding applies to both the PR head and the pinned landing tree. Hosted FAST gates, compile and aggregate Build passed at the reviewed head. The merge-hold status was pending. No local tests were run.. Triage reason: r2 CR #5062 @3657609d'
   created_at: 2026-12-01T22:31:20.028169416Z
   modified_at: 2026-12-01T22:31:20.028169416Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233bc-4763-7a90-9ce5-7a4c8849f366
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4020):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3657609d25db
+    Recorded: 2026-12-01T22:25:05.646240514+00:00
+    Findings:
+    1. Blocking (unmet-claimed-ac), TASK-4020.AC1, aida-cli-lib/src/drain_cmd.rs:50. The child in resume_flushes calls pr_head_branch and exit_after_forge_flush directly, skipping handle_drain_resume and its real exit branches. The test would still pass if the live-orchestrator refusal at line 1300 reverted to std::process::exit(1), which would again lose the pending forge record on that path. Restore a subprocess fixture that drives the real resume handler through a known exit after its instrumented probe. Keep the test-only latch so the labeled record is pending when the exit branch runs, and verify that bypassing the helper at that branch makes the regression fail.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T22:31:46.787730762Z
+  modified_at: 2026-12-01T22:31:46.787730762Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
