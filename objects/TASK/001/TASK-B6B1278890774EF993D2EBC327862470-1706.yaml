@@ -9,12 +9,12 @@ description: |-
   - AC1: at admission, apply protected_path_reason, the FLOOR only (gate/, the trust/config files, human_gates.protected_paths; NOT the broad STRICT_PATHS), to an EXPLICIT drain as well: a drain PR whose diff touches the floor is treated as supervised, with a plain reason naming the path.
   - AC2: an explicit drain PR that touches no floor path is unaffected.
   - AC3: tests both ways, plus the reason text; `aida pr train --check` shows the fallback reason.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:43:41.583277825Z
+modified_at: 2026-12-01T05:47:58.713109379Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -365,6 +365,22 @@ comments:
   modified_at: 2026-12-01T05:31:19.584354024Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23025-4776-70c1-9741-b4fc387b4f80
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8b20c88c7c0400f48d9f9d4fa0d1f004a17b2a5c, including the retained merge of origin/main (bd4d9763c95d9acfc906233c5311daa5aa96e2f6). Inspected the merge-base diff, native working diff, and untracked inventory. Both diff whitespace checks passed. The native checkout was clean.
+
+    AC1: [evidence: behavioral-test] PARTIAL for the binding r4 ruling. Existing floor tests do not exercise either newly identified merge route. The production dispatch at aida-cli-lib/src/pr_cmd/mod.rs:2670 enters the emergency client. aida-cli-lib/src/pr_emergency_land.rs:155 invokes that client after the optional protection lift, and aida-cli-lib/src/forge.rs:7875 sends the merge directly on both hosted forges. The operator check restricts entry. The head pin does not pin the target, and the target observed during preparation is not rechecked by the signed guard at transport. Makefile:201 also invokes scripts/release.sh, where line 820 sends a head-pinned merge after obtaining the lease, outside the guard. These are separate production paths from the verified train found in r3.
+
+    AC2: [evidence: behavioral-test] Existing ordinary-path coverage is traced at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:95. The r4 transient retry and hold behavior remains unverified.
+    AC3: [evidence: behavioral-test] Existing reason and train-check coverage is traced at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:51. The r4 per-caller retarget and ratchet tests remain outstanding.
+
+    Probe finding: the initial target and the approved head are distinct evidence. Even one attempt against an unchanged head can reach these transports after the target changes. The release lease does not serialize forge retargets. I recorded the design-fork punt under advisor-123's r4 stop rule. No source changes, merge attempts, or behavioral test runs were made. Exact-head CI was not checked. The remaining scope and treatment of these routes are deferred to Joe.
+  created_at: 2026-12-01T05:47:58.713109379Z
+  modified_at: 2026-12-01T05:47:58.713109379Z
+  session_id: 01a23023f9ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
@@ -547,6 +563,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23025-0d74-76f1-a04e-6e96484e1841
+  author: dirtlab
+  timestamp: 2026-12-01T05:47:44.372408091Z
+  session_id: 01a23023f9ba
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -555,3 +580,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: Advisor-123 r4 STOP for TASK-3976.AC1 (every merge must pass the per-attempt landing guard). A further production route, aida pr emergency-land (aida-cli-lib/src/pr_cmd/mod.rs:2670), uses a separate emergency Forge trait. After the initial default-target check and optional protection lift, pr_emergency_land.rs:155 calls Client::merge, which directly invokes the GitLab merge PUT or GitHub admin merge at forge.rs:7875. The head pin does not bind the target, and the signed ship/train guard cannot intercept either call. The operator check limits callers but does not recheck the target. A second route, the release Makefile targets, runs scripts/release.sh:820, which also sends a head-pinned merge directly after a lease. Routing the four named callers through the signed guard would leave these paths outside it. Deferring to Joe under the r4 stop rule. Source inspection only; no merge attempted.
+  raised_by: implementer
+  raised_at: 2026-12-01T05:47:43.846181635Z
