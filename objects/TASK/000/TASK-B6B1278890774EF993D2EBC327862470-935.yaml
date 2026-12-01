@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T00:48:05.910844938Z
+modified_at: 2026-12-01T00:55:37.512417845Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -416,12 +416,17 @@ comments:
 
     AC1: [evidence: behavioral-test] The production standalone launcher owns both stamps. The first writes a generation. The second qualifies a bootless stamp only with an exact retained Child capture and definite reap. The Zombie case in task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp releases the child before the first stamp, checks the persisted coordinates, and commits through the host pending-commit path.
     AC2: [evidence: behavioral-test] The same regression checks exact preservation and missing-holder refusal, then changes only the boot and only the generation in otherwise valid stamps. Each refusal checks IdentityChanged and uses a commit callback that panics if called.
-    AC3: [evidence: manual-inspection] sweep_probe_refs only reads loose-ref mtime when both the timestamp and PID are absent. The existing leaked_probe_refs test covers retention and deletion.
+    AC3: [evidence: manual-inspection] sweep_probe_refs only reads loose-ref mtime when both the timestamp and PID are absent. The existing leaked_probe_refs test passed and covers retention and deletion.
 
-    Probes: Compared the writer, bound lease decoder, and publication consumer for exact start, namespace, PID, and boot agreement. Checked missing, malformed, different-generation, and different-boot stamps, plus empty and multiple-ref sweeps. The retained-child qualification preserves EvidenceUnavailable for cooperative admission. First-stamp write failure stops the launch. Absent exact capture or reap, the gate cannot qualify a bootless stamp. All existing guards and negative tests were kept.
-    Validation: The production-path Rust regression passed all five cases. Formatting, git diff --check, ratchet-set manifest (282 entries), Python ownership liveness ratchet (2 tests), test_home (10 tests), aida-ci-guards (51 tests), and make check-ci-fast (48 gates) passed. The broader CLI test batch is still running. Exact-head CI follows the host commit.
+    ### Probes
+
+    Compared the writer, bound lease decoder, and publication consumer for exact start, namespace, PID, and boot agreement. Checked missing, malformed, different-generation, and different-boot stamps, plus empty and multiple-ref sweeps. The retained-child qualification preserves EvidenceUnavailable for cooperative admission. First-stamp write failure stops the launch. Absent exact capture or reap, the gate cannot qualify a bootless stamp. All existing guards and negative tests were kept.
+
+    ### Validation
+
+    The production-path regression passed all five cases. Formatting, git diff --check, ratchet-set manifest (282 entries), Python ownership liveness ratchet (2 tests), test_home (10 tests), aida-ci-guards (51 tests), and make check-ci-fast (48 gates) passed. The broader CLI batch returned 351 passed, 9 failed, and 2 ignored. Five failures passed on retry after building the matching aida binary. Four launch fixtures remain blocked before spawn because the runner's temporary filesystem has 31.3 GiB free and the fixtures require 60 GiB. Exact-head CI follows the host commit.
   created_at: 2026-12-01T00:38:21.062547765Z
-  modified_at: 2026-12-01T00:48:05.910844784Z
+  modified_at: 2026-12-01T00:55:37.512417695Z
   session_id: 01a22efd33e4
   harness_version: codex-cli 0.167.0
 history:
@@ -598,6 +603,12 @@ history:
 - id: 01a22f12-c5ca-7ed0-b6b3-c0d4f1bfa518
   author: dirtlab
   timestamp: 2026-12-01T00:48:09.162772193Z
+  session_id: 01a22efd33e4
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a22f19-aa85-7522-8b06-2d3af0426a89
+  author: dirtlab
+  timestamp: 2026-12-01T00:55:40.933993439Z
   session_id: 01a22efd33e4
   harness_version: codex-cli 0.167.0
   changes: []

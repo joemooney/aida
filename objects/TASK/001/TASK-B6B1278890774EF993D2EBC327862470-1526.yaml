@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T00:36:35.138583335Z
+modified_at: 2026-12-01T00:59:41.360651232Z
 req_type: Task
 tags:
 - admission
@@ -341,6 +341,26 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:33:07.982396314Z
   modified_at: 2026-12-01T00:33:07.982396314Z
+- id: 01a22f1d-57be-7cb0-b20f-a3aa9fc5c0cb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4c8644a23a58223eaa62e4b8a52bf90e62559617 plus the native working-tree change for PR #4768. Reviewed the merge-base diff, git diff HEAD, and the untracked-file list. This is the Refs-only S1a review-fix round.
+
+    - AC1: [evidence: documentation-inspection] Checked the signed sketch, the November 30 S1a/S1b split, and the Round 5 findings. The parked record only withholds admission.
+    - AC2 (S1a record and matcher): [evidence: behavioral-test] pr_train_journal.rs:1099 checks that an unexpired known-dead record is ignored without writes on a read-only probe, then removed with pruning enabled. It separately keeps a foreign-namespace record until expiry. The per-timestamp fixtures at :1132 each violate a single guard and exercise grace. The on-disk fixture at :1186 verifies that 16 KiB plus one valid JSON byte causes read errors from both admission and matching-token removal, with identical slot bytes after each attempt. At :1257 and :1260, branch-only and tip-only drift each reject identical cars and heads.
+    - AC3 (S1a record fixtures): [evidence: behavioral-test] These tests cover the record portion of T5 and journal-identity rejection. Admission wiring and the end-to-end wait, fairness, and revalidation cases remain for S1b/S2.
+
+    Deep pass followed cross-reference, format, multiplicity, adversarial and authority probes in order. Branch/tip and token checks use exact identity. JSON padding is valid, and the read-size failure is independent of the writer's cap. Existing one-car, multiple-car, reordered-car and changed-head checks still run. The malformed cases each remain nonexpired and live so another guard cannot mask a missing timestamp check. Altering the start time at the current PID produces known-dead evidence without depending on PID reuse timing. The bounded regular-file reader refuses oversized or unsafe files before token parsing. The only parked mutations are atomic publication and token-checked removal under the caller's serializer, plus pruning when explicitly enabled. No production authority or admission path changes in this round, and no existing test was removed or ignored.
+
+    The Round 5 test diff has 102 changed lines. The cumulative S1a merge-base diff with these fixtures has 373 changed lines, above the sketch's 300-line cap. The residual mixed-version behavior remains that an older manual train can run in the future unlocked gap and waste CI.
+
+    Validation passed in the lane runner. The pr_train filter executed 342 tests, including all five parked-record tests (j20261201T004114169-2-0). CI guards executed 51 tests (j20261201T004123945-2-0). make check-ci-fast passed all 48 gates, including cargo fmt --all -- --check, ratchet-set comparison and the writer inventory (j20261201T004131585-2-0). check-ratchets.py --only-set independently matched 282 tests. git diff --check passed. Hosted CI and independent STRICT review for the resulting commit are pending host publication.
+  created_at: 2026-12-01T00:59:41.360651232Z
+  modified_at: 2026-12-01T00:59:41.360651232Z
+  session_id: 01a22f07b0a1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
