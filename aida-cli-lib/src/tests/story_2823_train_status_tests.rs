@@ -706,3 +706,43 @@ fn bug2789_sweep_retires_only_all_landed_or_closed_journals() {
         .collect();
     assert_eq!(left, ["train/b-1", "train/c-1"]);
 }
+
+// trace:BUG-2584 | ai:codex
+#[test]
+fn last_merge_phases_survive_terminal_journal_cleanup() {
+    let dir = tempfile::tempdir().unwrap();
+    let green = chrono::Utc::now();
+    let _clock = super::super::timing::LandingClock::start(
+        900,
+        green,
+        Some(green - chrono::Duration::seconds(7)),
+    );
+    for label in [
+        "structure verify",
+        "store refresh (lookup)",
+        "forge merge call",
+        "forge confirmation",
+    ] {
+        let _phase = super::super::timing::phase(label);
+    }
+    super::super::timing::LandingClock::recorded(Some(dir.path()));
+    let status = status_with(dir.path(), dead, &no_ci);
+    assert_eq!(status.state, State::None);
+    let value = serde_json::to_value(&status).unwrap();
+    let phases = value["last_merge"]["phases"].as_array().unwrap();
+    assert_eq!(phases[0]["duration_ms"], 7000);
+    assert!(phases
+        .windows(2)
+        .all(|pair| pair[0]["end"] == pair[1]["start"]));
+    let text = render(&status);
+    for name in [
+        "Train #900",
+        "Build completion to green observation 7000ms",
+        "structure verify",
+        "store refresh (lookup)",
+        "forge merge call",
+        "forge confirmation",
+    ] {
+        assert!(text.contains(name), "{text}");
+    }
+}
