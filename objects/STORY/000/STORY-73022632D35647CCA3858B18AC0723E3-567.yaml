@@ -1,0 +1,31 @@
+id: 01a231d4-298e-7bd3-b8f0-f88ac275cb7e
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-567
+title: 'Review PR-5039: [AI:codex] fix(ship): validate trailers against the seat launch base (BUG-2804)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-b6b1278890774ef993d2ebc327862470-564`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5039>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-564` → `main`
+
+  ## Covers
+
+  - BUG-2804
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5039` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T13:38:37.582519028Z
+modified_at: 2026-12-01T13:38:37.582519028Z
+req_type: Story
+filed_at:
+  code_sha: 91739a206631be16eef34899d5be1f0a23c15082
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 91739a2066
