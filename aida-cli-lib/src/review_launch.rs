@@ -378,6 +378,7 @@ pub(crate) fn route_rework(root: &Path, pr: u64, head: &str, base: &str) -> Resu
             serde_json::json!({"subjects": subjects, "base": base}),
         );
     }
+    crate::review_watch::Store::require_rework_budget(root, pr, head)?;
     let (ids, _, _, _) = crate::pr_cmd::pr_gate_subject(root, pr, &[], None);
     anyhow::ensure!(
         !ids.is_empty(),

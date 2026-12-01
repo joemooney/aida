@@ -2628,7 +2628,8 @@ pub(crate) fn session_start_with_receipt(
         (None, "")
     };
 
-    let mut rollback = rollback_failed_setup.then(|| SessionStartCleanup::new(&project_root, owns));
+    let mut rollback = (rollback_failed_setup || review_target.is_some())
+        .then(|| SessionStartCleanup::new(&project_root, owns));
 
     // STORY-637: cross-clone lease claim on the shared store. The intra-clone
     // check above only sees THIS clone's `.aida/sessions/`; this consults the
@@ -3629,6 +3630,10 @@ pub(crate) fn session_start_with_receipt(
             (creator_pid, creator_pid_start_time, None, None)
         };
 
+    // trace:BUG-2806 | ai:codex — the checkout pins the head even if forge metadata failed.
+    if review_target.is_some() {
+        pr_metadata.head_sha = Some(aida_core::git_ops::head_sha(&worktree_path)?);
+    }
     let lease = SessionLease {
         holder_record: active_pid
             .map(|pid| serde_json::to_string(&aida_core::proc_identity::HolderRecord::capture(pid)))
@@ -3711,13 +3716,19 @@ pub(crate) fn session_start_with_receipt(
     // trace:STORY-2254 | ai:claude
     {
         let body = toml::to_string_pretty(&lease)?;
+        let write = || aida_core::write_atomic(&lease_file, &body).map_err(Into::into);
         crate::agent_launch::codex_bg_receipt::with_scope_entry(
             &project_root,
             inherited_role
                 .as_deref()
                 .unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(owns)),
             owns,
-            || aida_core::write_atomic(&lease_file, &body).map_err(Into::into),
+            || match lease.pr_head_sha.as_deref() {
+                Some(head) => {
+                    crate::review_watch::with_reviewer_entry(&project_root, owns, head, write)
+                }
+                None => write(),
+            },
         )?;
     }
     // The lease now stands; the claim protects it from here on.

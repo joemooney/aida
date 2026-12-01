@@ -6644,6 +6644,9 @@ pub(crate) fn handle_queue_work(
         } else {
             crate::gate::review_authority::as_launcher(start)?
         };
+        if !no_launch && plan.review_target.is_some() && !setup_receipt.owns_setup() {
+            anyhow::bail!("reviewer lease is already held; refusing to launch a second reviewer");
+        }
 
         // The lease this pickup minted, for the refused-delegation release below.
         let mut minted_lease_id: Option<String> = None;

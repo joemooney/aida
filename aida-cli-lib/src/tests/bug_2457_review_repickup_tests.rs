@@ -133,7 +133,8 @@ fn review_story(main: &std::path::Path) -> (crate::Storage, impl Fn(aida_core::R
 }
 
 #[test]
-fn bug_2457_two_heads_through_queue_pickup_preserve_holds_and_refuse_unsafe_trees() {
+fn bug2806_bug2457_two_heads_through_queue_pickup_preserve_holds_and_refuse_unsafe_trees() {
+    crate::ownership::dual::enable_for_test();
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
     let mut ambient = crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "reviewer", &[]);
@@ -161,6 +162,10 @@ fn bug_2457_two_heads_through_queue_pickup_preserve_holds_and_refuse_unsafe_tree
     let lease = crate::list_leases(&fx.main).remove(0);
     let tree = lease.worktree_path.clone();
     let first_head = git_ok(&tree, &["rev-parse", "HEAD"]);
+    assert_eq!(lease.pr_head_sha.as_deref(), Some(first_head.as_str()));
+    let enter = crate::review_watch::with_reviewer_entry;
+    let error = enter(&fx.main, &lease.scope, &first_head, || Ok(())).unwrap_err();
+    assert!(error.to_string().contains("live or unresolved reviewer"));
 
     // An outstanding lease retains the tree, even if the checkout is clean.
     status(aida_core::RequirementStatus::Approved);

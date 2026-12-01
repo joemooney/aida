@@ -354,14 +354,16 @@ fn task1993_new_head_waits_then_bug2806_reviews_past_rework_cap() {
     let b = dispatch(select(&store, &second, None, 2).unwrap());
     review(&second, &b, &mut rounds);
     let third = change(1, 3, false);
-    assert!(store
-        .require_rework_budget(&third)
+    let conflict = crate::review_launch::route_rework(temp.path(), 1, &third.head, &first.head);
+    assert!(conflict
         .unwrap_err()
         .to_string()
         .contains("2-round rework cap"));
     assert!(probe_unneeded(&store, &third).unwrap().is_none());
     let attempt = dispatch(select(&store, &third, None, 2).unwrap());
     assert_eq!(store.round_for("PR-1", &attempt).unwrap(), 3);
+    assert!(with_reviewer_entry(temp.path(), "PR-1", &third.head, || Ok(())).is_err());
+    review(&third, &attempt, &mut rounds);
 }
 
 // trace:BUG-2806 | ai:codex

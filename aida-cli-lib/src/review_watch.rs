@@ -758,7 +758,7 @@ impl Drop for RuntimeLock {
     }
 }
 
-struct Store {
+pub(crate) struct Store {
     runtime: Directory,
     dir: Directory,
     repository: String,
@@ -1197,19 +1197,19 @@ impl Store {
             .unwrap_or_else(|| "advisor".to_string())
     }
     // trace:BUG-2806 | ai:codex
-    fn require_rework_budget(&self, change: &forge::Change) -> Result<()> {
-        if crate::gate::review_freshness::rework_receipt(&self.root, change.id, &change.head)?
-            .is_none()
-        {
-            let rounds = self
-                .history_for_head(&change.key(), &change.head)?
-                .blocking();
-            anyhow::ensure!(
-                rounds < self.max_rounds,
-                "textual conflict needs rework; {}-round rework cap reached, route to the advisor",
-                self.max_rounds
-            );
-        }
+    pub(crate) fn require_rework_budget(root: &Path, pr: u64, head: &str) -> Result<()> {
+        let prefix = match crate::forge::resolve_open_change_forge_kind(root) {
+            crate::forge::ForgeKind::GitLab => "MR",
+            _ => "PR",
+        };
+        let store = Self::open(root, "")?;
+        let key = format!("{prefix}-{pr}");
+        let rounds = store.history_for_head(&key, head)?.blocking();
+        anyhow::ensure!(
+            rounds < store.max_rounds,
+            "textual conflict needs rework; {}-round rework cap reached, route to the advisor",
+            store.max_rounds
+        );
         Ok(())
     }
 
@@ -1540,7 +1540,7 @@ impl State {
 fn validate_state(state: &State, repository: &str) -> Result<()> {
     anyhow::ensure!(
         state.version == 1
-            && state.repository == repository
+            && (repository.is_empty() || state.repository == repository)
             && (1..=8).contains(&state.max_concurrent)
             // Pruning keeps this to open changes plus live attempts; the
             // forge discovery bound is 1000 rows. trace:TASK-1993 | ai:claude
@@ -2232,9 +2232,6 @@ fn refused_fast_conflict(store: &Store, change: &forge::Change) -> Result<bool> 
     let refused = change.conflict == Some(true)
         && fast_freshness(root, change)
         && stale_refused(root, change)?;
-    if refused {
-        store.require_rework_budget(change)?;
-    }
     Ok(refused)
 }
 
@@ -2294,6 +2291,46 @@ fn probe_unneeded_with_coverage(
     Ok(live_review_lease(&store.root, &key, head)?.map(|id| format!("{LIVE_REVIEW}: lease {id}")))
 }
 
+// trace:BUG-2806 | ai:codex — serialize lease publication with watcher reservations.
+pub(crate) fn with_reviewer_entry<T>(
+    root: &Path,
+    key: &str,
+    head: &str,
+    enter: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    let key = key.to_ascii_uppercase();
+    let store = Store::open(root, "")?;
+    let _lock = store.dir.admission_lock("reviewer lease publication")?;
+    require_no_live_reviewer(root, &key, head)?;
+    let state = store.load()?;
+    let attempts = state
+        .entries
+        .get(&key)
+        .into_iter()
+        .flat_map(|e| &e.attempts);
+    for attempt in attempts.filter(|a| active(a)) {
+        let own = attempt.spawning
+            && attempt.phase == Phase::Running
+            && attempt.identity.as_ref().is_some_and(|parent| {
+                crate::agent_registry::parent_pid_of(std::process::id()) == Some(parent.pid)
+                    && parent.verdict() == aida_core::proc_identity::Verdict::Alive
+            });
+        // Only the reservation's own queue worker may take its head.
+        if own != (attempt.head == head) {
+            anyhow::bail!("review-watch reservation conflicts with checkout {head}");
+        }
+    }
+    enter()
+}
+
+fn require_no_live_reviewer(root: &Path, key: &str, head: &str) -> Result<()> {
+    anyhow::ensure!(
+        live_review_lease(root, key, head)?.is_none(),
+        "{LIVE_REVIEW}"
+    );
+    Ok(())
+}
+
 // trace:BUG-2806 | ai:codex
 const LIVE_REVIEW: &str = "head already has a live or unresolved reviewer";
 
@@ -2311,8 +2348,11 @@ pub(crate) fn live_review_lease(root: &Path, key: &str, head: &str) -> Result<Op
                 && lease
                     .pr_head_sha
                     .as_deref()
-                    .is_some_and(|sha| sha.eq_ignore_ascii_case(head))
-                && reader.retained(lease)
+                    .is_none_or(|sha| sha.eq_ignore_ascii_case(head))
+                && !matches!(
+                    reader.pickup_owner(lease, crate::ownership::reader::LegacyRule::Review),
+                    crate::ownership::OwnerVerdict::Dead { .. }
+                )
         })
         .map(|lease| lease.id))
 }
@@ -2851,6 +2891,7 @@ fn child_with_program(
                         && !stale_refused(root, &current)?,
                     "head changed before review dispatch"
                 );
+                require_no_live_reviewer(root, key, &attempt.head)?;
                 round.set(store.round_for(key, attempt)?);
                 // A pause recorded after admission still stops this launch.
                 // trace:BUG-2650 | ai:claude
