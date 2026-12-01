@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
+  position: -1547000
+  added_by: role:implementer
+  note: 'r2 CR on #4768 @df772809'
+  added_at: 2026-12-01T02:11:02.510297523Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a21272-0001-7041-9d91-e0fef9f67516
   position: -1546000
   added_by: role:implementer
@@ -47,12 +54,6 @@
   position: -1538000
   added_by: role:implementer
   added_at: 2026-12-01T00:48:34.462090011Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
-  position: -1536000
-  added_by: role:implementer
-  added_at: 2026-12-01T00:33:09.517303599Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1b59d-c038-78f2-b4c3-a77a0e16b895
