@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  position: -1591000
+  added_by: role:implementer
+  note: 'fix-first CR #5021 @7a823a56 (story_105 red)'
+  added_at: 2026-12-01T11:51:23.119797050Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
   position: -1590000
   added_by: role:implementer
@@ -40,13 +47,6 @@
   added_by: role:implementer
   note: 'r1 CR on #5024 @ac243070'
   added_at: 2026-12-01T09:55:07.144903419Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
-  position: -1575000
-  added_by: role:implementer
-  note: 'fix-first CR on #5021 @94405b31 (contracts red)'
-  added_at: 2026-12-01T09:34:09.211197729Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20526-09b7-77d1-a6cc-b125462b05f7
