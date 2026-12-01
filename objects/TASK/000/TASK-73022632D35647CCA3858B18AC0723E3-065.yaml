@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T08:30:28.113486821Z
+modified_at: 2026-12-01T08:57:09.905525667Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -163,6 +163,13 @@ comments:
   created_at: 2026-12-01T08:30:28.113483112Z
   modified_at: 2026-12-01T08:30:28.113483112Z
   session_id: 01a2309e0545
+- id: 01a230d2-0e3e-7bd2-9def-e4d8bd63e77b
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 01:58): the #5013 r2 CR @02831d97 stands on its 2 blockers. Round 3 (codex, strict, same branch, ≤100 lines). ONE INVARIANT for both: LeftoverOwners::judge returns Dead ONLY on POSITIVE proof for THAT checkout: its OWN .git pointer is present, parses, and resolves to an existing admin directory, and no live lease or process matches. Anything else is Unknown, never Dead, so the marker is kept. (F1) The ancestor walk (agent_registry_root.rs ~563-577) must not borrow an ENCLOSING checkout''s resolved admin path for a descendant whose own pointer is missing. A different ancestor''s resolution means Unknown. (F2) The forward-pointer reader (~594-610) validates the whole pointer (no NUL or other invalid bytes in any component; the final admin dir must exist) before treating it as a resolved nonmatch; otherwise Unknown. Tests: nested lane1 under lane with a missing pointer and a live agent keeps the marker; a malformed pointer (NUL in the final component) with a live lease keeps the marker; the r1/r2 tests still pass. F3 (an unrelated standalone checkout over-retaining markers) is DEFERRED: it is the safe direction. Record it on TASK-3574.'
+  created_at: 2026-12-01T08:56:42.302567497Z
+  modified_at: 2026-12-01T08:56:42.302567497Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
