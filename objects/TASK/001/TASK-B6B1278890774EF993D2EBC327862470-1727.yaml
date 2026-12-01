@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T09:38:01.534052616Z
+modified_at: 2026-12-01T09:40:39.006374537Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -83,6 +83,19 @@ comments:
   content: PR-5027 at fe30d33c4ae5990c260efec4fd6fe15a33b61b5d conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T09:38:00.772007029Z
   modified_at: 2026-12-01T09:38:00.772007029Z
+- id: 01a230fa-a5b5-7770-9806-5e9a2f346207
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 02:40):
+    # TASK-3682 MERGE-ONLY round on #5027 (MAIN; same pattern as the advisor-123 01:52 merge-only ruling; drain). Lane: CODEX. EXISTING branch of #5027 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3682) trailer.
+    DO: `git merge origin/main` (a merge commit; NEVER rebase, never force push), and NOTHING ELSE. Resolve the conflicts keeping BOTH main's current forge-call log code (TASK-3684 worker labels and TASK-3692 serialized log rotation landed on main) AND this PR's logic (record at the actual spawn sites, not at resolution; a thread-local caller label with correct nested restore). Regenerate generated files rather than hand-picking (ratchet sets: union).
+    STOP RULE: if a conflict touches forge-call recording LOGIC beyond mechanical resolution (both sides changed the same decision), STOP and report it. Do not pick a side silently.
+    IGNORE any "REVIEW FINDINGS TO ADDRESS" the pickup carries; the merge IS the work. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; check-ratchets.py --only-set; ONE targeted test run for the forge_calls tests; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. Paste the results and push to #5027. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T09:40:39.006374537Z
+  modified_at: 2026-12-01T09:40:39.006374537Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
