@@ -2309,6 +2309,7 @@ pub(crate) enum PullScanRange {
     Recent,
     Full,
     Since(String),
+    SinceAndRecent { base: String, tip: String },
 }
 
 pub(crate) fn scan_pull_range(
@@ -2331,7 +2332,7 @@ pub(crate) fn scan_pull_range(
 // trace:STORY-3006 | ai:claude
 #[derive(Clone, Copy)]
 enum ScanCommits<'a> {
-    /// Pull side: `pre..HEAD` (or the last 50) with HEAD on the default branch.
+    /// Pull side: a history range with HEAD on the default branch.
     Head(&'a PullScanRange),
     /// Landing side: exactly the commits the landing put on the default branch.
     Landed(&'a [String]),
@@ -2498,39 +2499,50 @@ fn auto_bump_scan(
     // live. `%B` spans newlines, so switch to `-z` (NUL between commits) and a
     // `%x1f` (unit-separator) field split, keeping the parse unambiguous even
     // when a body contains tabs/newlines. trace:BUG-536 | ai:claude
-    let mut log_args: Vec<String> = vec![
-        "log".to_string(),
-        "-z".to_string(),
-        "--pretty=format:%H%x1f%B".to_string(),
-    ];
-    match commits {
+    let recent = |tip: &str| vec!["--max-count=50".to_owned(), tip.to_owned()];
+    let (revisions, supplemental) = match commits {
         // trace:STORY-3006 | ai:claude
         ScanCommits::Landed(landed) => {
-            log_args.push("--no-walk=unsorted".to_string());
-            log_args.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
+            let mut revisions = vec!["--no-walk=unsorted".to_owned()];
+            revisions.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
+            (revisions, None)
         }
-        ScanCommits::Head(PullScanRange::Since(pre)) => log_args.push(format!("{}..HEAD", pre)),
-        ScanCommits::Head(PullScanRange::Full) => log_args.push("HEAD".to_owned()),
-        ScanCommits::Head(PullScanRange::Recent) => {
-            log_args.push("--max-count=50".to_string());
-            log_args.push("HEAD".to_string());
+        ScanCommits::Head(PullScanRange::Since(pre)) => (vec![format!("{}..HEAD", pre)], None),
+        ScanCommits::Head(PullScanRange::Full) => (vec!["HEAD".to_owned()], None),
+        ScanCommits::Head(PullScanRange::Recent) => (recent("HEAD"), None),
+        ScanCommits::Head(PullScanRange::SinceAndRecent { base, tip }) => {
+            (vec![format!("{base}..{tip}")], Some(recent(tip)))
         }
-    }
+    };
 
     // ── Step 3: walk `git log` for (sha, subject) pairs ──
     // trace:BUG-2593 | ai:codex
     let log_phase = crate::store_push_pull::PullPhase::start("completion git-log execution");
-    let log_out = ProcessCommand::new("git")
-        .arg("-C")
-        .arg(project_root)
-        .args(&log_args)
-        .output();
-    drop(log_phase);
-    let log = match log_out {
-        Ok(o) if o.status.success() => o.stdout,
-        _ => return Ok((Vec::new(), false)),
+    let read_log = |revisions: &[String]| {
+        let out = ProcessCommand::new("git")
+            .arg("-C")
+            .arg(project_root)
+            .args(["log", "-z", "--pretty=format:%H%x1f%B"])
+            .args(revisions)
+            .output()
+            .ok()?;
+        out.status.success().then_some(out.stdout)
     };
+    let Some(log) = read_log(&revisions) else {
+        return Ok((Vec::new(), false));
+    };
+    let extra_log = match supplemental {
+        Some(revisions) => {
+            let Some(log) = read_log(&revisions) else {
+                return Ok((Vec::new(), false));
+            };
+            log
+        }
+        None => Vec::new(),
+    };
+    drop(log_phase);
     let log_str = String::from_utf8_lossy(&log);
+    let extra_log_str = String::from_utf8_lossy(&extra_log);
 
     // spec_id → first-seen commit_sha. First commit wins, which matches
     // "when did this spec land" semantics (later commits referencing
@@ -2560,10 +2572,25 @@ fn auto_bump_scan(
     // trace:BUG-2696 | ai:claude
     let mut refs_landed: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
-    for record in log_str.split('\0') {
+    // Prefer the incremental range's evidence. The recent window supplements
+    // it with at most 50 commits, and shared commits only count once.
+    let extra_records = extra_log_str.split_terminator('\0');
+    let mut recent_shas: std::collections::HashSet<_> = extra_records
+        .clone()
+        .filter_map(|record| record.split_once('\x1f').map(|(sha, _)| sha))
+        .collect();
+    let records = log_str
+        .split_terminator('\0')
+        .map(|record| (record, false))
+        .chain(extra_records.map(|record| (record, true)));
+    for (record, recent) in records {
         let mut parts = record.splitn(2, '\x1f');
         let sha = parts.next().unwrap_or("").trim();
         let message = parts.next().unwrap_or("");
+        if recent && !recent_shas.contains(sha) {
+            continue;
+        }
+        recent_shas.remove(sha);
         // The subject is the first non-empty line of `%B`; the helpers below all
         // re-derive it the same way, but compute it once for the empty-guard.
         let subject = message

@@ -100,6 +100,11 @@ fn noop_pull_skips_reconcile_with_large_gate_ledger() {
     // So does a store move, and a dirty store never matches.
     commit(&store, "objects/a.yaml");
     assert!(!reconcile_is_current(&root, &store));
+    assert_eq!(
+        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        crate::db_reconcile::PullScanRange::Recent,
+        "a store-only pull at a fixed code tip must use the bounded window"
+    );
     record_reconcile(&root, &store);
     assert!(reconcile_is_current(&root, &store));
     std::fs::write(store.join("objects/b.yaml"), "x").unwrap();
@@ -1079,7 +1084,7 @@ fn bug_2593_idle_primary_layout_skips_waiting_and_wide_scan() {
     assert_eq!(
         reconcile_runs(),
         wide_runs + 2,
-        "changed effective inputs require a wide scan"
+        "changed effective inputs require a scan"
     );
     assert_eq!(
         waiting_reconcile_runs(),
@@ -1300,7 +1305,7 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
     let changed = reconcile_key(&root, &store);
     assert_eq!(
         pull_scan_range(&root, changed.as_ref(), None),
-        PullScanRange::Full
+        PullScanRange::Recent
     );
     assert!(!record_reconcile_if_unchanged(
         &root,
@@ -1309,12 +1314,15 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
     ));
     assert_eq!(
         pull_scan_range(&root, changed.as_ref(), Some(&base)),
-        PullScanRange::Full
+        PullScanRange::Recent
     );
     commit(&root, "new-landing");
     assert_eq!(
         pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
-        PullScanRange::Since(base)
+        PullScanRange::SinceAndRecent {
+            base,
+            tip: git(&root, &["rev-parse", "HEAD"]),
+        }
     );
     let tip = git(&root, &["rev-parse", "HEAD"]);
     assert_eq!(
@@ -1361,6 +1369,10 @@ fn local_ledger_append_forces_scan_with_fixed_heads() {
         1
     );
     assert_eq!(heads(), before);
+    assert_eq!(
+        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        crate::db_reconcile::PullScanRange::Recent
+    );
     crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
     assert_eq!(reconcile_runs(), runs + 1);
     let counter = ledger::ledger_dir(&root).join(ledger::store::GENERATION);

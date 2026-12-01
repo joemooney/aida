@@ -718,7 +718,7 @@ pub(crate) fn pull_scan_range(
     inputs: Option<&(String, String)>,
     explicit: Option<&str>,
 ) -> crate::db_reconcile::PullScanRange {
-    use crate::db_reconcile::PullScanRange::{Full, Recent, Since};
+    use crate::db_reconcile::PullScanRange::{Full, Recent, Since, SinceAndRecent};
     let fallback = explicit.map_or(Recent, |base| Since(base.to_owned()));
     let Some((code, store)) = inputs else {
         return fallback;
@@ -732,7 +732,13 @@ pub(crate) fn pull_scan_range(
         return fallback;
     }
     if old == *code {
-        return if old_store != *store { Full } else { fallback };
+        // Keep an outstanding pull range, but a base at the tip contributes
+        // no commits when only the store or local verdicts changed.
+        return if old_store != *store && explicit == Some(code.as_str()) {
+            Recent
+        } else {
+            fallback
+        };
     }
     let ancestor = |base: &str, tip: &str| {
         aida_core::git_ops::host_git_command(project_root)
@@ -744,9 +750,15 @@ pub(crate) fn pull_scan_range(
         return Full;
     }
     if old_store != *store {
-        // The pull supplies its pending range. Store and verdict eligibility
-        // checks also run within an incremental fast-forward scan.
-        return explicit.map_or(Since(old), |base| Since(base.to_owned()));
+        // With no pending range, retain the ordinary recent window for older
+        // landings alongside every commit the fast-forward introduced.
+        return match explicit {
+            Some(_) => fallback,
+            None => SinceAndRecent {
+                base: old,
+                tip: code.clone(),
+            },
+        };
     }
     match explicit {
         None => Since(old),

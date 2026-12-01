@@ -332,6 +332,54 @@ fn bug_1633_pull_reconcile_base_survives_a_feature_branch_pull() {
     assert!(!base_file.exists());
 }
 
+// A short fast-forward needs the pre-checkpoint landing in Recent(50).
+// A long fast-forward needs the new landing outside Recent(50).
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_fast_forward_with_store_change_scans_both_ranges() {
+    for fillers in [0, 55] {
+        let tmp = tempfile::tempdir().unwrap();
+        let (proj, code_bare) = code_project(tmp.path());
+        let store_path = proj.join(".aida-store");
+        let spec_id = "BUG-2589";
+        init_store(&store_path, vec![]);
+        let fast_forward = || git(&proj, &["pull", "-q", "--ff-only"]);
+
+        if fillers == 0 {
+            land_remote_commits(tmp.path(), &code_bare, spec_id, 0);
+            fast_forward();
+        }
+        crate::store_pull_coalesce::record_reconcile(&proj, &store_path);
+        let (old_tip, old_inputs) =
+            crate::store_pull_coalesce::reconcile_key(&proj, &store_path).unwrap();
+        if fillers == 0 {
+            git(
+                &proj,
+                &["commit", "-q", "--allow-empty", "-m", "chore: new tip"],
+            );
+        } else {
+            land_remote_commits(tmp.path(), &code_bare, spec_id, fillers);
+            fast_forward();
+        }
+        let backend = crate::test_env::home_fixture_backend(&store_path).unwrap();
+        let mut store = backend.load().unwrap();
+        store.requirements.push(spec(spec_id, "Done"));
+        backend.save(&store).unwrap();
+
+        let (tip, inputs) = crate::store_pull_coalesce::reconcile_key(&proj, &store_path).unwrap();
+        assert_ne!(tip, old_tip);
+        assert_ne!(inputs, old_inputs);
+
+        crate::store_push_pull::run_deferred_code_reconcile(&proj, &store_path, None, true, true);
+        let store = Storage::new(&store_path).load().unwrap();
+        assert_eq!(
+            store.get_requirement_by_spec_id(spec_id).unwrap().status,
+            RequirementStatus::Completed,
+            "the union must find the landing with {fillers} filler commits"
+        );
+    }
+}
+
 // ----- Item 2: followup filing -----
 
 /// A failed `aida add` whose followup another clone filed meanwhile (tagged
