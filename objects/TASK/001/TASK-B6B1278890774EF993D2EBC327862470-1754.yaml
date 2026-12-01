@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T12:56:29.958012982Z
+modified_at: 2026-12-01T13:32:12.565179675Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -228,6 +228,21 @@ comments:
   modified_at: 2026-12-01T12:56:29.732982744Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231ce-cb9a-7a13-a2ca-4b28611630c9
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 06:32):
+    # TASK-3978 r3 (LAST round, NARROWED: the review fanned out) on #4954 (MAIN; advisor-123 06:16 ruling, net-safety lens). Lane: CODEX. EXISTING branch of #4954 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤60 changed lines. Address ONLY the items below.
+    DO ONLY:
+    1. The no-work alert's person destination: use the CANONICAL `person:<user>` form END TO END (capture → send → stored record), so case-insensitive lookup and persisted spelling can't diverge (lane_result.rs ~130-152, ~1011-1019; mailbox routing). Add a test.
+    2. An explicitly empty or inherited-empty CODEX_HOME counts as UNSET, not a configured path (vendors/terminal_quote.rs ~23-41). Add a test.
+    Everything else from the review is DEFERRED; do not touch it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T13:32:12.565179675Z
+  modified_at: 2026-12-01T13:32:12.565179675Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
