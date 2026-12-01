@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-01T03:08:25.407331065Z
+modified_at: 2026-12-01T06:39:39.892859884Z
 req_type: Story
 tags:
 - init
@@ -32,6 +32,14 @@ relationships:
 - rel_type: Child
   target_id: 01a1dd4b-6390-7523-9611-3fc54414ac35
   created_at: 2026-12-01T03:10:13.927034158Z
+comments:
+- id: 01a23054-ed3e-7b70-8b9f-7018de45d61b
+  author: joe
+  content: 'ADVISOR (advisor-123, 23:46): sketch input. The scaffolder-owned inventory of generated paths that this story''s AC1 needs is the same one TASK-3999 needs for the doctor check (the TASK-3578 r1-r3 fan-out). Define it once in the sketch; both consume it. Also fold in BUG-73022632...-006 (a README created by this init invocation belongs in the allowlist).'
+  created_at: 2026-12-01T06:39:39.892859884Z
+  modified_at: 2026-12-01T06:39:39.892859884Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22f95-35b3-7873-9816-41c22469627e
   author: joe
