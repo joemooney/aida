@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T02:38:06.556925681Z
+modified_at: 2026-12-01T02:59:02.115623348Z
 req_type: Task
 tags:
 - admission
@@ -411,6 +411,31 @@ comments:
   modified_at: 2026-12-01T02:12:12.893731969Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f8a-9b54-7961-89be-29ee1245185d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3f8e64d8861d6ce69d69f811dbac245ff61d7ba1 plus the native working tree for PR #4768. Reviewed the origin/main merge-base diff, git diff HEAD, and the untracked-file list. Refs-only S1a.
+
+    - AC1: [evidence: documentation-inspection] The signed sketch, S1a/S1b split and current advisor ruling define the parked record and scope. The signed checkpoint is Ci.
+    - AC2 (S1a record): [evidence: behavioral-test] aida-cli-lib/src/pr_train_journal.rs:593,650,668,692 apply the UUID, Ci and non-empty member-head checks to record reads and publication. The cases at :1229,1234,1239,1244,1249 change one field at a time and check refusal, preservation of the existing slot, and pruning after the malformed-record grace. The live v2 fixture at :1254 starts with a working v1 record and changes only its version. It preserves the on-disk bytes after the read-only probe and depends on the final version predicate.
+    - AC3 (S1a record evidence): [evidence: behavioral-test] aida-cli-lib/src/pr_train_journal.rs:1112 checks live/dead/foreign ownership, and the matching test at :1315 checks reordered members plus removed, added and moved heads. The admission consumer, wait, fairness and end-to-end revalidation remain assigned to S1b/S2.
+
+    Deep pass in probe order:
+    1. Cross-reference: The reader and writer share the checkpoint predicate. The journal label supplies the case-sensitive Ci spelling. Token removal and member-head matching retain exact equality.
+    2. Format: The journal distinguishes invalid UTF-8 from unsafe or oversized reads using the bounded regular-file reader in aida-core/src/seat_clone_detect.rs:40. The future-version fixture is schema-compatible and live. The 16 KiB fixtures cover an exact-bound round trip and valid JSON padded one byte past the bound.
+    3. Multiplicity: An empty member list fails validation. Matching compares the full head list after sorting and preserves multiplicity. The pr_train.rs wrapper targets a single slot; scripts/store-writers.toml records its persistence sinks.
+    4. Adversarial: Empty and non-UUID tokens, Open and Gate checkpoints, and absent member heads each fail independently. Malformed reads preserve fresh bytes and honor read-only mode after the grace. Refused writes preserve the existing slot. The handle reader refuses a final symlink and bounds reads before parsing.
+    5. Authority: The slice exposes only a local predicate and writer under the caller's admission serializer. Valid records can only withhold admission in the future consumer. Publication validates before replacement, explicit unpark requires a matching token, and timed pruning requires the mutating mode. The bounded-read error propagates from the predicate and unpark. All existing tests were retained. Older record-unaware binaries can still waste work by running during a future unlocked wait.
+
+    The merge-base diff includes 179 production changed lines and 285 test-only lines. The advisor waived test lines past the cap for this round.
+
+    Validation in the lane runner: 349 train tests passed, including all 11 parked-record cases (j20261201T024025355-2-0). The CI guard crate passed all 51 tests (j20261201T024048156-2-0). The first fast-gate run flagged one assertion's wrapping. After that whitespace-only fix, make check-ci-fast passed all 48 gates, including cargo fmt --all -- --check and writer inventory (j20261201T025126881-2-0). The standalone ratchet manifest check matched 282 tests, and git diff --check passed. The host accepted the native Refs-only publication declaration. Hosted CI for the resulting commit follows publication.
+  created_at: 2026-12-01T02:59:02.115623348Z
+  modified_at: 2026-12-01T02:59:02.115623348Z
+  session_id: 01a22f772a4f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
