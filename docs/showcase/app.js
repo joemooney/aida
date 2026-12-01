@@ -20,9 +20,37 @@ tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => chooseMode(tab.dataset.mode));
   tab.addEventListener('keydown', event => { let next; if(event.key==='ArrowRight')next=(index+1)%tabs.length;else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;event.preventDefault();chooseMode(tabs[next].dataset.mode,true); });
 });
-// trace:STORY-2839 | ai:claude
-// Light/Dark/System toggle and header dropdowns.
+// trace:TASK-HOME-1847 | ai:codex
+// Initialize navigation before using the optional theme script.
 {
+  const groups = Array.from(document.querySelectorAll('.nav-group'));
+  const setOpen = (group, open) => {
+    group.toggleAttribute('data-open', open);
+    const trigger = group.querySelector('.nav-trigger');
+    if (trigger) trigger.setAttribute('aria-expanded', String(open));
+  };
+  const closeAll = except => groups.forEach(group => { if (group !== except) setOpen(group, false); });
+  groups.forEach(group => {
+    const trigger = group.querySelector('.nav-trigger');
+    if (!trigger) return;
+    trigger.addEventListener('click', event => {
+      event.stopPropagation();
+      closeAll(group);
+      setOpen(group, !group.hasAttribute('data-open'));
+    });
+  });
+  document.addEventListener('click', event => { if (!event.target.closest('.nav-group')) closeAll(null); });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const open = groups.find(group => group.hasAttribute('data-open'));
+    closeAll(null);
+    if (open && open.contains(document.activeElement)) open.querySelector('.nav-trigger').focus();
+  });
+}
+
+// trace:STORY-2839 | ai:claude
+// Light/Dark/System toggle. Cached pages may not load theme.js.
+if (typeof showcaseTheme !== 'undefined') {
   const root = document.documentElement;
   const themeButton = document.getElementById('theme-toggle');
   const themePicks = Array.from(document.querySelectorAll('[data-theme-pick]'));
@@ -55,27 +83,4 @@ tabs.forEach((tab, index) => {
     });
   }
   syncTheme();
-  const groups = Array.from(document.querySelectorAll('.nav-group'));
-  const setOpen = (group, open) => {
-    group.toggleAttribute('data-open', open);
-    const trigger = group.querySelector('.nav-trigger');
-    if (trigger) trigger.setAttribute('aria-expanded', String(open));
-  };
-  const closeAll = except => groups.forEach(group => { if (group !== except) setOpen(group, false); });
-  groups.forEach(group => {
-    const trigger = group.querySelector('.nav-trigger');
-    if (!trigger) return;
-    trigger.addEventListener('click', event => {
-      event.stopPropagation();
-      closeAll(group);
-      setOpen(group, !group.hasAttribute('data-open'));
-    });
-  });
-  document.addEventListener('click', event => { if (!event.target.closest('.nav-group')) closeAll(null); });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const open = groups.find(group => group.hasAttribute('data-open'));
-    closeAll(null);
-    if (open && open.contains(document.activeElement)) open.querySelector('.nav-trigger').focus();
-  });
 }
