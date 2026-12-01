@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-01T20:57:23.571255867Z
+modified_at: 2026-12-01T21:24:24.361409214Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -36,6 +36,21 @@ comments:
   modified_at: 2026-12-01T20:57:23.571255867Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2337e-9b1c-77e3-a226-3a9591f9de08
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: fd196ac3eeeca9175790f0bc5b189a7d73e31ead. Reviewed the origin/main merge-base diff, confirmed HEAD matches origin/integration, and reviewed the tracked edits and untracked child test module for native publication.
+
+    AC2: [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/queue_rework_other_track_tests.rs:6 drives the implementer route through the queue rework handler using an integration-tagged spec and a main-track launcher. The other-track diagnostic is returned with zero bytes across both ledger counters (lines 26–31). Direct review lookup reads the same bound change fixture (lines 32–34). The first fast gate exposed that selecting a single test from the existing queue module also required dispositions for all sibling tests. Moved the new test to its own child module and updated scripts/ratchet-set.json:4, preserving the existing test selections.
+
+    Deep pass checked agreement between launcher and tag spelling, the real ledger writer's JSON and change-key handling, empty versus populated ledger evidence, the pinned ambient context, and the authority path. The advisor fixture reaches implementer routing without force, and the named test proves that a mismatched track still refuses. The patch adds no authority path and alters no existing test. The instrumentation observes payload bytes, with a positive control to rule out a missing or unreadable fixture.
+
+    Final local validation: queue_rework_tests 64 passed, aida-ci-guards 51 passed, cargo fmt --all -- --check passed, check-ratchets.py --only-set matched 312 tests, all 8 ratchet planner tests passed, make check-ci-fast passed 48 gates, and git diff --check passed. Hosted CI evidence awaits the host-published head.
+  created_at: 2026-12-01T21:24:24.361409214Z
+  modified_at: 2026-12-01T21:24:24.361409214Z
+  session_id: 01a23367c6f3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
