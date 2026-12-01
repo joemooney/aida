@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  position: -1646000
+  added_by: role:implementer
+  note: '#5021 conflicts after #5027'
+  added_at: 2026-12-01T20:14:10.800830261Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
   position: -1645000
   added_by: role:implementer
@@ -32,13 +39,6 @@
   added_by: role:implementer
   note: 'r1 CR #5055 @dc2b21ea (7 blockers; outbox design)'
   added_at: 2026-12-01T19:11:50.552913184Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
-  position: -1638000
-  added_by: role:implementer
-  note: '#5021 drift-ejected again (main moved)'
-  added_at: 2026-12-01T18:39:17.900533698Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
