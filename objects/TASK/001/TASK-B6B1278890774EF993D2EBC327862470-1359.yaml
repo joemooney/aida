@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T07:44:09.865704881Z
+modified_at: 2026-12-01T08:04:53.750559064Z
 req_type: Task
 tags:
 - small
@@ -122,6 +122,22 @@ comments:
   modified_at: 2026-12-01T07:40:57.662987320Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230a2-a322-7543-92b8-5149b8f9c8ac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d17c5944aa3d7babc38e16532f394d1ef53723bc. Reviewed the merge-base diff against origin/main and the 196-line native working-tree delta. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] task_3875_partial_routing_reconciles_covered_prs (aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs:5) verifies routing, pending mail and rerun memory across unknown primary facts, unread CI detail, skipped current heads, a skipped superseded head and a closed PR. The GitHub production fixture (aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1629) verifies a raw limit-sized draft listing retains cached detail. bug_2730_discovery_deadline_keeps_listed_pages (same file, line 1769) verifies coverage and phase timings when GitLab page two hits its call cap with time left in the outer budget, and strict discovery refusal.
+    AC2: N/A for this Refs-only slice. F5 remains deferred by the advisor.
+
+    The review checked the persisted PR key format, raw row counting before draft filtering, empty and mixed observation coverage, and typed timeouts versus spawn, exit and parse failures. Partial discovery still defers store-backed routing. Head comparisons retain the existing eight-character persisted key format.
+
+    Validation passed with 28 land-stalls tests, 51 CI-guard tests, 48 fast gates, the 284-test ratchet manifest, rustfmt across 143 workspace target roots, and git diff --check. The runner accepts Cargo builds and tests but refuses cargo fmt, so rustfmt ran directly. The lease-bound host declaration records a partial publication with (Refs TASK-3875).
+  created_at: 2026-12-01T08:04:53.750559064Z
+  modified_at: 2026-12-01T08:04:53.750559064Z
+  session_id: 01a2308f6308
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
