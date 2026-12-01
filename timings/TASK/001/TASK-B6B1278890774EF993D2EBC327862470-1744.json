@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1744",
+  "publishes": [
+    {
+      "at": "2026-12-01T15:37:26.114528246Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T04:43:53.019045393Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T04:43:53.038548227Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-01T05:44:35.901960855Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5007,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ad1672e77ccea0bbef96ec4943869478d8dc13b6"
+      }
+    },
+    {
+      "ts": "2026-12-01T05:44:49.839895526Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on PR #5007 at ad1672e77ccea0bbef96ec4943869478d8dc13b6. TASK-HOME-1744 has no formal Acceptance or Verify section in the worksheet, so the checklist below uses the requirement description and authoritative task brief, plus the coverage explicitly claimed in the PR.\n\n- Three-choice switcher markup on the exercised pages — verified by source inspection of the HTMLParser assertions for exactly one Light, Dark and System button with type, accessible label and initial pressed state.\n- Data-theme-pick click wiring — verified by source inspection of the Node fixture, which constructs controls from parsed attributes and dispatches real click events through the handler. Actual script activation on the page remains a test gap described below.\n- System follows prefers-color-scheme — verified by source inspection of the exact media query assertion and the paper-to-terminal and terminal-to-paper transitions, with opposite OS preferences exercised under both explicit choices.\n- Runtime aria-pressed state — verified by source inspection of the per-button state assertions after each choice, navigation and reload.\n- Stored-value contract — verified by source inspection of the exact aida-theme write sequence for light, dark and system and the fresh contexts that read the stored System selection on navigation and reload.\n- Markup coverage on every showcase page, as claimed by the PR — unverified. The fixture omits the home page and eleven other published picker pages.\n- Test-only scope — verified by the complete integration merge-base diff, which changes 110 lines in tests/test_showcase_build.py alone and adds a requirement trace.\n\nThe six intervening integration commits leave the showcase sources, test file and CI workflow unchanged. Neither finding depends on changes to the base. Fast gates passed at the pinned head and fast compile was pending. The full gate shard that runs the showcase suite was skipped in FAST. The implementer reported 26 showcase tests passing with Node. This review used source and existing evidence without running local tests. The review claim write was refused by the read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-1744 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T06:17:05.160774313Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:06:46.025643724Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5007,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "16718654e8f8700f117de4b70291fa63a650379a"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:06:58.632601675Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on PR #5007 at 16718654e8f8700f117de4b70291fa63a650379a. Reviewed the entire one-file PR diff. The generated worksheet lists TASK-HOME-1744 (TASK-B6B1278890774EF993D2EBC327862470-1744) with no formal Acceptance or Verify section. The checklist follows the requirement description, the recorded scope of the test changes, and the coverage claimed by the PR.\n\n- Published page discovery (including index.html, generated guide/library, and known picker headers when all controls disappear) — verified by tests/test_showcase_build.py:371–387 and the recorded Round 2 removal probes.\n- Static three-choice markup (one labeled Light, Dark and System button with type=button and initial aria-pressed=false) — verified by tests/test_showcase_build.py:389–397.\n- Browser-reachable data-theme-pick wiring for all three choices — unverified. Detached or disabled controls and non-executable page scripts can pass the fixture. The conflict-resolution brief left the earlier script-element finding outside that merge slice. It still applies to the wiring claim of the full PR.\n- System follows prefers-color-scheme in both directions — verified by the matchMedia query and the System assertions in tests/test_showcase_build.py:430–432,475–483,489–494 against the executed JavaScript.\n- Explicit choices override OS changes, with exactly one aria-pressed=true after selection — unverified for the full claim. The checks exercise Dark and System, but the shared-script Light path can write the value without changing the selection.\n- System selection, palette and sole pressed state survive navigation and reload — verified by tests/test_showcase_build.py:480–484 using the same store across fresh page contexts.\n- Only explicit clicks store the exact light/dark/system values under aida-theme — verified by the write capture and exact sequence in tests/test_showcase_build.py:405–409,463–485.\n- Preserve the integration blocked-storage checks on all five standalone pages — verified by tests/test_showcase_build.py:411–416,487–497, which reuse the same five pages and exercise both OS changes plus the explicit Light override while storage throws.\n- Test-only scope and task trace — verified by the one-file 119-addition/30-deletion diff and tests/test_showcase_build.py:368.\n\nThe origin/integration ref is one commit ahead of the merge base (3e6bfe644ed0). The worksheet reported 12, but the pinned ancestry and forge comparison confirm the one-commit gap. That commit changes review heading parsing and the ratchet manifest. Every finding applies independently of that commit. FAST gates and compilation passed at the reviewed SHA, with merge-hold-gate pending. The FAST run did not execute the showcase suite. The implementer reported 26 passing showcase tests on the staged merge resolution. This review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-1744 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:07:59.557444715Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5007,
+        "verdict": "APPROVED",
+        "reviewed_sha": "16718654e8f8700f117de4b70291fa63a650379a"
+      }
+    },
+    {
+      "ts": "2026-12-01T13:31:02.115146586Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5035,
+        "verdict": "APPROVED",
+        "reviewed_sha": "760ff29a8875b1f626cedb1d3fd123c2b22eb22c"
+      }
+    },
+    {
+      "ts": "2026-12-01T15:37:25.697648737Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-01T15:37:25.849138944Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1744",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
