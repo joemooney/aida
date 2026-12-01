@@ -1001,6 +1001,8 @@ confirm_bypass = "policy" # can only tighten; malformed means "on"
 "*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 
 [keys.trusted.review]
+# trace:TASK-4014 | ai:codex — reviewer prompt guidance from the blocking-class snapshot.
+calibrate_findings = "policy"
 # trace:TASK-3815 | ai:codex — shared trusted reader; optional prompt/report policy.
 implementer_self_review = "policy"
 # trace:STORY-2763 | ai:codex — shared trusted_config reader owns the path site.

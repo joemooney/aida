@@ -1426,6 +1426,8 @@ Review decision fixtures (same current head, no actionable defects):
 `[review] blocking_tiers` names the finding classes that block. The project
 policy section of `aida review prompt` quotes the active list. Use that
 list from the trusted default branch.
+Apply **Reviewer calibration** below only when that section also appears in
+the generated worksheet or launch prompt.
 <!-- trace:TASK-3257 | ai:codex -->
 
 - **Unset list.** Unresolved findings block approval. To defer a finding,
@@ -1488,3 +1490,41 @@ record command (or retry launcher collection with the original handoff); deliver
 is deduplicated by source and finding hash. Completion-time carry-forward remains
 a retry fallback. This slice changes no risk tier, review depth, hold-clearance
 or train eligibility policy.
+
+<!-- reviewer-calibration:start -->
+
+### Reviewer calibration
+
+<!-- trace:TASK-4014 | ai:codex -->
+This guidance is enabled by `[review] calibrate_findings = true` on the
+trusted default branch (default false). Apply it during the acceptance walk
+and adversarial pass, before grading acceptance rows or deciding the verdict.
+
+- **Claimed acceptance.** Use `unmet-claimed-ac` only for a concrete failing
+  scenario within the stated scope of an acceptance criterion this PR claims,
+  tied to code this PR changed. Quote the criterion, identify the changed code,
+  and give the input, expected behavior, and observed behavior. Treat edge cases
+  beyond the criterion's text and pre-existing behavior in untouched code as
+  follow-ups to the acceptance review. A separate regression can still qualify
+  under its own blocking class.
+- **Net safety.** A finding can block only when the PR makes the same scenario
+  worse than the trusted default branch (normally main) or misses its own claimed
+  acceptance under the rule above. Compare behavior against a pinned default-
+  branch SHA and cite the difference. Use the merge-base diff to attribute the
+  change. File hardening beyond main as a linked follow-up spec. Apply the
+  configured blocking classes, including the security and ADR-76 rules, to
+  defects attributable to the PR. For ADR-76 test gaps, ask whether the PR
+  introduces or worsens an untested path or weakens the evidence for changed code.
+  Keep follow-ups visible in the worksheet and verdict summary. Use the writer's
+  follow-up route when the finding is eligible. If its class would force it to
+  block, file it as a separate linked Draft instead of relabeling it, or hand it
+  to the advisor for filing if this seat lacks write authority.
+- **Previous head.** From round 3 onward, for every blocking finding state
+  whether the same scenario already failed at the previous reviewed head.
+  Use the earlier recorded verdict and its `reviewed_sha` (for example,
+  `aida review verdict PR-<N> --json`) to identify the head. Check the scenario
+  against that commit even if the earlier reviewer did not mention it. Record
+  the SHA, yes or no, and the evidence in the worksheet and verdict summary.
+  If the comparison is unavailable, write "unknown" and say what is missing.
+
+<!-- reviewer-calibration:end -->
