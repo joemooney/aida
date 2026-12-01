@@ -15,10 +15,29 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-01T12:39:58.148699653Z
+modified_at: 2026-12-01T12:55:15.177972344Z
 req_type: Bug
 tags:
 - strict
+comments:
+- id: 01a231ac-f4c4-7880-b556-5051b17ef25d
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 05:55):
+    # BUG-2805 (MAIN; advisor-123 05:58 approved; DRIVE; tagged STRICT: lease reclaim only on POSITIVE proof). Lane: CODEX. NEW branch from main. ≤150 changed lines. Commit trailer: (BUG-2805). Read `aida show BUG-2805 --full` first.
+    PROBLEM: a dead lane whose work WAS published (by ship, or by a hand push of the same content) keeps its seat lease, and the next round on that branch or spec is refused ("cannot force-claim branch … retained lease", "ownership reclaim could not end lease"). The product seat ended about a dozen such leases by hand overnight.
+    DO:
+    AC1: the next dispatch for that spec or branch can reclaim the dead lane's seat AUTOMATICALLY, but ONLY on POSITIVE proof that each seat commit is published: origin has the commit, OR an equivalent patch (git patch-id) is reachable from the PR branch on origin.
+    AC2: a seat whose only unpushed commit is a PURE merge of its base (its tree equals the automatic merge result) is also reclaimable, without --force.
+    AC3: anything else (unpublished work, or proof that can't be established) KEEPS the seat (no data loss), and the refusal names the exact recovery command.
+    AC4: regressions: hand-published equivalent patch → reclaimed; pure base merge → reclaimed; genuinely unpushed work → kept and refused with the recovery command.
+    Related: BUG-2552, BUG-2761. Keep the existing ownership/liveness checks (a live holder is never reclaimed).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the force-claim/reclaim tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T12:55:15.177972344Z
+  modified_at: 2026-12-01T12:55:15.177972344Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
