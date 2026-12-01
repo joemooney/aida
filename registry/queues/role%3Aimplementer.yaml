@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
+  position: -1655000
+  added_by: role:implementer
+  note: 'semantic merge conflict with #4954'
+  added_at: 2026-12-01T20:57:01.848753967Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
   position: -1654000
   added_by: role:implementer
@@ -17,13 +24,6 @@
   added_by: role:implementer
   note: PR-5043 at 4f8625c3fd09e72fcf1f50395a3f8e273400e77d conflicts with the protected base; resolve the conflict before review
   added_at: 2026-12-01T20:20:38.270228527Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
-  position: -1648000
-  added_by: role:implementer
-  note: '#5053 conflicts after #5027'
-  added_at: 2026-12-01T20:17:47.456038550Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a232ad-5086-7b62-8ba5-09e8059388c7
