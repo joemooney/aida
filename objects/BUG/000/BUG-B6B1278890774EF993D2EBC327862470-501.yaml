@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T11:32:44.576348396Z
+modified_at: 2026-12-01T11:35:41.880205984Z
 req_type: Bug
 tags:
 - admission
@@ -729,6 +729,13 @@ comments:
     STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for store_lock/lane_admission, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
   created_at: 2026-12-01T11:32:44.576348396Z
   modified_at: 2026-12-01T11:32:44.576348396Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a23164-08f0-7963-8cb7-532695bb8a67
+  author: joe
+  content: 'DEFERRED p2/p3 (advisor-123 04:43 ruling on the #4951 CR @6b3653aa; recorded by product-17). The narrowing round removes argv attribution and the operation allowlist. Not addressed here: (1) store_lock.rs:163, 452-477, 490-500: timeout rendering reads the store sidecar synchronously after both deadlines; O_NONBLOCK does not bound regular-file reads on stalled storage. (2) work.rs:5550-5552, 5582-5588 + lane_admission.rs:299-302, 442ff: the host-wide cold-start socket stays reserved across pickup sync/setup, while its expiry starts at launch; stalled syncs can exhaust slots. (3) work.rs:5014, 5121-5128, 7621-7640: a changed queue head rewrites or discards the attempt receipt before the reserved-route check. (4) work.rs:5200-5209, 6776-6779: the preflight_vendor cache survives the cold-start wait, so an outage recorded meanwhile is skipped. (5) work.rs:5550-5552, 5591-5597: an invalid standalone implementer --rereview can wait on a full pool before the role refusal. (6) work.rs:5542-5546, 5678-5686: an early disk sample is persisted into a deferral before the later duplicate-claim and disk recheck.'
+  created_at: 2026-12-01T11:35:41.880205984Z
+  modified_at: 2026-12-01T11:35:41.880205984Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
