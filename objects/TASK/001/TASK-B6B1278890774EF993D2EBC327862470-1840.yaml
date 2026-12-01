@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T16:50:51.193466539Z
+modified_at: 2026-12-01T17:19:13.919430722Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -248,6 +248,21 @@ comments:
   modified_at: 2026-12-01T16:50:51.193466539Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2329e-244b-73b1-a535-2f22fb1c9e33
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 7151040f7087 and the native working diff for PR #5033.
+
+    The shared Markdown parser drives both reporting and the Git completion transition. Reconcile replay, locked merge credit, the legacy numbered form, and withheld squash groups are covered by the targeted regressions. The first run passed 49 tests. The final-tree rerun is queued behind FAST. CI-guard tests passed 51 tests, the writer inventory matches the locked writes, and the downward gate dependency ratchet reports zero additions against origin/main.
+
+    I checked identity and numeric alias handling, headings and prose boundaries, grouped trailers, and reads at the writer lock. Squash titles use the existing trailer rewriter, so a withheld ID in an earlier group cannot become a completion claim after the last group is stripped.
+
+    For Joe's r4 scope decision, the working diff has 128 insertions and 49 deletions, above the 120-line cap. The diff includes locked rereads for draft and review-story landing writers, with the matching inventory changes.
+  created_at: 2026-12-01T17:19:13.919430722Z
+  modified_at: 2026-12-01T17:19:13.919430722Z
+  session_id: 01a2328a5536
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe

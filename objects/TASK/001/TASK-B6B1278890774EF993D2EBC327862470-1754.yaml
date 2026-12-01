@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T16:56:48.772140797Z
+modified_at: 2026-12-01T17:17:42.148798887Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -306,6 +306,26 @@ comments:
   modified_at: 2026-12-01T16:37:46.967557680Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2329c-bdaf-72e0-b698-d213867e18a3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 931104cbb4e887f896c44696ae144b1abec3eac1 plus the 28-line native working-tree diff. Reviewed the merge-base diff against origin/main, the working-tree diff, and the empty untracked-file list. This is the existing Refs-only slice on PR #4954.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/lane_result.rs:153 selects the no-work alert route, and aida-cli-lib/src/mailbox_cmd.rs:451 preserves the captured person address after successful resolution. The unseated operator test at lane_result.rs:687 checks the stored person:advisor address, unread acknowledgement, and exclusion of another advisor reader. The bound-seat fixture checks the brief, quote and queued delivery after the holder exits.
+
+    AC3: [evidence: behavioral-test] The same bound-seat fixture checks that doctor includes the quoted message and stops including it outside the two-hour window.
+
+    AC4: [evidence: behavioral-test] The unchanged mandate retry and deduplication test at aida-cli-lib/src/gate/tests/story_b6b_166_mandate_renew_tests.rs:427 verifies stored recipients joe and advisor. The resolver fixture at aida-cli-lib/src/mailbox_resolver.rs:1493 exercises the expiry sender's resolution with mixed-case catalog spelling and expects Joe. AC2 and its test are outside this round's slice.
+
+    The deep pass checked canonical and catalog spelling, recipient prefix and whitespace handling, a missing personal inbox, seat and role multiplicity, and a possible relay sharing the catalog name. The no-work path still validates the recipient through the catalog before writing and discards a relay sidecar for a qualified personal alert. The existing role-only fixture checks that an unenrolled dispatcher is refused and the alert remains in its receipt.
+
+    Final validation passed for 27 targeted tests and 51 CI guard tests. Workspace formatting, the 292-test ratchet manifest, the 3,972-site store-writer inventory, all 48 local fast gates, and git diff --check also passed. Hosted full CI run 46682574671 was red on the previous PR head e43761479189. Full CI for this follow-up awaits host publication.
+  created_at: 2026-12-01T17:17:42.148798887Z
+  modified_at: 2026-12-01T17:17:42.148798887Z
+  session_id: 01a232892df2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
