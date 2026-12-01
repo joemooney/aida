@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T13:12:17.786994398Z
+modified_at: 2026-12-01T13:28:11.636962047Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -110,6 +110,20 @@ comments:
   modified_at: 2026-12-01T13:12:17.631869973Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231cb-0d26-7c53-92b4-4b1f980b35cc
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 06:28):
+    # TASK-3743 r2 on #5033 (MAIN; advisor-123 06:16 ruling, net-safety lens). Lane: CODEX. EXISTING branch of #5033 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤150 changed lines. Address ONLY the items below. This SUBSUMES TASK-3711.
+    DO: REPLACE the hand-rolled fence and line scanning in aida-cli-lib/src/criteria.rs with pulldown-cmark (already a dependency). Walk the events: inside a Heading("Acceptance") section, collect TaskListMarker(false) items as outstanding criteria, SKIPPING anything inside CodeBlock (fenced OR indented) and BlockQuote. Put this in ONE helper SHARED by the criteria reader AND publication_completion.rs, so the two paths can never disagree again.
+    MUST: a GENUINE unchecked criterion VETOES completing publication on the landed tree.
+    TESTS: a ~~~ fenced example inside Acceptance doesn't veto; an indented code block with `- [ ]` doesn't veto; a fenced example inside a block quote doesn't hide a real criterion AFTER the quote; a genuine unchecked criterion DOES veto; the existing criteria tests still pass (including acceptance_sections_join_continuations_and_stop_at_fences_or_prose; adjust only if its expectation contradicts CommonMark, and say so).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T13:28:11.636962047Z
+  modified_at: 2026-12-01T13:28:11.636962047Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
