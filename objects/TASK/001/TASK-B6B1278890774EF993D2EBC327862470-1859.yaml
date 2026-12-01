@@ -1,5 +1,6 @@
 id: 01a22e12-2bd2-76e1-b01f-a756535fe772
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1859
+agreed_id: TASK-3755
 title: 'Review follow-up: The supplied untraced criteria still lack exact trace anchors in the diff. The real-ship f'
 description: |-
   From TASK-3885
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T20:07:52.530538871Z
+history:
+- id: 01a23033-669c-7033-9d06-ec578d5b7bda
+  author: joe
+  timestamp: 2026-12-01T06:03:24.700745863Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 933f9dc05aa423a1bf222a52eeedc2478365e7bd
   branch: pr-4958

@@ -1,5 +1,6 @@
 id: 01a22e00-6b4d-7bf3-ba51-cabea7469130
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1858
+agreed_id: TASK-3754
 title: 'Review follow-up: scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rot'
 description: |-
   From TASK-3692
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22821-3118-7713-9428-e690ce9477b8
   created_at: 2026-11-30T19:48:29.133861717Z
+history:
+- id: 01a23032-feae-7b61-bee0-0c78fefbc87b
+  author: joe
+  timestamp: 2026-12-01T06:02:58.094317158Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0
   branch: pr-4985

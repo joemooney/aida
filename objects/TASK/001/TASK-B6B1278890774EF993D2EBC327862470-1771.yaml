@@ -1,5 +1,6 @@
 id: 01a22b2f-2e7a-7db2-b8da-dddc3a6e4795
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1771
+agreed_id: TASK-3776
 title: 'Review follow-up: split_review_patch (aida-cli-lib/src/review_prepare.rs, new fn near line 1253) starts a ne'
 description: |-
   From BUG-2793
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
   created_at: 2026-11-30T06:41:08.654846933Z
+history:
+- id: 01a2303b-3a9b-7641-8448-aca245b9a6dc
+  author: joe
+  timestamp: 2026-12-01T06:11:57.723102727Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
   branch: pr-4940

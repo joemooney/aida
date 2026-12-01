@@ -1,5 +1,6 @@
 id: 01a22b92-6ba8-7c72-826f-81e27d9e73e8
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-092
+agreed_id: TASK-3706
 title: Parallel rework tests can lose the process working directory
 description: Job j20261130T080940102-2-0 ran the rework filter with the default Rust test threads. detect_main_conflict_forecasts_through_fetch_and_merge_tree reported getcwd failure during git clone. The isolated waiting regression and rework_writes_blocking_review_findings_comment children both failed reading current_dir before assertions. The direction-only run passed. Investigate cwd isolation among matching tests. Branch bug-2799-rework-blocking-only, reviewed HEAD eb128a27e2c4.
 status: Completed
@@ -83,6 +84,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a23023-0706-79f0-98f8-e70006101abb
+  author: joe
+  timestamp: 2026-12-01T05:45:31.654613299Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a22de4-3e96-75e2-a369-15c30f50088f
   timestamp: 2026-11-30T19:17:42.678606274Z

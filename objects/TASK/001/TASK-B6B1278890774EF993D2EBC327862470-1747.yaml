@@ -1,5 +1,6 @@
 id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1747
+agreed_id: TASK-3717
 title: 'Review follow-up: pr_train.rs:6085 starts the pull in its own process group using the runner with signal for'
 description: |-
   From BUG-2796
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a2290b-1020-71f0-b3ab-c8b8f64fbd4c
   created_at: 2026-11-29T21:37:41.293934280Z
+history:
+- id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
+  author: joe
+  timestamp: 2026-12-01T05:49:43.860424139Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
   branch: pr-4897

@@ -1,5 +1,6 @@
 id: 01a22b7b-01c9-7301-92b3-642387f38f8b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1788
+agreed_id: TASK-3740
 title: 'Review follow-up: docs/review-process.md:294–298 still describes all over-cap changes as excluded and exit 6'
 description: |-
   From BUG-2793
@@ -95,6 +96,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a2302e-6054-7c93-a824-3e7ae742f31f
+  author: joe
+  timestamp: 2026-12-01T05:57:55.412814204Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: e4c3bef568f6d61febfd119c10e558452b7eb723

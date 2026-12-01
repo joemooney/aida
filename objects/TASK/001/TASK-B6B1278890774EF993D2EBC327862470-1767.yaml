@@ -1,5 +1,6 @@
 id: 01a22aed-a427-7f31-9f1f-af621198dc92
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1767
+agreed_id: TASK-3745
 title: 'Review follow-up: Test gap (reporting code): Policy::read''s new check that escalation_minutes must exceed dr'
 description: |-
   From STORY-3131
@@ -29,6 +30,13 @@ comments:
   modified_at: 2026-12-01T04:47:08.556574592Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+history:
+- id: 01a23030-119d-7e22-ac05-f01788c77fb2
+  author: joe
+  timestamp: 2026-12-01T05:59:46.333397841Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
   branch: pr-4931

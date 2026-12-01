@@ -1,5 +1,6 @@
 id: 01a22ae5-5a59-77b0-aaff-15a84a57c8d7
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1763
+agreed_id: TASK-3727
 title: 'Review follow-up: Traceability: the new tests carry only `// trace:BUG-2797`, so `aida criteria` still lists'
 description: |-
   From BUG-2797
@@ -118,6 +119,12 @@ history:
   timestamp: 2026-12-01T05:19:13.845834438Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+  changes: []
+- id: 01a2302a-8244-7033-ba0e-27ba11f2f0dd
+  author: joe
+  timestamp: 2026-12-01T05:53:41.956718849Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
   changes: []
 execution_mode: drain
 filed_at:

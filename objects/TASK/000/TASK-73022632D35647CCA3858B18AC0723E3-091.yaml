@@ -1,5 +1,6 @@
 id: 01a22b8f-b372-7c81-b81d-34b3a38d7f14
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-091
+agreed_id: TASK-3708
 title: Make three BUG-044 headless rework fixtures independent of the lane disk floor
 description: During BUG-2799 validation, the pushed, parked and committed-but-unpushed rework tests in aida-cli-lib/src/tests/bug_044_headless_background_tests.rs reached the production 60 GiB disk admission check. Job j20261130T080940102-2-0 reported 31.3 GiB free on its private /tmp and stopped before testing publication behavior. Other fixtures in that file set a fixture-specific disk floor. Branch bug-2799-rework-blocking-only, reviewed HEAD eb128a27e2c4.
 status: Completed
@@ -91,6 +92,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a23023-b863-78e2-8ec8-f15628da55f6
+  author: joe
+  timestamp: 2026-12-01T05:46:17.059945887Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a22d94-34ea-70a2-b6a4-d2bd588f0f69
   timestamp: 2026-11-30T17:50:17.322381561Z

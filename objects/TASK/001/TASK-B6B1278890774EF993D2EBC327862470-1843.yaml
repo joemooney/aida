@@ -1,5 +1,6 @@
 id: 01a22d26-edda-7b71-89f2-02e3221be2ee
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1843
+agreed_id: TASK-3747
 title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5550 and :5592 — An implementer invocation with --rerev'
 description: |-
   From BUG-2740
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-11-30T15:51:19.245127205Z
+history:
+- id: 01a23030-c1be-7df0-a6fe-890b091b1b52
+  author: joe
+  timestamp: 2026-12-01T06:00:31.422910988Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 01df2c763c1715e735d1f69a48b5de83fe7d4943
   branch: pr-4951

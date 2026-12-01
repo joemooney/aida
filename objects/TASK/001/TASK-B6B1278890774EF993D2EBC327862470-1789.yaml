@@ -1,5 +1,6 @@
 id: 01a22bd3-46e9-7690-ad3c-448a3e0674d6
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1789
+agreed_id: TASK-3765
 title: 'Review follow-up: Scope filtering uses the percent-encoded display form as file identity (aida-cli-lib/src/r'
 description: |-
   From BUG-2793
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
   created_at: 2026-11-30T09:40:17.877935126Z
+history:
+- id: 01a23037-571c-7a40-9710-e35a080a4746
+  author: joe
+  timestamp: 2026-12-01T06:07:42.876833441Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 1095660d43aa271c0031645922f96d656989b044
   branch: pr-4940

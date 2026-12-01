@@ -1,5 +1,6 @@
 id: 01a22b30-4d79-7f82-a587-1b7770da16fe
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1774
+agreed_id: TASK-3774
 title: 'Review follow-up: Test gap: no test covers multi-hunk splitting (hunk boundaries, start/end per window) or t'
 description: |-
   From BUG-2793
@@ -29,6 +30,13 @@ comments:
   modified_at: 2026-12-01T04:48:01.252497347Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+history:
+- id: 01a2303a-89e8-7922-8d03-9cafb805949f
+  author: joe
+  timestamp: 2026-12-01T06:11:12.488601975Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
   branch: pr-4940

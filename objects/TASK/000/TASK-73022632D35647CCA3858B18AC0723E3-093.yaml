@@ -1,5 +1,6 @@
 id: 01a22d35-a1ba-7f01-8c72-f40adf0ff8cd
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-093
+agreed_id: TASK-3710
 title: Concurrent lane job submissions can share a receipt for different commands
 description: During TASK-092 two concurrent submissions reported j20261130T154713851-2-0. The cargo guard-suite client reported acceptance, the make client reported ENOENT, and jobs.log shows the launcher actually executed make check-ci-fast under that ID. Resubmitting the guard suite separately produced a distinct ID.
 status: Draft
@@ -13,6 +14,13 @@ tags:
 - from-advisor:general
 - kind:bug-spotted
 - severity:minor
+history:
+- id: 01a23024-6c27-7ae1-a1b7-850441fc63a8
+  author: joe
+  timestamp: 2026-12-01T05:47:03.079291218Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: c4dc7d0134

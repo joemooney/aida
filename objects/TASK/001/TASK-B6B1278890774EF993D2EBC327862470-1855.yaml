@@ -1,5 +1,6 @@
 id: 01a22d9f-964a-75b1-a191-715e9228fefe
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1855
+agreed_id: TASK-3748
 title: 'Review follow-up: The CLI guide gives incompatible instructions (docs/cli/04-git-lifecycle.md:139–146 and 22'
 description: |-
   From TASK-3885
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23031-1d61-7ed2-bffa-35e539475ec0
+  author: joe
+  timestamp: 2026-12-01T06:00:54.881647494Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: af4d63d643f305e2e754cefa445076e8c3837d82

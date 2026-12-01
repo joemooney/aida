@@ -1,5 +1,6 @@
 id: 01a22d4e-ab5c-7402-b044-bfa66af9340d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1849
+agreed_id: TASK-3770
 title: 'Review follow-up: tests/test_showcase_build.py:326 — The fixture fabricates all three buttons, runs scripts '
 description: |-
   From TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22921-e870-7211-878a-af93c5874a6e
   created_at: 2026-11-30T16:34:47.103731755Z
+history:
+- id: 01a23039-2bff-7612-9611-1600eed9623d
+  author: joe
+  timestamp: 2026-12-01T06:09:42.911636110Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
   branch: pr-4973

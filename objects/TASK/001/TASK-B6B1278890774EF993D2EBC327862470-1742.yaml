@@ -1,5 +1,6 @@
 id: 01a22921-e870-7211-878a-af93c5874a6e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1742
+agreed_id: TASK-3722
 title: 'Review follow-up: Theme preference storage is inconsistent across showcase pages. docs/showcase/app.js (gene'
 description: |-
   From STORY-3120
@@ -93,6 +94,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a23028-9b8c-78c2-ac5a-cfce6384d78b
+  author: joe
+  timestamp: 2026-12-01T05:51:37.356866478Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a22dbc-2c83-7331-a768-784d4c7cf16b
   timestamp: 2026-11-30T18:33:56.611512859Z

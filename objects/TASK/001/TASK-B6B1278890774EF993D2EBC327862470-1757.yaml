@@ -1,5 +1,6 @@
 id: 01a229e9-d84c-7e20-ae98-fe0c184d08cf
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1757
+agreed_id: TASK-3712
 title: 'Review follow-up: Test gap: no test proves the positive recovery path for a Prepared receipt. recover_launch'
 description: |-
   From BUG-2748
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20df2-c61b-7940-9251-afb2b90e7879
   created_at: 2026-11-30T00:45:40.984373357Z
+history:
+- id: 01a23025-26c9-7210-9e1d-7d0f74d8f874
+  author: joe
+  timestamp: 2026-12-01T05:47:50.857918602Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
   branch: pr-4909

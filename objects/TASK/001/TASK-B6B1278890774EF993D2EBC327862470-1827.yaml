@@ -1,5 +1,6 @@
 id: 01a22c94-d43b-7340-aaa0-4a8f9df1a5a6
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1827
+agreed_id: TASK-3751
 title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5540–5567. A standalone pickup targeting an already occ'
 description: |-
   From BUG-2740
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-11-30T13:11:20.891285149Z
+history:
+- id: 01a23031-d055-7e70-9dbd-70cc87b92663
+  author: joe
+  timestamp: 2026-12-01T06:01:40.693096952Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
   branch: pr-4951

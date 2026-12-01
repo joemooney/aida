@@ -1,5 +1,6 @@
 id: 01a229d8-df28-7680-95e9-88355ad70050
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1755
+agreed_id: TASK-3985
 title: 'Review follow-up: scripts/containment/conformance.py:1161,1327: the attest_agy_files wiring in continue_aida'
 description: |-
   From TASK-3970
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22598-a18a-7df3-b47d-ad0f3d181bc0
   created_at: 2026-11-30T00:27:08.835362140Z
+history:
+- id: 01a2303d-a312-7303-a577-d5c1f5db7514
+  author: joe
+  timestamp: 2026-12-01T06:14:35.538880298Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
   branch: pr-4905

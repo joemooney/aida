@@ -1,5 +1,6 @@
 id: 01a22d93-52cf-7602-8a03-f66145a1c644
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-094
+agreed_id: TASK-3709
 title: Native integration pickup started at origin/main
 description: |
   TASK-3702 requested a new integration-based branch. The native launcher supplied task-3702-p67 with AIDA_TRACK=integration, but its initial HEAD equaled origin/main at 50bfc7e48e46c6ebf1de069a5f4c2189a44ff7fa. Origin/integration was 25c1598103f07d24fbd455cbd85f99af86bc5d16. Local refs matched the advertised forge tips. The three-dot diff from origin/integration already included a review challenger change before the implementer edited any files.
@@ -18,6 +19,13 @@ tags:
 - from-implementer:TASK-3702
 - kind:deviation
 - severity:minor
+history:
+- id: 01a23024-121a-76e3-ba30-ff872fae1cc4
+  author: joe
+  timestamp: 2026-12-01T05:46:40.026609847Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: 50bfc7e48e

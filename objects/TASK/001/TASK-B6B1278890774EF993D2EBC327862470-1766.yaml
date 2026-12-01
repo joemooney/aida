@@ -1,5 +1,6 @@
 id: 01a22aed-524f-73f2-bb94-edebee023d8d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1766
+agreed_id: TASK-3986
 title: 'Review follow-up: A malformed or foreign .aida/landing-drought.json makes episode_seen (landing_drought.rs:3'
 description: |-
   From STORY-3131
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T05:29:06.660517355Z
+history:
+- id: 01a2303d-f9c6-72d3-b63c-c8d03b367876
+  author: joe
+  timestamp: 2026-12-01T06:14:57.734355409Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
   branch: pr-4931

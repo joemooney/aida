@@ -1,5 +1,6 @@
 id: 01a22c84-5e00-7501-b92e-d517803d3ba9
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1825
+agreed_id: TASK-3746
 title: 'Review follow-up: Deferred follow-up. pr_train_check.rs:628–633 — The receiver retains the previous relative'
 description: |-
   From TASK-3653
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
   created_at: 2026-11-30T12:53:22.048292001Z
+history:
+- id: 01a23030-66b9-7602-b1b2-62a5033458a9
+  author: joe
+  timestamp: 2026-12-01T06:00:08.121472471Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6e39257ef42d26c631edc7550a4221980d73329d
   branch: pr-4927

@@ -1,5 +1,6 @@
 id: 01a22c53-714f-7133-972a-c0ca7e4992ba
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1815
+agreed_id: TASK-3980
 title: 'Review follow-up: Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_check.rs:641–65'
 description: |-
   From TASK-3653
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22537-504d-78d0-88ee-aa0b14360aa1
   created_at: 2026-11-30T11:59:55.727141201Z
+history:
+- id: 01a2303b-eced-7721-af85-01afe1499751
+  author: joe
+  timestamp: 2026-12-01T06:12:43.373704188Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 101cc6df658beaa083f8ab947e33257c3551b16d
   branch: pr-4927

@@ -1,5 +1,6 @@
 id: 01a22942-f9ab-7c60-abe5-8f2aff9cd2cc
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1750
+agreed_id: TASK-3757
 title: 'Review follow-up: aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes ind'
 description: |-
   From TASK-3623
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22176-386d-7243-a76b-15feefbeedee
   created_at: 2026-11-29T21:43:04.875564120Z
+history:
+- id: 01a23034-42c8-7352-8468-5b564a702bd8
+  author: joe
+  timestamp: 2026-12-01T06:04:21.064637041Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 61b7193bb0eb08adc83ecf919276f1cf155a99db
   branch: pr-4869
