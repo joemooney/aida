@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T13:38:17.056219827Z
+modified_at: 2026-12-01T13:41:35.576316967Z
 req_type: Story
 comments:
 - id: 01a231ae-5521-7870-8261-4ff367890243
@@ -44,14 +44,14 @@ comments:
 
     Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082. Reviewed the merge-base diff against origin/main and the native lane's working changes. The committed diff was empty and there were no untracked additions.
 
-    - AC1: [evidence: behavioral-test] The regression at aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4056 passed on the first scheduler run. It replays prior trip IDs and checks the number of seat reports and the findings in the mail body. Delivery uses stable recipient and trip IDs at aida-cli-lib/src/maintenance_schedule.rs:1560.
-    - AC2: [evidence: behavioral-test] The same regression checks the UTF-8 byte cap and the retained report in the schedule log. The first run revealed that malformed performance stdout would have been retained. The fix at aida-cli-lib/src/maintenance_schedule.rs:4482 uses the existing typed audit fields for performance reports and keeps malformed payloads out of the trip, log and mail. The scheduler rerun is active.
+    - AC1: [evidence: behavioral-test] The regression at aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4056 replays prior trip IDs and checks the number of seat reports and the findings in the mail body. Delivery uses stable recipient and trip IDs at aida-cli-lib/src/maintenance_schedule.rs:1560.
+    - AC2: [evidence: behavioral-test] The regression checks the UTF-8 byte cap and the retained report in the schedule log. The first run revealed that malformed performance stdout would have been retained. The fix at aida-cli-lib/src/maintenance_schedule.rs:4482 uses the existing typed audit fields for performance reports and keeps malformed payloads out of the trip, log and mail. Both the new delivery regression and the malformed-performance regression passed on rerun.
     - AC3: [evidence: behavioral-test] The delivery regression checks the doctor finding on the third distinct trip and one urgent operator mailbox alert across four trips. The doctor finding is assembled at aida-cli-lib/src/maintenance_schedule.rs:1610. The existing acknowledgement path clears the new tracking with the due state.
-    - AC4: [evidence: behavioral-test] The regression covers non-empty mail and escalation across replay. The first scheduler run executed 86 tests and exposed the performance compatibility regression above.
+    - AC4: [evidence: behavioral-test] The scheduler rerun passed all 86 tests, including the regression covering non-empty mail and escalation across replay.
 
-    Deep pass checked role alias and wildcard matching, UTF-8 boundaries, legacy optional ledger fields, repeated events, and the acknowledgement race at the ledger merge. The current patch passed formatting, the ratchet and writer inventories, all 51 CI guard tests, and all 48 FAST gates. The alert is urgent AIDA mail to the local operator account. Mail writing and the schedule ledger are separate operations, so delivery retries use stable message identities. No hosted CI is available for the native worktree diff.
+    Deep pass checked role alias and wildcard matching, UTF-8 boundaries, legacy optional ledger fields, repeated events, and the acknowledgement race at the ledger merge. Formatting, the ratchet and writer inventories, all 51 CI guard tests, and all 48 FAST gates passed. The alert is urgent AIDA mail to the local operator account. Mail writing and the schedule ledger are separate operations, so delivery retries use stable message identities. Hosted CI is pending host publication.
   created_at: 2026-12-01T13:38:17.056219827Z
-  modified_at: 2026-12-01T13:38:17.056219827Z
+  modified_at: 2026-12-01T13:41:35.576316865Z
   session_id: 01a231bfe770
   harness_version: codex-cli 0.167.0
 history:
@@ -74,6 +74,12 @@ history:
 - id: 01a231c0-ded8-75b1-96cf-69799621897c
   author: dirtlab
   timestamp: 2026-12-01T13:17:33.272782314Z
+  session_id: 01a231bfe770
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a231d6-e7b8-7531-81e7-546c6a44fddb
+  author: dirtlab
+  timestamp: 2026-12-01T13:41:37.336982801Z
   session_id: 01a231bfe770
   harness_version: codex-cli 0.167.0
   changes: []
