@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T10:06:33.225830286Z
+modified_at: 2026-12-01T10:07:31.061769570Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -258,6 +258,13 @@ comments:
   created_at: 2026-12-01T10:06:33.508370597Z
   modified_at: 2026-12-01T10:06:33.508370597Z
   session_id: 01a2310e11f7
+- id: 01a23112-e246-7400-87aa-ebd59a7ada5b
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 03:10): the #5013 r3 CR @075f8fdc stands on its 2 blockers. Round 4 is the LAST (cap 4), codex, strict, ≤100 lines. Tighten the r3 invariant with BIDIRECTIONAL proof. (F2) A pointer target counts as that checkout''s admin mapping ONLY if it is a real git worktree admin dir that names this checkout back: it sits under <common-dir>/worktrees/, and its `gitdir` file resolves to THIS checkout''s .git path. A directory that merely has a HEAD file is Unknown. (F1) In the ancestor walk, if ANY checkout on the path from the observed process/lease up to the marker''s checkout has a missing or unresolvable pointer, the result is Unknown, even when a deeper checkout resolves its own different pointer. No borrowing of resolution across levels, up or down. Tests: the reviewer''s three-level fixture (a live process at the third checkout root, lane1 pointer and admin missing) keeps the marker; a damaged pointer to an existing non-admin dir with an empty HEAD and a live lease keeps the marker; all r1-r3 tests still pass. F3 (standalone-checkout over-retention, the safe direction) stays deferred. If r4 draws a NEW blocker: STOP. #5013 stays open and goes to Joe on the morning list. No r5, no advisor approval over a strict gc CR.'
+  created_at: 2026-12-01T10:07:30.886518588Z
+  modified_at: 2026-12-01T10:07:30.886518588Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
