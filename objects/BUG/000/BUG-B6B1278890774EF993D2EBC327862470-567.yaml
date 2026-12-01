@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T19:37:12.781475322Z
+modified_at: 2026-12-01T19:37:39.168662108Z
 req_type: Bug
 tags:
 - strict
@@ -248,6 +248,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2807 is the completing spec in the review worksheet. AC1 FAIL: final-proof and merge retries remain split by call, with no overall deadline and no merge-state reconciliation before retry. AC2 FAIL: transient Actions decode exhaustion retains the train, but other transient proof errors can still retire it and eject the tested members. Original AC3 PASS by source inspection: the fake forge returns truncated Actions JSON once and then valid JSON, and the test asserts landing. The binding rework regression and size criteria remain unmet. Reviewed all eight files in pinned landed tree 379f8fa8172acb5f5862793ae62f0bbb2bc6e30e against main at 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The original head is one commit behind. The intervening lane-result commit changes none of the files that support these findings. Exact-head fast gates passed and fast compile was pending at review time. No local tests or builds were run under reviewer policy.. Triage reason: r2 not attempted (pickup took the 10:27 merge-only ruling)'
   created_at: 2026-12-01T19:37:12.781470586Z
   modified_at: 2026-12-01T19:37:12.781470586Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2331c-dbc1-7703-b597-bc51844f2615
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2807):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ff210195af36
+    Recorded: 2026-12-01T19:33:54.829273899+00:00
+    Findings:
+    1. BUG-2807 AC1, aida-cli-lib/src/forge.rs:2322 and aida-term/src/network_retry.rs:197. The merge mutation uses case-sensitive retry substrings such as '(HTTP 5', so 'gh: HTTP 500' and lowercase 5xx diagnostics can stop after one call. The shared transient classifier is used only for Actions. Apply consistent classification to merge failures and preserve definitive merge and auth refusals.
+    2. BUG-2807 AC1, aida-cli-lib/src/forge.rs:2334 and aida-cli-lib/src/pr_train_verified.rs:365. The merge transport passes no retry deadline and calls gh with unbounded output collection. Each final proof or refresh starts a new clock that scopes only Actions, leaving required checks, commit checks and other reads outside the budget. Enforce the binding brief's single retry wrapper and one absolute deadline across the whole final proof, the merge subprocess, reconciliation and backoff.
+    3. BUG-2807 AC1/AC2, aida-cli-lib/src/pr_train_verified.rs:354 and :372, aida-cli-lib/src/forge.rs:2242 and :6236. Required-check discovery exits before the retry loop and drops the diagnostic, while an HTTP 500 on the exact-tip commit-check API returns an ordinary error that the loop propagates. Before the first merge, either transient error can reach drive's abort and retire the green train and eject its riders once non-landing is confirmed. Retry transient reads and suspend on exhaustion, retaining settled red-check and policy refusals.
+    4. BUG-2807 AC1/AC2, aida-cli-lib/src/forge_tier_runs.rs:89 and aida-cli-lib/src/pr_train_verified.rs:886. A valid JSON Actions page with total_count=1 and an empty workflow_runs array raises an untyped incomplete-page error. It bypasses retry and resumable suspension. Mark inconsistent response data transient while keeping head and ownership mismatches definitive.
+    5. BUG-2807 AC1/AC2, aida-cli-lib/src/pr_train_verified.rs:311 and :342. A truncated train metadata or pinned-label response exits the proof before the Actions-only retry loop. If subsequent reads confirm non-landing, abort can close the train and eject its riders. Cover both reads with the final-step retry and suspension path.
+    6. BUG-2807 binding merge safety rule, aida-cli-lib/src/forge.rs:2334 and aida-cli-lib/src/pr_train.rs:5480. The transport retries a recognized merge 5xx without first reconciling whether the mutation committed. The repeated proof requires an OPEN train, so an already-merged answer can fail the proof and defer reconciliation until after retry handling. Explicitly observe PR and merge state after every ambiguous mutation result, report a verified landing immediately, and permit another mutation only after confirmed non-landing.
+    7. BUG-2807 binding regression criteria, aida-cli-lib/src/tests/bug2807_train_tests.rs:5. The added fixture injects failures only into Actions. Cover HTTP 500 on the merge mutation for both confirmed non-landing and already-landed outcomes, a partial Actions page, truncated metadata, and deadline exhaustion. Verify a settled red required check returns without retry. The current fixture covers the original one-shot truncation criterion and Actions retry-count exhaustion.
+    8. BUG-2807 binding implementation brief. The pinned landing diff is 177 insertions and 23 deletions across eight files, exceeding the whole-PR cap of 120 changed lines. Bring the landing diff within the cap or obtain an explicit revision to the brief.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T19:37:39.009495700Z
+  modified_at: 2026-12-01T19:37:39.009495700Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
