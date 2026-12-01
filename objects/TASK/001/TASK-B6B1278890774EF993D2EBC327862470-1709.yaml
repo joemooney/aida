@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T11:55:49.123911201Z
+modified_at: 2026-12-01T12:06:36.140995969Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -148,6 +148,12 @@ comments:
   modified_at: 2026-12-01T11:55:49.123911201Z
   session_id: 01a231682427
   harness_version: codex-cli 0.167.0
+- id: 01a2317f-e96c-70e1-aa28-d798b52ef8ed
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3689-inline-fence-fixup` at head `28864e99f17778ffcccac9e17873338bd635513a`.'
+  created_at: 2026-12-01T12:06:36.140992767Z
+  modified_at: 2026-12-01T12:06:36.140992767Z
+  session_id: 01a231682427
 history:
 - id: 01a22878-1cd9-7823-88ae-c351aa278423
   author: joe
