@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T14:14:51.883754265Z
+modified_at: 2026-12-01T14:24:31.954293762Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -243,6 +243,13 @@ comments:
   modified_at: 2026-12-01T13:32:12.565179675Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231fe-3830-7b90-908b-d290e81cfb32
+  author: dirtlab
+  content: 'Deferred from PR #4954 round 2 under the advisor ruling. Findings 4–9 cover aggregate transcript and rollout scan limits, non-UTF-8 brief paths, per-receipt diagnostics and read/write size limits, time-bounded receipt discovery, pre-upgrade quote evidence, and a full launcher-to-inbox and public doctor regression. The final round is limited to personal alert routing and empty CODEX_HOME.'
+  created_at: 2026-12-01T14:24:31.954293762Z
+  modified_at: 2026-12-01T14:24:31.954293762Z
+  session_id: 01a231f4fc64
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
