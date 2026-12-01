@@ -9,12 +9,12 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T16:00:26.939257621Z
+modified_at: 2026-12-01T16:15:15.549861591Z
 req_type: Bug
 tags:
 - strict
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-01T16:00:26.939257621Z
   session_id: 01a23231b674
   harness_version: codex-cli 0.167.0
+- id: 01a23263-905d-7023-b734-79ef5a88d361
+  author: aida-publication-done
+  content: Implementer push f3a40eea0529 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T16:15:15.549860943Z
+  modified_at: 2026-12-01T16:15:15.549860943Z
+  session_id: 01a23231b674
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
@@ -85,6 +91,14 @@ history:
   session_id: 01a23231b674
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23263-905d-7023-b734-79df0cfcd1c8
+  author: aida-publication-done
+  timestamp: 2026-12-01T16:15:15.549858364Z
+  session_id: 01a23231b674
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
