@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T20:27:05.075119945Z
+modified_at: 2026-12-01T20:27:15.018268289Z
 req_type: Task
 relationships:
 - rel_type:
@@ -235,6 +235,21 @@ comments:
   modified_at: 2026-12-01T20:27:04.911838375Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2334a-a3b1-7b30-8968-42f83d210f27
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 13:27):
+    # TASK-4017 r3 on #5055 (MAIN; the CR @b45a3a02; DRIVE; STORY-3321 S1, Joe's alarm priority; round 3 of 4). Lane: CODEX. EXISTING branch of #5055 (rework it in place; it is NOT a reason to stop). Title Refs-only for STORY-3321; trailer (TASK-4017). ≤60 changed lines this round, and the WHOLE PR stays ≤210. The ADVISOR SKETCH on TASK-4017 is still binding (the mailbox is the outbox; a deterministic ID; create-if-absent).
+    F1 (AC1, a durable retry source): maintenance_schedule.rs ~:1378 sends from the in-memory event BEFORE staging due_failure (~:1418) or writing the route ledger (~:1507), so a failed send never stages the trip and a later events.jsonl rotation loses it. DO: stage the trip id (+ a BOUNDED body, only because the event log can rotate) in the EXISTING per-route ledger, cursor left unadvanced, BEFORE any send. Keep it minimal: NO other new fields, so a retry re-derives the deterministic message IDs from that staged trip, not from the live event log.
+    F2 (AC1, every recipient): ~:1539-1576 returns on the FIRST recipient error. DO: attempt EVERY named recipient. Advance the cursor only when all are created or already exist; otherwise keep the trip staged for retry.
+    F3 (AC2, the idempotency key): ~:1540-1551 hashes the raw input before seat resolution. DO: derive the message ID from the RESOLVED canonical address (e.g. 'seat: integration' and 'seat:integration' both → 'seat:integration' via mailbox_identity.rs ~:1000-1007), so both spellings produce ONE message.
+    TESTS: (a) a failed send, then events.jsonl rotation, then a retry still delivers (from the staged trip); (b) an unregistered first seat + a live second seat → the live seat receives it and the trip stays staged for the other; (c) a route listing both spellings of one seat → exactly one message.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for maintenance_schedule, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and the round's line count, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T20:27:15.018268289Z
+  modified_at: 2026-12-01T20:27:15.018268289Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
