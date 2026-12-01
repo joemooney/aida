@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T19:50:37.133121597Z
+modified_at: 2026-12-01T19:51:11.555024794Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -391,6 +391,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2804 (completing). AC1 FAIL: the revision walk retains merged seat work but still validates commits introduced by rework from an advanced integration base. AC2 PASS on source and regression inspection: staged and pending checks share unambiguous origin-ID lookup, including case and numeric padding. AC3 PASS: the refusal lists each offending short SHA, ID and reason. AC4 PASS on source and regression inspection: the fresh integration fixture asserts publication with an unresolved origin-form trailer below the launch pin. Reviewed the full landed diff against protected main 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The PR head is one commit behind and the finding applies to both the original head and the landing tree. Exact-head FAST gates passed and FAST compilation was pending. No local tests or builds were run under reviewer policy.. Triage reason: r3 CR #5039 @ae6351bf (base ref)'
   created_at: 2026-12-01T19:50:37.133117288Z
   modified_at: 2026-12-01T19:50:37.133117288Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23329-2f72-71d0-a9a2-3d696a0a7052
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2804):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ae6351bf042d
+    Recorded: 2026-12-01T19:46:00.300676464+00:00
+    Findings:
+    1. BUG-2804.AC1 — aida-cli-lib/src/ship_from_seat.rs:2590–2606. check_staged subtracts the repository default branch, but host rework merges the PR's actual base (aida-cli-lib/src/seat_clone.rs:3334,3628) and integration-track PRs target integration (aida-cli-lib/src/ship_from_seat.rs:2833). If a retained integration seat launched at I0 and host rework merges a later integration commit I1 that is absent from main, I1 is in I0..tip and survives the main exclusion. An unresolved origin-form trailer on I1 then refuses publication even when every seat-authored trailer is valid. The new regression advances main and uses a fixture that hardcodes main, so it misses the integration rework case. Exclude ancestry reachable from the trusted actual PR base and cover an integration-base advance while retaining the divergent seat-side refusal assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T19:51:06.866714314Z
+  modified_at: 2026-12-01T19:51:06.866714314Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
