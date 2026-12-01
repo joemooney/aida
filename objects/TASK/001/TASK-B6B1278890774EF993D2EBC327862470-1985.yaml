@@ -1,0 +1,26 @@
+id: 01a2328a-2083-7e81-bacb-4eaeb33bef6d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1985
+agreed_id: TASK-4019
+title: Fence delimiters honour CommonMark's 0-3-space indent limit (TASK-3689 follow-up)
+description: |
+  Follow-up to TASK-3689 (CommonMark fence/indent/boundary fixes for review anchors, p73 #5046), filed on the advisor-123 09:51 ruling. INTEGRATION track, drain.
+
+  ## Acceptance
+  - AC1: fenced code block delimiters (opening and closing ``` or ~~~) are recognised only when indented 0-3 spaces, per CommonMark; a fence indented 4+ spaces is indented code / plain text, not a fence. Applies to the review-anchor fence scanner TASK-3689 changed.
+  - AC2: tests for 0, 3 and 4 spaces of indent on both the opening and closing fence.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:57:22.819030171Z
+modified_at: 2026-12-01T16:57:22.819030171Z
+req_type: Task
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
