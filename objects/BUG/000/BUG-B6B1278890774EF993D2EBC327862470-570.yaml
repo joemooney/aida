@@ -14,8 +14,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-01T21:28:14.737512575Z
+modified_at: 2026-12-01T21:31:52.765575735Z
 req_type: Bug
+comments:
+- id: 01a23385-d6d8-79c2-a226-a7ab44597a0e
+  author: joe
+  content: 'EVIDENCE (product-17 14:30): the same 120 s probe timeout also blocked ''aida session end'' for the BUG-2804 publish seat (lease 01a2335f3c37): ''whose state could not be read (unpushed commit count: the sandboxed sh did not finish within 120s). The session was NOT ended''. It needed --force --discard-unpushed although the seat''s only commit (15bc5c17) was already on origin. AC1''s retry/budget should cover the session-end probe too.'
+  created_at: 2026-12-01T21:31:52.765575735Z
+  modified_at: 2026-12-01T21:31:52.765575735Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23382-1c91-7472-8426-9f331b3a676f
   author: joe
