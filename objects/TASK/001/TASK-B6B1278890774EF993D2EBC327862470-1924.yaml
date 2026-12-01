@@ -1,0 +1,31 @@
+id: 01a23168-44ae-7a61-8083-12de217a3b3e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1924
+title: 'Review follow-up: aida-cli-lib/src/events.rs:1272–1274 introduces a blocking read on a best-effort sync path'
+description: |-
+  From TASK-3701
+  Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
+
+  aida-cli-lib/src/events.rs:1272–1274 introduces a blocking read on a best-effort sync path. WorkspaceManifest::discover checks only existence before reading .aida-workspace through read_atomic (aida-core/src/workspace.rs:74–86), so a non-regular manifest can stall discovery before the nonblocking event open or fallback. Reuse the sync's already resolved root or use a bounded regular-file discovery path.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:40:46.638235480Z
+modified_at: 2026-12-01T11:40:46.638235480Z
+req_type: Task
+tags:
+- carried-from:TASK-3701
+- finding-hash:4a84427e
+- from-review:TASK-3701
+relationships:
+- rel_type: References
+  target_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
+  created_at: 2026-12-01T11:40:46.638276966Z
+filed_at:
+  code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
+  branch: pr-5026
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2316306bf

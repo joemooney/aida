@@ -1,0 +1,31 @@
+id: 01a23168-4607-7af1-9a5d-9be9442f36a1
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1925
+title: 'Review follow-up: TASK-3701''s authoritative R2 brief limits rework to 60 changed lines. The R2 commit includ'
+description: |-
+  From TASK-3701
+  Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
+
+  TASK-3701's authoritative R2 brief limits rework to 60 changed lines. The R2 commit includes 115 insertions and 27 deletions, as the implementer also reported. Reduce the dispatch and writer delta or get an explicit scope amendment.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:40:46.983595235Z
+modified_at: 2026-12-01T11:40:46.983595235Z
+req_type: Task
+tags:
+- carried-from:TASK-3701
+- finding-hash:802964eb
+- from-review:TASK-3701
+relationships:
+- rel_type: References
+  target_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
+  created_at: 2026-12-01T11:40:46.983642266Z
+filed_at:
+  code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
+  branch: pr-5026
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2316306bf
