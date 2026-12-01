@@ -1083,6 +1083,7 @@ mod run_lock_tests {
 }
 
 #[cfg(test)]
+// trace:TASK-3920 | ai:codex
 mod task3920_parked_tests {
     use super::*;
 
@@ -1095,32 +1096,107 @@ mod task3920_parked_tests {
     }
 
     #[test]
+    fn dead_owner_is_stale_and_foreign_owner_holds_until_expiry() {
+        use aida_core::proc_identity::{observe, Verdict};
+
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let path = dir.join(PARKED);
+        let mut row = live();
+        let now = row.parked_at;
+        let owner = row.owner.clone();
+
+        // A different start time at our own live PID is a known-dead identity.
+        row.owner.starttime ^= 1;
+        assert!(matches!(observe(&row.owner, true), Verdict::Dead(_)));
+        assert!(park(dir, Some(&row), "").unwrap());
+        let body = std::fs::read(&path).unwrap();
+        assert_eq!(parked(dir, now, false).unwrap(), None);
+        assert_eq!(std::fs::read(&path).unwrap(), body);
+        assert_eq!(parked(dir, now, true).unwrap(), None);
+        assert!(!path.exists());
+
+        row.owner = owner;
+        row.owner.pidns_inode += 1;
+        assert!(matches!(
+            observe(&row.owner, true),
+            Verdict::ForeignUnknown(_)
+        ));
+        assert!(park(dir, Some(&row), "").unwrap());
+        assert_eq!(parked(dir, now, true).unwrap(), Some(row.clone()));
+        assert_eq!(parked(dir, row.expires_at, true).unwrap(), None);
+        assert!(!path.exists());
+    }
+
+    #[test]
     fn malformed_bytes_and_contradictory_times_follow_grace() {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let path = dir.join(PARKED);
         let row = live();
-        let mut inverted = row.clone();
-        inverted.expires_at = row.parked_at - chrono::Duration::seconds(1);
+        let second = chrono::Duration::seconds(1);
+        let mut short_expiry = row.clone();
+        short_expiry.expires_at = row.parked_at + second;
         let mut late_position = row.clone();
-        late_position.position = row.parked_at + chrono::Duration::seconds(1);
-        for body in [
-            vec![0xff],
-            serde_json::to_vec(&inverted).unwrap(),
-            serde_json::to_vec(&late_position).unwrap(),
+        late_position.position = row.parked_at + second;
+        let mut future_park = row.clone();
+        future_park.parked_at = row.parked_at + second;
+        let mut early_deadline = row.clone();
+        early_deadline.deadline = row.parked_at - second;
+        let mut long_lifetime = row.clone();
+        long_lifetime.expires_at = row.parked_at + chrono::Duration::seconds(PARK_MAX_LIFETIME + 1);
+        for (case, body) in [
+            ("invalid UTF-8", vec![0xff]),
+            (
+                "expiry before deadline",
+                serde_json::to_vec(&short_expiry).unwrap(),
+            ),
+            (
+                "position after park",
+                serde_json::to_vec(&late_position).unwrap(),
+            ),
+            (
+                "park in the future",
+                serde_json::to_vec(&future_park).unwrap(),
+            ),
+            (
+                "deadline before park",
+                serde_json::to_vec(&early_deadline).unwrap(),
+            ),
+            (
+                "lifetime exceeds cap",
+                serde_json::to_vec(&long_lifetime).unwrap(),
+            ),
         ] {
             std::fs::write(&path, body).unwrap();
-            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None);
+            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None, "{case}");
             File::open(&path)
                 .unwrap()
                 .set_modified(std::time::SystemTime::UNIX_EPOCH)
                 .unwrap();
-            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None);
-            assert!(!path.exists());
+            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None, "{case}");
+            assert!(!path.exists(), "{case}");
         }
         std::fs::create_dir(&path).unwrap();
         assert!(parked(dir, row.parked_at, true).is_err());
         assert!(park(dir, None, &row.token).is_err());
+    }
+
+    #[test]
+    fn oversized_on_disk_record_refuses_read_and_matching_unpark() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let path = dir.join(PARKED);
+        let row = live();
+        let mut body = serde_json::to_vec(&row).unwrap();
+        // JSON permits trailing whitespace, so the complete record still parses.
+        body.resize(16 * 1024 + 1, b' ');
+        std::fs::write(&path, &body).unwrap();
+
+        assert!(parked(dir, row.parked_at, true).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), body);
+        assert!(park(dir, None, &row.token).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), body);
     }
 
     #[test]
@@ -1178,6 +1254,12 @@ mod task3920_parked_tests {
         let mut moved = entry(&[11, 12]);
         moved.train.cars[0].member.head = "f".repeat(40);
         assert!(!parked.matches(&moved), "a member head moved");
+        let mut wrong_branch = entry(&[11, 12]);
+        wrong_branch.branch = "train/abc-2".into();
+        assert!(!parked.matches(&wrong_branch), "the journal branch differs");
+        let mut wrong_tip = entry(&[11, 12]);
+        wrong_tip.train.tip = "d".repeat(40);
+        assert!(!parked.matches(&wrong_tip), "the train tip differs");
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         assert!(park(dir, Some(&parked), "").unwrap());
