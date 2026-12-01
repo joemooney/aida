@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T18:51:59.146621826Z
+modified_at: 2026-12-01T19:10:06.121483321Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -337,6 +337,23 @@ comments:
   modified_at: 2026-12-01T18:36:28.493859409Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23303-a588-7ec3-adcf-6138fe759bb9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5d8d69f812b841707d09076d8a35b8a013134a67. Reviewed the origin/main merge-base diff and the native worktree patch. The worktree has no untracked source additions.
+
+    AC1: [evidence: behavioral-test] The targeted BUG-2804 test passed. The staged walk resolves the host's current base to a commit and excludes its reachable ancestry from the launch-to-tip range (ship_from_seat.rs:2590). The regression puts the only unresolved trailer on a divergent seat branch, verifies the refusal names its SHA and ID, and checks the remote tip and quarantine (bug_2804_ship_from_seat_tests.rs:72).
+    AC2: [evidence: behavioral-test] The same test publishes a seat commit with a live origin-form ID (bug_2804_ship_from_seat_tests.rs:57).
+    AC3: [evidence: behavioral-test] The same test checks SHA and ID for both unresolved and rejected references in one refusal (bug_2804_ship_from_seat_tests.rs:88).
+    AC4: [evidence: behavioral-test] Fresh-seat publication and publication after the host merges an updated base carrying an origin-form trailer both passed (bug_2804_ship_from_seat_tests.rs:52 and :60).
+
+    Reviewed ID comparisons and argument boundaries, empty and multiple revision sets, mixed parent ordering, and host authority. The base and staged tip are pinned by commit ID for the walk. Base resolution or walk errors return through quarantine cleanup before push. The other commit-reader callers keep their merge filter. Existing assertions remain in the test. A separate Git graph probe matched rev-list --not with both a base merge and a seat-side merge. Structural guards passed 51 tests and the ratchet manifest matched 296 tests. The fast lane gate is running. Forge CI evidence is pending host publication of this patch.
+  created_at: 2026-12-01T19:10:06.121483321Z
+  modified_at: 2026-12-01T19:10:06.121483321Z
+  session_id: 01a232f29749
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
