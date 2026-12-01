@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T18:02:43.146728540Z
-modified_at: 2026-12-01T05:43:52.826094755Z
+modified_at: 2026-12-01T06:19:40.478914282Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -22,6 +22,21 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T18:02:43.146765715Z
+comments:
+- id: 01a23042-a160-7463-b2e9-41c57cc495a8
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 23:19):
+    # TASK-HOME-1855 (INTEGRATION track; advisor-123 23:22 approved it as drain). Lane: CODEX. Your branch task-home-1855-cli-handoff-docs was pre-created at origin/integration dc63bce1932. Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤100 changed lines. Commit trailer: the spec's origin ID in parentheses, e.g. (TASK-b6b1278890774ef993d2ebc327862470-1855).
+    DO: docs/cli/04-git-lifecycle.md lines ~139-146 and ~220-227 give incompatible instructions. One section says briefs and final summaries are context. The other promises a launch-specific final handoff JSON path, a partial veto and refusal of malformed handoffs, but the current standalone prompt provides no such path and the host has no reader. Make BOTH sections describe the IMPLEMENTED scope contract (check the code before writing; do not document unimplemented behaviour). Docs only.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    NOTE: tonight `ship --from-seat` on dell1 refuses with "trailer reference(s) name a spec that does not resolve" (a known regression on the morning list). If that happens, just end with your commit in place; the product/integration seat will publish it by hand. Do NOT amend or change the trailer to work around it.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T06:19:40.478914282Z
+  modified_at: 2026-12-01T06:19:40.478914282Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23021-84fa-7072-a3b4-011bad80670a
   author: joe
