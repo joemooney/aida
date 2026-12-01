@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T06:32:29.446196220Z
+modified_at: 2026-12-01T06:33:19.623420596Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -255,6 +255,23 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 23:38): the #4996 r3 CR @ff51f80 stands on its one blocker. Round 4 is the LAST (cap 4); codex, same integration-based branch, ≤40 lines. Check ONLY the generated `@.claude/AIDA.md` import line in CLAUDE.md: warn when it is missing or uncommitted, and ignore every other CLAUDE.md edit. Take the expected line from the same constant or template the scaffolder writes, not a hand-copied string. Add one test. Deferred (integration records them as one comment on TASK-3578): GIT_WORK_TREE/GIT_INDEX_FILE not sanitized; any settings.json edit warns; .claude/skills/local/README.md missed. If r4 draws another blocker, land the warn-only check as is and file the inventory gaps as one follow-up. No r5.'
   created_at: 2026-12-01T06:32:20.498527075Z
   modified_at: 2026-12-01T06:32:20.498527075Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2304e-c934-7c11-a2e8-81719514b139
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4996):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ff51f80f3b4d
+    Recorded: 2026-12-01T06:31:10.431372537+00:00
+    Findings:
+    1. TASK-3578 — aida-cli-lib/src/doctor/uncommitted_scaffold.rs:11–20. The scan lists .claude/AIDA.md but omits the generated CLAUDE.md import. If the operator commits the scanned paths and leaves the new or edited CLAUDE.md pending, doctor says the scaffold is clean while a fresh worktree lacks the @.claude/AIDA.md link that loads the AIDA conventions (aida-core/src/scaffolding/mod.rs:1562–1566, 4576). Check the generated import in the primary checkout while leaving unrelated CLAUDE.md edits alone. Extend the init regression to leave that import pending after the other Claude scaffold files are committed.
+    2. aida-cli-lib/src/doctor/uncommitted_scaffold.rs:82–86. The new Git probe inherits repository and index overrides. Setting its working directory to the primary checkout doesn't pin Git to that checkout and index when the caller supplies GIT_WORK_TREE or GIT_INDEX_FILE. The warning can describe an alternate checkout or staging state while labeling it primary. Sanitize repository-selection overrides for the root/status/diff probes and cover linked-worktree invocation.
+    3. aida-cli-lib/src/doctor/uncommitted_scaffold.rs:15,27–31. Any edit to .claude/settings.json triggers the AIDA scaffold warning, even when all AIDA hooks match HEAD. The scaffolder explicitly classifies this file as shared with the user (aida-core/src/scaffolding/mod.rs:1125–1134). Compare the AIDA-managed hook entries for tracked modifications, preserving the existing pending, removed and replaced cases.
+    4. aida-core/src/scaffolding/mod.rs:522–530. The classifier excludes .claude/skills/local/README.md because it is generated separately, so the new skill path inventory also misses that AIDA-managed file. The scaffolder writes it at line 2107 and the extending-skills guide identifies it as canonical. Include that specific generated path in the scan without including user-authored local skills.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T06:33:19.412937205Z
+  modified_at: 2026-12-01T06:33:19.412937205Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
