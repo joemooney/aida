@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:55:30.455432685Z
+modified_at: 2026-12-01T07:56:22.480603704Z
 req_type: Task
 tags:
 - containment
@@ -85,6 +85,21 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 00:57): the #5015 r1 CR @0d1c7b8f stands on both, but the slice stays in TEST INFRA. Round 2 (codex, same branch, ≤120 lines, Refs TASK-3838). (F1) test_env.rs:41-47 must not make /var/tmp the SOLE scratch parent. Probe candidates in order: an explicit env override, /var/tmp, then the previous location. Use the first one that is writable AND outside CARGO_TARGET_DIR. If none qualifies, fall back to the PREVIOUS behaviour rather than panic, and log which parent was chosen. Do NOT edit containment.rs or lane_job.rs grants (strict paths). Add a test with an unwritable /var/tmp substitute that shows the fallback. (F2, AC3: leftovers scan in the same CI job as the affected tests) is SPLIT OUT. It changes CI workflow wiring (strict, the CI gate runner), so it is not this drain slice. Product files it as a follow-up task under TASK-3838 (STRICT, mode drive), citing the reviewer''s shard analysis. This PR keeps its AC3 ratchet as is and claims only AC1/AC2 in its body.'
   created_at: 2026-12-01T07:55:21.874220313Z
   modified_at: 2026-12-01T07:55:21.874220313Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2309a-d15d-7443-bc5a-7be70547756d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5015):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0d1c7b8f0008
+    Recorded: 2026-12-01T07:54:02.786961579+00:00
+    Findings:
+    1. TASK-3838 AC1 — aida-testkit/src/test_env.rs:41-47 makes /var/tmp the sole scratch parent. The ordinary contained Cargo lane mounts / read-only and grants writes to the seat, its target and a few specific paths (aida-cli-lib/src/session/containment.rs:1790-1831; aida-cli-lib/src/lane_job.rs:1077-1109). The implementer reproduced EROFS in the affected tests. Previously runnable fixture setup now panics before the containment assertions, even on a live-capable host. The standalone ratchet calls the private allocator with its own writable parent, so its green result misses the failure. Provision and validate a disposable test scratch location usable in the supported lane and visible to the nested sandbox, outside both /tmp and the Cargo target. Retain the explicit refusal to fall back into the target.
+    2. TASK-3838 AC3 — aida-testkit/src/test_env/bwrap_scratch_tests.rs:22-42 drops a synthetic fixture and scans that process's target. Its FAST ratchet runs separately from the affected aida-cli-lib tests, and FULL runs it in the rest shard while the affected tests run in the lib shards and forced-live gate. A clean FAST or rest target can pass even if the affected live run leaves a tree. The lib shard root-hygiene check ignores target as a Git-ignored path. Run the leftovers scan after the affected tests in the same job against the same Cargo target, including the forced-live run, and retain evidence of the results.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T07:56:22.237610761Z
+  modified_at: 2026-12-01T07:56:22.237610761Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
