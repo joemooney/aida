@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: the CLI reference for `--write` (docs/cli/) states that an explicit file extension wins over global --format: `--write out.md` keeps Markdown under `--format json`, with a one-line example. Docs only; no code change.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:16:41.297386686Z
-modified_at: 2026-12-01T16:55:00.003321655Z
+modified_at: 2026-12-01T17:44:31.196988280Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -58,6 +58,13 @@ comments:
   created_at: 2026-12-01T16:55:00.003317694Z
   modified_at: 2026-12-01T16:55:00.003317694Z
   session_id: 01a2327e81d2
+- id: 01a232b5-48dc-7081-9d6a-27ee7e07824a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The installed CLI at bbabdfe2f2 writes valid JSON for `aida review prepare --commit HEAD --format json --write out.md`. The required runtime verification therefore blocks the docs-only acceptance criterion. CLI dispatch synthesizes `--json`, which overrides the Markdown extension. Reproduction and source references are in finding TASK-73022632d35647cca3858b18ac0723e3-099.. No triage reason was given.'
+  created_at: 2026-12-01T17:44:31.196959977Z
+  modified_at: 2026-12-01T17:44:31.196959977Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23266-1181-7931-8485-b02095a5c6cf
   author: joe
@@ -102,6 +109,15 @@ history:
   session_id: 01a2327e81d2
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a232b5-48dc-7081-9d6a-27d55b7b3e94
+  author: joe
+  timestamp: 2026-12-01T17:44:31.196952378Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -112,8 +128,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The installed CLI at bbabdfe2f2 writes valid JSON for `aida review prepare --commit HEAD --format json --write out.md`. The required runtime verification therefore blocks the docs-only acceptance criterion. CLI dispatch synthesizes `--json`, which overrides the Markdown extension. Reproduction and source references are in finding TASK-73022632d35647cca3858b18ac0723e3-099.
-  raised_by: implementer
-  raised_at: 2026-12-01T16:47:19.118562759Z
