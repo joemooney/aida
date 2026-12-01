@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T03:44:36.431657890Z
+modified_at: 2026-12-01T12:15:03.767286875Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -232,6 +232,13 @@ comments:
   created_at: 2026-12-01T03:44:36.431654619Z
   modified_at: 2026-12-01T03:44:36.431654619Z
   session_id: 01a22f88b135
+- id: 01a23187-a7bf-7923-b563-d3f5bd214414
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 05:18): the #4907 r2 CR @0dc20ad7 stands on all 4. Round 3 (CLAUDE lane: keyring/containment content that codex''s filter may refuse; strict; ≤120 lines). (F1) Register the new live regression in the structural test selection, the same list CI''s containment shard runs, and prove it is selected. (F2) The Rust regression uses a real non-empty grant, so the cleanup path is actually exercised. (F3) After closing the cancel pipe, wait for the key owner with a BOUNDED timeout. On expiry, kill it and report rather than block forever on a wedged owner. (F4) A forced stop must run the broker''s bwrap cleanup. Signal the broker so its cleanup handler runs (or run the cleanup from the launcher) instead of killing only the Python broker. Test that the forced stop leaves no keyring or bwrap residue. No other changes.'
+  created_at: 2026-12-01T12:15:03.615527054Z
+  modified_at: 2026-12-01T12:15:03.615527054Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
