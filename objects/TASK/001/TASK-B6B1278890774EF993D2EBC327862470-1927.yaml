@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T14:46:35.935321102Z
+modified_at: 2026-12-01T14:52:35.952049613Z
 req_type: Task
 relationships:
 - rel_type:
@@ -107,6 +107,20 @@ comments:
   modified_at: 2026-12-01T14:46:35.736631183Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23218-4d07-7891-96d6-5f38ea80a32c
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 07:52):
+    # TASK-4014 r2 on #5043 (MAIN; advisor-123 07:53 ruling on the r1 CR @ffd614db; drive). Lane: CODEX. EXISTING branch of #5043 (rework it in place; it is NOT a reason to stop). Keep the (TASK-4014) trailer. ≤80 changed lines. Edit TEMPLATE MASTERS under aida-core/templates (never a generated mirror); run `make sync-templates` and `make check-templates` after.
+    F1 (AC3): reviewer launches don't know their round. INJECT the current review ROUND number and the PREVIOUS reviewed head SHA into the reviewer prompt at launch (where the launcher renders the review brief), so the round-3+ per-blocker comparison guidance (templates/skills/aida-review.md ~1522) is actionable.
+    F2 (AC3): the previous-head lookup (aida-review.md ~1524 and any code helper) must select the last DIFFERENT head that has a verdict, never the head under review (e.g. after WAITING/resume on the same head).
+    F3 (AC1/AC2): the rendered-guidance regression (aida-cli-lib/src/review_blocking.rs ~329) asserts the FULL sentences, including the changed-code condition and the own-claim exception, so deleting either makes the test fail.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_blocking and the prompt rendering, `cargo test -p aida-ci-guards --lib`, make check-templates and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T14:52:35.952049613Z
+  modified_at: 2026-12-01T14:52:35.952049613Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
