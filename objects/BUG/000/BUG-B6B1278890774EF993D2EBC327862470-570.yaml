@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T21:27:19.304317658Z
-modified_at: 2026-12-01T21:31:52.765575735Z
+modified_at: 2026-12-01T21:43:20.435249108Z
 req_type: Bug
 comments:
 - id: 01a23385-d6d8-79c2-a226-a7ab44597a0e
@@ -22,6 +22,22 @@ comments:
   content: 'EVIDENCE (product-17 14:30): the same 120 s probe timeout also blocked ''aida session end'' for the BUG-2804 publish seat (lease 01a2335f3c37): ''whose state could not be read (unpushed commit count: the sandboxed sh did not finish within 120s). The session was NOT ended''. It needed --force --discard-unpushed although the seat''s only commit (15bc5c17) was already on origin. AC1''s retry/budget should cover the session-end probe too.'
   created_at: 2026-12-01T21:31:52.765575735Z
   modified_at: 2026-12-01T21:31:52.765575735Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a23390-5120-75a3-bc62-20c82648f7b3
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 14:43):
+    # BUG-2810 (MAIN; advisor-123 15:00 approved; DRIVE). Lane: CODEX. NEW branch from main. ≤150 changed lines. Commit trailer: (BUG-2810). Read `aida show BUG-2810 --full` (incl. comments) first.
+    PROBLEM: on a loaded lane host, the lane publish step's seat inspection probe ("unpushed commit count", run in a sandboxed sh) exceeds its fixed 120 s budget, and the lane ends as a generic failure: "could not inspect clean lane for pending publication: unpushed commit count: the sandboxed sh did not finish within 120s". Committed, validated work is left unpublished (twice on 2026-12-01: BUG-2807 r2, BUG-2804 r4). The SAME probe also blocks `aida session end` for that seat (evidence comment).
+    AC1: the seat inspection probes used by the lane publish step AND by `aida session end` (unpushed commit count and the like) RETRY with a bounded backoff, under a budget sized for a loaded host (e.g. 3 attempts within ~6 min total, configurable), instead of failing on one slow run. Prefer ONE shared helper used by both callers.
+    AC2: if the probes still can't complete, the lane ends in an explicit, VISIBLE "publish deferred" state (not a generic failure). It names the seat path, the commit(s) to publish and ONE exact retry command. The seat's lease stays USABLE for that retry: not reaped, not marked failed.
+    TESTS: (a) a probe that times out once and then succeeds → the lane publishes; (b) a probe that always times out → "publish deferred" with the seat, commit and the exact retry command, and the lease still usable; (c) `aida session end` on a seat whose probe is slow once → succeeds without --force.
+    STOP RULE: if making the lease "stay usable" needs a lease-format or reap-logic change, STOP and report (that area is strict).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the lane publish + session_end tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T21:43:20.435249108Z
+  modified_at: 2026-12-01T21:43:20.435249108Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
