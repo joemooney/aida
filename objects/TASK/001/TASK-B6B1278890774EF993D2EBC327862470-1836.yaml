@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T14:21:15.086494222Z
-modified_at: 2026-12-01T20:00:52.208569317Z
+modified_at: 2026-12-01T23:38:35.884327818Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -22,6 +22,21 @@ relationships:
 - rel_type: References
   target_id: 01a20f1d-f273-7951-b8ed-7f69ab2c7d00
   created_at: 2026-11-30T14:21:15.086543475Z
+comments:
+- id: 01a233f9-d553-7161-b573-6353108ccb2c
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:38):
+    # TASK-3720 (INTEGRATION track; advisor-123 13:23 approved; drain; review follow-up). Lane: CODEX. EXISTING pre-created branch task-3720-pass-reason-single-line at integration tip e707e6630cc (it is NOT a reason to stop; BUG-2806's rework is PARKED, so work against review_watch.rs as it is at this tip). DISPLAY ONLY, ≤30 changed lines. Commit trailer: (TASK-3720). Read `aida show TASK-3720 --full` first.
+    PROBLEM: review_watch.rs builds the short held-attempt pass reason by splitting only on ';' or '(' (the finding cited ~:1740-1745, ~:2167-2169, ~:3729-3743; line numbers may have moved). A persisted MULTILINE refusal therefore leaks continuation lines into pass summaries as separate output rows.
+    DO: keep the multiline receipt as stored, and format a SINGLE-LINE reason at the summary boundary (first line, or the lines joined and trimmed, bounded). Display only: no change to what is recorded or decided.
+    TEST: a multiline refusal renders as exactly one summary row.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_watch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T23:38:35.884327818Z
+  modified_at: 2026-12-01T23:38:35.884327818Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23027-e7a3-71b1-8e30-53b4a5806331
   author: joe
