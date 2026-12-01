@@ -1,7 +1,8 @@
 job: stalled-reviews-route
-due_since: 2026-11-25T02:52:27.535383706Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-11-29T17:48:00.168716718Z
-  job: stalled-reviews
-  error: 'exit 1: '
+last_run: 2026-12-01T11:54:28.487043Z
+last_by:
+  seat: advisor
+  session: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  vendor: claude
+result: done
+note: 'advisor-123 04:58: review-watch capped/stalled reworked PRs; 13 heads dispatched by hand from 03:33 (feeder on legacy deputy 2); stale reviewer worktrees removed. Morning list 0c.'
