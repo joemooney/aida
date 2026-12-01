@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T21:34:22.359961475Z
+modified_at: 2026-12-01T21:36:15.680276435Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -497,6 +497,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:03; SUPERSEDES earlier rulings for this round) MERGE-ONLY round (codex, branch= form): git merge origin/main only (main moved at 81ae99c362f when p73 landed), no rebase, keep this PR''s logic unchanged; STOP on a logic conflict. Then a fresh review; #5021 + #5056 train TOGETHER in ONE train before p74/p75.'
   created_at: 2026-12-01T21:34:22.359961475Z
   modified_at: 2026-12-01T21:34:22.359961475Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23389-1227-7ab1-aee8-bbb037efe561
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:03; SUPERSEDES earlier rulings for this round) MERGE-ONLY round (codex, branch= form): git merge origin/main only (main moved at 81ae99c362f when p73 landed), no rebase, keep this PR''s logic unchanged; STOP on a logic conflict. Then a fresh review; #5021 + #5056 train TOGETHER in ONE train before p74/p75.'
+  created_at: 2026-12-01T21:35:50.823824983Z
+  modified_at: 2026-12-01T21:35:50.823824983Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
