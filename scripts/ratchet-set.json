@@ -79,7 +79,11 @@
         "ab_arm_adversarial_requires_exact_arm_name",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
+        "snippetless_identifier_matches_require_boundaries",
+        "snippetless_issue_reference_cannot_match_a_longer_number",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "snippetless_doc_finding_tracks_opening_fence",
+        "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
         "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
@@ -92,11 +96,6 @@
       "filter": "review_prepare::tests::",
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
-        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
-        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
-        "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
-        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
-        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
         "s2_export_gate_checks_changed_paths",
         "s3a2_run_review_base_and_sanitized_diff",
         "s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage",
@@ -147,6 +146,7 @@
         "t3869_window_heading_quotes_encoded_filename",
         "t3869_sparse_scan_omits_absent_regular_files",
         "telemetry_report_keeps_default_branch_exclusions",
+        "telemetry_counts_effective_severity_of_promoted_doc_findings",
         "t3869_unborn_scan_telemetry_report",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
@@ -158,7 +158,14 @@
         "markdown_target_overrides_global_json",
         "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
         "task3670_unstartable_sandbox_refuses_before_any_batch",
-        "bug2793_packs_whole_hunks_then_splits_large_hunks"
+        "bug2793_packs_whole_hunks_then_splits_large_hunks",
+        "task3774_over_cap_patch_preserves_separate_hunks",
+        "task3774_workspace_splits_over_cap_untracked_file",
+        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
+        "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
+        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
       ],
       "scope": "module"
     },
@@ -568,6 +575,22 @@
         "task3684_main_watch_labels_forge_calls",
         "task3684_seat_watcher_labels_forge_calls",
         "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
       ]
     }
   ],

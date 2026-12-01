@@ -1682,6 +1682,7 @@ where
 /// back to the first heading (a file-level anchor for a doc finding). Otherwise it returns `None`
 /// and the finding stays unlocated rather than receiving an invented line.
 // trace:STORY-3120 TASK-3618 | ai:claude
+// trace:TASK-3696 | ai:codex
 pub fn infer_doc_or_omission_anchor(
     path: &str,
     file_content: &str,
@@ -1696,8 +1697,14 @@ pub fn infer_doc_or_omission_anchor(
         once_cell::sync::Lazy::new(|| Regex::new(r"#(\d{2,6})\b").expect("static issue ref regex"));
     for cap in ISSUE_REF_RE.captures_iter(message) {
         if let Some(m) = cap.get(0) {
-            let needle = m.as_str();
-            if let Some((idx, line)) = lines.iter().enumerate().find(|(_, l)| l.contains(needle)) {
+            let issue = regex::escape(m.as_str());
+            let reference =
+                Regex::new(&format!(r"{issue}(?:\D|$)")).expect("issue reference regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| reference.is_match(l))
+            {
                 return Some((idx + 1, idx + 1, (*line).to_string()));
             }
         }
@@ -1708,8 +1715,14 @@ pub fn infer_doc_or_omission_anchor(
     });
     for cap in BACKTICK_RE.captures_iter(message) {
         if let Some(m) = cap.get(1) {
-            let token = m.as_str();
-            if let Some((idx, line)) = lines.iter().enumerate().find(|(_, l)| l.contains(token)) {
+            let token = regex::escape(m.as_str());
+            let identifier = Regex::new(&format!(r"(?:^|\W){token}(?:\W|$)"))
+                .expect("identifier boundary regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| identifier.is_match(l))
+            {
                 return Some((idx + 1, idx + 1, (*line).to_string()));
             }
         }
@@ -1739,17 +1752,38 @@ fn is_markdown_doc_path(path: &str) -> bool {
 }
 
 /// Index of the first ATX heading (`#`..`######` then a space or end of line)
-/// outside fenced code blocks, so a shell comment in a code fence never counts.
+/// outside fenced code blocks, with at most three leading spaces.
 // trace:TASK-3618 | ai:claude
+// trace:TASK-3689 | ai:codex
+// trace:TASK-3695 | ai:codex
 fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
-    let mut in_fence = false;
+    let mut open_fence = None;
     for (idx, line) in lines.iter().enumerate() {
         let t = line.trim_start();
         if t.starts_with("```") || t.starts_with("~~~") {
-            in_fence = !in_fence;
+            let marker = t.as_bytes()[0];
+            let length = t.bytes().take_while(|&byte| byte == marker).count();
+            match open_fence {
+                None if marker == b'~' || !t[length..].contains('`') => {
+                    open_fence = Some((marker, length));
+                }
+                None => {}
+                Some((opening_marker, opening_length)) => {
+                    if marker == opening_marker
+                        && length >= opening_length
+                        && t[length..].bytes().all(|byte| matches!(byte, b' ' | b'\t'))
+                    {
+                        open_fence = None;
+                    }
+                }
+            }
             continue;
         }
-        if in_fence {
+        if open_fence.is_some() {
+            continue;
+        }
+        let t = line.trim_start_matches(' ');
+        if line.len() - t.len() > 3 {
             continue;
         }
         let hashes = t.chars().take_while(|c| *c == '#').count();
@@ -1947,7 +1981,9 @@ pub fn severity_rank(severity: &str) -> Option<u8> {
     }
 }
 
-fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
+/// Rank a finding, treating unknown severity labels as critical.
+// trace:TASK-3715 | ai:codex
+pub fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
     severity_rank(&finding.severity).unwrap_or(4)
 }
 
@@ -4416,6 +4452,40 @@ fn beta() {
         assert_eq!(f.existing_code.as_deref(), Some("fn bar() {}"));
     }
 
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_identifier_matches_require_boundaries() {
+        let content = "// barrier\nlet foo_bar = 0;\nlet bar2 = 0;\nlet ébar = 0;";
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", content, "`bar`"),
+            None
+        );
+        for line in ["bar()", "bar = 0"] {
+            let content = format!("{content}\n{line}");
+            assert_eq!(
+                infer_doc_or_omission_anchor("src/lib.rs", &content, "`bar`"),
+                Some((5, 5, line.to_string()))
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "fooxbar()\nfoo.bar()", "`foo.bar`"),
+            Some((2, 2, "foo.bar()".to_string()))
+        );
+    }
+
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_issue_reference_cannot_match_a_longer_number() {
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123", "#12"),
+            None
+        );
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123\n// #12a", "#12"),
+            Some((2, 2, "// #12a".to_string()))
+        );
+    }
+
     // trace:TASK-3618 | ai:claude
     #[test]
     fn snippetless_doc_finding_falls_back_to_first_heading_outside_fences() {
@@ -4436,6 +4506,52 @@ fn beta() {
         assert_eq!(
             infer_doc_or_omission_anchor("README.md", "plain text\n", "x"),
             None
+        );
+    }
+
+    // trace:TASK-3689 | ai:codex
+    #[test]
+    fn snippetless_doc_finding_tracks_opening_fence() {
+        for (case, content, heading_line) in [
+            ("different marker", "```sh\n~~~\n# comment\n```\n# Title", 5),
+            (
+                "shorter marker run",
+                "````\n```\n# comment\n````\n# Title",
+                5,
+            ),
+            ("equal marker run", "~~~\n# comment\n~~~\n# Title", 4),
+            ("longer marker run", "```\n# comment\n```` \t\n# Title", 4),
+            ("closing suffix", "```\n```sh\n# comment\n```\n# Title", 5),
+            (
+                "inline code spans",
+                "```code```\n\n```more```\n\n# Title",
+                5,
+            ),
+        ] {
+            assert_eq!(
+                infer_doc_or_omission_anchor("README.md", content, "Missing a section"),
+                Some((heading_line, heading_line, "# Title".to_string())),
+                "{case}"
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("README.md", "````\n```\n# comment", "Missing a section"),
+            None
+        );
+    }
+
+    // trace:TASK-3695 | ai:codex
+    #[test]
+    fn first_markdown_heading_requires_zero_to_three_leading_spaces() {
+        for heading in ["# x", " # x", "  # x", "   # x"] {
+            assert_eq!(first_markdown_heading(&[heading]), Some(0), "{heading:?}");
+        }
+        for code in ["    # x", "     # x", "\t# x", "  \t# x", "\u{a0}# x"] {
+            assert_eq!(first_markdown_heading(&[code]), None, "{code:?}");
+        }
+        assert_eq!(
+            first_markdown_heading(&["    # x", "    code", "", "   # Title"]),
+            Some(3)
         );
     }
 
