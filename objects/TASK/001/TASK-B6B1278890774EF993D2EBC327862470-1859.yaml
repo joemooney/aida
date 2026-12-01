@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 933f9dc05aa423a1bf222a52eeedc2478365e7bd
 
   The supplied untraced criteria still lack exact trace anchors in the diff. The real-ship fixture has TASK-3885.AC1 and TASK-3885.AC2 (bug_home_038_seat_publish_tests.rs:2679–2680); the reported criterion IDs are TASK-b6b1278890774ef993d2ebc327862470-1375.AC1 and .AC2. criteria.rs:86–102 and 136–154 use the spec ID and exact criterion keys. Add the origin-ID trace markers or make the criteria reader resolve both forms so the fixture appears in the trace report.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T20:07:52.530484166Z
-modified_at: 2026-11-30T20:07:52.530484166Z
+modified_at: 2026-12-01T08:12:42.732353466Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -29,6 +29,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a230a9-c76c-73c2-84d2-662800a7872d
+  author: joe
+  timestamp: 2026-12-01T08:12:42.732346533Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 933f9dc05aa423a1bf222a52eeedc2478365e7bd
   branch: pr-4958
