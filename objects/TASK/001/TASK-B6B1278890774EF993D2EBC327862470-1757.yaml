@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:45:20.844383753Z
-modified_at: 2026-12-01T20:20:02.596847358Z
+modified_at: 2026-12-01T20:39:21.881189755Z
 req_type: Task
 tags:
 - carried-from:BUG-2748
@@ -36,6 +36,23 @@ comments:
   modified_at: 2026-12-01T20:15:37.528037443Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23355-5e92-7611-8a0f-29874f9706e5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 28923aff8478489168ff98e899daf9779798fdc9. Reviewed the origin/main merge-base diff, the pending native worktree diff, and the untracked test file. HEAD matches origin/integration.
+
+    - AC1: [evidence: behavioral-test] PASS. The test verifies that a Prepared receipt attributed to a reaped process is Known, has a false release flag, and blocks its scope (aida-cli-lib/src/tests/task_3712_prepared_receipt_recovery_tests.rs:5).
+    - AC2: [evidence: behavioral-test] PASS. The test calls recover_launch_at and checks that recovery sets released_before_transfer (aida-cli-lib/src/tests/task_3712_prepared_receipt_recovery_tests.rs:31).
+    - AC3: [evidence: behavioral-test] PASS. The persisted receipt re-reads as Known with Exited phase, Released owner, and null worker and supervisor, and the admission check no longer blocks the scope (aida-cli-lib/src/tests/task_3712_prepared_receipt_recovery_tests.rs:34).
+
+    Cross-reference, format, multiplicity, and adversarial probes checked scope identity across admission and release, explicit nulls versus missing attribution, one receipt in a fresh private directory, and real PID lifecycle evidence. The patch adds no authority path. The existing story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held refusal test remains intact. The fast gate exposed the manifest's per-source inventory requirement. Moving the test into an adjacent include preserved its Rust test name and body and fixed the inventory.
+
+    Validation: the single targeted Rust test passed before the source move. aida-ci-guards passed 51 tests. On the final layout, cargo fmt --all -- --check, rustfmt on the included file, the 308-test source manifest check, all eight Python ratchet tests, git diff --check, and the make check-ci-fast rerun passed. The test uses Linux procfs. Hosted CI evidence awaits host publication.
+  created_at: 2026-12-01T20:39:21.881189755Z
+  modified_at: 2026-12-01T20:39:21.881189755Z
+  session_id: 01a23342d5eb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23025-26c9-7210-9e1d-7d0f74d8f874
   author: joe
