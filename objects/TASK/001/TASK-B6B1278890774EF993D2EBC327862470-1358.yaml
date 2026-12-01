@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T00:57:05.382735790Z
+modified_at: 2026-12-01T00:57:08.532954656Z
 req_type: Task
 tags:
 - integration
@@ -555,6 +555,22 @@ comments:
   created_at: 2026-11-30T19:36:36.922102821Z
   modified_at: 2026-11-30T19:36:36.922102821Z
   session_id: 01a22dbe9f95
+- id: 01a22f1a-ffe9-7bd0-92f5-d0d56fd6feee
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4964):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8304842b1581
+    Recorded: 2026-12-01T00:51:57.104839386+00:00
+    Findings:
+    1. TASK-3874 S1a — Bind nested object and ref reads to the admitted checkout (review_risk.rs:35–55,72–86,112–126). The scanner enumerates only objects/ and objects/pack. Git follows a symlink at an individual loose-object pathname below a real fan-out directory, so a patch can use externally stored object data and still acquire an identity. The origin tracking reads also accept a symlinked refs subtree, which can supply the base name and tip from outside the checkout. Pin or refuse indirection across the actual evidence paths under the bounded admission path. Add verdict_event regressions for externally backed loose objects and tracking refs. Git loose object read: https://github.com/git/git/blob/v2.43.0/object-file.c#L1124-L1143
+    2. TASK-3874 S1a — Keep config includes outside the admitted checkout out of local evidence (review_risk.rs:42,55–65,92–95,149–166). A regular .git/config passes the check even when include.path or includeIf pulls in external config. The probe explicitly follows includes, and later Git children can use the included remote, rewrite and diff settings. An external config can therefore supply the bound PR's origin or alter the evidence after admission, despite the self-contained checkout claim. Validate or isolate the effective config before Git follows external files, and test the result through verdict_event.
+    3. TASK-3874 S1a — Observe object-command entry on rejected checkouts (gate/ledger/tests.rs:3195–3239). The fixture reads the Git command log before the linked and partial verdict calls. Subsequent STRICT, empty identity and absent transport/forge markers cannot distinguish an early object read that fails locally from a refusal before object access. The direct cat-file control establishes the transport marker for ambient Git, while the isolated command disables it. Compare the recorded commands added by each rejected verdict, requiring no Git child for Git-directory rejection and allowing only config inspection where configured partial markers are needed. Cover the refusals with `cargo test -p aida-cli-lib --lib review_risk_refuses_blobless_linked_checkout_before_transport`.
+    4. TASK-3874 S1a — Make the new attribute environment work with the Git binary and repository it admits (review_risk.rs:133–166). The hard-coded SHA-1 empty tree cannot select an empty tree in a SHA-256 checkout even though the merge-base path accepts 64-digit OIDs, so ordinary SHA-256 patch reads can degrade to STRICT and lose their patch ID. Older Git also ignores GIT_ATTR_SOURCE, a compatibility case AIDA already handles for store Git, and GIT_CONFIG_NOSYSTEM leaves the separate system attributes file enabled. Choose the empty tree for the repository object format, require support or conservatively omit evidence when the attribute source cannot be enforced, and disable system attributes explicitly. This finding concerns the newly introduced environment and is independent of the deferred repository-local info/attributes policy. Git attribute loading: https://github.com/git/git/blob/v2.43.0/attr.c#L844-L914
+    5. The updated writer inventory loses a live train proof route (scripts/store-writers.toml near the pr_train_verified.rs entries, gate/review_carryover.rs:845, pr_train_verified.rs:939). verify_structure still reaches local_output_fed through patch_id_excluding and patch_id_with, but the new bare patch_id_with call stops the lexical scanner from propagating the wrapper. The green source guard matches the reduced inventory and cannot see the still-live route. Qualify the call with self:: or crate:: and regenerate the inventory so verify_structure stays inventoried.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:57:08.329914370Z
+  modified_at: 2026-12-01T00:57:08.329914370Z
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
