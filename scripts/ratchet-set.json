@@ -3,11 +3,15 @@
   "groups": [
     {
       "package": "aida-cli-lib",
-      "target": ["--lib"],
+      "target": [
+        "--lib"
+      ],
       "filter": "bug_2804_ship_from_seat",
       "scope": "filter",
       "source": "aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs",
-      "tests": ["bug_2804_ship_from_seat_checks_only_seat_trailers"]
+      "tests": [
+        "bug_2804_ship_from_seat_checks_only_seat_trailers"
+      ]
     },
     {
       "package": "aida-cli-lib",
@@ -519,6 +523,18 @@
         "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
+      ]
     }
   ],
   "shared_modules": {
