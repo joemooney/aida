@@ -10,12 +10,12 @@ description: |-
   - AC2: the resolved binary path is logged/attested in the review receipt.
   - AC3: tests: a planted codex shim earlier on PATH or in a writable dir is NOT executed; a missing native binary fails closed with a named next step.
   - AC4: #4854 drops this change (or rebases onto this spec once it lands).
-status: Approved
+status: InProgress
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-01T17:30:22.046219328Z
+modified_at: 2026-12-01T17:30:37.125776378Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -92,6 +92,13 @@ history:
   author: joe
   timestamp: 2026-12-01T17:30:25.325887916Z
   changes: []
+- id: 01a232a8-8ec5-7142-8a51-97516b17fce9
+  author: aida-pr-open
+  timestamp: 2026-12-01T17:30:37.125771236Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c582e32a653002328c387d24d92f46621f7ce911
   branch: main
