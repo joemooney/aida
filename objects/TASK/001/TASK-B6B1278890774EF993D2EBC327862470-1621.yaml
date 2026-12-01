@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T06:36:39.189216420Z
+modified_at: 2026-12-01T06:37:12.165944558Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -298,6 +298,13 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 23:42; SUPERSEDES the 23:38 text): #4996 r3 CR @ff51f80. Round 4 is the LAST; codex, same integration branch, ≤60 lines. (1) BLOCKER: check the generated `@.claude/AIDA.md` import line in CLAUDE.md, taking the expected line from the scaffolder''s own constant or template; ignore any other CLAUDE.md edit. (2) Cheap and in scope: scrub GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE from the probe''s environment. (3) Only if it falls out of r3''s shipped-paths source with no new plumbing: include .claude/skills/local/README.md. Otherwise defer it. One test per item done. DEFERRED: settings.json "any edit warns" (needs hooks-only comparison); the single shared scaffold inventory refactor (product''s root-cause fix, the right follow-up spec). If r4 draws another blocker: land the warn-only check as is and file the follow-up. No r5.'
   created_at: 2026-12-01T06:36:39.072685518Z
   modified_at: 2026-12-01T06:36:39.072685518Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23052-55a5-7460-bb2a-20c04d1e32fe
+  author: joe
+  content: 'r3 CR on #4996 @ff51f80 (amended ruling)'
+  created_at: 2026-12-01T06:37:11.973384965Z
+  modified_at: 2026-12-01T06:37:11.973384965Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
