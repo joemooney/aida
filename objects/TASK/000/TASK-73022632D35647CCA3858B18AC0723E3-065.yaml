@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T07:50:19.592818362Z
+modified_at: 2026-12-01T07:55:14.558770654Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -115,6 +115,23 @@ comments:
   modified_at: 2026-12-01T07:50:19.439179831Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2309a-2aa9-7f50-b74c-6bef4e24f47b
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:55):
+    # TASK-3574 r2 on #5013 (MAIN; advisor-123 00:51 ruling on the r1 CR @d6be6e7d; DRIVE; STRICT review). Lane: CODEX. EXISTING branch of #5013 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3574) trailer. ≤80 changed lines. No change to what gc deletes.
+    FINDING (fail-open): aida-cli-lib/src/agent_registry_root.rs ~539-567. When a checkout's .git pointer is missing or unreadable, the new gitdir/admin lookup returns None and it is treated as a definite NON-match. So a possibly live owner is judged Dead and gc unlinks the mailbox marker. The old basename check still held it.
+    RULE: an UNRESOLVABLE gitdir/admin mapping yields Unknown / possibly-live, or falls back to the old basename match. It is NEVER Dead. An owner is Dead ONLY when the mapping RESOLVED and nothing live matches it.
+    TESTS (all three required):
+     (a) a missing (or unreadable) .git pointer with a live lease → the marker is KEPT;
+     (b) a collision-suffixed admin name (lane → lane1) mapped to its live lease → still held;
+     (c) a truly dead owner with a resolved mapping and nothing live → still Dead.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for agent_registry_root, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T07:55:14.558770654Z
+  modified_at: 2026-12-01T07:55:14.558770654Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
