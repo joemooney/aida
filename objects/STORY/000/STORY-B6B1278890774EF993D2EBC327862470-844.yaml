@@ -1,0 +1,38 @@
+id: 01a23004-edd3-7c63-a740-aeb21a4306bc
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-844
+agreed_id: STORY-3317
+title: 'Review PR-5006: [AI:claude] chore(integration): showcase nav without the theme script, a real doctor watch-host test, criterion traces and a doc fix [promotion 69] (TASK-3703 TASK-B6B1278890774EF993D2'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-69`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5006>
+  - Branch: `promote/integration-69` → `main`
+
+  ## Covers
+
+  - TASK-3703
+  - TASK-B6B1278890774EF993D2EBC327862470-1847
+  - TASK-B6B1278890774EF993D2EBC327862470-1763
+  - TASK-B6B1278890774EF993D2EBC327862470-1770
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5006` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T05:12:39.123791944Z
+modified_at: 2026-12-01T05:12:39.123791944Z
+req_type: Story
+filed_at:
+  code_sha: 4b2e27f7a8a1e921be7da6b332c87599893cd5dd
+  branch: promote/integration-69
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
