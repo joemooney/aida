@@ -1,0 +1,33 @@
+id: 01a2309b-ac3c-7b00-a109-111e80f52dc6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1874
+agreed_id: TASK-4000
+title: 'TASK-3838 AC3 split: the leftover-fixture scan runs in the same CI job as the affected bwrap tests (CI wiring, strict)'
+description: |
+  Split out of TASK-3838 (advisor-123 00:58 ruling on the #5015 r1 CR @0d1c7b8f; filed by product-17). STRICT review (CI workflow wiring); mode drive.
+
+  TASK-3838 AC3 requires that after the affected bwrap-fixture tests run, no fixture directories remain under target/. The r1 check (aida-testkit/src/test_env/bwrap_scratch_tests.rs:22-42) runs in a different CI job from the tests it guards. Reviewer's shard analysis:
+
+  TASK-3838 AC3 — aida-testkit/src/test_env/bwrap_scratch_tests.rs:22-42 drops a synthetic fixture and scans that process's target. Its FAST ratchet runs separately from the affected aida-cli-lib tests, and FULL runs it in the rest shard while the affected tests run in the lib shards and forced-live gate. A clean FAST or rest target can pass even if the affected live run leaves a tree. The lib shard root-hygiene check ignores target as a Git-ignored path. Run the leftovers scan after the affected tests in the same job against the same Cargo target, including the forced-live run, and retain evidence of the results.
+
+  ## Acceptance
+  - AC1: The leftover-fixture scan runs in the SAME CI job/shard (and the same CARGO_TARGET_DIR) as the affected aida-cli-lib bwrap-fixture tests (the lib shards and the forced-live gate), after they finish, and fails the job if a fixture tree remains under target/.
+  - AC2: The lib-shard root-hygiene check does not skip target/ for these fixture paths merely because target is git-ignored.
+  - AC3: A deliberately leaked fixture in a lib-shard test makes that shard fail (a negative-control test or a documented manual check).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T07:57:18.268387062Z
+modified_at: 2026-12-01T07:57:18.268387062Z
+req_type: Task
+tags:
+- strict
+filed_at:
+  code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
