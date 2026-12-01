@@ -3221,7 +3221,12 @@ git -C source rev-parse HEAD "$blob"
         assert_eq!(seen, expected, "{args}");
         issued = issued + args + "\n";
     }
-    for args in ["config --includes", "patch-id", "--patch", "get-url origin"] {
+    for args in [
+        "config --no-includes",
+        "patch-id",
+        "--patch",
+        "get-url origin",
+    ] {
         assert!(issued.contains(args), "{args} not issued:\n{issued}");
     }
     env.unset_key("GIT_DIR");
@@ -3231,11 +3236,20 @@ git -C source rev-parse HEAD "$blob"
         let v = event::verdict_event(at, ChangeKey::pr(pr), &rec, None);
         v.risk.unwrap()["tier"] == "STRICT" && v.base_ref.or(v.base_tip).or(v.patch_id).is_none()
     };
+    let log_path = root.join("git.log");
     for at in ["linked", "partial"] {
+        let before = std::fs::read_to_string(&log_path).unwrap().len();
         assert!(
             refused(&root.join(at), 1) && !marker.exists() && !gh_log.exists(),
             "{at}"
         );
+        // Read the command log AFTER the verdict: a gitfile refuses before any Git child,
+        // and a partial clone allows only config inspection, never an object read.
+        let added = std::fs::read_to_string(&log_path).unwrap()[before..].to_owned();
+        let children: Vec<_> = added.split("\n\n").filter(|c| !c.is_empty()).collect();
+        assert!(at == "partial" || children.is_empty(), "{at}: {added}");
+        let config_only = |c: &&str| c.lines().next().unwrap().contains(" config --no-includes ");
+        assert!(children.iter().all(config_only), "{at}: {added}");
     }
     git(&linked, &["cat-file", "blob", blob]);
     assert!(marker.exists());
@@ -3246,6 +3260,40 @@ git -C source rev-parse HEAD "$blob"
     assert!(refused(&source, 0), "symlinked pack directory");
     std::fs::remove_file(&pack).unwrap();
     std::fs::rename(&external, &pack).unwrap();
+    // Allowlist: a symlink ANYWHERE in the Git directory refuses identity, e.g. an
+    // externally backed loose object below a real fan-out dir, or a tracking-ref subtree.
+    let fanout = source.join(".git/objects/ab");
+    std::fs::create_dir(&fanout).unwrap();
+    std::os::unix::fs::symlink(root.join("outside"), fanout.join("c".repeat(38))).unwrap();
+    assert!(refused(&source, 0), "symlinked loose object");
+    std::fs::remove_dir_all(&fanout).unwrap();
+    let (refs, outside) = (source.join(".git/refs/remotes/origin"), root.join("refs"));
+    std::fs::rename(&refs, &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &refs).unwrap();
+    assert!(refused(&source, 0), "symlinked tracking refs");
+    std::fs::remove_file(&refs).unwrap();
+    std::fs::rename(&outside, &refs).unwrap();
+    let alternates = source.join(".git/objects/info/alternates");
+    std::fs::create_dir_all(alternates.parent().unwrap()).unwrap();
+    std::fs::write(
+        &alternates,
+        root.join("partial/.git/objects").display().to_string(),
+    )
+    .unwrap();
+    assert!(refused(&source, 0), "alternates");
+    std::fs::remove_file(&alternates).unwrap();
+    crate::review_risk::test_hooks::ENTRY_LIMIT.set(8);
+    assert!(refused(&source, 0), "over the entry cap");
+    crate::review_risk::test_hooks::ENTRY_LIMIT.set(200_000);
+    // Config includes are never followed: any include.* or includeIf.* key refuses.
+    let external = root.join("external.config").display().to_string();
+    for key in ["include.path", "includeIf.gitdir:/.path"] {
+        git(&source, &["config", key, &external]);
+        assert!(refused(&source, 0), "{key}");
+        git(&source, &["config", "--unset", key]);
+    }
+    let again = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert!(again.patch_id.is_some(), "clean checkout regains identity");
     // Git directory indirection out of the checkout records nothing: commondir, gitfile, symlink.
     std::fs::write(source.join(".git/commondir"), "../../partial/.git").unwrap();
     assert!(refused(&source, 0));

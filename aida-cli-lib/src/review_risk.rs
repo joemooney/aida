@@ -5,7 +5,7 @@ use std::{fs::symlink_metadata as lstat, path::Path, process::Command, time::Ins
 const CLASSIFIER_VERSION: u32 = 1;
 const LARGE_DIFF_LINES: u64 = 500;
 const LARGE_DIFF_FILES: usize = 20;
-const PACK_ENTRY_LIMIT: usize = 4096;
+const WALK_ENTRY_LIMIT: usize = 200_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -33,7 +33,6 @@ impl LocalRepo {
     pub(crate) fn probe(root: &Path) -> Option<Self> {
         let root = root.canonicalize().ok()?;
         let git_dir = root.join(".git");
-        let objects = git_dir.join("objects");
         // Git and common directory are this checkout's own `.git` (no gitfile, symlink or
         // commondir), and every child pins GIT_DIR/GIT_COMMON_DIR to it: fail closed otherwise.
         if aida_core::git_ops::refused_seat_clone(&root).is_some()
@@ -41,28 +40,35 @@ impl LocalRepo {
             || !lstat(&git_dir).ok()?.is_dir()
             || !lstat(git_dir.join("config")).ok()?.is_file()
             || !absent(&git_dir.join("commondir"))
-            || !lstat(&objects).ok()?.is_dir()
-            || !absent(&objects.join("info/alternates"))
+            || !lstat(git_dir.join("objects")).ok()?.is_dir()
         {
             return None;
         }
+        #[cfg(not(test))]
+        let limit = WALK_ENTRY_LIMIT;
+        #[cfg(test)]
+        let limit = test_hooks::ENTRY_LIMIT.get();
         let deadline = crate::forge_lookup::forge_lookup_deadline()?;
         let (done, scan) = std::sync::mpsc::channel();
-        let scanner = move || done.send(self_contained(&objects, deadline));
+        let scanner = move || done.send(self_contained(&git_dir, limit, deadline));
         std::thread::Builder::new().spawn(scanner).ok()?;
         let wait = deadline.checked_duration_since(Instant::now())?;
         scan.recv_timeout(wait).ok()??;
         let repo = Self(root);
+        // Includes are never followed: any include.* or includeIf.* key refuses the checkout.
         let keys = risk_git_output(
             &repo,
-            &["config", "--includes", "--null", "--name-only", "--list"],
+            &["config", "--no-includes", "--null", "--name-only", "--list"],
         )?;
-        let partial = keys.split(|&b| b == 0).any(|key| {
-            key == b"extensions.partialclone"
+        let refused = keys.split(|&b| b == 0).any(|key| {
+            let key = key.to_ascii_lowercase();
+            key.starts_with(b"include.")
+                || key.starts_with(b"includeif.")
+                || key == b"extensions.partialclone"
                 || (key.starts_with(b"remote.")
                     && (key.ends_with(b".promisor") || key.ends_with(b".partialclonefilter")))
         });
-        (!partial).then_some(repo)
+        (!refused).then_some(repo)
     }
 
     pub(crate) fn patch_identity(
@@ -109,16 +115,31 @@ impl LocalRepo {
     }
 }
 
-// Object storage stays inside the checkout: no symlinked entry under objects/ or
-// objects/pack (a symlinked pack dir is itself an entry), and no promisor pack,
-// which marks a partial clone even when its config is clean.
-fn self_contained(objects: &Path, deadline: Instant) -> Option<()> {
-    for dir in [objects.to_owned(), objects.join("pack")] {
-        for (i, entry) in dir.read_dir().ok()?.enumerate() {
+// trace:TASK-3874 | ai:claude
+// An allowlist, not an attack list: a bounded lstat walk of the WHOLE Git directory
+// (objects, refs, packed files, info, everything) admits only regular files and
+// directories, with no alternates and no promisor pack. A symlink or any other entry
+// type, over the entry cap or past the deadline, fails closed.
+fn self_contained(git_dir: &Path, limit: usize, deadline: Instant) -> Option<()> {
+    let (mut pending, mut seen) = (vec![git_dir.to_owned()], 0usize);
+    while let Some(dir) = pending.pop() {
+        for entry in dir.read_dir().ok()? {
             let entry = entry.ok()?;
-            let promisor = entry.path().extension() == Some("promisor".as_ref());
-            let linked = entry.file_type().ok()?.is_symlink();
-            if promisor || linked || i + 1 >= PACK_ENTRY_LIMIT || Instant::now() >= deadline {
+            let (kind, path) = (entry.file_type().ok()?, entry.path());
+            seen += 1;
+            if seen > limit
+                || Instant::now() >= deadline
+                || matches!(
+                    entry.file_name().to_str(),
+                    Some("alternates" | "http-alternates")
+                )
+                || path.extension() == Some("promisor".as_ref())
+            {
+                return None;
+            }
+            if kind.is_dir() {
+                pending.push(path);
+            } else if !kind.is_file() {
                 return None;
             }
         }
@@ -138,8 +159,9 @@ const ISOLATED_ENV: &str = "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
 /// Tests observe every risk Git child through a recording shim (TASK-3874).
 #[cfg(test)]
 pub(crate) mod test_hooks {
-    use std::{cell::RefCell, path::PathBuf};
+    use std::{cell::Cell, cell::RefCell, path::PathBuf};
     thread_local!(pub(crate) static GIT: RefCell<PathBuf> = RefCell::new("git".into()));
+    thread_local!(pub(crate) static ENTRY_LIMIT: Cell<usize> = const { Cell::new(super::WALK_ENTRY_LIMIT) });
     pub(super) fn git() -> std::process::Command {
         std::process::Command::new(GIT.with_borrow(Clone::clone))
     }
