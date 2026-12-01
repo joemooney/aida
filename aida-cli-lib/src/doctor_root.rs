@@ -1841,6 +1841,7 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
         &["performance", "perf", "latency", "budgets"],
         "performance",
     ),
+    (&["uncommitted-scaffold"], "uncommitted-scaffold"),
     // TASK-1124: deployed vendor prompts/skills (project .claude/.codex +
     // ~/.codex/prompts) drifted from the binary's embedded source templates
     // — rule-delivery-rot. trace:TASK-1124 | ai:claude
