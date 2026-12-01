@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   Onboarding regression for agent-run inits (non-TTY, the path docs/getting-started.md has an agent take). The default now leaves the scaffolding uncommitted and also stops seeding the human_only 'Commit AIDA scaffolding' task (init_cmd.rs:2454 `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs:2478-2486) records why that matters: an `aida queue work` worktree branched from main lacks .gitignore, .claude and .aida/config.toml, so lane work there runs without hooks or skills, and a bare `git add .` can commit cache or session symlinks. Follow-up: keep a durable reminder that does not take the user's first ID (a doctor/status check or first_run hint), or have queue work warn when the primary holds uncommitted AIDA scaffolding.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T03:27:44.237698534Z
+modified_at: 2026-12-01T03:28:39.570825206Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -105,6 +105,13 @@ comments:
   modified_at: 2026-12-01T03:27:44.091064103Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22fa5-b892-7b81-9bc7-2b992e447df8
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3578 completing scope. Full five-file diff reviewed at 31678d840d4f24c17c2b7528243d97e328337cc3. The generated worksheet has no formal Acceptance or Verify section. Criteria below come from the approval comment and authoritative brief.. Triage reason: r1 CR on #4996 @31678d84'
+  created_at: 2026-12-01T03:28:39.570818478Z
+  modified_at: 2026-12-01T03:28:39.570818478Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
@@ -151,6 +158,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22fa5-b892-7b81-9bc7-2b8cfe679370
+  author: joe
+  timestamp: 2026-12-01T03:28:39.570800758Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
@@ -160,16 +176,3 @@ filed_at:
   aida_build_sha: f0ad200d8c6
   vendor: claude
   session: 01a2206d9751
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3578 completing scope. Full five-file diff reviewed at 31678d840d4f24c17c2b7528243d97e328337cc3. The generated worksheet has no formal Acceptance or Verify section. Criteria below come from the approval comment and authoritative brief.
-    AC1. Durable doctor reminder without consuming a spec ID — verified by the focused and general doctor dispatch, the read-only scan, and the existing init guard that skips onboarding-task creation when no commit is requested (`init_cmd.rs:2527`).
-    AC2. Warn on primary-checkout pending config, AIDA ignore rules and Claude scaffolding, and give the exact fix — unverified. The source uses the primary-worktree resolver, and FAST CI demonstrates the config/ignore/Claude happy path. Source review shows the hook wiring omission, index-only edit mismatch, and deletion states that the suggested command would publish.
-    AC3. Regression test for non-TTY init leaving scaffolding uncommitted, doctor reporting it, and the check clearing after a commit — verified by `cargo test -p aida-cli --test task_3956_init_first_id -- init_` in GitHub Actions run 46564007166, job 142358341733. The named regression passed with hooks disabled.
-    FAST CI and the merge-hold check passed at the pinned head. Full shards were skipped. The launch reported a stale base. I compared the three flagged existing files with the current origin/integration snapshot e7ae84b3dd83e71c7902a732ea640f55c6344da6. Their pre-PR versions match the pinned head's parent, and none of these findings depends on intervening base code.
-  recovery_hint: address the review findings, move TASK-3578 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T03:26:51.157814822Z
