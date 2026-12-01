@@ -1,5 +1,6 @@
 // trace:TASK-3428 | ai:codex
 use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+use crate::forge_calls::{record, tracks};
 use crate::{command_output_with_timeout, resolve_forge_binary, RetryEtxtbsy};
 use std::time::{Duration, Instant};
 
@@ -96,10 +97,11 @@ pub(crate) fn deadline_output(
     mut cmd: std::process::Command,
     unbounded: impl FnOnce(&mut std::process::Command) -> std::io::Result<std::process::Output>,
 ) -> std::io::Result<std::process::Output> {
-    let Some(deadline) = forge_lookup_deadline() else {
-        return unbounded(&mut cmd);
-    };
-    output_before(cmd, deadline)
+    match forge_lookup_deadline() {
+        Some(deadline) => output_before(cmd, deadline),
+        None if tracks(&cmd) => cmd.output_at_launch(record),
+        None => unbounded(&mut cmd),
+    }
 }
 
 /// Run `cmd` killing its process group at `deadline`; an expired deadline
@@ -146,6 +148,7 @@ pub(crate) fn forge_lookup_output(
     match timeout {
         Some(timeout) if timeout.is_zero() => Ok(None),
         // trace:BUG-1735 | ai:claude
+        None if tracks(&cmd) => cmd.output_at_launch(record).map(Some),
         None => cmd.output_retrying_etxtbsy().map(Some),
         Some(timeout) => {
             let started = std::time::Instant::now();

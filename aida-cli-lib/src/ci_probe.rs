@@ -871,7 +871,7 @@ pub(crate) fn ci_rollup_json_for_branch(root: &std::path::Path, branch: &str) ->
             "--limit",
             "1",
         ])
-        .output_retrying_etxtbsy();
+        .output_at_launch(crate::forge_calls::record);
     match output {
         Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).to_string(),
         _ => String::new(),

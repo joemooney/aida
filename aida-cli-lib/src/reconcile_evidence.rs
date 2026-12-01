@@ -426,7 +426,7 @@ pub(crate) fn count_completed_with_open_changes(
             // trace:BUG-2163 | ai:claude
             "title,body,headRefName",
         ])
-        .output_retrying_etxtbsy()
+        .output_at_launch(crate::forge_calls::record)
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
                 EvidenceUnavailable::MissingExecutable("gh")
