@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T15:30:41.204944850Z
+modified_at: 2026-12-01T16:00:26.939257621Z
 req_type: Bug
 tags:
 - strict
@@ -35,6 +35,24 @@ comments:
   modified_at: 2026-12-01T15:13:20.607740629Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23256-0379-7451-9842-7e1b713dec32
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1. The origin/main merge-base diff is empty at this native-seat HEAD. Reviewed the working-tree diff and untracked test addition as the publication candidate.
+
+    - AC1: [evidence: behavioral-test] The fake forge recovered both a truncated Actions body and an HTTP 500, and persistent truncation stopped after three attempts (aida-cli-lib/src/tests/bug2807_train_tests.rs:5). The final proof scopes Actions reads to the existing exact-tip deadline and reserves time before backing off (aida-cli-lib/src/pr_train_verified.rs:365 and :881).
+    - AC2: [evidence: behavioral-test] Error exhaustion preserved the open train PR and a Merge journal containing both tested riders, ejected nobody, and emitted the operator warning. The refresh error remains typed across the forge wrapper, reaching the existing train suspension path (aida-cli-lib/src/pr_train_verified.rs:207 and aida-cli-lib/src/pr_train.rs:851).
+    - AC3: [evidence: behavioral-test] The live train fixture records a merge after one truncated response, and a separate run records an open train and zero merge calls after repeated truncated responses (aida-cli-lib/src/tests/bug2807_train_tests.rs:5).
+
+    Deep pass covered the shared GitHub transient classifier and Go decoder messages, malformed bytes versus settled CI and Actions identity refusals, zero/one/exhausted retry paths, and the deadline before backoff. The retry cannot grant landing authority. Every merge attempt still requires the verified lease, current merge authority and hold checks, source and train head checks, fresh exact-tip CI, and the match-head pin. Existing red/SHA refusal and changed-source retry tests are unchanged (aida-cli-lib/src/tests/bug2406_train_tests.rs:1995 and :1110).
+
+    Fixed the fixture journal initialization and completed the classifier and ratchet inventories after validation exposed the omissions. The final targeted train regression passed all three scenarios, all 51 aida-ci-guards library tests passed, and the no-build ratchet set and its eight unit tests passed. The native candidate has no hosted CI result. The patch totals 174 changed lines counting the new fixture, regression, and guard entries, exceeding the 120-line limit in the pickup brief.
+  created_at: 2026-12-01T16:00:26.939257621Z
+  modified_at: 2026-12-01T16:00:26.939257621Z
+  session_id: 01a23231b674
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
