@@ -1,0 +1,32 @@
+id: 01a232e7-bd85-79a1-8e4f-eec102c0eb0c
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-578
+title: 'Review PR-5056: [AI:codex] fix(review): honor explicit report file extensions (BUG-2808)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a232c4`) for branch `bug-b6b1278890774ef993d2ebc327862470-568`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5056>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-568` → `main`
+
+  ## Covers
+
+  - BUG-2808
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5056` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T18:39:37.861055895Z
+modified_at: 2026-12-01T18:39:37.861055895Z
+req_type: Story
+filed_at:
+  code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: dbe14599f8
+  session: 01a232c441c7
