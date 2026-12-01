@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T02:44:14.441497283Z
+modified_at: 2026-12-01T02:45:28.987416907Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -115,6 +115,29 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 19:45): the #4954 r1 CR @a2339ccf blocks on its 4 NEW AC1 findings only. Earlier findings 5-9 and the 16 MiB scan finding stay deferred, as the reviewer marked them; do not touch them. Round 2 (codex). (1) The personal fallback alert must reach an unseated enrolled operator. Don''t strip the person: qualifier when the operator is the recipient, and test with AIDA_USER matching. (2) Resolve a sessions dir that is a symlink under a canonicalized CODEX_HOME. Accept it only if its target is a directory you can attribute, and never refuse it silently. Test the relocated-sessions symlink layout. (3) Take the last-message quote AFTER the native fast-gate repair turn. (4) Require matching, PRESENT turn IDs on both task_started and task_complete; missing on either side means not corroborated. One test per item.'
   created_at: 2026-12-01T02:44:04.944517462Z
   modified_at: 2026-12-01T02:44:04.944517462Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f7d-e5d7-7d42-b1e1-9f37ee75a21e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4954):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a2339ccf5d0e
+    Recorded: 2026-12-01T02:35:20.494027578+00:00
+    Findings:
+    1. TASK-3978 AC1 (lines 123–142 and 963–969). The personal fallback can persist an alert that its recipient never sees. With an unseated enrolled operator whose shell or AIDA_USER matches the person address, resolve_send removes the person: qualifier and Send with from=None selects that same identity as sender. aida-core/src/mailbox.rs:505–514 excludes self-sent mail from normal inbox and wake matching. Use a distinct system sender for this notification and verify its unread visibility through the real inbox, including a positive personal-inbox case.
+    2. TASK-3978 AC1 (lines 29–35 and 129–140). The native reader canonicalizes CODEX_HOME alone and then refuses a symlink at its sessions child. This review host actually configures ~/.codex/sessions as a symlink to a relocated directory. The reader therefore silently substitutes stdout or unavailable for the required task_complete.last_agent_message. Resolve the operator-configured native sessions location separately from the launch-private contained path, retaining the containment path's strict directory checks. Cover the native layout with a regression.
+    3. TASK-3978 AC1 (lines 1781–1807 and 2097–2100). The quote is taken from the callback slot before the native fast-gate repair. If the first check on an unchanged seat fails and a successful repair turn leaves the seat unchanged while the next check passes, the lane can settle as NoChange and mail the pre-repair quote. The repair callback already captures a newer result, including an explicit None, but the early take shadows it. Read the latest quote after all child invocations that contribute to the terminal outcome.
+    4. TASK-3978 AC1 (lines 167–184). Matching turn IDs are optional on both sides of the equality, so one current task_started and one task_complete with missing IDs are accepted as a corroborated pair. This lets incomplete rollout evidence override the current invocation's stdout or suppress it with a textless completion. Require a real matching turn ID before giving rollout evidence precedence, with a regression for missing identifiers.
+    5. Lines 200–230 and 136–149, with codex_resume.rs:65–93 and session/headless.rs:2848–2859, 2976–2986. The 16 MiB limit is per event. The launcher still scans the entire log, walks the entire sessions tree for uniqueness and scans the whole matching rollout. A very large transcript or sessions history can delay settlement synchronously, including successful publishing lanes that never use a quote. Bound aggregate bytes, entries and work, and return explicit unavailable evidence on exhaustion.
+    6. Earlier finding 5 remains at lines 42–43, 98–99 and 154–159. A valid Linux brief at a non-UTF-8 path can pass PickupBrief::read_explicit, then fail JSON serialization when the launcher persists Vec<PathBuf> before spawning. Store a receipt-safe display or encoded path and preserve the accepted-path launch behavior.
+    7. Earlier finding 6 remains at lines 979–1002 and doctor_root.rs:904–907. A recent malformed, unreadable or oversized receipt aborts the entire doctor/hygiene collection and hides otherwise-valid rows. The writer stores and repeats brief paths while the pickup budget only caps their contents. Align writer and reader limits and continue after per-file failures with a diagnostic.
+    8. Earlier finding 7 remains at lines 976–993. Applying the two-hour cutoff after listing and statting receipt files makes unfiltered doctor and full status grow with lifetime attempts even when there are no recent exits. Use a retained or time-addressable source for the recent scan.
+    9. Earlier finding 8 remains at lines 1003–1009. A recent legacy no-work receipt surfaces the generic no-commits detail without indicating that the last message is unavailable. Recover the quote only from attributable evidence and label it unavailable otherwise.
+    10. Earlier finding 9 remains in part at lines 589–679. The fixture now exercises real queued mailbox delivery and the parser fixtures exercise both vendors. It still injects the destination and calls finish_outcome, alert_no_work and recent_no_work directly. The full launcher-to-inbox and public doctor path need coverage to catch wiring and presentation failures.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:45:09.719973333Z
+  modified_at: 2026-12-01T02:45:09.719973333Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
