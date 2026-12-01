@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T15:51:48.432584357Z
+modified_at: 2026-12-01T16:12:06.514250033Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -272,6 +272,13 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23260-adf2-7582-9ee9-8ce6db847129
+  author: aida-session-start
+  timestamp: 2026-12-01T16:12:06.514248149Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
