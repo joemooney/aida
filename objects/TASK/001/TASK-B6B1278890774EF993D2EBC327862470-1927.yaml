@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T19:18:21.480200756Z
+modified_at: 2026-12-01T19:25:31.453648202Z
 req_type: Task
 relationships:
 - rel_type:
@@ -245,6 +245,20 @@ comments:
   modified_at: 2026-12-01T19:18:21.480198081Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23312-238d-78b0-b769-8f05c01d10f8
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 12:25):
+    # TASK-4014 r4 on #5043: the LAST round (MAIN; advisor-123 12:33 ruling, option (a)). Lane: CODEX. EXISTING branch of #5043 (rework it in place; it is NOT a reason to stop). Keep the (TASK-4014) trailer. HARD ≤80 changed lines for THIS round's commit(s) (`git diff --shortstat HEAD@{start}..HEAD` / vs the PR's current head). A new blocker at r4 goes to Joe.
+    SCOPE: F5 ONLY (AC4, the knob guarantee). With the calibration key unset or false (the default), a reviewer launch is BYTE-IDENTICAL to the launch before this PR: no round-calibration context appended, no other behaviour change, including on a strict project with a pinned head. Add ONE prompt-equality test comparing the default-off launch prompt and arguments with the pre-PR baseline.
+    OUT OF SCOPE (moved to a follow-up spec; do NOT do them): F1/F3 (the shared previous-head resolver, round numbering, ledger-timestamp ordering), F2, F4.
+    REFERENCE (optional): r3's full uncommitted work, which did F1/F3/F5 together in 285 lines, is saved at /home/dirtlab/ai/aida/.aida/salvage/TASK-4014-r3-uncommitted.patch. If you can read it, lift ONLY its F5 hunks; otherwise implement F5 fresh.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_launch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and the round's changed-line count, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T19:25:31.453648202Z
+  modified_at: 2026-12-01T19:25:31.453648202Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
