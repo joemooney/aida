@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
 
   aida-cli-lib/src/maintenance_schedule.rs:857–861,1691–1699. A skipped watch remains visible in schedule list, but schedule done reports that no such job exists. The removal also allows the lookup to fall through to a different same-named task where one exists. Defer a follow-up to preserve lookup identity while explicitly reporting the host skip and leaving its cadence untouched.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T09:10:55.104436695Z
+modified_at: 2026-12-01T09:52:19.267455988Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -67,6 +67,12 @@ comments:
   created_at: 2026-12-01T09:10:55.104428912Z
   modified_at: 2026-12-01T09:10:55.104428912Z
   session_id: 01a230bdd11c
+- id: 01a23104-f9f6-7800-80a6-6af5c7f41238
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T09:52:19.446073501Z
+  modified_at: 2026-12-01T09:52:19.446073501Z
+  session_id: 01a231029e1f
 history:
 - id: 01a2302d-5ac7-7570-9d9d-8c58247ed17d
   author: joe
@@ -109,6 +115,14 @@ history:
   timestamp: 2026-12-01T09:09:42.217803206Z
   session_id: 01a230bdd11c
   changes: []
+- id: 01a23104-f9f6-7800-80a6-6aeb03bce540
+  author: aida-orchestrator
+  timestamp: 2026-12-01T09:52:19.446069062Z
+  session_id: 01a231029e1f
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
@@ -118,3 +132,18 @@ filed_at:
   aida_build_sha: 01603f9e2aa
   vendor: claude
   session: 01a22c37afad
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3737 — FAIL. The generated worksheet specifies review against the title and description. The acceptance walk also uses the authoritative brief on TASK-3737.
+
+    - Report an explicit host skip for a listed host-skipped watch — unverified. Source inspection shows a counterexample when the configured name is mandate-renewal. The other names in cargo test -p aida-cli-lib schedule_done_preserves_host_skipped_watch_identity have an exact diagnostic assertion.
+    - Leave skipped-watch cadence untouched — verified by the early return before shared ledger and local state writes and by the synthetic acknowledgement's return before those writes. The regression checks byte-for-byte preservation of both files for its three fixtures.
+    - Preserve the listed job's identity when a same-name fallback exists — unverified. The regression covers a later configured entry and the lane-liveness-advisor route. The unconditional mandate-renewal acknowledgement still intercepts a valid watch of that name.
+
+    Reviewed all four files in the landed diff at tree 910299f5dd42254ddb58234dc5d36e1797b58adf against protected base ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The PR head is one commit behind. The overlapping scripts/ratchet-set.json changes preserve both new base entries and the TASK-3737 entry. The finding is independent of that base change. Existing FAST CI succeeded at ac243070988f85bd5667ee9d1ed93673c068f8db. FAST verified the ratchet manifest from source. The implementer reported the targeted Rust regression passed. This review ran no local tests or builds.
+  recovery_hint: address the review findings, move TASK-3737 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T09:52:19.267455988Z
