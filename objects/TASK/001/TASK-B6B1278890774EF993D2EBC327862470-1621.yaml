@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T03:29:37.661830557Z
+modified_at: 2026-12-01T04:03:54.489530844Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -136,6 +136,25 @@ comments:
   content: 'DEFERRED from the #4996 r1 CR @31678d84 (advisor-123 20:31 ruling, recorded by product-17). r2 narrows to warn-only. Not addressed: (F4) the aida-* prefix is used as proof of ownership, so user-authored .claude/skills/aida-team or .claude/commands/aida-team.md would be listed as scaffold; restrict to the shipped inventory. (F5) one git inspection failure or a non-UTF-8 git filename matching the pathspecs (uncommitted_scaffold.rs:20) propagates before the full doctor report renders and suppresses all other findings (doctor line ~791); surface the failure inside the report instead.'
   created_at: 2026-12-01T03:29:37.661830557Z
   modified_at: 2026-12-01T03:29:37.661830557Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a22fc6-7036-7172-be86-5dff7c6c1976
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 21:03):
+    # TASK-3578 r2 on #4996 (INTEGRATION track; advisor-123 20:31 ruling: NARROW to WARN-ONLY). Lane: CODEX. EXISTING branch of #4996 (task-b6b1278890774ef993d2ebc327862470-1621; rework it in place; it is NOT a reason to stop). FIRST `git merge origin/integration` (integration tip 7eb8b075f87 or newer, which includes TASK-3580's git_add_hint change in init_cmd.rs; resolve near that hint keeping both; a merge commit; never rebase, never force push). Keep the (TASK-3578) trailer. ≤150 changed lines.
+    DO:
+    1. Make the doctor check WARN-ONLY. It lists the uncommitted AIDA scaffold paths and points to docs/getting-started.md. REMOVE the printed git add / `git commit --only` action entirely; no pasteable command.
+    2. Include the .claude/settings.json hook wiring (aida-core/src/scaffolding/mod.rs ~2732) in the list when it is pending (F1).
+    3. Report a deleted or replaced scaffold path as "differs from HEAD", not as new scaffolding.
+    4. Escape control characters (newline, terminal controls, backtick) in displayed paths (F6).
+    Update the tests: warn-only output with no command; settings.json pending is listed; a deletion shows "differs from HEAD"; a path with a control character is escaped.
+    DEFERRED (do not address): aida-* prefix used as ownership proof; one git inspection failure suppressing the full doctor report.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the doctor tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T04:03:54.489530844Z
+  modified_at: 2026-12-01T04:03:54.489530844Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
