@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T03:09:54.583032102Z
+modified_at: 2026-12-01T03:31:17.389688071Z
 req_type: Task
 tags:
 - integration
@@ -641,6 +641,18 @@ comments:
   modified_at: 2026-12-01T02:59:40.774017832Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fa8-210d-75b1-bfcd-f9d790a95964
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d13a8b62e7 (PR #4964, S1a r4; F1-F3 only per advisor-123 ruling, F4 deferred).
+    Acceptance evidence: review_risk_refuses_blobless_linked_checkout_before_transport now covers (F1) four mutation-in-bracket cases via a mutating Git shim (config probe, symbolic-ref ref substitution, merge-base config append, last --patch child), each STRICT, identity omitted, no forge read, then a restored clean run regains identical identity; (F2) diff.orderFile -> absent outside file leaves patch_id+risk identical, all 4 diff children carry -c diff.orderFile=/dev/null; (F3) config-only partialClone/promisor/partialCloneFilter on a complete checkout: exactly one config child, STRICT, no transport marker, no gh call. Focused run: 53 passed (review_risk|carryover|patch_id filters).
+    Probe findings/fixes: empty -c diff.orderFile= makes git 2.43 die ('failed to read orderfile'), so /dev/null is used instead (deviation from the ruling's letter, documented in PR body). Walk entries are sorted per directory so readdir order cannot cause false STRICT.
+    Residual risks: swap-and-revert between walks undetected (BUG-2802 ruling); concurrent fetch/gc in the checkout during a verdict yields STRICT without identity; up to 3 bounded walks per verdict; non-unix fingerprint lacks dev/inode (size+mtime only).
+  created_at: 2026-12-01T03:31:17.389688071Z
+  modified_at: 2026-12-01T03:31:17.389688071Z
+  session_id: 01a22f940de8
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
