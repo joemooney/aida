@@ -1,0 +1,32 @@
+id: 01a22fd6-e317-7a91-a6c0-626872fd46f5
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-541
+title: 'Review PR-5001: [AI:codex] fix(showcase): initialize navigation without theme script (TASK-b6b1278890774ef993d2ebc327862470-1847)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22fc1`) for branch `task-home-1847-showcase-nav`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5001>
+  - Branch: `task-home-1847-showcase-nav` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-1847
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5001` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T04:22:21.719011861Z
+modified_at: 2026-12-01T04:22:21.719011861Z
+req_type: Story
+filed_at:
+  code_sha: 4692264736e52b86718a6f27c85d0724e30d206f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: '4692264736'
+  session: 01a22fc11adf
