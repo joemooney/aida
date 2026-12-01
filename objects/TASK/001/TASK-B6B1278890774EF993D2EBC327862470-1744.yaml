@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T10:36:40.431317540Z
+modified_at: 2026-12-01T10:37:17.986709180Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -152,6 +152,25 @@ comments:
   created_at: 2026-12-01T06:47:50.151345178Z
   modified_at: 2026-12-01T06:47:50.151345178Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a2312e-8805-77e2-9eb9-b6a1310547c1
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 03:37):
+    # TASK-HOME-1744 MERGE ROUND on #5007 (INTEGRATION track; integration-89 03:36, merge-only precedent of advisor-123 01:52). Lane: CODEX. EXISTING branch task-home-1744-theme-switcher-test (the branch of #5007; rework it in place; it is NOT a reason to stop). Keep the existing trailer form. TEST-ONLY, ≤60 changed lines.
+    DO: `git merge origin/integration` (a merge commit; NEVER rebase, never force push). tests/test_showcase_build.py conflicts SEMANTICALLY. Integration's TASK-HOME-1848 blocked-storage loop (`load(page, true, blockedStorage)` then `picks[2].click()`, `root['data-theme']`, `media.change()`) uses the OLD fixture API that this branch (1744) replaced: buttons parsed from markup, EventTarget picks, the click()/changeScheme()/assertTheme() helpers, and a `writes` log.
+    RESOLUTION:
+    1. KEEP 1744's new fixture.
+    2. Give load() an OPTIONAL localStorage parameter (default: the recording store).
+    3. Rewrite the 1848 blocked-storage loop with the new helpers: click('system') → assertTheme('system','terminal'); changeScheme(false/true) is followed; click('light') still works while storage throws.
+    Keep every 1744 and 1848 assertion's intent; drop nothing.
+    STRICT-PATH STOP: if your change would touch anything outside tests/test_showcase_build.py and docs/showcase, STOP and report.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (a known bug). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    IGNORE any "REVIEW FINDINGS TO ADDRESS" the pickup carries; the merge IS the work. Do NOT punt over them.
+    CHECKS: run `python3 -m pytest tests/test_showcase_build.py` (or the repo's showcase test runner) and paste the result; make check-ci-fast. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T10:37:17.986709180Z
+  modified_at: 2026-12-01T10:37:17.986709180Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
