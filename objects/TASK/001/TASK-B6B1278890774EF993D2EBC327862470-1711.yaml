@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:32:47.525454749Z
-modified_at: 2026-12-01T07:57:55.633581217Z
+modified_at: 2026-12-01T07:58:08.997839298Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -56,6 +56,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3674-review-cards-sections` at head `1bb76033be069336e473a6fb5f1ce1540290e0ee`.'
   created_at: 2026-12-01T07:57:55.633577750Z
   modified_at: 2026-12-01T07:57:55.633577750Z
+  session_id: 01a230839d45
+- id: 01a2309c-7265-7472-8a48-dd4014ff1a82
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3674-review-cards-sections` at head `1bb76033be069336e473a6fb5f1ce1540290e0ee`.'
+  created_at: 2026-12-01T07:58:08.997836093Z
+  modified_at: 2026-12-01T07:58:08.997836093Z
   session_id: 01a230839d45
 history:
 - id: 01a22873-88ce-79a3-bcb1-e11d5dca5006
