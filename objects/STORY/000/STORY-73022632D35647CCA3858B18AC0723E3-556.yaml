@@ -1,0 +1,32 @@
+id: 01a230dd-bbf4-7853-9384-ec8e353cd4e9
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-556
+title: 'Review PR-5024: [AI:codex] fix(schedule): preserve host-skipped watch lookup (TASK-3737)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a230bd`) for branch `task-b6b1278890774ef993d2ebc327862470-1809`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5024>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1809` → `main`
+
+  ## Covers
+
+  - TASK-3737
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5024` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T09:09:27.668733968Z
+modified_at: 2026-12-01T09:09:27.668733968Z
+req_type: Story
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e49
+  session: 01a230bdd11c
