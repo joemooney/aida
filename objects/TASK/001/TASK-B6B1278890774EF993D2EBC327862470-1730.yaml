@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T11:26:13.909419606Z
+modified_at: 2026-12-01T11:48:57.078419746Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -239,6 +239,13 @@ comments:
   modified_at: 2026-12-01T11:26:13.909419606Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2316f-c118-7f82-9438-4b685b3a56c8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T11:48:57.240343951Z
+  modified_at: 2026-12-01T11:48:57.240343951Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
@@ -332,6 +339,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a2316f-c118-7f82-9438-4b52cd170212
+  author: aida-orchestrator
+  timestamp: 2026-12-01T11:48:57.240342173Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
@@ -341,3 +357,11 @@ filed_at:
   aida_build_sha: d78ba1402f3
   vendor: claude
   session: 01a22849f8ff
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 04:52) over the approval at 7a823a56. FULL CI (cli-0) is RED and deterministic: aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (line 331) and ::story_105_non_root_add_dispenses_from_a_delegated_block (line 526). This is the same ID-format family as r2: the TOON add/show ID change breaks agreed/local-ID assertions. Round 3 (codex, same branch, ≤40 lines): keep the story_105 contract and do not loosen its tests. The TOON surfaces must print exactly the ID form story_105 asserts (agreed vs local) while copy-paste next commands still resolve. Before pushing, run the FULL aida-cli test set that touches ID output (story_105, test_bug2017_bootstrap, task_3694_first_run_next_ids), not only the new test.'
+  recovery_hint: address the review findings, move TASK-3694 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T11:48:57.078419746Z
