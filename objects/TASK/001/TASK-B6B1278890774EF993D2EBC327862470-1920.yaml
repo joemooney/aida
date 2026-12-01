@@ -1,0 +1,31 @@
+id: 01a23160-69c4-7910-853d-70bd4f0a45b2
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1920
+title: 'Review follow-up: Deferred follow-up for the store-writer inventory. The removed review_prepare.rs rows in s'
+description: |-
+  From BUG-2802
+  Reviewed sha: 8dff2bf6d3d0dfe254f1557329ea279a819c76fd
+
+  Deferred follow-up for the store-writer inventory. The removed review_prepare.rs rows in scripts/store-writers.toml no longer account for opening output files for creation, publishing reports by rename, or removing temporary entries. scripts/check-store-writers.py does not recognize the replacement fd_fs::openat, mkdirat, renameat, and unlinkat sink forms, so the regenerated inventory retains the byte-write sink while losing visibility into those filesystem mutations. Extend the scanner and add a fixture for descriptor-relative writer calls, then regenerate and review the resulting rows. The inventory is a best-effort audit ratchet and this gap does not change runtime confinement.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:32:11.844089586Z
+modified_at: 2026-12-01T11:32:11.844089586Z
+req_type: Task
+tags:
+- carried-from:BUG-2802
+- finding-hash:f50fcde9
+- from-review:BUG-2802
+relationships:
+- rel_type: References
+  target_id: 01a22c2d-4a4a-7ae0-b023-cdbeb0f6b125
+  created_at: 2026-12-01T11:32:11.844154812Z
+filed_at:
+  code_sha: 8dff2bf6d3d0dfe254f1557329ea279a819c76fd
+  branch: pr-4991
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2315be5d4
