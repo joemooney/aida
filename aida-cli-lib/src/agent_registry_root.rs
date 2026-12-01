@@ -558,23 +558,17 @@ impl LeftoverOwners {
             let Owner::Worktree(admin) = owner else {
                 continue;
             };
-            // A process can be below its checkout. Missing pointers in ordinary
-            // subdirectories are expected when an ancestor resolves.
-            let mut resolved = false;
+            // An ancestor can prove a match, but a different mapping cannot
+            // rule out a nested checkout whose own pointer is missing.
+            let mut direct = false;
             for path in cwd.ancestors() {
                 match worktree_admin_path(path) {
                     Some(target) if target == *admin => return OwnerLiveness::Live,
-                    Some(_) => resolved = true,
-                    None => {
-                        let missing =
-                            |error: std::io::Error| error.kind() == std::io::ErrorKind::NotFound;
-                        unknown |= path.file_name() == admin.file_name()
-                            || !resolved
-                                && !path.join(".git").symlink_metadata().is_err_and(missing);
-                    }
+                    Some(_) => direct |= path == cwd,
+                    None => unknown |= path.file_name() == admin.file_name(),
                 }
             }
-            unknown |= !resolved;
+            unknown |= !direct;
         }
         if unknown {
             OwnerLiveness::Unknown
@@ -584,7 +578,7 @@ impl LeftoverOwners {
     }
 }
 
-/// The checkout's forward pointer still identifies the admin path after Git prunes it.
+/// Resolve a checkout's forward pointer to an existing admin directory.
 // trace:TASK-3574 | ai:codex
 #[cfg(unix)]
 fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf> {
@@ -594,20 +588,14 @@ fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf>
     let target = pointer
         .strip_prefix("gitdir: ")?
         .trim_end_matches(['\r', '\n']);
-    let target = std::path::Path::new(target);
-    let admin = target.file_name()?;
-    let worktrees = checkout.join(target.parent()?);
-    let worktrees = match worktrees.canonicalize() {
-        Ok(path) => path,
-        // Git can prune the worktrees directory too. Resolve its parent then.
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => worktrees
-            .parent()?
-            .canonicalize()
-            .ok()?
-            .join(worktrees.file_name()?),
-        Err(_) => return None,
-    };
-    Some(worktrees.join(admin))
+    if target.is_empty() || target.contains('\0') {
+        return None;
+    }
+    let admin = checkout.join(target);
+    if !std::fs::symlink_metadata(&admin).ok()?.is_dir() || !admin.join("HEAD").is_file() {
+        return None;
+    }
+    admin.canonicalize().ok()
 }
 
 #[cfg(unix)]

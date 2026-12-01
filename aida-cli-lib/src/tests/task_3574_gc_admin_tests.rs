@@ -10,8 +10,9 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
 
     let repo = repo();
     let root = repo.path().canonicalize().unwrap();
-    let first = root.join("first/lane");
-    let second = root.join("second/lane");
+    let external = tempfile::tempdir().unwrap();
+    let first = external.path().canonicalize().unwrap().join("lane");
+    let second = first.join("lane");
     for checkout in [&first, &second] {
         git(
             &root,
@@ -29,9 +30,7 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
         git(&second, &["rev-parse", "--absolute-git-dir"]),
         admin.to_str().unwrap()
     );
-    std::fs::remove_dir_all(admin.parent().unwrap()).unwrap();
-
-    let owner = Owner::Worktree(admin);
+    let owner = Owner::Worktree(admin.clone());
     let mut owners = LeftoverOwners {
         leases: vec![
             (first.clone(), LeaseState::Live),
@@ -43,38 +42,56 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
     assert_eq!(owners.judge(&owner), OwnerLiveness::Live);
 
     let git_file = second.join(".git");
+    let pointer = second.join("git-pointer");
     std::fs::remove_file(&git_file).unwrap();
     std::fs::write(
-        second.join("git-pointer"),
-        "gitdir: ../../.git/worktrees/lane1\n",
+        &pointer,
+        format!(
+            "gitdir: ../../../{}/.git/worktrees/lane1\n",
+            root.file_name().unwrap().to_str().unwrap()
+        ),
     )
     .unwrap();
-    std::os::unix::fs::symlink("git-pointer", git_file).unwrap();
+    std::os::unix::fs::symlink("git-pointer", &git_file).unwrap();
     assert_eq!(owners.judge(&owner), OwnerLiveness::Live);
     owners.leases.pop();
     assert_eq!(owners.judge(&owner), OwnerLiveness::Dead);
 
     let nested = second.join("nested");
     std::fs::create_dir(&nested).unwrap();
-    owners.session_cwds.push(nested);
+    owners.session_cwds.push(nested.clone());
     assert_eq!(owners.judge(&owner), OwnerLiveness::Live);
 
+    std::fs::remove_dir_all(&admin).unwrap();
     owners.session_cwds.clear();
-    std::fs::remove_file(first.join(".git")).unwrap();
-    let marker = root.join(".git/aida/mail-lifecycle/nonce-era/lane");
+    owners.leases.push((second, LeaseState::Live));
+    let marker = root.join(".git/aida/mail-lifecycle/nonce-era/lane1");
     scan(&root, false);
     std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
     let record = serde_json::json!({
-        "admin": "lane", "admin_dir": root.join(".git/worktrees/lane"), "dev": 1, "ino": 2,
+        "admin": "lane1", "admin_dir": admin, "dev": 1, "ino": 2,
     });
     std::fs::write(&marker, record.to_string()).unwrap();
     std::fs::set_permissions(&marker, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let scope = Scope {
-        min_age: None,
-        owner: &|owner| owners.judge(owner),
+    let assert_held = |owners: &LeftoverOwners, case: &str| {
+        let scope = Scope {
+            min_age: None,
+            owner: &|owner| owners.judge(owner),
+        };
+        let result = scan_scoped(&root, true, &scope);
+        assert_eq!(result.held.len(), 1, "{case}");
+        assert_eq!(result.held[0].path, marker, "{case}");
+        assert_eq!(result.held[0].owner, OwnerLiveness::Unknown, "{case}");
+        assert!(marker.is_file(), "{case}");
     };
-    let result = scan_scoped(&root, true, &scope);
-    assert_eq!(result.held[0].path, marker);
-    assert_eq!(result.held[0].owner, OwnerLiveness::Unknown);
-    assert!(marker.is_file());
+    std::fs::write(&pointer, format!("gitdir: {}\0\n", admin.display())).unwrap();
+    assert_held(&owners, "live lease with a malformed pointer");
+    std::fs::write(&pointer, format!("gitdir: {}\n", admin.display())).unwrap();
+    assert_held(&owners, "live lease with a missing admin directory");
+    std::fs::remove_file(git_file).unwrap();
+    assert_held(&owners, "live lease with a missing pointer");
+
+    owners.leases.pop();
+    owners.session_cwds.push(nested);
+    assert_held(&owners, "live nested process with a missing pointer");
 }
