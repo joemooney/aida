@@ -1,0 +1,31 @@
+id: 01a23283-7432-74b2-856b-35623fa2056e
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-575
+title: 'Review PR-5050: [AI:codex] fix(review): use effective severity in review telemetry (TASK-3715)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23257`) for branch `task-3715-telemetry-effective-severity`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5050>
+  - Branch: `task-3715-telemetry-effective-severity` → `integration`
+
+  ## Covers
+
+  - TASK-3715
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5050` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:50:05.490855175Z
+modified_at: 2026-12-01T16:50:05.490855175Z
+req_type: Story
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2
