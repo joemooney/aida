@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T15:16:07.862701525Z
+modified_at: 2026-12-01T15:22:18.355185698Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -295,6 +295,13 @@ comments:
   created_at: 2026-12-01T15:16:08.101226564Z
   modified_at: 2026-12-01T15:16:08.101226564Z
   session_id: 01a2322853d2
+- id: 01a23233-14b8-7952-9b80-c2c4329e9160
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 08:24): r4 = LAST (codex, ≤40 lines). (F1) The raw-gh ratchet also counts gh commands passed to process_retry::command_output_retrying (forge.rs ~3024-3031, checks_registered). Regenerate the allowlist from the widened count. (F2) Drain the in-memory record queue at normal CLI exit with a BOUNDED flush (never blocking exit beyond the bound). Add a test that a quick command (e.g. plan capture --stdout) persists its record. A new blocker at r4: land if net-safer (telemetry-only), else Joe.'
+  created_at: 2026-12-01T15:22:18.168382500Z
+  modified_at: 2026-12-01T15:22:18.168382500Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
