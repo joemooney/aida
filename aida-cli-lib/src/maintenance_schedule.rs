@@ -56,6 +56,7 @@ use crate::cli::MaintenanceScheduleCommand;
 use crate::events::{self, Event, EventKind};
 use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
+use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
 
 const DEFAULT_MIN_GAP: &str = "60s";
 
@@ -1131,6 +1132,7 @@ fn run_tick(
     // backstop. Hook ticks stay network-free; explicit/timer ticks inspect the
     // bounded forge list even when no user schedule registry exists.
     let Some(config) = load_registry(project_root)? else {
+        deliver_trip_mail(project_root, !hook)?;
         return Ok(TickRun {
             lines: if hook {
                 Vec::new()
@@ -1375,6 +1377,26 @@ where
                 if cursor.is_some_and(|c| ev.ts <= c) {
                     continue;
                 }
+                if let EventKind::CronJobFailed {
+                    job,
+                    trip_id: Some(id),
+                    error,
+                    ..
+                } = &ev.kind
+                {
+                    for seat in task
+                        .seats
+                        .iter()
+                        .filter(|s| task.kind == JobKind::Seat && !s.is_empty() && *s != "*")
+                    {
+                        let seat = crate::canonical_role_name(&seat.to_ascii_lowercase());
+                        let msg = trip_message(id, job, error, seat, ev.ts.timestamp_millis());
+                        let route = staged_ledgers
+                            .entry(task.name.clone())
+                            .or_insert_with(|| JobLedger::new(&task.name));
+                        route.trip_mail.entry(msg.id.clone()).or_insert(Some(msg));
+                    }
+                }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
                     kind_hit = Some(trigger.to_string());
@@ -1498,9 +1520,15 @@ where
             JobKind::FiresTask => {}
         }
     }
+    let pending_mail = staged_ledgers
+        .values()
+        .any(|job| job.trip_mail.values().any(Option::is_some));
     if let Err(err) =
         schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)
     {
+        if pending_mail {
+            return Err(err.context("persisting scheduled route mail before advancing cursors"));
+        }
         eprintln!(
             "warning: schedule ledgers were not written: {err}; local run state was retained"
         );
@@ -1509,7 +1537,63 @@ where
         state.last_tick_at = Some(now);
         save_state(project_root, state)?;
     }
+    if pending_mail {
+        deliver_trip_mail(project_root, !hook)?;
+    }
     Ok(lines)
+}
+
+// trace:TASK-4017 | ai:codex
+fn trip_message(trip: &str, job: &str, error: &str, seat: String, timestamp: i64) -> Message {
+    use sha2::{Digest, Sha256};
+    let key = format!("{}:{trip}{seat}", trip.len());
+    let id = format!("schedule-{:x}", Sha256::digest(key));
+    Message {
+        thread_id: id.clone(),
+        id,
+        from: "schedule".into(),
+        to: Recipient::Agent(seat),
+        timestamp,
+        in_reply_to: None,
+        body: format!("{job} failed (trip {trip})\n\n{error}"),
+        subject: None,
+        urgent: false,
+        intent: Intent::Fyi,
+        retracted: false,
+        deleted: false,
+        archived: false,
+        from_source: SenderSource::Explicit,
+        from_role: None,
+        from_seat: None,
+        relayed_from: None,
+    }
+}
+
+fn deliver_trip_mail(project_root: &Path, push: bool) -> Result<()> {
+    let store = store_root(project_root);
+    let base = schedule_ledger::load_all(&store);
+    let mut next = base.clone();
+    let home = crate::mailbox_store::mailbox_home(project_root);
+    for pending in next.values_mut().flat_map(|job| job.trip_mail.values_mut()) {
+        let Some(msg) = pending else { continue };
+        let name = format!("{}.json", crate::mailbox_store::sanitize_id(&msg.id));
+        let local = crate::mailbox_store::mailbox_dir(home.root()).join(&name);
+        let canonical = crate::mailbox_store::canonical_dir(&store).join(name);
+        // The mailbox's stable ID survives a process exit before marking sent.
+        let result = if local.is_file() || canonical.is_file() {
+            Ok(())
+        } else {
+            crate::mailbox_store::write_message(home.root(), msg)
+        };
+        match result {
+            Ok(()) => *pending = None,
+            Err(err) => eprintln!("warning: schedule mail {} pending: {err}", msg.id),
+        }
+    }
+    if next != base {
+        schedule_ledger::write_batch_cas_opts(&store, &base, &next, push)?;
+    }
+    Ok(())
 }
 
 /// Exit status recorded for a substrate job whose command this binary does
