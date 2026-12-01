@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T07:31:52.542186879Z
+modified_at: 2026-12-01T07:38:14.247227903Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -348,6 +348,13 @@ comments:
   created_at: 2026-12-01T07:31:52.542183008Z
   modified_at: 2026-12-01T07:31:52.542183008Z
   session_id: 01a2306ac09c
+- id: 01a2308a-9d69-73e1-b670-9018a354aff4
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #4996 r4 (LAST round) @ 501aa0843cb (hand-published, a fast-forward of ff51f80f3b4; it merges cleanly with integration): PASS against the advisor''s amended ruling. (1) CLAUDE.md is scanned, but only changes matching the scaffolder''s own CLAUDE_AIDA_IMPORT (''@.claude/AIDA.md'', anchored ^...\r?$ via regex::escape) count, so unrelated CLAUDE.md edits stay quiet. It reuses the gitignore managed-line diff path (staged + unstaged + untracked). (2) The GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE scrub is on the scan''s git probe AND on worktree_gc::main_worktree_root_from (the primary-root resolution); new test init_scaffold_check_ignores_git_overrides_from_a_linked_worktree, registered in the ratchet set. Reviewer note: main_worktree_root_from is SHARED, so the scrub now applies to all its callers. It''s benign (it resolves the main worktree from a path), but it''s outside the doctor file. local/README.md was not added (it doesn''t fall out of the r3 path source, per the ruling). settings.json is deferred.'
+  created_at: 2026-12-01T07:38:14.247227903Z
+  modified_at: 2026-12-01T07:38:14.247227903Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
