@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T13:28:24.057527300Z
+modified_at: 2026-12-01T13:30:58.936191649Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -71,6 +71,22 @@ comments:
   created_at: 2026-12-01T12:34:27.423732154Z
   modified_at: 2026-12-01T12:34:27.423732154Z
   session_id: 01a231878a0f
+- id: 01a231cb-d437-7fc2-b646-509ca839565e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3770):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4da3be686cdd
+    Recorded: 2026-12-01T13:24:03.729491016+00:00
+    Findings:
+    1. tests/test_showcase_build.py:32, 419–427 — The exact src allowlist drops equivalent relative URLs before asserting order. If index.html adds a non-deferred <script src="./app.js"></script> before theme.js and retains the original deferred app.js tag, the browser runs app.js before showcaseTheme exists. The later app.js evaluation then fails on redeclaration of its top-level const modes, so neither evaluation wires the picker. The fixture sees only the expected theme.js and deferred app.js and passes. Resolve relative URLs when identifying the theme scripts and include every matching declaration in the order and attribute checks.
+    2. Deferred follow-up: tests/test_showcase_build.py:29 — dict(attrs) keeps the last occurrence of a duplicate attribute, while the browser keeps the first. A duplicated data-theme-pick with dark first and system second makes the fixture see a System button where the browser has a second Dark button. Reject duplicate attributes on picker controls and theme script tags or use browser-equivalent attribute handling.
+    3. Deferred follow-up: tests/test_showcase_build.py:472–476 — The inline picker path executes a raw page-text slice even if the browser cannot execute its containing tag. Changing the inline picker script in about.html to type="application/json" leaves the fixture green while the actual page loses all picker event handlers. Locate the theme block inside an executable, non-inert script element before passing it to the VM.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T13:29:31.447320723Z
+  modified_at: 2026-12-01T13:29:31.447320723Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
