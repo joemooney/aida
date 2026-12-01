@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T10:13:25.695442698Z
+modified_at: 2026-12-01T11:20:09.737340978Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -121,6 +121,13 @@ comments:
   created_at: 2026-12-01T10:13:25.695437228Z
   modified_at: 2026-12-01T10:13:25.695437228Z
   session_id: 01a230fd3ca6
+- id: 01a23155-48ef-7290-915e-f7f9802a4157
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 04:24): the #5027 r1 CR @b5ed795a. SCOPE IS NARROWED, no fan-out. TASK-3682 is attribution telemetry, so it is not worth chasing every raw gh site this round. Round 2 (codex, same branch, ≤150 lines). (F2, blocking) Every path this PR instruments records AT LAUNCH (right after a successful spawn), never at output collection, so a hung child is still counted. (F3, promoted to BLOCKING because this PR introduces it) The recorder must never block a child''s deadline or cleanup: use a non-blocking try-lock with a bounded retry, and drop or queue the record on contention. Never use a blocking lock_exclusive before the timeout clock starts. Test that a held log lock does not delay the timeout. (F1, raw unrecorded gh launches at forge.rs:2173/2316/3026/3661, pr_list.rs:165, history_timeline.rs:1780): NOT migrated here. Add a RATCHET that inventories the current raw gh spawn sites as an allowlist, so no new unrecorded site can appear. Product files ONE follow-up to migrate the allowlist through a single forge launch boundary. F4 (gh identity by basename) and F5 (the line limit) are deferred to that follow-up. The PR body states the narrowed AC.'
+  created_at: 2026-12-01T11:20:02.543233531Z
+  modified_at: 2026-12-01T11:20:02.543233531Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
