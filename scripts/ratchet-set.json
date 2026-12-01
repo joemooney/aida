@@ -2,6 +2,30 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_home_1758_ci_wait_resumes_pre_throttle_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task_home_1758_ci_wait_resumes_pre_throttle_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3888_throttle_preserves_prior_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task3888_throttle_preserves_prior_idle_time"
+      ]
+    },
+    {
       "package": "aida-cli",
       "target": [
         "--test",
