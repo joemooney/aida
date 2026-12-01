@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T01:54:10.976082524Z
+modified_at: 2026-12-01T02:44:05.101074505Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -110,6 +110,13 @@ comments:
   created_at: 2026-12-01T01:54:10.976076553Z
   modified_at: 2026-12-01T01:54:10.976076553Z
   session_id: 01a22f241833
+- id: 01a22f7c-e8d0-71f2-8ed9-c59d8b04c5c9
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 19:45): the #4954 r1 CR @a2339ccf blocks on its 4 NEW AC1 findings only. Earlier findings 5-9 and the 16 MiB scan finding stay deferred, as the reviewer marked them; do not touch them. Round 2 (codex). (1) The personal fallback alert must reach an unseated enrolled operator. Don''t strip the person: qualifier when the operator is the recipient, and test with AIDA_USER matching. (2) Resolve a sessions dir that is a symlink under a canonicalized CODEX_HOME. Accept it only if its target is a directory you can attribute, and never refuse it silently. Test the relocated-sessions symlink layout. (3) Take the last-message quote AFTER the native fast-gate repair turn. (4) Require matching, PRESENT turn IDs on both task_started and task_complete; missing on either side means not corroborated. One test per item.'
+  created_at: 2026-12-01T02:44:04.944517462Z
+  modified_at: 2026-12-01T02:44:04.944517462Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
