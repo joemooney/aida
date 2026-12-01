@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-01T13:07:00.458314812Z
+modified_at: 2026-12-01T13:08:01.022015865Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -89,6 +89,13 @@ comments:
   modified_at: 2026-12-01T13:07:00.286982603Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231b8-237e-78a1-9735-7d08452a2687
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 — FAIL. The generated worksheet identifies this as a completing spec and has no formal Acceptance/Verify section. Criteria below come from the requirement description and its authoritative brief.. Triage reason: r1 CR #5032 @dae532cd (strict)'
+  created_at: 2026-12-01T13:08:01.022010806Z
+  modified_at: 2026-12-01T13:08:01.022010806Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
@@ -148,6 +155,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a231b8-237d-7ab2-8cba-165774317510
+  author: joe
+  timestamp: 2026-12-01T13:08:01.021843064Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
@@ -157,19 +173,3 @@ filed_at:
   aida_build_sha: 855db7bd928
   vendor: claude
   session: 01a22aa3cc10
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3724 — FAIL. The generated worksheet identifies this as a completing spec and has no formal Acceptance/Verify section. Criteria below come from the requirement description and its authoritative brief.
-
-    - Run the E2 ledger listing, blob reads, and scratch-index Git commands under the shared check deadline — verified by ledger_car_tree and host_git source inspection, with the stalled cat-file fixture covering the runner.
-    - Return promptly when an E2 Git call overruns the budget — verified by the source of the four-second stalled cat-file fixture, its elapsed-time and child-marker assertions, and the implementer's reported targeted test pass.
-    - Report a timeout anywhere in the E2 fallback as inconclusive — unverified. The cat-file fixture verifies typed timeout propagation and JSON not-checked for that call, while eligibility and patch-ID checks discard the timeout classification.
-    - Preserve a successful scoped ledger-row merge and the eligibility of both cars — verified by the disjoint-ledger fixture and the implementer's reported targeted test pass. Runnable command for both fixtures: cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows.
-
-    Reviewed all four changed files as applied to protected base 91739a206631be16eef34899d5be1f0a23c15082 and attest original PR head dae532cd12c0aed58b8896b7e6f47d90d4992902. The PR is one commit behind. The intervening base commit does not affect either finding. Exact-head GitHub FAST CI and merge-hold gate passed. FAST CI compiled tests. Targeted test execution evidence is from the implementer's report.
-  recovery_hint: address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T12:48:19.097471671Z
