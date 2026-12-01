@@ -52,16 +52,19 @@ pub(crate) fn log_path() -> Option<PathBuf> {
 
 /// Attribute a successful launch in a shared process runner.
 pub(crate) fn record_command(cmd: &std::process::Command) {
+    if tracks(cmd) {
+        record();
+    }
+}
+
+pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
     let exe = cmd.get_program();
     let named_gh = Path::new(exe).file_name().is_some_and(|name| name == "gh");
-    if !cmd.get_args().eq(["--version"])
+    !cmd.get_args().eq(["--version"])
         && (named_gh
             || aida_core::exec_context::Environment::capture()
                 .var("AIDA_TEST_GH_BINARY")
                 .is_ok_and(|path| exe == path))
-    {
-        record();
-    }
 }
 
 /// Append one call for the current caller.
@@ -99,7 +102,8 @@ pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> 
     // Keep the lock inode stable across rotation and hold it through the write.
     // trace:TASK-3692 | ai:codex
     let (lock, _) = open_regular(&path.with_extension("log.lock"))?;
-    fs2::FileExt::lock_exclusive(&lock)?;
+    let try_lock = || fs2::FileExt::try_lock_exclusive(&lock);
+    try_lock().or_else(|_| try_lock())?;
     let (mut log, metadata) = open_regular(path)?;
     if metadata.len() > ROTATE_BYTES {
         std::fs::rename(path, path.with_extension("log.1"))?;
@@ -226,7 +230,10 @@ mod tests {
                 scope.spawn(move || {
                     let caller = writer.to_string();
                     start.wait();
-                    append(path, 200, &caller).unwrap();
+                    assert!((0..100).any(|_| {
+                        std::thread::sleep(std::time::Duration::from_millis(1));
+                        append(path, 200, &caller).is_ok()
+                    }));
                 });
             }
         });

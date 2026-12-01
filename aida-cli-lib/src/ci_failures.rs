@@ -267,8 +267,7 @@ fn gh_output(
     let out = std::process::Command::new(gh)
         .current_dir(root)
         .args(args)
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record())
+        .output_at_launch(crate::forge_calls::record)
         .map_err(|e| format!("cannot run gh: {e}"))?;
     if !out.status.success() {
         return Err(first_line(&out.stderr));

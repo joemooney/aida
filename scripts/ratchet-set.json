@@ -559,7 +559,8 @@
       "story_2401_no_new_raw_gh_reads_outside_forge",
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
-      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes"
+      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes",
+      "task3682_forge_command_allowlist"
     ],
     "aida-cli-lib/src/tests/story_2539_vendor_literal_ratchet_tests.rs": [
       "story_2539_test_only_attributes_are_excluded",

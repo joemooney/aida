@@ -709,8 +709,7 @@ pub(crate) fn collect_recently_merged_prs_uncached(
             "--json",
             "number,title,mergedAt",
         ])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record());
+        .output_at_launch(crate::forge_calls::record);
     let Ok(out) = out else { return Vec::new() };
     if !out.status.success() {
         return Vec::new();
@@ -2169,8 +2168,7 @@ pub(crate) fn collect_pr_facts_uncached(project_root: &std::path::Path, branch: 
             "-q",
             r#"[(.number|tostring), .title, .url, .state, ([.statusCheckRollup[]? | (.conclusion // .state)] | unique | join(","))] | @tsv"#,
         ])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record());
+        .output_at_launch(crate::forge_calls::record);
     let out = match out {
         Ok(o) => o,
         Err(e) => {

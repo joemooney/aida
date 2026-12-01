@@ -241,3 +241,12 @@ fn story_2401_no_new_raw_gh_reads_outside_forge() {
         violations.join("\n  ")
     );
 }
+
+// trace:TASK-3682 | ai:codex
+#[test]
+fn task3682_forge_command_allowlist() {
+    let builders =
+        regex::Regex::new(r"\b\w*Command\s*::\s*new\b|\bforge_read_command\s*\(").unwrap();
+    assert_eq!(builders.find_iter(include_str!("../forge.rs")).count(), 61);
+    assert!(!builders.is_match(include_str!("../forge_observed.rs")));
+}

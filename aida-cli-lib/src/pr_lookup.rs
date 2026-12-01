@@ -1375,8 +1375,7 @@ pub(crate) fn pr_head_branch(project_root: &std::path::Path, pr_number: u64) -> 
             "-q",
             ".headRefName",
         ])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record())
+        .output_at_launch(crate::forge_calls::record)
         .ok()?;
     if !out.status.success() {
         return None;
@@ -2895,8 +2894,7 @@ pub fn resolve_pr_to_spec(
             "-q",
             "[.title, (.commits[].messageHeadline)] | @tsv",
         ]);
-        if let Ok(out) = c.output_retrying_etxtbsy() {
-            crate::forge_calls::record();
+        if let Ok(out) = c.output_at_launch(crate::forge_calls::record) {
             if out.status.success() {
                 let stdout = String::from_utf8_lossy(&out.stdout);
                 let fields = stdout.trim_end().split('\t');

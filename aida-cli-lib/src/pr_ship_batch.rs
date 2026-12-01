@@ -17,6 +17,7 @@ use crate::gate::pr_ship_batch::{
     BatchPorts, CiAtHead, Mergeable, PrOutcome, PrState, PrView, ReviewAtHead, ShipOverrides,
     Staleness,
 };
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::Result;
 
 /// Seconds between CI / review polls.
@@ -467,8 +468,7 @@ impl GitHubPorts {
         let out = std::process::Command::new(gh)
             .current_dir(&self.project_root)
             .args(["pr", "view", &pr.to_string(), "--json", fields])
-            .output()
-            .inspect(|_| crate::forge_calls::record())?;
+            .output_at_launch(crate::forge_calls::record)?;
         anyhow::ensure!(
             out.status.success(),
             "gh pr view {pr} failed: {}",

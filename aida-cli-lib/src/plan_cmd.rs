@@ -428,8 +428,7 @@ fn fetch_captured_pr(project_root: &std::path::Path, number: u64) -> Result<Capt
     let view = std::process::Command::new(&gh)
         .current_dir(project_root)
         .args(["pr", "view", &n_str, "--json", "number,title,body,commits"])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record())
+        .output_at_launch(crate::forge_calls::record)
         .with_context(|| format!("`gh pr view {number}` failed to spawn"))?;
     if !view.status.success() {
         anyhow::bail!(
@@ -471,8 +470,7 @@ fn fetch_captured_pr(project_root: &std::path::Path, number: u64) -> Result<Capt
     let changed_files: Vec<String> = std::process::Command::new(&gh)
         .current_dir(project_root)
         .args(["pr", "diff", &n_str, "--name-only"])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record())
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())
         .map(|o| {

@@ -3431,8 +3431,7 @@ impl Forge for GitHubForge {
                 "-q",
                 ".commits[].messageHeadline",
             ]);
-            c.output_retrying_etxtbsy()
-                .inspect(|_| crate::forge_calls::record())
+            c.output_at_launch(crate::forge_calls::record)
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -3480,8 +3479,7 @@ impl Forge for GitHubForge {
                 "--json",
                 "reviewDecision,latestReviews",
             ]);
-            c.output_retrying_etxtbsy()
-                .inspect(|_| crate::forge_calls::record())
+            c.output_at_launch(crate::forge_calls::record)
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -7727,10 +7725,10 @@ pub(crate) mod emergency_land {
                 .stdout(stdout.try_clone()?)
                 .stderr(stderr.try_clone()?)
                 .spawn()?;
+            let deadline = Instant::now() + budget.min(Duration::from_secs(45));
             if self.kind == ForgeKind::GitHub {
                 crate::forge_calls::record();
             }
-            let deadline = Instant::now() + budget.min(Duration::from_secs(45));
             let status = loop {
                 if let Some(status) = child.try_wait()? {
                     break status;

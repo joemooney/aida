@@ -39,8 +39,7 @@ pub(crate) fn stream_ci(project_root: Option<&std::path::Path>, branch: &str) ->
             "--json",
             "databaseId",
         ])
-        .output_retrying_etxtbsy()
-        .inspect(|_| crate::forge_calls::record())
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())
         .and_then(|o| first_run_id_from_gh_json(&String::from_utf8_lossy(&o.stdout)))?;

@@ -31,6 +31,8 @@ fn fake_gh(root: &Path, remaining: u64) -> String {
         &format!(
             r#"#!/bin/sh
 case "$*" in
+    launch-test*) for attempt in $(seq 1 100); do test -s "$2" && exit 7; sleep .02; done; exit 8 ;;
+    '') exec sleep 10 ;;
     --version) echo 'gh version 2.60.0' ;;
     'api rate_limit --cache 60s')
         echo '{{"resources":{{"core":{{"limit":5000,"remaining":{remaining}}}}}}}' ;;
@@ -162,16 +164,17 @@ fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     assert!(!log_path().exists());
 
     let ready = std::sync::Barrier::new(2);
+    let launch = std::sync::Mutex::new(());
     std::thread::scope(|threads| {
         for label in ["first", "second"] {
-            let (ready, command) = (&ready, &command);
+            let (ready, command, launch) = (&ready, &command, &launch);
             threads.spawn(move || {
                 let _scope = crate::forge_calls::scope(label);
                 ready.wait();
                 let mut cmd = command();
                 cmd.args(["api", "rate_limit", "--cache", "60s"]);
+                let _launch = launch.lock().unwrap();
                 let out = crate::command_output_with_timeout(cmd, Duration::from_secs(3));
-                ready.wait();
                 assert!(out.unwrap().status.success());
             });
         }
@@ -189,4 +192,20 @@ fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     assert_eq!(labels.len(), 5);
     labels[..2].sort_unstable();
     assert_eq!(labels, ["first", "second", "outer", "inner", "cli"]);
+
+    std::fs::remove_file(log_path()).unwrap();
+    let mut probe = command();
+    probe.arg("launch-test").arg(log_path());
+    let out = crate::forge_lookup_output(probe).unwrap().unwrap();
+    assert_eq!(out.status.code(), Some(7));
+    assert_eq!(callers(), ["cli"]);
+    let lock = std::fs::File::open(log_path().with_extension("log.lock")).unwrap();
+    fs2::FileExt::try_lock_exclusive(&lock).unwrap();
+    let start = std::time::Instant::now();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        drop(lock);
+    });
+    assert!(crate::command_output_with_timeout(command(), Duration::from_millis(20)).is_none());
+    assert!(start.elapsed() < Duration::from_secs(2));
 }
