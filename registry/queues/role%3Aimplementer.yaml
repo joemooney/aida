@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  position: -1585000
+  added_by: role:implementer
+  note: 'CR on #4951 @6b3653aa: narrow AC2 by removal'
+  added_at: 2026-12-01T11:31:54.198044493Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a227ef-1a2d-7c40-897e-306341451eaa
   position: -1584000
   added_by: role:implementer
@@ -110,13 +117,6 @@
   added_by: role:implementer
   note: '#4907 r1 CR @cfed7a16'
   added_at: 2026-12-01T02:43:27.311247087Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
-  position: -1550000
-  added_by: role:implementer
-  note: '#4951 rereview CR @e3e19a80'
-  added_at: 2026-12-01T02:41:20.005777820Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1b59d-c038-78f2-b4c3-a77a0e16b895
