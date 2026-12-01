@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T14:38:10.892569113Z
+modified_at: 2026-12-01T14:40:17.144612982Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -109,6 +109,22 @@ comments:
   modified_at: 2026-12-01T14:38:10.669468949Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2320c-fe9e-7750-9329-64c92dbf6582
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 07:40):
+    # BUG-2806 r2 (NARROWED to AC1 + AC3) on #5041 (MAIN; advisor-123 07:39 ruling). Lane: CODEX. EXISTING branch of #5041 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤120 changed lines. Address ONLY the items below.
+    DO ONLY:
+    AC1: reworked heads past the round cap are ALWAYS dispatched for review, or refused with a logged reason, through ONE shared rework-budget check used by EVERY path that can start a review or conflict rework (review_watch.rs ~1200 wrapper AND the other automatic path), with no second, unchecked path.
+    AC3: NO DUPLICATES. Before ANY reviewer launch (review-watch, deputy, or manual `aida queue work PR-N`), check for a live reviewer or reservation for that PR+head, and refuse the launch if one exists. Manual queue-work refuses too, even when its separate forge metadata call fails (~2300).
+    TESTS: use REAL leases/reservations (not injected pre-populated leases): a past-cap reworked head is dispatched; a second launch for the same PR+head is refused; manual queue-work with a failing forge call still refuses the duplicate.
+    DEFERRED (do not address): the stalled-reviews and doctor findings (AC2 items).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T14:40:17.144612982Z
+  modified_at: 2026-12-01T14:40:17.144612982Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
