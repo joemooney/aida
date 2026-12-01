@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T06:54:15.981376435Z
+modified_at: 2026-12-01T07:02:21.334870447Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -64,6 +64,15 @@ history:
   session_id: 01a230613890
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23069-6208-7420-9f96-3866c6eb8428
+  author: dirtlab
+  timestamp: 2026-12-01T07:02:22.472413887Z
+  session_id: 01a230613890
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
@@ -73,3 +82,9 @@ filed_at:
   aida_build_sha: d78ba1402f3
   vendor: claude
   session: 01a22849f8ff
+attention_reason:
+  category: design-fork
+  detail: 'The requested exact-match CLI regression runs and fails on main: Added: prints uppercase node hex while TOON add and show next commands use lowercase hex. Human show matches. The binding test-only brief precludes a production rendering fix. Publishing the registered test alone would fail CI. The test and ratchet entry are retained in the native worktree.'
+  lean: 'Authorize a separate production change that aligns TOON next IDs with Added: and validates the machine-output contract, then land the strict test.'
+  raised_by: implementer
+  raised_at: 2026-12-01T07:02:21.334870447Z
