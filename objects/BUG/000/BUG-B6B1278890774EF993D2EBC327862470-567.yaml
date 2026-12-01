@@ -9,12 +9,12 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T20:34:03.968810556Z
+modified_at: 2026-12-01T20:49:34.490752380Z
 req_type: Bug
 tags:
 - strict
@@ -301,6 +301,12 @@ comments:
   created_at: 2026-12-01T20:34:03.968807223Z
   modified_at: 2026-12-01T20:34:03.968807223Z
   session_id: 01a23326fd06
+- id: 01a2335e-b5fa-71f2-be0d-9d6c36465070
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T20:49:34.714931894Z
+  modified_at: 2026-12-01T20:49:34.714931894Z
+  session_id: 01a2335aa8d0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
@@ -419,6 +425,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2335e-b5fa-71f2-be0d-9d5e6eb1c300
+  author: aida-orchestrator
+  timestamp: 2026-12-01T20:49:34.714925609Z
+  session_id: 01a2335aa8d0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -429,3 +443,16 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for BUG-2807. Reviewed all nine changed files as landed on protected base 0a32e7aed18176b595306022deaa43f258e8edfa (tree 499262daf964331e8cee25541394ee52e2ffa521) and attest original PR head 6f004e072afd6c1741d19d21e08311e4e56eac71. The PR head is one commit behind main. The forge-command ratchet finding touches the attribution code changed by that base commit and is independently observed in exact-head CI. The retry, resumability and fixture findings reproduce from source in the pinned landed diff and do not depend on it.
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC1 unverified — the implementation retries some malformed replies and 5xx responses, but malformed Actions rows can exit after one attempt and reach destructive cleanup.
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC2 unverified — the deadline path returns a pause marker, but a confirmed-negative issued merge failure can lose the marker that protects journaled recovery. The new fixture stops below the lifecycle that preserves the train and alerts the operator.
+    BUG-b6b1278890774ef993d2ebc327862470-567.AC3 unverified — the metadata fixture emits truncated JSON and the Actions fixture emits a complete JSON document with an inconsistent count. The incident's truncated Actions response followed by valid JSON and a completed landing has no regression fixture or passing CI evidence.
+    Exact-head CI (fast compile) failed task3682_forge_command_allowlist, reporting four legacy sites in forge.rs against six allowed. Fast gates were still running at the last check. Source review and existing CI only.
+  recovery_hint: address the review findings, move BUG-2807 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T20:49:34.490752380Z
