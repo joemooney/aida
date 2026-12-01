@@ -86,6 +86,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22fd7-b83b-7321-9efa-8d2548b7a21c
+  author: joe
+  timestamp: 2026-12-01T04:23:16.283265938Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: e4c3bef568f6d61febfd119c10e558452b7eb723
