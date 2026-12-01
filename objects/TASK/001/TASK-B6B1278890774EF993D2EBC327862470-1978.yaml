@@ -1,0 +1,31 @@
+id: 01a23270-e33c-7143-b8ce-a75e62e1dc38
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1978
+title: 'Review follow-up: Lines 158–160 and 503–508. Every trip leaves a permanent key in trip_mail even after succe'
+description: |-
+  From STORY-3321
+  Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
+
+  Lines 158–160 and 503–508. Every trip leaves a permanent key in trip_mail even after success and schedule done. Recurring failing jobs therefore grow canonical route YAML indefinitely, and both batches read and merge the growing maps. Define bounded receipt retention or another durable representation with an explicit safe replay horizon.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T16:29:48.732070965Z
+modified_at: 2026-12-01T16:29:48.732070965Z
+req_type: Task
+tags:
+- carried-from:STORY-3321
+- finding-hash:fc82b7a3
+- from-review:STORY-3321
+relationships:
+- rel_type: References
+  target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
+  created_at: 2026-12-01T16:29:48.732126658Z
+filed_at:
+  code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
+  branch: pr-5042
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a2325ba472

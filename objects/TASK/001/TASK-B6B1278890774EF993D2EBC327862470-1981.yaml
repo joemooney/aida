@@ -1,0 +1,31 @@
+id: 01a23270-e736-7582-ad92-8c93d4cf1289
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1981
+title: 'Review follow-up: The authoritative rework brief sets a 150-changed-line bound. The final rework commit chan'
+description: |-
+  From STORY-3321
+  Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
+
+  The authoritative rework brief sets a 150-changed-line bound. The final rework commit changes 342 lines relative to its first parent, and the pinned landing diff changes 288 lines. Bring the rework within the authorized bound or have the owner revise the limit.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T16:29:49.750118091Z
+modified_at: 2026-12-01T16:29:49.750118091Z
+req_type: Task
+tags:
+- carried-from:STORY-3321
+- finding-hash:55a5e061
+- from-review:STORY-3321
+relationships:
+- rel_type: References
+  target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
+  created_at: 2026-12-01T16:29:49.750168588Z
+filed_at:
+  code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
+  branch: pr-5042
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a2325ba472
