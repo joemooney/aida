@@ -1,0 +1,32 @@
+id: 01a22fdd-61a7-7281-ad6c-92abf1194a6a
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-543
+title: 'Review PR-5003: [AI:codex] test(trace): link BUG-2797 regression tests to criteria (TASK-b6b1278890774ef993d2ebc327862470-1763)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22fc2`) for branch `task-home-1763-criteria-trace`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5003>
+  - Branch: `task-home-1763-criteria-trace` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-1763
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5003` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T04:29:27.335598896Z
+modified_at: 2026-12-01T04:29:27.335598896Z
+req_type: Story
+filed_at:
+  code_sha: 4692264736e52b86718a6f27c85d0724e30d206f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: '4692264736'
+  session: 01a22fc2b250
