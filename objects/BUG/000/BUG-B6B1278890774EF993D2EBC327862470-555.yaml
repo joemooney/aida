@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T12:17:56.117471399Z
+modified_at: 2026-12-01T12:47:53.863541077Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -278,6 +278,22 @@ comments:
   modified_at: 2026-12-01T12:17:56.117471399Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231a5-b807-7dc2-9661-954cb1ffb343
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: feca030395 (round 5 on #4907, F1-F4 per advisor-123 ruling)
+
+    - F1: bug_2794_bwrap_granted_launch_invalidates_keys_and_stops_wrapper is in the live bwrap shard's filter list and both expected/ran regexes in ci.yml, so it is required-live and counted. Its structural disposition is in scripts/ci-structural-exclusions.json, as is the one for the stopped-owner unit test. test_ci_structural_guards.py: 7 OK. Local proof: the shard's own grep lists the test.
+    - F2: real non-empty grant installed in the launcher session. Preflight and vendor link the owner's ring and copied key into a test-held witness ring. Receipt refusal and post-exec Drop both assert the copies are unreadable, and that the owner and bwrap wrapper are gone and the source grant is still held. A raw-keyctl probe confirmed the witness discriminates: invalidate gives EACCES x2; SIGKILL-only leaves both readable.
+    - F3: stop_supervisor waits at most 5s after cancel EOF, then SIGKILLs and reaps the owner and returns TimedOut. Drop reports it on stderr. Test: bug_2794_stopped_key_owner_is_killed_and_reported (SIGSTOPped owner, 300ms bound, 3s watchdog) passes.
+    - F4: the owner sends TERM to the worker; worker_stop raises SystemExit, so run_isolated_host's finally kills the lane PID-ns init (pidfd) and kills and reaps bwrap. Escalation to SIGKILL after a 2s grace. bwrap gets PR_SET_PDEATHSIG via preexec_fn, which covers the gap before its own --die-with-parent. Probe with the real helper code: graceful exit 143, cleanup ran, child gone; wedged worker exit 137 after 2.1s, PDEATHSIG child gone.
+    - Checks: cargo fmt --check OK; check-ratchets --only-set OK; make check-ci-fast 48 gates passed; aida-ci-guards --lib 51 passed. test_store_mutation.py: 4 errors, identical on the unchanged baseline (this sandbox has no unshare/EPERM).
+    - Residual risks: the live bwrap test SKIPS in this lane, which has no userns and no session keyring, so its first real run is CI's required-live shard. That shard fails rather than skips if the keyring is missing there. On a setuid bwrap, exec clears PDEATHSIG, leaving only the TERM path. bwrap's pre-info window (cloned, info not yet read) still relies on --die-with-parent.
+  created_at: 2026-12-01T12:47:53.863541077Z
+  modified_at: 2026-12-01T12:47:53.863541077Z
+  session_id: 01a2318d0991
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
