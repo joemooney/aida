@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), `aida ship` / lane publication REFUSES when the diff (this round, or the PR total vs base) exceeds the cap declared in the lane's brief, unless an advisor waiver for that spec + head is recorded. The refusal names both counts, the cap and how to record a waiver; the work stays retained in the seat (no loss).
   - AC2: an advisor can record a waiver (e.g. `aida ship --waive-cap` gated to the advisor role, or a recorded ruling the gate reads), and a recorded waiver lets the same publish proceed; tests for refuse → waive → publish and for knob-off = unchanged.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-01T23:18:17.847806085Z
+modified_at: 2026-12-01T23:19:29.636811074Z
 req_type: Story
 comments:
 - id: 01a233e2-8341-79c3-bf73-94e586934a47
@@ -31,6 +31,19 @@ comments:
   modified_at: 2026-12-01T23:13:04.139494285Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a233e7-dd09-78e0-92eb-7b24be55e1f5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c. The merge-base diff, worktree diff, and untracked source list are empty.
+
+    AC1 [evidence: behavioral-test] — pending. Publication has no launch-bound brief input at aida-cli-lib/src/ship_from_seat.rs:2127. The existing lane receipt stores paths at aida-cli-lib/src/lane_result.rs:42, while aida-cli-lib/src/brief.rs:1274 renders the in-memory text. The current explicit brief path exists, but another explicit brief may be replaced or removed after delivery. Pending mailbox briefs can move to an acknowledged path, and an intervening replacement can leave a different revision pending (brief.rs:1303–1324). Zero, one, or multiple path entries do not identify an immutable delivered revision for a host retry. Treating absent or changed input as cap-free would bypass enforcement.
+
+    AC2 [evidence: behavioral-test] — pending. The brief-evidence stop rule triggered before waiver implementation. No code fixes or behavioral tests were performed. The remaining dependency is a durable binding from the publication attempt to the delivered brief revision and round base.
+  created_at: 2026-12-01T23:19:22.563698103Z
+  modified_at: 2026-12-01T23:19:22.563698103Z
+  session_id: 01a233e62ab3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233d7-0bec-7762-b0ce-5be17dcdb19a
   author: joe
@@ -54,6 +67,15 @@ history:
   session_id: 01a233e62ab3
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a233e7-f8c8-7cc3-b4dc-db60f05b75dd
+  author: dirtlab
+  timestamp: 2026-12-01T23:19:30.248140609Z
+  session_id: 01a233e62ab3
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
@@ -64,3 +86,9 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: missing-context
+  detail: 'Pickup brief stop rule: host publication and --from-seat retries have no durable binding to the exact delivered brief revision. Lane receipts store paths only. Explicit briefs can be edited or removed, and mailbox acknowledgement can move the delivered file or leave a different revision pending. A path-only gate can apply the wrong cap or miss it entirely.'
+  lean: Approve a host-owned receipt extension that binds the delivered brief revision and round base to the publication attempt, then implement the gate and advisor waiver.
+  raised_by: implementer
+  raised_at: 2026-12-01T23:19:29.636811074Z
