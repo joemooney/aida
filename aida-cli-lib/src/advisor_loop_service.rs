@@ -1694,6 +1694,68 @@ mod loop_tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    // trace:TASK-3684 | ai:codex
+    #[test]
+    fn task3684_worker_entrypoint_labels_forge_calls() {
+        // Both the caller label and its log destination are process-wide.
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let root = std::env::current_dir().unwrap();
+        forge::git(&root, &["init"]).unwrap();
+        forge::git(
+            &root,
+            &["remote", "add", "origin", "https://github.com/fixture/project.git"],
+        )
+        .unwrap();
+        let repository = forge::Repository::load(&root).unwrap();
+        let mut probe = Command::new("gh");
+        repository.pin_command(&mut probe);
+
+        let (action, expected) = if TRAIN {
+            (AdvisorLoopsCommand::TrainWorker, "auto-train")
+        } else {
+            (AdvisorLoopsCommand::Worker, "review-watch")
+        };
+        // The real entrypoint labels the process before grant validation. The
+        // ungranted worker exits before polling, and the probe never spawns.
+        let error = command(&action).unwrap_err();
+        assert_eq!(error.to_string(), "advisor loop worker needs its child grant");
+        repository.pin_command(&mut probe);
+
+        let log = std::fs::read_to_string(crate::forge_calls::log_path().unwrap()).unwrap();
+        let callers: Vec<_> = log
+            .lines()
+            .map(|line| {
+                let (timestamp, caller) = line.split_once(' ').unwrap();
+                timestamp.parse::<i64>().unwrap();
+                caller
+            })
+            .collect();
+        assert_eq!(callers, ["cli", expected]);
+    }
+
+    // trace:TASK-3892 | ai:codex
+    #[test]
+    fn task3892_rollover_service_binding_and_failures() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let now = Utc::now();
+        let receipt = serde_json::json!({
+            "version": 1, "deputy": "fixture", "host_active": false, "retry_after": now,
+            "future": true, "binding": {
+                "grant": "g", "principal": "p", "subject": "s", "issued_at": now,
+                "delegations": ["reviewer"], "future": {"nested": 1}
+            }
+        });
+        dir.write(SERVICE, &serde_json::to_vec(&receipt).unwrap()).unwrap();
+        let loaded = read(&dir).unwrap().unwrap();
+        assert_eq!(loaded.deputy, "fixture");
+        assert_eq!(loaded.binding.grant, "g");
+        dir.write("failures.json", br#"{"count":2,"episode":"first","future":true}"#).unwrap();
+        assert_eq!(failure_state(temp.path()).unwrap().count, 2);
+    }
+
     // trace:BUG-2720 | ai:codex
     /// A change held behind a kept reviewer checkout ages across passes and
     /// degrades the worker after 30 minutes, naming the fix; a pass that no

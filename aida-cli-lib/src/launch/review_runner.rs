@@ -762,6 +762,14 @@ mod tests {
             // tool rule, reads included. trace:STORY-3202 | ai:claude
             if own == "gemini" {
                 assert!(argv.contains(&"--sandbox") && argv.contains(&"--mode=plan"));
+                // trace:TASK-3686 | ai:codex
+                assert!(
+                    !argv.iter().any(|arg| matches!(
+                        arg.trim_start_matches('-').split('=').next(),
+                        Some("print" | "prompt" | "p")
+                    )),
+                    "agy selects print mode from stdin: {argv:?}"
+                );
                 let settings = argv.iter().find_map(|a| a.strip_prefix("--settings="));
                 let settings: serde_json::Value =
                     serde_json::from_str(settings.expect("--settings")).unwrap();

@@ -606,14 +606,25 @@ mod tests {
             "arg=--sandbox",
             "arg=--mode=plan",
             "arg=--settings={\"permissions\":{\"deny\":[\"read_file(*)\"",
-            "arg=--print=",
             "arg=max",
             "arg=--print-timeout=15s",
-            "stdin=10",
         ];
         assert!(
             want.iter().all(|w| out.contains(w)) && !out.contains("sentinel"),
             "{out}"
+        );
+        // trace:TASK-3686 | ai:codex
+        assert!(out.lines().any(|line| line == "stdin=10"), "{out}");
+        assert!(
+            !out.lines().any(|line| {
+                line.strip_prefix("arg=").is_some_and(|arg| {
+                    matches!(
+                        arg.trim_start_matches('-').split('=').next(),
+                        Some("print" | "prompt" | "p")
+                    ) || arg.contains("the prompt")
+                })
+            }),
+            "agy selects print mode from stdin: {out}"
         );
     }
 
@@ -695,7 +706,8 @@ mod tests {
             assert!(!v.post_allowed, "{name} must have post_allowed=false");
         }
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let dump = "#!/bin/sh\nenv | sed 's/^/env=/'\nfor a in \"$@\"; do echo \"arg=$a\"; done\n";
+        // Drain the prompt before reporting diagnostics. trace:TASK-3673 | ai:codex
+        let dump = "#!/bin/sh\ncat >/dev/null || exit 1\nenv | sed 's/^/env=/'\nfor a in \"$@\"; do echo \"arg=$a\"; done\n";
         for name in ["claude", "codex", "opencode", "pi"] {
             crate::test_exec::write_executable(&bin.path().join(name), dump);
         }

@@ -1810,4 +1810,4 @@ pub(crate) fn live_pass(root: &Path) -> Result<Vec<String>> {
 
 #[cfg(test)]
 #[path = "tests/story_2897_main_watch_tests.rs"]
-mod tests;
+pub(crate) mod tests;
