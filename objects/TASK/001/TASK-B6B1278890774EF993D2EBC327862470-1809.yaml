@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T08:10:26.345239542Z
+modified_at: 2026-12-01T08:28:37.858641766Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a211a0-ecca-7332-aafe-d4b89f34b62d
   created_at: 2026-11-30T11:36:24.663714815Z
+comments:
+- id: 01a230b8-b49b-7221-a83e-6233cafb3cc6
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:28):
+    # TASK-3737 (MAIN; advisor-123 01:26 approved; drain). Lane: CODEX. NEW branch from main. ≤120 changed lines. Commit trailer: (TASK-3737).
+    PROBLEM: aida-cli-lib/src/maintenance_schedule.rs ~857-861 and ~1691-1699. A host-skipped watch remains visible in `aida schedule list`, but `aida schedule done <job>` reports that no such job exists, and removing it lets the lookup fall through to a DIFFERENT same-named task.
+    DO: preserve lookup identity for a host-skipped job. `schedule done` on it reports the host skip explicitly (a clear message) and leaves its cadence untouched; it never resolves to another same-named task. Tests: done on a host-skipped job gives the skip message and the cadence is unchanged; with a same-named task elsewhere, the lookup does NOT fall through to it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:28:37.858641766Z
+  modified_at: 2026-12-01T08:28:37.858641766Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302d-5ac7-7570-9d9d-8c58247ed17d
   author: joe
