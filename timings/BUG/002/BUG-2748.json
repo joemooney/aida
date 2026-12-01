@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2748",
+  "publishes": [
+    {
+      "at": "2026-12-01T04:06:47.055697442Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-25T01:43:13.426535936Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4542,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "12d08b65ca03deba668c2099d203c9d999d33a95"
+      }
+    },
+    {
+      "ts": "2026-11-25T01:43:27.245910664Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep. Reviewed all four files in the pinned landed-tree diff. PR head 12d08b65ca03deba668c2099d203c9d999d33a95 is seven commits behind protected main dc27cf1f4cb49a050002334062efb59fe7d2b914. The affected receipt, recovery and test files match the landed tree. No finding depends on code changed by those seven base commits.\nBUG-b6b1278890774ef993d2ebc327862470-509.AC1 — unverified. The diff adds evidence for missing worker, supervisor and worktree on a minimal malformed receipt, but the normal reader and recovery still accept a deserializable post-transfer receipt without its supervisor, and unknown retirement still accepts missing owner evidence.\nBUG-b6b1278890774ef993d2ebc327862470-509.AC2 — verified by source inspection of the replacement grant-only `all` case in `cargo test -p aida-cli-lib story_2254_bg_corrupt_receipt_never_frees_scope`. It asserts Unknown, admission refusal, retirement refusal, the inspection hint and preserved bytes. The implementer reported a passing targeted run on its working diff.\nBoth criteria from the supplied untraced list were checked against the diff. Exact-head GitHub FAST checks passed and full test shards were skipped. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-25T03:17:44.370683810Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4542,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c5f7b33e0117f37812644ab1ba3722431ddc902b"
+      }
+    },
+    {
+      "ts": "2026-11-25T03:17:57.082079295Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2748 AC1 is partial. Missing worker, supervisor, worktree and owner fields are refused in the covered cases, and CLI diagnostics retain the inspection command. The Supervisor-owner scan still uses a start-time bound without dispatcher evidence. AC2 passes source review. The replacement test exercises grant-only and individual missing-field refusals, with separate occupied, unknown and clear scanner outcomes. Review used protected main 5d24023de56baef16fe94a5e39d89bc9bccd1dc3 and landed tree 3b8635f9365227ebc3d504bd53a7c72c3ba11d9c. The original head is one commit behind. None of the findings depends on code changed by that base advance. Fast gates passed and fast compile was pending at review time. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-25T05:16:47.261600033Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4542,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4b1328e76143e1ab4d8f90ed30ed5933b3cb3c41"
+      }
+    },
+    {
+      "ts": "2026-11-25T05:16:51.762687986Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2748 AC1 fails. Incomplete attribution can still release a reservation through unknown retirement, ordinary recovery, or the terminal reader. AC2 passes source review. The grant-only success expectation was replaced with a regression checking Unknown, admission and retirement refusal, the inspection command, and receipt preservation. The legacy Prepared recovery fixture matches the old released receipt shape, and the operator guide now explains inspection and restoration. Reviewed the full landed diff for tree 7ef07198c4134b284caf861b677c4917bd0b714d against protected main 45206d90a1df483c1caff91dee5abf345df4a8d2. The attested PR head is one commit behind. That base commit changes remote_create.rs only, so no finding depends on the base advance. GitHub FAST source gates, compile, and the aggregate build passed. The merge-hold status was pending. The implementer reported passing targeted receipt cases and six failures in the broader live-process supervisor run. No local tests were run for this review.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-25T09:09:50.414595743Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4542,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "55db4c1eaffcfc47bde99ab35bc685a31aea2bba"
+      }
+    },
+    {
+      "ts": "2026-11-25T09:10:01.641076844Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2748 AC1 fails source review. Ordinary recovery can release a Prepared receipt with absent attribution keys, the inspection surface reports a normal phase for a held transfer without dispatcher attribution, and the legacy terminal exception cannot distinguish a partially corrupted post-transfer recovery from a Prepared recovery. AC2 passes source review. The grant-only success case now tests refusal and evidence preservation, and complete attribution has occupied, unreadable and clear scanner controls. Reviewed the full landed diff for acfa405338a5c0594f539768d81d12aa1b80b537 against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. The two trees at the landed result and original PR head have identical content. FAST source gates passed and compilation was pending when checked. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T00:45:51.148371571Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4909,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d80ce2230305ce83ca7e7c57a3f55c1cd819142d"
+      }
+    },
+    {
+      "ts": "2026-12-01T00:43:08.092944370Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4909,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d80ce2230305ce83ca7e7c57a3f55c1cd819142d"
+      }
+    },
+    {
+      "ts": "2026-12-01T00:44:27.947000405Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first: the approved head fails full CI on a stale BUG-2747 fixture; test-only fix.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T00:46:56.650582037Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:47:03.130714989Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4909,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2aaf2f16813dcfdba88ac391906c3a573ef2db0d"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:47:08.354603048Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the full pinned landing diff against protected main c0249497a19212ca68554e94e79a7ef670cd7d54. BUG-2748 AC1 fails because contradictory supervisor identities can still supply release evidence. The admission process-scan decision also lacks independent coverage. AC2 passes source review: the grant-only fixture now checks admission and retirement refusals with the inspection command. Exact-head FAST gates and compilation passed. The merge-hold check was pending. Review used source and existing CI evidence.",
+        "recovery_hint": "address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:52:35.523457152Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T02:49:52.929639657Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4909,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3084db39cabfb097d7d3f564dd748d56b346a40d"
+      }
+    },
+    {
+      "ts": "2026-12-01T04:01:04.652817236Z",
+      "spec": "BUG-2748",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4909
+      }
+    },
+    {
+      "ts": "2026-12-01T04:06:46.600496367Z",
+      "spec": "BUG-2748",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d80db6d732f00b2a80224f5272322c0a20714624",
+        "pr": 4909,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
