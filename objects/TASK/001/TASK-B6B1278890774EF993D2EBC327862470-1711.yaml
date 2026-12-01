@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:32:47.525454749Z
-modified_at: 2026-12-01T07:31:57.417395475Z
+modified_at: 2026-12-01T07:45:19.464273250Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -36,6 +36,21 @@ comments:
   modified_at: 2026-12-01T07:16:27.695796677Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23090-b689-7772-a0ab-ac736031ee06
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 5c6d68110ceeda957c6acf8a22ae9ce9a3847f8e, plus the native worktree diff. I inspected the origin/main merge-base diff and the uncommitted task changes. The integration baseline already renders both sections via TASK-3977 (ede25439d1).
+
+    AC1: [evidence: behavioral-test] PASS. The terminal cards show the challenger note at aida-cli-lib/src/review_report.rs:586 and CodeGraph context at :580. The existing combined test at :1438 verifies both appear together. The new task3674_terminal_cards_render_optional_review_context test at :1463 verifies absence, empty context, a multiline note, multiple fan-in entries, and terminal-control sanitization. The TTY route calls this renderer at aida-cli-lib/src/review_prepare.rs:864.
+
+    Deep pass covered both changed files. The renderers use the same bundle fields and CodeGraph formatter. The output probes preserved line breaks and non-ASCII text while removing terminal controls. Zero, one and multiple entries are covered across the tests. The ratchet manifest uses the exact test name. The task diff changes no production logic and introduces no authority paths. No actionable defects or follow-up fixes resulted.
+
+    Validation passed: all 7 review_report tests, all 51 aida-ci-guards tests, all 48 fast gates, cargo fmt --all -- --check, git diff --check, and the 286-test ratchet selection check. PR-head CI is pending host publication.
+  created_at: 2026-12-01T07:45:19.464273250Z
+  modified_at: 2026-12-01T07:45:19.464273250Z
+  session_id: 01a230839d45
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22873-88ce-79a3-bcb1-e11d5dca5006
   author: joe
