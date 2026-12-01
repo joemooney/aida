@@ -2667,6 +2667,9 @@ fn bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks() {
 }
 
 // trace:TASK-2902 | ai:codex
+// trace:TASK-3755 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1375.AC1 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1375.AC2 | ai:codex
 #[test]
 fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
     use crate::ship_from_seat::{post_exit_commit, PostExitCommit};
