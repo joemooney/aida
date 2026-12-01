@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T22:02:40.278292511Z
+modified_at: 2026-12-01T22:13:37.626975337Z
 req_type: Task
 relationships:
 - rel_type:
@@ -324,6 +324,18 @@ comments:
     Validation so far: cargo fmt and git diff --check passed, the ratchet manifest matched all 309 tests, and 52 CI-guard unit tests and 59 store-writer inventory unit tests passed. The maintenance and FAST launcher jobs were still pending when this was written.
   created_at: 2026-12-01T22:02:40.278292511Z
   modified_at: 2026-12-01T22:02:40.278292511Z
+  session_id: 01a2339827c2
+  harness_version: codex-cli 0.167.0
+- id: 01a233ab-ab25-75c3-9bcc-c60969f7392c
+  author: dirtlab
+  content: |
+    ## Implementer self-review validation follow-up
+
+    The unchanged round-four native diff at 943d49743cdcdf508df193b6f4b6b8d9adb34267 passed all 87 maintenance_schedule tests (launcher j20261201T215942619-2-0), including task_4017_route_mail_retries_once_and_isolates_cursors. The test removes the source event by rotating twice, then confirms delivery, the exact staged-timestamp cursor, and cleared pending state. All 48 FAST gates passed (launcher j20261201T215952751-2-0). Formatting, diff check, the 309-test ratchet manifest, 52 CI guard tests, and 59 store-writer inventory tests also passed.
+
+    Joe: publication remains blocked by size. The verified totals are 227 changed lines this round (limit 120) and 368 against the origin/main merge base (limit 280). The five changed files remain uncommitted. Please triage the miss.
+  created_at: 2026-12-01T22:13:37.626975337Z
+  modified_at: 2026-12-01T22:13:37.626975337Z
   session_id: 01a2339827c2
   harness_version: codex-cli 0.167.0
 history:
