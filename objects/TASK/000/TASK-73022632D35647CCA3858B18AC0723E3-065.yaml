@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T09:48:10.979984340Z
+modified_at: 2026-12-01T10:31:55.724847298Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -252,6 +252,24 @@ comments:
   created_at: 2026-12-01T09:48:10.979980489Z
   modified_at: 2026-12-01T09:48:10.979980489Z
   session_id: 01a230e5bf9b
+- id: 01a23129-3e4b-7992-926d-3fbd56def99e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe. Reviewed the origin/main merge-base diff, the 96-line native working diff, and the untracked-file inventory. The native diff awaits the host commit and exact-head CI.
+
+    F1: [evidence: behavioral-test] PASS. aida-cli-lib/src/agent_registry_root.rs:534 requires the marker's own checkout boundary. The three-level linked-worktree fixture at aida-cli-lib/src/tests/task_3574_gc_admin_tests.rs:121 removes the middle pointer and admin directory, then checks that reap mode keeps the marker as Unknown with a live process at the third checkout's root and again with a live lease there. The fixture supplies the liveness snapshot and exercises the real scoped scanner.
+
+    F2: [evidence: behavioral-test] PASS. aida-cli-lib/src/agent_registry_root.rs:576 requires reciprocal checkout/admin pointers and verifies the admin is directly under the canonical common directory's worktrees directory. aida-cli-lib/src/tests/task_3574_gc_admin_tests.rs:66 checks an empty-HEAD impostor outside that directory and a real admin with another checkout's backlink. Reap mode keeps the marker with the impostor pointer at line 113. The prior NUL, absent-admin, absent-pointer, collision-suffixed and verified-dead cases pass.
+
+    Scope: [evidence: manual-inspection] PASS. Reviewed the caller and scoped admission at aida-core/src/mailbox_lifecycle/leftovers.rs:345. The patch changes the supplied liveness judgment. Strict probes covered canonical path agreement, relative and symlinked pointers, mixed holders and incomplete observations, and the Unknown refusal path. A pruned marker without a verified checkout boundary is kept. F3 standalone-checkout over-retention remains deferred on this task.
+
+    Validation passed: 2 focused owner tests, 51 CI-guard library tests, 48 fast gates, the 286-test ratchet manifest check, workspace formatting, and diff whitespace. Two sandbox GitHub DNS lookups failed during the fast gate, which exited 0.
+  created_at: 2026-12-01T10:31:55.724847298Z
+  modified_at: 2026-12-01T10:31:55.724847298Z
+  session_id: 01a2311bd8f6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
