@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T19:16:44.710569076Z
+modified_at: 2026-12-01T19:40:41.570434853Z
 req_type: Task
 relationships:
 - rel_type:
@@ -162,6 +162,24 @@ comments:
   modified_at: 2026-12-01T19:12:18.746788206Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2331f-a930-7b10-9be3-c943ab753aa1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0b5e49c25f67b3c234aa240942ed6c0dad1ec2d2 plus the native working-tree edits, against merge base 4b3dcc1de525f612a5df238096f2dfae0f02c4ca. The final merge-base diff has 139 insertions and 11 deletions across eight files. No untracked additions.
+
+    AC1: [evidence: behavioral-test] Applied the binding round-two ruling. The scheduler uses the normal named-seat resolver and mailbox sidecar path at aida-cli-lib/src/maintenance_schedule.rs:1521. The regression in aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs:3 observes the alarm in the holder's logical inbox and delivers for both ops/route and ops_route. The report travels in the message with a 4,096-character cap.
+
+    AC2: [evidence: behavioral-test] The same regression runs two workers against a single trip, preserves pre-existing archived mail, and checks that a recipient-resolution failure leaves its route cursor in place while both other cursors advance. The mailbox publishes messages and sidecars without replacement and verifies existing records. The scheduler reuses the per-route cursor already stored in schedule-state.json.
+
+    Deep pass covered recipient spelling and normalization, stable IDs for distinct route names, delivery for every configured recipient, concurrent publication, and invalid or unavailable destinations. The mailbox directory guard, local-write permit and seat-resolution checks still cover creation. The failed-route fixture exercises recipient refusal. Retrying an undelivered alarm depends on the live event log and its single retained archive. The existing store-ledger filename mapping can still collide for due-job metadata, independently of mail delivery.
+
+    Validation: 105 targeted scheduler and seat-mail tests passed on the final tree, and 51 CI guard tests passed. Formatting, diff whitespace check, the 296-test ratchet manifest, the 3,968-site store-writer inventory and make check-ci-fast passed. STORY-3321 is referenced in the commit body.
+  created_at: 2026-12-01T19:40:41.570434853Z
+  modified_at: 2026-12-01T19:40:41.570434853Z
+  session_id: 01a2330909ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe

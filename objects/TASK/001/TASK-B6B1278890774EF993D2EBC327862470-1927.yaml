@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T19:30:07.384142828Z
+modified_at: 2026-12-01T19:39:25.563028005Z
 req_type: Task
 relationships:
 - rel_type:
@@ -259,6 +259,21 @@ comments:
   modified_at: 2026-12-01T19:25:31.453648202Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2331e-8079-7aa0-a844-527d2e168205
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 29bab3e97684706e2a5058090c0c6fa34f82fd78 and the pending native diff. The r4 diff is 58 insertions and 21 deletions.
+
+    AC4: [evidence: behavioral-test] The regression in aida-cli-lib/src/review_launch.rs:628 exercises a strict project with a pinned watcher head at round three. It compares prompt bytes and headless argv with the pre-PR composition for both an absent setting and an explicit false. The existing positive launch fixture now explicitly enables calibration in trusted config and retains its round, previous-head, and current-base assertions.
+
+    Probes covered config-source consistency, boolean TOML and inline comments, unset/false/true settings, and valid-looking working-tree overrides. The existing policy test covers the override and invalid-policy cases. At aida-cli-lib/src/review_blocking.rs:83–93 the same pinned config controls the guidance and the lazy context callback, so false or unset skips the archive, ledger, and signed-publication reads. No authority or review-gate decision is added. No actionable finding remains within F5. F1/F3 move to the follow-up under TASK-4014, and F2/F4 remain deferred per the ruling.
+
+    Formatting, ratchet manifest, and whitespace checks passed. The host lane jobs are pending as of this comment.
+  created_at: 2026-12-01T19:39:25.563028005Z
+  modified_at: 2026-12-01T19:39:25.563028005Z
+  session_id: 01a233156d91
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
