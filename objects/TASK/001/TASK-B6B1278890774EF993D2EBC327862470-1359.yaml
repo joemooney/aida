@@ -13,11 +13,19 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-11-24T15:56:49.794206821Z
+modified_at: 2026-12-01T06:25:21.837777294Z
 req_type: Task
 tags:
 - small
 - throughput
+comments:
+- id: 01a23047-dd4e-7cc1-a30c-42f80cc82be3
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-11-30 23:33): sliced. Tonight''s lane covers AC1 ONLY (land_stalls.rs: coverage and phase timings survive a listing-deadline exhaustion ~1552; the red-detail cache prunes only invalidated entries ~1289; a partial pass reconciles routing memory for covered PRs ~1887). AC2+ stay open on this spec. Trailer: (Refs TASK-3875).'
+  created_at: 2026-12-01T06:25:21.837777294Z
+  modified_at: 2026-12-01T06:25:21.837777294Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
