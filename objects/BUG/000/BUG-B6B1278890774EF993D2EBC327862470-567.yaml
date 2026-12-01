@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T17:40:47.233563242Z
+modified_at: 2026-12-01T17:52:18.925411232Z
 req_type: Bug
 tags:
 - strict
@@ -123,6 +123,22 @@ comments:
   modified_at: 2026-12-01T17:33:07.755274409Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232bc-6ef8-7660-bc09-d52b22be34e0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b658827f600d0be1349b0ea0eee0aa073b4ae10e. This is the merge-only round for PR #5047. The first parent is the reviewed head f3a40eea0529 and the second parent is origin/main dbe14599f883. The parents overlap only in scripts/ratchet-set.json. Re-running the JSON union driver reproduced the merged file byte for byte. The classifier generator reproduced its tracked output, the ratchet-set check matched 296 tests, formatting and Git whitespace checks passed, and the worktree was clean.
+
+    - AC1: [evidence: behavioral-test] PARTIAL. The existing fixture exercises a truncated Actions response and an Actions HTTP 500. The production gh pr merge retry classifier and shared absolute deadline have the same gaps as at the reviewed parent (forge.rs:2322 and :2334). Required-check and commit-check read errors, and an incomplete Actions page (forge_tier_runs.rs:107), retain their existing classifications.
+    - AC2: [evidence: behavioral-test] PARTIAL. bug2807_final_train_ci_retries_or_keeps_the_green_train asserts that repeated truncated Actions replies keep the train PR open, preserve the members and CI run, and retain the journal. Transient reads outside that classification remain a gap.
+    - AC3: [evidence: behavioral-test] The same fixture covers one truncated response followed by good data and expects both members to land. The launcher run was pending when this comment was recorded.
+
+    Cross-checks covered mixed-case and bare HTTP output, malformed and valid-but-incomplete JSON, single and repeated failures, and authority rechecks before forge calls. The implementation and fixtures are byte-identical to the first parent. The merge-base diff is 200 changed lines including the ratchet union, so the prior line-cap finding remains open. The binding ruling reserves those findings for fresh independent review at the published merged head. No completion claim or review verdict is made.
+  created_at: 2026-12-01T17:52:18.925411232Z
+  modified_at: 2026-12-01T17:52:18.925411232Z
+  session_id: 01a232b151c0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
