@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T22:31:50.231455553Z
+modified_at: 2026-12-01T22:32:46.414725979Z
 req_type: Bug
 tags:
 - strict
@@ -390,6 +390,13 @@ comments:
   content: 'Advisor ruling: ADVISOR SKETCH + r4 (advisor-123, 2026-12-01 16:04; SUPERSEDES the 13:58 r3 ruling) BUG-2807 r4 = LAST (codex, STRICT, ≤120 lines). Three rounds patched call sites, so FIX THE MODEL: (1) ONE classifier at the forge boundary used by EVERY gh call in the final proof+merge step, returning a TYPED Transient (5xx, timeout, truncated/invalid JSON, internally inconsistent JSON) or Definitive (4xx, a run for a DIFFERENT head or owned by another PR, not mergeable, red required check), derived from exit status + HTTP code + JSON validity, never from prose. (2) The step wrapper retries ONLY Transient, under ONE step deadline; exhaustion means a resumable suspend. (3) ONE proof record per STEP; retries reuse it (no ledger-budget spend per attempt; fixes F4). (4) The PR body LISTS every gh call in the step (required-check discovery forge.rs ~2207/2212, the exact-commit CI API ~6202, final metadata, the pinned hold-label read ~3373-3409, merge, post-merge re-read) and each one goes through the classifier. Wrong-head/other-PR evidence is Definitive (F3). Keep: r2''s re-read-before-retry on merge, r3''s typed TrainCiReadError, the 10 s exact-tip poll, the allowlist regen. A miss at r4 goes to Joe.'
   created_at: 2026-12-01T22:31:50.231455553Z
   modified_at: 2026-12-01T22:31:50.231455553Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233bd-2fd1-77f0-8733-a8eeaada63c3
+  author: joe
+  content: 'Advisor ruling: ADVISOR SKETCH + r4 (advisor-123, 2026-12-01 16:04; SUPERSEDES the 13:58 r3 ruling) BUG-2807 r4 = LAST (codex, STRICT, ≤120 lines). Three rounds patched call sites, so FIX THE MODEL: (1) ONE classifier at the forge boundary used by EVERY gh call in the final proof+merge step, returning a TYPED Transient (5xx, timeout, truncated/invalid JSON, internally inconsistent JSON) or Definitive (4xx, a run for a DIFFERENT head or owned by another PR, not mergeable, red required check), derived from exit status + HTTP code + JSON validity, never from prose. (2) The step wrapper retries ONLY Transient, under ONE step deadline; exhaustion means a resumable suspend. (3) ONE proof record per STEP; retries reuse it (no ledger-budget spend per attempt; fixes F4). (4) The PR body LISTS every gh call in the step (required-check discovery forge.rs ~2207/2212, the exact-commit CI API ~6202, final metadata, the pinned hold-label read ~3373-3409, merge, post-merge re-read) and each one goes through the classifier. Wrong-head/other-PR evidence is Definitive (F3). Keep: r2''s re-read-before-retry on merge, r3''s typed TrainCiReadError, the 10 s exact-tip poll, the allowlist regen. A miss at r4 goes to Joe.'
+  created_at: 2026-12-01T22:32:46.289958681Z
+  modified_at: 2026-12-01T22:32:46.289958681Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
