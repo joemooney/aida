@@ -1,0 +1,39 @@
+id: 01a22f93-31bf-7fc0-9a41-db73a6441f05
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-842
+agreed_id: STORY-3315
+title: 'First-run init: posture backups never reach the scaffold commit; retry hints anchored to the project dir (STRICT re-slice of S4b)'
+description: |
+  ## Why
+  STORY-2838 S4b (#4936) closed unmerged after 10 review rounds. The final round found a new fail-open: first-run `aida init` stages the whole `.codex` directory, so the pre-mutation posture backup `.codex/config.toml.bak` (a private Codex config) can enter the scaffold commit and the remote push. That happens when the path is tracked, or when a nested `.codex/.gitignore` re-includes it; the root ignore rule does not help in either case. The mirror-setup retry hint (`init_bootstrap.rs:579-586`) also prints a bare `aida remote mirror`, which can act on a different repository. Salvage: `salvage/story-2838-s4b-r10` (head 9385b624). The ruling is on STORY-2838 (advisor-123, 2026-11-30 20:10).
+
+  STRICT: this is trust-boundary work. It needs an advisor SKETCH before any lane, and it runs on a Claude lane (codex's filter refuses confinement work).
+
+  ## Acceptance
+  - AC1: The scaffold commit stages an explicit allowlist of the files init wrote, never a whole directory. Posture backups live outside the project tree (user-scope state dir, 0600 from creation), or are refused at the commit boundary. Regression: tracked, nested-re-included and fresh `.bak` paths never appear in the scaffold tree or any push.
+  - AC2: Every retry or replay hint printed by init is anchored to the resolved absolute project dir (`git -C`, `aida -C` or `cd '<abs>' &&`, shell-quoted), including the mirror-setup failure path. Regression: the failure is run from a separate checkout.
+  - AC3: Machine-scope posture writes (the Codex user config) happen only when Codex is in the init selection (carry over r10's selection-scoped rule).
+
+  ## Deferred from S4c (do NOT do here; listed so the sketch accounts for them)
+  - consent snapshot TOCTOU (consent against the committed candidate)
+  - attached-origin store, GitLab and mirror retry legs
+  - a --commit failure still publishing
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T03:08:25.407331065Z
+modified_at: 2026-12-01T03:08:25.407331065Z
+req_type: Story
+tags:
+- init
+- security
+- strict
+filed_at:
+  code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
+  branch: main
+  dirty: true
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
