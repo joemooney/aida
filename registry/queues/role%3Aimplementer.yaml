@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
+  position: -1550000
+  added_by: role:implementer
+  note: '#4951 rereview CR @e3e19a80'
+  added_at: 2026-12-01T02:41:20.005777820Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a1b59d-c038-78f2-b4c3-a77a0e16b895
   position: -1549000
   added_by: role:implementer
@@ -92,12 +99,6 @@
   position: -1521000
   added_by: role:implementer
   added_at: 2026-11-30T19:33:58.551463138Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
-  position: -1512000
-  added_by: role:implementer
-  added_at: 2026-11-30T17:10:43.998538051Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20f1d-f273-7951-b8ed-7f69ab2c7d00
