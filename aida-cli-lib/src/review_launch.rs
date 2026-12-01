@@ -79,6 +79,19 @@ pub(crate) fn route_refused_conflict(
     Ok(true)
 }
 
+// trace:TASK-4014 | ai:codex
+fn calibration_context(root: &Path, pr: u64) -> String {
+    let env = aida_core::exec_context::Environment::capture();
+    let raw_round = env.var("AIDA_REVIEW_ROUND").unwrap_or_default();
+    let round: usize = raw_round.parse().unwrap_or(1);
+    let head = env
+        .var(crate::review_watch::WATCH_HEAD)
+        .or_else(|_| env.var("AIDA_FROM_PR_HEAD_SHA"));
+    let previous = head.ok().and_then(|sha| prior_head(root, pr, sha));
+    let previous = previous.as_deref().unwrap_or("unknown");
+    format!("\n\nReview round: {round}. Previous reviewed head: {previous}.")
+}
+
 pub(crate) fn review_prompt(
     root: &Path,
     pr: u64,
@@ -88,17 +101,8 @@ pub(crate) fn review_prompt(
     // trace:TASK-3814 | ai:codex
     // trace:STORY-2913 | ai:claude — every launch quotes the active policy
     // and its provenance, the all-block default and an invalid list included.
-    let policy = crate::review_blocking::launch_prompt(root)?;
-    let env = aida_core::exec_context::Environment::capture();
-    let raw_round = env.var("AIDA_REVIEW_ROUND").unwrap_or_default();
-    let round: usize = raw_round.parse().unwrap_or(1);
-    let head = env
-        .var(crate::review_watch::WATCH_HEAD)
-        .or_else(|_| env.var("AIDA_FROM_PR_HEAD_SHA"));
-    let previous = head.ok().and_then(|sha| prior_head(root, pr, sha));
-    let previous = previous.as_deref().unwrap_or("unknown");
-    let with_policy =
-        format!("{prompt}{policy}\n\nReview round: {round}. Previous reviewed head: {previous}.");
+    let policy = crate::review_blocking::launch_prompt(root, || calibration_context(root, pr))?;
+    let with_policy = format!("{prompt}{policy}");
     let prompt = with_policy.as_str();
     // Strict projects do not need a new forge request or synthetic evidence.
     if !freshness::project_admits_fast(root) {
@@ -571,8 +575,9 @@ pub(crate) mod tests {
         carry::write(
             root,
             ".aida/config.toml",
-            "[review]\nfreshness = 'fast'\n[forge]\nprovider = \"github\"\n",
+            "[review]\nfreshness = 'fast'\ncalibrate_findings = true\n[forge]\nprovider = \"github\"\n",
         );
+        crate::review_blocking::commit_config_for_test(root);
         let bin = root.join("fake-bin");
         std::fs::create_dir(&bin).unwrap();
         crate::test_exec::write_executable(&bin.join("gh"), &format!(
@@ -617,6 +622,8 @@ pub(crate) mod tests {
             .contains("reviewed change"));
         assert!(!verdict.exists());
     }
+
+    include!("tests/task_4014_review_launch_tests.rs");
 
     /// The ordinary launch: the original prompt plus the active review
     /// blocking policy quote, and no landed-tree evidence.

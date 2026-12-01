@@ -2,6 +2,14 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": ["task_4014_default_off_matches_pre_pr_launch"]
+    },
+    {
       "package": "aida-testkit",
       "target": [
         "--lib"

@@ -39,6 +39,11 @@ pub(crate) fn describe(effective: &Effective) -> String {
 /// classification instructions follow only when a list is in force.
 // trace:STORY-2913 | ai:claude
 pub(crate) fn prompt(root: &Path) -> Result<String> {
+    launch_prompt(root, String::new)
+}
+
+// trace:TASK-4014 | ai:codex
+pub(crate) fn launch_prompt(root: &Path, context: impl FnOnce() -> String) -> Result<String> {
     let (effective, config) = policy::effective_with_config(root);
     let mut out = format!(
         "\n## Project review blocking policy\n\nActive blocking classes: {}.\n",
@@ -85,16 +90,9 @@ The canonical writer defers eligible findings and durably files each as a linked
             .split_once("<!-- reviewer-calibration:end -->")
             .expect("reviewer calibration end");
         out.push_str(section);
+        out.push_str(&context());
     }
     Ok(out)
-}
-
-/// The reviewer launch suffix: the same policy section, so every launched
-/// reviewer sees the active list and its provenance, including the all-block
-/// default and an invalid or unreadable list.
-// trace:STORY-2913 | ai:claude
-pub(crate) fn launch_prompt(root: &Path) -> Result<String> {
-    prompt(root)
 }
 
 /// Audit keys written next to the list by `set`.
@@ -323,7 +321,7 @@ pub(crate) mod tests {
             // A worktree override in either direction must be ignored.
             let shadow = !enabled;
             std::fs::write(&config, format!("{tiers}calibrate_findings = {shadow}\n")).unwrap();
-            let text = launch_prompt(root).unwrap();
+            let text = prompt(root).unwrap();
             assert_eq!(text.contains(heading), enabled, "{trusted}: {text}");
             assert!(text.contains("Active blocking classes: p1, unmet-claimed-ac"));
             if enabled {
