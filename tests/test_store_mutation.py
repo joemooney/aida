@@ -28,6 +28,10 @@ Service, Refusal = ns['StoreMutationSession'], ns['MutationRefusal']
 parse = ns['mutation_request']
 
 
+def require_live_fixtures():
+    return os.environ.get('AIDA_REQUIRE_STORE_MUTATION_LIVE') == '1'
+
+
 class Identity:
     def __init__(self):
         self.allowed = {os.getpid()}
@@ -42,8 +46,15 @@ class Identity:
         self.closed = True
 
 
-def charged_quota_cycles():
+def charged_quota_cycles(fixture_uid, invoking_uid):
     # Executed with the production helper globals under the fixture uid.
+    assert os.getuid() == os.geteuid() == fixture_uid
+    with open('/proc/self/uid_map') as mapping:
+        host_uid, = [outer + fixture_uid - inner
+                     for inner, outer, count in (map(int, line.split()) for line in mapping)
+                     if inner <= fixture_uid < inner + count]
+    assert host_uid not in (0, invoking_uid), host_uid
+
     def charged():
         with open('/proc/key-users') as rows:
             row, = [line.split() for line in rows if line.split()[0] == f'{os.getuid()}:']
@@ -61,7 +72,7 @@ def charged_quota_cycles():
                           C.c_void_p(None), C.c_size_t(0), C.c_long(seed))
     assert anchor >= 0, C.get_errno()
     baseline = charged()
-    for _ in range(3):
+    for cycle in range(1, 4):
         pid = os.fork()
         if pid == 0:
             try:
@@ -71,13 +82,14 @@ def charged_quota_cycles():
                 thread = keyctl(0, -1, 1)
                 assert thread >= 0
                 assert keyctl(8, seed, thread) == 0
+                before_launch = charged()
                 with isolate_keyring('fixture', 60):
                     ring = keyctl(0, SESSION, 0)
                     key = keyctl(KEYCTL_SEARCH, ring, C.c_char_p(b'user'), desc)
                     assert ring > 0 and key > 0 and key != original
                     for serial in (ring, key):
                         assert keyctl(8, serial, anchor) == 0
-                    assert charged() >= baseline + 2
+                    assert charged() == before_launch + 2
             except BaseException:
                 import traceback
                 traceback.print_exc()
@@ -87,7 +99,9 @@ def charged_quota_cycles():
         deadline = time.monotonic() + 5
         while charged() != baseline and time.monotonic() < deadline:
             time.sleep(.02)
-        assert charged() == baseline, (baseline, charged())
+        recovered = charged()
+        assert recovered == baseline, (cycle, baseline, recovered)
+        print(f'cycle {cycle}: post-exit qnkeys={recovered}, baseline={baseline}', flush=True)
 
 
 class ContainedKeyringTests(unittest.TestCase):
@@ -111,19 +125,22 @@ class ContainedKeyringTests(unittest.TestCase):
             baseline = ctl(11, anchor, 0, 0)
             self.assertGreaterEqual(baseline, 0)
             desc = C.c_char_p(b'aida-grant:fixture')
-            for _ in range(3):
+            for grant in ('fixture', 'fixture', 'fixture', ''):
                 seed = ctl(1, C.c_char_p(None))
                 self.assertGreaterEqual(seed, 0)
                 original = ns['LIBC'].syscall(248, C.c_char_p(b'user'), desc,
                                               C.c_char_p(b'x'), C.c_size_t(1), C.c_long(-3))
                 self.assertGreaterEqual(original, 0)
-                with ns['isolate_keyring']('fixture', 60):
+                with ns['isolate_keyring'](grant, 60):
                     ring = ctl(0, -3, 0)
-                    copied = ctl(10, ring, C.c_char_p(b'user'), desc)
-                    self.assertNotEqual(copied, original)
-                    for serial in (ring, copied):
+                    owned = [ring]
+                    if grant:
+                        copied = ctl(10, ring, C.c_char_p(b'user'), desc)
+                        self.assertNotEqual(copied, original)
+                        owned.append(copied)
+                    for serial in owned:
                         self.assertEqual(ctl(8, serial, anchor), 0)
-                    self.assertEqual(ctl(11, anchor, 0, 0), baseline + 8)
+                    self.assertEqual(ctl(11, anchor, 0, 0), baseline + 4 * len(owned))
                 deadline = time.monotonic() + 5
                 while ctl(11, anchor, 0, 0) != baseline and time.monotonic() < deadline:
                     time.sleep(.01)
@@ -136,35 +153,55 @@ class ContainedKeyringTests(unittest.TestCase):
         # denominator. Pass source on stdin since this uid may not traverse
         # the checkout. Refuse to measure against the invoking uid.
         import secrets
-        uid = str(1 + secrets.randbelow(60000))
+        uid = 1 + secrets.randbelow(60000)
         prefix = ['unshare', '--user', '--map-root-user', '--map-auto',
-                  '--setuid', uid, '--setgid', uid]
-        probe = subprocess.run(prefix + ['true'], capture_output=True, text=True)
-        if probe.returncode:
-            self.skipTest('subordinate uid fixture unavailable: ' + probe.stderr.strip())
+                  '--setuid', str(uid), '--setgid', str(uid)]
+        try:
+            subprocess.run(prefix + ['true'], capture_output=True, text=True, timeout=5, check=True)
+        except (OSError, subprocess.CalledProcessError) as error:
+            detail = (getattr(error, 'stderr', None) or str(error)).strip()
+            reason = 'subordinate uid fixture unavailable: ' + detail
+            if require_live_fixtures():
+                self.fail(reason)
+            self.skipTest(reason)
         source = '\n'.join((SOURCE / name).read_text() for name in
                            ('containment/egress_probe.py', 'containment/contained_host.py'))
         import inspect
-        source += '\n' + inspect.getsource(charged_quota_cycles) + '\ncharged_quota_cycles()'
+        source += '\n' + inspect.getsource(charged_quota_cycles)
+        source += f'\ncharged_quota_cycles({uid}, {os.getuid()})'
         result = subprocess.run(prefix + [sys.executable, '-I', '-'], input=source,
                                 capture_output=True, text=True, timeout=25)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        print(result.stdout, end='', flush=True)
 
     # trace:BUG-2794 | ai:codex
     def test_private_key_count_returns_to_baseline_across_launch_cycles(self):
         import ctypes
         import errno
-        parent = 100
-        live = {parent}
+        parent, ring, copied = 100, 101, 102
+        restrictions = {
+            'ring_permissions': (ns['KEYCTL_SETPERM'], ring, 'cannot restrict lane keyring'),
+            'key_permissions': (ns['KEYCTL_SETPERM'], copied, 'cannot restrict the child grant key'),
+            'key_timeout': (ns['KEYCTL_TIMEOUT'], copied, 'cannot set child grant key timeout'),
+        }
+        live = set()
+        invalidated = []
+
         def keyctl(op, *args):
-            if op == 10:
+            if op == ns['KEYCTL_SEARCH']:
                 return parent
-            if op == 11:
+            if op == ns['KEYCTL_READ']:
                 return 1
-            if op == 1:
-                live.add(101)
-                return 101
-            if op == 21:
+            if op == ns['KEYCTL_JOIN']:
+                live.add(ring)
+                return ring
+            restriction = restrictions.get(failure)
+            if restriction and (op, args[0]) == restriction[:2]:
+                self.assertIn(args[0], live)
+                ctypes.set_errno(errno.EPERM)
+                return -1
+            if op == ns['KEYCTL_INVALIDATE']:
+                invalidated.append(args[0])
                 if failure == 'both':
                     ctypes.set_errno(errno.EPERM)
                     return -1
@@ -181,35 +218,46 @@ class ContainedKeyringTests(unittest.TestCase):
             if failure in ('quota', 'both'):
                 ctypes.set_errno(errno.EDQUOT)
                 return -1
-            live.add(102)
-            return 102
+            live.add(copied)
+            return copied
 
         def worker(cfg, receipt, acceptance):
-            self.assertEqual(live, {parent, 101, 102})
+            self.assertEqual(live, {parent, ring, copied} if cfg['grant'] else {parent, ring})
             if failure == 'worker':
                 raise RuntimeError('worker failed')
             return 17 if failure == 'nonzero' else 0
 
         libc = Mock(syscall=syscall, prctl=Mock(return_value=0))
-        with patch.dict(ns, keyctl=keyctl, LIBC=libc, run_isolated_host=worker), \
+        run_worker = Mock(side_effect=worker)
+        with patch.dict(ns, keyctl=keyctl, LIBC=libc, run_isolated_host=run_worker), \
                 patch.object(ns['platform'], 'machine', return_value='x86_64'):
             def launch():
-                return ns['host_contained'](dict(grant='child', ttl=120), 4, 5)
+                return ns['host_contained'](dict(grant='' if failure == 'grantless' else 'child', ttl=120), 4, 5)
 
-            for failure in ('', 'nonzero', 'worker', 'quota', 'both'):
+            for failure in ('', 'nonzero', 'worker', 'grantless', 'quota', 'both', *restrictions):
                 with self.subTest(failure=failure):
+                    live.clear()
+                    live.add(parent)
+                    invalidated.clear()
+                    run_worker.reset_mock()
                     if failure == 'both':
-                        with self.assertRaisesRegex(RuntimeError, 'kernel key quota.*aida doctor check key-quota'
-                                                    '.*aida agent gc --dry-run.*cannot invalidate'):
+                        with self.assertRaisesRegex(RuntimeError, 'kernel key quota.*cannot invalidate'):
                             launch()
-                        self.assertEqual(live, {parent, 101})
+                    elif failure in restrictions:
+                        with self.assertRaisesRegex(RuntimeError, restrictions[failure][2]):
+                            launch()
                     elif failure in ('worker', 'quota'):
                         with self.assertRaisesRegex(RuntimeError, 'kernel key quota' if failure == 'quota' else 'worker'):
                             launch()
                     else:
-                        self.assertEqual(launch(), 17 if failure else 0)
-                    if failure != 'both':
-                        self.assertEqual(live, {parent})
+                        self.assertEqual(launch(), 17 if failure == 'nonzero' else 0)
+                    if failure in ('quota', 'both', *restrictions):
+                        run_worker.assert_not_called()
+                    else:
+                        run_worker.assert_called_once()
+                    ring_only = failure in ('grantless', 'quota', 'both', 'ring_permissions')
+                    self.assertEqual(invalidated, [ring] if ring_only else [copied, ring])
+                    self.assertEqual(live, {parent, ring} if failure == 'both' else {parent})
 
 
 class ContainedHostShutdownTests(unittest.TestCase):
@@ -715,7 +763,7 @@ while True:
                 ready = host.recv(65536)
                 if ready != b'ready':
                     diagnostic = process.communicate(timeout=3)[1].decode()
-                    if os.environ.get('AIDA_REQUIRE_STORE_MUTATION_LIVE') != '1':
+                    if not require_live_fixtures():
                         self.skipTest('sibling namespace prerequisite: ' + diagnostic)
                     self.fail(diagnostic)
             owner, sibling = processes
@@ -788,7 +836,7 @@ while True:
         # Independent child watchdog: a broker regression cannot hang the suite.
         result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation', '--live-helper'],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
-        if result.returncode == 77 and os.environ.get('AIDA_REQUIRE_STORE_MUTATION_LIVE') != '1':
+        if result.returncode == 77 and not require_live_fixtures():
             self.skipTest(result.stderr.strip())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('live-store-channel-ok', result.stdout)
@@ -797,7 +845,7 @@ while True:
         for fault in ('absent', 'wrong_epoch', 'empty_grant', 'revoked'):
             result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation', '--live-helper', fault],
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
-            if result.returncode == 77 and os.environ.get('AIDA_REQUIRE_STORE_MUTATION_LIVE') != '1':
+            if result.returncode == 77 and not require_live_fixtures():
                 self.skipTest(result.stderr.strip())
             self.assertNotEqual(result.returncode, 77, 'required live fault fixture skipped: ' + fault + result.stderr)
             self.assertNotEqual(result.returncode, 0, fault + result.stdout + result.stderr)
@@ -807,7 +855,7 @@ while True:
         result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation',
                                  '--live-helper', 'slow_authority'],
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
-        if result.returncode == 77 and os.environ.get('AIDA_REQUIRE_STORE_MUTATION_LIVE') != '1':
+        if result.returncode == 77 and not require_live_fixtures():
             self.skipTest(result.stderr.strip())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('post-exec-authority-delay-ok', result.stdout)

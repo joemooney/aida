@@ -59,10 +59,6 @@ impl std::fmt::Display for InstallError {
         if self.errno == libc::ELOOP {
             write!(f, ": the session keyring chain is nested too deeply")?;
         }
-        #[cfg(target_os = "linux")]
-        if self.quota_exhausted() {
-            write!(f, ": kernel key quota exhausted (inspect with `aida doctor check key-quota` and list stale agent entries with `aida agent gc --dry-run`)")?;
-        }
         Ok(())
     }
 }
@@ -509,7 +505,8 @@ pub(crate) fn invalidate(id: &str) -> bool {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
+#[cfg(target_os = "linux")]
 mod tests {
     //! BUG-2429: a launcher whose session keyring is already deeply nested
     //! (launched by a launcher launched by a launcher) still joins a fresh
@@ -547,6 +544,7 @@ mod tests {
             return;
         }
         if !available() {
+            eprintln!("SKIP: the session keyring is unavailable here");
             return;
         }
         let parent = uuid::Uuid::new_v4().to_string();
@@ -555,11 +553,13 @@ mod tests {
         // Linux refuses SESSION_TO_PARENT when the parent is multithreaded.
         // The harness main thread and this test thread remain alive during wait.
         let name = std::thread::current().name().unwrap().to_owned();
-        let status = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", &name])
-            .env(CHILD, &parent)
-            .status()
-            .unwrap();
+        let status = std::process::Command::new(
+            crate::aida_bin::current_executable_path().expect("resolve current test executable"),
+        )
+        .args(["--exact", &name])
+        .env(CHILD, &parent)
+        .status()
+        .unwrap();
         assert!(status.success());
         assert_eq!(sys::session_keyring(), Some(original));
         assert!(held(&parent));

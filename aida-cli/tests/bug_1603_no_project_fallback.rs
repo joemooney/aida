@@ -132,27 +132,3 @@ fn explicit_file_and_project_still_reach_the_legacy_store() {
     assert!(stdout.contains("seed spec"), "{}", text(&listed));
     assert!(stdout.contains("explicit spec"), "{}", text(&listed));
 }
-
-// trace:BUG-2794 | ai:codex
-#[test]
-fn bug_2794_focused_key_quota_needs_no_project_or_readable_store() {
-    let f = fixture();
-    let check = || {
-        let out = aida_in(&f, &f.outside, &["doctor", "check", "key-quota"]);
-        assert!(out.status.success(), "{}", text(&out));
-        assert!(
-            text(&out).contains("Kernel key quota for uid"),
-            "{}",
-            text(&out)
-        );
-    };
-    check();
-    std::fs::create_dir(f.outside.join(".aida")).unwrap();
-    std::fs::write(
-        f.outside.join(".aida/config.toml"),
-        "store_path = '.aida-store'",
-    )
-    .unwrap();
-    std::fs::write(f.outside.join(".aida-store"), b"invalid store").unwrap();
-    check();
-}

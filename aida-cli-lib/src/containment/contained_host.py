@@ -29,8 +29,7 @@ def keyctl(*args):
 
 def checked_key(result, reason):
     if result < 0 and C.get_errno() == errno.EDQUOT:
-        raise RuntimeError(reason + ': kernel key quota exhausted; inspect with '
-                           'aida doctor check key-quota and aida agent gc --dry-run')
+        raise RuntimeError(reason + ': kernel key quota exhausted')
     require(result >= 0, reason)
     return result
 

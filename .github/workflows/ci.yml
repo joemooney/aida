@@ -202,7 +202,7 @@ jobs:
     env:
       AIDA_CI_PREBUILT_CLI: ${{ (matrix.shard == 'gates' || matrix.shard == 'contracts') && '1' || '' }}
       # One package list drives both the install and the cache key. trace:BUG-2668 | ai:codex
-      APT_PACKAGES: protobuf-compiler libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev bubblewrap ripgrep
+      APT_PACKAGES: protobuf-compiler libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev bubblewrap ripgrep uidmap
     strategy:
       fail-fast: false
       matrix:
@@ -370,6 +370,8 @@ jobs:
         # timeouts for mirror/DNS failures. trace:BUG-2526 BUG-2668 | ai:codex
         timeout-minutes: 12
         if: steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux' && runner.environment != 'self-hosted'
+        env:
+          AIDA_CI_PROVISION_SUBIDS: ${{ matrix.shard == 'gates' }}
         run: |
           read -r -a packages <<< "$APT_PACKAGES"
           test "${#packages[@]}" -gt 0
@@ -377,6 +379,20 @@ jobs:
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 \
             -o Binary::apt-get::APT::Keep-Downloaded-Packages=true \
             install -y --no-install-recommends "${packages[@]}"
+          # The gates shard always uses a disposable hosted runner.
+          # trace:BUG-2794 | ai:codex
+          if [ "$AIDA_CI_PROVISION_SUBIDS" = true ]; then
+            runner_user="$(id -un)"
+            if ! getsubids "$runner_user" >/dev/null; then
+              sudo usermod --add-subuids 1000000-1065535 "$runner_user"
+            fi
+            if ! getsubids -g "$runner_user" >/dev/null; then
+              sudo usermod --add-subgids 1000000-1065535 "$runner_user"
+            fi
+            # The fixture samples a nonzero ID up to 60000 in each first range.
+            getsubids "$runner_user" | awk 'NR == 1 && $NF >= 60001 { ok=1 } END { exit !ok }'
+            getsubids -g "$runner_user" | awk 'NR == 1 && $NF >= 60001 { ok=1 } END { exit !ok }'
+          fi
           # The mandatory synthetic containment tracer runs in the lib shard,
           # too. Apply the existing live-gate userns preparation before any
           # test lane; it must exercise namespaces rather than skip/refuse on

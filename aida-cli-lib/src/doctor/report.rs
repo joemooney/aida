@@ -13,9 +13,6 @@ pub(crate) struct DoctorHealResult {
 
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub(crate) struct DoctorReport {
-    // trace:BUG-2794 | ai:codex
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) key_quota: Option<String>,
     // trace:TASK-3847 | ai:codex
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) github_core_budget: Option<String>,
@@ -212,9 +209,6 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
             crate::vendors::codex_auth_hints::REPORT_FIELD,
             lifetime,
         ));
-    }
-    if let Some(info) = &report.key_quota {
-        blocks.push(scalar("key_quota", info));
     }
     if let Some(info) = &report.github_core_budget {
         blocks.push(scalar("github_core_budget", info));
@@ -481,9 +475,6 @@ pub(super) fn render_doctor_report(report: &DoctorReport, healed: bool) -> Resul
     if let Some(lifetime) = &report.codex_token_lifetime {
         println!("  {lifetime}");
     }
-    if let Some(info) = &report.key_quota {
-        println!("  {info}");
-    }
     if let Some(info) = &report.github_core_budget {
         println!("  {info}");
     }
@@ -684,7 +675,6 @@ pub(crate) fn doctor_lane_tests_note(bwrap_live: bool) -> &'static str {
 impl DoctorReport {
     pub(super) fn from_findings(findings: Vec<DoctorFinding>) -> Self {
         Self {
-            key_quota: None,
             github_core_budget: None,
             total: findings.len(),
             findings,

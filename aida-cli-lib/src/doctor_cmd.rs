@@ -124,22 +124,6 @@ pub(crate) fn handle_doctor_command(
             // trace:STORY-3095 | ai:codex
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
-            #[cfg(target_os = "linux")]
-            if lone.as_deref() == Some("key-quota") && !all && !*sub_all {
-                let mut findings = Vec::new();
-                let usage = scan_key_quota(&mut findings);
-                let reason = (*fail_on_findings && !findings.is_empty())
-                    .then(|| findings[0].summary.clone());
-                let mut report = DoctorReport::from_findings(findings);
-                report.key_quota = usage;
-                return emit_doctor_report(
-                    report,
-                    reason,
-                    doctor_render_mode(*json),
-                    false,
-                    |_| {},
-                );
-            }
             if matches!(lone.as_deref(), Some("stalled-reviews" | "landing-drought")) {
                 let root = main_worktree_root_from(&find_project_root()?);
                 use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
@@ -1118,18 +1102,7 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
             }
         }
     }
-    // trace:BUG-2794 | ai:codex
-    #[cfg(target_os = "linux")]
-    let key_quota = if doctor_category_selected(opts.category.as_deref(), "key-quota")? {
-        scan_key_quota(&mut findings)
-    } else {
-        None
-    };
     let mut report = DoctorReport::from_findings(findings);
-    #[cfg(target_os = "linux")]
-    {
-        report.key_quota = key_quota;
-    }
     report.github_core_budget = budget_info;
     report.codex_token_lifetime = codex_token_lifetime(
         &aida_core::exec_context::Environment::capture(),
@@ -1351,70 +1324,6 @@ fn doctor_check_runaway_seats_light(json: bool, fail_on_findings: bool) -> Resul
             print!("{}", crate::runaway_seats::render_coverage(coverage));
         }
     })
-}
-
-// trace:BUG-2794 | ai:codex
-#[cfg(target_os = "linux")]
-fn scan_key_quota(findings: &mut Vec<DoctorFinding>) -> Option<String> {
-    let uid = unsafe { libc::getuid() };
-    let usage = std::fs::read_to_string("/proc/key-users")
-        .ok()
-        .and_then(|rows| key_quota_usage(&rows, uid));
-    match usage {
-        Some((summary, true)) => {
-            let prefix = if uid == 0 { "root_" } else { "" };
-            findings.push(DoctorFinding {
-                category: "key-quota".into(),
-                id: "low-headroom".into(),
-                summary,
-                action: format!("End stale role sessions or raise the exhausted limit with `sudo sysctl kernel.keys.{prefix}maxkeys=<count>` or `sudo sysctl kernel.keys.{prefix}maxbytes=<bytes>`"),
-                safe_heal: false,
-            });
-            None
-        }
-        Some((summary, false)) => Some(summary),
-        None => Some(format!(
-            "Kernel key quota for uid {uid} unavailable in /proc/key-users"
-        )),
-    }
-}
-
-fn key_quota_usage(rows: &str, uid: u32) -> Option<(String, bool)> {
-    let (_, counts) = rows
-        .lines()
-        .filter_map(|row| row.split_once(':'))
-        .find(|(owner, _)| owner.trim().parse::<u32>() == Ok(uid))?;
-    let mut fields = counts.split_whitespace().skip(2);
-    let pair = |field: &str| {
-        let (used, max) = field.split_once('/')?;
-        Some((used.parse::<u64>().ok()?, max.parse::<u64>().ok()?))
-    };
-    let (keys, key_limit) = pair(fields.next()?)?;
-    let (bytes, byte_limit) = pair(fields.next()?)?;
-    let low = |used: u64, max: u64| max == 0 || u128::from(used) * 5 > u128::from(max) * 4;
-    let warning = low(keys, key_limit) || low(bytes, byte_limit);
-    let suffix = if warning { " (below 20% headroom)" } else { "" };
-    Some((format!("Kernel key quota for uid {uid}: {keys}/{key_limit} keys, {bytes}/{byte_limit} bytes{suffix}"), warning))
-}
-
-#[test]
-fn bug_2794_key_quota_uses_charged_counts_and_either_limit() {
-    let rows = "0: 123 120/123 201/200 1/100\n 1000: 99 98/99 80/100 800/1000";
-    assert_eq!(
-        key_quota_usage(rows, 1000),
-        Some((
-            "Kernel key quota for uid 1000: 80/100 keys, 800/1000 bytes".into(),
-            false
-        ))
-    );
-    assert!(key_quota_usage(rows, 0).unwrap().1);
-    assert!(
-        key_quota_usage(&rows.replace("800/1000", "801/1000"), 1000)
-            .unwrap()
-            .1
-    );
-    assert!(key_quota_usage(rows, 1).is_none());
-    assert!(key_quota_usage("1000: 9 9/9 invalid", 1000).is_none());
 }
 
 /// BUG-1675: the light entry path for `aida doctor check disk-headroom`,

@@ -1920,8 +1920,6 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
         ],
         "scheduler-driver",
     ),
-    // trace:BUG-2794 | ai:codex
-    (&["key-quota"], "key-quota"),
     // STORY-1367: free disk headroom on the filesystem holding the project
     // root, checked against a configurable floor
     // (`[doctor.disk_headroom] min_free_gib`, default 60). Zero-token,

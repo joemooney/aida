@@ -39,8 +39,11 @@ Set these GitLab CI/CD variables before enabling relay pipelines:
 The image must supply Bash, Python 3.11+ with PyYAML, Git, Rust/Cargo,
 rustfmt/clippy, the cargo-nextest version selected in `ci.yml`, and the Linux
 packages named in that workflow (including protoc, GTK/XCB development packages,
-OpenSSL, bubblewrap, ripgrep, zsh, mawk and gawk). The runner must support the
-workflow's nested user-namespace probes. The live bwrap step's exact `sudo sysctl`
+OpenSSL, bubblewrap, ripgrep, uidmap, zsh, mawk and gawk). The runner must support
+the workflow's nested user-namespace probes. The charged-key-quota fixture
+requires at least 60001 IDs in the job user's first subordinate UID and GID
+ranges and kernel keyrings available to the mapped test user.
+The live bwrap step's exact `sudo sysctl`
 preparation line is mapped to this administrator-provisioned host policy;
 the confinement probe itself still runs. Image creation, runner configuration,
 caches, package credentials and namespace setup belong to the administrator.
