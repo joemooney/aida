@@ -16,8 +16,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T12:36:21.196646050Z
+modified_at: 2026-12-01T12:56:48.725585813Z
 req_type: Story
+comments:
+- id: 01a231ae-5521-7870-8261-4ff367890243
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 05:56):
+    # STORY-3321 (MAIN; advisor-123 05:58 approved; DRIVE; the STORY-3131 DELIVERY slice). Lane: CODEX. NEW branch from main. ≤200 changed lines. Commit trailer: (STORY-3321). Read `aida show STORY-3321 --full` first.
+    PROBLEM: detection works (the `landing-drought` substrate job fired from 03:32 MST on 2026-12-01), but nobody acted for 3+ h. The `landing-drought-route` seat job showed "never run", and the logged trip had an EMPTY body because scheduled stdout is discarded (maintenance_schedule.rs ~4237-4266 drops child stdout and records only the status).
+    DO:
+    AC1: a CronJobFailed route to a seat ALSO sends AIDA mail to that seat, ONCE per trip, with the job name, trip ID and the report body. The due-seat ledger behaviour stays as it is.
+    AC2: a scheduled check run with --fail-on-findings KEEPS its stdout report (bounded, e.g. the first 8 KiB) in the trip record, so `.aida/schedule.log` and the route show the findings, not just `exit 1`.
+    AC3: a route left unconsumed for more than 2 trips escalates ONCE to the operator (a doctor finding plus an alert).
+    AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates exactly once.
+    OUT OF SCOPE: STORY-3131's dedup and episode findings (a separate slice, sketch first). Don't touch landing_drought.rs detection logic.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for maintenance_schedule, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T12:56:48.725585813Z
+  modified_at: 2026-12-01T12:56:48.725585813Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
