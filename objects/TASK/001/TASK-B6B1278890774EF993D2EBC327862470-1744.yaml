@@ -11,7 +11,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T04:43:51.862169178Z
+modified_at: 2026-12-01T04:45:43.209608443Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -21,6 +21,20 @@ relationships:
 - rel_type: References
   target_id: 01a21102-e2f1-7e62-9354-693f46b82d22
   created_at: 2026-11-29T21:07:55.350163290Z
+comments:
+- id: 01a22fec-9a3a-7952-8fa5-bb6b6e93199d
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 21:45):
+    # TASK-HOME-1744 (INTEGRATION track; advisor-123 21:47 approved it as drain). Lane: CODEX. Your branch task-home-1744-theme-switcher-test was pre-created at origin/integration 8a27bf59223. Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤150 changed lines, TESTS/TRACES ONLY. Commit trailer: (TASK-HOME-1744).
+    DO: tests/test_showcase_build.py: add build-test assertions for the 3-icon theme switcher: the data-theme-pick wiring, System following prefers-color-scheme, the aria-pressed state, and the stored-value contract (it currently asserts only the single setItem call). Tests only. NOTE: TASK-HOME-1847 (#5001) also touches showcase JS/tests; if your test needs its isolation fix, write the assertion so it holds with or without it.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register any new test in its ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T04:45:43.209608443Z
+  modified_at: 2026-12-01T04:45:43.209608443Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
