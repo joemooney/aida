@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
+  position: -1640000
+  added_by: role:implementer
+  note: 'r1 CR #5055 @dc2b21ea (7 blockers; outbox design)'
+  added_at: 2026-12-01T19:11:50.552913184Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23215-35e5-7a21-a932-609d2f79b569
   position: -1639000
   added_by: role:implementer
