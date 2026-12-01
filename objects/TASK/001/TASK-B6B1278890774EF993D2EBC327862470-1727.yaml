@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T13:06:21.108724767Z
+modified_at: 2026-12-01T13:31:17.983320225Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -246,6 +246,20 @@ comments:
   modified_at: 2026-12-01T13:06:20.943695911Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231cd-e166-74c3-b446-02fe64cdd833
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 06:31):
+    # TASK-3682 r3 on #5027 (MAIN; advisor-123 06:16 ruling, net-safety lens). Lane: CODEX. EXISTING branch of #5027 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤80 changed lines. Address ONLY the items below.
+    DO:
+    1. NO filesystem write on the subprocess SUPERVISION path (bounded_process.rs ~260, forge.rs ~6080, the emergency runner). Record into a BOUNDED IN-MEMORY queue at launch, and FLUSH it to the log AFTER the child is reaped or the deadline is handled (on a full queue, drop and count). A test that a held or slow log can't delay a timeout.
+    2. The raw-gh RATCHET counts RAW spawn calls (Command::new / spawn of gh outside the recorder boundary), not command builders in forge.rs (story_2401_forge_read_ratchet_tests.rs ~247-251). Allowlist today's raw sites; a new one fails the ratchet.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T13:31:17.983320225Z
+  modified_at: 2026-12-01T13:31:17.983320225Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
