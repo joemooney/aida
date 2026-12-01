@@ -2855,7 +2855,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             a: &mut stderr_sink,
             b: &mut state_sink,
         };
-        let change_ref = crate::forge::ChangeRef {
+        let mut change_ref = crate::forge::ChangeRef {
             id: pr as u64,
             url: String::new(),
             // The merge boundary judges base freshness on this branch.
@@ -2878,7 +2878,14 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // `lease-conflict` (a stuck merger is a triage item, not a transient).
         // trace:TASK-1244 | ai:claude
         let lease_root = main_worktree_root_from(&self.project_root);
-        let lease_target = crate::pr_cmd::pr_ship_target_branch(pr as u64);
+        let merge_forge = self.lifecycle_forge();
+        let lease_target = merge_forge
+            .change_metadata(u64::from(pr), &mut network_retry::NoopSink)
+            .ok()
+            .map(|meta| meta.base_ref)
+            .filter(|base| !base.is_empty())
+            .unwrap_or_else(|| crate::pr_cmd::pr_ship_target_branch(u64::from(pr)));
+        change_ref.base.clone_from(&lease_target);
         let _merge_lease = crate::merge_lock::acquire(
             &lease_root,
             &lease_target,
@@ -2928,7 +2935,8 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // refused by the forge rather than merged unreviewed.
         // trace:TASK-1458 | ai:claude
         opts.match_head =
-            crate::gate::approval::drain_merge_match_head(&candidates, head_sha.as_deref());
+            crate::gate::approval::drain_merge_match_head(&candidates, head_sha.as_deref())
+                .or(head_sha);
         // STORY-1405: another seat's review in progress on this head stops
         // the drain's merge the same way it stops `aida pr ship`. The drain's
         // own phase-3 marker was released when `run_reviewer` returned.
@@ -2953,7 +2961,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         }
         // trace:STORY-2903 | ai:claude
         match crate::gate::landing_merge::merge(
-            self.lifecycle_forge().as_ref(),
+            merge_forge.as_ref(),
             &self.project_root,
             crate::gate::landing_merge::Caller::Drain,
             &landing_entry,
@@ -2997,36 +3005,21 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         Ok(())
     }
 
-    // The substrate supervised-merge gate: load the dispatched spec's
-    // `execution_mode` from the store — any mode but `drain`, or no mode at
-    // all (fail safe), holds the phase-4 merge for a human/advisor. The
-    // keystone "do not merge, advisor-review" directive used to live only in
-    // spec prose, which no merge path ever read. A spec the store cannot
-    // resolve behaves as before (no hold) — the same tolerance as the
-    // STORY-529 draft gate, so a missing store never wedges a drain.
-    // trace:BUG-727 | ai:claude
+    // trace:BUG-727 trace:TASK-3976 | ai:codex
     fn merge_supervision_hold(&mut self) -> Option<String> {
-        let store = load_store_for_lookup(&self.project_root)?;
-        let want = self.spec.to_ascii_uppercase();
-        let req = store.requirements.iter().find(|r| {
-            r.spec_id
-                .as_deref()
-                .map(|s| s.eq_ignore_ascii_case(&want))
-                .unwrap_or(false)
-                || r.agreed_id
-                    .as_deref()
-                    .map(|s| s.eq_ignore_ascii_case(&want))
-                    .unwrap_or(false)
-        })?;
-        if crate::gate::ship::merge_requires_supervision(req.execution_mode) {
-            Some(format!(
+        let mode = crate::pr_service::unattended_merge_mode(
+            &self.project_root,
+            self.lifecycle_forge().as_ref(),
+            u64::from(self.pr_number?),
+            &self.spec,
+        )?;
+        mode.requires_supervision().then(|| {
+            format!(
                 "{} is marked {} — auto-merge refused; merge requires human/advisor review",
                 self.spec,
-                crate::gate::ship::supervision_mode_label(req.execution_mode)
-            ))
-        } else {
-            None
-        }
+                mode.label()
+            )
+        })
     }
 
     // BUG-1168: a DRIVE/supervised execution-mode hold must publish the same

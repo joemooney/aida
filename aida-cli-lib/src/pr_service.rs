@@ -174,6 +174,11 @@ pub(crate) fn fetch_pr_info_via_gh_bin(
 // trace:STORY-529 trace:BUG-727 trace:STORY-2884 | ai:claude
 pub(crate) type ShipGateSpecRecord = (String, Vec<String>, crate::gate::unset_mode::EffectiveMode);
 pub(crate) fn ship_gate_spec_records(project_root: &std::path::Path) -> Vec<ShipGateSpecRecord> {
+    ship_gate_spec_records_for_ids(project_root, ship_gate_local_ids(project_root))
+}
+
+// trace:TASK-3976 | ai:codex
+pub(crate) fn ship_gate_local_ids(project_root: &std::path::Path) -> Vec<String> {
     let range = resolve_gate_range(project_root, None);
     let Ok(mut commits) = read_commits_in_range(project_root, &range) else {
         return Vec::new();
@@ -187,7 +192,7 @@ pub(crate) fn ship_gate_spec_records(project_root: &std::path::Path) -> Vec<Ship
     for (_sha, subject) in &commits {
         ids.extend(pr_ship::extract_trailing_spec_ids_from_subject(subject));
     }
-    ship_gate_spec_records_for_ids(project_root, ids)
+    ids
 }
 
 /// [`ship_gate_spec_records`] for an explicit set of spec IDs.
@@ -252,23 +257,72 @@ pub(crate) fn draft_only_specs_in(records: &[ShipGateSpecRecord]) -> Vec<String>
         .collect()
 }
 
-/// The specs behind the commits about to ship whose `execution_mode` holds
-/// the auto-merge, as `(spec-id, mode-label)` pairs — the supervised-merge
-/// gate's input. Empty when the merge may proceed (all specs are `drain`, or
-/// the caller is an interactive human at a TTY). STORY-2884: `change_paths`
-/// (the files the PR changes) is read when a spec has an explicit or
-/// project-default drain mode. A protected path makes the drain supervised.
-// trace:BUG-727 trace:STORY-2884 | ai:claude
-pub(crate) fn supervised_specs_for_ship(
-    project_root: &std::path::Path,
-    interactive_tty: bool,
-    change_paths: impl FnOnce() -> Option<Vec<String>>,
-) -> Vec<(String, String)> {
-    let mut records = ship_gate_spec_records(project_root);
-    if !interactive_tty {
-        withdraw_unset_defaults(&mut records, change_paths);
+/// Resolve gates and screen the diff at the same pinned base.
+// trace:TASK-3976 | ai:codex
+pub(crate) fn ship_gate_records_at(
+    root: &std::path::Path,
+    ids: Vec<String>,
+    base: Option<&str>,
+    head: Option<&str>,
+) -> Vec<ShipGateSpecRecord> {
+    let mut records = ship_gate_spec_records_with_policy(root, ids, || {
+        crate::gate::unset_mode::UnsetModePolicy::load_at(root, base)
+    });
+    withdraw_unset_defaults(&mut records, || {
+        let head = head?;
+        if !matches!(head.len(), 40 | 64) || !head.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        crate::gate::unset_mode::changed_paths(root, base?, head)
+    });
+    records
+}
+
+// trace:TASK-3976 | ai:codex
+pub(crate) fn fresh_ship_base(root: &std::path::Path, base: &str, branch: &str) -> Option<String> {
+    if base.is_empty() || branch.is_empty() {
+        return None;
     }
-    supervised_specs_in(records, interactive_tty)
+    fetch_ship_refs(root, base, branch).ok()?;
+    crate::trusted_config::rev_parse_commit(root, &format!("refs/remotes/origin/{base}"))
+}
+
+// trace:TASK-3976 | ai:codex
+pub(crate) fn unattended_merge_mode(
+    root: &std::path::Path,
+    forge: &dyn crate::forge::Forge,
+    pr: u64,
+    spec: &str,
+) -> Option<crate::gate::unset_mode::EffectiveMode> {
+    live_supervision_records(root, forge, pr, vec![spec.to_owned()], None, None)
+        .pop()
+        .map(|(_, _, mode)| mode)
+}
+
+// trace:TASK-3976 | ai:codex
+pub(crate) fn live_supervision_records(
+    root: &std::path::Path,
+    forge: &dyn crate::forge::Forge,
+    pr: u64,
+    ids: Vec<String>,
+    expected_base: Option<&str>,
+    expected_head: Option<&str>,
+) -> Vec<ShipGateSpecRecord> {
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    let metadata = forge
+        .change_metadata(pr, &mut crate::network_retry::NoopSink)
+        .ok()
+        .filter(|m| expected_base.is_none_or(|base| base == m.base_ref));
+    let base = metadata
+        .as_ref()
+        .and_then(|m| fresh_ship_base(root, &m.base_ref, &m.head_ref));
+    let head = metadata
+        .as_ref()
+        .map(|m| m.head_sha.trim())
+        .filter(|sha| expected_head.is_none_or(|expected| expected == *sha));
+    ship_gate_records_at(root, ids, base.as_deref(), head)
 }
 
 /// Apply the protected path check to explicit and project-default drains.

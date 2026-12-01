@@ -21,6 +21,7 @@ use crate::gate::ship::ShipRefusal;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Caller {
     Ship,
+    UnattendedShip,
     Drain,
     Burndown,
     Release,
@@ -34,7 +35,7 @@ impl Caller {
     pub(crate) fn hand(self) -> crate::gate::merge_claim::Hand {
         use crate::gate::merge_claim::Hand;
         match self {
-            Self::Ship => Hand::Ship,
+            Self::Ship | Self::UnattendedShip => Hand::Ship,
             Self::Drain => Hand::Drain,
             Self::Burndown => Hand::Burndown,
             Self::Release => Hand::Release,
@@ -141,13 +142,14 @@ pub(crate) fn merge(
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
-            recheck(
+            recheck_with_supervision(
                 root,
                 &subject,
                 &entry.policy,
                 spec_ids,
                 entry.floor,
                 crate::gate::role_authority::has_integrity_floor_authority,
+                || recheck_supervision(root, forge, caller, change, spec_ids, opts),
             )
             .map_err(|(kind, why)| {
                 let error = anyhow::anyhow!("{why}");
@@ -162,6 +164,51 @@ pub(crate) fn merge(
         (Err(_), Some((kind, why))) => Err(MergeError::Refused(kind, why)),
         (Err(e), None) => Err(MergeError::Forge(e)),
     }
+}
+
+// trace:TASK-3976 | ai:codex
+fn recheck_supervision(
+    root: &std::path::Path,
+    forge: &dyn Forge,
+    caller: Caller,
+    change: &ChangeRef,
+    spec_ids: &[String],
+    opts: &MergeOptions,
+) -> Result<(), (ShipRefusal, String)> {
+    let mut ids = spec_ids.to_vec();
+    match caller {
+        Caller::UnattendedShip => ids.extend(crate::pr_service::ship_gate_local_ids(root)),
+        Caller::Drain | Caller::Burndown => {}
+        _ => return Ok(()),
+    }
+    let expected_base = Some(change.base.as_str()).filter(|base| !base.is_empty());
+    // A missing transport pin must also withdraw any drain admission.
+    let head = opts.match_head.as_deref().unwrap_or_default();
+    let records = crate::pr_service::live_supervision_records(
+        root,
+        forge,
+        change.id,
+        ids,
+        expected_base,
+        Some(head),
+    );
+    if caller != Caller::UnattendedShip && records.len() != spec_ids.len() {
+        return Err((
+            ShipRefusal::Review,
+            format!("PR-{}: merge supervision could not be resolved", change.id),
+        ));
+    }
+    let holds = super::ship::effective_supervised_merge_holds(&records, false);
+    if let Some((spec, label)) = holds.first() {
+        return Err((
+            ShipRefusal::Review,
+            format!(
+                "PR-{}: {spec} is marked {label} — merge requires human/advisor review",
+                change.id,
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// How a head behind its base is judged in review-gated mode.
@@ -556,6 +603,27 @@ pub(crate) fn recheck(
     floor_at_entry: bool,
     floor_now: impl Fn() -> bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
+    recheck_with_supervision(
+        project_root,
+        change,
+        entry,
+        spec_ids,
+        floor_at_entry,
+        floor_now,
+        || Ok(()),
+    )
+}
+
+// trace:TASK-3976 | ai:codex
+fn recheck_with_supervision(
+    project_root: &std::path::Path,
+    change: &ChangeRef,
+    entry: &crate::landing_policy::LandingPolicy,
+    spec_ids: &[String],
+    floor_at_entry: bool,
+    floor_now: impl Fn() -> bool,
+    supervision: impl FnOnce() -> Result<(), (ShipRefusal, String)>,
+) -> Result<(), (ShipRefusal, String)> {
     use crate::gate::ship::ShipRefusal;
     let subject = format!("PR-{}", change.id);
     let base = if change.base.trim().is_empty() {
@@ -592,6 +660,7 @@ pub(crate) fn recheck(
             )
         })?;
     }
+    supervision()?;
     let policy = crate::landing_policy::load(project_root);
     if let Some(why) = crate::landing_policy::policy_change_refusal(entry, &policy, &subject) {
         return Err((ShipRefusal::Review, why));

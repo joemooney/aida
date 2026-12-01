@@ -871,7 +871,7 @@ pub(crate) fn integrate_wave_prs(
         // BUG-727: a spec whose execution_mode is anything but `drain` (or is
         // unset — fail safe) must never be auto-merged. Checked FIRST so a
         // supervised PR doesn't even consume a CI wait.
-        let supervision_label = wave_pr_supervision_label(project_root, &pr.spec);
+        let supervision_label = wave_pr_supervision_label(project_root, pr);
 
         // The bounded foreground wait. `NoSignal` carrying a bound message is
         // the "wait expired" case ADR-22 requires us to PARK, not abort.
@@ -979,50 +979,28 @@ pub(crate) fn integrate_wave_prs(
 // trace:BUG-1163 | ai:claude (supersedes the TASK-1169 fail-open tolerance)
 pub(crate) fn wave_pr_supervision_label(
     project_root: &std::path::Path,
-    spec: &str,
+    pr: &burndown::ResidualPr,
 ) -> Option<String> {
-    let want = spec.to_ascii_uppercase();
-    // `Some(mode)` ONLY when the spec's row was actually read from the store;
-    // `None` means unresolvable — store unreadable (a concurrent write) OR spec
-    // absent — and the fail-closed helper turns that into a hold.
-    let resolved = load_store_for_lookup(project_root).and_then(|store| {
-        store
-            .requirements
-            .iter()
-            .find(|r| {
-                r.spec_id
-                    .as_deref()
-                    .map(|s| s.eq_ignore_ascii_case(&want))
-                    .unwrap_or(false)
-                    || r.agreed_id
-                        .as_deref()
-                        .map(|s| s.eq_ignore_ascii_case(&want))
-                        .unwrap_or(false)
-            })
-            .map(|r| r.execution_mode)
-    });
-    supervision_hold_label(spec, resolved)
+    supervision_hold_label(
+        &pr.spec,
+        crate::pr_service::unattended_merge_mode(
+            project_root,
+            forge::forge_for(project_root).as_ref(),
+            pr.number,
+            &pr.spec,
+        ),
+    )
 }
 
-/// BUG-1163: the fail-closed supervision decision, split from store I/O so the
-/// safety property is unit-testable. `resolved` is `Some(mode)` only when the
-/// spec's row was read from the store (`mode` may itself be `None` = unset);
-/// `None` means the mode was unresolvable (store unreadable OR spec absent) and
-/// MUST hold — a supervision fence never merges on "can't tell", because the
-/// dangerous direction is merging drive/guided/operator work unreviewed, while a
-/// false hold only leaves a PR open for a human.
-// trace:BUG-1163 | ai:claude
-pub(crate) fn supervision_hold_label(
+fn supervision_hold_label(
     spec: &str,
-    resolved: Option<Option<aida_core::ExecutionMode>>,
+    resolved: Option<crate::gate::unset_mode::EffectiveMode>,
 ) -> Option<String> {
     match resolved {
         None => Some(format!(
             "merge supervision unresolved for {spec} — held for safety"
         )),
-        Some(mode) if crate::gate::ship::merge_requires_supervision(mode) => {
-            Some(crate::gate::ship::supervision_mode_label(mode))
-        }
+        Some(mode) if mode.requires_supervision() => Some(mode.label()),
         Some(_) => None,
     }
 }
@@ -1031,6 +1009,11 @@ pub(crate) fn supervision_hold_label(
 mod bug_1163_supervision_fail_closed_tests {
     use super::*;
     use aida_core::ExecutionMode;
+
+    fn mode(mode: Option<ExecutionMode>) -> crate::gate::unset_mode::EffectiveMode {
+        let req = Requirement::new(String::new(), String::new());
+        crate::gate::unset_mode::UnsetModePolicy::default().resolve(mode, &req)
+    }
 
     // BUG-1163: an unresolvable mode — store unreadable (a concurrent write) OR
     // the spec absent — MUST hold. This is the exact leak: three drive specs
@@ -1053,16 +1036,16 @@ mod bug_1163_supervision_fail_closed_tests {
             ExecutionMode::Decide,
         ] {
             assert!(
-                supervision_hold_label("X", Some(Some(m))).is_some(),
+                supervision_hold_label("X", Some(mode(Some(m)))).is_some(),
                 "{m:?} must hold"
             );
         }
         assert!(
-            supervision_hold_label("X", Some(None)).is_some(),
+            supervision_hold_label("X", Some(mode(None))).is_some(),
             "unset mode is supervised — must hold"
         );
         assert!(
-            supervision_hold_label("X", Some(Some(ExecutionMode::Drain))).is_none(),
+            supervision_hold_label("X", Some(mode(Some(ExecutionMode::Drain)))).is_none(),
             "drain is the only mode that auto-merges"
         );
     }
@@ -1353,7 +1336,7 @@ pub(crate) fn merge_wave_pr(
     // (a future wave path, a refactor, a re-entry) can merge a supervised spec
     // by bypassing the upstream gate. It reuses the same fail-closed resolver,
     // so an unresolvable mode holds here too. trace:BUG-1163 | ai:claude
-    if let Some(label) = wave_pr_supervision_label(project_root, &pr.spec) {
+    if let Some(label) = wave_pr_supervision_label(project_root, pr) {
         // BUG-1167: persist the hold as a substrate marker so a CONCURRENT
         // merger (an integrate sweep, another agent session, a stale-binary
         // drain) also refuses at the merge_change chokepoint — not just this
@@ -1404,7 +1387,13 @@ pub(crate) fn merge_wave_pr(
     // unserialized. Contention here just skips the PR for this wave.
     // trace:TASK-1244 | ai:claude
     let lease_root = main_worktree_root_from(project_root);
-    let lease_target = crate::pr_cmd::pr_ship_target_branch(pr.number);
+    let merge_forge = forge::forge_for(project_root);
+    let lease_target = merge_forge
+        .change_metadata(pr.number, &mut network_retry::NoopSink)
+        .ok()
+        .map(|meta| meta.base_ref)
+        .filter(|base| !base.is_empty())
+        .unwrap_or_else(|| crate::pr_cmd::pr_ship_target_branch(pr.number));
     let _merge_lease = match crate::merge_lock::acquire(
         &lease_root,
         &lease_target,
@@ -1450,7 +1439,7 @@ pub(crate) fn merge_wave_pr(
         id: pr.number,
         url: String::new(),
         branch: pr.branch.clone(),
-        base: String::new(),
+        base: lease_target,
         title: None,
     };
     let opts = forge::MergeOptions {
@@ -1458,11 +1447,11 @@ pub(crate) fn merge_wave_pr(
         squash_subject: None,
         squash_body: None, // trace:TASK-1330 | ai:claude
         delete_branch: false,
-        match_head: wave_match_head, // trace:BUG-1918
+        match_head: wave_match_head.or(forge_head), // trace:BUG-1918
     };
     // trace:STORY-2903 | ai:claude
     match crate::gate::landing_merge::merge(
-        forge::forge_for(project_root).as_ref(),
+        merge_forge.as_ref(),
         project_root,
         crate::gate::landing_merge::Caller::Burndown,
         landing_entry,

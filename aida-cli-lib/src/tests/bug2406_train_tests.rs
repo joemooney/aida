@@ -90,6 +90,11 @@ if a[:2]==['pr','view']:
     emit(v)
 if a[:2]==['pr','list']:
     if 'number,headRefName,body' in a: emit([])
+    if 'number,url,headRefName,baseRefName' in a:
+        for v in s['prs'].values():
+            if v['state']=='OPEN' and ('--base' not in a or v['baseRefName']==a[a.index('--base')+1]):
+                print('\t'.join([str(v['number']),v['url'],v['headRefName'],v['baseRefName']]))
+        sys.exit(0)
     if '--state' in a and a[a.index('--state')+1]=='open':
         for n in ['11','12']:
             v=meta(n)
@@ -183,10 +188,18 @@ impl Fixture {
         self._env = Some(guard);
     }
     fn new(bound: bool) -> Self {
-        Self::with_member_metadata(bound, None, None)
+        Self::with_default_member_path(bound, None, None)
     }
     // trace:BUG-2441 | ai:codex
-    fn with_member_metadata(bound: bool, branch: Option<&str>, title: Option<&str>) -> Self {
+    fn with_default_member_path(bound: bool, branch: Option<&str>, title: Option<&str>) -> Self {
+        Self::with_member_metadata(bound, branch, title, "car11")
+    }
+    fn with_member_metadata(
+        bound: bool,
+        branch: Option<&str>,
+        title: Option<&str>,
+        first_path: &str,
+    ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let origin = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -248,7 +261,10 @@ impl Fixture {
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("source/{alias}"));
             g(root, &["checkout", "-qb", &branch, "main"]);
-            fs::write(root.join(format!("car{n}")), format!("reviewed {n}\n")).unwrap();
+            let path = if n == 11 { first_path } else { "car12" };
+            let path = root.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, format!("reviewed {n}\n")).unwrap();
             let sha = commit(root, &title);
             g(root, &["push", "-q", "origin", &branch]);
             g(root, &["checkout", "-q", "main"]);
@@ -396,7 +412,7 @@ fn bug2441_rework_branch_trains(trailer_only: bool) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(
+    let f = Fixture::with_default_member_path(
         true,
         Some("bug-b6b1278890774ef993d2ebc327862470-173-2"),
         Some(if trailer_only {
@@ -449,7 +465,7 @@ fn bug2441_unresolved_member_refuses((branch, title, cause): (&str, &str, &str))
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(true, Some(branch), Some(title));
+    let f = Fixture::with_default_member_path(true, Some(branch), Some(title));
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
     // trace:BUG-2538 | ai:codex — evidence preflight now refuses before open.
@@ -473,7 +489,8 @@ fn bug2441_resolved_but_uncovered_member_names_coverage_refusal() {
         return;
     }
     let branch = "story-b6b1278890774ef993d2ebc327862470-999999-2";
-    let f = Fixture::with_member_metadata(true, Some(branch), Some("fix: rework (Refs BUG-2400)"));
+    let f =
+        Fixture::with_default_member_path(true, Some(branch), Some("fix: rework (Refs BUG-2400)"));
     let dir = crate::leases::leases_dir(f.root());
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("coverage.toml"), format!(
@@ -2193,7 +2210,7 @@ fn bug_2569_train_lands_a_carried_member_whose_car_names_a_spec_refused_elsewher
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+    let f = Fixture::with_default_member_path(false, Some(BUG2569_BRANCH), None);
     bug2569_carried_head(&f, "Merge main into the member (STORY-2220)");
     bug2569_refusal(&f, 99, &"c".repeat(40));
     let forge = GitHubForge::new(f.root());
@@ -2222,7 +2239,7 @@ fn bug_2569_member_gate_refuses_what_the_merge_step_would_refuse() {
         "Merge main into the member (BUG-2400,STORY-2220)",
         "Merge main into the member (BUG-2400 Refs: STORY-2220,BUG-2400)",
     ] {
-        let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+        let f = Fixture::with_default_member_path(false, Some(BUG2569_BRANCH), None);
         bug2569_carried_head(&f, subject);
         let inside = f.records[0]["reviewed_sha"].as_str().unwrap().to_string();
         bug2569_refusal(&f, 99, &inside);
@@ -2269,7 +2286,7 @@ mod story_2905_enforce {
         title: Option<&str>,
         case: impl FnOnce(&Fixture, &GitHubForge, &Built, &ChangeRef),
     ) {
-        let mut f = Fixture::with_member_metadata(true, None, title);
+        let mut f = Fixture::with_default_member_path(true, None, title);
         fs::write(
             f.root().join(".aida/config.toml"),
             format!("{FIXTURE_CONFIG}[landing]\nmode = \"review-gated\"\n"),
@@ -2847,7 +2864,7 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+    let f = Fixture::with_default_member_path(false, Some(BUG2569_BRANCH), None);
     bug2569_carried_head(&f, "Merge main into the member (STORY-2220)");
     let inside = f.records[0]["reviewed_sha"].as_str().unwrap().to_string();
     bug2569_refusal(&f, 99, &"c".repeat(40));
@@ -2863,7 +2880,7 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
 
 // trace:TASK-3976 | ai:codex
 #[test]
-fn explicit_drain_live_uses_remote_base_and_named_tty_check_reports_fallback() {
+fn task_3976_train_uses_remote_base_and_named_tty_check_reports_fallback() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -2947,16 +2964,204 @@ fn explicit_drain_live_uses_remote_base_and_named_tty_check_reports_fallback() {
             .contains("`car11`"),
         "{json}"
     );
+}
 
+// trace:TASK-3976 | ai:codex
+const TASK_3976_FLOOR_FILE: &str = "aida-cli-lib/src/gate/fixture.rs";
+
+#[test]
+fn task_3976_train_check_reports_builtin_path_with_unreadable_policy() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::pr_train::check::{collect_report, render_text, CheckOptions};
+    let mut f = Fixture::with_member_metadata(true, None, None, TASK_3976_FLOOR_FILE);
+    let root = f.root().to_owned();
     fs::write(
-        config,
+        root.join(".aida/config.toml"),
         format!("{FIXTURE_CONFIG}\n[mandate.human_gates]\nprotected_paths = false\n"),
     )
     .unwrap();
-    g(&root, &["reset", "--soft", &protected]);
-    g(&root, &["add", "-f", ".aida/config.toml"]);
     commit(&root, "unreadable path policy");
     g(&root, &["push", "-q", "origin", "main"]);
-    assert!(matches!(live.observe_gate(11, None),
-        crate::forge_observed::Observed::Transient(why) if why.contains("protected gate paths could not be read")));
+    f._env = None;
+    let mut ambient = task_3976_ambient(&f);
+    ambient.set_terminal(true);
+    let opts = CheckOptions {
+        prs: &[11],
+        all_open: false,
+        skip_full_check: false,
+        json: false,
+        timeout: std::time::Duration::from_secs(60),
+    };
+    let (base, rows) = collect_report(&opts, || Ok((root.clone(), root.clone()))).unwrap();
+    let report = render_text(base.as_deref(), &rows);
+    assert!(report.contains("#11  no"), "{report}");
+    assert!(report.contains(TASK_3976_FLOOR_FILE), "{report}");
+    assert!(report.contains("drain (supervised:"), "{report}");
+    assert!(
+        report.contains("protected_paths must be a list"),
+        "{report}"
+    );
+}
+
+fn task_3976_ambient(f: &Fixture) -> crate::gate::test_support::AmbientGuard {
+    crate::gate::test_support::AmbientGuard::hermetic_and(
+        f.root(),
+        None,
+        &[
+            ("PATH", Some(f.path.as_str())),
+            ("AIDA_HEADLESS", None),
+            ("AIDA_DEPUTY_JOB", None),
+        ],
+    )
+}
+
+#[test]
+fn task_3976_drain_and_wave_screen_explicit_drain_at_admission() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::auto_complete::PhaseDriver as _;
+    use crate::gate::landing_merge::{merge, Caller, Entry, MergeError};
+    let mut f = Fixture::with_member_metadata(true, None, None, TASK_3976_FLOOR_FILE);
+    f._env = None;
+    let _ambient = task_3976_ambient(&f);
+    for (number, spec) in [(11, "BUG-2400"), (12, "STORY-2220")] {
+        let mut driver = crate::RealPhaseDriver::new(
+            f.root().into(),
+            spec.into(),
+            "test-queue".into(),
+            None,
+            false,
+            None,
+            crate::AutonomyMode::Default,
+            "run-token".into(),
+            false,
+            false,
+            false,
+            false,
+            crate::auto_complete::LifecycleSkip::default(),
+            crate::auto_complete::AutoCompleteVariant::Full,
+        );
+        driver.pr_number = Some(number);
+        let pr = crate::burndown::ResidualPr {
+            number: number.into(),
+            spec: spec.into(),
+            title: String::new(),
+            branch: format!("source/{spec}"),
+        };
+        let drain = driver.merge_supervision_hold();
+        let wave = crate::burndown_run::wave_pr_supervision_label(f.root(), &pr);
+        for label in [drain, wave] {
+            if number == 11 {
+                let label = label.expect("the built-in protected path requires supervision");
+                assert!(label.contains("drain (supervised:"), "{label}");
+                assert!(label.contains(TASK_3976_FLOOR_FILE), "{label}");
+            } else {
+                assert_eq!(label, None);
+            }
+        }
+        let head = g(f.root(), &["rev-parse", &pr.branch]);
+        for caller in [Caller::Drain, Caller::Burndown] {
+            let merges = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let mut forge = crate::forge::fake::RecordingForge::new();
+            forge.metadata_head = head.clone();
+            forge.metadata_branch = pr.branch.clone();
+            forge.merges = Some(merges.clone());
+            let change = ChangeRef {
+                id: number.into(),
+                url: String::new(),
+                branch: pr.branch.clone(),
+                base: "main".into(),
+                title: None,
+            };
+            let opts = crate::forge::MergeOptions {
+                method: crate::forge::MergeMethod::Squash,
+                squash_subject: None,
+                squash_body: None,
+                delete_branch: false,
+                match_head: Some(head.clone()),
+            };
+            let result = merge(
+                &forge,
+                f.root(),
+                caller,
+                &Entry::capture(f.root()),
+                &change,
+                &[spec.into()],
+                &opts,
+                &mut crate::network_retry::NoopSink,
+                &|_, _| Ok(Vec::new()),
+            );
+            if number == 11 {
+                assert!(
+                    matches!(result, Err(MergeError::Refused(_, ref why))
+                        if why.contains("drain (supervised:")
+                            && why.contains(TASK_3976_FLOOR_FILE)),
+                    "{caller:?}: {result:?}"
+                );
+                assert!(merges.lock().unwrap().is_empty());
+            } else {
+                assert!(result.is_ok(), "{caller:?}: {result:?}");
+                assert_eq!(*merges.lock().unwrap(), vec![12]);
+            }
+        }
+    }
+}
+
+#[test]
+fn task_3976_direct_ship_uses_retarget_base_with_stale_origin_head() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let mut f = Fixture::new(true);
+    let root = f.root().to_owned();
+    g(&root, &["checkout", "-qb", "current-default"]);
+    fs::write(
+        root.join(".aida/config.toml"),
+        format!("{FIXTURE_CONFIG}\n[mandate.human_gates]\nprotected_paths = [\"car11\"]\n"),
+    )
+    .unwrap();
+    commit(&root, "protect car11 on the current default");
+    g(&root, &["push", "-q", "origin", "current-default"]);
+    g(
+        f._origin.path(),
+        &["symbolic-ref", "HEAD", "refs/heads/current-default"],
+    );
+    g(&root, &["checkout", "-q", "main"]);
+    let mut state: Value =
+        serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap();
+    state["prs"]["11"]["baseRefName"] = json!("current-default");
+    save(&root, &state);
+    f._env = None;
+    let _ambient = task_3976_ambient(&f);
+    let previous = std::env::current_dir().unwrap();
+    std::env::set_current_dir(&root).unwrap();
+    let result = crate::pr_cmd::pr_ship_handler(
+        Some(11),
+        true,
+        true,
+        false,
+        false,
+        None,
+        None,
+        true,
+        false,
+        false,
+        Some(1),
+        false,
+    );
+    std::env::set_current_dir(previous).unwrap();
+    let err = result.unwrap_err();
+    assert_eq!(
+        g(&root, &["symbolic-ref", "refs/remotes/origin/HEAD"]),
+        "refs/remotes/origin/main"
+    );
+    let reason = format!("{err:#}");
+    assert!(
+        reason.contains("drain (supervised:") && reason.contains("`car11`"),
+        "{reason}"
+    );
+    assert!(calls(&root).is_empty());
 }

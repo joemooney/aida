@@ -2864,18 +2864,26 @@ impl MemberChecks for LiveChecks<'_> {
             }
         };
         let policy = crate::gate::unset_mode::UnsetModePolicy::load_at(root, Some(tip));
-        if let Err(why) = &policy.protected {
-            return Err(MemberGateError::Unavailable(format!(
-                "its protected gate paths could not be read at {} ({why})",
-                short(tip)
-            )));
-        }
+        let policy_error = policy.protected.as_ref().err().cloned();
         let mut records = crate::pr_service::ship_gate_spec_records_with_policy(
             self.project_root,
             ids.to_vec(),
             || policy,
         );
         screen_drain_paths(root, tip, head, &mut records);
+        if let Some(why) = policy_error {
+            let reason = records
+                .iter()
+                .find(|(_, _, mode)| mode.is_supervised_drain())
+                .map(|(id, _, mode)| format!("{id} is marked {} at {}", mode.label(), short(tip)))
+                .unwrap_or_else(|| {
+                    format!(
+                        "its protected gate paths could not be read at {} ({why})",
+                        short(tip)
+                    )
+                });
+            return Err(MemberGateError::Unavailable(reason));
+        }
         Ok(records)
     }
     fn interactive_tty(&self) -> bool {

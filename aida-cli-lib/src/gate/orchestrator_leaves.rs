@@ -31,6 +31,9 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::landing_policy::load_checked",
             "crate::landing_policy::policy_change_refusal",
             "crate::network_retry::RetrySink",
+            // trace:TASK-3976 | ai:codex
+            "crate::pr_service::live_supervision_records",
+            "crate::pr_service::ship_gate_local_ids",
             "crate::trusted_config::local_default_branch_name",
             "crate::trusted_config::rev_parse_commit",
         ],

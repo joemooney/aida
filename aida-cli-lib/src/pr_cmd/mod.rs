@@ -98,11 +98,11 @@ pub(crate) use slice::{
 fn acquire_merge_lease(
     main_worktree: &std::path::Path,
     pr: u64,
+    target: &str,
 ) -> Result<crate::merge_lock::MergeLease> {
-    let target = pr_ship_target_branch(pr);
     crate::merge_lock::acquire(
         main_worktree,
-        &target,
+        target,
         Some(pr),
         "aida pr ship",
         crate::merge_lock::DEFAULT_WAIT,
@@ -298,6 +298,21 @@ fn ship_preflight_gates(
         override_stale_check,
     )
     .map_err(|(kind, refusal)| kind.error(refusal))
+}
+
+// trace:TASK-3976 | ai:codex
+fn ship_supervision_records(
+    root: &std::path::Path,
+    change: &crate::forge::ChangeRef,
+    mut ids: Vec<String>,
+    head: Option<&str>,
+) -> Vec<ShipGateSpecRecord> {
+    ids.extend(ship_gate_local_ids(root));
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    let base = fresh_ship_base(root, &change.base, &change.branch);
+    ship_gate_records_at(root, ids, base.as_deref(), head)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -739,8 +754,15 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     // trace:BUG-B6B1278890774EF993D2EBC327862470-042 | ai:claude
     if !already_merged {
         if let Some(change) = target_change.as_ref() {
-            let default_branch = crate::forge::local_origin_head_branch(&project_root)
-                .or_else(|| crate::forge::probe_default_branch(&project_root));
+            let local_default = crate::forge::local_origin_head_branch(&project_root);
+            let default_branch = if local_default.as_deref() == Some(change.base.as_str()) {
+                local_default
+            } else {
+                crate::gate::review_carryover::protected_base(&project_root)
+                    .ok()
+                    .or(local_default)
+                    .or_else(|| crate::forge::probe_default_branch(&project_root))
+            };
             if let Some(refusal) = pr_ship::stacked_base_refusal(
                 pr_number,
                 &change.base,
@@ -1017,33 +1039,27 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     let interactive_tty = ship_interactive_tty();
     // trace:STORY-2884 | ai:claude
     let unset_default_heads = crate::gate::unset_mode::CheckedHeads::default();
-    let supervised = if already_merged {
+    let gate_change = crate::forge::ChangeRef {
+        id: pr_number,
+        url: String::new(),
+        branch: ship_branch.clone(),
+        base: retarget_base.clone(),
+        title: target_change.as_ref().and_then(|c| c.title.clone()),
+    };
+    let supervised = if already_merged || interactive_tty || mandate_cover.is_ok() {
         Vec::new()
     } else {
-        // STORY-1698: an advisor covered by an active mandate is the explicit
-        // advisor merge this gate waits for (operator-only specs never are:
-        // the mandate refuses them). trace:STORY-1698 | ai:claude
-        let allowed = interactive_tty || mandate_cover.is_ok();
-        // Read the PR's changed files for explicit and project-default drains.
-        // Preflight refuses a head that differs from the checked head.
-        let change_paths = || {
-            let head = pr_head_sha_for_merge_gate(&project_root, pr_number, &ship_branch)?;
+        let head = pr_head_sha_for_merge_gate(&project_root, pr_number, &ship_branch);
+        let records =
+            ship_supervision_records(&project_root, &gate_change, mandate_ids(), head.as_deref());
+        if let Some(head) = head.filter(|_| {
+            records
+                .iter()
+                .any(|(_, _, mode)| mode.mode == Some(aida_core::ExecutionMode::Drain))
+        }) {
             unset_default_heads.record(&head);
-            crate::gate::unset_mode::changed_paths(
-                &project_root,
-                &format!("origin/{retarget_base}"),
-                &head,
-            )
-        };
-        let mut holds = supervised_specs_for_ship(&project_root, allowed, change_paths);
-        if pr_number > 0 && !allowed {
-            let mut records = ship_gate_spec_records_for_ids(&project_root, mandate_ids());
-            withdraw_unset_defaults(&mut records, change_paths);
-            holds.extend(supervised_specs_in(records, false));
-            holds.sort();
-            holds.dedup();
         }
-        holds
+        supervised_specs_in(records, false)
     };
     if !supervised.is_empty() {
         for (id, label) in &supervised {
@@ -1075,17 +1091,16 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     .join(", ")
             )),
         );
-        return Err(crate::gate::ship::ShipRefusal::Review
-            .error("PR left open — awaiting independent review"));
+        let detail = supervised
+            .iter()
+            .map(|(id, label)| format!("{id} is marked {label}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(crate::gate::ship::ShipRefusal::Review.error(format!(
+            "PR left open — awaiting independent review ({detail})"
+        )));
     }
 
-    let gate_change = crate::forge::ChangeRef {
-        id: pr_number,
-        url: String::new(),
-        branch: ship_branch.clone(),
-        base: retarget_base.clone(),
-        title: target_change.as_ref().and_then(|c| c.title.clone()),
-    };
     let preflight_head_sha = if !already_merged {
         ship_preflight_gates(
             &project_root,
@@ -1260,7 +1275,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     // PR's base branch, held on the MAIN clone (all mergers resolve here), and
     // released after pull, before cleanup. Bounded-wait-then-refuse on contention.
     // trace:STORY-1171 | ai:claude
-    let merge_lease = acquire_merge_lease(&main_worktree, pr_number)?;
+    let merge_lease = acquire_merge_lease(&main_worktree, pr_number, &retarget_base)?;
     dispatch_ship_checkpoint_ledgered(
         &main_worktree,
         dispatch_ctx,
@@ -1379,6 +1394,33 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 &refusal,
             );
             return Err(crate::gate::ship::ShipRefusal::Review.error(refusal));
+        }
+        // Re-screen the exact head with the freshly fetched target base while
+        // holding the merge lease, before any hold release or merge.
+        // trace:TASK-3976 | ai:codex
+        let unattended_ship = !ship_interactive_tty() && mandate_cover.is_err();
+        if unattended_ship {
+            let mut ids = gate_spec_ids.clone();
+            ids.extend(ship_gate_local_ids(&project_root));
+            let records = live_supervision_records(
+                &project_root,
+                crate::forge::forge_for(&project_root).as_ref(),
+                pr_number,
+                ids,
+                Some(&gate_change.base),
+                Some(head_sha.as_deref().unwrap_or_default()),
+            );
+            let holds = supervised_specs_in(records, false);
+            if !holds.is_empty() {
+                let detail = holds
+                    .into_iter()
+                    .map(|(id, label)| format!("{id} is marked {label}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                return Err(crate::gate::ship::ShipRefusal::Review.error(format!(
+                    "PR-{pr_number} left OPEN — {detail}; merge requires human/advisor review"
+                )));
+            }
         }
         // BUG-1918: what the PR ships comes from the forge too (head ref and
         // commit trailers), so shipping from main still finds its authors.
