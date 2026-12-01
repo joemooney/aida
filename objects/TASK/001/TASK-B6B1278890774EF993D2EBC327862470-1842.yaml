@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T15:25:32.494068216Z
-modified_at: 2026-12-01T20:02:13.795703944Z
+modified_at: 2026-12-01T23:39:03.029089843Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a20f1d-f273-7951-b8ed-7f69ab2c7d00
   created_at: 2026-11-30T15:25:53.568524376Z
+comments:
+- id: 01a233fa-422c-74b0-834c-4a6a7688de95
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:39):
+    # TASK-3714 (INTEGRATION track; advisor-123 13:23 approved; drain; review follow-up from TASK-3883). Lane: CODEX. EXISTING pre-created branch task-3714-dispatcher-fixture-real-cli at integration tip e707e6630cc (it is NOT a reason to stop; BUG-2806's rework is PARKED, so work against review_watch.rs as it is at this tip). TEST ONLY, ≤60 changed lines. Commit trailer: (TASK-3714). Read `aida show TASK-3714 --full` first.
+    GAP: the review-watch dispatcher fixture (tests/task_1993_review_watch_tests.rs ~:1100-1129) emits JSON built by calling the serializer inside the test. It verifies the consumer, but it still passes if the REAL queue CLI rejects --format json combined with the watch context (cli_entry.rs ~:224-227, :329-335, :548-557) or routes errors through the ordinary agent renderer.
+    DO: make the fixture drive the REAL queue CLI entry point with --format json and the watch context, and assert the consumer parses that real output (success and one error case). TEST ONLY: no production code change. If the real path can't be driven without a production change, STOP and report.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for task_1993_review_watch_tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T23:39:03.029089843Z
+  modified_at: 2026-12-01T23:39:03.029089843Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23025-dd8a-7d03-a3ab-d98bee2de0b5
   author: joe
