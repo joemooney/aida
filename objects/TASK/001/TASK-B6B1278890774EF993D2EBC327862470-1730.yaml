@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T10:07:14.975610990Z
+modified_at: 2026-12-01T11:26:13.909419606Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -232,6 +232,13 @@ comments:
   created_at: 2026-12-01T10:07:14.975608075Z
   modified_at: 2026-12-01T10:07:14.975608075Z
   session_id: 01a230f6bde5
+- id: 01a2315b-61bc-74f3-9a23-a7550fbc23f6
+  author: joe
+  content: 'DEFERRED p3 display follow-ups (advisor-123 04:28; #5021 r2 approved at 7a823a56; recorded by product-17): (1) init_cmd.rs:1714 / requirements_cli.rs:3634: in a fresh no-upstream project with piped output, init still predicts an UPPERCASE node ID while the next add prints the lowercase hex from the stored ID. Make the onboarding example and the Added line use the same format-specific renderer, and extend task_3956_init_first_id.rs (it currently forces human output) to cover the TOON path. (2) requirements_cli.rs:6983-6990: in TOON show for a node with a friendly alias, id and canonical_id now hold the same stored value, although the field is conditional on a distinct friendly value. Preserve canonical_id for existing consumers and expose the friendly value explicitly, or document and retire the redundant field through the output-compatibility path.'
+  created_at: 2026-12-01T11:26:13.909419606Z
+  modified_at: 2026-12-01T11:26:13.909419606Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
