@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T20:26:43.253894161Z
+modified_at: 2026-12-01T20:31:09.849588051Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -427,12 +427,13 @@ comments:
   modified_at: 2026-12-01T20:19:24.922907159Z
   session_id: 01a233317dc7
   harness_version: codex-cli 0.167.0
-- id: 01a23349-c8b5-7081-8fb1-16c3a2487c13
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-564` at head `unavailable`.'
-  created_at: 2026-12-01T20:26:43.253885266Z
-  modified_at: 2026-12-01T20:26:43.253885266Z
-  session_id: 01a233317dc7
+- id: 01a2334e-3d3b-7770-ae68-0cf66b3cc52e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:52; SUPERSEDES the 13:07 r4 cap) BUG-2804 r4: the 30-line cap is WAIVED for this round. Publish the RETAINED r4 work as-is (85+/23-: base-ref reachability exclusion via ship''s own base resolution, plus the main and integration regressions; check-ci-fast green). This is a PUBLISH-ONLY round on the retained seat: commit with a (BUG-2804) trailer and push; NO new code. Its review decides; a new blocker goes to Joe.'
+  created_at: 2026-12-01T20:31:09.849588051Z
+  modified_at: 2026-12-01T20:31:09.849588051Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
