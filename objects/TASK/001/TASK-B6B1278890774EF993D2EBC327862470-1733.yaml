@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T11:43:12.705356308Z
+modified_at: 2026-12-01T11:43:41.530529465Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -192,6 +192,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3701 (origin TASK-b6b1278890774ef993d2ebc327862470-1733) — partial. The generated worksheet has no numbered Acceptance or Verify section. The following criteria come from the task description and the authoritative R2 brief.. Triage reason: r2 CR on #5026 @ea1eb0fc: simplify'
   created_at: 2026-12-01T11:43:12.705348687Z
   modified_at: 2026-12-01T11:43:12.705348687Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2316a-ef1a-7fe1-88e7-9fade7afde48
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3701):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ea1eb0fcec91
+    Recorded: 2026-12-01T11:40:16.668653423+00:00
+    Findings:
+    1. TASK-3701 / BUG-2686 AC3 at aida-cli-lib/src/events.rs:1269–1289. Resolve the owning root from the sync dispatch. The event writer takes the nearest .git ancestor and only consults the workspace manifest when that search fails. A workspace with its own valid .aida/config.toml and writable event stream inside an enclosing Git checkout can sync its own store but write its skip into the enclosing project's event stream, or fall back to the Git diagnostics file even while the workspace stream is writable. The test at aida-cli/tests/support/task_3701_store_gc.rs:34 always runs from the member repo, so it never reaches the workspace-root selection branch. Pass the resolved root with the store and add a direct workspace-root case.
+    2. aida-cli-lib/src/events.rs:1292–1294 grants a new write destination using worktree_gitdir_path, a parser originally used for container hints that follows a .git file's gitdir path without checking a backlink or pinning the directory that Git used for the sync (aida-core/src/git_ops.rs:4495–4522). If the store pointer changes between sync and logging, the append can create or modify aida-store-gc.jsonl in a different writable directory. O_NOFOLLOW protects the final directory and filename, but it does not bind the directory to the selected store. Keep the fallback in a verified store-owned location or pin and validate the Git metadata directory before using it for writes.
+    3. aida-cli-lib/src/events.rs:1294–1298 adds plain text to stdout when both log writes fail. The same helper runs from maybe_sync_pull (store_sync.rs:1765–1775), which list --sync --json and search --sync --json invoke before rendering JSON (requirements_cli.rs:4783 and 10037). The added prefix makes a successful read unparsable. Surface write failure through a channel compatible with the caller's output contract and cover dual-destination failure with machine output.
+    4. aida-cli-lib/src/store_sync.rs:168–174 only propagates explicit store selection for db. aida-cli-lib/src/store_sync.rs:1775 and aida-cli-lib/src/store_push_pull.rs:3189 hardcode false, so a successful implicit --sync read or pull against a separately selected --file store can record its GC skip under an unrelated cwd project. Propagate explicit store selection to each maintenance caller or choose a single store-scoped diagnostic destination.
+    5. aida-cli-lib/src/events.rs:1272–1274 introduces a blocking read on a best-effort sync path. WorkspaceManifest::discover checks only existence before reading .aida-workspace through read_atomic (aida-core/src/workspace.rs:74–86), so a non-regular manifest can stall discovery before the nonblocking event open or fallback. Reuse the sync's already resolved root or use a bounded regular-file discovery path.
+    6. TASK-3701's authoritative R2 brief limits rework to 60 changed lines. The R2 commit includes 115 insertions and 27 deletions, as the implementer also reported. Reduce the dispatch and writer delta or get an explicit scope amendment.
+    7. Deferred follow-up per advisor ruling. The primary append at aida-cli-lib/src/events.rs:1288 retains the first-round unbounded growth on checkouts that never run a drain, and the new Git diagnostics fallback at line 1294 has no rotation path. Bound the diagnostic history or aggregate it into a counter.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T11:43:41.338304063Z
+  modified_at: 2026-12-01T11:43:41.338304063Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
