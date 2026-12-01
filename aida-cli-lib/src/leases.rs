@@ -378,6 +378,27 @@ fn read_lease_text(path: &std::path::Path, limit: u64, flags: i32) -> std::io::R
     Ok(raw)
 }
 
+// trace:TASK-3680 | ai:codex — classification for the pickup diagnostic only.
+pub(crate) fn lease_refusal_kind(path: &std::path::Path, lease: &SessionLease) -> &'static str {
+    let kind = || {
+        let raw = read_lease_text(path, u64::MAX, 0).ok()?;
+        let current = toml::from_str::<SessionLease>(&raw).ok()?;
+        if &current != lease {
+            return None;
+        }
+        let table = raw.parse::<toml::Table>().ok()?;
+        match table.get("mcp_claim") {
+            Some(value) => value.as_bool(),
+            None => Some(path.file_name()?.to_str()?.starts_with("mcp-claim.")),
+        }
+    };
+    match kind() {
+        Some(true) => "MCP claim",
+        Some(false) => "session",
+        None => "unknown kind of",
+    }
+}
+
 /// The lease's last sign of life: the later of `started_at` and its lease
 /// file's mtime (heartbeats, role changes and lease rewrites bump it — the
 /// same freshness clock `auto_release_decision_for_lease` uses). The file is

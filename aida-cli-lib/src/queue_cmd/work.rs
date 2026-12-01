@@ -1026,11 +1026,7 @@ pub(crate) fn canonical_branch_lease_refusal(
         "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
     );
     for (path, lease) in blockers {
-        let is_claim = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("mcp-claim."));
-        let kind = if is_claim { "MCP claim" } else { "session" };
+        let kind = crate::leases::lease_refusal_kind(path, lease);
         let pid = lease
             .active_pid
             .or(lease.creator_pid)

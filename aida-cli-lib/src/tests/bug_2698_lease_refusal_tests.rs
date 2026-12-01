@@ -61,6 +61,14 @@ fn bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds() {
 #[test]
 fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command() {
     let (tmp, plain, claim) = fixture();
+    for (name, id, field) in [
+        ("dddddddddddd.toml", "dddddddddddd", "mcp_claim = true\n"),
+        ("mcp-claim.x.toml", "eeeeeeeeeeee", "mcp_claim = false\n"),
+        ("mcp-claim.bad.toml", "ffffffffffff", "mcp_claim = 'true'\n"),
+    ] {
+        let path = plain.with_file_name(name);
+        std::fs::write(path, lease_toml(id, "bug-2698", None) + field).unwrap();
+    }
     let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
     let blockers: Vec<_> = leases
         .iter()
@@ -69,7 +77,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
 
     assert!(
-        message.starts_with("canonical branch `bug-2698` still has 2 leases"),
+        message.starts_with("canonical branch `bug-2698` still has 5 leases"),
         "{message}"
     );
     for needle in [
@@ -78,6 +86,9 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         "pid 4242",
         "next: aida session end aaaaaaaaaaaa",
         "MCP claim lease bbbbbbbbbbbb (BUG-2698)",
+        "MCP claim lease dddddddddddd (BUG-2698)",
+        "session lease eeeeeeeeeeee (BUG-2698)",
+        "unknown kind of lease ffffffffffff (BUG-2698)",
         &format!("file {}", claim.display()),
         "pid unknown",
         "next: aida session end bbbbbbbbbbbb",
