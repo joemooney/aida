@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:57:11.878566549Z
-modified_at: 2026-12-01T05:21:29.122037722Z
+modified_at: 2026-12-01T05:25:56.151342469Z
 req_type: Task
 tags:
 - carried-from:TASK-3888
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-01T05:21:29.122034548Z
   modified_at: 2026-12-01T05:21:29.122034548Z
   session_id: 01a22ff01525
+- id: 01a23011-72a5-7a33-a8d9-cf86fa307cc4
+  author: joe
+  content: 'INTEGRATION PRE-CHECK (published by the integration seat from seat commit 8b963d5bd1): PASS with a reviewer note. The new test drives the real wait_for_ci_terminal through throttled, throttled, then ordinary polls on a fake clock and asserts idle samples [0, 0, 30] plus the pure-git NoSignal exit, which covers the TASK-3888 gap. To get there it adds #[cfg(test)]-only seams (clock, sleep, throttle sequence, idle sampling) inside wait_for_ci_terminal. Non-test behaviour is unchanged, but it is not a pure test-file change; flagged on the PR for the reviewer. ci_probe is not on the strict-path list.'
+  created_at: 2026-12-01T05:25:56.151342469Z
+  modified_at: 2026-12-01T05:25:56.151342469Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22fe9-c6b2-7f73-a582-1eef8343c442
   author: joe
