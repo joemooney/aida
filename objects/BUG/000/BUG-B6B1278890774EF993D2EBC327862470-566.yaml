@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T15:43:46.065406941Z
+modified_at: 2026-12-01T15:47:07.471894913Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -153,6 +153,13 @@ comments:
   content: PR-5041 at 24a10b7e50627f2f5fd5fb7ad6d0f6fe15f6acb4 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T15:43:17.506204823Z
   modified_at: 2026-12-01T15:43:17.506204823Z
+- id: 01a23249-cdb6-7be2-8206-709c78e60eea
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 08:53): MERGE-ONLY round on #5041 (codex, same branch): `git merge origin/main` (no rebase), keeping r2''s shared rework-budget check and the no-duplicate guard; STOP and report on a logic conflict. One review then covers r2 plus the merge.'
+  created_at: 2026-12-01T15:47:07.318731666Z
+  modified_at: 2026-12-01T15:47:07.318731666Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
