@@ -10542,6 +10542,51 @@ mod tests {
         count_objects(repo).expect("count-objects after seeding")
     }
 
+    // trace:TASK-3702 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn store_gc_child_runs_with_nice_19_and_idle_io() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        let counts = seed_multi_pack_store(&repo, 2);
+        assert!(counts.packs >= 2, "auto GC needs more than one pack");
+
+        let hooks = dir.path().join("hooks");
+        std::fs::create_dir(&hooks).unwrap();
+        let hook = hooks.join("pre-auto-gc");
+        // Git waits for the hook, so its PID stays live for both queries.
+        std::fs::write(
+            &hook,
+            r#"#!/bin/sh
+set -eu
+export LC_ALL=C
+cpu_nice=$(ps -o ni= -p "$PPID")
+io_class=$(ionice -p "$PPID")
+printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        run_git(
+            &repo,
+            &["config", "core.hooksPath", hooks.to_str().unwrap()],
+        );
+        run_git(&repo, &["config", "gc.autoPackLimit", "1"]);
+        run_git(&repo, &["config", "gc.auto", "6700"]);
+
+        let out = store_gc(&repo, "--auto", None).expect("launch git gc --auto");
+        assert!(out.success, "git gc --auto failed: {}", out.stderr);
+        let priority = std::fs::read_to_string(repo.join("git-gc-priority"))
+            .unwrap_or_else(|err| panic!("no pre-auto-gc observation: {err}; git: {}", out.stderr));
+        assert_eq!(
+            priority.split_whitespace().collect::<Vec<_>>(),
+            ["19", "idle"],
+            "git gc must run at nice 19 and idle I/O priority"
+        );
+    }
+
     /// The fixture helper itself: seeding N commits with a per-commit
     /// `git repack -d` must leave a genuine multi-pack state (>= 2 packs) — the
     /// precondition the aggressive-repack test depends on — and must pin the gc

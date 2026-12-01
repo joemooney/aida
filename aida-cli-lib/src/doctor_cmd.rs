@@ -528,6 +528,14 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // trace:STORY-2630 | ai:codex
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
+    // trace:TASK-3903 | ai:codex
+    if opts.category.is_none() && !opts.quiet_output {
+        if let Some(message) = crate::landing_policy::load(&project_root)
+            .watch_host_advisory(&project_root.join(".aida-store"))
+        {
+            eprintln!("{message}");
+        }
+    }
     // A bad `--since` fails the run with an error naming the flag rather than
     // silently applying no cutoff. trace:BUG-1622 | ai:claude
     if let Some(raw) = opts.since.as_deref() {

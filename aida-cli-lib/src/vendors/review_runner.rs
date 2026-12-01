@@ -269,14 +269,17 @@ const CODEX: ReviewVendor = ReviewVendor {
     sign_in: "run `codex login`",
 };
 
-/// Antigravity: print mode with the empty `--print=` value, so the prompt is
-/// read from the piped stdin; plan mode (no edits), no permission bypass, no
-/// slash commands. The runner's empty cwd is an untrusted workspace with no
-/// project settings, hooks or MCP config to load. `--sandbox` plus plan mode
-/// auto-denies shell, web and writes headless (seen live), but reads were seen
-/// allowed anywhere, so `--settings` denies every tool rule agy names. That
-/// deny is not yet verified live: agy stays `confinement_verified: false`.
+/// Antigravity: piped text on stdin selects print mode. In a live agy 1.5.18
+/// probe with the argv below and the runner's print timeout, piping
+/// `Reply with only PONG.` returned `PONG` with exit 0. Bare `--print` required
+/// an argument, and `--print=` failed with an empty-prompt error.
+/// The runner requests plan mode and disables slash commands. In the probe,
+/// agy warned that plan mode has no effect with slash commands disabled.
+/// The runner uses an empty cwd, requests `--sandbox`, and supplies
+/// `--settings` to deny every tool rule agy names. The probe only checked
+/// print mode, so `confinement_verified` stays false.
 // trace:STORY-3202 | ai:claude
+// trace:TASK-3686 | ai:codex
 pub(crate) const AGY: ReviewVendor = ReviewVendor {
     program: "agy",
     argv: &[
@@ -285,7 +288,6 @@ pub(crate) const AGY: ReviewVendor = ReviewVendor {
         "--sandbox",
         AGY_DENY_ALL_SETTINGS,
         "--disable-slash-commands",
-        "--print=",
     ],
     auth: &["GEMINI_API_KEY"],
     fixed_env: &[],
