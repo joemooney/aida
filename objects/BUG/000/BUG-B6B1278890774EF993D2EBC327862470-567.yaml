@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T19:49:10.324335699Z
+modified_at: 2026-12-01T20:13:05.295138588Z
 req_type: Bug
 tags:
 - strict
@@ -271,6 +271,23 @@ comments:
   modified_at: 2026-12-01T19:37:39.009495700Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2333d-4ff3-70d3-8a70-b1a035088808
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 1138a4f977bcd9282453ce1b61c62f9c3ee90b8b and the native worktree. The complete proposed PR diff is 90 insertions and 28 deletions against the merge base.
+
+    AC1 [evidence: behavioral-test] The verified-merge entry point in aida-cli-lib/src/pr_train.rs owns the shared deadline and retry. GitHub merge transport, required-check discovery and commit CI API reads honor the same scoped budget in forge.rs. The fake-forge matrix in src/tests/bug2807_train_tests.rs exercises case-insensitive merge 500s before and after landing, inconsistent Actions pagination, a truncated metadata response and a settled red required check.
+
+    AC2 [evidence: behavioral-test] The same matrix blocks fake metadata across the step deadline and checks for TrainCiUnavailable with zero merge calls. The existing drive path in pr_train.rs routes that error to suspension, retaining members and the merge journal.
+
+    Deep pass checked classification against HTTP casing and malformed or partial JSON, zero versus nonzero Actions counts, and repeat attempts against the exact train head. The settled CI decision is screened before interpreting transport text. A merge retry requires fresh forge observations and independent Git evidence of non-landing. The same merge lease, per-car authority checks and head pin apply on every attempt. Ambiguous confirmation suspends.
+
+    Observed validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set (296 tests), aida-ci-guards (51 tests), make check-ci-fast, and git diff --check. The targeted train lane job is still running. Native Git metadata is read-only, so the reviewed edits remain in the worktree for the host.
+  created_at: 2026-12-01T20:13:05.295138588Z
+  modified_at: 2026-12-01T20:13:05.295138588Z
+  session_id: 01a23326fd06
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
