@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:26:28.198040443Z
-modified_at: 2026-12-01T15:58:03.341730619Z
+modified_at: 2026-12-01T16:08:41.093605711Z
 req_type: Task
 tags:
 - carried-from:TASK-3670
@@ -37,6 +37,22 @@ comments:
   modified_at: 2026-12-01T15:33:08.054323295Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2325d-8e1a-7732-b903-f759717af28a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 357140ea530fd6eccb9fe93f6f45263526f92774. Reviewed `git diff origin/main...HEAD` for inherited integration changes and `git diff HEAD` plus the untracked inventory for the native-seat patch.
+
+    AC1: [evidence: behavioral-test] PASS. `aida-cli-lib/src/review_prepare.rs:1826` uses the shared product name and executable for the plain opt-in notice. `story3202_unverified_vendor_is_refused_as_a_default` at line 5555 checks the exact stderr line across three trusted settings fixtures and checks the selected reviewer with and without `--agent agy`. `story3202_pr_checkout_vendor_never_picks_the_finder` at line 5510 checks absence of the opt-in hint from checkout-only settings. Both passed in the 68-test `review_prepare` run.
+
+    Adversarial sweep: The notice uses the same descriptor as the start line and explicit flag. Exact line matching detects a prefix, suffix, embedded newline, or altered command spelling. The tests cover zero and three notice lines, and explicit selections take the existing start-line path. The patch adds no authority path and the existing refusal assertions passed. No follow-up fix was needed after review.
+
+    The 51 CI guard tests and the 300-test ratchet manifest check passed. Hosted CI for the publication head is pending host publication. The local fast gate is still running.
+  created_at: 2026-12-01T16:08:41.093605711Z
+  modified_at: 2026-12-01T16:08:41.093605711Z
+  session_id: 01a232530837
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22874-7ee6-7f53-86b3-7742aaa3b0cb
   author: joe
