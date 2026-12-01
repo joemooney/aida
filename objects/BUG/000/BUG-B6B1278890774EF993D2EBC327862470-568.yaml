@@ -1,0 +1,27 @@
+id: 01a232ad-5086-7b62-8ba5-09e8059388c7
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-568
+agreed_id: BUG-2808
+title: Global --format json overrides an explicit --write .md target through CLI dispatch (TASK-3977 AC3 holds only at unit level)
+description: |
+  Supersedes TASK-4016 (advisor-123 10:35). TASK-3977 AC3 (#4914, ede25439d1, on main) keeps Markdown for an explicit `.md` --write target, but only at unit level: through the real CLI, `aida review prepare --commit HEAD --format json --write out.md` still writes JSON (verified at bbabdfe2f2 by the TASK-4016 lane; finding TASK-73022632d35647cca3858b18ac0723e3-099). Cause: CLI dispatch synthesizes `--json` from the global --format, and that overrides the Markdown extension before #4914's logic runs.
+
+  ## Acceptance
+  - AC1: an explicit --write target with a non-.json extension wins over the global --format through the real CLI dispatch path: `--format json --write out.md` writes Markdown, and `--format json --write out.json` (or no --write) still writes JSON.
+  - AC2: an END-TO-END test drives the real CLI entry point (not the inner writer) for both cases above.
+  - AC3: the --write CLI reference (docs/cli/) states the rule (an explicit file extension wins over --format) with a one-line example.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T17:35:48.870564874Z
+modified_at: 2026-12-01T17:35:48.870564874Z
+req_type: Bug
+filed_at:
+  code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
+  branch: main
+  dirty: true
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
