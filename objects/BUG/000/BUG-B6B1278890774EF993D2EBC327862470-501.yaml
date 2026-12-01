@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T11:43:49.937145691Z
+modified_at: 2026-12-01T12:00:05.149009926Z
 req_type: Bug
 tags:
 - admission
@@ -751,6 +751,26 @@ comments:
     6. Move synchronous sidecar reads out of deadline-sensitive timeout rendering.
   created_at: 2026-12-01T11:43:49.937145691Z
   modified_at: 2026-12-01T11:43:49.937145691Z
+  session_id: 01a2316735ea
+  harness_version: codex-cli 0.167.0
+- id: 01a23179-f46f-7c03-a87f-2e50f0e255ce
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 59217229513b9a1c11786e978b90d5696b04e580. Reviewed the merge-base diff against origin/main and the native-seat edits awaiting the host commit.
+
+    AC1: [evidence: behavioral-test] bug_2740_writer_completes_during_wait_and_pickup_spawns passed. It completes a concurrent store mutation while cold-start capacity is exhausted. The existing CLI integration fixture at aida-cli/tests/story_1662_queue_work_wiring.rs:409 also exercises independent sync during admission.
+
+    AC2: [evidence: behavioral-test] bug_2740_reused_pid_and_holder_change passed for a matching sidecar, a stale start time under the same PID, and a replacement holder between scans. The external-holder and mediated-host tests passed for the unknown-operation path. The self-review found and updated the mediated-host assertion that still expected a command line.
+
+    Probe results: parsed command names supply the writer label. Legacy, malformed and mismatched sidecars supply no operation. The reader checks the open inode and compares process identity across scans, preserving the bounded Busy error code and its diagnostic chain. Operation attribution grants no authority.
+
+    Validation passed: 9 targeted BUG-2740 tests, 1 mediated-host regression, 51 CI guard tests, 48 fast gates, the 285-test ratchet manifest, cargo fmt and git diff --check.
+
+    The patch adds 106 lines and removes 307. Gross diff churn exceeds the 120-line target because the obsolete parser and its fixtures were removed. The six deferred findings are in the separate Round 10 comment. The lease-bound declaration is ready for host publication. One independent review of the published head remains. Escalate any AC1 or narrowed AC2 blocker from that review to Joe.
+  created_at: 2026-12-01T12:00:05.149009926Z
+  modified_at: 2026-12-01T12:00:05.149009926Z
   session_id: 01a2316735ea
   harness_version: codex-cli 0.167.0
 history:
