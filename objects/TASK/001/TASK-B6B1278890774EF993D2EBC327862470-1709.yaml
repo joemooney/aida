@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T11:41:23.013356540Z
+modified_at: 2026-12-01T11:55:49.123911201Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -133,6 +133,21 @@ comments:
   modified_at: 2026-12-01T11:33:31.397430089Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23176-0c6a-7dc3-bd4a-005b00408b32
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3e6bfe644ed0dc8d8f9cd37850465c452bc0625d plus the pending native-seat diff. Inspected the merge-base diff against origin/main, the pending diff, and the untracked-file list. The pickup limits this round to the Markdown fix-up on the post-TASK-3695 integration base.
+
+    Inline fence acceptance [evidence: behavioral-test] — aida-core/src/review_engine.rs:1754 rejects a backtick anywhere in the opening suffix. The inline code spans case at aida-core/src/review_engine.rs:4477 exercises the normal fallback and asserts the heading text and line after two inline spans.
+
+    Probes — the opener and closer use the same ASCII marker and run length. The suffix begins on a UTF-8 boundary even with Unicode info text. CommonMark permits a backtick in tilde info strings and forbids it anywhere in backtick info strings, including after a backslash. With no fence, an empty suffix still opens one. One or more inline spans leave the fence state empty, and the existing different-marker, shorter/longer-run and nonblank closing-suffix cases exercise the active state. Checked the diff for authority changes. The parser is used for document anchor inference. Fence indentation is outside the advisor's fix-up.
+
+    Validation — 48 review_engine tests and 51 aida-ci-guards tests passed. cargo fmt --all -- --check, check-ratchets.py --only-set (292 tests), git diff --check, and make check-ci-fast (48 gates) passed. The local gate reported DNS lookup errors during two GitHub fetch attempts and continued. Hosted CI for the new commit awaits host publication.
+  created_at: 2026-12-01T11:55:49.123911201Z
+  modified_at: 2026-12-01T11:55:49.123911201Z
+  session_id: 01a231682427
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22878-1cd9-7823-88ae-c351aa278423
   author: joe
