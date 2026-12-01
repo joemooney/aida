@@ -91,6 +91,7 @@
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "snippetless_doc_finding_tracks_opening_fence",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
         "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
@@ -524,6 +525,22 @@
         "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
+      ]
     }
   ],
   "shared_modules": {

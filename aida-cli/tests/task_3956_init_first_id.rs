@@ -126,3 +126,126 @@ fn block_allocating_init_promises_no_id_it_cannot_predict() {
         "{out}"
     );
 }
+
+// trace:TASK-3578 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn non_tty_init_scaffold_reminder_clears_after_commit() {
+    let (_tmp, repo, home) = fresh_project(false);
+    let run = |args: &[&str]| {
+        let out = aida(&repo, &home)
+            .env_remove("AIDA_INIT_COMMIT_SCAFFOLD")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        out.stdout
+    };
+    let init = run(&["init", "--agent", "claude", "--no-roles"]);
+    assert!(String::from_utf8_lossy(&init).contains("They are not committed"));
+    let settings = ".claude/settings.json";
+    let hook = ".claude/hooks/aida-validate-commit.sh";
+    let example = ".claude/skills/aida-pr/examples/pr-description-template.md";
+    let odd_path = ".claude/hooks/aida-test\n\x1b`.sh";
+    std::fs::write(repo.join(odd_path), "").unwrap();
+    let check = || {
+        let stdout = run(&["doctor", "check", "uncommitted-scaffold", "--json"]);
+        serde_json::from_slice::<serde_json::Value>(&stdout).unwrap()
+    };
+    let report = check();
+    let action = report["findings"][0]["action"].as_str().unwrap();
+    for expected in [
+        ".gitignore (pending scaffolding)",
+        ".aida/config.toml (pending scaffolding)",
+        ".claude/settings.json (pending scaffolding)",
+        hook,
+        r".claude/hooks/aida-test\n\u{1b}\x60.sh",
+        "docs/getting-started.md",
+    ] {
+        assert!(action.contains(expected), "{action}");
+    }
+    for forbidden in ["git add", "git commit", "--only", "\n", "\x1b", "`"] {
+        assert!(!action.contains(forbidden), "{action:?}");
+    }
+    assert_eq!(report["findings"][0]["safe_heal"], false);
+    std::fs::remove_file(repo.join(odd_path)).unwrap();
+    git(
+        &repo,
+        &[
+            "add",
+            "--",
+            ".gitignore",
+            ".aida/config.toml",
+            ".claude",
+            &format!(":(exclude,literal){example}"),
+        ],
+    );
+    git(&repo, &["commit", "-qm", "chore: scaffold AIDA"]);
+    for path in [settings, hook] {
+        git(&repo, &["cat-file", "-e", &format!("HEAD:{path}")]);
+    }
+    let pending = check();
+    let action = pending["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        action.contains(&format!(" {example} (pending scaffolding)")),
+        "{action}"
+    );
+    git(&repo, &["add", "--", example]);
+    git(&repo, &["commit", "-qm", "chore: include PR skill example"]);
+    let action = check()["findings"][0]["action"].to_string();
+    assert!(
+        action.contains("CLAUDE.md (pending scaffolding)"),
+        "{action}"
+    );
+    git(&repo, &["add", "--", "CLAUDE.md"]);
+    git(&repo, &["commit", "-qm", "chore: include scaffold import"]);
+    let import = aida_core::scaffolding::CLAUDE_AIDA_IMPORT;
+    std::fs::write(repo.join("CLAUDE.md"), format!("{import}\nProject notes\n")).unwrap();
+    assert_eq!(check()["findings"], serde_json::json!([]));
+
+    std::fs::remove_file(repo.join(example)).unwrap();
+    let removed = check();
+    let action = removed["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        action.ends_with(&format!(" {example} (differs from HEAD)")),
+        "{action}"
+    );
+    git(&repo, &["restore", "--", example]);
+
+    // A staged deletion with a working-tree replacement also reports once.
+    git(&repo, &["rm", "--", settings]);
+    let removed = check();
+    let removed = removed["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        removed.contains(".claude/settings.json (differs from HEAD)"),
+        "{removed}"
+    );
+    std::fs::write(repo.join(settings), "{}\n").unwrap();
+    let replaced = check();
+    let replaced = replaced["findings"][0]["action"].as_str().unwrap();
+    assert_eq!(replaced.matches(settings).count(), 1, "{replaced}");
+    assert!(
+        replaced.contains(".claude/settings.json (differs from HEAD)"),
+        "{replaced}"
+    );
+}
+
+#[test]
+fn init_scaffold_check_ignores_git_overrides_from_a_linked_worktree() {
+    let (_tmp, repo, home) = fresh_project(false);
+    let (_other, alternate, _) = fresh_project(false);
+    git(&repo, &["worktree", "add", "-q", "--detach", "linked"]);
+    std::fs::write(repo.join(".gitignore"), ".aida/*\n").unwrap();
+    git(&repo, &["add", "--", ".gitignore"]);
+    let out = aida(&repo.join("linked"), &home)
+        .env("GIT_DIR", alternate.join(".git"))
+        .env("GIT_WORK_TREE", &alternate)
+        .env("GIT_INDEX_FILE", alternate.join(".git/index"))
+        .args(["doctor", "check", "uncommitted-scaffold", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let expected = ".gitignore (pending scaffolding)";
+    assert!(stdout.contains(expected), "{stdout}");
+}
