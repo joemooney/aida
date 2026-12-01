@@ -1,0 +1,28 @@
+id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-566
+agreed_id: BUG-2806
+title: review-watch silently skips reworked heads past the round cap (#4951 unreviewed ~7h); a reworked head is always dispatched or refused with a reason, with no duplicates
+description: |
+  Joe approved 2026-12-01 05:28 (product-17 recommendation 1). From about 20:40 on 2026-11-30, review-watch silently skipped REWORKED heads of PRs past its round cap, passing with "0 dispatched". #4951 BUG-2740 (the store-lock jam fix) sat unreviewed at 6b3653aa for about 7 hours, and a batch of reworked PRs (#4991, #4988, #4964, #4923, #4907, #4954, #4768, #4931, #5014, …) had no reviewer until the advisor dispatched them by hand at 03:42. Later it re-picked some reworked heads, duplicating the advisor's manual dispatches (#4954, #5014).
+
+  ## Acceptance
+  - AC1: a reworked head (a new head after a request-changes) is ALWAYS dispatched for review, or explicitly refused with a reason, regardless of round count. The round cap stops new rework ROUNDS, not reviews of a head that already exists.
+  - AC2: every skipped head is logged with its reason, and `aida doctor` reports any open PR whose current head has had no verdict and no live reviewer for 60+ min.
+  - AC3: no duplicate dispatch: review-watch checks for a live reviewer on the same head (including a manual or deputy dispatch) before launching.
+  - AC4: regressions for each. Related: STORY-2768 (the landing reconciler), the long-term owner.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T12:31:06.528021238Z
+modified_at: 2026-12-01T12:31:06.528021238Z
+req_type: Bug
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
