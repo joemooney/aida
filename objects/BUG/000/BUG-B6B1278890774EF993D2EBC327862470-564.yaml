@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T20:55:22.282658001Z
+modified_at: 2026-12-01T21:50:08.000965194Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -477,6 +477,12 @@ comments:
   modified_at: 2026-12-01T20:55:22.282658001Z
   session_id: 01a2335f3c37
   harness_version: codex-cli 0.167.0
+- id: 01a23396-272a-7b02-89c3-9e30d0c27442
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T21:50:08.170524548Z
+  modified_at: 2026-12-01T21:50:08.170524548Z
+  session_id: 01a233926ec9
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
@@ -669,6 +675,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23396-272a-7b02-89c3-9e273e21ef9b
+  author: aida-orchestrator
+  timestamp: 2026-12-01T21:50:08.170519319Z
+  session_id: 01a233926ec9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -682,3 +696,19 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-2804 is a completing spec. Request changes because publication can select the wrong exclusion ancestry for an existing PR or use a stale tracking tip for the right branch.
+    BUG-b6b1278890774ef993d2ebc327862470-564.AC1 — unverified
+    BUG-b6b1278890774ef993d2ebc327862470-564.AC2 — verified by source inspection of the shared unambiguous identity resolver and the staged and --commit-pending origin-ID assertions in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
+    BUG-b6b1278890774ef993d2ebc327862470-564.AC3 — verified by source inspection of the primary error construction and the mixed missing/rejected SHA-and-ID assertions in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
+    BUG-b6b1278890774ef993d2ebc327862470-564.AC4 — verified by source inspection of the integration launch fixture and its successful remote-tip assertion in `cargo test -p aida-cli-lib bug_2804_ship_from_seat_checks_only_seat_trailers`
+    The supplied untraced list was checked against the diff. The new test carries all four criterion traces and covers a successful integration rework and a refused divergent seat commit with available forge metadata and the tracking tip fetched during rework. The missing coverage is listed with the AC1 findings.
+    Reviewed the full landed diff against protected main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and attested the original PR head. The head is one commit behind. The protected-base change to scripts/ratchet-set.json preserves every group and test from the base in the landed tree and adds the BUG-2804 group. Neither finding depends on the newer base commit.
+    Exact-head FAST gates, FAST compilation and aggregate Build passed. FULL test shards were skipped and merge-hold clearance was pending. No local tests or builds were run under reviewer policy.
+  recovery_hint: address the review findings, move BUG-2804 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T21:50:08.000965194Z
