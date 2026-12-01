@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T11:50:51.443687939Z
+modified_at: 2026-12-01T11:51:21.849015977Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -258,6 +258,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 04:52) over the approval at 7a823a56. FULL CI (cli-0) is RED and deterministic: aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (line 331) and ::story_105_non_root_add_dispenses_from_a_delegated_block (line 526). This is the same ID-format family as r2: the TOON add/show ID change breaks agreed/local-ID assertions. Round 3 (codex, same branch, ≤40 lines): keep the story_105 contract and do not loosen its tests. The TOON surfaces must print exactly the ID form story_105 asserts (agreed vs local) while copy-paste next commands still resolve. Before pushing, run the FULL aida-cli test set that touches ID output (story_105, test_bug2017_bootstrap, task_3694_first_run_next_ids), not only the new test.. Triage reason: fix-first CR #5021 @7a823a56 (story_105 red)'
   created_at: 2026-12-01T11:50:51.443682508Z
   modified_at: 2026-12-01T11:50:51.443682508Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23171-f530-7441-9743-de12d4711e38
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3694):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7a823a564a3d
+    Recorded: 2026-12-01T11:48:41.691324279+00:00
+    Findings:
+    1. FULL CI cli-0 red: story_105_agreed_and_local_ids lines 331 and 526 (ID format regression)
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T11:51:21.648294396Z
+  modified_at: 2026-12-01T11:51:21.648294396Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
