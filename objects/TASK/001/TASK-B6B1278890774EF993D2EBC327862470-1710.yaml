@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:32:09.452495592Z
-modified_at: 2026-12-01T12:47:09.525415388Z
+modified_at: 2026-12-01T12:55:46.360854014Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -37,6 +37,25 @@ comments:
   modified_at: 2026-12-01T12:43:09.949194478Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231ac-efd6-76f3-b075-70d69e6afcb0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b3588c1a8b6279d3c44740309a5faac567796fae, plus the native worktree diff and untracked-path check. Inspected the origin/main merge-base diff and verified the task changes are limited to anchor inference and the test manifest.
+
+    AC1: [evidence: behavioral-test] PASS. aida-core/src/review_engine.rs:4455 rejects bar inside barrier, foo_bar, bar2 and ébar, and anchors bar() and bar = 0.
+    AC2: [evidence: behavioral-test] PASS. aida-core/src/review_engine.rs:4476 rejects #123 as a match for #12 and selects the later #12a line, which begins with the issue reference followed by a non-digit.
+    Both tests passed in the targeted review_engine run (50 passed, 0 failed). cargo fmt --all -- --check and the ratchet manifest check passed (294 tests listed).
+
+    Probe 1: Case-sensitive literal matching and existing first-valid-line selection agree with the callers.
+    Probe 2: Regex punctuation is escaped, exercised by the dotted-token case. The issue suffix uses the same Unicode decimal class as the message parser.
+    Probe 3: The tests cover no match and a valid anchor after multiple near matches.
+    Probe 4: Underscore, digit, and Unicode neighbors are covered. A standalone token in a comment can still supply a match because inference searches text across file types.
+    Probe 5: The task diff affects anchor selection and test registration only. It grants no authority and weakens no tests.
+  created_at: 2026-12-01T12:55:46.360854014Z
+  modified_at: 2026-12-01T12:55:46.360854014Z
+  session_id: 01a231a453ec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2287a-2533-7d02-a801-80fd833695cf
   author: joe
