@@ -1,0 +1,38 @@
+id: 01a23242-3d90-72b3-a03d-b2b2e07a4dfc
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-850
+agreed_id: STORY-3323
+title: 'Review PR-5046: [AI:claude] chore(integration): CommonMark fence/indent/boundary fixes for review anchors and a warn-only uncommitted-scaffold doctor check [promotion 73] (TASK-3689 TASK-3695 TASK-369'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-73`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5046>
+  - Branch: `promote/integration-73` → `main`
+
+  ## Covers
+
+  - TASK-3689
+  - TASK-3695
+  - TASK-3696
+  - TASK-3578
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5046` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T15:38:51.664378925Z
+modified_at: 2026-12-01T15:38:51.664378925Z
+req_type: Story
+filed_at:
+  code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+  branch: promote/integration-73
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
