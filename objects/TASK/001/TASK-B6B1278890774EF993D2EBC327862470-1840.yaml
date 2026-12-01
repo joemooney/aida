@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
 
   An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T14:23:27.529395702Z
+modified_at: 2026-12-01T14:49:55.120805679Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -151,6 +151,12 @@ comments:
   created_at: 2026-12-01T14:23:27.529389976Z
   modified_at: 2026-12-01T14:23:27.529389976Z
   session_id: 01a231dbf1b9
+- id: 01a23215-8eae-7611-ae2c-615e343290f0
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T14:50:03.310001771Z
+  modified_at: 2026-12-01T14:50:03.310001771Z
+  session_id: 01a23210b528
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
@@ -225,6 +231,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a23215-8ead-74a3-9202-6dc81ea1d8c3
+  author: aida-orchestrator
+  timestamp: 2026-12-01T14:50:03.309995674Z
+  session_id: 01a23210b528
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
@@ -234,3 +248,11 @@ filed_at:
   aida_build_sha: 6e61a7e8c2c
   vendor: claude
   session: 01a22ce07cf1
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: TASK-3743 review of the pinned landed tree. PASS by source inspection for skipping tilde-fenced and indented examples and preserving a real sibling criterion after a quoted fence. FAIL for the genuine unchecked criterion veto and the shared reporting/completion behavior. A legacy inline section can lose a genuine criterion, an already-open PR can still award completion on landing, and a tab after a bullet marker can conceal the criterion that vetoed publication. Exact-head FAST checks and required Build passed. The merge-hold status was pending at review time. No local tests were run under reviewer policy.
+  recovery_hint: address the review findings, move TASK-3743 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T14:49:55.120805679Z
