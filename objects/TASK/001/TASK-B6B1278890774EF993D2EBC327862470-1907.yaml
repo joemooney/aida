@@ -1,0 +1,31 @@
+id: 01a23153-1b63-7991-b71c-434260c09402
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1907
+title: 'Review follow-up: The shared process runner infers GitHub identity from a basename or the ambient test overr'
+description: |-
+  From TASK-3682
+  Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+
+  The shared process runner infers GitHub identity from a basename or the ambient test override (forge_calls.rs:54–61). This tags any unrelated command whose file name is gh, and tags an unrelated executable when its path matches AIDA_TEST_GH_BINARY even if this call was constructed for a different tool. Every non-gh use of the generic runner also copies the entire ambient environment to make that check. Pass explicit GitHub context from the forge adapter or use a forge-specific launch boundary, with coverage that GitLab and non-forge children produce no GitHub rows.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:17:39.811517351Z
+modified_at: 2026-12-01T11:17:39.811517351Z
+req_type: Task
+tags:
+- carried-from:TASK-3682
+- finding-hash:231baa8b
+- from-review:TASK-3682
+relationships:
+- rel_type: References
+  target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
+  created_at: 2026-12-01T11:18:06.640758494Z
+filed_at:
+  code_sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+  branch: pr-5027
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2314d5859

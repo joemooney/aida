@@ -1,0 +1,31 @@
+id: 01a23153-846b-78e0-b73d-9c2909735019
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1908
+title: 'Review follow-up: The original implementation commit fe30d33c4ae5990c260efec4fd6fe15a33b61b5d exceeds the au'
+description: |-
+  From TASK-3682
+  Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+
+  The original implementation commit fe30d33c4ae5990c260efec4fd6fe15a33b61b5d exceeds the authoritative brief's 150-changed-line limit. Its Git shortstat is 137 insertions and 49 deletions, including 173 total changed Rust lines, before the later merge-only update. Consolidate the launch instrumentation to meet the stated scope or obtain an explicit revision of the limit.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:18:06.699035780Z
+modified_at: 2026-12-01T11:18:06.699035780Z
+req_type: Task
+tags:
+- carried-from:TASK-3682
+- finding-hash:ac36cb11
+- from-review:TASK-3682
+relationships:
+- rel_type: References
+  target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
+  created_at: 2026-12-01T11:18:33.065811891Z
+filed_at:
+  code_sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+  branch: pr-5027
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2314d5859

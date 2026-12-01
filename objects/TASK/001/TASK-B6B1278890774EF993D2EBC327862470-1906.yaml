@@ -1,0 +1,31 @@
+id: 01a23152-ad56-7f13-8454-14195ffacfd6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1906
+title: 'Review follow-up: A contended attribution log can suspend subprocess deadlines and cleanup. bounded_process.'
+description: |-
+  From TASK-3682
+  Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+
+  A contended attribution log can suspend subprocess deadlines and cleanup. bounded_process.rs:259 records immediately after spawn and before pipe draining or the timeout clock at :317. forge_calls.rs:102 acquires the log lock with blocking lock_exclusive. A stalled writer can therefore leave an already launched child outside timeout and signal handling, and a scoped forge-read deadline can pass while the runner is blocked. The tail reader at forge.rs:6082 and emergency runner at :7731 have the same blocking call before supervising their children. Keep rotation serialized while bounding or skipping telemetry on contention so the child supervision contract still holds. Cover a held log lock with a bounded child regression.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:17:11.638748524Z
+modified_at: 2026-12-01T11:17:11.638748524Z
+req_type: Task
+tags:
+- carried-from:TASK-3682
+- finding-hash:c550fd92
+- from-review:TASK-3682
+relationships:
+- rel_type: References
+  target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
+  created_at: 2026-12-01T11:17:39.738320022Z
+filed_at:
+  code_sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+  branch: pr-5027
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2314d5859
