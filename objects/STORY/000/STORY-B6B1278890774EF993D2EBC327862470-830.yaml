@@ -10,12 +10,17 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
+
+  - AC4 (DELIVERY, Joe 2026-12-01): a due seat route is never left to polling alone. When a CronJobFailed route is marked due, the owning seat also gets AIDA mail; if the route is still unconsumed (`aida schedule done` not run) after `[landing.drought] route_escalate_minutes` (default 30), it escalates to the operator (page/notification). Evidence: on 2026-12-01 landing-drought fired every 10-45 min from 03:32 MST, but `landing-drought-route` showed "never run" in `aida schedule due --seat advisor` (stalled-reviews-route since 11-29 too); nobody saw it. Seat memory rules ("check the due list every sweep") are NOT an acceptable fix.
+  - AC5 (VISIBLE REPORT): the scheduled run keeps the check's findings: `.aida/schedule.log` and the routed trip evidence carry the per-PR cause lines, not just `status=1 stderr=`.
+  - AC6 (VISIBLE COUNT): the seat statusline shows a `due:N` count of unconsumed routes for that seat (beside q:/drafts:), so an unread route is visible in every session.
+  Tests: route marked due → mail sent; unconsumed past the threshold → one operator escalation per episode; drought run → findings present in schedule.log; statusline shows due:N > 0 while a route is pending.
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T11:23:01.607338146Z
+modified_at: 2026-12-01T12:03:27.916488997Z
 req_type: Story
 tags:
 - landing
@@ -1347,6 +1352,33 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2317d-0a2c-75b3-9b54-8a90a3566eb6
+  author: joe
+  timestamp: 2026-12-01T12:03:27.916483692Z
+  session_id: 01a20440-f576-7051-ae10-3ab1f3514777
+  changes:
+  - field_name: description
+    old_value: |
+      Joe 2026-11-25 04:17: "4h and no merges, what is happening?" … "this should not be a memory but baked into aida and maybe configurable with maybe an associated action like investigate, it seems that I need to ask about it in order for it to happen sometimes even though you have timers". Filed by product-15.
+      What happened: from 00:01 to 04:17+ nothing landed on main although 4 PRs (#4540, #4529, #4449, #4398) were approved at their current head with green full CI and cleared holds. Their specs are supervised (drive/unset), so only a mandate-covered auto-train or a human can land them. The auto-train was "running" with "last exit 1", and `aida doctor check landing-health` (the check behind the scheduled landing-health-guard) HUNG >120s when run by hand, so the guard never raised an alert. No seat noticed until the operator asked.
+
+      ## Acceptance
+      - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
+      - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
+      - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
+    new_value: |
+      Joe 2026-11-25 04:17: "4h and no merges, what is happening?" … "this should not be a memory but baked into aida and maybe configurable with maybe an associated action like investigate, it seems that I need to ask about it in order for it to happen sometimes even though you have timers". Filed by product-15.
+      What happened: from 00:01 to 04:17+ nothing landed on main although 4 PRs (#4540, #4529, #4449, #4398) were approved at their current head with green full CI and cleared holds. Their specs are supervised (drive/unset), so only a mandate-covered auto-train or a human can land them. The auto-train was "running" with "last exit 1", and `aida doctor check landing-health` (the check behind the scheduled landing-health-guard) HUNG >120s when run by hand, so the guard never raised an alert. No seat noticed until the operator asked.
+
+      ## Acceptance
+      - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
+      - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
+      - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
+
+      - AC4 (DELIVERY, Joe 2026-12-01): a due seat route is never left to polling alone. When a CronJobFailed route is marked due, the owning seat also gets AIDA mail; if the route is still unconsumed (`aida schedule done` not run) after `[landing.drought] route_escalate_minutes` (default 30), it escalates to the operator (page/notification). Evidence: on 2026-12-01 landing-drought fired every 10-45 min from 03:32 MST, but `landing-drought-route` showed "never run" in `aida schedule due --seat advisor` (stalled-reviews-route since 11-29 too); nobody saw it. Seat memory rules ("check the due list every sweep") are NOT an acceptable fix.
+      - AC5 (VISIBLE REPORT): the scheduled run keeps the check's findings: `.aida/schedule.log` and the routed trip evidence carry the per-PR cause lines, not just `status=1 stderr=`.
+      - AC6 (VISIBLE COUNT): the seat statusline shows a `due:N` count of unconsumed routes for that seat (beside q:/drafts:), so an unread route is visible in every session.
+      Tests: route marked due → mail sent; unconsumed past the threshold → one operator escalation per episode; drought run → findings present in schedule.log; statusline shows due:N > 0 while a route is pending.
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
