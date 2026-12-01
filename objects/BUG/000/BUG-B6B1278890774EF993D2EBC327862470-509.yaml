@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: A partial receipt with ANY missing attribution field fails CLOSED: it returns Unknown, blocks admission, is never retired, and the refusal keeps the inspection command.
   - AC2: Replace the grant-only success expectation in aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:161 with a regression proving incomplete evidence keeps the reservation.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T00:43:16.996035846Z
+modified_at: 2026-12-01T00:46:54.346458845Z
 req_type: Bug
 tags:
 - launch
@@ -427,6 +427,11 @@ comments:
   modified_at: 2026-12-01T00:44:26.037353860Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a22f11-a18a-71f2-adbd-83ee3bd94645
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor fix-first: the approved head fails full CI on a stale BUG-2747 fixture; test-only fix.. No triage reason was given.'
+  created_at: 2026-12-01T00:46:54.346450359Z
+  modified_at: 2026-12-01T00:46:54.346450359Z
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
@@ -633,6 +638,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22f11-a18a-71f2-adbd-83d668dfff88
+  author: joe
+  timestamp: 2026-12-01T00:46:54.346440131Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -641,11 +653,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Advisor fix-first: the approved head fails full CI on a stale BUG-2747 fixture; test-only fix.'
-  recovery_hint: address the review findings, move BUG-2748 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T00:43:16.996035846Z
