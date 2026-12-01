@@ -15,7 +15,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:31:18.334820998Z
-modified_at: 2026-12-01T02:47:32.349929689Z
+modified_at: 2026-12-01T03:05:05.550826996Z
 req_type: Task
 tags:
 - review-debt
@@ -53,6 +53,22 @@ comments:
   modified_at: 2026-12-01T02:11:44.758020761Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f90-270d-7f20-b245-807f16971041
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4692264736e52b86718a6f27c85d0724e30d206f
+    Reviewed git diff origin/main...HEAD (empty), git diff HEAD, and the untracked regression test. The current seat is based on origin/main. The existing doctor and ratchet files match origin/integration byte-for-byte at the recorded refs.
+
+    AC1: [evidence: behavioral-test] PASS. The focused dispatch enters the store-free path at aida-cli-lib/src/doctor_cmd.rs:312 and shares budget reporting with bare doctor at :1500. The regression at aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs:5 passed (1 executed test, j20261201T025007571-2-0). It verifies healthy and low-budget output with an unloadable store and the typed failure when requested.
+
+    Deep-pass: The normalized category is shared by both dispatch routes. Report snippets and error behavior are exercised with fake GitHub output. The shared collector preserves zero findings for unavailable or healthy evidence and one finding for a low budget. The test also probes whitespace, mixed case, underscores, and a file in place of the store directory. No actionable defect remained. No authority paths were changed and existing tests were kept.
+
+    Validation: cargo fmt --all -- --check, git diff --check, and check-ratchets.py --only-set (283 tests) passed. The 51 CI guard tests passed (j20261201T025017644-2-0) and make check-ci-fast passed all 48 gates (j20261201T025109816-2-0). Scope is 149 changed lines. Hosted CI on the integration publication head remains pending.
+  created_at: 2026-12-01T03:05:05.550826996Z
+  modified_at: 2026-12-01T03:05:05.550826996Z
+  session_id: 01a22f7de42d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2119e-6a3c-7c03-96b3-4e3ccfd4b5a1
   author: joe
