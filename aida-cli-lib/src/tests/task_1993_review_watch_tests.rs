@@ -6205,7 +6205,7 @@ fn bug2746_unrecorded_takeover_and_failed_record() {
     unknown();
 }
 
-// trace:TASK-3892 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC1 | ai:codex
 #[test]
 fn task3892_rollover_pause_and_admission_hub() {
     let (_temp, store) = fixture();
@@ -6247,7 +6247,7 @@ fn task3892_rollover_pause_and_admission_hub() {
     );
 }
 
-// trace:TASK-3892 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC2 | ai:codex
 #[test]
 fn task3892_retry_deadline_and_counter_persist_together() {
     let due = chrono::Utc::now();

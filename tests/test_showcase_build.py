@@ -315,6 +315,38 @@ class ShowcaseBuildTests(unittest.TestCase):
         library = (self.site / 'library.html').read_text()
         self.assertIn('Reference <span class="nav-caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="library.html" aria-current="page">Library</a></div>', library)
 
+    # trace:TASK-HOME-1847 | ai:codex
+    @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
+    def test_navigation_works_without_theme_script(self):
+        script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const trigger = new EventTarget();
+trigger.setAttribute = (key, value) => attributes.set(key, value);
+const attributes = new Map([['aria-expanded', 'false']]);
+const menuLink = {};
+const document = new EventTarget();
+document.activeElement = menuLink;
+trigger.focus = () => { document.activeElement = trigger; };
+const group = {
+  querySelector: selector => selector === '.nav-trigger' ? trigger : null,
+  toggleAttribute: (key, open) => { if (open) attributes.set(key, ''); else attributes.delete(key); },
+  hasAttribute: key => attributes.has(key),
+  contains: element => element === menuLink,
+};
+document.querySelectorAll = selector => selector === '.nav-group' ? [group] : [];
+document.getElementById = () => null;
+vm.runInNewContext(fs.readFileSync('app.js', 'utf8'), {document});
+
+trigger.dispatchEvent(new Event('click'));
+assert.equal(group.hasAttribute('data-open'), true);
+assert.equal(attributes.get('aria-expanded'), 'true');
+document.dispatchEvent(Object.assign(new Event('keydown'), {key: 'Escape'}));
+assert.equal(group.hasAttribute('data-open'), false);
+assert.equal(attributes.get('aria-expanded'), 'false');
+assert.equal(document.activeElement, trigger);
+"""
+        subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
+
     # trace:TASK-HOME-1742 | ai:codex
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_system_theme_survives_navigation_and_reload(self):
@@ -322,8 +354,13 @@ class ShowcaseBuildTests(unittest.TestCase):
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const read = name => fs.readFileSync(name, 'utf8');
 const store = new Map();
-const localStorage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
-function load(page, dark) {
+const storage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
+const blockedStorage = {
+  getItem() { throw new Error('Storage unavailable'); },
+  setItem() { throw new Error('Storage unavailable'); }
+};
+function load(page, dark, localStorage = storage) {
   const html = read(page);
   const picks = ['light', 'dark', 'system'].map(pref => ({
     getAttribute: () => pref, setAttribute(k, v) { this[k] = v; },
@@ -356,6 +393,20 @@ for (const page of ['code-review', 'features', 'about', 'engineering-audit', 're
   picks[0].click(); picks[2].click();
   assert.equal(store.get('aida-theme'), 'system');
   assert.equal(load(page + '.html', true).root['data-theme'], 'terminal');
+}
+for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
+  const {picks, root, media} = load(page + '.html', true, blockedStorage);
+  picks[2].click();
+  assert.equal(root['data-theme'], 'terminal', page);
+  media.matches = false; media.change();
+  assert.equal(root['data-theme'], 'paper', page);
+  media.matches = true; media.change();
+  assert.equal(root['data-theme'], 'terminal', page);
+  assert.equal(picks[2]['aria-pressed'], 'true', page);
+  picks[0].click();
+  media.change();
+  assert.equal(root['data-theme'], 'paper', page);
+  assert.equal(picks[0]['aria-pressed'], 'true', page);
 }
 """
         subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)

@@ -2,6 +2,30 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_home_1758_ci_wait_resumes_pre_throttle_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task_home_1758_ci_wait_resumes_pre_throttle_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3888_throttle_preserves_prior_idle_time",
+      "scope": "filter",
+      "source": "aida-cli-lib/src/ci_probe.rs",
+      "tests": [
+        "task3888_throttle_preserves_prior_idle_time"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
@@ -463,10 +487,23 @@
       "target": [
         "--lib"
       ],
+      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
+      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3899_core_budget_reports_without_a_loadable_store"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
         "report_preserves_optional_context_and_reports_written_sarif",
+        "task3674_terminal_cards_render_optional_review_context",
         "story3283_stdout_mode_resolution_covers_tty_pipe_and_format_flags",
         "story3283_ansi_osc_csi_injection_stripped_from_terminal_cards",
         "story3283_html_escapes_script_and_quote_breaking_payloads_in_all_fields",
