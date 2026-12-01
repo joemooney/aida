@@ -533,8 +533,14 @@ impl LeftoverOwners {
         use leftovers::{Owner, OwnerLiveness};
         let root = match owner {
             Owner::Checkout(root) => Some(canonical(root)),
-            Owner::Worktree(_) => None,
-            Owner::Unattributed => return OwnerLiveness::Unknown,
+            Owner::Worktree(admin) => worktree_checkout_path(admin)
+                .filter(|root| worktree_admin_path(root).as_ref() == Some(admin)),
+            Owner::Unattributed => None,
+        };
+        // A pruned marker supplies no checkout boundary. Even a resolved
+        // nonmatching holder could be inside the missing checkout.
+        let Some(root) = root else {
+            return OwnerLiveness::Unknown;
         };
         let mut unknown = !self.complete;
         for (worktree, state) in &self.leases {
@@ -543,32 +549,18 @@ impl LeftoverOwners {
             }
             let matches = match owner {
                 Owner::Worktree(admin) => worktree_admin_path(worktree).map(|path| path == *admin),
-                _ => Some(root.as_deref() == Some(worktree)),
+                _ => Some(root == *worktree),
             };
             match matches {
                 Some(true) if *state != LeaseState::Unknown => return OwnerLiveness::Live,
-                Some(false) => {}
+                Some(false) => {
+                    unknown |= matches!(owner, Owner::Worktree(_)) && worktree.starts_with(&root);
+                }
                 _ => unknown = true,
             }
         }
-        for cwd in &self.session_cwds {
-            if root.as_deref().is_some_and(|r| cwd.starts_with(r)) {
-                return OwnerLiveness::Live;
-            }
-            let Owner::Worktree(admin) = owner else {
-                continue;
-            };
-            // An ancestor can prove a match, but a different mapping cannot
-            // rule out a nested checkout whose own pointer is missing.
-            let mut direct = false;
-            for path in cwd.ancestors() {
-                match worktree_admin_path(path) {
-                    Some(target) if target == *admin => return OwnerLiveness::Live,
-                    Some(_) => direct |= path == cwd,
-                    None => unknown |= path.file_name() == admin.file_name(),
-                }
-            }
-            unknown |= !direct;
+        if self.session_cwds.iter().any(|cwd| cwd.starts_with(&root)) {
+            return OwnerLiveness::Live;
         }
         if unknown {
             OwnerLiveness::Unknown
@@ -578,7 +570,7 @@ impl LeftoverOwners {
     }
 }
 
-/// Resolve a checkout's forward pointer to an existing admin directory.
+/// Resolve a checkout's pointer and verify Git's common directory and backlink.
 // trace:TASK-3574 | ai:codex
 #[cfg(unix)]
 fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf> {
@@ -595,7 +587,26 @@ fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf>
     if !std::fs::symlink_metadata(&admin).ok()?.is_dir() || !admin.join("HEAD").is_file() {
         return None;
     }
-    admin.canonicalize().ok()
+    let admin = admin.canonicalize().ok()?;
+    let common = aida_core::seat_clone_detect::read_regular_file(&admin.join("commondir"))?;
+    let common = admin
+        .join(common.trim_end_matches(['\r', '\n']))
+        .canonicalize()
+        .ok()?;
+    (admin.parent()? == common.join("worktrees")
+        && worktree_checkout_path(&admin)? == checkout.canonicalize().ok()?)
+    .then_some(admin)
+}
+
+#[cfg(unix)]
+fn worktree_checkout_path(admin: &std::path::Path) -> Option<std::path::PathBuf> {
+    let backlink = aida_core::seat_clone_detect::read_regular_file(&admin.join("gitdir"))?;
+    let dot_git = admin.join(backlink.trim_end_matches(['\r', '\n']));
+    if dot_git.file_name()? != ".git" {
+        return None;
+    }
+    dot_git.canonicalize().ok()?;
+    dot_git.parent()?.canonicalize().ok()
 }
 
 #[cfg(unix)]

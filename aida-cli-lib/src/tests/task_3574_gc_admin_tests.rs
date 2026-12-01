@@ -13,7 +13,8 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
     let external = tempfile::tempdir().unwrap();
     let first = external.path().canonicalize().unwrap().join("lane");
     let second = first.join("lane");
-    for checkout in [&first, &second] {
+    let third = second.join("third");
+    for checkout in [&first, &second, &third] {
         git(
             &root,
             &[
@@ -62,8 +63,29 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
     owners.session_cwds.push(nested.clone());
     assert_eq!(owners.judge(&owner), OwnerLiveness::Live);
 
-    std::fs::remove_dir_all(&admin).unwrap();
+    let fake_admin = external.path().join("fake-admin");
+    std::fs::create_dir(&fake_admin).unwrap();
+    std::fs::write(fake_admin.join("HEAD"), "").unwrap();
+    let first_pointer = first.join(".git");
+    let saved = std::fs::read(&first_pointer).unwrap();
+    std::fs::write(
+        fake_admin.join("commondir"),
+        root.join(".git").as_os_str().as_encoded_bytes(),
+    )
+    .unwrap();
+    std::fs::write(
+        fake_admin.join("gitdir"),
+        first_pointer.as_os_str().as_encoded_bytes(),
+    )
+    .unwrap();
     owners.session_cwds.clear();
+    for target in [&fake_admin, &root.join(".git/worktrees/third")] {
+        std::fs::write(&first_pointer, format!("gitdir: {}\n", target.display())).unwrap();
+        assert_eq!(owners.judge(&owner), OwnerLiveness::Unknown);
+    }
+    std::fs::write(first_pointer, saved).unwrap();
+
+    std::fs::remove_dir_all(&admin).unwrap();
     owners.leases.push((second, LeaseState::Live));
     let marker = root.join(".git/aida/mail-lifecycle/nonce-era/lane1");
     scan(&root, false);
@@ -88,10 +110,21 @@ fn agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path() {
     assert_held(&owners, "live lease with a malformed pointer");
     std::fs::write(&pointer, format!("gitdir: {}\n", admin.display())).unwrap();
     assert_held(&owners, "live lease with a missing admin directory");
+    std::fs::write(&pointer, format!("gitdir: {}\n", fake_admin.display())).unwrap();
+    assert_held(
+        &owners,
+        "live lease with a pointer to a non-admin directory",
+    );
     std::fs::remove_file(git_file).unwrap();
     assert_held(&owners, "live lease with a missing pointer");
 
     owners.leases.pop();
     owners.session_cwds.push(nested);
     assert_held(&owners, "live nested process with a missing pointer");
+    owners.session_cwds.clear();
+    owners.session_cwds.push(third.clone());
+    assert_held(&owners, "live linked checkout below the missing pointer");
+    owners.session_cwds.clear();
+    owners.leases.push((third, LeaseState::Live));
+    assert_held(&owners, "live linked lease below the missing pointer");
 }
