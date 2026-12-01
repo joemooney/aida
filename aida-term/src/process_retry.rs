@@ -6,6 +6,8 @@
 //! so retrying the spawn handles the race for both real commands and parallel
 //! test fixtures. trace:BUG-463 trace:BUG-468 | ai:claude
 
+use std::{io, process::Output};
+
 const ETXTBSY_MAX_RETRIES: usize = 5;
 const ETXTBSY_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(50);
 
@@ -59,6 +61,8 @@ pub trait RetryEtxtbsy {
     fn output_retrying_etxtbsy(&mut self) -> std::io::Result<std::process::Output>;
     fn status_retrying_etxtbsy(&mut self) -> std::io::Result<std::process::ExitStatus>;
     fn spawn_retrying_etxtbsy(&mut self) -> std::io::Result<std::process::Child>;
+    /// Capture output with default stdio and run `launched` once, after spawn succeeds.
+    fn output_at_launch(&mut self, launched: impl FnOnce()) -> io::Result<Output>;
 }
 
 impl RetryEtxtbsy for std::process::Command {
@@ -72,6 +76,16 @@ impl RetryEtxtbsy for std::process::Command {
 
     fn spawn_retrying_etxtbsy(&mut self) -> std::io::Result<std::process::Child> {
         retrying_etxtbsy(|| self.spawn())
+    }
+
+    fn output_at_launch(&mut self, launched: impl FnOnce()) -> io::Result<Output> {
+        use std::process::Stdio;
+        self.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let child = self.spawn_retrying_etxtbsy()?;
+        launched();
+        child.wait_with_output()
     }
 }
 
