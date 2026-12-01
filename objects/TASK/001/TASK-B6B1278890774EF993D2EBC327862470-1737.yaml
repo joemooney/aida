@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.887366698Z
-modified_at: 2026-12-01T18:24:17.103391636Z
+modified_at: 2026-12-01T19:31:26.128270274Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -22,6 +22,19 @@ relationships:
 - rel_type: References
   target_id: 01a2273b-fad8-7c31-844f-145b4dbd1fe1
   created_at: 2026-11-29T19:51:34.887407765Z
+comments:
+- id: 01a23317-8d5a-78d1-bfc0-9a05bfde0e3d
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 12:31):
+    # TASK-3705 (INTEGRATION track; advisor-123 11:35 approved; drain; review follow-up). Lane: CODEX. EXISTING pre-created branch task-3705-init-comment-reflow at integration tip 28923aff847 (TASK-3704's comment fix is already merged there; it is NOT a reason to stop). COMMENT ONLY, ≤10 changed lines. Commit trailer: (TASK-3705). Read `aida show TASK-3705 --full` first.
+    DO: in aida-cli-lib/src/init_cmd.rs the re-wrapped comment near "they're for. Surface the" (~line 2273) ends a line early (a ragged wrap). Reflow that comment paragraph to the file's normal comment width. Comment text only: no wording change beyond the reflow, and no code change.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T19:31:26.128270274Z
+  modified_at: 2026-12-01T19:31:26.128270274Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22906-2dfd-7be1-9c46-48dbaa8dc72c
   author: joe
