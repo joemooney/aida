@@ -18,6 +18,7 @@ tags:
 - from-implementer:TASK-3478
 - kind:followup-suggestion
 - severity:minor
+- strict
 comments:
 - id: 01a22740-747b-7ce3-a036-2d755787081a
   author: joe
@@ -50,6 +51,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23050-c003-7f72-b5a7-82428ec4d058
+  author: joe
+  timestamp: 2026-12-01T06:35:28.131087958Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: from-implementer:TASK-3478, kind:followup-suggestion, severity:minor
+    new_value: from-implementer:TASK-3478, kind:followup-suggestion, severity:minor, strict
 - id: 01a23051-c526-75a3-a218-b19b737dbc89
   author: aida-session-start
   timestamp: 2026-12-01T06:36:34.982006634Z
