@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T02:41:18.282061862Z
+modified_at: 2026-12-01T02:49:11.518518227Z
 req_type: Bug
 tags:
 - admission
@@ -623,6 +623,13 @@ comments:
   modified_at: 2026-12-01T02:41:18.053812912Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f81-ec55-7d50-92d0-8d71f44b5fb5
+  author: joe
+  content: 'DEFERRED FOLLOW-UPS from the #4951 --rereview @e3e19a80 (advisor-123 19:50 ruling; recorded by product-17). The tight round fixes only AC2 B1 (command_summary subcommand identity) and B2 (PID start-time/pidns binding). Deferred, not blocking: (3) the timeout path reads the store sidecar after the deadline even when procfs identifies the holder (store_lock.rs 145-162, 264-283, 381-429); (4) the pickup reserves a host-wide cold-start socket before the blocking pre-pickup sync with no setup-time bound (queue_cmd/work.rs 5550-5587, lane_admission.rs 297-301, 505); (5) a queue-head change during the slot wait rewrites or deletes the attempt receipt for the wrong route (work.rs 5013-5014, 5121-5127, 7621-7643); (6) the cached vendor preflight survives the slot wait, so an outage recorded meanwhile is missed (work.rs 5196-5208, 6772-6780); (7) standalone implementer --rereview waits for a slot before the invalid-role refusal (work.rs 5550, 5591); (8) the typed disk refusal is persisted without rechecking disk/claim after sync (work.rs 5542-5546, 5678-5685, 6503).'
+  created_at: 2026-12-01T02:49:11.518518227Z
+  modified_at: 2026-12-01T02:49:11.518518227Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
