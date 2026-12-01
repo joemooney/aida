@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3478.
   Branch: task-3478-gc-mailbox-temps  ·  Commit: ae8d56e450  (PR #4777)
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T07:02:09.993377401Z
+modified_at: 2026-12-01T07:13:40.218826732Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -63,6 +63,12 @@ comments:
   modified_at: 2026-12-01T07:02:09.993377401Z
   session_id: 01a230518a8e
   harness_version: codex-cli 0.167.0
+- id: 01a23073-b97a-70b0-845f-7851dd389fca
+  author: aida-publication-done
+  content: Implementer push d6be6e7d53c4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T07:13:40.218823925Z
+  modified_at: 2026-12-01T07:13:40.218823925Z
+  session_id: 01a230518a8e
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
@@ -97,6 +103,14 @@ history:
   session_id: 01a230518a8e
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23073-b97a-70b0-845f-7847e6091b81
+  author: aida-publication-done
+  timestamp: 2026-12-01T07:13:40.218822188Z
+  session_id: 01a230518a8e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
