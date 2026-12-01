@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-01T02:07:08.488066096Z
+modified_at: 2026-12-01T02:13:36.445654794Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -191,6 +191,22 @@ comments:
   content: '#4420 CLOSED as superseded (advisor-122 13:12): its branch is held by stuck lease 01a2078e7236 (BUG-2755). The rework continues on task-3211-r5 (cut from d7b559f9); a new PR follows.'
   created_at: 2026-11-24T20:03:52.567749141Z
   modified_at: 2026-11-24T20:03:52.567749141Z
+- id: 01a22f61-5c3c-79b0-8651-5e6cdfdac20f
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-123 19:08, relayed by product-17):
+    # TASK-3211 (MAIN track; advisor-123 19:08: admission_owner.rs is a strict path, so strict review; DRIVE). Lane: CODEX. NEW branch from main. One spec, ≤100 changed lines. Commit trailer: (TASK-3211).
+    PROBLEM: three BUG-2703 tests in aida-cli-lib/src/admission_owner.rs depend on sub-second scheduling margins and can fail on a loaded shard:
+     - bug2703_one_second_bound_acquires_a_holder_released_after_registration (the whole acquisition must fit a 1 s bound; the helper polls, sleeps 150 ms and drops)
+     - bug2703_registration_wait_does_not_extend_the_bound (300 ms / 500 ms windows around a 3 s deadline)
+     - bug2703_one_second_bound_refusal_names_the_current_holder (shares the 1 s bound)
+    DO: TIMING MARGINS ONLY. Lengthen the bounds and windows while keeping their proportions. Do NOT change any assertion and do NOT touch production code. In the PR body, list each old margin and its new value, test by test.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; run those three tests 5 times in a loop and paste the pass counts; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T02:13:36.445654794Z
+  modified_at: 2026-12-01T02:13:36.445654794Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
