@@ -1458,6 +1458,11 @@ fn window_context(path: &str, start: usize, end: usize, patch: &str) -> String {
 }
 
 fn split_review_patch(patch: &str, path: &str, cap: usize) -> Option<Vec<PatchWindow>> {
+    // Bound worst-case LLM fan-out from pathological generated/wide-table diffs
+    // (for example auto-generated docs with 10 KB space-padded table rows);
+    // returning None classifies the file cleanly as ExceedsTokenBudget.
+    // trace:STORY-3120 | ai:antigravity
+    const MAX_WINDOWS_PER_FILE: usize = 16;
     let mut parts: Vec<PatchWindow> = Vec::new();
     // Charge the path, maximum-width coordinates, indentation and both fences.
     let heading = window_context(path, usize::MAX, usize::MAX, "");
@@ -1486,6 +1491,9 @@ fn split_review_patch(patch: &str, path: &str, cap: usize) -> Option<Vec<PatchWi
                 return None;
             }
             if new_window || parts.last()?.tokens > cap - weight {
+                if parts.len() >= MAX_WINDOWS_PER_FILE {
+                    return None;
+                }
                 parts.push(PatchWindow {
                     tokens: overhead,
                     start: target,
@@ -2670,9 +2678,38 @@ fn resolve_relative_import_at_rev(
     None
 }
 
+/// Extract relative `<ProjectReference Include="..." />` paths from a `.csproj` file,
+/// normalizing Windows backslashes to POSIX `/` separators.
+// trace:STORY-3120 | ai:antigravity
+fn extract_csproj_project_references(source: &str) -> Vec<String> {
+    let mut refs = Vec::new();
+    let mut seen = BTreeSet::new();
+    for line in source.lines().take(200) {
+        let Some((_, after_tag)) = line.split_once("<ProjectReference") else {
+            continue;
+        };
+        let Some((_, after_inc)) = after_tag.split_once("Include=") else {
+            continue;
+        };
+        let quote = after_inc.chars().next();
+        if !matches!(quote, Some('"') | Some('\'')) {
+            continue;
+        }
+        let q = quote.unwrap();
+        let Some((raw_path, _)) = after_inc[1..].split_once(q) else {
+            continue;
+        };
+        let norm = raw_path.trim().replace('\\', "/");
+        if !norm.is_empty() && norm.len() <= 180 && seen.insert(norm.clone()) {
+            refs.push(norm);
+        }
+    }
+    refs
+}
+
 /// Deterministic, zero-LLM host-side lookup of cross-batch relative imports (with 1 transitive
-/// base-type hop), parent/base types, and same-directory sibling call sites for distinctive
-/// methods added in this batch.
+/// base-type hop), `.csproj` `<ProjectReference>` targets, parent/base types, and same-directory
+/// sibling call sites for distinctive methods added in this batch.
 // trace:STORY-3120 | ai:antigravity
 fn collect_batch_cross_file_conventions(
     root: &Path,
@@ -2683,7 +2720,7 @@ fn collect_batch_cross_file_conventions(
     excludes: &[(&str, CompiledGlob)],
 ) -> String {
     const MAX_IMPORT_FILES: usize = 4;
-    const MAX_IMPORT_FILE_BYTES: usize = 3_072;
+    const MAX_IMPORT_FILE_BYTES: usize = 4_096;
     const MAX_IMPORT_LINES: usize = 80;
     const MAX_BASE_TYPES: usize = 2;
     const MAX_CALL_PATTERNS: usize = 3;
@@ -2766,23 +2803,117 @@ fn collect_batch_cross_file_conventions(
         resolved_all.extend(hop2);
     }
 
+    // 1b. Resolve C# `.csproj` `<ProjectReference Include="..." />` targets (including from
+    //     test projects) so cross-assembly visibility (`public partial class Program`,
+    //     `<InternalsVisibleTo>`) is directly observable across batches.
+    let batch_mentions_program = batch_files.iter().any(|f| {
+        f.ends_with(".cs")
+            && content_cache
+                .get(f)
+                .is_some_and(|body| body.contains("<Program>") || body.contains("typeof(Program)"))
+    });
+    let mut csproj_importers: Vec<String> = batch_files
+        .iter()
+        .filter(|f| f.ends_with(".csproj"))
+        .cloned()
+        .collect();
+    if csproj_importers.is_empty() && batch_files.iter().any(|f| f.ends_with(".cs")) {
+        for cand in content_cache.keys().filter(|k| k.ends_with(".csproj")) {
+            let dir = Path::new(cand)
+                .parent()
+                .and_then(Path::to_str)
+                .unwrap_or("");
+            if !dir.is_empty()
+                && batch_files
+                    .iter()
+                    .any(|f| f.ends_with(".cs") && f.starts_with(&format!("{dir}/")))
+            {
+                csproj_importers.push(cand.clone());
+            }
+        }
+    }
+    for csproj in csproj_importers {
+        let Some(src) = content_cache.get(&csproj) else {
+            continue;
+        };
+        for ref_spec in extract_csproj_project_references(src) {
+            if resolved_all.len() >= MAX_IMPORT_FILES + 2 {
+                break;
+            }
+            let Some((ref_path, ref_text)) =
+                resolve_relative_import_at_rev(root, target_rev, &csproj, &ref_spec, excludes)
+            else {
+                continue;
+            };
+            if !batch_set.contains(ref_path.as_str()) && seen_import_paths.insert(ref_path.clone())
+            {
+                resolved_all.push((ref_path.clone(), ref_text));
+            }
+            if batch_mentions_program && resolved_all.len() < MAX_IMPORT_FILES + 2 {
+                if let Some(ref_dir) = Path::new(&ref_path).parent().and_then(Path::to_str) {
+                    let prog_rel = if ref_dir.is_empty() {
+                        "Program.cs".to_owned()
+                    } else {
+                        format!("{ref_dir}/Program.cs")
+                    };
+                    if !batch_set.contains(prog_rel.as_str())
+                        && seen_import_paths.insert(prog_rel.clone())
+                        && aida_core::review_engine::classify_raw_path_exclusion(
+                            prog_rel.as_bytes(),
+                            excludes,
+                        )
+                        .is_none()
+                    {
+                        if let Ok(Some(prog_text)) = read_file_at_revision(
+                            root,
+                            Some(target_rev),
+                            prog_rel.as_bytes(),
+                            excludes,
+                        ) {
+                            if !prog_text.trim().is_empty() {
+                                resolved_all.push((prog_rel, prog_text));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     for (path, text) in resolved_all {
         if total_bytes >= MAX_BYTES / 2 {
             break;
         }
-        let mut snippet: String = text
-            .lines()
-            .take(MAX_IMPORT_LINES)
-            .collect::<Vec<_>>()
-            .join("\n");
+        let all_lines: Vec<&str> = text.lines().collect();
+        let mut snippet = if all_lines.len() <= MAX_IMPORT_LINES {
+            all_lines.join("\n")
+        } else {
+            // Preserve both top declarations/imports and bottom-of-file exports/partial types
+            // (e.g. `public partial class Program {}` in C# top-level statement files).
+            let head = 45usize;
+            let tail = MAX_IMPORT_LINES.saturating_sub(head);
+            let omitted = all_lines.len().saturating_sub(head + tail);
+            format!(
+                "{}\n// ... ({omitted} lines omitted) ...\n{}",
+                all_lines[..head].join("\n"),
+                all_lines[all_lines.len() - tail..].join("\n")
+            )
+        };
         if snippet.len() > MAX_IMPORT_FILE_BYTES {
-            let mut end = MAX_IMPORT_FILE_BYTES;
-            while end > 0 && !snippet.is_char_boundary(end) {
-                end -= 1;
+            let half = MAX_IMPORT_FILE_BYTES / 2;
+            let mut head_end = half;
+            while head_end > 0 && !snippet.is_char_boundary(head_end) {
+                head_end -= 1;
             }
-            snippet = format!("{}\n... (truncated)", &snippet[..end]);
-        } else if text.lines().count() > MAX_IMPORT_LINES {
-            snippet.push_str("\n... (truncated)");
+            let mut tail_start = snippet.len().saturating_sub(half);
+            while tail_start < snippet.len() && !snippet.is_char_boundary(tail_start) {
+                tail_start += 1;
+            }
+            snippet = format!(
+                "{}\n// ... (middle truncated) ...\n{}",
+                &snippet[..head_end],
+                &snippet[tail_start..]
+            );
         }
         let block = format!(
             "### Imported Reference File {}\n{}\n",
@@ -10497,6 +10628,17 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             "import helpSvg from './help.svg?raw';\n// fallback decodes data URLs safely\n",
         )
         .unwrap();
+        std::fs::create_dir_all(root.join("src/App")).unwrap();
+        std::fs::write(
+            root.join("src/App/App.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>\n</Project>\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/App/Program.cs"),
+            "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\napp.Run();\n",
+        )
+        .unwrap();
         git_text(root, &["add", "-A"]).unwrap();
         let head = crate::test_git::commit_fixture(root);
 
@@ -10556,5 +10698,41 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             evidence.contains("fallback decodes data URLs safely"),
             "{evidence}"
         );
+
+        let mut cs_cache = BTreeMap::new();
+        cs_cache.insert(
+            "tests/App.Tests/App.Tests.csproj".into(),
+            "<Project><ItemGroup><ProjectReference Include=\"..\\..\\src\\App\\App.csproj\" /></ItemGroup></Project>\n".into(),
+        );
+        cs_cache.insert(
+            "tests/App.Tests/Factory.cs".into(),
+            "public class Factory : WebApplicationFactory<Program> {}\n".into(),
+        );
+        let cs_conventions = collect_batch_cross_file_conventions(
+            root,
+            &head,
+            &[
+                "tests/App.Tests/App.Tests.csproj".into(),
+                "tests/App.Tests/Factory.cs".into(),
+            ],
+            &BTreeMap::new(),
+            &cs_cache,
+            &[],
+        );
+        assert!(
+            cs_conventions.contains("src/App/App.csproj")
+                && cs_conventions.contains("src/App/Program.cs")
+                && cs_conventions.contains("app.Run();"),
+            "{cs_conventions}"
+        );
+
+        // Pathological diffs that would fan out past 16 windows return None cleanly.
+        let mut huge_patch = String::from("\n@@ -1,1 +1,20 @@\n");
+        for _ in 0..20 {
+            huge_patch.push('+');
+            huge_patch.push_str(&"x".repeat(200));
+            huge_patch.push('\n');
+        }
+        assert!(split_review_patch(&huge_patch, "wide.md", 120).is_none());
     }
 }
