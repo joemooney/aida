@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T20:58:08.362644396Z
+modified_at: 2026-12-01T21:19:00.902746026Z
 req_type: Task
 relationships:
 - rel_type:
@@ -250,6 +250,20 @@ comments:
   modified_at: 2026-12-01T20:27:15.018268289Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23378-db67-7950-b35d-be378ed23d98
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: af4327c57c4a571c3e6fa9a7465926c781f8a378, origin/main merge-base diff, and the native worktree changes.
+    AC1: [evidence: behavioral-test] maintenance_schedule.rs:1354 and :1400 stage and retry the trip ID and bounded report. maintenance_schedule_route_mail_tests.rs:44 covers a missing first seat and a live second seat, and :60 removes the source through two rotations before invoking the production tick. After both log generations rotate, the stored pair has no event timestamp and successful delivery leaves the cursor at its prior value until a later matching event.
+    AC2: [evidence: behavioral-test] maintenance_schedule.rs:1588 resolves canonical seat addresses before hashing and :1630 attempts all configured recipients. The fixture exercises equivalent spellings, concurrent creates, archived mail, and unrelated cursor progress.
+    Adversarial pass: checked whitespace normalization, YAML compatibility, zero and multiple recipients, and a collision between slash and underscore route names. The ledger now gives those routes distinct paths, with a legacy read fallback. Named-seat mail still uses the normal recipient resolver and mailbox delivery admission.
+    Validation: formatting, diff check, ratchet manifest, 52 CI guard tests, and all 48 FAST gates passed. Scheduler regression run j20261201T210426970-2-0 was compiling at the time of this comment.
+    Publication blocker: the worktree diff has 223 changed lines and the whole PR would have 342, exceeding the 60 and 210 caps. Native changes remain uncommitted.
+  created_at: 2026-12-01T21:18:05.289859487Z
+  modified_at: 2026-12-01T21:18:05.289859487Z
+  session_id: 01a233664035
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
@@ -342,6 +356,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23379-aeb2-7f10-a621-5b6ff7c12b0b
+  author: dirtlab
+  timestamp: 2026-12-01T21:19:02.322788582Z
+  session_id: 01a233664035
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -352,3 +375,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'F1 (AC1), durable route staging and cursor advancement after rotation, remains open for advisor review. The staged trip ID and bounded report support delivery after both log generations rotate, but carry no timestamp for advancing to the removed event. The native worktree patch also exceeds the binding caps: 223 changed lines for round three and 342 for the whole PR, against 60 and 210. Keep the working edits for review and withhold publication.'
+  raised_by: implementer
+  raised_at: 2026-12-01T21:19:00.902746026Z
