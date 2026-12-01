@@ -66,6 +66,9 @@ relationships:
   target_id: 01a2205e-5bf3-7f12-ae21-6a1a9f7640ce
   created_at: 2026-11-29T12:21:21.556438765Z
   created_by: joe
+- rel_type: Parent
+  target_id: 01a22f93-31bf-7fc0-9a41-db73a6441f05
+  created_at: 2026-12-01T03:10:13.927034158Z
 comments:
 - id: 01a1e0f7-b657-7e92-8815-ffd0552cebf0
   author: joe
@@ -1810,6 +1813,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22f95-a01f-7972-bdc0-3d4f50e5eef2
+  author: joe
+  timestamp: 2026-12-01T03:11:04.735898901Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e351be429570bde045d975f8a19c733d65360ded
   branch: main
