@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:57:11.878566549Z
-modified_at: 2026-12-01T04:53:47.311902554Z
+modified_at: 2026-12-01T05:10:23.124761053Z
 req_type: Task
 tags:
 - carried-from:TASK-3888
@@ -35,6 +35,24 @@ comments:
   modified_at: 2026-12-01T04:44:53.185079189Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23002-dc9c-78b1-b8f7-fad9c922daa1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8a27bf5922389a88e78305ebb9bf73874065acf5. Reviewed the origin/main merge-base diff, the origin/integration base, git diff HEAD, and the untracked inventory. The implementation is in the native worktree.
+
+    AC1: [evidence: behavioral-test] Two throttled polls pass zero idle seconds into the verdict and continue even after the configured idle window, as checked by the sample assertion in aida-cli-lib/src/ci_probe.rs:1003 and the verdict call at line 713.
+    AC2: [evidence: behavioral-test] The resumed poll retains 30 seconds of pre-throttle idle time with no progress signal, as measured at aida-cli-lib/src/ci_probe.rs:747 and asserted in the same executed test.
+
+    Deep pass: The manifest filter matches the Rust test name. The fixture introduces no parsing and runs without environment edits or real sleep. Its three scripted polls cover repeated throttling and a released poll. An early timeout, unexpected extra poll, full clock reset, or missing clock adjustment fails the test. The existing arithmetic test remains enabled. The seam changes no gate or authority checks.
+
+    Fixes and checks: FAST exposed the need for bare-name filters and selection of the existing arithmetic test when registering this file. Both entries now pass the 285-test ratchet inventory, all eight manifest tests, and the complete FAST rerun. The targeted regression passed (1/1), aida-ci-guards passed (51/51), and formatting and whitespace checks passed.
+
+    Residual risk: This fixture injects clock and backoff and uses pure-git for the ordinary probe, so it asserts the polling contract without exercising an external forge. Hosted CI evidence will be available at the published head.
+  created_at: 2026-12-01T05:10:23.124761053Z
+  modified_at: 2026-12-01T05:10:23.124761053Z
+  session_id: 01a22ff01525
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22fe9-c6b2-7f73-a582-1eef8343c442
   author: joe
