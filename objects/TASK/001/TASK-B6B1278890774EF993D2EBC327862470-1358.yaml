@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T01:54:16.378419963Z
+modified_at: 2026-12-01T02:07:55.147732877Z
 req_type: Task
 tags:
 - integration
@@ -588,6 +588,15 @@ comments:
   modified_at: 2026-12-01T01:50:41.640624867Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f5b-cd0b-7f72-a2cf-cc68b6df598e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ca6bd45175 (PR #4964, S1a r3). Acceptance evidence: LocalRepo::probe now admits identity only by allowlist: (a) self_contained() does a bounded lstat walk of the WHOLE .git (cap 200k, deadline-bound): only regular files + dirs, no alternates/http-alternates, no .promisor; (b) config read with --no-includes, any include.*/includeIf.* key refuses (case-insensitive); (c) existing gitfile/commondir/symlink/seat/store boundary checks. Tests (review_risk_refuses_blobless_linked_checkout_before_transport): symlinked loose object below a real fan-out dir, symlinked refs/remotes/origin, alternates, entry cap (test hook ENTRY_LIMIT=8), include.path, includeIf.gitdir, commondir/gitfile/symlinked .git -> STRICT with no identity; clean checkout regains patch_id; git command log read AFTER linked/partial verdicts: linked spawns no Git child, partial only config --no-includes. Results: review_risk filter 5/5 ok; aida-ci-guards --lib 51/51 ok; fmt clean. Residual: findings 4 (SHA-256 empty tree / GIT_ATTR_SOURCE support) and 5 (writer inventory) deliberately NOT addressed per advisor ruling (deferred on TASK-3874). Fail-closed side effect: a .git with any symlink/socket (e.g. an fsmonitor IPC socket) omits identity -> carry-over re-review.
+  created_at: 2026-12-01T02:07:55.147732877Z
+  modified_at: 2026-12-01T02:07:55.147732877Z
+  session_id: 01a22f4f06c6
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
