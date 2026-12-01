@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T17:25:51.140515957Z
+modified_at: 2026-12-01T17:31:40.305571409Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -250,6 +250,20 @@ comments:
   modified_at: 2026-12-01T17:25:48.966496141Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232aa-45f1-7df2-a128-00aef7ceb0d6
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 10:31):
+    # BUG-2804 MERGE-ONLY round on #5039 (MAIN; main moved: #5015 landed at dbe14599f88). Lane: CODEX. EXISTING branch of #5039 (rework it in place; it is NOT a reason to stop). Keep the PR's existing trailer.
+    CONTEXT: TOP: the ship-trailer fix; r2 = merge-base range + host-rework test, --commit-pending, traces, per-reference reasons.
+    DO: `git merge origin/main` (a merge commit; NEVER rebase, never force push), and NOTHING ELSE. Resolve the conflicts keeping BOTH main's current code AND this PR's logic as it stands at its current head. Regenerate generated files rather than hand-picking (ratchet sets: union).
+    STOP RULE: if a conflict touches this PR's LOGIC beyond mechanical resolution, STOP and report the exact hunk. Do not pick a side silently.
+    IGNORE any "REVIEW FINDINGS TO ADDRESS" the pickup carries; the merge IS the work. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; check-ratchets.py --only-set; ONE targeted test run for this PR's own tests; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. Paste the results and push to #5039. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T17:31:40.305571409Z
+  modified_at: 2026-12-01T17:31:40.305571409Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
