@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
 
   No test covers the new 3-icon switcher: data-theme-pick wiring, System following prefers-color-scheme, and the aria-pressed state. tests/test_showcase_build.py still asserts only the single setItem call. Add a build-test assertion on the switcher markup and the stored-value contract.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T13:26:09.799936890Z
+modified_at: 2026-12-01T15:37:15.961449365Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -263,6 +263,15 @@ history:
   timestamp: 2026-12-01T12:06:56.226018606Z
   session_id: 01a2317cd0f2
   changes: []
+- id: 01a23240-c7b9-7622-8506-0da5b2503d64
+  author: joe
+  timestamp: 2026-12-01T15:37:15.961439756Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
@@ -272,6 +281,9 @@ filed_at:
   aida_build_sha: f2fc3173df8
   vendor: claude
   session: 01a2291f3852
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T15:36:36.835683428Z
 failure_reason:
   phase: reviewer
   phase_index: 3
