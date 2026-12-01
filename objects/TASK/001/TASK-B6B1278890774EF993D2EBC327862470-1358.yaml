@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T02:23:43.395196698Z
+modified_at: 2026-12-01T02:57:54.745028251Z
 req_type: Task
 tags:
 - integration
@@ -603,6 +603,13 @@ comments:
   created_at: 2026-12-01T02:23:43.395192490Z
   modified_at: 2026-12-01T02:23:43.395192490Z
   session_id: 01a22f4f06c6
+- id: 01a22f89-91be-7db3-9901-8a541bdb9382
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 20:00): the #4964 r3 CR @ca6bd451 stands on its 3 blocking findings. Round 4 is the LAST (cap 4). CLAUDE lane (codex filter). (F1) Bracket the reads instead of building an immutable view. Before the git children run, record a fingerprint of everything the allowlist walk admitted (dev, inode, size, mtime_ns and type of every walked entry, plus the config bytes hash). After the LAST git child that feeds origin, ancestry or patch identity, re-walk and compare. Any difference, or any entry that can''t be re-statted, means STRICT and the identity is discarded. LocalRepo carries the fingerprint, not just a PathBuf. Record the residual (a swap and swap-back inside the bracket) in the PR body, consistent with the BUG-2802 ruling. (F2) Pass `-c diff.orderFile=` (empty) on BOTH isolated diff paths (review_risk.rs and gate/review_carryover.rs ~862-879), with a test where the config sets diff.orderFile to an outside file and the file is never opened. (F3) Add an independent config-only partial-clone case with no .promisor marker. It must require the config child and prove no object or forge read follows. F4 (grafts/shallow) is deferred; product records it as a comment on TASK-3874. If r4 draws a NEW blocker, S1a stops and goes to one more independent review or to Joe; there is no r5.'
+  created_at: 2026-12-01T02:57:54.622001370Z
+  modified_at: 2026-12-01T02:57:54.622001370Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
