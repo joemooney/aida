@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T20:59:02.291117655Z
+modified_at: 2026-12-01T20:59:29.763890428Z
 req_type: Bug
 tags:
 - strict
@@ -326,6 +326,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-2807. Reviewed all nine changed files as landed on protected base 0a32e7aed18176b595306022deaa43f258e8edfa (tree 499262daf964331e8cee25541394ee52e2ffa521) and attest original PR head 6f004e072afd6c1741d19d21e08311e4e56eac71. The PR head is one commit behind main. The forge-command ratchet finding touches the attribution code changed by that base commit and is independently observed in exact-head CI. The retry, resumability and fixture findings reproduce from source in the pinned landed diff and do not depend on it.. Triage reason: r2 strict CR #5047 @6f004e07'
   created_at: 2026-12-01T20:59:02.291112679Z
   modified_at: 2026-12-01T20:59:02.291112679Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23367-c9b9-70b2-8458-7746b2276ea0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2807):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6f004e072afd
+    Recorded: 2026-12-01T20:48:55.677624021+00:00
+    Findings:
+    1. AC1/AC2 — An invalid Actions response can still close a green train. At aida-cli-lib/src/pr_train.rs:1235, train_runs_at puts the failure inside TrainCiReadError, which exposes no error source. At :4647, the retry then relies on selected prose. An Actions row with the correct head_sha but missing id yields 'missing Actions run ID' from forge_tier_runs.rs:135, which matches neither branch. The initial proof exits before any retry and drive can confirm abort, close the train and eject members. Carry typed transient response failures through the proof boundary and retry or suspend them within the shared budget while retaining real evidence refusals.
+    2. AC2 — Preserve the issued-merge error marker when returning without another attempt. At aida-cli-lib/src/pr_train.rs:4652, a confirmed-negative gh merge failure outside the prose allow-list (for example HTTP 403 on the merge call while reads still work) is rebuilt as an untyped error. This defeats ForgeRails::land's explicit journaled issued-merge recovery at :5538. Previously that branch paused the train. Now drive can close the still-green PR and eject its members. Keep the original error chain or route this outcome to the existing suspension path.
+    3. AC2 — Add the missing persistent-failure lifecycle regression. The deadline case at aida-cli-lib/src/tests/bug2406_train_tests.rs:1107 calls LiveTrainForge::merge_verified directly and checks only an error type and transport count. It never exhausts repeated malformed or 5xx responses through the live rails and journal, verifies that the trained head and green result are retained without closing or ejecting, checks the operator-facing pause, or demonstrates resume of that same train. Cover those outcomes with a persistent fault and a later successful resume.
+    4. AC1/AC3 — Exercise the failing Actions transport, including the refresh immediately before merge. At aida-cli-lib/src/tests/bug2406_train_tests.rs:143 the Actions fault emits complete JSON with inconsistent pagination. The truncated '{' response is on the train's metadata command and is consumed by the first proof. The incident was an actions/runs read that exited nonzero with 'unexpected end of JSON input' during the final merge recheck. Add a one-shot fake-forge regression there, then return valid JSON and assert the tested train reaches main.
+    5. Required CI fails the forge-command attribution ratchet. The fast-compile log for exact head 6f004e072afd reports four sites against six in task3682_forge_command_allowlist. The PR routes the required-check and merge launches in aida-cli-lib/src/forge.rs through the existing wrappers while leaving the ratchet inventory unchanged. Protected base 0a32e7aed181 changes other attribution plumbing in the same file and retains the six-site inventory in the landed tree. Reconcile the inventory or attribution on the protected base and rerun the guard.
+    6. Preserve the existing exact-tip CI polling interval. aida-cli-lib/src/pr_train_verified.rs:851 changes the production 10-second poll to the forge confirmation delay, which defaults to 3 seconds and can be zero via AIDA_FORGE_CONFIRM_PAUSE_MS. A pending required check can now cause repeated forge reads with no delay while tests still simulate 10-second intervals. Keep deadline clipping and use the exact-tip polling interval for this loop.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T20:59:29.593318519Z
+  modified_at: 2026-12-01T20:59:29.593318519Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
