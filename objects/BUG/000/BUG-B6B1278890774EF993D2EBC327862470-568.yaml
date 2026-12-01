@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-01T23:22:04.781083739Z
+modified_at: 2026-12-01T23:32:16.725259843Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -171,6 +171,23 @@ comments:
   modified_at: 2026-12-01T23:14:13.924902371Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a233f3-afe7-7371-9976-47cd103dac19
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 200b8be0d8ea16aea22875268d55e76f7f58c8b8
+
+    - AC1: [evidence: behavioral-test] PASS. The dispatch check at aida-cli-lib/src/output_policy.rs:102 preserves extension precedence and hands rendering to aida-cli-lib/src/review_prepare.rs:851 and :984. The CLI regression confirmed Markdown for out.md, JSON for out.json, and JSON on stdout with global JSON selected.
+    - AC2: [evidence: behavioral-test] PASS. aida-cli/tests/output_format_json.rs:23 exercises all three cases through the compiled CLI. The targeted run executed one test and passed.
+    - AC3: [evidence: documentation-inspection] PASS. docs/cli/06-roles-sessions.md:987 states the extension rule, the dedicated JSON override, and the one-line Markdown example.
+
+    Adversarial pass covered dispatch and renderer agreement, mixed-case and extensionless paths, zero or one write target, and output-path confinement. The format decision leaves the existing write checks at aida-cli-lib/src/review_prepare.rs:992 in place. The merge preview showed conflicts only in scripts/ratchet-set.json. Both parents' ratchet additions are present and their removals are reflected. The merged review_prepare.rs exactly matches the clean three-way merge. No fixes were needed in this pass. The native worktree has no pending or untracked files.
+
+    Validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set (313 tests selected), and the 52 aida-ci-guards library tests. The local FAST gate is still running at comment time. Exact-head forge CI and independent review follow publication.
+  created_at: 2026-12-01T23:32:16.725259843Z
+  modified_at: 2026-12-01T23:32:16.725259843Z
+  session_id: 01a233e9fd8a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe

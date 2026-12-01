@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T23:21:20.784424363Z
+modified_at: 2026-12-01T23:33:24.904987549Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -542,6 +542,23 @@ comments:
   modified_at: 2026-12-01T23:12:01.411590043Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a233f4-b78f-72b0-b297-74576077c389
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 918e223806a6bd920062a9a13ca8981059815a93, with promotion 74 (9ce49341eeb1a44f2b4efa80d25a322813c34b1c) as its second parent.
+
+    - TASK-3694 behavioral evidence passed. The no-upstream CLI fixture at aida-cli/tests/task_3694_first_run_next_ids.rs:59 checks the TOON add confirmation, show ID and next commands, then runs a generated rejection command. The add and show paths take the primary stored ID from the same accessor (aida-cli-lib/src/requirements_cli.rs:3627 and :7256). The existing agreed-plus-local assertion remains at aida-cli/tests/story_105_agreed_and_local_ids.rs:331.
+    - Replaying the merge in scratch Git metadata showed a conflict only in scripts/ratchet-set.json. The host's result preserves each parent's entries and matches all 312 tests selected from source. The PR's CLI logic and fixtures match the first parent byte for byte. The incoming source changes match promotion 74.
+    - Cross-reference, format, multiplicity and unusual-input review found no merge-introduced defect. The fixture covers a single local ID and command replay. Agreed-plus-local coverage is in the existing CLI suite, which was outside the requested targeted run. The merge-base diff adds no authority paths. The worktree is clean.
+    - Formatting, the manifest check, the targeted CLI test (1 passed), the CI guard library (52 passed) and make check-ci-fast all passed. The fast gate's help and portability checks used the local base after sandbox DNS denied GitHub access. A separate remote lookup confirmed the same base SHA. GitHub had no CI for the unpublished merge SHA.
+
+    Host handoff: publish this exact existing merge to #5021 with its original PR trailer, obtain a fresh review at the published merge SHA, then run #5056 and #5021 together.
+  created_at: 2026-12-01T23:33:24.904987549Z
+  modified_at: 2026-12-01T23:33:24.904987549Z
+  session_id: 01a233e96201
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
