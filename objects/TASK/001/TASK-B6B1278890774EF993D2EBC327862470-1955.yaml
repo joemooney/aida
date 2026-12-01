@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T17:55:19.872828139Z
+modified_at: 2026-12-01T18:04:04.400812378Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -65,6 +65,20 @@ comments:
   content: PR-5053 at 2ab0a945f83b2da92098920dfe95645064374da5 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T17:55:19.647558111Z
   modified_at: 2026-12-01T17:55:19.647558111Z
+- id: 01a232c7-8e93-7603-b2bc-52ccc7f156c6
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 11:04):
+    # TASK-4015 MERGE-ONLY round on #5053 (MAIN; main moved: #5015 landed at dbe14599f88). Lane: CODEX. EXISTING branch of #5053 (rework it in place; it is NOT a reason to stop). Keep the PR's existing trailer.
+    CONTEXT: TASK-4015 (one shared person-address normaliser in every mailbox reader + a cross-surface regression); unreviewed yet; STOP if a conflict touches mailbox-addressing logic.
+    DO: `git merge origin/main` (a merge commit; NEVER rebase, never force push), and NOTHING ELSE. Resolve the conflicts keeping BOTH main's current code AND this PR's logic as it stands at its current head. Regenerate generated files rather than hand-picking (ratchet sets: union).
+    STOP RULE: if a conflict touches this PR's LOGIC beyond mechanical resolution, STOP and report the exact hunk. Do not pick a side silently.
+    IGNORE any "REVIEW FINDINGS TO ADDRESS" the pickup carries; the merge IS the work. Do NOT punt over them.
+    CHECKS: cargo fmt --all -- --check; check-ratchets.py --only-set; ONE targeted test run for this PR's own tests; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. Paste the results and push to #5053. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T18:04:04.400812378Z
+  modified_at: 2026-12-01T18:04:04.400812378Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
