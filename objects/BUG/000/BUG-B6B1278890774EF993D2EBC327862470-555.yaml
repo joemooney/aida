@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T02:03:08.331856783Z
+modified_at: 2026-12-01T02:41:58.342478046Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -163,6 +163,13 @@ comments:
   created_at: 2026-12-01T02:03:08.331850333Z
   modified_at: 2026-12-01T02:03:08.331850333Z
   session_id: 01a22f2e9bf8
+- id: 01a22f7a-f9a9-7b52-b1f9-7a5fdb99e0a4
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 19:45): the #4907 r1 CR @cfed7a16 stands on its 3 blocking findings. Round 2 (codex, strict). (1) The supervisor keyring cleanup must run on the real cancellation and startup-refusal drop path (launch/contained.rs ~2345), not only while Python unwinds (contained_host.py:680). Cover it with a test that kills the helper the same way. (2) test_store_mutation.py:844-852: assert the SPECIFIC refusal status of the requested fault, not "any nonzero except 77", and show that setup reached the fault point. (3) grant_keyring.rs:529: add a regression where cleanup fails on an early error after join (for example add_key failing) and assert the joined ring is cleaned up. F4 (invalidation error masks the worker status) is deferred.'
+  created_at: 2026-12-01T02:41:58.185619686Z
+  modified_at: 2026-12-01T02:41:58.185619686Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
