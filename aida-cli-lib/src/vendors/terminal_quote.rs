@@ -1,6 +1,7 @@
 //! Bounded display evidence from one headless invocation.
 // trace:TASK-3978 | ai:codex
 use aida_core::{exec_context::Environment, vendors::LaunchVendor};
+use anyhow::Context;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use std::{
@@ -13,6 +14,11 @@ use std::{
 
 const MAX_EVENT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_QUOTE_CHARS: usize = 4000;
+
+pub(crate) enum RolloutHome<'a> {
+    Native(&'a Path),
+    Contained(&'a Path),
+}
 
 pub(crate) fn command_home(vendor: LaunchVendor, command: &mut Command) -> Option<PathBuf> {
     if vendor != LaunchVendor::Codex {
@@ -39,7 +45,7 @@ pub(crate) fn capture(
     vendor: LaunchVendor,
     log: &Path,
     worktree: &Path,
-    vendor_home: Option<&Path>,
+    vendor_home: Option<RolloutHome<'_>>,
     launched_at: DateTime<Utc>,
 ) -> Option<String> {
     let mut stream = StreamQuote::default();
@@ -119,23 +125,23 @@ impl StreamQuote {
 }
 
 fn rollout_quote(
-    vendor_home: &Path,
+    vendor_home: RolloutHome<'_>,
     thread: &str,
     worktree: &Path,
     launched_at: DateTime<Utc>,
 ) -> Option<Option<String>> {
     use std::os::fd::AsRawFd;
 
-    let pin = |path: &Path| {
-        OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-            .open(path)
-            .ok()
+    let sessions = match vendor_home {
+        RolloutHome::Native(home) => match open_sessions(home, true) {
+            Ok(sessions) => sessions,
+            Err(error) => {
+                eprintln!("could not read terminal message from native Codex sessions: {error:#}");
+                return None;
+            }
+        },
+        RolloutHome::Contained(home) => open_sessions(home, false).ok()?,
     };
-    let home = pin(vendor_home)?;
-    let sessions_path = PathBuf::from(format!("/proc/self/fd/{}/sessions", home.as_raw_fd()));
-    let sessions = pin(&sessions_path)?;
     let pinned = PathBuf::from(format!("/proc/self/fd/{}", sessions.as_raw_fd()));
     let rollout = crate::codex_resume::find_unique_rollout(&pinned, thread)?;
     if rollout.cwd.as_deref() != Some(worktree) {
@@ -173,14 +179,17 @@ fn rollout_quote(
                     .is_some_and(|timestamp| timestamp >= launched_at)
                 {
                     starts += 1;
-                    turn = Some(payload["turn_id"].as_str().map(str::to_owned));
+                    turn = payload["turn_id"]
+                        .as_str()
+                        .filter(|id| !id.trim().is_empty())
+                        .map(str::to_owned);
                 }
             }
             Some("task_complete") => {
                 let completion_id = payload["turn_id"].as_str();
                 quote = turn
                     .take()
-                    .filter(|id| id.as_deref() == completion_id)
+                    .filter(|id| completion_id == Some(id.as_str()))
                     .map(|_| payload["last_agent_message"].as_str().and_then(quote_text));
             }
             Some("turn_aborted") => {
@@ -195,6 +204,30 @@ fn rollout_quote(
     (identity_matches == Some(true) && starts == 1)
         .then_some(quote)
         .flatten()
+}
+
+fn open_sessions(home: &Path, native: bool) -> anyhow::Result<File> {
+    use std::os::fd::AsRawFd;
+
+    let pin = |path: &Path| {
+        OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(path)
+            .with_context(|| format!("opening directory {}", path.display()))
+    };
+    let home_dir = pin(home)?;
+    let sessions = PathBuf::from(format!("/proc/self/fd/{}/sessions", home_dir.as_raw_fd()));
+    if native {
+        // The native user's sessions may live outside the configured home.
+        // Resolve from the pinned home, then open the resolved directory.
+        let sessions = sessions
+            .canonicalize()
+            .with_context(|| format!("resolving {}", home.join("sessions").display()))?;
+        pin(&sessions)
+    } else {
+        pin(&sessions)
+    }
 }
 
 fn events(path: &Path, mut observe: impl FnMut(Option<&Value>)) -> Option<()> {
@@ -257,6 +290,121 @@ mod tests {
     use serde_json::json;
     use std::io::Write;
 
+    fn write_quote_log(log: &Path) {
+        let mut stream = File::create(log).unwrap();
+        for event in [
+            json!({"type":"thread.started", "thread_id":"thread-one"}),
+            json!({"type":"turn.started"}),
+            json!({"type":"item.completed","item":{"type":"agent_message","text":"current stdout"}}),
+            json!({"type":"turn.completed"}),
+        ] {
+            writeln!(stream, "{event}").unwrap();
+        }
+    }
+
+    #[test]
+    fn task_3978_native_quote_follows_relocated_sessions_directory() {
+        use std::os::unix::fs::symlink;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let home = root.join("native-home");
+        let relocated = root.join("relocated-sessions");
+        std::fs::create_dir(&home).unwrap();
+        std::fs::create_dir(&relocated).unwrap();
+        symlink("native-home", root.join("configured-home")).unwrap();
+        symlink("../relocated-sessions", home.join("sessions")).unwrap();
+        let mut command = Command::new("unused");
+        command
+            .current_dir(root)
+            .env("CODEX_HOME", "configured-home");
+        let command_home = command_home(LaunchVendor::Codex, &mut command).unwrap();
+        assert_eq!(command_home, home.canonicalize().unwrap());
+
+        let log = root.join("stream");
+        write_quote_log(&log);
+        let mut rollout = File::create(relocated.join("rollout-example-thread-one.jsonl")).unwrap();
+        let started = "2026-11-30T00:01:00Z".parse().unwrap();
+        for event in [
+            json!({"type":"session_meta","payload":{"id":"thread-one","cwd":root.canonicalize().unwrap()}}),
+            json!({"timestamp":"2026-11-30T00:01:01Z","type":"event_msg","payload":{"type":"task_started","turn_id":"turn"}}),
+            json!({"type":"event_msg","payload":{"type":"task_complete","turn_id":"turn","last_agent_message":"relocated rollout"}}),
+        ] {
+            writeln!(rollout, "{event}").unwrap();
+        }
+        let capture_quote = |home| capture(LaunchVendor::Codex, &log, root, Some(home), started);
+        assert_eq!(
+            capture_quote(RolloutHome::Native(&command_home)).as_deref(),
+            Some(r#""relocated rollout""#),
+        );
+        assert_eq!(
+            capture_quote(RolloutHome::Contained(&command_home)).as_deref(),
+            Some(r#""current stdout""#),
+        );
+        std::fs::remove_file(home.join("sessions")).unwrap();
+        symlink(&log, home.join("sessions")).unwrap();
+        assert!(open_sessions(&command_home, true).is_err());
+        assert_eq!(
+            capture_quote(RolloutHome::Native(&command_home)).as_deref(),
+            Some(r#""current stdout""#),
+        );
+    }
+
+    #[test]
+    fn task_3978_rollout_needs_two_present_matching_turn_ids() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let sessions = root.join("sessions");
+        std::fs::create_dir(&sessions).unwrap();
+        let log = root.join("stream");
+        write_quote_log(&log);
+        let meta = json!({"type":"session_meta","payload":{"id":"thread-one","cwd":root.canonicalize().unwrap()}});
+        let started = "2026-11-30T00:01:00Z".parse().unwrap();
+        for (start_id, end_id, message, expected) in [
+            (
+                None,
+                None,
+                Some("uncorroborated"),
+                Some(r#""current stdout""#),
+            ),
+            (None, None, None, Some(r#""current stdout""#)),
+            (Some("turn"), None, None, Some(r#""current stdout""#)),
+            (None, Some("turn"), None, Some(r#""current stdout""#)),
+            (Some(""), Some(""), None, Some(r#""current stdout""#)),
+            (
+                Some("turn"),
+                Some("other"),
+                None,
+                Some(r#""current stdout""#),
+            ),
+            (Some("turn"), Some("turn"), None, None),
+        ] {
+            let mut rollout =
+                File::create(sessions.join("rollout-example-thread-one.jsonl")).unwrap();
+            let mut start = json!({"timestamp":"2026-11-30T00:01:01Z","type":"event_msg","payload":{"type":"task_started"}});
+            if let Some(id) = start_id {
+                start["payload"]["turn_id"] = json!(id);
+            }
+            let mut end = json!({"type":"event_msg","payload":{"type":"task_complete","last_agent_message":message}});
+            if let Some(id) = end_id {
+                end["payload"]["turn_id"] = json!(id);
+            }
+            writeln!(rollout, "{meta}\n{start}\n{end}").unwrap();
+            assert_eq!(
+                capture(
+                    LaunchVendor::Codex,
+                    &log,
+                    root,
+                    Some(RolloutHome::Contained(root)),
+                    started,
+                )
+                .as_deref(),
+                expected,
+                "start={start_id:?}, completion={end_id:?}",
+            );
+        }
+    }
+
     #[test]
     fn task_3978_rollout_quote_uses_private_home_and_current_turn() {
         let tmp = tempfile::tempdir().unwrap();
@@ -267,21 +415,13 @@ mod tests {
         let log = tmp.path().join("stream");
         let rollout = sessions.join("rollout-example-thread-one.jsonl");
         let started = "2026-11-30T00:01:00Z".parse::<DateTime<Utc>>().unwrap();
-        let mut stream = File::create(&log).unwrap();
-        for event in [
-            json!({"type":"thread.started", "thread_id":"thread-one"}),
-            json!({"type":"turn.started"}),
-            json!({"type":"item.completed","item":{"type":"agent_message","text":"current stdout"}}),
-            json!({"type":"turn.completed"}),
-        ] {
-            writeln!(stream, "{event}").unwrap();
-        }
+        write_quote_log(&log);
         let quote = || {
             capture(
                 LaunchVendor::Codex,
                 &log,
                 &worktree,
-                Some(&private_home),
+                Some(RolloutHome::Contained(&private_home)),
                 started,
             )
         };

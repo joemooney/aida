@@ -2852,7 +2852,9 @@ fn run_vendor_headless_child(
                         vendor.launch_vendor(),
                         log_path,
                         &headless_worktree_root(),
-                        vendor_home.as_deref(),
+                        vendor_home
+                            .as_deref()
+                            .map(crate::vendors::terminal_quote::RolloutHome::Contained),
                         started,
                     ));
                 }
@@ -2979,7 +2981,8 @@ fn run_vendor_headless_child(
             vendor.launch_vendor(),
             log_path,
             &cwd,
-            home.as_deref(),
+            home.as_deref()
+                .map(crate::vendors::terminal_quote::RolloutHome::Native),
             started,
         ));
     }

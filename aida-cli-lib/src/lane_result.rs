@@ -128,6 +128,11 @@ impl Attempt {
             .context("no verified dispatch inbox")
             .with_context(recovery)?;
         let queue_for_role = to.starts_with("seat:");
+        // Keep the explicit person address through recipient resolution and
+        // give personal alerts a sender distinct from the launching operator.
+        let from = to
+            .starts_with("person:")
+            .then(|| "[aida lane launcher]".to_owned());
         crate::mailbox_cmd::handle_mailbox_command(
             &crate::cli::MailboxCommand::Send {
                 to: Some(to),
@@ -138,7 +143,7 @@ impl Attempt {
                 stdin: false,
                 thread: None,
                 in_reply_to: None,
-                from: None,
+                from,
                 urgent: false,
                 intent: "fyi".into(),
                 relayed_from: None,
@@ -676,6 +681,51 @@ mod tests {
         assert!(recent_no_work(root, now + chrono::Duration::hours(3))
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn task_3978_unseated_enrolled_operator_sees_unread_alert() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let store = root.join(".aida-store");
+        std::fs::create_dir_all(store.join("registry")).unwrap();
+        std::fs::write(
+            store.join("registry/team.toml"),
+            "[members]\ndispatch-operator = []\n",
+        )
+        .unwrap();
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_USER", Some("dispatch-operator")),
+            ("AIDA_SESSION_ROLE", None),
+            ("AIDA_ROTATION_SEAT", None),
+        ]);
+        let attempt = Attempt::begin(root, "TASK-3978", None).unwrap();
+        assert_eq!(
+            attempt.receipt.borrow().dispatcher.as_deref(),
+            Some("person:dispatch-operator"),
+        );
+        attempt
+            .alert_no_work(root, Some(r#""stopped here""#))
+            .unwrap();
+        let messages = crate::mailbox_store::read_local_messages(root).unwrap();
+        let [message] = messages.as_slice() else {
+            panic!("expected one alert, got {}", messages.len());
+        };
+        let receipts = || crate::mailbox_store::read_receipts(root, "dispatch-operator");
+        assert!(!receipts().contains_key(&message.id));
+        crate::mailbox_cmd::handle_mailbox_command(
+            &crate::cli::MailboxCommand::Inbox {
+                agent: None,
+                all: false,
+                archived: false,
+                peek: false,
+                unread: true,
+                recent_read_tail: 0,
+            },
+            &store,
+        )
+        .unwrap();
+        assert!(receipts().contains_key(&message.id));
     }
 
     #[test]
