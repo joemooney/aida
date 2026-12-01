@@ -613,6 +613,14 @@ fn require_complete(root: &Path, ledger: &File, ledger_path: &Path) -> Result<bo
     }
 }
 
+// trace:TASK-3683 | ai:codex
+pub(super) fn bindings_certified(root: &Path) -> bool {
+    let Ok(Some((ledger, _))) = ledger_dirs(root) else {
+        return false;
+    };
+    require_complete(root, &ledger, &super::ledger_dir(root)).unwrap_or(false)
+}
+
 /// One change ledger read for this discovery.
 struct Cached {
     events: Vec<GateEvent>,
