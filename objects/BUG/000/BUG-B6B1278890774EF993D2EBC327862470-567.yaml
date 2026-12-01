@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T18:44:04.213138667Z
+modified_at: 2026-12-01T18:47:16.167993049Z
 req_type: Bug
 tags:
 - strict
@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-01T18:44:04.375655777Z
   modified_at: 2026-12-01T18:44:04.375655777Z
   session_id: 01a232e8810c
+- id: 01a232ee-bb40-74a3-a149-a5ceb7c3db5d
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 12:01): r2 (codex, strict train code, ≤120 lines; must come in UNDER the cap). Replace the per-call patching with ONE wrapper around the WHOLE final-proof + merge step. Classify any forge error in that step: TRANSIENT (5xx in any casing, truncated/malformed or internally inconsistent JSON such as total_count>0 with empty workflow_runs, network timeout) gets a bounded retry under ONE overall step deadline; DEFINITIVE refusals are never retried. On exhaustion the train is SUSPENDED RESUMABLE, never closed, and no member is ejected. SAFETY: after a transient error on the MERGE call itself, re-read the PR/merge state BEFORE retrying. If it merged, treat it as landed; never issue a second merge blindly. Tests: HTTP 500 on merge (not merged → retry; merged → landed); a partial Actions reply; a truncated metadata read; deadline exhaustion → resumable suspend.'
+  created_at: 2026-12-01T18:47:16.032584440Z
+  modified_at: 2026-12-01T18:47:16.032584440Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
