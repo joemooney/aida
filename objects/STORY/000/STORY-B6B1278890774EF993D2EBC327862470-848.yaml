@@ -1,0 +1,29 @@
+id: 01a23195-fea7-7e03-9f60-9b907ad945fb
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-848
+agreed_id: STORY-3321
+title: 'STORY-3131 delivery slice: scheduled check failures mail the routed seat with the retained report body; an unconsumed route escalates'
+description: |
+  Joe approved 2026-12-01 05:28 (product-17 recommendation 1): the DELIVERY slice of STORY-3131, re-sliced from the parked #4931. DETECTION already works on main: the `landing-drought` substrate job (`aida doctor check landing-drought --fail-on-findings`, every 10 min) fired from 03:32 MST on 2026-12-01. But nobody acted for 3+ hours. The `landing-drought-route` seat job showed "never run" (the advisor never read its due list), and the logged trip had an EMPTY body because scheduled stdout is discarded. The same was true of stalled-reviews-route (unread since 11-29) and performance-guard-route. Joe (04:51): "is there no way to integrate that into aida itself."
+
+  ## Acceptance
+  - AC1: a CronJobFailed route to a seat ALSO sends AIDA mail to that seat (once per trip), with the job name, trip ID and the report body. The due-seat ledger stays as it is.
+  - AC2: a scheduled check run with --fail-on-findings keeps its stdout report (bounded size) in the trip record, so `.aida/schedule.log` and the route show the findings, not just `exit 1`.
+  - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
+  - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
+  Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T12:30:43.367608591Z
+modified_at: 2026-12-01T12:30:43.367608591Z
+req_type: Story
+filed_at:
+  code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
