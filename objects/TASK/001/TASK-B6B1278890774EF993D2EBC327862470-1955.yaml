@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T18:04:04.400812378Z
+modified_at: 2026-12-01T18:04:37.957705765Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -79,6 +79,13 @@ comments:
   modified_at: 2026-12-01T18:04:04.400812378Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232c7-b23a-7631-8ce3-53528df3bd4e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 11:16): MERGE-ONLY round on #5053 (codex, same branch) BEFORE the first review: git merge origin/main (no rebase), keep the shared person-address normaliser; STOP and report if a conflict touches mailbox addressing logic. Then ONE review at the merged head.'
+  created_at: 2026-12-01T18:04:37.818538011Z
+  modified_at: 2026-12-01T18:04:37.818538011Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
