@@ -1,0 +1,31 @@
+id: 01a23021-c04f-7fe3-affe-e59439c59c9d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1872
+title: 'Review follow-up: tests/test_showcase_build.py:414 — The fixture searches raw HTML for src="app.js" or slice'
+description: |-
+  From TASK-B6B1278890774EF993D2EBC327862470-1744
+  Reviewed sha: ad1672e77ccea0bbef96ec4943869478d8dc13b6
+
+  tests/test_showcase_build.py:414 — The fixture searches raw HTML for src="app.js" or slices a hard-coded range beginning at const themePicks, then executes code directly in the VM. For example, changing the enclosing inline script on code-review.html to type="text/plain" disables its picker in a browser while all fixture assertions still execute the same JavaScript. Identify executable script elements and exercise the theme code through those elements so a disabled or disconnected script fails the wiring check.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T05:44:08.015932537Z
+modified_at: 2026-12-01T05:44:08.015932537Z
+req_type: Task
+tags:
+- carried-from:TASK-B6B1278890774EF993D2EBC327862470-1744
+- finding-hash:ec4dd0d5
+- from-review:TASK-B6B1278890774EF993D2EBC327862470-1744
+relationships:
+- rel_type: References
+  target_id: 01a22922-7f74-77c3-b80a-5bec9765df05
+  created_at: 2026-12-01T05:44:31.474865556Z
+filed_at:
+  code_sha: ad1672e77ccea0bbef96ec4943869478d8dc13b6
+  branch: pr-5007
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a2301f3f24
