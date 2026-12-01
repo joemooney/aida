@@ -17,15 +17,32 @@ class ThemePickMarkup(HTMLParser):
         super().__init__()
         self.picks = []
         self.has_picker_header = False
+        self.in_head = False
+        self.head_scripts = []
+        self.inert_depth = 0
 
     def handle_starttag(self, tag, attrs):
+        if tag in ('template', 'noscript'):
+            self.inert_depth += 1
+        if self.inert_depth:
+            return
         attributes = dict(attrs)
+        if tag in ('head', 'body'):
+            self.in_head = tag == 'head'
+        if self.in_head and tag == 'script' and attributes.get('src') in ('theme.js', 'app.js'):
+            self.head_scripts.append(attributes)
         if tag == 'header' and {'nav', 'guide-header', 'topbar'}.intersection(
             (attributes.get('class') or '').split()
         ):
             self.has_picker_header = True
         if 'data-theme-pick' in attributes:
             self.picks.append((tag, attributes))
+
+    def handle_endtag(self, tag):
+        if self.inert_depth and tag in ('template', 'noscript'):
+            self.inert_depth -= 1
+        if not self.inert_depth and tag == 'head':
+            self.in_head = False
 
 
 class ProductGlossaryTests(unittest.TestCase):
@@ -366,6 +383,7 @@ assert.equal(document.activeElement, trigger);
 
     # trace:TASK-HOME-1742 | ai:codex
     # trace:TASK-HOME-1744 | ai:codex
+    # trace:TASK-3770 | ai:codex
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_system_theme_survives_navigation_and_reload(self):
         showcase = REPO / 'docs/showcase'
@@ -385,7 +403,11 @@ assert.equal(document.activeElement, trigger);
             page = self.site / name
             pages[page] = ThemePickMarkup()
             pages[page].feed(page.read_text())
-        buttons = {}
+        inline_pages = ('code-review.html', 'features.html', 'about.html',
+                        'engineering-audit.html', 'reviewbench-report.html')
+        for name in inline_pages:
+            self.assertIn(showcase / name, published)
+        fixtures = {}
         for page, markup in pages.items():
             with self.subTest(page=page.name):
                 self.assertCountEqual(
@@ -394,13 +416,22 @@ assert.equal(document.activeElement, trigger);
                     [('button', 'button', pref, pref.title() + ' theme', 'false')
                      for pref in ('light', 'dark', 'system')],
                 )
-                buttons[str(page)] = [attrs for _, attrs in markup.picks]
+                head_scripts = [attrs['src'] for attrs in markup.head_scripts]
+                expected = ['theme.js', 'app.js'] if page.name not in inline_pages else []
+                if page.name == 'about.html':
+                    expected = ['theme.js']
+                self.assertEqual(head_scripts, expected)
+                for attrs in markup.head_scripts:
+                    self.assertFalse({'async', 'nomodule'}.intersection(attrs), attrs)
+                    self.assertIn((attrs.get('type') or '').strip().lower(), ('', 'text/javascript'))
+                    self.assertEqual('defer' in attrs, attrs['src'] == 'app.js')
+                fixtures[str(page)] = {'buttons': [attrs for _, attrs in markup.picks],
+                                       'headScripts': head_scripts}
 
         script = r"""
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const {resolve} = require('node:path');
 const read = name => fs.readFileSync(name, 'utf8');
-const buttons = JSON.parse(process.argv[1]);
+const fixtures = JSON.parse(process.argv[1]);
 const workflow = process.argv[2];
 const store = new Map();
 const writes = [];
@@ -414,8 +445,8 @@ const blockedStorage = {
   setItem() { throw new Error('Storage unavailable'); }
 };
 function load(page, dark, localStorage = storage) {
-  const html = read(page);
-  const picks = buttons[page].map(attrs => {
+  const {buttons, headScripts} = fixtures[page];
+  const picks = buttons.map(attrs => {
     const attributes = new Map(Object.entries(attrs));
     const button = new EventTarget();
     button.getAttribute = key => attributes.get(key) ?? null;
@@ -432,12 +463,14 @@ function load(page, dark, localStorage = storage) {
     return media;
   }};
   const ctx = vm.createContext({document, localStorage, window});
-  if (html.includes('src="app.js"')) {
-    assert.ok(html.split('</head>')[0].includes('<script src="theme.js"></script>'));
-    vm.runInContext(read('theme.js'), ctx);
-    if (store.get('aida-theme') === 'system' && dark) assert.equal(root['data-theme'], 'terminal');
-    vm.runInContext(read('app.js'), ctx);
-  } else {
+  for (const src of headScripts) {
+    vm.runInContext(read(src), ctx, {filename: src});
+    if (src === 'theme.js' && localStorage === storage && store.get('aida-theme') === 'system' && dark) {
+      assert.equal(root.getAttribute('data-theme'), 'terminal', page + ' before picker setup');
+    }
+  }
+  if (!headScripts.includes('app.js')) {
+    const html = read(page);
     const start = html.indexOf('const themePicks');
     const end = html.indexOf('\n  }', html.indexOf("mql.addEventListener('change'", start));
     vm.runInContext(html.slice(start, end + 4), ctx);
@@ -460,18 +493,19 @@ function load(page, dark, localStorage = storage) {
     },
   };
 }
-for (const page of Object.keys(buttons)) {
+for (const page of Object.keys(fixtures)) {
   store.clear();
   writes.length = 0;
   const source = load(page, true);
   source.assertTheme('light', 'paper');
-  source.click('light');
-  source.changeScheme(false);
-  source.changeScheme(true);
-  source.assertTheme('light', 'paper');
   source.click('dark');
   source.changeScheme(false);
   source.assertTheme('dark', 'terminal');
+  source.click('light');
+  source.assertTheme('light', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
+  source.changeScheme(false);
   source.click('system');
   source.assertTheme('system', 'paper');
   source.changeScheme(true);
@@ -482,10 +516,10 @@ for (const page of Object.keys(buttons)) {
   destination.changeScheme(false);
   destination.assertTheme('system', 'paper');
   load(page, true).assertTheme('system', 'terminal');
-  assert.deepEqual(writes, ['light', 'dark', 'system'].map(choice => ['aida-theme', choice]), page);
+  assert.deepEqual(writes, ['dark', 'light', 'system'].map(choice => ['aida-theme', choice]), page);
 }
-for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
-  const source = load(resolve(page + '.html'), true, blockedStorage);
+for (const page of process.argv.slice(3)) {
+  const source = load(page, true, blockedStorage);
   source.click('system');
   source.assertTheme('system', 'terminal');
   source.changeScheme(false);
@@ -497,7 +531,8 @@ for (const page of ['code-review', 'features', 'about', 'engineering-audit', 're
   source.assertTheme('light', 'paper');
 }
 """
-        subprocess.run(['node', '-e', script, json.dumps(buttons), str(showcase / 'workflow.html')],
+        subprocess.run(['node', '-e', script, json.dumps(fixtures), str(showcase / 'workflow.html'),
+                        *(str(showcase / name) for name in inline_pages)],
                        cwd=showcase, check=True)
         self.assertNotIn('innerHTML', (REPO / 'docs/showcase/app.js').read_text())
 
