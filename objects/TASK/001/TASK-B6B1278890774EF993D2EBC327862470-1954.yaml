@@ -1,0 +1,31 @@
+id: 01a23244-b70a-7380-9e9b-905a650fbe1a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1954
+title: 'Review follow-up: tests/test_showcase_build.py:472–476 — The inline picker path executes a raw page-text sli'
+description: |-
+  From TASK-3770
+  Reviewed sha: d55d89378530c0e7f6b9257cdace9dc0dd7adee3
+
+  tests/test_showcase_build.py:472–476 — The inline picker path executes a raw page-text slice even if the browser cannot execute its containing tag. Changing the inline picker script in about.html to type="application/json" leaves the fixture green while the actual page loses all picker event handlers. Locate the theme block inside an executable, non-inert script element before passing it to the VM.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T15:41:33.834544100Z
+modified_at: 2026-12-01T15:41:33.834544100Z
+req_type: Task
+tags:
+- carried-from:TASK-3770
+- finding-hash:584f6e51
+- from-review:TASK-3770
+relationships:
+- rel_type: References
+  target_id: 01a22d4e-ab5c-7402-b044-bfa66af9340d
+  created_at: 2026-12-01T15:41:59.971297325Z
+filed_at:
+  code_sha: d55d89378530c0e7f6b9257cdace9dc0dd7adee3
+  branch: pr-5036
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a2323f4f37
