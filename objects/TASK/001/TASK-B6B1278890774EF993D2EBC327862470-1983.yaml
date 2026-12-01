@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T21:48:51.457851616Z
+modified_at: 2026-12-01T21:51:21.323164873Z
 req_type: Task
 relationships:
 - rel_type:
@@ -297,6 +297,11 @@ comments:
   modified_at: 2026-12-01T21:43:15.872461789Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23397-4447-7261-a765-af815be07d5a
+  author: joe
+  content: PR-5055 at af4327c57c4a571c3e6fa9a7465926c781f8a378 conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-01T21:51:21.159660302Z
+  modified_at: 2026-12-01T21:51:21.159660302Z
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
