@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T15:23:57.718286649Z
+modified_at: 2026-12-01T15:24:34.498532422Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -324,6 +324,20 @@ comments:
   modified_at: 2026-12-01T15:23:57.441628957Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23235-99c3-7461-a519-c7dfb8dc8d7e
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 08:24):
+    # TASK-3682 r4 on #5027: the LAST round (MAIN; advisor-123 08:25 ruling on the r3 CR @2d5f5e08). Lane: CODEX. EXISTING branch of #5027 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3682) trailer. ≤40 changed lines.
+    F1 (AC3): the raw-gh RATCHET must ALSO count gh commands passed to crate::process_retry::command_output_retrying, e.g. checks_registered at aida-cli-lib/src/forge.rs ~3024-3031 (the registration-poll launch the brief names). Regenerate the allowlist so today's sites are listed; a new one fails the ratchet.
+    F2 (AC2): DRAIN the in-memory launch-record queue at normal CLI shutdown with a BOUNDED budget (flush-on-exit; drop and count past the bound). Today forge_calls.rs ~70-104 detaches the only writer and the only acknowledgement is test-only, so a quick command (e.g. `aida plan capture --stdout`) loses its records. Add a test that a quick command's launch record is persisted.
+    Nothing else.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for forge_calls and the story_2401 ratchet, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T15:24:34.498532422Z
+  modified_at: 2026-12-01T15:24:34.498532422Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
