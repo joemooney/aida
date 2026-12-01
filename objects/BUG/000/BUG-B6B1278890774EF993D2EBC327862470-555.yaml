@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T02:57:35.843209914Z
+modified_at: 2026-12-01T03:20:23.279984232Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -209,6 +209,23 @@ comments:
   modified_at: 2026-12-01T02:51:00.520000477Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f9e-2801-7a10-bec3-0c027e8c7502
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: f456df673439a7e2dc9794d92b26fcdaf73f85ba, the merge-base diff against origin/main, and the native working diff. No untracked additions. PR #4907 remains a Refs-only slice.
+
+    AC1: [evidence: behavioral-test] The Rust regression at aida-cli-lib/src/containment/tests/launch_tests.rs:113 refuses a real pre-exec receipt with a mismatched policy digest, then runs and drops a post-exec launch. The cancel pipe uses EOF on both Drop and launcher death. The key owner kills and reaps the supervisor before invalidating its copy of the grant and the fresh ring. The quota fixture at tests/test_store_mutation.py:194 retains independent links and observed qnkeys return from both allocations to 19 on all three shared-UID runs: startup refusal, cancellation, and launcher SIGKILL. The required isolated-UID variant skipped here because newuidmap could not write uid_map. FULL CI still requires that variant.
+
+    ADR-76: [evidence: behavioral-test] tests/test_store_mutation.py:888 verifies the precise EACCES, empty-grant, and Revoked diagnostics with exit 1. Fixture seeding has a separate failure exit. Wrong-epoch reaches the live authority binding, and revocation follows a successful post-exec store probe. The required-live authority test passed. aida-cli-lib/src/grant_keyring.rs:542 injects EDQUOT before add_key, witnesses the newly joined ring independently, verifies the exact error, and proves that the earlier ring still serves its grant. Both handoff tests ran in a fresh kernel session ring.
+
+    Deep pass checked FD/argv agreement, PID reuse, exact epoch and grant bindings, zero/one/two owned allocations, repeated stops, and inherited authority. The cancellation handle stays with Rust and the key owner closes the broker and receipt handles it inherited. The receipt still gates exec. I routed reviewer and result-linger stops through the same cancellation path and replaced the test's direct proc path, flagged by FAST, with the shared process identity helper. F4 retains the advisor deferral. AC2–AC4 are outside this rework.
+
+    Completed validation includes 113 Python store/containment passes, one isolated quota skip, 59 writer inventory tests, 51 CI guard tests, formatting, and the 282-test ratchet manifest. Four targeted Rust tests passed with the updated helper and real keyrings. The final assertion and FAST reruns are queued under the launcher. The separate binary-dependent boundary fixture was blocked by the lane's read-only home and failed at fixture init after moving its scratch directory. The working tree is declared for native Refs-only publication.
+  created_at: 2026-12-01T03:20:23.279984232Z
+  modified_at: 2026-12-01T03:20:23.279984232Z
+  session_id: 01a22f88b135
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
