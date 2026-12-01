@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  position: -1587000
+  added_by: role:implementer
+  note: '#5029 CR: clean git env (final fix-up)'
+  added_at: 2026-12-01T11:38:48.261532372Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   position: -1586000
   added_by: role:implementer
@@ -60,13 +67,6 @@
   position: -1571000
   added_by: role:implementer
   added_at: 2026-12-01T08:50:35.576269427Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
-  position: -1564000
-  added_by: role:implementer
-  note: 'r3 CR on #4996 @ff51f80 (amended ruling)'
-  added_at: 2026-12-01T06:37:13.768191503Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22737-248e-7180-95be-01a434fc5b3c
