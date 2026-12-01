@@ -4,6 +4,16 @@
     {
       "package": "aida-cli-lib",
       "target": ["--lib"],
+      "scope": "filter",
+      "filter": "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger",
+      "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
+      "tests": [
+        "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
       "scope": "module",
       "filter": "bug_2698_lease_refusal_tests",
       "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
