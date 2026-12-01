@@ -174,6 +174,17 @@ pub(crate) fn wait_reaping_after_result_holding(
     grace: Duration,
     hold: &dyn Fn() -> bool,
 ) -> std::io::Result<LingerWait> {
+    wait_reaping_after_result_with_stop(child, log_path, grace, hold, terminate_tree)
+}
+
+#[cfg(unix)]
+pub(crate) fn wait_reaping_after_result_with_stop(
+    child: &mut Child,
+    log_path: &Path,
+    grace: Duration,
+    hold: &dyn Fn() -> bool,
+    mut stop: impl FnMut(&mut Child) -> std::io::Result<()>,
+) -> std::io::Result<LingerWait> {
     let mut watch = FinalResultWatch::new(log_path);
     let mut result_seen: Option<(Instant, FinalResult)> = None;
     // The log's length when a hold last started or lifted: a vendor that
@@ -192,7 +203,7 @@ pub(crate) fn wait_reaping_after_result_holding(
         // vendor event, and cannot be prolonged by background cargo holds.
         // trace:BUG-2546 | ai:codex
         if crate::reviewer_completion::should_stop() {
-            terminate_tree(child)?;
+            stop(child)?;
             use std::os::unix::process::ExitStatusExt;
             return Ok(LingerWait {
                 status: ExitStatus::from_raw(0),
@@ -228,7 +239,7 @@ pub(crate) fn wait_reaping_after_result_holding(
                 lifted = true;
                 continue;
             }
-            terminate_tree(child)?;
+            stop(child)?;
             use std::os::unix::process::ExitStatusExt;
             let code = i32::from(result.is_error);
             return Ok(LingerWait {

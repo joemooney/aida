@@ -667,7 +667,70 @@ def proxy_request(data, fds, allowed, fixture, oauth_denial_fd=None, oauth_hosts
                 pass
 
 
-def host_contained(cfg, receipt_fd, acceptance_fd):
+def host_exit(run):
+    try:
+        return run()
+    except Exception as error:
+        print('contained launch refused: ' + str(error), file=sys.stderr, flush=True)
+        return 1
+
+
+# trace:BUG-2794 | ai:codex
+def supervise_keyring_worker(run, cancel_fd, stop_requested):
+    """The caller owns the keys. Only its child runs the broker and bwrap."""
+    owner = os.getpid()
+    pid = os.fork()
+    if pid == 0:
+        def run_worker():
+            os.close(cancel_fd)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            checked(LIBC.prctl(1, signal.SIGKILL, 0, 0, 0), 'supervisor parent death signal refused')
+            require(os.getppid() == owner, 'supervisor key owner disappeared')
+            return run()
+
+        status = 1
+        try:
+            status = host_exit(run_worker)
+        finally:
+            os._exit(status)
+
+    # The key owner must not retain a receipt writer, the PTY, mount handles
+    # or either side of any broker protocol while waiting for the child.
+    finished = False
+    try:
+        close_key_owner_fds(cancel_fd)
+        with ExitStack() as handles:
+            pidfd = os.pidfd_open(pid)
+            handles.callback(os.close, pidfd)
+            poll = select.poll()
+            poll.register(pidfd, select.POLLIN)
+            poll.register(cancel_fd, select.POLLIN)
+            while not stop_requested():
+                events = poll.poll(200)
+                if events:
+                    finished = any(fd == pidfd for fd, _ in events)
+                    break
+    finally:
+        if not finished:
+            # The unreaped child pins its PID. Kill it before invalidating
+            # anything it still possesses, even if cancellation races exit.
+            os.kill(pid, signal.SIGKILL)
+        status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    return status if status >= 0 else 128 - status
+
+
+def close_key_owner_fds(cancel_fd):
+    for name in os.listdir('/proc/self/fd'):
+        fd = int(name)
+        if fd not in (2, cancel_fd):
+            try:
+                os.close(fd)
+            except OSError as error:
+                if error.errno != errno.EBADF:
+                    raise
+
+
+def host_contained(cfg, receipt_fd, acceptance_fd, cancel_fd):
     checked(LIBC.prctl(4, 0, 0, 0, 0), 'host dumpable flag refused')
     require(platform.machine() == 'x86_64', 'socket broker architecture unsupported')
     abi = LIBC.syscall(444, 0, 0, 1)
@@ -677,8 +740,21 @@ def host_contained(cfg, receipt_fd, acceptance_fd):
     checked(LIBC.syscall(317, 3, 0, C.byref(sizes)), 'seccomp notification size probe unavailable')
     require(list(sizes) == [C.sizeof(Notification), C.sizeof(Response), C.sizeof(Data)],
             'seccomp notification ABI unsupported')
-    with isolate_keyring(cfg['grant'], cfg['ttl']):
-        return run_isolated_host(cfg, receipt_fd, acceptance_fd)
+    stopping = False
+
+    def request_stop(*_):
+        nonlocal stopping
+        stopping = True
+
+    # A tree-wide TERM can arrive while keys are being allocated. Record the
+    # request without interrupting allocation or invalidation.
+    previous = signal.signal(signal.SIGTERM, request_stop)
+    try:
+        with isolate_keyring(cfg['grant'], cfg['ttl']):
+            return supervise_keyring_worker(partial(run_isolated_host, cfg, receipt_fd, acceptance_fd),
+                                            cancel_fd, lambda: stopping)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 def run_isolated_host(cfg, receipt_fd, acceptance_fd):

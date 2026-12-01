@@ -246,6 +246,7 @@ fn story_2593_vendor_exit_preserves_status_before_deadline() {
     use std::os::unix::process::ExitStatusExt;
     let mut run = ContainedChild {
         child: Command::new("/bin/true").spawn().unwrap(),
+        cancellation: None,
         receipt: None,
         acceptance: None,
         credentials: None,

@@ -72,13 +72,17 @@ def charged_quota_cycles(fixture_uid, invoking_uid):
                           C.c_void_p(None), C.c_size_t(0), C.c_long(seed))
     assert anchor >= 0, C.get_errno()
     baseline = charged()
-    for cycle in range(1, 4):
-        pid = os.fork()
-        if pid == 0:
+    for mode in ('startup-refusal', 'cancellation', 'launcher-death'):
+        cancel_r, cancel_w = os.pipe()
+        ready_r, ready_w = os.pipe()
+        accept_r, accept_w = os.pipe()
+        owner = os.fork()
+        if owner == 0:
             try:
-                # A private thread ring retains possession of the parent's
-                # anchor across the join. Parent keeps independent links so
-                # process exit alone cannot release either charged object.
+                for fd in (cancel_w, ready_r, accept_w):
+                    os.close(fd)
+                # Hold the original session across the join so the owner can
+                # link both allocations into the test parent's witness.
                 thread = keyctl(0, -1, 1)
                 assert thread >= 0
                 assert keyctl(8, seed, thread) == 0
@@ -90,18 +94,57 @@ def charged_quota_cycles(fixture_uid, invoking_uid):
                     for serial in (ring, key):
                         assert keyctl(8, serial, anchor) == 0
                     assert charged() == before_launch + 2
+
+                    def worker():
+                        os.write(ready_w, b'R')
+                        assert os.read(accept_r, 1) == b'R'
+                        os.set_inheritable(ready_w, True)
+                        os.execv('/usr/bin/python3', ['python3', '-I', '-c',
+                                 f'import os, signal; os.write({ready_w}, b"X"); signal.pause()'])
+
+                    status = supervise_keyring_worker(worker, cancel_r, lambda: False)
+                    assert status == 128 + signal.SIGKILL, status
             except BaseException:
                 import traceback
                 traceback.print_exc()
                 os._exit(1)
             os._exit(0)
-        assert os.waitpid(pid, 0)[1] == 0
+        for fd in (cancel_r, ready_w, accept_r):
+            os.close(fd)
+        launcher = None
+        if mode == 'launcher-death':
+            launcher = os.fork()
+            if launcher == 0:
+                os.close(ready_r)
+                os.close(accept_w)
+                signal.pause()
+                os._exit(1)
+            os.close(cancel_w)
+        try:
+            assert select.select([ready_r], [], [], 2)[0] and os.read(ready_r, 1) == b'R'
+            if mode != 'startup-refusal':
+                os.write(accept_w, b'R')
+                assert select.select([ready_r], [], [], 2)[0] and os.read(ready_r, 1) == b'X'
+            assert charged() >= baseline + 2
+        finally:
+            # Same EOF signal as ContainedChild::drop. In the startup case
+            # the exec barrier still has a writer, so it cannot trigger exit.
+            if launcher is None:
+                os.close(cancel_w)
+            else:
+                os.kill(launcher, signal.SIGKILL)
+                assert os.waitpid(launcher, 0)[1] == signal.SIGKILL
+            _, status = os.waitpid(owner, 0)
+            os.close(accept_w)
+            os.close(ready_r)
+        assert status == 0, status
         deadline = time.monotonic() + 5
         while charged() != baseline and time.monotonic() < deadline:
             time.sleep(.02)
         recovered = charged()
-        assert recovered == baseline, (cycle, baseline, recovered)
-        print(f'cycle {cycle}: post-exit qnkeys={recovered}, baseline={baseline}', flush=True)
+        assert recovered == baseline, (mode, baseline, recovered)
+        assert keyctl(KEYCTL_SEARCH, seed, C.c_char_p(b'user'), desc) == original
+        print(f'{mode}: post-SIGKILL qnkeys={recovered}, baseline={baseline}', flush=True)
 
 
 class ContainedKeyringTests(unittest.TestCase):
@@ -148,7 +191,7 @@ class ContainedKeyringTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=1) as worker:
             worker.submit(cycles).result()
 
-    def test_charged_quota_recovers_after_worker_process_exit(self):
+    def test_charged_quota_recovers_after_forced_supervisor_stop(self):
         # Use a subordinate host uid so other sessions cannot perturb the
         # denominator. Pass source on stdin since this uid may not traverse
         # the checkout. Refuse to measure against the invoking uid.
@@ -229,10 +272,11 @@ class ContainedKeyringTests(unittest.TestCase):
 
         libc = Mock(syscall=syscall, prctl=Mock(return_value=0))
         run_worker = Mock(side_effect=worker)
-        with patch.dict(ns, keyctl=keyctl, LIBC=libc, run_isolated_host=run_worker), \
+        with patch.dict(ns, keyctl=keyctl, LIBC=libc, run_isolated_host=run_worker,
+                        supervise_keyring_worker=lambda run, *_: run()), \
                 patch.object(ns['platform'], 'machine', return_value='x86_64'):
             def launch():
-                return ns['host_contained'](dict(grant='' if failure == 'grantless' else 'child', ttl=120), 4, 5)
+                return ns['host_contained'](dict(grant='' if failure == 'grantless' else 'child', ttl=120), 4, 5, 6)
 
             for failure in ('', 'nonzero', 'worker', 'grantless', 'quota', 'both', *restrictions):
                 with self.subTest(failure=failure):
@@ -842,14 +886,33 @@ while True:
         self.assertIn('live-store-channel-ok', result.stdout)
 
     def test_live_required_launch_refuses_absence_stale_epoch_empty_grant_and_revocation(self):
-        for fault in ('absent', 'wrong_epoch', 'empty_grant', 'revoked'):
-            result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation', '--live-helper', fault],
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30)
-            if result.returncode == 77 and not require_live_fixtures():
-                self.skipTest(result.stderr.strip())
-            self.assertNotEqual(result.returncode, 77, 'required live fault fixture skipped: ' + fault + result.stderr)
-            self.assertNotEqual(result.returncode, 0, fault + result.stdout + result.stderr)
-            self.assertNotIn('live-store-channel-ok', result.stdout, fault)
+        endpoint_refusal = 'live store endpoint refused with EACCES'
+        for fault, diagnostic in (
+            ('absent', endpoint_refusal),
+            ('wrong_epoch', endpoint_refusal),
+            ('empty_grant', 'contained launch refused: store service requires nonempty grant binding'),
+            ('revoked', 'contained launch refused: Revoked'),
+        ):
+            with self.subTest(fault=fault):
+                result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation', '--live-helper', fault],
+                                        capture_output=True, text=True, timeout=30)
+                if result.returncode == 77 and not require_live_fixtures():
+                    self.skipTest(result.stderr.strip())
+                details = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 1, details)
+                self.assertIn('live fixture grant seeded', result.stdout, details)
+                self.assertIn(diagnostic, result.stderr.splitlines(), details)
+                self.assertEqual('live authority checked' in result.stdout,
+                                 fault in ('wrong_epoch', 'revoked'), details)
+                if fault == 'revoked':
+                    self.assertIn('vendor-exec-ready', result.stdout, details)
+                    self.assertIn('post-exec-store-probe-ready', result.stdout, details)
+                    self.assertIn('post-exec-revocation-sent', result.stdout, details)
+                    self.assertLess(result.stdout.index('post-exec-store-probe-ready'),
+                                    result.stdout.index('post-exec-revocation-sent'), details)
+                else:
+                    self.assertNotIn('vendor-exec-ready', result.stdout, details)
+                self.assertNotIn('live-store-channel-ok', result.stdout, details)
 
     def test_live_post_exec_authority_stall_within_five_seconds_keeps_lane_alive(self):
         result = subprocess.run([sys.executable, '-m', 'tests.test_store_mutation',
@@ -1193,15 +1256,21 @@ def live_helper(fault='none'):
     # would. The real supervisor receives this ring through process inheritance.
     import ctypes as C
     seed = ns['keyctl'](ns['KEYCTL_JOIN'], C.c_char_p(None))
-    assert seed >= 0, C.get_errno()
+    if seed < 0:
+        print('LIVE_SETUP_FAILED: cannot join fixture keyring, errno=%d' % C.get_errno(), file=sys.stderr)
+        return 78
     original = ns['LIBC'].syscall(248, C.c_char_p(b'user'), C.c_char_p(b'aida-grant:synthetic-fixture-only'),
                                   C.c_char_p(b'x'), C.c_size_t(1), C.c_long(seed))
-    assert original >= 0, C.get_errno()
+    if original < 0:
+        print('LIVE_SETUP_FAILED: cannot seed fixture keyring, errno=%d' % C.get_errno(), file=sys.stderr)
+        return 78
+    print('live fixture grant seeded', flush=True)
     epoch = str(uuid.uuid4())
     endpoint = '/run/aida-mutation/%s/service' % epoch
     helper_auth, authority = socket.socketpair()
     receipt_r, receipt_w = os.pipe()
     acceptance_r, acceptance_w = os.pipe()
+    cancel_r, cancel_w = os.pipe()
     fixture = tempfile.TemporaryDirectory()
     # /tmp is masked inside the lane; no fixture filesystem mount is needed.
     vendor = """import os,socket,json,uuid
@@ -1216,6 +1285,10 @@ reply=json.loads(s.recv(65536))
 assert reply['result']['challenge']=='after-exec',reply
 print('live-store-channel-ok',flush=True)
 """
+    if fault == 'revoked':
+        # Let the store probe succeed and keep the process alive for revocation.
+        vendor = vendor.replace('live-store-channel-ok', 'post-exec-store-probe-ready')
+        vendor += '\nimport signal\nsignal.pause()'
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as port_socket:
         port_socket.bind(('127.0.0.1', 0))
         port = port_socket.getsockname()[1]
@@ -1236,19 +1309,42 @@ print('live-store-channel-ok',flush=True)
     lane_source = '\n'.join((SOURCE / name).read_text() for name in
                             ('containment/egress_probe.py', 'containment/contained_lane.py', 'store_mutation/client.py'))
     host_source = lane_source + '\n' + (SOURCE / 'store_mutation/service.py').read_text() + '\n' + (SOURCE / 'containment/contained_host.py').read_text()
-    host_source += "\nSOURCE = sys.argv[1]\nsys.exit(host_contained(json.loads(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])))"
+    host_source += """
+SOURCE = sys.argv[1]
+original_require = require
+original_ioctl = ioctl
+endpoint_refused = False
+def require(ok, reason):
+    global endpoint_refused
+    if not ok and reason == 'store endpoint refused':
+        endpoint_refused = True
+    original_require(ok, reason)
+def ioctl(fd, command, argument):
+    global endpoint_refused
+    result = original_ioctl(fd, command, argument)
+    if endpoint_refused and command == SEND:
+        endpoint_refused = False
+        if argument.error == -errno.EACCES:
+            print('live store endpoint refused with EACCES', file=sys.stderr, flush=True)
+    return result
+sys.exit(host_exit(lambda: host_contained(json.loads(sys.argv[2]), *map(int, sys.argv[3:]))))
+"""
     env = dict(os.environ, AIDA_STORE_MUTATION_ENDPOINT=endpoint)
     process = subprocess.Popen(['/usr/bin/python3', '-I', '-S', '-c', host_source, lane_source,
-                                json.dumps(cfg), str(receipt_w), str(acceptance_r)],
+                                json.dumps(cfg), str(receipt_w), str(acceptance_r), str(cancel_r)],
                                env=env, stdout=subprocess.PIPE,
-                               pass_fds=(helper_auth.fileno(), receipt_w, acceptance_r))
+                               pass_fds=(helper_auth.fileno(), receipt_w, acceptance_r, cancel_r))
     helper_auth.close()
     os.close(receipt_w)
     os.close(acceptance_r)
+    os.close(cancel_r)
     receipt = b''
     end = time.monotonic() + 20
     accepted = False
     executed = False
+    probed = False
+    authorized = False
+    revoked = False
     delayed = False
     output = b''
     stdout_open = True
@@ -1263,6 +1359,7 @@ print('live-store-channel-ok',flush=True)
                 output += chunk
                 stdout_open = bool(chunk)
                 executed = b'vendor-exec-ready\n' in output
+                probed = b'post-exec-store-probe-ready\n' in output
             if authority in ready:
                 if authority.recv(1) != b'?':
                     break
@@ -1272,7 +1369,13 @@ print('live-store-channel-ok',flush=True)
                     assert accepted
                     time.sleep(1.25)
                     delayed = True
-                authority.sendall(b'R' if fault == 'revoked' and accepted else b'Y')
+                if fault == 'revoked' and probed:
+                    assert accepted and executed
+                    authority.sendall(b'R')
+                    revoked = True
+                else:
+                    authority.sendall(b'Y')
+                    authorized = True
             if receipt_r in ready:
                 chunk = os.read(receipt_r, 8192)
                 if not chunk:
@@ -1287,14 +1390,17 @@ print('live-store-channel-ok',flush=True)
         output += process.stdout.read()
         sys.stdout.buffer.write(output)
         sys.stdout.flush()
+        if authorized:
+            print('live authority checked', flush=True)
+        if revoked:
+            print('post-exec-revocation-sent', flush=True)
         if fault == 'slow_authority':
             assert delayed, 'fixture never delayed a post-exec authority check'
             print('post-exec-authority-delay-ok', flush=True)
         return status
     finally:
-        if process.poll() is None:
-            process.kill()
-            process.wait(timeout=3)
+        os.close(cancel_w)
+        process.wait(timeout=3)
         authority.close()
         process.stdout.close()
         for fd in (receipt_r, acceptance_w):

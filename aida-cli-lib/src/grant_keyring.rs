@@ -294,6 +294,11 @@ mod sys {
         let ty = CString::new("user").map_err(|_| invalid())?;
         let d = CString::new(desc).map_err(|_| invalid())?;
         #[cfg(test)]
+        if to_parent && super::HANDOFF_WITNESS.get().is_some() {
+            witness_handoff_allocation(ring);
+            super::HANDOFF_WITNESS.set(Some((ring, 0)));
+        }
+        #[cfg(test)]
         if let Some(errno) = super::FORCE_ADD_KEY_ERRNO.with(std::cell::Cell::take) {
             return Err(InstallError::new("cannot add the grant key", errno));
         }
@@ -321,11 +326,7 @@ mod sys {
         }
         #[cfg(test)]
         if to_parent && super::HANDOFF_WITNESS.get().is_some() {
-            let anchor = keyctl(KEYCTL_GET_KEYRING_ID, KEY_SPEC_THREAD_KEYRING, 1, 0);
-            for serial in [ring, key] {
-                assert_eq!(keyctl(KEYCTL_LINK, serial, anchor, 0), 0);
-                assert!(read(serial).is_some());
-            }
+            witness_handoff_allocation(key);
             super::HANDOFF_WITNESS.set(Some((ring, key)));
         }
         if to_parent && keyctl(KEYCTL_SESSION_TO_PARENT, 0, 0, 0) < 0 {
@@ -334,6 +335,13 @@ mod sys {
             return Err(error);
         }
         Ok(ring)
+    }
+
+    #[cfg(test)]
+    fn witness_handoff_allocation(serial: libc::c_long) {
+        let anchor = keyctl(KEYCTL_GET_KEYRING_ID, KEY_SPEC_THREAD_KEYRING, 1, 0);
+        assert_eq!(keyctl(KEYCTL_LINK, serial, anchor, 0), 0);
+        assert!(read(serial).is_some());
     }
 
     pub(super) fn invalidate(key: libc::c_long) -> bool {
@@ -527,19 +535,39 @@ mod tests {
     // trace:BUG-2794 | ai:codex
     #[test]
     fn bug_2794_refused_shell_handoff_invalidates_both_allocations() {
+        refused_handoff(false);
+    }
+
+    #[test]
+    fn bug_2794_refused_shell_handoff_invalidates_ring_after_add_key_error() {
+        refused_handoff(true);
+    }
+
+    fn refused_handoff(fail_add_key: bool) {
         const CHILD: &str = "AIDA_TEST_BUG_2794_HANDOFF";
         if let Ok(parent) = aida_core::exec_context::Environment::capture().var(CHILD) {
             assert!(held(parent));
             HANDOFF_WITNESS.set(Some((0, 0)));
+            if fail_add_key {
+                FORCE_ADD_KEY_ERRNO.set(Some(libc::EDQUOT));
+            }
             let error = install_to_parent("refused-handoff", b"child", 60).unwrap_err();
-            assert!(
-                error.to_string().contains("into the calling shell"),
-                "{error}"
-            );
             let (ring, key) = HANDOFF_WITNESS.take().unwrap();
-            assert!(ring > 0 && key > 0);
-            for serial in [ring, key] {
-                assert!(sys::read(serial).is_none(), "{serial} still readable");
+            assert!(ring > 0);
+            assert!(sys::read(ring).is_none(), "{ring} still readable");
+            if fail_add_key {
+                let cause = error.downcast_ref::<InstallError>().unwrap();
+                assert_eq!(cause.errno, libc::EDQUOT);
+                assert_eq!(cause.what, "cannot add the grant key");
+                assert_eq!(key, 0);
+                assert_eq!(FORCE_ADD_KEY_ERRNO.take(), None);
+            } else {
+                assert!(
+                    error.to_string().contains("into the calling shell"),
+                    "{error}"
+                );
+                assert!(key > 0);
+                assert!(sys::read(key).is_none(), "{key} still readable");
             }
             return;
         }

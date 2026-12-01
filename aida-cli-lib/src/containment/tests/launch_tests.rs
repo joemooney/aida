@@ -107,6 +107,49 @@ fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
     let root = state.path().to_path_buf();
     PreparedLaunch::from_config(profile, state, "synthetic-sha".into(), cfg, env, &root).unwrap()
 }
+
+// trace:BUG-2794 | ai:codex
+#[test]
+fn bug_2794_launch_drop_stops_supervisor_before_and_after_exec() {
+    if !live_available() {
+        return;
+    }
+    let vendor = "import signal; print('vendor-exec-ready', flush=True); signal.pause()";
+    let preflight = "print('seat_grant_valid=true expected_seat=true')";
+    let mut refused = fixture(vendor, preflight);
+    refused.policy_sha = "deliberate-receipt-mismatch".into();
+    let output = tempfile::tempfile().unwrap();
+    let Err(error) = refused.spawn(output.try_clone().unwrap().into()) else {
+        panic!("accepted mismatched receipt");
+    };
+    assert_eq!(error.to_string(), "contained launch receipt refused");
+    assert_eq!(
+        output.metadata().unwrap().len(),
+        0,
+        "vendor ran before acceptance"
+    );
+
+    let mut run = fixture(vendor, preflight)
+        .spawn(output.try_clone().unwrap().into())
+        .unwrap();
+    run.release().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut marker = [0; b"vendor-exec-ready\n".len()];
+    while output.read_exact_at(&mut marker, 0).is_err() {
+        assert!(Instant::now() < deadline, "vendor never reached exec");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(&marker, b"vendor-exec-ready\n");
+    let owner = run.child.id();
+    let started = aida_core::liveness::process_start_identity(owner).unwrap();
+    drop(run);
+    assert_ne!(
+        aida_core::liveness::process_start_identity(owner),
+        Some(started),
+        "key owner was not reaped"
+    );
+}
+
 fn run_script(script: &str) -> String {
     use std::io::{Seek, SeekFrom};
     let mut plan = fixture(script, "print('seat_grant_valid=true expected_seat=true')");
@@ -1292,6 +1335,7 @@ fn task_2708_claude_expired_in_lane_is_a_named_refusal() {
     let dir = tempfile::tempdir().unwrap();
     let child = |credentials: Option<i64>| ContainedChild {
         child: Command::new("/bin/true").spawn().unwrap(),
+        cancellation: None,
         receipt: None,
         acceptance: None,
         credentials,

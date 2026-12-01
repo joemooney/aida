@@ -921,6 +921,8 @@ pub(crate) struct PreparedLaunch {
     writer: File,
     accept_reader: File,
     accept_writer: File,
+    cancel_reader: File,
+    cancel_writer: File,
     /// Expiry captured from the exact read-only bound Claude leaf.
     credentials: Option<i64>,
     /// Absolute ChatGPT lane deadline in Unix seconds, shared with the supervisor.
@@ -2102,14 +2104,16 @@ impl PreparedLaunch {
         }
         let (reader, writer) = pipe()?;
         let (accept_reader, accept_writer) = pipe()?;
+        let (cancel_reader, cancel_writer) = pipe()?;
         let source = format!(
             "{COMMON}\n{LANE}\n{}",
             include_str!("../store_mutation/client.py")
         );
         let mut command = Command::new("/usr/bin/python3");
-        command.args(["-I","-S","-c"]).arg(format!("{COMMON}\n{LANE}\n{}\n{HOST}\nSOURCE = sys.argv[1]\ntry:\n    sys.exit(host_contained(json.loads(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])))\nexcept Exception as error:\n    print('contained launch refused: ' + str(error), file=sys.stderr)\n    sys.exit(1)", store_mutation::SOURCE))
+        command.args(["-I","-S","-c"]).arg(format!("{COMMON}\n{LANE}\n{}\n{HOST}\nSOURCE = sys.argv[1]\nsys.exit(host_exit(lambda: host_contained(json.loads(sys.argv[2]), *map(int, sys.argv[3:]))))", store_mutation::SOURCE))
             .arg(source).arg(serde_json::to_string(&cfg)?).arg(writer.as_raw_fd().to_string())
-            .arg(accept_reader.as_raw_fd().to_string()).env_clear().envs(env).current_dir(&root);
+            .arg(accept_reader.as_raw_fd().to_string()).arg(cancel_reader.as_raw_fd().to_string())
+            .env_clear().envs(env).current_dir(&root);
         Ok(Self {
             command,
             profile,
@@ -2119,6 +2123,8 @@ impl PreparedLaunch {
             writer,
             accept_reader,
             accept_writer,
+            cancel_reader,
+            cancel_writer,
             credentials: None,
             chatgpt_deadline: None,
             oauth_denial,
@@ -2156,18 +2162,19 @@ impl PreparedLaunch {
         fds.extend([
             self.writer.as_raw_fd(),
             self.accept_reader.as_raw_fd(),
+            self.cancel_reader.as_raw_fd(),
             self.oauth_denial.as_raw_fd(),
         ]);
         if let Some(service) = &self.mutation {
             fds.push(service.fd());
         }
-        let parent = std::process::id();
         unsafe {
             self.command.pre_exec(move || {
-                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0
-                    || libc::getppid() != parent as i32
-                {
-                    return Err(std::io::Error::from_raw_os_error(libc::ECHILD));
+                // trace:BUG-2794 | ai:codex — the private cancellation pipe
+                // also closes on launcher death. Keep the key owner out of
+                // the launcher's terminal signal group so it can reap first.
+                if libc::setsid() < 0 {
+                    return Err(std::io::Error::last_os_error());
                 }
                 if libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, 4u32) != 0 {
                     return Err(std::io::Error::last_os_error());
@@ -2189,6 +2196,7 @@ impl PreparedLaunch {
             .context("contained host helper unavailable")?;
         let mut run = ContainedChild {
             child,
+            cancellation: Some(self.cancel_writer),
             acceptance: None,
             receipt: None,
             credentials: self.credentials,
@@ -2197,7 +2205,7 @@ impl PreparedLaunch {
             mutation: self.mutation,
             _state: self._state,
         };
-        drop((self.writer, self.accept_reader));
+        drop((self.writer, self.accept_reader, self.cancel_reader));
         unsafe {
             libc::fcntl(self.reader.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK);
         }
@@ -2271,6 +2279,7 @@ impl PolicyVendor for toml::Value {
 }
 pub(crate) struct ContainedChild {
     pub(crate) child: Child,
+    pub(crate) cancellation: Option<File>,
     receipt: Option<ContainmentReceipt>,
     acceptance: Option<File>,
     credentials: Option<i64>,
@@ -2342,14 +2351,19 @@ impl ContainedChild {
 }
 impl Drop for ContainedChild {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let _ = stop_supervisor(&mut self.child, &mut self.cancellation);
         // trace:TASK-3893 | ai:codex — preserve the existing service grace
         // period until the launch owner supplies its total close deadline.
         if let Some(service) = &mut self.mutation {
             let _ = service.close(Instant::now() + Duration::from_millis(200));
         }
     }
+}
+
+// trace:BUG-2794 | ai:codex
+pub(crate) fn stop_supervisor(child: &mut Child, cancel: &mut Option<File>) -> std::io::Result<()> {
+    drop(cancel.take());
+    child.wait().map(|_| ())
 }
 
 // trace:TASK-2708 | ai:claude — under tests/, which the TASK-1752 grant-env

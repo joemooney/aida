@@ -67,6 +67,13 @@ pub(crate) fn bind_grant(grant: &str) {
 }
 // Interactive launches have no scope and retain their ordinary wait.
 pub(crate) fn wait(child: &mut std::process::Child) -> std::io::Result<std::process::ExitStatus> {
+    wait_with_stop(child, crate::headless_linger::terminate_tree)
+}
+
+pub(crate) fn wait_with_stop(
+    child: &mut std::process::Child,
+    stop: impl FnOnce(&mut std::process::Child) -> std::io::Result<()>,
+) -> std::io::Result<std::process::ExitStatus> {
     if !WATCH.with(|w| w.borrow().is_some()) {
         return child.wait();
     }
@@ -75,7 +82,7 @@ pub(crate) fn wait(child: &mut std::process::Child) -> std::io::Result<std::proc
             return Ok(status);
         }
         if should_stop() {
-            crate::headless_linger::terminate_tree(child)?;
+            stop(child)?;
             use std::os::unix::process::ExitStatusExt;
             return Ok(std::process::ExitStatus::from_raw(0));
         }

@@ -617,8 +617,10 @@ fn spawn_vendor_headless_forking(
                 run.receipt(),
             )?;
             run.release()?;
-            let status = crate::reviewer_completion::wait(&mut run.child)
-                .with_context(|| format!("failed to wait for contained {}", vendor.program()))?;
+            let status = crate::reviewer_completion::wait_with_stop(&mut run.child, |child| {
+                crate::containment::launch::stop_supervisor(child, &mut run.cancellation)
+            })
+            .with_context(|| format!("failed to wait for contained {}", vendor.program()))?;
             run.vendor_exit(status)
         })();
         tee.stop();
@@ -2832,11 +2834,12 @@ fn run_vendor_headless_child(
                     on_delivery();
                 }
             }
-            crate::headless_linger::wait_reaping_after_result_holding(
+            crate::headless_linger::wait_reaping_after_result_with_stop(
                 &mut run.child,
                 log_path,
                 crate::headless_linger::result_grace(),
                 hooks.hold_reap.unwrap_or(&|| false),
+                |child| crate::containment::launch::stop_supervisor(child, &mut run.cancellation),
             )
             .map(|w| w.status)
             .with_context(|| format!("failed to wait for contained {}", vendor.program()))
