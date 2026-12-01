@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:33:24.974485258Z
-modified_at: 2026-12-01T15:47:26.009468319Z
+modified_at: 2026-12-01T16:03:37.392437192Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -43,11 +43,13 @@ comments:
     ## Implementer self-review
     Reviewed HEAD: 357140ea530fd6eccb9fe93f6f45263526f92774 (assigned integration base).
 
-    AC1: [evidence: behavioral-test] Blocked by a design fork. The original reviewed SHA 0ad58a50a used `args.json || crate::output_format_is_json()`. Current `aida-cli-lib/src/review_prepare.rs:850` calls `write_json_report`, whose case-insensitive `.md` check at line 984 implements completed TASK-3977 AC3 (ede25439d1, #4914). The existing ratcheted test at line 4292 covers a mixed-case Markdown extension under the global flag, a `.json` extension under the global flag, and explicit `--json` with a `.md` target. The current renderer selection and those expectations agree. The requested JSON expectation for `out.md` conflicts with that contract.
+    AC1: [evidence: behavioral-test] Blocked by a design fork. The original reviewed SHA 0ad58a50a used `args.json || crate::output_format_is_json()`. Current `aida-cli-lib/src/review_prepare.rs:850` calls `write_json_report`, whose case-insensitive `.md` check at line 984 implements completed TASK-3977 AC3 (ede25439d1, #4914). The existing ratcheted `markdown_target_overrides_global_json` test at line 4292 passed in the lane (1/1). It covers mixed-case `.MD` under the global flag, `.json` under the global flag, and explicit `--json` with a `.md` target. The renderer and the assertions agree. The requested JSON expectation for `out.md` conflicts with that contract.
 
-    AC2: [evidence: documentation-inspection] A note saying `--format json --write out.md` now writes JSON would contradict the assigned branch. AIDA recorded the design fork as Needs Attention. No source, test, or documentation edits were made. `git diff --check origin/main...HEAD`, `git diff --check HEAD`, and `python3 scripts/check-ratchets.py --only-set` passed. Worktree and untracked file checks were clean. Pending decision: reconcile TASK-3690 with TASK-3977 before changing the output contract.
+    AC2: [evidence: documentation-inspection] A note saying `--format json --write out.md` now writes JSON would contradict the assigned branch. AIDA recorded the design fork as Needs Attention. No source, test, or documentation edits were made. Worktree and untracked file checks were clean. Pending decision: reconcile TASK-3690 with TASK-3977 before changing the output contract.
+
+    Baseline validation passed: both `git diff --check` comparisons, `check-ratchets.py --only-set` (300 registered tests), `cargo test --profile agent -p aida-ci-guards --lib` (51/51), and `make check-ci-fast` including the workspace formatting check. The FAST job exited 0 and reported a stale build seed at teardown.
   created_at: 2026-12-01T15:47:26.009468319Z
-  modified_at: 2026-12-01T15:47:26.009468319Z
+  modified_at: 2026-12-01T16:03:37.392437014Z
   session_id: 01a232473f3e
   harness_version: codex-cli 0.167.0
 history:
@@ -88,6 +90,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23258-f296-7a03-9203-135211da13e2
+  author: dirtlab
+  timestamp: 2026-12-01T16:03:39.798430578Z
+  session_id: 01a232473f3e
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
