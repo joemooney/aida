@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T17:29:49.877370569Z
+modified_at: 2026-12-01T17:30:28.049593764Z
 req_type: Bug
 tags:
 - strict
@@ -89,6 +89,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-2807 (origin ID BUG-b6b1278890774ef993d2ebc327862470-567). The worksheet and publication declaration identify this as a completing change.. Triage reason: #5047 conflicts after #5015 landed'
   created_at: 2026-12-01T17:29:49.877364129Z
   modified_at: 2026-12-01T17:29:49.877364129Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a232a8-5fc0-7243-9d1e-3f6d613dec73
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2807):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f3a40eea0529
+    Recorded: 2026-12-01T17:07:40.587520845+00:00
+    Findings:
+    1. BUG-2807.AC1 — aida-cli-lib/src/forge.rs:2322. The actual gh pr merge retry uses case-sensitive substrings and adds only '(HTTP 5' for generic 5xx. A failed merge process reporting 'gh: HTTP 500' stops after one attempt, even though the Actions adapter recognizes that same response as transient. The new fixture injects failures only into actions/runs, so it cannot detect this. Apply a consistent transient classifier to the merge transport and exercise one-shot and exhausted failures from gh pr merge itself, alongside a definitive refusal that makes only one attempt.
+    2. BUG-2807.AC1 — aida-cli-lib/src/forge.rs:2334 and aida-cli-lib/src/pr_train_verified.rs:365. The merge retry runner receives None for its deadline and launches gh pr merge with an unbounded output call. Each proof refresh also creates a fresh 180-second clock, and commit-check reads run outside even that scoped Actions deadline. A slow first attempt can consume the budget and still trigger retries, and a hung merge can prevent recovery entirely. Carry one absolute deadline across retry sleeps, proof refreshes and subprocesses, with a regression for budget exhaustion.
+    3. BUG-2807.AC1 and AC2 — aida-cli-lib/src/pr_train_verified.rs:354 and :372. A final proof or first pre-merge refresh can still abort a green train on a transient CI read. Required-check discovery sits outside the retry loop, while commit_ci_api_read turns a nonzero exit such as HTTP 500 into an ordinary anyhow error that wait_exact_tip_ci returns immediately. Before the first merge call, that error reaches drive's abort path and can retire the open train and eject the members. Classify transient failures from both CI reads and route them through bounded retry and resumable exhaustion. Keep definitive policy or red-CI refusals fail-closed.
+    4. BUG-2807.AC1 and AC2 — aida-cli-lib/src/forge_tier_runs.rs:89 and aida-cli-lib/src/pr_train_verified.rs:886. A syntactically valid but incomplete Actions reply, such as a first page declaring one run while returning an empty workflow_runs array, fails with an untyped 'incomplete Actions workflow_runs' error. This bypasses retry and suspension and can retire the green train. Distinguish unavailable or incomplete response data from definitive identity or gate refusals, and cover recovery and exhaustion for an incomplete page.
+    5. BUG-2807 implementation brief — the authoritative brief caps the change at 120 changed lines. The pinned landing diff changes 174 lines (162 additions and 12 deletions), as the implementer's self-review also notes. Bring the change within the brief or obtain an explicit revision of that limit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T17:30:25.088321418Z
+  modified_at: 2026-12-01T17:30:25.088321418Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
