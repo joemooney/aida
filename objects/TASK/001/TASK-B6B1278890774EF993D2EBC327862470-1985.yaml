@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:57:22.819030171Z
-modified_at: 2026-12-01T17:55:35.154858719Z
+modified_at: 2026-12-01T17:58:45.834331029Z
 req_type: Task
 tags:
 - track:integration
@@ -36,6 +36,20 @@ comments:
   modified_at: 2026-12-01T17:43:54.571328835Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232c2-5870-73e2-a0fc-9c6c34077d4e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f014f2d538e439cb534188c339ec6dc96756c899, the origin/main...HEAD merge-base diff, and the pending native-lane diff. The integration commits are inherited. The worktree has no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The shared ASCII-space indentation check applies before either opening or closing fence recognition in aida-core/src/review_engine.rs:1760.
+    AC2: [evidence: behavioral-test] PASS. The regression matrix in aida-core/src/review_engine.rs:4543 covers 0, 3, and 4 spaces for both markers and both fence positions, plus tab indentation. The targeted run executed and passed all 3 tests. The new test is registered at scripts/ratchet-set.json:112, and the source ratchet inventory matches all 301 tests.
+
+    The deep pass checked shared opening/closing indentation, marker kind and length, inline backticks, blank and tab-prefixed lines, and absent, single, and multiple delimiters. No actionable defect turned up. The patch adds no authority or gate path and changes no existing test. The CI guard suite passed all 51 tests. Exact published-head CI is pending host publication.
+  created_at: 2026-12-01T17:58:45.834331029Z
+  modified_at: 2026-12-01T17:58:45.834331029Z
+  session_id: 01a232b87ca0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23293-4f4f-7903-8a46-a9ec58022a55
   author: joe
