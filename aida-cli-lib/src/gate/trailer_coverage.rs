@@ -256,10 +256,15 @@ pub(crate) fn admits(
     id: &str,
     notes: &std::cell::RefCell<Vec<String>>,
 ) -> bool {
-    if !matches!(store.get_requirement_unambiguous(id), Ok(Some(_))) {
+    let Ok(Some(req)) = store.get_requirement_unambiguous(id) else {
         return false;
-    }
-    match coverage.and_then(|c| c.refusal(store, id)) {
+    };
+    let refusal = coverage.and_then(|c| c.refusal(store, id)).or_else(|| {
+        // trace:TASK-3743 | ai:codex
+        let unchecked = crate::criteria::acceptance_criteria(&req.description).1;
+        unchecked.then(|| format!("{id}: unchecked acceptance criteria"))
+    });
+    match refusal {
         Some(why) => {
             let mut notes = notes.borrow_mut();
             if !notes.contains(&why) {

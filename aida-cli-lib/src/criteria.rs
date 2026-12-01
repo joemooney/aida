@@ -303,9 +303,13 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                     .then_some(false);
             }
             Event::Start(Tag::Paragraph) if list_depth == 0 => {
-                let mut lines = description[range].lines();
+                let paragraph = &description[range];
+                let mut lines = paragraph.lines();
                 let destination = match section {
                     Some(false) => &mut headed,
+                    Some(true) if explicit_acceptance_prefix(paragraph.trim_start()).is_some() => {
+                        &mut inline
+                    }
                     _ if lines.any(is_inline_acceptance_marker) => {
                         section = Some(true);
                         &mut inline
@@ -322,6 +326,7 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                 );
             }
             Event::Start(Tag::Item) if section.is_some() => {
+                let mut start = range.start;
                 let mut end = range.end;
                 // Read the item's own text up to the first nested block.
                 while let Some((event, span)) = events.peek() {
@@ -337,12 +342,17 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                             end = span.start;
                             break;
                         }
-                        Event::TaskListMarker(false) => unchecked = true,
+                        Event::TaskListMarker(checked) => {
+                            start = span.end;
+                            unchecked |= !checked;
+                        }
                         _ => {}
                     }
                     events.next();
                 }
-                let rows = collect_bulleted_criteria(description[range.start..end].lines());
+                let mut lines = description[start..end].trim_start().lines();
+                let task_text = (start != range.start).then(|| lines.next()).flatten();
+                let rows = collect_bulleted_criteria(lines, task_text);
                 if section == Some(true) {
                     inline.extend(rows);
                 } else {
@@ -365,8 +375,8 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let mut criteria: Vec<String> = Vec::new();
+fn collect_bulleted_criteria(lines: std::str::Lines<'_>, task: Option<&str>) -> Vec<String> {
+    let mut criteria: Vec<_> = task.map(str::trim).map(str::to_owned).into_iter().collect();
     let mut saw_blank = false;
     for line in lines {
         let trimmed = line.trim();
@@ -400,10 +410,7 @@ fn bullet_text(t: &str) -> Option<&str> {
         return Some(t);
     }
     let rest = t
-        .strip_prefix("- [ ] ")
-        .or_else(|| t.strip_prefix("- [x] "))
-        .or_else(|| t.strip_prefix("- [X] "))
-        .or_else(|| t.strip_prefix("- "))
+        .strip_prefix("- ")
         .or_else(|| t.strip_prefix("* "))
         .or_else(|| t.strip_prefix("+ "))
         .or_else(|| numbered_prefix(t))?;

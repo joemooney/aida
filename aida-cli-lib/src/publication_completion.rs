@@ -50,7 +50,7 @@ pub(crate) fn slice_plan_outstanding(store: &RequirementsStore, req: &Requiremen
 }
 
 // trace:TASK-3743 | ai:codex
-fn has_completion_blocker(store: &RequirementsStore, req: &Requirement) -> bool {
+pub(crate) fn has_completion_blocker(store: &RequirementsStore, req: &Requirement) -> bool {
     slice_plan_outstanding(store, req) || crate::criteria::acceptance_criteria(&req.description).1
 }
 

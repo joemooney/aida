@@ -1361,7 +1361,7 @@ pub(crate) fn parse_pr_number_from_url(url: &str) -> Option<u64> {
 /// judged on that locked store, refuses the flip (A2: a child it cannot find
 /// counts as outstanding). Returns whether the spec flipped.
 // trace:BUG-2696 | ai:claude
-fn complete_flip_under_lock(
+pub(crate) fn complete_flip_under_lock(
     locked: &mut aida_core::RequirementsStore,
     flip: &AutoBumpFlip,
     now: chrono::DateTime<chrono::Utc>,
@@ -1374,7 +1374,7 @@ fn complete_flip_under_lock(
     let Some(parent) = locked.get_requirement_by_spec_id(&flip.spec_id) else {
         return false;
     };
-    if crate::publication_completion::slice_plan_outstanding(locked, parent) {
+    if crate::publication_completion::has_completion_blocker(locked, parent) {
         return false;
     }
     let id = parent.id;

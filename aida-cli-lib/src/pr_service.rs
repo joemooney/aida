@@ -966,6 +966,9 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
     let raw_title_ids = pr_ship::extract_trailing_spec_ids_from_subject(&pr.title);
     let title_ids_withheld = raw_title_ids.iter().any(|id| !trailer.ids.contains(id));
     let ids_withheld = no_complete || !trailer.notes.is_empty() || title_ids_withheld;
+    if normalized.is_empty() && title_ids_withheld {
+        return Ok((Some("Merge change".to_string()), trailer));
+    }
     if normalized.is_empty() || (normalized == current_subject && !ids_withheld) {
         return Ok((None, trailer));
     }
