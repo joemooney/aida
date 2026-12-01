@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T02:48:06.254369256Z
+modified_at: 2026-12-01T02:51:25.758368807Z
 req_type: Task
 tags:
 - lanes
@@ -604,6 +604,23 @@ comments:
   modified_at: 2026-12-01T02:48:06.045749783Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f83-fa9e-70a0-8a0d-6ec7de475449
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:51):
+    # TASK-3885 S1v2 r1 (completion; DRIVE) on #4994 (advisor-123 19:50 ruling). Lane: CODEX. MAIN, EXISTING branch of #4994 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the PR's existing commit trailer. Address ONLY the items below.
+    F1: db_reconcile.rs. save_held_completions (~610) discards filesystem errors while the checkpoint still advances. A save error must BLOCK the checkpoint advance (no forgotten held landing). Add a test with a failing save.
+    F2: existing durable closure holds must NEVER complete a spec from a Refs landing. Add a test.
+    F3: Refs suppression (~649-663, ~2640-2665) compares ID spellings before resolving store identity. Resolve identity first (agreed vs origin ID), then compare. Add a test with a squash that references the agreed ID.
+    F4: the Draft candidate pass (~2737) can promote a Draft parent that has an open child to Done. Route it through the same open-children veto. Add a test.
+    DEFERRED: F5 (a held parent counting as evidence for another review story), F6 (stale audit comment text).
+    Keep it Refs-only (Refs TASK-3885).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T02:51:25.758368807Z
+  modified_at: 2026-12-01T02:51:25.758368807Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
