@@ -1,0 +1,32 @@
+id: 01a22fdf-0b6e-7ed1-8b15-9dd643d5ddf0
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-544
+title: 'Review PR-5004: [AI:codex] test(doctor): verify watch-host advisory counts (TASK-b6b1278890774ef993d2ebc327862470-1770)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22fc3`) for branch `task-home-1770-doctor-advisory-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5004>
+  - Branch: `task-home-1770-doctor-advisory-test` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-1770
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5004` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T04:31:16.334756072Z
+modified_at: 2026-12-01T04:31:16.334756072Z
+req_type: Story
+filed_at:
+  code_sha: 96c36c806d53dc49cc5fc8ac927dfd3e0c2bf8f6
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: '4692264736'
+  session: 01a22fc37779
