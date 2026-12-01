@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T02:00:06.635661594Z
+modified_at: 2026-12-01T02:17:09.292276898Z
 req_type: Bug
 tags:
 - launch
@@ -522,6 +522,22 @@ comments:
   modified_at: 2026-12-01T01:57:02.768807027Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22f64-459e-70c3-bece-315c66762a72
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2aaf2f16813dcfdba88ac391906c3a573ef2db0d. Reviewed the origin/main merge-base diff and the native worktree edits. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The strict reader and the occupancy reader use the same supervisor PID/start-identity check (aida-cli-lib/src/codex_bg_receipt.rs:697, :826, :856). The regression at aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:181 verifies matching identities and refuses both a changed PID and a changed start tick, including through retirement on a clear synthetic process table. The existing incomplete-attribution regression at :126 covers inspection, admission, recovery, retirement and retention.
+    - AC2: [evidence: behavioral-test] The grant-only fixture at :283 checks that admission and retirement refuse and keep the launch-status command. Round-two F4 has independent coverage at :233. One valid JSON receipt with no scope and complete process attribution blocks locked admission on an empty process listing (Unknown) and a matching process group (Occupied), then admits on Clear.
+    - Deep pass: The transfer writer already populates both supervisor identities from the same ProcId. Both readers compare the same decoded PID/start pair. Empty or missing process evidence stays Unknown, and the existing receipt loop checks subsequent entries until it finds a blocker. Admission still checks occupancy and the caller's lease under the existing lock. Ordinary recovery refuses a conflicting receipt before liveness checks, and retirement requires Clear before its rename. No test was deleted or ignored.
+    - Validation: 11 receipt tests and 51 aida-ci-guards lib tests passed via the lane runner. cargo fmt --all -- --check, check-ratchets.py --only-set (282 matches), make check-ci-fast (48 gates), and git diff --check passed. GitHub FAST gates, FAST compile and Build (ubuntu-latest) passed on the reviewed commit. The round-three edits await host publication and CI at the resulting head.
+    - Residual scope: The reviewed branch already had 446 changed lines against origin/main. With this round's edits the combined diff has 583 changed lines, above the requested 300-line cap. This round is restricted to the two ruled findings in the receipt module and its test file.
+  created_at: 2026-12-01T02:17:09.292276898Z
+  modified_at: 2026-12-01T02:17:09.292276898Z
+  session_id: 01a22f545b26
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
