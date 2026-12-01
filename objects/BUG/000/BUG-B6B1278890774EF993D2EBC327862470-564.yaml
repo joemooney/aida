@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T16:12:06.514250033Z
+modified_at: 2026-12-01T16:32:07.376619211Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -195,6 +195,25 @@ comments:
   modified_at: 2026-12-01T15:43:53.522747311Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23273-0323-7951-a9fb-d7449feb90e3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 5419e628dcf8bd6ebf1b8669df144b79b0328342 and the native working-tree patch (stable patch ID ebe9f2af9c646853c8e52589d8b0f6827eedbb0f). Reviewed the origin/main merge-base diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS for the advisor-approved rework topology. The regression merges the advanced PR base through the host rework fixture, publishes a new seat commit, and refuses invalid seat trailers. See aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:60 and aida-cli-lib/src/ship_from_seat.rs:2590.
+    AC2: [evidence: behavioral-test] PASS. The padded origin-form ID publishes as a staged commit and again through --commit-pending. See aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:55.
+    AC3: [evidence: behavioral-test] PASS. The first refusal line lists both SHA/ID pairs with separate missing and rejected reasons. The origin tip is preserved and quarantine is cleaned. See aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:72.
+    AC4: [evidence: behavioral-test] PASS. The fresh integration-based seat publishes with an inherited origin-form trailer. See aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:33. The diff-stat description names the launch pin at aida-cli-lib/src/ship_from_seat.rs:14.
+
+    Probes 1–4: Staged and pending checks share the resolver for case and padding. The Git revision range uses host-resolved object IDs and an explicit end-of-options boundary. Reviewed the empty-range refusal and exercised multiple violations, including both completion and Refs trailers. The first-parent approach excludes all secondary-parent history and assumes the host base update creates a merge commit; a fast-forward has no secondary parent.
+    Probe 5: Publication retains recorded-seat and lease admission, the lane gate and veto checks, pending-write preflight, and bundle quarantine before push. The regression exercises refusal before origin can advance. Salvage and generic trace callers pass no additional Git log options.
+
+    Final lane results: targeted regression 1 passed; aida-ci-guards 51 passed; make check-ci-fast 48 gates passed, including cargo fmt --all -- --check and the ratchet inventory (293 tests). aida criteria BUG-2804 reports AC1 through AC4 traced to the regression at line 10, with no untested criteria. PR #5039's prior head cdc95270634e had FAST gates pass and FAST compilation cancel. The native patch awaits a host-published head for CI.
+  created_at: 2026-12-01T16:32:07.376619211Z
+  modified_at: 2026-12-01T16:32:07.376619211Z
+  session_id: 01a2326064e0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe

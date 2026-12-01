@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T16:19:46.413452293Z
+modified_at: 2026-12-01T16:31:32.658311485Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -172,6 +172,23 @@ comments:
   modified_at: 2026-12-01T15:47:49.600010817Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23272-7b76-73f0-b84b-678a54e034a4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 24a10b7e50627f2f5fd5fb7ad6d0f6fe15f6acb4 and the pending merge with bbabdfe2f2f573bf7fde44ec028dccde68c48c57 for PR #5041. This was the advisor's merge-only round.
+
+    AC1: [evidence: manual-inspection] The pending tree keeps the existing receipt refresh ahead of the shared budget check at aida-cli-lib/src/review_launch.rs:363.
+    AC3: [evidence: manual-inspection] The pending tree keeps checkout-head pinning and lease arbitration at aida-cli-lib/src/session_start.rs:3635 and aida-cli-lib/src/review_watch.rs:2295. The like-for-like comparison with the PR head found no merge changes to these paths.
+
+    Probes covered change keys and head SHA comparisons, TOML parsing and policy identity, duplicate writer IDs, and manual/watcher launch ordering. The host-staged inventory dropped seven PR-side entries. Regeneration against both parents restored those entries and retained main's inventory changes. The inventory check, rustfmt, ratchet source check (292 selections), and conflict-marker and whitespace checks passed. The focused review-watch test and two lane gates were submitted.
+
+    Existing round-two limits remain relevant to independent review. The stalled scan still uses PR activity time when an exact-head parking receipt is unavailable, and the cap notice still changes a legacy pending payload in place. The working-tree resolution is Refs-only.
+  created_at: 2026-12-01T16:31:32.658311485Z
+  modified_at: 2026-12-01T16:31:32.658311485Z
+  session_id: 01a232676b0b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
