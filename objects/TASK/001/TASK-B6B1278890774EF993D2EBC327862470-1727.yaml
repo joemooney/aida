@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T12:04:30.254527540Z
+modified_at: 2026-12-01T12:37:39.409148474Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -211,6 +211,12 @@ comments:
   created_at: 2026-12-01T12:04:30.254524272Z
   modified_at: 2026-12-01T12:04:30.254524272Z
   session_id: 01a2315bb487
+- id: 01a2319c-5c5a-7da2-8976-c50f6313dd10
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T12:37:40.570635096Z
+  modified_at: 2026-12-01T12:37:40.570635096Z
+  session_id: 01a23197e47b
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
@@ -305,6 +311,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2319c-5c5a-7da2-8976-c4f0b19a921a
+  author: aida-orchestrator
+  timestamp: 2026-12-01T12:37:40.570629582Z
+  session_id: 01a23197e47b
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
@@ -317,3 +331,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-3682 — AC1 PASS: instrumented paths call the recorder after successful spawn, before collecting output, and the source fixture requires a record before its nonzero exit. Resolution stays silent and caller scopes are thread-local and restore correctly on nested and out-of-order drops. AC2 FAIL: the nonblocking lock handles contention, but synchronous log I/O can still prevent timeout enforcement and cleanup. AC3 FAIL: the builder count does not inventory or guard raw launch sites. Reviewed the landed tree against protected main at 91739a206631be16eef34899d5be1f0a23c15082. The head is one commit behind and the base''s overlapping ratchet manifest addition is preserved in the landed tree. Neither finding depends on the newer base changes. FAST gates, compile and Build passed at the reviewed head. The merge-hold status was pending. No local builds or tests were run.'
+  recovery_hint: address the review findings, move TASK-3682 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T12:37:39.409148474Z
