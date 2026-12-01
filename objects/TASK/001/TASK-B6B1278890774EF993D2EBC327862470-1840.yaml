@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T13:47:39.190972508Z
+modified_at: 2026-12-01T14:05:18.242248542Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -124,6 +124,21 @@ comments:
   modified_at: 2026-12-01T13:28:11.636962047Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231ec-9bdd-7f80-b292-af3fde78c36d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: f0342bfa738cde1c57a13c27b7268c90b0f42 and native worktree patch d187fadab1aa194c1f5d71a2184decdef243479c. Reviewed the merge-base diff, worktree diff, and untracked inventory.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/task_3743_criteria_fence_tests.rs:25 exercises the production declaration predicate, host push decision, persisted Done status, and locked write refusal. An actual unchecked task item withholds completion. Tilde-fenced and indented-code examples permit completion. A quoted fence followed by a real task and a nested real task both withhold completion. The reporting fixture at line 4 covers the quoted-fence sibling in both headed and inline forms. The continuation test now keeps the sibling list item after a fence because a CommonMark code block leaves the heading section active.
+
+    The criteria reader and publication share pulldown-cmark's section and marker decisions. The authority probe checked the native declaration and host recheck, the required completing subject, and the final locked description check. Any live unchecked criterion prevents the Done write. The parser probe covered CRLF, tabs on a fence closer, quoted and nested content, and multiple criteria.
+
+    The targeted lane run passed 42 tests, including both round-2 regressions before their final fixture regrouping. The CI guard crate passed 51 tests. Formatting, the eight ratchet unit tests, and the 289-test manifest check passed. The corrected FAST rerun is in progress. The replacement adds 150 lines and removes 86. The native declaration is recorded and the host owns the commit and publication.
+  created_at: 2026-12-01T14:05:18.242248542Z
+  modified_at: 2026-12-01T14:05:18.242248542Z
+  session_id: 01a231dbf1b9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
