@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T12:23:04.263722712Z
+modified_at: 2026-12-01T12:33:35.684852833Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -309,6 +309,12 @@ comments:
   modified_at: 2026-12-01T12:23:04.263722712Z
   session_id: 01a23183ce80
   harness_version: codex-cli 0.167.0
+- id: 01a23198-9fc4-7553-8db8-8f6b8e5c9ff5
+  author: aida-publication-done
+  content: Implementer push 0ebeb6c98718 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T12:33:35.684852293Z
+  modified_at: 2026-12-01T12:33:35.684852293Z
+  session_id: 01a23183ce80
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
@@ -427,6 +433,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23198-9fc4-7553-8db8-8f5a0f4273a9
+  author: aida-publication-done
+  timestamp: 2026-12-01T12:33:35.684850699Z
+  session_id: 01a23183ce80
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
