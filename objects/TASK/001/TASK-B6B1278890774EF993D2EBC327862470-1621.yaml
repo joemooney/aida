@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   Onboarding regression for agent-run inits (non-TTY, the path docs/getting-started.md has an agent take). The default now leaves the scaffolding uncommitted and also stops seeding the human_only 'Commit AIDA scaffolding' task (init_cmd.rs:2454 `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs:2478-2486) records why that matters: an `aida queue work` worktree branched from main lacks .gitignore, .claude and .aida/config.toml, so lane work there runs without hooks or skills, and a bare `git add .` can commit cache or session symlinks. Follow-up: keep a durable reminder that does not take the user's first ID (a doctor/status check or first_run hint), or have queue work warn when the primary holds uncommitted AIDA scaffolding.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T05:23:20.891372846Z
+modified_at: 2026-12-01T05:22:57.621649860Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -180,13 +180,20 @@ comments:
   created_at: 2026-12-01T05:05:28.024509164Z
   modified_at: 2026-12-01T05:05:28.024509164Z
   session_id: 01a22fdcfbc2
-- id: 01a2300e-96c3-76d2-bea0-7eb5a485f47d
+- id: 01a2300e-b9ef-7560-a8d4-2109d6e4b203
   author: joe
-  content: 'ADVISOR RULING (advisor-123, 22:26): the #4996 r2 CR @bfd80e9f stands on its one finding. Round 3 (codex, same integration-based branch, ≤60 lines). Derive the checked skill paths from the SAME source the scaffolder writes from (scaffolding/mod.rs ~2129-2152, the shipped skill file list) rather than a hand-written pathspec. If that isn''t feasible in a small diff, use a recursive pathspec under the shipped skill dirs (`.claude/skills/aida-*/**`). Add a test with a nested init-written file (for example aida-pr/examples/pr-description-template.md) left uncommitted: it warns. No other changes.'
-  created_at: 2026-12-01T05:23:12.195197732Z
-  modified_at: 2026-12-01T05:23:12.195197732Z
-  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
-  harness_version: 2.1.331 (Claude Code)
+  content: |-
+    INTEGRATION PRE-CHECK #4996 TASK-3578 r2 @ bfd80e9f278 (the lane has ended; merged forward to integration 31fcb5da437): PASS against the advisor's 20:31 WARN-ONLY ruling.
+    - The pasteable `git add` / `commit --only` command is REMOVED. The action lists each path with "(pending scaffolding)" or "(differs from HEAD)" plus a pointer to docs/getting-started.md, so r1's F2 (index-only edits) and F3 (publishing deletions) are dissolved, not patched.
+    - F1: .claude/settings.json is added to the scanned pathspecs. The test now runs a hooks-enabled `init --agent claude`, asserts settings.json and aida-validate-commit.sh are reported, and that both land in HEAD after the commit, then the check is clean.
+    - Deletions: a staged `git rm` reports "(differs from HEAD)"; a staged deletion plus a working-tree replacement reports the path ONCE (BTreeMap dedupe).
+    - Display safety: paths go through escape_debug with backticks as \x60. The test plants `aida-test\n\x1b\`.sh` and asserts the action has no raw newline, ESC, backtick, "git add", "git commit" or "--only". safe_heal stays false.
+    - Read-only git unchanged (hooksPath=/dev/null, no fsmonitor/ext-diff/textconv). No strict paths.
+    Notes: (a) The commit trailer is "(Refs TASK-3578)", so landing will NOT complete TASK-3578. With the deferrals (aida-* ownership, git-failure suppression) parked as comments, I plan to squash-merge with a completing "(TASK-3578)" subject unless the advisor wants it kept open. (b) The r1->r2 diff includes the integration merge-forward; the TASK-3578-only delta is small (scanner + test).
+  created_at: 2026-12-01T05:22:57.621649860Z
+  modified_at: 2026-12-01T05:22:57.621649860Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
@@ -249,15 +256,6 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-- id: 01a2300f-11bd-7723-836b-19a7bb68748a
-  author: joe
-  timestamp: 2026-12-01T05:23:43.677350763Z
-  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
-  harness_version: 2.1.331 (Claude Code)
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
