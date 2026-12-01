@@ -1,0 +1,23 @@
+id: 01a23064-a8e8-7183-8ec3-b5d42d60f40c
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-096
+title: TOON next commands differ from the first-run Added ID
+description: 'A fresh Git project with no remotes at bd4d9763c9 emits a node-local ID with uppercase hex in Added:. TOON add and TOON show emit lowercase hex in both draft next commands, while human show repeats Added: verbatim. requirements_cli.rs:3948 renders the stored ID for add and :7244 passes display_id for show. TASK-3694 is test-only, so the exact-match regression exposes the mismatch without addressing the output contract. Decide whether to authorize changing TOON ID rendering or revise the test contract to compare ID identity for machine output.'
+status: Draft
+priority: Medium
+owner: dirtlab
+feature: Uncategorized
+created_at: 2026-12-01T06:57:12.936301150Z
+modified_at: 2026-12-01T06:57:12.936301150Z
+req_type: Task
+tags:
+- from-advisor:TASK-3694
+- kind:bug-spotted
+- linked:TASK-3671
+- linked:TASK-3694
+- severity:minor
+filed_at:
+  aida_version: 0.16.0
+  aida_build_sha: bd4d9763c9
+  vendor: codex
+  session: 01a230613890
+  harness_version: codex-cli 0.167.0
