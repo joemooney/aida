@@ -1,0 +1,31 @@
+id: 01a2332e-cd3a-76e3-bc9b-dd63d2c36488
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2010
+title: 'Review follow-up: TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:63–76. The matcher includes the'
+description: |-
+  From TASK-3695
+  Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+
+  TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:63–76. The matcher includes the explanatory header for custom store directories but only recognizes the default .aida-store rule itself. Editing or deleting the configured custom ignore rules while leaving the header unchanged produces a clean result. Compare the scaffold rules for the configured store path.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T19:57:14.938034446Z
+modified_at: 2026-12-01T19:57:14.938034446Z
+req_type: Task
+tags:
+- carried-from:TASK-3695
+- finding-hash:0f839ece
+- from-review:TASK-3695
+relationships:
+- rel_type: References
+  target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
+  created_at: 2026-12-01T19:57:14.938072979Z
+filed_at:
+  code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a23329043c

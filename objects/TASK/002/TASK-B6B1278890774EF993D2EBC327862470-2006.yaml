@@ -1,0 +1,31 @@
+id: 01a2332e-cc94-7d70-ae71-aed65472e1d6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2006
+title: 'Review follow-up: TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:70–83. Git -G matches changed l'
+description: |-
+  From TASK-3695
+  Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+
+  TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:70–83. Git -G matches changed lines only. An untracked CLAUDE.md without the import, or a prose-only edit while the import is absent in HEAD and the working tree, produces no import warning. Check managed import presence across HEAD, index and working-tree states without flagging unrelated prose when the import is present.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T19:57:14.772855197Z
+modified_at: 2026-12-01T19:57:14.772855197Z
+req_type: Task
+tags:
+- carried-from:TASK-3695
+- finding-hash:b4997c20
+- from-review:TASK-3695
+relationships:
+- rel_type: References
+  target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
+  created_at: 2026-12-01T19:57:14.772893968Z
+filed_at:
+  code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a23329043c

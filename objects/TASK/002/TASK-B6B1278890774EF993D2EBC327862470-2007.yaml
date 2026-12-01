@@ -1,0 +1,31 @@
+id: 01a2332e-ccbf-7df0-b845-6aeeacdc330a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2007
+title: 'Review follow-up: TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:70–74. The CLAUDE.md -G pattern'
+description: |-
+  From TASK-3695
+  Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+
+  TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:70–74. The CLAUDE.md -G pattern sends a backslash-r escape to Git's POSIX extended regular expression matcher, which does not make it a carriage return. A preserved CRLF import line can be missed when the path has no text normalization. Match LF and CRLF explicitly and cover both in the CLI fixture.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T19:57:14.815268524Z
+modified_at: 2026-12-01T19:57:14.815268524Z
+req_type: Task
+tags:
+- carried-from:TASK-3695
+- finding-hash:c84ebc3f
+- from-review:TASK-3695
+relationships:
+- rel_type: References
+  target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
+  created_at: 2026-12-01T19:57:14.815307114Z
+filed_at:
+  code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a23329043c

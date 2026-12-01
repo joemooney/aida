@@ -1,0 +1,31 @@
+id: 01a2332e-cdb9-7161-aed9-114463e37e71
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2013
+title: 'Review follow-up: TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:86–94. host_fetch_git_command m'
+description: |-
+  From TASK-3695
+  Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+
+  TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:86–94. host_fetch_git_command may run the submodule registry Git probe while building its return value for a containment-writable checkout, before scrub_inherited_git_env runs. The preparatory read can still consult inherited repository/index overrides. Carry the sanitized Git context into builder-internal reads and exercise that path with an override fixture.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T19:57:15.065157154Z
+modified_at: 2026-12-01T19:57:15.065157154Z
+req_type: Task
+tags:
+- carried-from:TASK-3695
+- finding-hash:75b31958
+- from-review:TASK-3695
+relationships:
+- rel_type: References
+  target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
+  created_at: 2026-12-01T19:57:15.065194608Z
+filed_at:
+  code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4b3dcc1de52
+  vendor: claude
+  session: 01a23329043c
