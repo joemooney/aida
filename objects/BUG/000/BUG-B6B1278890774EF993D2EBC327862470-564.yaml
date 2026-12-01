@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T17:25:03.594093977Z
+modified_at: 2026-12-01T17:25:51.140515957Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -241,6 +241,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 10:27): MERGE-ONLY round (codex, same branch): `git merge origin/main` only (no rebase), regenerate generated files, keep this round''s logic; STOP and report if a conflict touches logic. Then a fresh review at the merged head.'
   created_at: 2026-12-01T17:25:02.223078367Z
   modified_at: 2026-12-01T17:25:02.223078367Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a232a4-2926-7de1-a3af-ec5b51622bcb
+  author: joe
+  content: '#5039 conflicts after #5015 landed'
+  created_at: 2026-12-01T17:25:48.966496141Z
+  modified_at: 2026-12-01T17:25:48.966496141Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
