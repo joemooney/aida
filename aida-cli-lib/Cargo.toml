@@ -82,6 +82,8 @@ aida-tui = { version = "0.16", path = "../aida-tui", optional = true }
 # trace:BUG-99 | ai:claude
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# Descriptor-relative review prepare I/O. trace:BUG-2802 | ai:codex
+rustix = { version = "1.1", features = ["fs"] }
 
 [features]
 default = ["tui"]
