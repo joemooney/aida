@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T01:31:46.218616583Z
+modified_at: 2026-12-01T02:25:08.206406704Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -342,6 +342,23 @@ comments:
   created_at: 2026-12-01T01:31:46.218612816Z
   modified_at: 2026-12-01T01:31:46.218612816Z
   session_id: 01a22f16df7e
+- id: 01a22f6b-1598-7b53-9abc-e20ee82dfe22
+  author: joe
+  content: |-
+    ADVISOR RULING (advisor-123, 19:30): #4923 BUG-2589 S2 r3 CR @dc26baee is a FAN-OUT. Round 3 (codex) fixes ONE invariant at ONE transition instead of 8 point fixes. INVARIANT: the reconcile checkpoint/watermark may advance only past a range that was (i) durably recorded as the attempted frontier BEFORE work starts, (ii) scanned in full with no refused or erroring observation, and (iii) whose dispositions are durable. Put that check at the single checkpoint-publish site, shared by `aida pull` and `db sync --pull`.
+    BLOCKING in r3, all covered by that invariant:
+    F1 an explicit pull base must not drop the outstanding ancestral range (store_pull_coalesce 749-767).
+    F2 persist the selected or expanded frontier before work, and share the resume protocol with db sync --pull (store_push_pull 3464-3495, db_cmd 774-804).
+    F5 a refused verdict discovery or read is a refusal, not absence, and blocks both watermarks (review_waiting 63-74).
+    F6 retire held-completions only after the released flips are durable (db_reconcile 3018 vs 3078-3096).
+    F8 compare-and-clear the pending base (owner token) so an older scan cannot delete a newer pull's base. If pulls already serialize under the store write lock, cite the lock in the PR with file:line and add a test showing that instead.
+    One failure-injection test per blocking item.
+    DEFERRED (recorded on BUG-2589, not this PR): F3 legacy or unsupported-index stores never checkpoint (replay grows), F4 a wrong-forge key blocks idle coalescing, and F7 closure/plan-followup side effects after the status commit. These cost redundant work, not missed completions.
+    This is the next-to-last round. If r3 fans out again, S2 is re-sliced rather than continued.
+  created_at: 2026-12-01T02:24:36.760476808Z
+  modified_at: 2026-12-01T02:24:36.760476808Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
