@@ -34,6 +34,28 @@ impl std::fmt::Display for DeadlineExceeded {
 
 impl std::error::Error for DeadlineExceeded {}
 
+/// The runner exited with a non-zero status; typed so callers classify transient
+/// exits without matching formatted prose.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug)]
+pub(crate) struct RunnerExitFailure {
+    pub status: String,
+    pub stream: &'static str,
+    pub detail: String,
+}
+
+impl std::fmt::Display for RunnerExitFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "review runner failed ({}); {}: {}",
+            self.status, self.stream, self.detail
+        )
+    }
+}
+
+impl std::error::Error for RunnerExitFailure {}
+
 pub(crate) const STDOUT_CAP: usize = 4 << 20;
 /// `codex exec` echoes the full stdin prompt banner to stderr before emitting
 /// its JSON output on stdout, so `STDERR_CAP` must accommodate multi-file
@@ -807,10 +829,14 @@ impl RunnerCall<'_> {
             }
             .into());
         }
-        ensure!(
-            status.success(),
-            "review runner failed ({status}); {stream}: {said}"
-        );
+        if !status.success() {
+            return Err(RunnerExitFailure {
+                status: status.to_string(),
+                stream,
+                detail: said,
+            }
+            .into());
+        }
         wrote.context("review runner did not read the whole prompt")?;
         String::from_utf8(stdout).context("review runner output is not UTF-8")
     }
