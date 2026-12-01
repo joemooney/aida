@@ -585,6 +585,14 @@ fn bug_2604_seat_publication_selects_track_base() {
     ] {
         let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_TRACK", track)]);
         let fx = fixture();
+        git_ok(
+            &fx.main,
+            &[
+                "update-ref",
+                "refs/remotes/origin/integration",
+                "origin/main",
+            ],
+        );
         let (clone, _) = seat_with_commit(
             &fx,
             "track-base",
@@ -641,7 +649,7 @@ fn task_2712_native_seat_ship_refuses_with_host_commit_recovery() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| panic!("forge reached in a dry run"),
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
         after_open: &|_, _| {},
     };
     let mut dry = opts(&clone, true, false);
@@ -930,7 +938,7 @@ fn task_2712_commit_pending_refuses_a_bad_message_before_committing() {
     let dry_deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &commit_never,
-        forge: &|_| panic!("forge reached in a dry run"),
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
         after_open: &|_, _| {},
     };
     // The bundle of a branch with no new commit is refused after the
@@ -1416,7 +1424,7 @@ fn bug_home_038_from_seat_explicit_spec_must_match_trailers() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| panic!("forge reached despite a spec mismatch"),
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
         after_open: &|_, _| {},
     };
     let err = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps)
@@ -1461,7 +1469,7 @@ fn bug_home_038_from_seat_trailer_check_runs_before_push() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| panic!("forge reached despite a refused trailer"),
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
         after_open: &|_, _| {},
     };
     let err = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps)
@@ -1652,7 +1660,7 @@ fn ship_from_seat_run_prunes_stale_quarantine_and_reflogs_imports() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| panic!("a dry run reached the forge"),
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
         after_open: &|_, _| {},
     };
     crate::ship_from_seat::run_from(&fx.main, opts(&clone, true, false), &deps).unwrap();
@@ -2131,7 +2139,7 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
                 &crate::ship_from_seat::Deps {
                     bundle: &test_bundle,
                     commit: &no_commit,
-                    forge: &|_| panic!("no PR requested"),
+                    forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
                     after_open: &|_, _| {},
                 },
                 true,
@@ -2606,7 +2614,7 @@ fn bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks() {
                 &crate::ship_from_seat::Deps {
                     bundle: &test_bundle,
                     commit: &no_commit,
-                    forge: &|_| panic!("--no-pr must not open a PR"),
+                    forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
                     after_open: &|_, _| {},
                 },
             )

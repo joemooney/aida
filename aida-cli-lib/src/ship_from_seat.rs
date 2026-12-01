@@ -2236,7 +2236,22 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts, &base);
+    let forge = (deps.forge)(&main);
+    let pr_base = match forge.change_for_branch(&branch) {
+        Ok(crate::forge::ChangeLookup::Found(change)) if change.id != 0 => forge
+            .change_metadata(change.id, &mut crate::network_retry::NoopSink)
+            .ok()
+            .filter(|m| {
+                m.state == crate::forge::ChangeState::Open
+                    && require_publication_change(&branch, &m.head_ref, m.is_cross_repository)
+                        .is_ok()
+            })
+            .map(|m| m.base_ref)
+            .filter(|base| !base.is_empty()),
+        _ => None,
+    };
+    let pr_base = pr_base.unwrap_or_else(|| seat_pr_base(&main));
+    let checked = check_staged(&main, &staged, &opts, &base, &pr_base);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2274,7 +2289,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts, &base)?;
+                check_staged(&main, &staged, &opts, &base, &pr_base)?;
             }
             Ok(())
         })();
@@ -2560,7 +2575,13 @@ pub(crate) fn publication_subject_since(
 /// diff stat against the launch base, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
-fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions, base: &str) -> Result<()> {
+fn check_staged(
+    main: &Path,
+    staged: &Staged,
+    opts: &FromSeatOptions,
+    base: &str,
+    pr_base: &str,
+) -> Result<()> {
     let tip = &staged.tip;
     eprintln!(
         "  {} bundle verified ({tip}){}",
@@ -2588,15 +2609,13 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions, base: &str
         );
     }
     // trace:BUG-2804 | ai:codex — resolve the host ref before walking staged ancestry.
-    let current_base =
-        crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
     let base_oid = git_text(
         main,
         &[
-            "rev-parse",
+            "show-ref",
             "--verify",
-            crate::git_arg_guard::END_OF_OPTIONS,
-            &format!("{current_base}^{{commit}}"),
+            "--hash",
+            &format!("refs/remotes/origin/{pr_base}"),
         ],
     )?;
     let commits = crate::trace::read_commits_in_range_unadjusted(
@@ -2798,6 +2817,14 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
     body
 }
 
+// trace:BUG-2604 BUG-2804 | ai:codex
+fn seat_pr_base(main: &Path) -> String {
+    match crate::queue_cmd::launcher_track().as_str() {
+        "integration" => "integration".to_string(),
+        _ => crate::forge::default_branch_of(main),
+    }
+}
+
 /// Open the PR for a published seat branch at `tip`: titled from the owning
 /// spec when the commit subject is generic, its body [`seat_pr_body`].
 // trace:BUG-HOME-038 | ai:claude
@@ -2831,10 +2858,7 @@ fn open_seat_pr(
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
-        base: match crate::queue_cmd::launcher_track().as_str() {
-            "integration" => "integration".to_string(),
-            _ => crate::forge::default_branch_of(main),
-        },
+        base: seat_pr_base(main),
         title,
         body: seat_pr_body(&message, &seat_name),
         draft: false,

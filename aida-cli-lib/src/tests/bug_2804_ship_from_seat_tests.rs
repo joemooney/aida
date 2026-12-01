@@ -8,6 +8,12 @@ use super::*;
 // trace:BUG-b6b1278890774ef993d2ebc327862470-564.AC4 | ai:codex
 #[test]
 fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
+    for base in ["main", "integration"] {
+        check_seat_trailers(base);
+    }
+}
+
+fn check_seat_trailers(base: &str) {
     let fx = fixture();
     let git_write = |dir: &Path, args: &[&str]| {
         let args = [aida_core::git_ops::NO_AUTO_MAINTENANCE.as_slice(), args].concat();
@@ -41,10 +47,22 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
         git_write(&clone, &["commit", "--allow-empty", "-qm", subject]);
         git_ok(&clone, &["rev-parse", "HEAD"])
     };
+    let forge = crate::forge::fake::RecordingForge {
+        open_for_branch: crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
+            id: 1,
+            url: String::new(),
+            branch: branch.into(),
+            base: String::new(),
+            title: None,
+        }),
+        metadata_branch: branch.into(),
+        metadata_base: base.into(),
+        ..crate::forge::fake::RecordingForge::new()
+    };
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &crate::seat_clone::commit_pending,
-        forge: &|_| panic!("--no-pr reached the forge"),
+        forge: &|_| Box::new(forge.clone()),
         after_open: &|_, _| panic!("--no-pr opened a PR"),
     };
     let publish = || crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps);
@@ -58,9 +76,21 @@ fn bug_2804_ship_from_seat_checks_only_seat_trailers() {
     publish().unwrap();
     assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote]), tip);
     let advance = format!("{seed}\n\nAdvance the PR base");
+    git_ok(&fx.main, &["checkout", "-q", base]);
     git_write(&fx.main, &["commit", "--allow-empty", "-qm", &advance]);
-    git_write(&fx.main, &["push", "-q", "origin", "main"]);
-    prepare_rework_merge_fixture(&fx.main, &clone, branch, false, 1, "c0ffee002804").unwrap();
+    git_write(&fx.main, &["push", "-q", "origin", base]);
+    git_ok(&fx.main, &["checkout", "-q", "main"]);
+    crate::seat_clone::prepare_rework_merge_with_base(
+        &fx.main,
+        &clone,
+        branch,
+        false,
+        1,
+        "c0ffee002804",
+        None,
+        || Ok(base.into()),
+    )
+    .unwrap();
     std::fs::write(clone.join("pending.txt"), "seat fix\n").unwrap();
     let mut pending = opts(&clone, false, true);
     pending.commit_pending =

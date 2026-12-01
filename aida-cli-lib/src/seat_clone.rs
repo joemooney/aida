@@ -3514,7 +3514,7 @@ pub(crate) fn prepare_rework_merge(
 // Inject the forge observation at the boundary; all Git and repair preparation
 // below this point is shared by production and local-origin fixtures.
 // trace:BUG-2603 | ai:codex
-fn prepare_rework_merge_with_base(
+pub(crate) fn prepare_rework_merge_with_base(
     main: &Path,
     tree: &Path,
     branch: &str,
