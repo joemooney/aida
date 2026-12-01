@@ -608,6 +608,18 @@
       "tests": [
         "task_3712_recover_prepared_receipt_releases_scope"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger",
+      "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
+      "tests": [
+        "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
     }
   ],
   "shared_modules": {
