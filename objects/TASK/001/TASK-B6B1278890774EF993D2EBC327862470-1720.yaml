@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T23:21:57.822847151Z
+modified_at: 2026-12-01T23:22:59.217639464Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -183,6 +183,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 17:44) TASK-3680 r3 (codex, STRICT tag, ≤20 lines + one test). (F1) Apply the new 1 MiB bound ONLY to reading the BLOCKING lease AFTER branch filtering, never to every lease entry on the canonical-resume path (leases.rs ~2436/2457-2488 via work.rs ~999), so no behaviour beyond classification changes. Test: a large UNRELATED lease does not affect the resume path. (F2) Refresh the PR description (the formatter no longer rereads).'
   created_at: 2026-12-01T23:21:57.822847151Z
   modified_at: 2026-12-01T23:21:57.822847151Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233eb-1d66-75d1-a70b-63d983f49b97
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 17:44) TASK-3680 r3 (codex, STRICT tag, ≤20 lines + one test). (F1) Apply the new 1 MiB bound ONLY to reading the BLOCKING lease AFTER branch filtering, never to every lease entry on the canonical-resume path (leases.rs ~2436/2457-2488 via work.rs ~999), so no behaviour beyond classification changes. Test: a large UNRELATED lease does not affect the resume path. (F2) Refresh the PR description (the formatter no longer rereads).'
+  created_at: 2026-12-01T23:22:56.230540458Z
+  modified_at: 2026-12-01T23:22:56.230540458Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
