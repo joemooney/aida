@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:20:03.673429657Z
-modified_at: 2026-12-01T04:30:39.349646589Z
+modified_at: 2026-12-01T04:38:29.783219906Z
 req_type: Task
 tags:
 - carried-from:BUG-2797
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-01T04:30:39.349642774Z
   modified_at: 2026-12-01T04:30:39.349642774Z
   session_id: 01a22fc2b250
+- id: 01a22fe6-010c-7c20-ac75-3698a59624f4
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5003 TASK-HOME-1763 @ cfade965161 (the lane has ended): PASS. Trace comments only (auto_bump_done_tests.rs, +5/-2). The two BUG-2797 regression tests now carry per-criterion traces (BUG-b6b…-557.AC1-AC3 on the held-refs retry test, AC1 on the locked-write test). I verified BUG-2797''s origin_id = BUG-b6b1278890774ef993d2ebc327862470-557, so they resolve to the right spec. No code change. Nit: neighbouring tests use the short form (e.g. trace:BUG-2738.AC1); the long origin form is equally valid.'
+  created_at: 2026-12-01T04:38:29.783219906Z
+  modified_at: 2026-12-01T04:38:29.783219906Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22f97-7538-7a01-a816-d8980e20cfe3
   author: joe
