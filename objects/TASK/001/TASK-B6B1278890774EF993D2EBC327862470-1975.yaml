@@ -1,0 +1,31 @@
+id: 01a2326c-e380-73d2-b1bd-cbad8e315f1d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1975
+title: 'Review follow-up: TASK-3578, lines 13–33. Any tracked .claude/settings.json change is reported as scaffold d'
+description: |-
+  From TASK-3578
+  Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+
+  TASK-3578, lines 13–33. Any tracked .claude/settings.json change is reported as scaffold drift, including an unrelated user preference with AIDA's hook entries unchanged. Compare the managed hook entries while preserving the pending, removal and replacement cases.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T16:25:26.656319560Z
+modified_at: 2026-12-01T16:25:26.656319560Z
+req_type: Task
+tags:
+- carried-from:TASK-3578
+- finding-hash:6ea06b2a
+- from-review:TASK-3578
+relationships:
+- rel_type: References
+  target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  created_at: 2026-12-01T16:25:26.656375523Z
+filed_at:
+  code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
+  branch: pr-5046
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a23264458e
