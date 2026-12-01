@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:33:47.361114807Z
-modified_at: 2026-12-01T06:23:43.504478947Z
+modified_at: 2026-12-01T06:25:14.062401142Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -36,6 +36,19 @@ comments:
   modified_at: 2026-12-01T06:18:50.950183574Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23047-633c-74b3-8e16-2c9dfe01d177
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dc63bce1932c06b97cced32ad4c0a0da099d4587. Inspected origin/main...HEAD for inherited integration changes and reviewed the six-file working-tree diff and untracked-file inventory for this pickup.
+
+    AC1: [evidence: behavioral-test] PASS. The five inline listeners use the current page preference at docs/showcase/about.html:1289, code-review.html:1108, engineering-audit.html:1294, features.html:1050 and reviewbench-report.html:2113. tests/test_showcase_build.py:397 executes each inline listener with throwing storage reads and writes. It checks System across both directions of OS palette change, selected-button state, and the explicit Light override. The existing storage-backed navigation and reload assertions also passed in the same test.
+
+    Deep pass covered matching of light/dark/system across selection, application and ARIA, persisted paper/terminal aliases and invalid-value fallback, zero or multiple controls, repeated media events, throwing storage and absent matchMedia. The fix records the in-memory choice before the best-effort write. No actionable finding in the pickup diff. The behavioral fixture simulates browser events and storage errors. CI guards passed 51 tests and the ratchet inventory matched 285 tests. The fast source gate was running when this comment was filed.
+  created_at: 2026-12-01T06:25:14.062401142Z
+  modified_at: 2026-12-01T06:25:14.062401142Z
+  session_id: 01a230455bbf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23021-19d4-7a32-a228-ca3dd0a735c6
   author: joe
