@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T16:32:06.115415640Z
+modified_at: 2026-12-01T16:35:43.552731996Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -276,6 +276,13 @@ comments:
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-12-01T16:32:09.188133306Z
   modified_at: 2026-12-01T16:32:09.188133306Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23276-4ca1-7240-b022-d06498914c69
+  author: joe
+  content: 'Advisor ruling: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 09:37) over the approval at e4376147. FULL CI lib-0 is RED with a REAL regression: gate::mandate::story_b6b_166_mandate_renew_tests::expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry (line 449). The mandate EXPIRY mail no longer reaches Recipient::Agent("joe"): the PR''s canonical person: destination leaked into a SHARED resolver. Since other mailbox readers do not yet normalise person: addresses (the deferred TASK-4015), this makes expiry mail less visible, which is worse than main. Fix round (codex, ≤30 lines): SCOPE the canonical person: destination to the no-work fallback alert only, and restore the shared resolver''s previous recipient for every other sender (mandate expiry included). Keep the story_b6b_166 test unchanged and add a test that the expiry mail recipient is unchanged.'
+  created_at: 2026-12-01T16:35:43.393815801Z
+  modified_at: 2026-12-01T16:35:43.393815801Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
