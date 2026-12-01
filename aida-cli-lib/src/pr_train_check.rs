@@ -554,11 +554,13 @@ fn stack_eligible_with(
         .collect();
     sort_for_stacking(repo, base_tip, &mut members)?;
     let mut tip = base_tip.to_string();
+    let mut timed_out = false;
     for member in &members {
         let Some(row) = rows.iter_mut().find(|r| r.pr == member.pr) else {
             continue;
         };
-        if expired() {
+        if timed_out || expired() {
+            timed_out = true;
             let why = "not stacked: the time budget ran out".into();
             *row = stacked_row(row.pr, why, Evidence::NotChecked);
             completed(row);
@@ -570,6 +572,7 @@ fn stack_eligible_with(
         let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger);
         match car {
             _ if expired() || car.as_ref().is_err_and(git_timed_out) => {
+                timed_out = true;
                 *row = stacked_row(
                     row.pr,
                     "not stacked: the time budget ran out".into(),
@@ -1113,14 +1116,22 @@ mod task3964_stacked_tests {
             .contains("ledger row merge disabled"));
         drop(_home);
 
-        // Delay just the E2 blob read and leave evidence that we reached it.
+        // Stall Git during E2 and leave evidence that we reached the chosen command.
         use std::os::unix::fs::PermissionsExt;
         let bin = tempfile::tempdir().unwrap();
         let wrapper = bin.path().join("git");
         std::fs::write(
             &wrapper,
             r#"#!/bin/sh
-if [ "$3" = cat-file ] && [ "$4" = blob ]; then
+if [ "$3" = merge-tree ] && [ "$9" = "$(/usr/bin/git -C "$2" rev-parse c)" ]; then
+    touch "$2/e2-armed"
+fi
+if [ -f "$2/stall-command" ]; then
+    if [ -f "$2/e2-armed" ] && [ "$3" = "$(cat "$2/stall-command")" ]; then
+        touch "$2/entered-$3"
+        sleep 15
+    fi
+elif [ "$3" = cat-file ] && [ "$4" = blob ]; then
     touch "$2/entered-blob-read"
     sleep 15
     touch "$2/finished-blob-read"
@@ -1131,6 +1142,26 @@ exec /usr/bin/git "$@"
         .unwrap();
         std::fs::set_permissions(wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        for command in "rev-parse merge-base diff-tree diff patch-id".split_whitespace() {
+            std::fs::write(r.join("stall-command"), command).unwrap();
+            let mut checked = rows.clone();
+            checked.push(eligible(3, rows[1].head.as_deref().unwrap()));
+            let mut reads = 0;
+            crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
+                stack_eligible(r, &main, &mut checked, Some(entry), || {
+                    reads += 1;
+                    false
+                })
+                .unwrap();
+            });
+            assert!(r.join(format!("entered-{command}")).exists(), "{command}");
+            assert!(checked[0].eligible, "{command}");
+            assert_eq!(checked[1].evidence, Evidence::NotChecked, "{command}");
+            assert_eq!(checked[2].evidence, Evidence::NotChecked, "{command}");
+            assert_eq!(reads, 4, "no clock checks for the skipped third car");
+            std::fs::remove_file(r.join("e2-armed")).unwrap();
+        }
+        std::fs::remove_file(r.join("stall-command")).unwrap();
         let start = Instant::now();
         crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
             // Exercise timeout propagation independently of the final clock check.

@@ -520,20 +520,26 @@ fn add_ledger_car(
     m: &Member,
     entry: &crate::gate::train_generated::TrainEntry,
 ) -> std::result::Result<Car, Option<anyhow::Error>> {
-    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base};
-    let head = rev_parse(repo, &m.head).map_err(|_| None)?;
-    let fork = single_merge_base(repo, base, &head).map_err(|_| None)?;
-    let paths = regen::touched(repo, &fork, &head).map_err(|_| None)?;
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base, CarryOverRefusal};
+    use std::io::ErrorKind::TimedOut;
+    let refusal = |e: CarryOverRefusal| match e {
+        CarryOverRefusal::GitTimedOut => std::io::Error::from(TimedOut).into(),
+        _ => anyhow::Error::msg(e.reason()),
+    };
+    let eligibility = |e| git_timed_out(&e).then_some(e);
+    let head = rev_parse(repo, &m.head).map_err(eligibility)?;
+    let fork = single_merge_base(repo, base, &head)
+        .map_err(refusal)
+        .map_err(eligibility)?;
+    let paths = regen::touched_paths(repo, &fork, &head).map_err(eligibility)?;
     if !crate::gate::train_generated::ledger_member(entry, &paths) {
         return Err(None);
     }
     let tree = regen::ledger_car_tree(repo, &fork, tip, &head)?;
     let commit = commit_tree(repo, &tree, tip, &car_message(m))?;
     let exclude = [crate::gate::train_generated::LEDGER];
-    let want = patch_id_excluding(repo, &fork, &head, &exclude)
-        .map_err(|e| anyhow::Error::msg(e.reason()))?;
-    let got = patch_id_excluding(repo, tip, &commit, &exclude)
-        .map_err(|e| anyhow::Error::msg(e.reason()))?;
+    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(refusal)?;
+    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(refusal)?;
     if got != want {
         return Err(Some(anyhow::anyhow!(
             "its diff outside the store-writers rows changes too"

@@ -131,6 +131,7 @@ pub(crate) enum CarryOverRefusal {
     Git {
         detail: String,
     },
+    GitTimedOut,
     /// An active train could not persist its intent before a remote call.
     // trace:STORY-2401 | ai:codex
     IntentUnavailable {
@@ -185,6 +186,7 @@ impl CarryOverRefusal {
                 "the PR targets `{base}`, not the repository's default branch `{protected}`, so \
                  there is no protected base to prove the merges against"
             ),
+            Self::GitTimedOut => "git did not finish before the read deadline".into(),
             Self::Git { detail } => format!("git failed: {detail}"),
             Self::IntentUnavailable { detail } => detail.clone(),
         }
@@ -204,6 +206,7 @@ impl CarryOverRefusal {
                 | Self::ReviewerPolicy
                 | Self::Unresolvable { .. }
                 | Self::Git { .. }
+                | Self::GitTimedOut
                 | Self::BaseNotProtected { .. }
                 | Self::IntentUnavailable { .. }
         )
@@ -877,6 +880,9 @@ pub(crate) fn patch_id_excluding(
     cmd.arg("-C").arg(repo).args(["patch-id", "--verbatim"]);
     // trace:TASK-3792 | ai:claude
     let out = super::kernel_deps::local_output_fed(cmd, diff.stdout).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::TimedOut {
+            return CarryOverRefusal::GitTimedOut;
+        }
         CarryOverRefusal::Git {
             detail: format!("could not run `git patch-id`: {e}"),
         }
@@ -966,8 +972,11 @@ fn git_raw_via(
         None => super::kernel_deps::local_output(cmd),
         Some(_) => super::kernel_deps::output_before(cmd, deadline),
     };
-    out.map_err(|e| CarryOverRefusal::Git {
-        detail: format!("could not run git: {e}"),
+    out.map_err(|e| match e.kind() {
+        std::io::ErrorKind::TimedOut if remote.is_none() => CarryOverRefusal::GitTimedOut,
+        _ => CarryOverRefusal::Git {
+            detail: format!("could not run git: {e}"),
+        },
     })
 }
 

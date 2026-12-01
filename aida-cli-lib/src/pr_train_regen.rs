@@ -233,6 +233,10 @@ pub(crate) fn ledger_car_tree(
 
 /// The paths `to` changes relative to `from`.
 pub(crate) fn touched(repo: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
+    touched_paths(repo, from, to).map_err(|e| format!("{e:#}"))
+}
+
+pub(super) fn touched_paths(repo: &Path, from: &str, to: &str) -> anyhow::Result<Vec<String>> {
     let args = [
         "diff-tree",
         "-r",
@@ -242,7 +246,7 @@ pub(crate) fn touched(repo: &Path, from: &str, to: &str) -> Result<Vec<String>, 
         from,
         to,
     ];
-    let out = git(repo, &args).map_err(|e| format!("{e:#}"))?;
+    let out = git(repo, &args)?;
     Ok(out
         .split('\0')
         .filter(|p| !p.is_empty())
