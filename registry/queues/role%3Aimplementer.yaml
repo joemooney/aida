@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
+  position: -1641000
+  added_by: role:implementer
+  note: 'r1 CR #5053 @9e2f4e4a (two spellings → one canonical form)'
+  added_at: 2026-12-01T19:14:14.086423627Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
   position: -1640000
   added_by: role:implementer
@@ -25,13 +32,6 @@
   added_by: role:implementer
   note: 'r2 CR #5039 @7913b53a'
   added_at: 2026-12-01T18:36:18.116832832Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23249-f6df-7e11-8d38-13ead8e8ec55
-  position: -1636000
-  added_by: role:implementer
-  note: '#5053 conflicts before first review'
-  added_at: 2026-12-01T18:05:13.316995195Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
