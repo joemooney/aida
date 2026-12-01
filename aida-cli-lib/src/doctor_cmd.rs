@@ -34,6 +34,9 @@ pub(crate) use doctor_cmd_args::*;
 #[path = "doctor/lane_binaries.rs"]
 mod lane_binaries;
 
+#[path = "doctor/uncommitted_scaffold.rs"]
+mod scaffold;
+
 use crate::cli::Command;
 use crate::db_block::{
     doctor_migrate_counter_scope_in_store, doctor_repair_dangling_relationships_in_store,
@@ -343,12 +346,8 @@ pub(crate) fn handle_doctor_command(
                             *fail_on_findings,
                         );
                     }
-                    Some("remote-drift") => {
-                        return doctor_check_store_free_light(
-                            "remote-drift",
-                            *json,
-                            *fail_on_findings,
-                        );
+                    Some(category @ ("remote-drift" | scaffold::CATEGORY)) => {
+                        return doctor_check_store_free_light(category, *json, *fail_on_findings);
                     }
                     _ => {}
                 }
@@ -798,6 +797,10 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
             });
             findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
         }
+    }
+
+    if doctor_category_selected(opts.category.as_deref(), scaffold::CATEGORY)? {
+        findings.extend(scaffold::scan(&project_root)?);
     }
 
     // TASK-1124: rule-delivery-rot — hash the DEPLOYED vendor prompts/skills
@@ -1522,6 +1525,7 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
     let report = match category {
+        scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
         // trace:TASK-3899 | ai:codex
         crate::forge::CORE_BUDGET_CATEGORY => {
             let mut findings = Vec::new();
