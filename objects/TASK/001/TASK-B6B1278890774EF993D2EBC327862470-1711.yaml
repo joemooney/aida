@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:32:47.525454749Z
-modified_at: 2026-12-01T07:58:08.997839298Z
+modified_at: 2026-12-01T08:07:00.651981060Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -63,6 +63,13 @@ comments:
   created_at: 2026-12-01T07:58:08.997836093Z
   modified_at: 2026-12-01T07:58:08.997836093Z
   session_id: 01a230839d45
+- id: 01a230a4-f507-79f2-96f6-a990cc6fd6f8
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5019 @ 1bb76033be0 (hand-published): PASS. Test-only plus a trace; NO review_prepare.rs edits (brief hard rule checked). It proves render_bundle_human_cards prints the challenger note and CodeGraph context when present (absent when unset; ESC/RTL stripped; the heading appears once; hub marker shown). It is registered in the ratchet set.'
+  created_at: 2026-12-01T08:07:00.651981060Z
+  modified_at: 2026-12-01T08:07:00.651981060Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22873-88ce-79a3-bcb1-e11d5dca5006
   author: joe
