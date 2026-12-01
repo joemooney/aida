@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T19:10:06.121483321Z
+modified_at: 2026-12-01T19:25:43.656012488Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -354,6 +354,12 @@ comments:
   modified_at: 2026-12-01T19:10:06.121483321Z
   session_id: 01a232f29749
   harness_version: codex-cli 0.167.0
+- id: 01a23311-f168-77d3-bc8c-ac219a5a419b
+  author: aida-publication-done
+  content: Implementer push ae6351bf042d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T19:25:43.656006491Z
+  modified_at: 2026-12-01T19:25:43.656006491Z
+  session_id: 01a232f29749
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
@@ -484,6 +490,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23311-f168-77d3-bc8c-ac19b9ac0d17
+  author: aida-publication-done
+  timestamp: 2026-12-01T19:25:43.656004893Z
+  session_id: 01a232f29749
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
