@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T02:49:11.518518227Z
+modified_at: 2026-12-01T02:50:33.640935298Z
 req_type: Bug
 tags:
 - admission
@@ -628,6 +628,20 @@ comments:
   content: 'DEFERRED FOLLOW-UPS from the #4951 --rereview @e3e19a80 (advisor-123 19:50 ruling; recorded by product-17). The tight round fixes only AC2 B1 (command_summary subcommand identity) and B2 (PID start-time/pidns binding). Deferred, not blocking: (3) the timeout path reads the store sidecar after the deadline even when procfs identifies the holder (store_lock.rs 145-162, 264-283, 381-429); (4) the pickup reserves a host-wide cold-start socket before the blocking pre-pickup sync with no setup-time bound (queue_cmd/work.rs 5550-5587, lane_admission.rs 297-301, 505); (5) a queue-head change during the slot wait rewrites or deletes the attempt receipt for the wrong route (work.rs 5013-5014, 5121-5127, 7621-7643); (6) the cached vendor preflight survives the slot wait, so an outage recorded meanwhile is missed (work.rs 5196-5208, 6772-6780); (7) standalone implementer --rereview waits for a slot before the invalid-role refusal (work.rs 5550, 5591); (8) the typed disk refusal is persisted without rechecking disk/claim after sync (work.rs 5542-5546, 5678-5685, 6503).'
   created_at: 2026-12-01T02:49:11.518518227Z
   modified_at: 2026-12-01T02:49:11.518518227Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a22f83-32d3-7ea1-8d5f-f451330fc926
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:50):
+    # BUG-2740 TIGHT round (store-lock; DRIVE; top priority) on #4951 (advisor-123 19:50 ruling). Lane: CODEX. MAIN, EXISTING branch of #4951 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the PR's existing commit trailer. Address ONLY the items below.
+    B1 (AC2): store_lock.rs ~192-221. command_summary stops at the first word outside its allowlist, so `aida --format json db sync --pull` is reported as `aida <redacted>`. Keep the recognized aida SUBCOMMAND identity across supported global options (values and free text stay redacted). Add a test with a real aida argv (e.g. `aida --format json db sync --pull` → shows `db sync`), beside the python3 external-holder test at lane_admission.rs ~666.
+    B2 (AC2): store_lock.rs ~145-187 and ~234-284. Record the writer's PID START TIME (and pid namespace) in store-writer-info. At report time, show the recorded command only when the live holder's PID AND start time (and namespace) match. Otherwise display it explicitly as "unverified" history. Add a reused-PID test: same numeric PID, different start time → never shown as the current holder's command.
+    DEFERRED (do not touch): the sidecar read after the deadline, the setup-bound reservation, the queue-head change receipt, the vendor preflight recheck, the rereview eligibility and the disk/claim recheck.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T02:50:33.640935298Z
+  modified_at: 2026-12-01T02:50:33.640935298Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 history:
