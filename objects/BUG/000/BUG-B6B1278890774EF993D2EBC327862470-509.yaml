@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: A partial receipt with ANY missing attribution field fails CLOSED: it returns Unknown, blocks admission, is never retired, and the refusal keeps the inspection command.
   - AC2: Replace the grant-only success expectation in aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:161 with a regression proving incomplete evidence keeps the reservation.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T02:32:00.093362994Z
+modified_at: 2026-12-01T04:06:33.023363909Z
 req_type: Bug
 tags:
 - launch
@@ -810,6 +810,29 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a22fc8-6893-7e73-b766-8c7797e0711d
+  author: aida-auto-bump
+  timestamp: 2026-12-01T04:06:32.851119093Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a22fc8-693f-7131-be65-1b0cd48b0028
+  timestamp: 2026-12-01T04:06:33.023359645Z
+  agent: aida
+  commit_sha: d80db6d732f00b2a80224f5272322c0a20714624
+  summary: BUG-2748 AC1 PASS. Incomplete identity evidence keeps the reservation, both receipt readers reject a conflicting supervisor PID or start tick, and refusal preserves the attempt-specific launch-status command. The admission regression exercises Unknown, Occupied and Clear on one fully attributed unscoped receipt and confirms only Clear admits. BUG-2748 AC2 PASS. The former grant-only success fixture now checks admission and retirement refusal and preserves a fully attributed retirement control. The older FULL CI failure was in the legacy BUG-2747 test fixture. The updated fixture supplies current-schema attribution and separately verifies that legacy missing-dispatcher evidence stays held. Reviewed the full landed diff for tree 8df85cece73050eec38e93d45cf25dbe2c03acbd against protected main 4692264736e52b86718a6f27c85d0724e30d206f. The one-commit base advance does not touch the reviewed paths. Exact-head FAST gates, compilation and aggregate Build passed. Merge-hold status was pending. No exact-head FULL test result was available and no local tests were run.
+  punted:
+  - 'punted: Round 1 full sweep. Reviewed all four files in the pinned landed-tree diff. PR head 12d08b65ca03deba668c2099d203c9d999d33a95 is seven commits behind protected main dc27cf1f4cb49a050002334062efb59fe7d2b914. The affected receipt, recovery and test files match the landed tree. No finding depends on code changed by those seven base commits. BUG-b6b1278890774ef993d2ebc327862470-509.AC1 — unverified. The diff adds evidence for missing worker, supervisor and worktree on a minimal malformed receipt, but the normal reader and recovery still accept a deserializable post-transfer receipt without its supervisor, and unknown retirement still accepts missing owner evidence. BUG-b6b1278890774ef993d2ebc327862470-509.AC2 — verified by source inspection of the replacement grant-only `all` case in `cargo test -p aida-cli-lib story_2254_bg_corrupt_receipt_never_frees_scope`. It asserts Unknown, admission refusal, retirement refusal, the inspection hint and preserved bytes. The implementer reported a passing targeted run on its working diff. Both criteria from the supplied untraced list were checked against the diff. Exact-head GitHub FAST checks passed and full test shards were skipped. No local tests were run.'
+  - 'punted: BUG-2748 AC1 is partial. Missing worker, supervisor, worktree and owner fields are refused in the covered cases, and CLI diagnostics retain the inspection command. The Supervisor-owner scan still uses a start-time bound without dispatcher evidence. AC2 passes source review. The replacement test exercises grant-only and individual missing-field refusals, with separate occupied, unknown and clear scanner outcomes. Review used protected main 5d24023de56baef16fe94a5e39d89bc9bccd1dc3 and landed tree 3b8635f9365227ebc3d504bd53a7c72c3ba11d9c. The original head is one commit behind. None of the findings depends on code changed by that base advance. Fast gates passed and fast compile was pending at review time. No local tests were run.'
+  - 'punted: BUG-2748 AC1 fails. Incomplete attribution can still release a reservation through unknown retirement, ordinary recovery, or the terminal reader. AC2 passes source review. The grant-only success expectation was replaced with a regression checking Unknown, admission and retirement refusal, the inspection command, and receipt preservation. The legacy Prepared recovery fixture matches the old released receipt shape, and the operator guide now explains inspection and restoration. Reviewed the full landed diff for tree 7ef07198c4134b284caf861b677c4917bd0b714d against protected main 45206d90a1df483c1caff91dee5abf345df4a8d2. The attested PR head is one commit behind. That base commit changes remote_create.rs only, so no finding depends on the base advance. GitHub FAST source gates, compile, and the aggregate build passed. The merge-hold status was pending. The implementer reported passing targeted receipt cases and six failures in the broader live-process supervisor run. No local tests were run for this review.'
+  - 'punted: BUG-2748 AC1 fails source review. Ordinary recovery can release a Prepared receipt with absent attribution keys, the inspection surface reports a normal phase for a held transfer without dispatcher attribution, and the legacy terminal exception cannot distinguish a partially corrupted post-transfer recovery from a Prepared recovery. AC2 passes source review. The grant-only success case now tests refusal and evidence preservation, and complete attribution has occupied, unreadable and clear scanner controls. Reviewed the full landed diff for acfa405338a5c0594f539768d81d12aa1b80b537 against protected main 33a7b137a89cf1fb813b2e7313cfe1de28da7594. The two trees at the landed result and original PR head have identical content. FAST source gates passed and compilation was pending when checked. No local tests were run.'
+  - 'punted: Advisor fix-first: the approved head fails full CI on a stale BUG-2747 fixture; test-only fix.'
+  - 'punted: Reviewed the full pinned landing diff against protected main c0249497a19212ca68554e94e79a7ef670cd7d54. BUG-2748 AC1 fails because contradictory supervisor identities can still supply release evidence. The admission process-scan decision also lacks independent coverage. AC2 passes source review: the grant-only fixture now checks admission and retirement refusals with the inspection command. Exact-head FAST gates and compilation passed. The merge-hold check was pending. Review used source and existing CI evidence.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -818,3 +841,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T04:06:32.851109852Z
+  completion_sha: d80db6d732f00b2a80224f5272322c0a20714624
