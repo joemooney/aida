@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 // trace:TASK-3682 | ai:codex
 thread_local! {
@@ -68,6 +69,8 @@ pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
 }
 
 type AppendJob = Box<dyn FnOnce() + Send>;
+static PENDING: AtomicU64 = AtomicU64::new(0);
+static DROPPED: AtomicU64 = AtomicU64::new(0);
 static APPENDS: std::sync::LazyLock<std::sync::mpsc::SyncSender<AppendJob>> =
     std::sync::LazyLock::new(|| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<AppendJob>(256);
@@ -77,8 +80,6 @@ static APPENDS: std::sync::LazyLock<std::sync::mpsc::SyncSender<AppendJob>> =
 
 /// Queue a launch without waiting for the log filesystem.
 pub(crate) fn record() {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static DROPPED: AtomicU64 = AtomicU64::new(0);
     let caller = SCOPES
         .with_borrow(|scopes| scopes.last().map(|label| **label))
         .unwrap_or_else(|| CALLER.get());
@@ -87,10 +88,22 @@ pub(crate) fn record() {
         if let Some(path) = log_path() {
             let _ = append(&path, at, caller);
         }
+        PENDING.fetch_sub(1, Ordering::Relaxed);
     };
+    PENDING.fetch_add(1, Ordering::Relaxed);
     if APPENDS.try_send(Box::new(job)).is_err() {
+        PENDING.fetch_sub(1, Ordering::Relaxed);
         DROPPED.fetch_add(1, Ordering::Relaxed);
     }
+}
+
+pub(crate) fn flush_on_exit() {
+    use std::time::{Duration, Instant};
+    let deadline = Instant::now() + Duration::from_millis(50);
+    while PENDING.load(Ordering::Relaxed) != 0 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(1).min(deadline - Instant::now()));
+    }
+    DROPPED.fetch_add(PENDING.load(Ordering::Relaxed), Ordering::Relaxed);
 }
 
 #[cfg(test)]
