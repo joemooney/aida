@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T19:14:13.075009160Z
+modified_at: 2026-12-01T19:14:43.457126631Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -164,6 +164,26 @@ comments:
   modified_at: 2026-12-01T19:14:12.901810427Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23308-3ba1-78c2-9cce-9cbc58034e61
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 12:14):
+    # TASK-4015 r2 on #5053 (MAIN; advisor-123 12:26 SIGNED canonical-identity ruling on the r1 CR @9e2f4e4a; drive). Lane: CODEX. EXISTING branch of #5053 (rework it in place; it is NOT a reason to stop). Keep the (TASK-4015) trailer. HARD ≤150 changed lines vs main for the WHOLE PR (`git diff --shortstat origin/main...HEAD`).
+    ROOT CAUSE of all 6 r1 findings: a person now has TWO stored spellings (bare `joe` and qualified `person:joe`), and each reader reconciles them differently.
+    DESIGN (binding): ONE canonical stored form, the BARE catalog username.
+    1. `person:<user>` is an INPUT ALIAS only: ONE shared normaliser strips it at every entry point (send, resolve, enrolment, CLI input). The qualified form is NEVER written to a stored message, inbox filename, sidecar or roster.
+    2. Every reader and classifier (mailbox_logical, status_awaiting / whoami counts, mailbox_cmd stranded classification ~:1603, shift escalation ~:2006, archive_phantom_inboxes_for ~:1529, bulk archive inbox_identities) matches ONLY the bare form, so the per-reader folding added in r1 is deleted.
+    3. The no-work alert from TASK-3978 (#4954) keeps working: it resolves to the bare username of the unseated operator.
+    4. A roster/catalog ID that literally begins with `person:` is REFUSED at enrolment with a clear error (single user: no migration, no shim).
+    5. The length bound (128 bytes) applies to the BARE name, after normalisation.
+    This also removes r1's F3 (person:joe and person_joe sharing a filename) and F6 (direct mail losing urgent/overdue when the handle equals the catalog username), because only one form is ever stored.
+    TESTS: send to `person:joe` and to `joe` → one inbox (bare); awaiting/whoami/stranded/shift/archive all see it; a `person:x` roster ID is refused at enrolment; a 128-byte bare name works, and 129 is refused; urgent/overdue survive for direct mail to the operator's own handle.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the mailbox tests + the TASK-3978 no-work alert tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results AND the shortstat (≤150), then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T19:14:43.457126631Z
+  modified_at: 2026-12-01T19:14:43.457126631Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
