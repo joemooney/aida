@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T01:49:59.381199383Z
+modified_at: 2026-12-01T02:03:08.331856783Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -157,6 +157,12 @@ comments:
   modified_at: 2026-12-01T01:49:59.381199339Z
   session_id: 01a22f2e9bf8
   harness_version: codex-cli 0.167.0
+- id: 01a22f57-6cab-7161-a224-4be75a845040
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2794-kernel-key-leak` at head `cfed7a16fb6d5d8d0f21e5dbf7d402475ac8edb9`.'
+  created_at: 2026-12-01T02:03:08.331850333Z
+  modified_at: 2026-12-01T02:03:08.331850333Z
+  session_id: 01a22f2e9bf8
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
