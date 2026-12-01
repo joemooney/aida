@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T14:54:12.843833481Z
+modified_at: 2026-12-01T15:20:04.992894888Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -125,6 +125,23 @@ comments:
   modified_at: 2026-12-01T14:40:17.144612982Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23231-10fa-7ff2-bc4c-96225a73771c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0a713f797914 and the pending native worktree patch against origin/main.
+
+    AC1: [evidence: behavioral-test] The targeted watcher regression called the production conflict router at the cap and received the explicit refusal. It then reserved and executed the next reviewable head as round three. Watcher, queue and orchestrated conflict starters all call route_rework, which refreshes an existing receipt before checking the budget for new routing.
+
+    AC3: [evidence: behavioral-test] The queue fixture made the forge metadata request fail and obtained a real lease with the checked-out head. The launch boundary and a second queue pickup refused that owner. The watcher fixture also refused a second launch against an actual reservation. The dispatcher checks for a lease again immediately before queue-work spawn.
+
+    The adversarial pass checked checkout SHA and label comparisons, malformed runtime evidence, multiple attempts, lock ordering and the process-bound exemption for the admitted watcher child. The first gate exposed new environment reads, which were replaced with recorded process identity. The queue fixture now enables the production ownership writer to exercise ordinary completion with the pinned head. Manual admission is host-local. The focused tests exercise both acquisition orders at the shared boundary. The late-dispatcher check was inspected directly.
+
+    The final patch is 120 changed lines. Both targeted tests, make check-ci-fast (including cargo fmt), the ratchet-set check and the store-writer inventory passed. This is the AC1 and AC3 reference slice.
+  created_at: 2026-12-01T15:20:04.992894888Z
+  modified_at: 2026-12-01T15:20:04.992894888Z
+  session_id: 01a2321916e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
