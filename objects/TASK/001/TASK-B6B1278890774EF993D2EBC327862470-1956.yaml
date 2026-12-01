@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:16:41.297386686Z
-modified_at: 2026-12-01T16:47:40.190821275Z
+modified_at: 2026-12-01T16:48:19.768136980Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -23,6 +23,22 @@ relationships:
   target_id: 01a23280-b220-75a1-92a7-3ba6fd758135
   created_at: 2026-12-01T16:47:39.593253571Z
   created_by: dirtlab
+comments:
+- id: 01a23281-d986-7ce2-968c-e4286fd54a35
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: bbabdfe2f2f573bf7fde44ec028dccde68c48c57. The origin/main merge-base diff, the worktree diff and the untracked inventory are empty. Both diff whitespace checks passed.
+
+    AC1 [evidence: behavioral-test] BLOCKED. With the installed AIDA 0.16.0 build bbabdfe2f2 and a temporary Git repository with one committed text file, `aida review prepare --commit HEAD --format json --write out.md` exited 0 and wrote parseable JSON. Omitting the format flag produced Markdown with `# AIDA Deterministic Review Preparation` as the first line. The explicit `--json` control produced JSON.
+
+    Cross-reference probe: `aida-cli-lib/src/output_policy.rs:101` supplies a synthetic `--json` when the leaf's flag is absent. `aida-cli-lib/src/review_prepare.rs:851` consumes it as explicit JSON, bypassing the extension check in the precedence rule at line 988. Format and multiplicity probes: the ordinary lowercase `.md` suffix fails with a single format flag. The uppercase-suffix helper test at line 4292 skips CLI dispatch. Adversarial probe: the command reports success despite writing a different format than the requested documentation would promise. No authority changes or touched files to review.
+
+    The docs-only scope leaves the behavior fix to finding TASK-73022632d35647cca3858b18ac0723e3-099. TASK-4016 is in Needs Attention and linked to that blocker. The baseline fast gate was submitted as lane job j20261201T164643565-2-0.
+  created_at: 2026-12-01T16:48:19.768136980Z
+  modified_at: 2026-12-01T16:48:19.768136980Z
+  session_id: 01a2327e81d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23266-1181-7931-8485-b02095a5c6cf
   author: joe
