@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T11:35:45.246665591Z
+modified_at: 2026-12-01T11:37:05.149768259Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -419,6 +419,13 @@ comments:
   created_at: 2026-12-01T11:35:45.603014191Z
   modified_at: 2026-12-01T11:35:45.603014191Z
   session_id: 01a2315fbb49
+- id: 01a23164-e2e0-7d21-9438-23e3f7c7e136
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 04:50): the #5029 CR stands. FINAL fix-up for TASK-3578; whatever it draws, nothing further goes on this spec (the rest belongs to TASK-3999). Replace the per-variable scrub with a CLEAN GIT ENVIRONMENT: before the doctor probes run git, remove EVERY environment key starting with GIT_ (this covers GIT_CONFIG_COUNT/KEY_n/VALUE_n, GIT_CONFIG_PARAMETERS, GIT_LITERAL_PATHSPECS, GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR, GIT_INDEX_FILE and the object-dir variables). Pass the repo explicitly with `-C <root>`. ≤20 lines, integration, same branch. Tests: GIT_CONFIG_COUNT=1 with core.worktree pointing elsewhere still reads this repo''s scaffold state, and GIT_CONFIG_PARAMETERS is likewise ignored. If the review draws another blocker, TASK-3578 still lands as warn-only and the finding goes to TASK-3999.'
+  created_at: 2026-12-01T11:37:04.992106756Z
+  modified_at: 2026-12-01T11:37:04.992106756Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
