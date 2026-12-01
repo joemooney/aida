@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:47:44.490676284Z
-modified_at: 2026-12-01T04:53:34.915171535Z
+modified_at: 2026-12-01T05:04:57.140558321Z
 req_type: Task
 tags:
 - carried-from:TASK-3892
@@ -47,6 +47,19 @@ comments:
     - Validation — Formatting, the 283-test ratchet inventory and the whitespace check passed. The targeted regression job, guard suite and FAST gate are submitted through the launcher. Hosted CI evidence will be available after the host publishes this native working tree.
   created_at: 2026-12-01T04:53:34.915171535Z
   modified_at: 2026-12-01T04:53:34.915171535Z
+  session_id: 01a22fef83ac
+  harness_version: codex-cli 0.167.0
+- id: 01a22ffd-e335-76a3-8513-ed6f8d399304
+  author: dirtlab
+  content: |
+    Implementer self-review validation results for HEAD 8a27bf5922389a88e78305ebb9bf73874065acf5 and the native working-tree patch. The final in-source task trace and host publication declaration use the canonical TASK-HOME-1812 identity.
+
+    - Targeted TASK-3892 run: 4 passed, including both compiled advisor-loop variants.
+    - aida-ci-guards library: 51 passed.
+    - FAST source tier: 48 gates passed on the resubmitted job j20261201T045709457-2-0.
+    - Formatting, the 283-test source ratchet manifest, and git diff whitespace checks passed. The final criterion scan still reports two AC1 tests and one AC2 test, with no untested or unanchored criteria.
+  created_at: 2026-12-01T05:04:57.140558321Z
+  modified_at: 2026-12-01T05:04:57.140558321Z
   session_id: 01a22fef83ac
   harness_version: codex-cli 0.167.0
 history:
