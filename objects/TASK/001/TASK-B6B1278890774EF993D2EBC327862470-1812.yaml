@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a
 
   Add criterion-level trace comments to the new regression tests. aida-cli-lib/src/advisor_loop_service.rs:1697 and aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6208 currently use trace:TASK-3892 and need TASK-3892.AC1. The retry test in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6250 needs TASK-3892.AC2. The bare spec comments leave both behavioral criteria untraced in AIDA's criterion coverage report.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:47:44.490676284Z
-modified_at: 2026-12-01T07:12:52.960951833Z
+modified_at: 2026-12-01T08:46:25.735031263Z
 req_type: Task
 tags:
 - carried-from:TASK-3892
@@ -86,6 +86,11 @@ comments:
   modified_at: 2026-12-01T05:24:31.062519013Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230c8-a57e-7eb2-97f7-e44e206e6264
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-B6B1278890774EF993D2EBC327862470-1812 was In Progress when merge 147e699d522c1ec1c81ca8b2684d601d4008ef3d completed it; verify that no active round remains.'
+  created_at: 2026-12-01T08:46:25.662493432Z
+  modified_at: 2026-12-01T08:46:25.662493432Z
 history:
 - id: 01a22fea-2e79-7f80-a1fc-2be08ea9879e
   author: joe
@@ -115,6 +120,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a230c8-a57e-7eb2-97f7-e452a3af873b
+  author: aida-auto-bump
+  timestamp: 2026-12-01T08:46:25.662502202Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a230c8-a5c7-78e3-b908-874145307781
+  timestamp: 2026-12-01T08:46:25.735026082Z
+  agent: aida
+  commit_sha: 147e699d522c1ec1c81ca8b2684d601d4008ef3d
+  summary: 'APPROVE. Reviewed the complete ten-file landed diff on pinned main 2abf7ce209a6d889879f0109090f7cce72e0e75f and confirmed the landed tree 28cea01cd71af235e2c79cf4ae8e928e56ff023f matches the original PR head. The generated worksheet lists three completing follow-ups with no formal Acceptance or Verify sections. The lines below cover the criteria from their full descriptions and recorded briefs. TASK-HOME-1812 — PASS - TASK-3892 AC1 criterion links for unknown-field regressions — verified by `aida criteria TASK-3892` and inspection of the Service, Binding and Failures test at advisor_loop_service.rs:1741 and the pause journal and admission Hub test at task_1993_review_watch_tests.rs:6210. - TASK-3892 AC2 criterion link for paired retry fields — verified by `aida criteria TASK-3892` and inspection of the retry deadline/counter test at task_1993_review_watch_tests.rs:6252. The scan resolves both criteria with no unanchored tests, and the three test bodies are untouched. TASK-HOME-1758 — PASS - The real wait loop passes zero idle time on throttled polls and keeps polling past the idle window — verified by `cargo test -p aida-cli-lib --lib task_home_1758_ci_wait_resumes_pre_throttle_idle_time`, green in PR #5012 FAST compile. Both throttled polls record zero against a 20-second idle window. - The wait loop resumes from the idle time accumulated before throttling — verified by the same exact-head test, which observes 30 seconds on the first unthrottled poll with no progress signal. The existing arithmetic regression also passed in FAST compile. - Preserve production wait behavior — verified by source comparison of the non-test path, including poll ordering, retry delay, progress accounting and terminal handling. TASK-HOME-1848 — PASS - System follows OS changes with unavailable storage on about, code-review, features, engineering-audit and reviewbench-report — verified by inspection of all five in-memory listeners and `python3 -m unittest tests.test_showcase_build.ShowcaseBuildTests.test_system_theme_survives_navigation_and_reload`, reported passing in the TASK-HOME-1848 implementation evidence. The reviewed showcase files and test match commit 50c4cf8e0e6ba76bf8538735be92f9b0ef5bf1c7. The fixture checks both OS transitions, selected-button state and the explicit Light override with throwing storage, alongside the existing storage-backed navigation and reload checks. The exact-head FAST build and merge-hold check are green. Regression evidence came from existing CI and the recorded implementation run. No local tests or builds were run. No actionable findings.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: ac2dc2620dfb4669d6c8d586daad3e9b5f14ee8a
@@ -124,3 +143,7 @@ filed_at:
   aida_build_sha: 01603f9e2aa
   vendor: claude
   session: 01a22c44b71a
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T08:46:25.662498932Z
+  completion_sha: 147e699d522c1ec1c81ca8b2684d601d4008ef3d
