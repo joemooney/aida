@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T13:17:29.748077558Z
+modified_at: 2026-12-01T13:38:17.056219827Z
 req_type: Story
 comments:
 - id: 01a231ae-5521-7870-8261-4ff367890243
@@ -37,6 +37,23 @@ comments:
   modified_at: 2026-12-01T12:56:48.725585813Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231d3-db9f-7231-80e1-9a9ce6c1663c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082. Reviewed the merge-base diff against origin/main and the native lane's working changes. The committed diff was empty and there were no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The regression at aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4056 passed on the first scheduler run. It replays prior trip IDs and checks the number of seat reports and the findings in the mail body. Delivery uses stable recipient and trip IDs at aida-cli-lib/src/maintenance_schedule.rs:1560.
+    - AC2: [evidence: behavioral-test] The same regression checks the UTF-8 byte cap and the retained report in the schedule log. The first run revealed that malformed performance stdout would have been retained. The fix at aida-cli-lib/src/maintenance_schedule.rs:4482 uses the existing typed audit fields for performance reports and keeps malformed payloads out of the trip, log and mail. The scheduler rerun is active.
+    - AC3: [evidence: behavioral-test] The delivery regression checks the doctor finding on the third distinct trip and one urgent operator mailbox alert across four trips. The doctor finding is assembled at aida-cli-lib/src/maintenance_schedule.rs:1610. The existing acknowledgement path clears the new tracking with the due state.
+    - AC4: [evidence: behavioral-test] The regression covers non-empty mail and escalation across replay. The first scheduler run executed 86 tests and exposed the performance compatibility regression above.
+
+    Deep pass checked role alias and wildcard matching, UTF-8 boundaries, legacy optional ledger fields, repeated events, and the acknowledgement race at the ledger merge. The current patch passed formatting, the ratchet and writer inventories, all 51 CI guard tests, and all 48 FAST gates. The alert is urgent AIDA mail to the local operator account. Mail writing and the schedule ledger are separate operations, so delivery retries use stable message identities. No hosted CI is available for the native worktree diff.
+  created_at: 2026-12-01T13:38:17.056219827Z
+  modified_at: 2026-12-01T13:38:17.056219827Z
+  session_id: 01a231bfe770
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
