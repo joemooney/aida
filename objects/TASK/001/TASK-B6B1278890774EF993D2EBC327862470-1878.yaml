@@ -1,0 +1,31 @@
+id: 01a230e2-3e9b-7f72-893b-58dabb5b4001
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1878
+title: 'Review follow-up: TASK-3578: The CLAUDE.md pickaxe check at uncommitted_scaffold.rs:27–30 and 70–83 sees add'
+description: |-
+  From TASK-3674
+  Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f
+
+  TASK-3578: The CLAUDE.md pickaxe check at uncommitted_scaffold.rs:27–30 and 70–83 sees added or removed import lines. A new or edited CLAUDE.md that lacks the import, with no matching line on either side, stays quiet. Compare the managed import state directly and exercise the absent-import case.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T09:14:23.259590801Z
+modified_at: 2026-12-01T09:14:23.259590801Z
+req_type: Task
+tags:
+- carried-from:TASK-3674
+- finding-hash:f1fdaf31
+- from-review:TASK-3674
+relationships:
+- rel_type: References
+  target_id: 01a227ef-f725-78b3-ab01-c2194a151582
+  created_at: 2026-12-01T09:14:50.573152969Z
+filed_at:
+  code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
+  branch: pr-5022
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a230db80d4

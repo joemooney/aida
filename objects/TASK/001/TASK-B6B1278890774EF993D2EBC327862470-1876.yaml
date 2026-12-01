@@ -1,0 +1,31 @@
+id: 01a230e1-7a66-7062-bd56-32bfcd9a8c30
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1876
+title: 'Review follow-up: TASK-3578: worktree_gc.rs:1100–1105 parses newline-delimited worktree output into a lossy '
+description: |-
+  From TASK-3674
+  Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f
+
+  TASK-3578: worktree_gc.rs:1100–1105 parses newline-delimited worktree output into a lossy UTF-8 PathBuf. A primary checkout whose directory name contains a newline is truncated, and one with non-UTF-8 bytes is rewritten, so the new check may fail or scan the wrong directory. Use NUL-delimited porcelain and preserve the returned path bytes. Git documentation: https://git-scm.com/docs/git-worktree
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T09:13:33.030922979Z
+modified_at: 2026-12-01T09:13:33.030922979Z
+req_type: Task
+tags:
+- carried-from:TASK-3674
+- finding-hash:cf59d445
+- from-review:TASK-3674
+relationships:
+- rel_type: References
+  target_id: 01a227ef-f725-78b3-ab01-c2194a151582
+  created_at: 2026-12-01T09:13:57.335645325Z
+filed_at:
+  code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
+  branch: pr-5022
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a230db80d4

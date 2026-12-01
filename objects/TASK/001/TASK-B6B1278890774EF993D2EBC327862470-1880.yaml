@@ -1,0 +1,31 @@
+id: 01a230e3-05fd-7d91-99ff-27ef83b58938
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1880
+title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only c'
+description: |-
+  From TASK-3674
+  Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f
+
+  TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only changes trigger an AIDA warning even when the AIDA hooks match HEAD. Compare the managed hook entries inside the shared file.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T09:15:14.301227633Z
+modified_at: 2026-12-01T09:15:14.301227633Z
+req_type: Task
+tags:
+- carried-from:TASK-3674
+- finding-hash:a1c36c1f
+- from-review:TASK-3674
+relationships:
+- rel_type: References
+  target_id: 01a227ef-f725-78b3-ab01-c2194a151582
+  created_at: 2026-12-01T09:15:38.020392453Z
+filed_at:
+  code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
+  branch: pr-5022
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a230db80d4
