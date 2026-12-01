@@ -113,7 +113,8 @@ fn granted_fixture(script: &str, preflight: &str, grant: &str) -> PreparedLaunch
 
 // trace:BUG-2794 | ai:claude — a real grant. The lane links the owner's ring
 // and copied key into a test-held witness ring, so a SIGKILL-only stop leaves
-// them readable; only the owner's invalidation makes them ENOKEY.
+// them readable; only the owner's invalidation makes them unreadable
+// (EACCES until GC, then ENOKEY).
 #[test]
 fn bug_2794_bwrap_granted_launch_invalidates_keys_and_stops_wrapper() {
     if !live_available() || !crate::grant_keyring::available() && !skip("no session keyring") {
@@ -144,11 +145,7 @@ fn bug_2794_bwrap_granted_launch_invalidates_keys_and_stops_wrapper() {
         text.split(' ').map(|s| s.parse().unwrap()).collect()
     };
     let size = |serial| ctl(11, serial, std::ptr::null_mut(), 0);
-    let errno = || std::io::Error::last_os_error().raw_os_error();
-    let invalidated = |keys: Vec<_>| {
-        keys.into_iter()
-            .all(|k| size(k) < 0 && errno() == Some(libc::ENOKEY))
-    };
+    let invalidated = |keys: Vec<_>| keys.len() == 2 && keys.into_iter().all(|k| size(k) < 0);
 
     let mut refused = granted_fixture(&vendor, &preflight, &id);
     refused.policy_sha = "deliberate-receipt-mismatch".into();
