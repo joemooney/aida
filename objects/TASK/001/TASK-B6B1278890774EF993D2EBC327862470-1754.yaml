@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T12:54:54.445987887Z
+modified_at: 2026-12-01T12:56:00.292831628Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -197,6 +197,28 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): fan-out, so NARROW. r3 = LAST (codex, ≤60 lines) on the 2 concrete AC1 defects ONLY: (1) the personal alert destination uses the canonical person address and spelling (person:<user>) end to end, with an unseated-operator delivery test; (2) an EMPTY CODEX_HOME is treated as unset (default ~/.codex), never as configured. All other r2 findings are deferred as one comment on TASK-3978. If r3 draws more, the PR lands only if net-safer, else goes to Joe.'
   created_at: 2026-12-01T12:54:41.528733795Z
   modified_at: 2026-12-01T12:54:41.528733795Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231ad-2331-7032-9de1-ff62b72cc98c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4954):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ed75d1baefba
+    Recorded: 2026-12-01T12:25:09.443639731+00:00
+    Findings:
+    1. TASK-3978 AC1, aida-cli-lib/src/lane_result.rs:130–152 and :1011–1019. The alert passes a person-qualified destination, but aida-cli-lib/src/mailbox_resolver.rs:590–600 drops the qualifier and emits a bare recipient without a cohort. If an enrolled person's name also names a role or vendor audience, ordinary inbox matching accepts the same bare key from unrelated sessions' shared audiences (aida-core/src/mailbox_logical.rs:415–423 and :2929–2936). Dispatch material can appear in unrelated inboxes. Preserve the personal audience through storage and matching or refuse ambiguous destinations while retaining recovery evidence. Assert visibility for the intended recipient and absence from the colliding audience.
+    2. TASK-3978 AC1, aida-cli-lib/src/lane_result.rs:1013–1019. Capture accepts a case-insensitive person lookup but the send persists the roster spelling (mailbox_resolver.rs:589–598), while the unseated reader uses the literal AIDA_USER and Message::addressed_to compares recipient keys exactly (aida-core/src/mailbox_identity.rs:950–967 and aida-core/src/mailbox.rs:505–516). A case-only difference between the enrolled name and AIDA_USER therefore produces a successful send that the dispatching operator's default unread inbox never sees. Use one canonical person key in dispatch and read matching and cover mixed-case pickup through the real unread inbox.
+    3. TASK-3978 AC1, aida-cli-lib/src/vendors/terminal_quote.rs:23–41. An explicitly empty or inherited empty CODEX_HOME is treated as a configured PathBuf. The reader probes the child working directory's sessions path while Codex's ordinary lookup defaults to HOME/.codex (see aida-cli-lib/src/vendors/host_diagnostics.rs:201–207). A valid task_complete.last_agent_message is then replaced by stdout or unavailable even though the native rollout exists. Apply the shared nonempty/default convention to the child's effective environment and cover an empty CODEX_HOME with a valid default-location terminal event.
+    4. Deferred follow-up, aida-cli-lib/src/vendors/terminal_quote.rs:134–155 and :233–266, aida-cli-lib/src/codex_resume.rs:65–93. The 16 MiB limit applies to a single event. Full log and rollout scans and the recursive uniqueness walk still run synchronously for lanes that may never use the quote. Bound aggregate bytes, entries and elapsed work.
+    5. Deferred follow-up, aida-cli-lib/src/lane_result.rs:39–44, :98–99 and :157–164. An accepted explicit brief at a non-UTF-8 Linux path can make receipt serialization fail before the vendor starts. Persist a representation that supports every accepted brief path.
+    6. Deferred follow-up, aida-cli-lib/src/lane_result.rs:1034–1051 and aida-cli-lib/src/doctor_root.rs:904–907. A recent malformed, unreadable or oversized receipt aborts doctor and the full-status hygiene scan. Report per-file partial evidence and align read and write limits, including the repeated brief paths.
+    7. Deferred follow-up, aida-cli-lib/src/lane_result.rs:1027–1045. The two-hour cutoff follows enumeration and metadata lookup for every retained receipt. A time-addressable or retained source would bound doctor and full-status work as attempts accumulate.
+    8. Deferred follow-up, aida-cli-lib/src/lane_result.rs:1052–1060. Recent pre-upgrade receipts show the generic no-commits detail with no indication that quote evidence is missing. Recover attributable evidence where available and label the remainder unavailable.
+    9. Deferred follow-up, aida-cli-lib/src/lane_result.rs:594–685 and aida-cli-lib/src/standalone_implementer.rs:1248–1306. The fixtures exercise the mailbox, parsers and pieces of settlement but call the helpers or inject terminal output rather than exercise the complete launcher-to-inbox and public doctor path. Add an end-to-end regression for that wiring.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T12:56:00.049618099Z
+  modified_at: 2026-12-01T12:56:00.049618099Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
