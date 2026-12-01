@@ -1,15 +1,14 @@
 - user_id: role:implementer
+  requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
+  position: -1613000
+  added_by: role:implementer
+  added_at: 2026-12-01T14:51:41.132611424Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
   position: -1612000
   added_by: role:implementer
   added_at: 2026-12-01T14:51:29.524652835Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
-  position: -1610000
-  added_by: role:implementer
-  note: 'r1 CR #5043 @ffd614db'
-  added_at: 2026-12-01T14:46:38.413017988Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
