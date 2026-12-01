@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
-  position: -1585000
+  position: -1586000
   added_by: role:implementer
-  note: 'CR on #4951 @6b3653aa: narrow AC2 by removal'
-  added_at: 2026-12-01T11:31:54.198044493Z
+  added_at: 2026-12-01T11:32:40.309950140Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a227ef-1a2d-7c40-897e-306341451eaa
