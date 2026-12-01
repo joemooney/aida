@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T09:52:57.576885507Z
+modified_at: 2026-12-01T09:59:30.458635768Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -401,6 +401,13 @@ comments:
   created_at: 2026-12-01T09:52:57.576879068Z
   modified_at: 2026-12-01T09:52:57.576879068Z
   session_id: 01a230eedd53
+- id: 01a2310b-e825-79e0-8346-ea07a728b356
+  author: joe
+  content: 'INTEGRATION PRE-CHECK fix-up #5029 @ 167df7a08eb (hand-published): PASS. It addresses the #5022 blocker: both git helpers (uncommitted_scaffold::git and worktree_gc::main_worktree_root_from) now also scrub GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY and GIT_ALTERNATE_OBJECT_DIRECTORIES, and the linked-worktree regression sets GIT_COMMON_DIR to the alternate repo. +7 lines; it merges cleanly with integration.'
+  created_at: 2026-12-01T09:59:30.458635768Z
+  modified_at: 2026-12-01T09:59:30.458635768Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
