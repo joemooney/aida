@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T09:47:52.889107667Z
+modified_at: 2026-12-01T09:59:54.997538808Z
 req_type: Task
 tags:
 - containment
@@ -177,17 +177,17 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 45190e84d838e6a1c855b3510478af6ce5513e96. The local merge has the published PR #5015 head c8cec76e98 and origin/main ac1fd34e49 as its parents. Reviewed the complete merge-base diff, the local worktree and untracked files. The worktree is clean. The only path whose merge result differs from both parents is scripts/ratchet-set.json. Its 26 groups are the exact union, its other fields match both parents, and the source check matched 286 tests.
+    Reviewed HEAD: 45190e84d838e6a1c855b3510478af6ce5513e96. The local merge has published PR #5015 head c8cec76e98 and origin/main ac1fd34e49 as its parents. Reviewed the complete merge-base diff, the local worktree and untracked files. The tree is clean. The only path whose merge result differs from both parents is scripts/ratchet-set.json. Its 26 groups are the exact union, its other fields match both parents, and the source check matched 286 tests.
 
-    - AC1: [evidence: behavioral-test] aida-testkit/src/test_env.rs:42 preserves the ordered scratch probes. The ratchet at aida-testkit/src/test_env/bwrap_scratch_tests.rs:4 exercises override priority and an unwritable /var/tmp substitute. The aida-testkit filtered suite passed 16 tests, including that ratchet.
-    - AC2: [evidence: behavioral-test] aida-testkit/src/test_env.rs:141 retains CI target containment checks. The same passing ratchet exercises a symlink into the target and checks the error when only a target fallback remains.
-    - AC3: [evidence: behavioral-test] aida-testkit/src/test_env.rs:96 catches a planted leftover in the passing ratchet. BUG-2169 and BUG-2383 fixtures retain the same drop guard in the forced-live selections. This lane has no forced-live result for this merge.
+    - AC1: [evidence: behavioral-test] aida-testkit/src/test_env.rs:42 preserves the ordered scratch probes. The passing ratchet at aida-testkit/src/test_env/bwrap_scratch_tests.rs:4 exercises override priority and an unwritable /var/tmp substitute. The CLI rerun logged the chosen legacy parents in this lane.
+    - AC2: [evidence: behavioral-test] aida-testkit/src/test_env.rs:141 retains the CI target refusal. The same passing ratchet exercises a symlink into the target and checks the error when only a target fallback remains.
+    - AC3: [evidence: behavioral-test] aida-testkit/src/test_env.rs:96 rejects a planted leftover in the passing ratchet. The BUG-2169 and BUG-2383 fixtures retain the drop guard in the forced-live selections. The CLI rerun exercised the teardown and had no teardown failure. Forced-live CI is pending host publication. The ordinary rerun logged one separate TASK-2712 Codex sandbox skip for the legacy /tmp fixture.
 
-    The cross-reference, path-format, multiplicity and adversarial probes checked the shared environment keys, canonical path handling, absent/blocked scratch parents, unique fixture names and ratchet group identity. The merge introduces no production authority, grant or CI workflow changes. No source fix was needed for the merge.
+    The cross-reference, path-format, multiplicity and adversarial probes checked shared environment keys, canonical path handling, absent and blocked scratch parents, unique fixture names and ratchet group identity. The merge introduces no production authority, grant or CI workflow changes. No source fix was needed for the merge.
 
-    Validation so far: cargo fmt --all -- --check and git diff --check passed. The source ratchet set passed. make check-ci-fast passed 48 gates. The launcher rejects make test-touched as a job, so I ran its two planned Cargo commands through the launcher. Testkit passed 16 tests. The first CLI run reported 104 passed, one ignored and one failure requesting a matching aida executable. The matching CLI build and CI guards job are queued, with the affected CLI tests to rerun after the build. Hosted CI for the merged head is pending host publication.
+    Validation: cargo fmt --all -- --check and git diff --check passed. The ratchet source check passed. make check-ci-fast passed all 48 gates. The aida-ci-guards suite passed 51 tests. The launcher rejects make test-touched as a job, so I ran its two planned Cargo commands through the launcher. Testkit passed 16 tests. The initial CLI run requested a matching aida executable. After building it, the CLI suite reported 105 passed, 0 failed and 1 ignored.
   created_at: 2026-12-01T09:47:52.889107667Z
-  modified_at: 2026-12-01T09:47:52.889107667Z
+  modified_at: 2026-12-01T09:59:54.997538709Z
   session_id: 01a230f1ff49
   harness_version: codex-cli 0.167.0
 history:
@@ -257,6 +257,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2310b-f42a-7ab0-89e2-d79cd7e6334a
+  author: dirtlab
+  timestamp: 2026-12-01T09:59:56.714638104Z
+  session_id: 01a230f1ff49
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b

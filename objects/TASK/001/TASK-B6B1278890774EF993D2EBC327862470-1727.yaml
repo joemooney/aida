@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T09:46:44.465363538Z
+modified_at: 2026-12-01T10:00:52.230349686Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -96,6 +96,25 @@ comments:
   modified_at: 2026-12-01T09:40:39.006374537Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2310c-d1e5-7953-9adb-667a02b7f498
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4
+
+    AC1: [evidence: manual-inspection] The existing merge has the PR head fe30d33c4a and pinned origin/main ac1fd34e49 as parents. Both overlapping Rust files match a three-way Git merge. The ratchet manifest retains all 26 groups from the two parents, and check-ratchets.py --only-set matched 289 test names.
+
+    AC2: [evidence: behavioral-test] Nine forge_calls tests passed, including the TASK-3684 review-watch and auto-train worker entrypoints (aida-cli-lib/src/advisor_loop_service.rs:1699) and TASK-3692 concurrent rotation and symlink refusal (aida-cli-lib/src/forge_calls.rs:213 and :247).
+
+    AC3: [evidence: manual-inspection] Attribution after launch and thread-local scopes are retained from the PR parent (aida-cli-lib/src/bounded_process.rs:259 and aida-cli-lib/src/forge_calls.rs:20). The serialized writer matches the base parent (aida-cli-lib/src/forge_calls.rs:76). The targeted filter omitted task3682_forge_call_tracks_launch_and_live_thread_scopes, so the nested and out-of-order restores were inspected in source for this round.
+
+    Reviewed origin/main...HEAD, HEAD worktree diff, and untracked additions. Checked CLI classification and caller/log format consistency, zero/one/multiple scope and record cases, concurrent writers and symlink refusal, and the worker grant boundary. No merge-induced defect or authority change identified. No follow-up edits were needed.
+
+    Validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set, nine forge-call tests, 51 aida-ci-guards library tests, and make check-ci-fast. Hosted CI for this merge SHA awaits host publication to PR #5027.
+  created_at: 2026-12-01T10:00:52.230349686Z
+  modified_at: 2026-12-01T10:00:52.230349686Z
+  session_id: 01a230fd3ca6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
