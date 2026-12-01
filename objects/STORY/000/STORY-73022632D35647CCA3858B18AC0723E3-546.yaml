@@ -1,0 +1,31 @@
+id: 01a23064-77b2-7071-8a05-ab7021a7b64f
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-546
+title: 'Review PR-5011: [AI:codex] fix(showcase): follow OS theme when storage is unavailable (TASK-b6b1278890774ef993d2ebc327862470-1848)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23045`) for branch `task-home-1848-showcase-system-theme`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5011>
+  - Branch: `task-home-1848-showcase-system-theme` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-1848
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5011` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T06:57:00.338210847Z
+modified_at: 2026-12-01T06:57:00.338210847Z
+req_type: Story
+filed_at:
+  code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bd4d9763c9
