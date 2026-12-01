@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared previous-head resolver is used by EVERY reviewer launch path, including a direct `aida queue work PR-N --role reviewer` outside an orchestrated watcher. It reports the real round number (round 3 after recorded verdicts on H1 and H2, not round 1) and passes the prior head.
   - AC2: candidate verdicts are ordered by the ledger record timestamp (not file order or the body's recorded_at), so an older verdict appended later never beats a newer one.
   - Tests: a direct launch on H3 after H1 and H2 reports round 3 with prior head H2; an older verdict appended later loses. Budget ~250 lines.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T19:27:06.492027027Z
-modified_at: 2026-12-01T19:28:17.164958336Z
+modified_at: 2026-12-01T19:29:32.530989411Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -28,6 +28,16 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23315-6f72-7ad1-88a3-479347f660b4
+  author: joe
+  timestamp: 2026-12-01T19:29:32.530981480Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 4b3dcc1de525f612a5df238096f2dfae0f02c4ca
   branch: main
