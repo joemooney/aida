@@ -70,6 +70,13 @@ comments:
   created_at: 2026-12-01T09:18:50.505733441Z
   modified_at: 2026-12-01T09:18:50.505733441Z
   session_id: 01a230c8e815
+- id: 01a230ec-6c92-7740-b8fc-fb96c62c0484
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5028 @ b56d632a721 (hand-published): PASS. Trace comments only: TASK-3885''s AC1/AC2 under its origin ID TASK-b6b…-1375 (verified as its origin_id) on the real-ship fixture.'
+  created_at: 2026-12-01T09:25:07.621082002Z
+  modified_at: 2026-12-01T09:25:07.621082002Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23033-669c-7033-9d06-ec578d5b7bda
   author: joe
