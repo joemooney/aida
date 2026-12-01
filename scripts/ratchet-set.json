@@ -177,7 +177,9 @@
         "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
         "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
-        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
+        "story3120_extract_guideline_invariants_prioritizes_security_and_caps_size",
+        "story3120_collect_batch_repo_guidelines_and_test_entrypoints"
       ],
       "scope": "module"
     },

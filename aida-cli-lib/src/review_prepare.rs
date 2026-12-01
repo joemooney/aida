@@ -1712,6 +1712,37 @@ fn batch_prompt_enriched(
             ));
         }
     }
+    let test_entrypoints = collect_batch_test_entrypoints(root, target_rev, &batch.files, excludes);
+    if !test_entrypoints.is_empty() {
+        prompt.push_str(
+            "## Test Runner & Suite Entrypoint Context (Read-Only Reference)\n\
+             When this batch adds new test files, verify that they are imported or registered \
+             in the suite entrypoint below if the test runner executes an explicit index file.\n\n",
+        );
+        for (t_path, t_body) in test_entrypoints {
+            prompt.push_str(&format!(
+                "### Test Entrypoint: {}\n{}\n",
+                code_span(&t_path),
+                fenced(&t_body)
+            ));
+        }
+    }
+    let repo_guidelines = collect_batch_repo_guidelines(root, target_rev, &batch.files, excludes);
+    if !repo_guidelines.is_empty() {
+        prompt.push_str(
+            "## Repository Coding & Security Conventions (`AGENTS.md` / `CLAUDE.md` — Read-Only Reference)\n\
+             Enforce any concrete security, input-validation, path-handling, or testing invariants \
+             mandated below on the code modified in this batch. Do not claim tests are missing \
+             solely because test files belong to a different review batch.\n\n",
+        );
+        for (g_path, g_body) in repo_guidelines {
+            prompt.push_str(&format!(
+                "### Guideline: {}\n{}\n",
+                code_span(&g_path),
+                fenced(&g_body)
+            ));
+        }
+    }
     let cross_batch_routes =
         collect_cross_batch_route_matches(&prompt, &batch.files, content_cache);
     if !cross_batch_routes.is_empty() {
@@ -4303,6 +4334,203 @@ fn collect_batch_dependency_manifests(
         }
     }
     manifests
+}
+
+/// Discover lightweight repository coding/security guidelines (`AGENTS.md`, `CLAUDE.md`,
+/// `.github/copilot-instructions.md`) nearest to the batch files. When a file exceeds
+/// 4 KB, extract the security, validation, testing, and key conventions sections.
+// trace:STORY-3120 | ai:antigravity
+fn collect_batch_repo_guidelines(
+    project_root: &Path,
+    target_rev: Option<&str>,
+    batch_files: &[String],
+    excludes: &[(&str, CompiledGlob)],
+) -> Vec<(String, String)> {
+    const GUIDELINE_NAMES: &[&str] = &["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"];
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let mut candidate_dirs: BTreeSet<PathBuf> = BTreeSet::new();
+    candidate_dirs.insert(PathBuf::new());
+    for file in batch_files {
+        let mut cur = Path::new(file).parent();
+        while let Some(dir) = cur {
+            candidate_dirs.insert(dir.to_path_buf());
+            cur = dir.parent();
+        }
+    }
+
+    let mut guidelines = Vec::new();
+    let mut seen_paths = BTreeSet::new();
+    for dir in candidate_dirs {
+        for &name in GUIDELINE_NAMES {
+            let rel = if dir.as_os_str().is_empty() {
+                name.to_string()
+            } else {
+                format!("{}/{name}", dir.to_string_lossy().replace('\\', "/"))
+            };
+            if batch_set.contains(rel.as_str())
+                || !seen_paths.insert(rel.clone())
+                || aida_core::review_engine::is_credential_path(&rel)
+                || aida_core::review_engine::classify_path_exclusion(&rel, excludes).is_some()
+            {
+                continue;
+            }
+            if let Ok(Some(text)) =
+                read_file_at_revision(project_root, target_rev, rel.as_bytes(), excludes)
+            {
+                if text.len() <= 32_768 && !text.trim().is_empty() {
+                    let excerpt = extract_guideline_invariants(&text);
+                    if !excerpt.trim().is_empty() {
+                        guidelines.push((rel, excerpt));
+                    }
+                }
+            }
+            if !guidelines.is_empty() {
+                return guidelines;
+            }
+        }
+    }
+    guidelines
+}
+
+/// Extract high-signal security, validation, convention, and testing sections from a
+/// repository `AGENTS.md` / `CLAUDE.md` file, capped to 6 KB.
+// trace:STORY-3120 | ai:antigravity
+fn extract_guideline_invariants(text: &str) -> String {
+    const MAX_EXCERPT_BYTES: usize = 6_144;
+    if text.len() <= MAX_EXCERPT_BYTES {
+        return text.to_string();
+    }
+    let priority_keywords = [
+        "security",
+        "convention",
+        "validation",
+        "testing",
+        "error",
+        "rule",
+        "invariant",
+        "guideline",
+        "quality",
+    ];
+    let mut sections: Vec<(bool, String)> = Vec::new();
+    let mut current_header = String::new();
+    let mut current_body = String::new();
+    for line in text.lines() {
+        if line.starts_with("## ") || line.starts_with("### ") {
+            if !current_header.is_empty() || !current_body.trim().is_empty() {
+                let lower = current_header.to_ascii_lowercase();
+                let is_priority = priority_keywords.iter().any(|k| lower.contains(k));
+                sections.push((
+                    is_priority,
+                    format!("{current_header}\n{}", current_body.trim_end()),
+                ));
+            }
+            current_header = line.to_string();
+            current_body.clear();
+        } else {
+            current_body.push_str(line);
+            current_body.push('\n');
+        }
+    }
+    if !current_header.is_empty() || !current_body.trim().is_empty() {
+        let lower = current_header.to_ascii_lowercase();
+        let is_priority = priority_keywords.iter().any(|k| lower.contains(k));
+        sections.push((
+            is_priority,
+            format!("{current_header}\n{}", current_body.trim_end()),
+        ));
+    }
+    let mut out = String::new();
+    for (prio, sec) in sections.iter().filter(|(p, _)| *p) {
+        let _ = prio;
+        if out.len() + sec.len() + 2 <= MAX_EXCERPT_BYTES {
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            out.push_str(sec);
+        }
+    }
+    for (prio, sec) in sections.iter().filter(|(p, _)| !*p) {
+        let _ = prio;
+        if out.len() + sec.len() + 2 <= MAX_EXCERPT_BYTES {
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            out.push_str(sec);
+        }
+    }
+    if out.is_empty() {
+        text.chars().take(MAX_EXCERPT_BYTES).collect()
+    } else {
+        out
+    }
+}
+
+/// When a batch modifies or adds test files (`*test*`, `*spec*`), discover sibling test
+/// runner index / entrypoint files (such as `tests/index.ts`, `tests/index.js`, or
+/// `scripts/test.ts`) so the reviewer can detect unregistered test modules.
+// trace:STORY-3120 | ai:antigravity
+fn collect_batch_test_entrypoints(
+    project_root: &Path,
+    target_rev: Option<&str>,
+    batch_files: &[String],
+    excludes: &[(&str, CompiledGlob)],
+) -> Vec<(String, String)> {
+    let has_test_file = batch_files.iter().any(|f| {
+        let lower = f.to_ascii_lowercase();
+        lower.contains("test") || lower.contains("spec")
+    });
+    if !has_test_file {
+        return Vec::new();
+    }
+    const TEST_ENTRYPOINT_SUFFIXES: &[&str] = &[
+        "tests/index.ts",
+        "tests/index.js",
+        "test/index.ts",
+        "test/index.js",
+        "__tests__/index.ts",
+        "scripts/test.ts",
+        "scripts/test.js",
+    ];
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let mut candidate_dirs: BTreeSet<PathBuf> = BTreeSet::new();
+    candidate_dirs.insert(PathBuf::new());
+    for file in batch_files {
+        let mut cur = Path::new(file).parent();
+        while let Some(dir) = cur {
+            candidate_dirs.insert(dir.to_path_buf());
+            cur = dir.parent();
+        }
+    }
+
+    let mut entrypoints = Vec::new();
+    let mut seen_paths = BTreeSet::new();
+    for dir in candidate_dirs {
+        for &suffix in TEST_ENTRYPOINT_SUFFIXES {
+            let rel = if dir.as_os_str().is_empty() {
+                suffix.to_string()
+            } else {
+                format!("{}/{suffix}", dir.to_string_lossy().replace('\\', "/"))
+            };
+            if batch_set.contains(rel.as_str())
+                || !seen_paths.insert(rel.clone())
+                || aida_core::review_engine::is_credential_path(&rel)
+                || aida_core::review_engine::classify_path_exclusion(&rel, excludes).is_some()
+            {
+                continue;
+            }
+            if let Ok(Some(text)) =
+                read_file_at_revision(project_root, target_rev, rel.as_bytes(), excludes)
+            {
+                if text.len() <= 12_288 && !text.trim().is_empty() {
+                    entrypoints.push((rel, text));
+                }
+            }
+            if entrypoints.len() >= 2 {
+                return entrypoints;
+            }
+        }
+    }
+    entrypoints
 }
 
 /// Extract HTTP route/endpoint path prefixes from `batch_diff_prompt` (e.g. `"/admin/audit/"`
@@ -8773,5 +9001,73 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let written_html = std::fs::read_to_string(root.join("reports/review.html")).unwrap();
         assert!(written_html.contains("<!DOCTYPE html>"));
         assert!(written_html.contains("a.rs"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_extract_guideline_invariants_prioritizes_security_and_caps_size() {
+        let filler = "a".repeat(5_500);
+        let doc = format!(
+            "# Project\n\n## Overview\n{filler}\n\n## Security\nAlways validate paths with path.resolve().\n\n## Testing\nTarget >80% coverage.\n"
+        );
+        let excerpt = extract_guideline_invariants(&doc);
+        assert!(excerpt.len() <= 6_144, "excerpt len={}", excerpt.len());
+        assert!(excerpt.contains("## Security"));
+        assert!(excerpt.contains("path.resolve()"));
+        assert!(excerpt.contains("## Testing"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_collect_batch_repo_guidelines_and_test_entrypoints() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        std::fs::create_dir_all(root.join("packages/app/tests")).unwrap();
+        std::fs::create_dir_all(root.join("packages/app/src")).unwrap();
+        std::fs::write(
+            root.join("CLAUDE.md"),
+            "## Security\nNever leak raw paths.\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("packages/app/tests/index.ts"),
+            "import './existing.test';\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("packages/app/tests/new.test.ts"),
+            "test('ok', () => {});\n",
+        )
+        .unwrap();
+
+        let guidelines = collect_batch_repo_guidelines(
+            root,
+            None,
+            &["packages/app/src/handler.ts".to_string()],
+            &[],
+        );
+        assert_eq!(guidelines.len(), 1);
+        assert_eq!(guidelines[0].0, "CLAUDE.md");
+        assert!(guidelines[0].1.contains("Never leak raw paths."));
+
+        // Non-test batch should not attach test entrypoints.
+        let none_ep = collect_batch_test_entrypoints(
+            root,
+            None,
+            &["packages/app/src/handler.ts".to_string()],
+            &[],
+        );
+        assert!(none_ep.is_empty());
+
+        // Test batch discovers nearest tests/index.ts.
+        let eps = collect_batch_test_entrypoints(
+            root,
+            None,
+            &["packages/app/tests/new.test.ts".to_string()],
+            &[],
+        );
+        assert_eq!(eps.len(), 1);
+        assert_eq!(eps[0].0, "packages/app/tests/index.ts");
+        assert!(eps[0].1.contains("existing.test"));
     }
 }
