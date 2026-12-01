@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T22:52:27.433332251Z
+modified_at: 2026-12-01T22:54:47.476937071Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -202,6 +202,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 16:58) BUG-2806 r3 (codex, drive, ≤120 lines). ONE ADMISSION GATE: a single admission function that EVERY reviewer launch path calls (the review-watch watcher, manual/deputy queue work PR-N --role reviewer, and the interactive aida review <SPEC> for an open PR). It checks for an existing same-head reviewer across LOCAL and REMOTE state (F1, F2) and launches against the lease setup minted, not the newest matching-scope lease (F3). Fix the past-cap fixture so it does not replace queue state (F4, a non-vacuous test). F5-F8 go to ONE follow-up (product files it).'
   created_at: 2026-12-01T22:52:27.433332251Z
   modified_at: 2026-12-01T22:52:27.433332251Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233d1-581f-7ee2-bb61-ad9f27e2a011
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 16:58) BUG-2806 r3 (codex, drive, ≤120 lines). ONE ADMISSION GATE: a single admission function that EVERY reviewer launch path calls (the review-watch watcher, manual/deputy queue work PR-N --role reviewer, and the interactive aida review <SPEC> for an open PR). It checks for an existing same-head reviewer across LOCAL and REMOTE state (F1, F2) and launches against the lease setup minted, not the newest matching-scope lease (F3). Fix the past-cap fixture so it does not replace queue state (F4, a non-vacuous test). F5-F8 go to ONE follow-up (product files it).'
+  created_at: 2026-12-01T22:54:47.327918268Z
+  modified_at: 2026-12-01T22:54:47.327918268Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
