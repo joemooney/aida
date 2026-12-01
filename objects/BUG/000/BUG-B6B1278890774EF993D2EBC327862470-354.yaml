@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T00:52:58.356947359Z
+modified_at: 2026-12-01T01:17:07.807135178Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -319,6 +319,23 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:48:31.623017684Z
   modified_at: 2026-12-01T00:48:31.623017684Z
+- id: 01a22f2d-4f56-7ea0-b56f-dab7f52b3139
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 059fc0c21e702b58b9c36775579dbbdf271882f6 and the native working-tree diff for PR #4923. Refs-only rework addressing both round-three findings.
+
+    AC1: [evidence: behavioral-test] PASS. bug_2565_store_pull_coalesce_tests.rs:67 asserts Recent after a store commit at the same code tip. The fixed-head verdict test at line 1346 also asserts Recent and observes the scan run. The identical-content self-commit, new code tip, and failed marker publication cases passed in the same suite.
+
+    AC2: [evidence: behavioral-test] PASS. bug_1633_pull_push_followups_tests.rs:339 runs the deferred reconciler without an explicit base. The short fast-forward completes a landing at the checkpoint after the spec appears in the store. The long fast-forward completes a new landing with 55 newer commits outside the recent window.
+
+    The adversarial pass checked marker and SHA handling, empty and overlapping history results, scanner ordering, and Git failure. The union uses a pinned tip, preserves incremental evidence precedence and deduplicates commit IDs. A failed log leaves the scan incomplete. Existing completion eligibility and gate authority remain in force. Corrected the new fixture after the initial run showed that saving through the fixture backend already commits the store update.
+
+    Final validation passed: 158 coalescing and auto-bump tests, 13 pull and push follow-up tests, 51 CI guard tests, four retained benchmark tests, 282 ratchet selections verified, 48 FAST gates including workspace formatting, and git diff --check. Native publication declaration recorded for a new Refs commit on the retained branch. Primary timing remains open under TASK-3798, and exact-head PR CI follows host publication.
+  created_at: 2026-12-01T01:17:07.807135178Z
+  modified_at: 2026-12-01T01:17:07.807135178Z
+  session_id: 01a22f16df7e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
