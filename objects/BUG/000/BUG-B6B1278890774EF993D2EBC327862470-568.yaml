@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-01T20:23:45.316502449Z
+modified_at: 2026-12-01T20:43:10.603648089Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -96,6 +96,26 @@ comments:
   modified_at: 2026-12-01T20:16:09.030890367Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23358-dbfb-7fe3-bc79-643049251252
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6cf64f861d8a67cbabee1ba32ea63f38b971804f. This is the same-branch merge of PR #5056 head 68671b6d9341 and origin/main 0a32e7aed181. The four product, test, and documentation paths are identical to the pre-merge PR. The ratchet manifest preserves the union of the two parents across 29 groups. Reviewed the merge-base diff and confirmed a clean native checkout with no unresolved paths or untracked additions.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/output_policy.rs:102 preserves the local flag when an output path has an extension. aida-cli-lib/src/review_prepare.rs:851 and :984 apply the extension rule. The end-to-end regression covers Markdown for out.md and JSON for out.json and stdout.
+    - AC2: [evidence: behavioral-test] aida-cli/tests/output_format_json.rs:23 invokes the built binary and independently asserts all three outputs.
+    - AC3: [evidence: documentation-inspection] docs/cli/06-roles-sessions.md:987 documents extension precedence and gives the out.md example.
+
+    Deep pass: dispatch and both renderers use the same Path extension semantics. The renderer matches JSON extensions without regard to ASCII case, a path without an extension follows the global format, and explicit --json still forces JSON. The zero/one-target cases have distinct assertions, and replacing the JSON flag remains conditional. A final dot, a leading-dot-only filename, and spaces in a filename follow Path semantics. The capability check still refuses unsupported JSON projections (unsupported_format_json_on_focus_errors_instead_of_silent_fallback), and the existing writer's repository bounds, Git metadata refusal and pinned-directory checks still apply (t3869_pinned_root_survives_concurrent_symlink_swap covers the race boundary). No authority changes or test removals. The ratchet inventory and docs match the code and the CLI scenarios. No logic changes were needed for this merge.
+
+    Host handoff: publish the existing merge commit to PR #5056 as a fast-forward after native seat exit, retaining the PR trailer. The CI label is ci:full. Arrange a fresh independent review at 6cf64f861d8a67cbabee1ba32ea63f38b971804f, then train promptly once that exact head has the fresh approval and green FULL CI, preferably with the other eligible merged PRs. The old-head green run is historical evidence.
+
+    Validation at reviewed HEAD: cargo fmt --all -- --check passed; python3 scripts/check-ratchets.py --only-set matched 302 tests; lane job j20261201T203126942-2-0 executed and passed bug_2808_review_prepare_write_format (1 passed); lane job j20261201T203127040-2-0 executed the aida-ci-guards library tests (52 passed); lane job j20261201T203156852-2-0 completed make check-ci-fast with exit 0. git diff --check passed. GitHub still reported the pre-merge head with ci:full at handoff.
+  created_at: 2026-12-01T20:43:10.603648089Z
+  modified_at: 2026-12-01T20:43:10.603648089Z
+  session_id: 01a23346c2a0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe

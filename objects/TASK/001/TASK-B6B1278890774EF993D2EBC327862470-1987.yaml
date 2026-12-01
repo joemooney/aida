@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T20:07:56.871413491Z
+modified_at: 2026-12-01T20:40:04.115011762Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -34,6 +34,20 @@ comments:
   modified_at: 2026-12-01T20:03:38.252411280Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23356-038f-76b2-b269-8b72a281b18f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0a32e7aed18176b595306022deaa43f258e8edfa. Reviewed both the empty origin/main merge-base diff and the 60-line native working-tree diff. The untracked file list was empty.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/drain_cmd.rs:51` runs the real resume handler in a child, observes the live-orchestrator refusal with exit code 1, and reads the forge launch record after exit. At `drain_cmd.rs:32` all ten former direct exits use the same 50 ms flush as CLI dispatch. Compared all ten exit-code expressions with HEAD. The added flush grants no authority and the refusal path is exercised.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:251` counts all three associated methods. The fixture tests all three in one scan and the full allowlist still passes. Probes covered qualified and whitespace-separated syntax, mixed method and associated calls, and a near-match command type. Existing ratchet tests retain their coverage.
+
+    The first validation runs exposed child-output capture and test-fixture guard violations. Fixed those with child nocapture, the existing executable resolver, test-module scoping, and the Environment API. Final results: 52 targeted tests passed, the final focused resume rerun passed, all 52 CI guard tests passed, cargo fmt and the 300-test ratchet manifest passed, and make check-ci-fast passed all 48 gates. The resume test covers one refusal exit. The other exits share the same helper and were checked by inspection. The flush remains best effort within 50 ms.
+  created_at: 2026-12-01T20:40:04.115011762Z
+  modified_at: 2026-12-01T20:40:04.115011762Z
+  session_id: 01a23337d0f3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
