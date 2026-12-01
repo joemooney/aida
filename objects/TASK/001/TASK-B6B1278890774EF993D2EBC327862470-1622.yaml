@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:37:50.076795902Z
-modified_at: 2026-11-29T12:22:04.100526137Z
+modified_at: 2026-12-01T02:10:44.986138974Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -28,6 +28,21 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: The printed hint can commit a user''s private skill (BUG-1639 invariant, init_cmd.rs:393/528). AC: the hint lists shipped skill paths only, plus a test.'
   created_at: 2026-11-29T12:22:01.987064590Z
   modified_at: 2026-11-29T12:22:01.987064590Z
+- id: 01a22f5e-c5d7-7273-a9ce-e4d9b4876dad
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:10):
+    # TASK-3580 (INTEGRATION track; advisor-123 19:08 approved it for the integration bundle). Lane: CODEX. NEW branch from integration. One spec, ≤150 changed lines. Commit trailer: (TASK-3580).
+    PROBLEM: git_add_hint_paths (init_cmd.rs ~530) prints the glob '.agents/skills/aida-*' instead of the precise per-skill paths from portable_pack_commit_paths (init_cmd.rs ~394). The glob also stages user-authored aida-* skills that AIDA does not ship, which BUG-1639's invariant (init_cmd.rs ~387-391) explicitly excludes. So running the printed hint can commit a user's private skill.
+    DO: build the hint from the same shipped-skill path list that portable_pack_commit_paths uses (no glob). Add a test: with a user-authored .agents/skills/aida-mine present, the hint lists every shipped skill path and does NOT include aida-mine.
+    NOTE: TASK-3578 also touches init_cmd.rs on a separate lane, so keep your edit local to the hint function.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register any new test in its ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T02:10:44.986138974Z
+  modified_at: 2026-12-01T02:10:44.986138974Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-1260-7d80-a09e-c21f57d4a0c7
   author: joe
