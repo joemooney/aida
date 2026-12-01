@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T07:20:54.409365886Z
+modified_at: 2026-12-01T07:34:42.571755770Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -97,6 +97,22 @@ comments:
   modified_at: 2026-12-01T07:20:54.409361873Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23087-74e2-79a1-b176-39b8bf0082fa
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:34):
+    # TASK-3694 WIDENED (MAIN; advisor-123 00:25 ruling; drain). Lane: CODEX. Your branch task-3694-toon-friendly-id was pre-created from main with ONE salvaged commit (ab3753c926): aida-cli/tests/task_3694_first_run_next_ids.rs, the end-to-end test the previous lane wrote. It FAILS on main by design. Work on this branch (it is NOT a reason to stop). ≤80 changed lines in total. Final commit trailer: (TASK-3694). Mention "Refs finding TASK-73022632d35647cca3858b18ac0723e3-096" in the commit body.
+    BUG (found by that test): in agent-mode TOON output, `aida add` (aida-cli-lib/src/requirements_cli.rs ~3949) and `aida show` (~7244) print the node hex in UPPERCASE in the emitted next commands, while the stored ID is lowercase. Human `show` already uses friendly_id (~7945) and is correct.
+    DO:
+    1. Route BOTH TOON sites through friendly_id (the same formatter human show uses). Do NOT change ID storage, parsing or any other display.
+    2. Register the salvaged test in scripts/ratchet-set.json (group name "task_3694_first_run_next_ids", source aida-cli/tests/task_3694_first_run_next_ids.rs), as the previous lane did.
+    3. Make the salvaged test pass, and change it only if it asserts something incorrect; explain any change in the commit body.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run the task_3694 test plus task_3671_first_run_id_tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T07:34:42.571755770Z
+  modified_at: 2026-12-01T07:34:42.571755770Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
