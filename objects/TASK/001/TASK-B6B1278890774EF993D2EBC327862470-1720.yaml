@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T22:00:06.496954221Z
+modified_at: 2026-12-01T22:07:19.292850404Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -92,6 +92,13 @@ comments:
   created_at: 2026-12-01T22:00:06.909800596Z
   modified_at: 2026-12-01T22:00:06.909800596Z
   session_id: 01a2339c339b
+- id: 01a233a6-52b5-7f00-9766-ad688330d8ae
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 15:28) TASK-3680 r2 (codex, STRICT tag, ≤30 lines + one test). Carry mcp_claim (or the derived lease kind) out of the strict scan''s SINGLE bounded read, either as a field on the parsed SessionLease or returned alongside it, into the refusal formatter, and DELETE the second file read (leases.rs ~384-393, work.rs ~999-1029). That fixes the TOCTOU (F1) and the unbounded re-read (F2). Test: replacing the file between scan and format does not change the label, and no second read happens. No reap/release logic changes.'
+  created_at: 2026-12-01T22:07:19.292850404Z
+  modified_at: 2026-12-01T22:07:19.292850404Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
