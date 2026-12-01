@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T08:08:41.698987534Z
+modified_at: 2026-12-01T08:45:21.692303379Z
 req_type: Task
 tags:
 - containment
@@ -139,6 +139,28 @@ comments:
   modified_at: 2026-12-01T08:03:38.564493358Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230c7-adeb-7ac0-9884-bed00a5f1f11
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 94ca0b0e563214042d8a7353478d982eef5a9809. Reviewed the merge-base diff against origin/main and the six-file uncommitted round-2 patch. The native launcher owns the new commit for PR #5015.
+
+    AC1: [evidence: behavioral-test] aida-testkit/src/test_env.rs:42 tries the explicit scratch override, /var/tmp, XDG_RUNTIME_DIR, and the legacy parent in order and prints the selected parent. The ratchet at aida-testkit/src/test_env/bwrap_scratch_tests.rs:17 used /proc as an unwritable /var/tmp substitute and verified fallthrough and override priority. The lane ran the five BUG-2383 tests with the legacy workspace target and the BUG-2169 fixtures with the legacy /tmp parent.
+
+    AC2: [evidence: behavioral-test] aida-testkit/src/test_env.rs:141 rejects a target-only fallback under CI=true. The ratchet's symlink into the synthetic target was refused with the Cargo-target diagnostic. Selection distinguishes the active build target from an inactive legacy workspace target.
+
+    AC3: [evidence: behavioral-test] aida-testkit/src/test_env.rs:96 closes each fixture, then checks its unique basename in the Cargo target roots. The ratchet demonstrated failure on a planted leftover. The BUG-2169 clone and both BUG-2383 fixture types call the same drop path, including when the hosted gate selects their live tests. Both target locations were clear after the local runs.
+
+    Adversarial sweep checked path-prefix consistency, case-sensitive CI and empty environment values, ordered zero/one/many candidates, symlink aliases, and concurrent fixture names. The round restores the exact pre-round /tmp capability probe for the native Codex test after exit 43 demonstrated that limitation in this lane. The existing required-live check still fails on that capability result. The two PATH-isolated clone tests carry their fixture settings into the child through the shared environment snapshot. No production containment authority or CI workflow changed.
+
+    Validation: 16 testkit tests, 5 BUG-2383 live tests, 51 CI guard tests, and the isolated-cwd guard passed. The final BUG-2169 module reported 27 passed with one optional native Codex capability skip. Formatting, diff checks, the 284-test ratchet manifest, and the ExecContext ledger check passed. The 48-gate FAST run passed before the final five-line native probe restoration. Final FAST rerun j20261201T084047913-2-0 was in progress at filing. The hosted forced-live job was unavailable in this lane. The lane rejected make test-touched with "refused: a lane job must start with cargo".
+
+    Scope gap: the round-2 patch has 184 insertions and 53 deletions across test infrastructure, exceeding the requested 150 changed lines. Native publication was declared with Refs TASK-3838 for host handling.
+  created_at: 2026-12-01T08:45:21.692303379Z
+  modified_at: 2026-12-01T08:45:21.692303379Z
+  session_id: 01a230a5cf9d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
