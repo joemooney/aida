@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T01:50:29.759618743Z
+modified_at: 2026-12-01T01:50:56.975064567Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -201,6 +201,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original PR head tree. BUG-2802 AC1 FAIL: descriptor-relative operations and the fresh prechecks on the main output path are present, but content consumption lacks a confinement check and cleanup unlink lacks the required post-mutation check. AC2 PARTIAL: the new mid-helper tests cover report publication, append, and directory creation, while the read case only exercises opening. The spec records the November 30 ruling requiring a check at each read and a post-check for each mutation. The implementation cites a later read exception, but the available authoritative spec and worksheet do not establish it. FAST CI passed at the exact head. Review relied on source and existing CI evidence.. Triage reason: r2 CR on #4991 @ee06c31b'
   created_at: 2026-12-01T01:50:29.759615236Z
   modified_at: 2026-12-01T01:50:29.759615236Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f4c-42ea-7ae3-9a81-ab2b021ad00d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2802):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ee06c31bd46c
+    Recorded: 2026-12-01T01:37:13.217636904+00:00
+    Findings:
+    1. BUG-2802 AC1 fails at aida-cli-lib/src/review_prepare.rs:2905, :2475, and :2590. open_confined_leaf returns a bare File, dropping the pinned parent before either caller consumes the contents. If the parent is already outside when read_to_end starts, the operation still reads the relocated file. Descriptor identity prevents substitution by pathname, but the inode's contents remain mutable and the November 30 ruling requires checking at the actual read boundary. Keep the confinement context through content consumption and recheck there, or record an authoritative exception in the spec before claiming AC1.
+    2. BUG-2802 AC1 fails at aida-cli-lib/src/review_prepare.rs:1087. The failure cleanup checks ancestry before unlinkat, then discards the result and returns the earlier error without any post-unlink verification. A successful unlink in the accepted check-to-use window can therefore go unreported as an unconfined mutation. Verify after a successful cleanup unlink and surface a failed confinement check.
+    3. BUG-2802 AC2 is unmet at aida-cli-lib/src/review_prepare.rs:6437 and :6457. The positive control discards its opened file and the negative control only retries open after moving the parent. This would pass even if a file opened while confined can still supply bytes after the directory leaves the checkout. Exercise the production content-read boundary with a move after open and before content consumption, assert refusal, and preserve the unchanged-outside-tree assertion. The separate mid-helper test now covers the earlier report-publication gap.
+    4. The PR description still cites the superseded moved-directory behavior and a retired test name. Deferred follow-up: update the description to distinguish the current refusal behavior from the documented residual window and cite evidence for the current head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T01:50:56.746127917Z
+  modified_at: 2026-12-01T01:50:56.746127917Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
