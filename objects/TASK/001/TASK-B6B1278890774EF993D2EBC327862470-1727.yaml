@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T08:10:53.777528859Z
+modified_at: 2026-12-01T08:29:14.100226468Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a20a77-76c1-7890-aba9-3ea04973958e
   created_at: 2026-11-29T16:27:10.836376121Z
+comments:
+- id: 01a230b9-46a2-76e2-b81c-8a9825fd3c1e
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:29):
+    # TASK-3682 (MAIN; advisor-123 01:26 approved; drain). Lane: CODEX. NEW branch from main. ≤150 changed lines. Commit trailer: (TASK-3682). NOTE: TASK-3684 and TASK-3692 just landed in the forge-call log area; build on main as it is.
+    PROBLEM (forge-call attribution): (a) record() fires in kernel::resolve_gh_binary, so every gh RESOLUTION counts, including availability probes that never spawn gh, which inflates the cli count. (b) The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label.
+    DO: record at the actual SPAWN sites (not at resolution), and make the caller label THREAD-LOCAL with correct nested restore on drop. Tests: a probe-only resolution records nothing; two threads with different scopes record their own labels; nested or out-of-order guards restore correctly.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:29:14.100226468Z
+  modified_at: 2026-12-01T08:29:14.100226468Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
