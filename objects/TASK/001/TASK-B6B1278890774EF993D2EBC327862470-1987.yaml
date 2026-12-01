@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T21:25:26.927292588Z
+modified_at: 2026-12-01T21:45:31.972655353Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -107,6 +107,23 @@ comments:
   modified_at: 2026-12-01T21:18:11.472711976Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23391-f28c-7743-8a6c-de917f98303b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5d9a89db0fcb3c8affe52fc68989fe3a016ca1a5 against its origin/main merge base, plus the 25-line pending native-seat diff. The worktree had no untracked additions.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/drain_cmd.rs:50 exercises resume's instrumented PR head probe followed immediately by its exit helper. The test-only latch at aida-cli-lib/src/forge_calls.rs:123 holds the labeled record until the flush starts. Removing the helper's flush call made resume_flushes fail with a missing forge log (0 passed, 1 failed). Restoring it made resume_flushes and all seven drain tests pass. I inspected the production call sites to verify that all direct exits use the helper.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:246 traces the allowlist test. That test passed as part of the 52 shared CI guard tests. It checks associated output, status and spawn spellings and compares the full per-file inventory, so an extra associated launch in GitHub checks_registered increments the measured count.
+
+    Deep pass checked the caller label at both ends, namespace whitespace in the launch matcher, missing launch evidence and extra raw launches, and the early-exit path. The new synchronization is test-only. The fixture exercises the probe and exit helper directly, with the surrounding resume wiring verified by inspection.
+
+    Formatting, the 300-test ratchet manifest, and all 48 fast gates passed. Two optional GitHub fetches failed DNS and the checks passed using the local base ref. Hosted CI evidence for the pending native-seat diff will be available after publication.
+  created_at: 2026-12-01T21:45:31.972655353Z
+  modified_at: 2026-12-01T21:45:31.972655353Z
+  session_id: 01a2337f468d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
