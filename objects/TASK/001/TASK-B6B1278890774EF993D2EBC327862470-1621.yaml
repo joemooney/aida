@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   Onboarding regression for agent-run inits (non-TTY, the path docs/getting-started.md has an agent take). The default now leaves the scaffolding uncommitted and also stops seeding the human_only 'Commit AIDA scaffolding' task (init_cmd.rs:2454 `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs:2478-2486) records why that matters: an `aida queue work` worktree branched from main lacks .gitignore, .claude and .aida/config.toml, so lane work there runs without hooks or skills, and a bare `git add .` can commit cache or session symlinks. Follow-up: keep a durable reminder that does not take the user's first ID (a doctor/status check or first_run hint), or have queue work warn when the primary holds uncommitted AIDA scaffolding.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T02:34:19.315417584Z
+modified_at: 2026-12-01T02:49:26.197541777Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-01T02:34:19.315417584Z
   session_id: 01a22f61b863
   harness_version: codex-cli 0.167.0
+- id: 01a22f81-cfb5-77e3-9078-7090ddefb96c
+  author: aida-publication-done
+  content: Implementer push 31678d840d4f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T02:49:26.197540914Z
+  modified_at: 2026-12-01T02:49:26.197540914Z
+  session_id: 01a22f61b863
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
@@ -85,6 +91,14 @@ history:
   session_id: 01a22f61b863
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22f81-cfb5-77e3-9078-70878740544f
+  author: aida-publication-done
+  timestamp: 2026-12-01T02:49:26.197537114Z
+  session_id: 01a22f61b863
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
