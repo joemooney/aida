@@ -7,17 +7,18 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-11-29T16:12:57.273132665Z
+modified_at: 2026-12-01T20:47:57.463275830Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
 - finding-hash:d438242c
 - from-review:BUG-2698
+- strict
 relationships:
 - rel_type: References
   target_id: 01a1f1c0-36b0-7730-be47-5859d37396e6
@@ -29,6 +30,25 @@ history:
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
+- id: 01a2335c-d639-7cd0-bfc3-3c0872f1971c
+  author: joe
+  timestamp: 2026-12-01T20:47:31.897241562Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2335d-3a17-7023-8916-47477432f482
+  author: joe
+  timestamp: 2026-12-01T20:47:57.463275115Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: carried-from:BUG-2698, finding-hash:d438242c, from-review:BUG-2698
+    new_value: carried-from:BUG-2698, finding-hash:d438242c, from-review:BUG-2698, strict
+execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
   branch: pr-4867
