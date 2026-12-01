@@ -96,7 +96,7 @@ fn create_bwrap_fixture_scratch(
         .with_context(|| format!("create fixture scratch in {}", parent.display()))
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod bwrap_scratch_tests;
 
 /// PATH readers in production code do not take ENV_LOCK. Run a PATH-changing

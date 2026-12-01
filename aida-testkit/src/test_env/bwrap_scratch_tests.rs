@@ -1,8 +1,8 @@
-use super::*;
-
 // trace:TASK-3838 | ai:codex
+#[cfg(target_os = "linux")]
 #[test]
 fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
+    use super::*;
     use std::fs;
 
     let root = tempfile::tempdir_in("/var/tmp")
