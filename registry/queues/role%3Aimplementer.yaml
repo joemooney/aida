@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
-  position: -1622000
+  position: -1623000
   added_by: role:implementer
-  note: 'fix-first: #4954 lib-0 red (expiry mail)'
-  added_at: 2026-12-01T16:38:02.491115968Z
+  added_at: 2026-12-01T16:46:55.860828684Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
