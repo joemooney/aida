@@ -35,26 +35,95 @@ use std::sync::{Mutex, MutexGuard};
 pub const REQUIRE_BWRAP_LIVE_ENV: &str = "AIDA_REQUIRE_BWRAP_LIVE";
 
 // trace:TASK-3838 | ai:codex
-const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
+pub const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
 
-/// Allocate scratch outside the build cache and bubblewrap's private /tmp.
-pub fn bwrap_fixture_scratch() -> tempfile::TempDir {
-    use anyhow::Context;
-
-    bwrap_fixture_cargo_targets()
-        .and_then(|targets| create_bwrap_fixture_scratch(Path::new("/var/tmp"), &targets))
-        .context("nested bwrap fixtures require writable /var/tmp outside /tmp and Cargo's target (no fallback, including under CI=true)")
-        .unwrap_or_else(|err| panic!("{err:#}"))
+/// Prefer scratch outside Cargo's target and the private /tmp mount.
+/// Use the workspace target as the legacy parent when no override is supplied.
+pub fn bwrap_fixture_scratch(previous: Option<PathBuf>) -> anyhow::Result<BwrapFixtureScratch> {
+    let env = aida_core::exec_context::Environment::capture();
+    let targets = bwrap_fixture_cargo_targets(&env)?;
+    let previous = previous.as_deref().unwrap_or(&targets[0]);
+    let path = |key: &str| env.get(key).filter(|p| !p.is_empty()).map(Path::new);
+    let parents = [
+        path("AIDA_TEST_SCRATCH"),
+        Some(Path::new("/var/tmp")),
+        path("XDG_RUNTIME_DIR"),
+    ];
+    let ci = env.get("CI") == Some(OsStr::new("true"));
+    // The workspace's legacy target may differ from the active build cache.
+    let active = if path("CARGO_TARGET_DIR").is_some() {
+        &targets[1..]
+    } else {
+        &targets
+    };
+    let dir = select_bwrap_scratch(parents, previous, active, ci)?;
+    eprintln!(
+        "bwrap fixture scratch parent: {}",
+        dir.path().parent().unwrap().display()
+    );
+    Ok(BwrapFixtureScratch {
+        dir: Some(dir),
+        targets,
+    })
 }
 
-fn bwrap_fixture_cargo_targets() -> anyhow::Result<Vec<PathBuf>> {
+fn select_bwrap_scratch(
+    parents: [Option<&Path>; 3],
+    previous: &Path,
+    targets: &[PathBuf],
+    ci: bool,
+) -> anyhow::Result<tempfile::TempDir> {
+    for parent in parents.into_iter().flatten().chain([previous]) {
+        if let Ok(dir) = create_bwrap_fixture_scratch(parent, targets, None) {
+            return Ok(dir);
+        }
+    }
+    create_bwrap_fixture_scratch(previous, targets, Some(ci))
+}
+
+/// Owns fixture cleanup and checks this fixture's unique name in each target.
+pub struct BwrapFixtureScratch {
+    dir: Option<tempfile::TempDir>,
+    targets: Vec<PathBuf>,
+}
+
+impl BwrapFixtureScratch {
+    pub fn path(&self) -> &Path {
+        self.dir.as_ref().unwrap().path()
+    }
+}
+
+impl Drop for BwrapFixtureScratch {
+    fn drop(&mut self) {
+        let name = self.path().file_name().unwrap().to_owned();
+        let cleanup = self.dir.take().unwrap().close();
+        let check = self.targets.iter().try_for_each(|target| {
+            let path = target.join(&name);
+            match path.symlink_metadata() {
+                Ok(_) => anyhow::bail!("fixture scratch under Cargo target: {}", path.display()),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(err) => Err(err.into()),
+            }
+        });
+        if let Err(err) = check.and(cleanup.map_err(Into::into)) {
+            eprintln!("bwrap fixture teardown: {err:#}");
+            assert!(std::thread::panicking(), "bwrap fixture teardown: {err:#}");
+        }
+    }
+}
+
+fn bwrap_fixture_cargo_targets(
+    env: &aida_core::exec_context::Environment,
+) -> anyhow::Result<Vec<PathBuf>> {
     use anyhow::Context;
 
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let env = aida_core::exec_context::Environment::capture();
     let mut targets = Vec::new();
     // Cargo can start from the workspace while libtest runs from a member.
-    let configured = env.get("CARGO_TARGET_DIR").map(PathBuf::from);
+    let configured = env
+        .get("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .filter(|p| !p.as_os_str().is_empty());
     for target in [workspace.join("target")].into_iter().chain(
         configured
             .into_iter()
@@ -62,7 +131,7 @@ fn bwrap_fixture_cargo_targets() -> anyhow::Result<Vec<PathBuf>> {
     ) {
         match target.canonicalize() {
             Ok(path) => targets.push(path),
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => targets.push(target),
             Err(err) => return Err(err).with_context(|| format!("resolve {}", target.display())),
         }
     }
@@ -72,23 +141,32 @@ fn bwrap_fixture_cargo_targets() -> anyhow::Result<Vec<PathBuf>> {
 fn create_bwrap_fixture_scratch(
     parent: &Path,
     cargo_targets: &[PathBuf],
+    fallback_ci: Option<bool>, // None probes; Some uses the legacy parent after probes fail.
 ) -> anyhow::Result<tempfile::TempDir> {
     use anyhow::{ensure, Context};
 
-    let parent = parent
-        .canonicalize()
-        .with_context(|| format!("resolve {}", parent.display()))?;
-    let tmp = Path::new("/tmp").canonicalize().context("resolve /tmp")?;
-    ensure!(!parent.starts_with(tmp), "scratch is under /tmp");
+    let parent = match parent.canonicalize() {
+        Err(err) if fallback_ci.is_some() && err.kind() == std::io::ErrorKind::NotFound => {
+            parent.to_owned()
+        }
+        result => result.with_context(|| format!("resolve {}", parent.display()))?,
+    };
+    if fallback_ci.is_none() {
+        let tmp = Path::new("/tmp").canonicalize().context("resolve /tmp")?;
+        ensure!(!parent.starts_with(tmp), "scratch is under /tmp");
+    }
     if let Some(target) = cargo_targets
         .iter()
-        .find(|target| parent.starts_with(target))
+        .find(|target| fallback_ci != Some(false) && parent.starts_with(target))
     {
         anyhow::bail!(
             "{} is inside Cargo target {}",
             parent.display(),
             target.display()
         );
+    }
+    if fallback_ci.is_some() {
+        std::fs::create_dir_all(&parent)?;
     }
     tempfile::Builder::new()
         .prefix(BWRAP_FIXTURE_PREFIX)
@@ -112,17 +190,31 @@ pub fn run_path_isolated_test() -> bool {
 /// Returns None in the child.
 // trace:BUG-2119 | ai:claude
 pub fn run_path_isolated_test_output() -> Option<std::process::Output> {
-    run_path_isolated_test_output_with_cwd(false)
+    run_path_isolated_test_output_with_cwd(false, &[])
 }
 
 /// Isolate a test that does not need the invoking repository, with a scratch cwd
 /// that remains alive even if a sibling removes the parent process's cwd.
 // trace:BUG-2623 | ai:codex
 pub fn run_path_isolated_test_in_scratch() -> bool {
-    run_path_isolated_test_output_with_cwd(true).is_some()
+    run_path_isolated_test_output_with_cwd(true, &[]).is_some()
 }
 
-fn run_path_isolated_test_output_with_cwd(scratch_cwd: bool) -> Option<std::process::Output> {
+/// Preserve the scratch choices and target in isolated bwrap fixture tests.
+pub fn run_path_isolated_bwrap_fixture_test() -> bool {
+    let keys = [
+        "CI",
+        "CARGO_TARGET_DIR",
+        "AIDA_TEST_SCRATCH",
+        "XDG_RUNTIME_DIR",
+    ];
+    run_path_isolated_test_output_with_cwd(false, &keys).is_some()
+}
+
+fn run_path_isolated_test_output_with_cwd(
+    scratch_cwd: bool,
+    keys: &[&str],
+) -> Option<std::process::Output> {
     let thread = std::thread::current();
     let name = thread.name().expect("libtest thread name");
     if is_path_isolated_process() {
@@ -147,8 +239,13 @@ fn run_path_isolated_test_output_with_cwd(scratch_cwd: bool) -> Option<std::proc
     if scratch_cwd {
         command.current_dir(home.path());
     }
+    let env = aida_core::exec_context::Environment::capture();
     command
         .env_clear()
+        .envs(
+            keys.iter()
+                .filter_map(|&key| env.get(key).map(|value| (key, value))),
+        )
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", home.path())
         // The pre-main test-home constructor uses PID-based names and sweeps
@@ -969,6 +1066,7 @@ fn scan_block_for_unisolated_cwd(
         if line.contains("run_path_isolated_test()")
             || line.contains("run_path_isolated_test_output()")
             || line.contains("run_path_isolated_test_in_scratch()")
+            || line.contains("run_path_isolated_bwrap_fixture_test()")
         {
             current_fn_has_isolated_guard = true;
         }

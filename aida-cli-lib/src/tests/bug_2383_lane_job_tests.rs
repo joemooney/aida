@@ -732,7 +732,7 @@ fn bug_2383_bwrap_host_cargo_is_read_only() {
         return;
     }
     // trace:TASK-3838 | ai:codex
-    let base = aida_testkit::test_env::bwrap_fixture_scratch();
+    let base = aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap();
     let home = base.path().join("home");
     let cargo_home = home.join(".cargo");
     let seat = base.path().join("seat");

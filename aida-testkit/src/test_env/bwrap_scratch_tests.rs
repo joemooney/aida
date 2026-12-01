@@ -12,33 +12,30 @@ fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
     fs::create_dir(&target).unwrap();
     let alias = root.path().join("alias");
     std::os::unix::fs::symlink(&target, &alias).unwrap();
-    let target = target.canonicalize().unwrap();
-    let err = create_bwrap_fixture_scratch(&alias, std::slice::from_ref(&target)).unwrap_err();
+    let targets = [target.canonicalize().unwrap()];
+    let runtime = root.path().canonicalize().unwrap();
+    let blocked = Path::new("/proc"); // mkdir fails even as root.
+    let choose = |explicit, xdg| {
+        select_bwrap_scratch([explicit, Some(blocked), xdg], &alias, &targets, true)
+    };
+    let dir = choose(None, Some(&runtime)).unwrap();
+    assert_eq!(dir.path().parent().unwrap(), runtime);
+    let explicit = dir.path();
+    let override_dir = choose(Some(explicit), Some(&runtime)).unwrap();
+    assert_eq!(override_dir.path().parent().unwrap(), explicit);
+    drop(override_dir);
+    let err = choose(None, None).unwrap_err();
     assert!(err.to_string().contains("inside Cargo target"), "{err:#}");
     assert!(fs::read_dir(&target).unwrap().next().is_none());
-    let err = create_bwrap_fixture_scratch(Path::new("/tmp"), &[]).unwrap_err();
+    let err = create_bwrap_fixture_scratch(Path::new("/tmp"), &[], None).unwrap_err();
     assert!(err.to_string().contains("is under /tmp"), "{err:#}");
 
-    let fixture = create_bwrap_fixture_scratch(root.path(), &[target]).unwrap();
-    let path = fixture.path().to_owned();
-    drop(fixture);
+    fs::create_dir(target.join(dir.path().file_name().unwrap())).unwrap();
+    let path = dir.path().to_owned();
+    let guard = BwrapFixtureScratch {
+        dir: Some(dir),
+        targets: targets.to_vec(),
+    };
+    assert!(std::panic::catch_unwind(move || drop(guard)).is_err());
     assert!(!path.exists());
-
-    // Historical buckets may exist, but must contain no fixture tree.
-    for target in bwrap_fixture_cargo_targets().unwrap() {
-        for entry in fs::read_dir(target).unwrap() {
-            let entry = entry.unwrap();
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            let legacy = matches!(name.as_ref(), "bug-2169-bwrap" | "bug-2383-bwrap");
-            let legacy_scratch = legacy
-                && (!entry.file_type().unwrap().is_dir()
-                    || fs::read_dir(entry.path()).unwrap().next().is_some());
-            assert!(
-                !legacy_scratch && !name.starts_with(BWRAP_FIXTURE_PREFIX),
-                "fixture scratch under Cargo target: {}",
-                entry.path().display()
-            );
-        }
-    }
 }

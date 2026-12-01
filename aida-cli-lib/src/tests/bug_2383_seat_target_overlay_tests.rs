@@ -1020,7 +1020,7 @@ fn bwrap_runs() -> bool {
 use std::collections::BTreeMap;
 
 // trace:TASK-3838 | ai:codex
-struct LiveFixture(tempfile::TempDir);
+struct LiveFixture(aida_testkit::test_env::BwrapFixtureScratch);
 
 impl LiveFixture {
     fn path(&self) -> &Path {
@@ -1041,7 +1041,7 @@ impl Drop for LiveFixture {
 }
 
 fn live_base() -> LiveFixture {
-    LiveFixture(aida_testkit::test_env::bwrap_fixture_scratch())
+    LiveFixture(aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap())
 }
 
 /// Skip a live test where userns overlay mounts or bubblewrap cannot run,

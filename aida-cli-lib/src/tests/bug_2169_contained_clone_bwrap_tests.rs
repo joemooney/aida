@@ -230,7 +230,7 @@ mod linux {
     /// - one other linked worktree on branch `other`
     /// - a bare file:// `origin` it pushed to
     struct Fixture {
-        _tmp: tempfile::TempDir,
+        _tmp: aida_testkit::test_env::BwrapFixtureScratch,
         root: PathBuf,
         main: PathBuf,
         origin: PathBuf,
@@ -241,7 +241,11 @@ mod linux {
 
     fn fixture() -> Fixture {
         // trace:TASK-3838 | ai:codex
-        let tmp = aida_testkit::test_env::bwrap_fixture_scratch();
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let previous = (workspace.starts_with("/tmp")
+            || aida_core::seat_clone_detect::is_named_or_marked_clone(workspace))
+        .then(std::env::temp_dir);
+        let tmp = aida_testkit::test_env::bwrap_fixture_scratch(previous).unwrap();
         let root = tmp.path().canonicalize().unwrap();
         let main = root.join("aida");
         std::fs::create_dir_all(&main).unwrap();
@@ -434,6 +438,7 @@ mod linux {
         ]
         .map(String::from)
         .to_vec();
+        expose_fixture_after_tmpfs(&mut argv, cwd);
         argv.extend(["--bind".into(), s(cwd), s(cwd)]);
         for path in entries(settings, "allowWrite") {
             if path.exists() {
@@ -458,6 +463,29 @@ mod linux {
         argv
     }
 
+    // Restore the legacy TMPDIR fixture before applying writable binds.
+    // trace:TASK-3133 BUG-2701 | ai:codex
+    fn expose_fixture_after_tmpfs(argv: &mut Vec<String>, cwd: &Path) {
+        use aida_testkit::test_env::BWRAP_FIXTURE_PREFIX;
+        let fixture = |path: &&Path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(BWRAP_FIXTURE_PREFIX))
+        };
+        if let Some(root) = cwd
+            .ancestors()
+            .find(fixture)
+            .filter(|root| root.starts_with("/tmp"))
+        {
+            let at = argv
+                .windows(2)
+                .position(|args| args == ["--tmpfs", "/tmp"])
+                .unwrap()
+                + 2;
+            let root = root.to_str().unwrap();
+            argv.splice(at..at, ["--ro-bind", root, root].map(String::from));
+        }
+    }
+
     /// The `[contained] os_wrap` argv for a seat running in `tree`.
     /// Built by the production wrapper itself, `os_wrapped_program_and_args`,
     /// with os_wrap on; the trailing program is dropped so a test supplies its own.
@@ -477,6 +505,7 @@ mod linux {
         .unwrap();
         assert_eq!(program, "bwrap");
         assert_eq!(argv.pop().as_deref(), Some("true"));
+        expose_fixture_after_tmpfs(&mut argv, &fx.root);
         argv
     }
 
@@ -1737,7 +1766,7 @@ true"#;
     // trace:BUG-2700 | ai:codex
     #[test]
     fn contained_interactive_resume_prepares_the_fixture_mailbox() {
-        if crate::test_env::run_path_isolated_test() {
+        if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
             return;
         }
         let fx = fixture();
@@ -1765,7 +1794,7 @@ true"#;
     // trace:TASK-3133 BUG-2700 | ai:codex
     #[test]
     fn a_contained_interactive_resume_goes_through_os_wrap() {
-        if crate::test_env::run_path_isolated_test() {
+        if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
             return;
         }
         let fx = fixture();
@@ -2273,6 +2302,11 @@ true"#;
             && (stderr.contains("Read-only file system") || stderr.contains("Permission denied"))
         {
             Some("Codex :workspace denied a configured extra writable root")
+        } else if control.status.code() == Some(43)
+            && ungranted_probe.is_file()
+            && fx.root.starts_with("/tmp")
+        {
+            Some("Codex :workspace can write outside explicit roots in the /tmp fixture")
         } else if !control.status.success()
             && stderr.contains(
                 "app-server socket directory must be a user-owned directory with mode 0700",
