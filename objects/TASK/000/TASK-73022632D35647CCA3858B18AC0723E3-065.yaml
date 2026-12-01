@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T09:18:31.780663438Z
+modified_at: 2026-12-01T09:22:51.532150085Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -200,6 +200,13 @@ comments:
   modified_at: 2026-12-01T08:59:22.025022981Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230ea-022b-7f92-bc71-fc0eaea79cc2
+  author: dirtlab
+  content: 'Round 3 advisor deferral for PR #5013 F3. An unrelated standalone checkout with a live lease or process can retain pruned linked-worktree markers as Unknown. This over-retention remains deferred by the advisor ruling.'
+  created_at: 2026-12-01T09:22:51.532150085Z
+  modified_at: 2026-12-01T09:22:51.532150085Z
+  session_id: 01a230e5bf9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
