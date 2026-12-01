@@ -9,12 +9,12 @@ description: |-
   - AC1: at admission, apply protected_path_reason, the FLOOR only (gate/, the trust/config files, human_gates.protected_paths; NOT the broad STRICT_PATHS), to an EXPLICIT drain as well: a drain PR whose diff touches the floor is treated as supervised, with a plain reason naming the path.
   - AC2: an explicit drain PR that touches no floor path is unaffected.
   - AC3: tests both ways, plus the reason text; `aida pr train --check` shows the fallback reason.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T00:52:51.472187334Z
+modified_at: 2026-12-01T00:57:45.465466325Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -132,6 +132,11 @@ comments:
   created_at: 2026-12-01T00:52:51.796197940Z
   modified_at: 2026-12-01T00:52:51.796197940Z
   session_id: 01a22f126769
+- id: 01a22f1b-90f9-7b22-898d-b41b61144b5a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the entire landed diff for PR-4906 against protected main c0249497a19212ca68554e94e79a7ef670cd7d54 (landed tree 1498c6d65cf9b75a54e6a295730622f9db4bb787). TASK-3976 is a completing claim. The original head is 39 commits behind main. The base changed the mandate gate policy loader and operator-file validation. The defects below also exist on the original head and do not depend on those base changes.. No triage reason was given.'
+  created_at: 2026-12-01T00:57:45.465464970Z
+  modified_at: 2026-12-01T00:57:45.465464970Z
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
@@ -219,6 +224,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22f1b-90f9-7b22-898d-b40376dbc629
+  author: joe
+  timestamp: 2026-12-01T00:57:45.465452576Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c9ecbb6f7c3b35fa2812bdd54ac1d45816d7c28d
@@ -227,16 +239,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c9ecbb6f7c3
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Reviewed the entire landed diff for PR-4906 against protected main c0249497a19212ca68554e94e79a7ef670cd7d54 (landed tree 1498c6d65cf9b75a54e6a295730622f9db4bb787). TASK-3976 is a completing claim. The original head is 39 commits behind main. The base changed the mandate gate policy loader and operator-file validation. The defects below also exist on the original head and do not depend on those base changes.
-    TASK-b6b1278890774ef993d2ebc327862470-1706.AC1: unverified. The new traced cases exercise built-in, committed and operator protections, literal paths, and protected gitlinks when the trusted ref agrees with the train base. The live admission path can still use protection from a different branch or tip.
-    TASK-b6b1278890774ef993d2ebc327862470-1706.AC2: verified by source inspection of the ordinary path and trailing-space sibling assertions in `cargo test -p aida-cli-lib explicit_drain_live_admission_reads_literal_paths_and_protected_gitlinks` and the strict-only path assertion in `cargo test -p aida-cli-lib explicit_drain_at_train_admission_checks_the_protected_floor`. The implementer reported focused runs passing before publication.
-    TASK-b6b1278890774ef993d2ebc327862470-1706.AC3: unverified. The traced admission fixture checks both outcomes and the fallback reason with FakeChecks at a noninteractive terminal setting. The named interactive check omits the fallback reason.
-    The landed diff contains criterion-qualified test traces for all three IDs in the launch-time untraced list. Exact-head GitHub Actions run 46337453100 passed FAST compile and source gates. FULL test shards were skipped and merge-hold-gate was pending. The reviewer ran no local tests or builds.
-  recovery_hint: address the review findings, move TASK-3976 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T00:52:51.472187334Z
