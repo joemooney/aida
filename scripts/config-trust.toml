@@ -678,6 +678,8 @@ mode = "policy"
 suggest_threshold = "policy"
 
 [keys.worktree."store.gc"]
+# Both keys are bounded by fixed host ceilings before environment overrides.
+# trace:TASK-3698 | ai:codex
 window_memory_mib = "policy"
 threads = "policy"
 

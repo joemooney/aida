@@ -6,6 +6,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "git_ops::store_gc_tests::",
+      "scope": "module",
+      "source": "aida-core/src/git_ops/store_gc_tests.rs",
+      "tests": [
+        "store_gc_project_limits_respect_host_ceilings"
+      ]
+    },
+    {
+      "package": "aida-core",
+      "target": [
+        "--lib"
+      ],
       "filter": "review_engine::tests::",
       "scope": "module",
       "source": "aida-core/src/review_engine.rs",

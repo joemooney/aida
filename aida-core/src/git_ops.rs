@@ -5806,23 +5806,13 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => StoreGcProject::default(),
         Err(err) => return Err(err).with_context(|| format!("reading {}", path.display())),
     };
-    let limits = config.store.gc;
-    let window = store_gc_limit(
-        &environment,
-        "AIDA_STORE_GC_WINDOW_MIB",
-        limits.window_memory_mib.map_or(512, |v| v.get()),
-    );
+    let (window, threads) = config.store.gc.effective_limits(&environment);
     let bytes = repo_pack_limit(repo, "pack.windowMemory", u64::from(window) << 20)?;
     let window = if bytes % (1 << 20) == 0 {
         format!("{}m", bytes >> 20)
     } else {
         bytes.to_string()
     };
-    let threads = store_gc_limit(
-        &environment,
-        "AIDA_STORE_GC_THREADS",
-        limits.threads.map_or(2, |v| v.get()),
-    );
     let threads = repo_pack_limit(repo, "pack.threads", u64::from(threads))?;
     #[allow(unused_mut)]
     let mut command = host_git_command(repo);
@@ -5870,6 +5860,29 @@ struct StoreGcSettings {
     threads: Option<std::num::NonZeroU32>,
 }
 
+// Worktree configuration may lower these host ceilings. Git applies the
+// window memory limit per packing thread.
+// trace:TASK-3698 | ai:codex
+const STORE_GC_MAX_WINDOW_MIB: u32 = 512;
+const STORE_GC_MAX_THREADS: u32 = 2;
+
+impl StoreGcSettings {
+    fn effective_limits(&self, environment: &crate::exec_context::Environment) -> (u32, u32) {
+        let window = self
+            .window_memory_mib
+            .map_or(STORE_GC_MAX_WINDOW_MIB, |value| {
+                value.get().min(STORE_GC_MAX_WINDOW_MIB)
+            });
+        let threads = self.threads.map_or(STORE_GC_MAX_THREADS, |value| {
+            value.get().min(STORE_GC_MAX_THREADS)
+        });
+        (
+            store_gc_limit(environment, "AIDA_STORE_GC_WINDOW_MIB", window),
+            store_gc_limit(environment, "AIDA_STORE_GC_THREADS", threads),
+        )
+    }
+}
+
 fn repo_pack_limit(repo: &Path, key: &str, limit: u64) -> Result<u64> {
     let result = git(repo, &["config", "--int", "--get", key])?;
     if result.code == Some(1) {
@@ -5884,13 +5897,16 @@ fn repo_pack_limit(repo: &Path, key: &str, limit: u64) -> Result<u64> {
     Ok(if value == 0 { limit } else { limit.min(value) })
 }
 
-fn store_gc_limit(environment: &crate::exec_context::Environment, key: &str, default: u32) -> u32 {
+#[cfg(test)]
+mod store_gc_tests;
+
+fn store_gc_limit(environment: &crate::exec_context::Environment, key: &str, ceiling: u32) -> u32 {
     environment
         .var(key)
         .ok()
         .and_then(|value| value.trim().parse().ok())
-        .filter(|&value| (1..=default).contains(&value))
-        .unwrap_or(default)
+        .filter(|&value| (1..=ceiling).contains(&value))
+        .unwrap_or(ceiling)
 }
 
 /// Outcome of squashing the orphan store branch to a single snapshot commit.
