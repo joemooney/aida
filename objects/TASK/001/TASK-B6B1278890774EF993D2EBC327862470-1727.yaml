@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
 
   Attribution accuracy: record() fires in kernel::resolve_gh_binary, so every gh resolution counts, including availability probes that never spawn gh, which inflates 'cli'. The caller label is a process-wide Mutex<&str>: forge_calls::scope in one thread relabels calls on other threads, and guards dropped out of order restore the wrong label. The PR body lists both as residual risks; filed so they are tracked. Follow-up: record at the spawn sites and use a thread-local label.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T11:50:21.168471897Z
+modified_at: 2026-12-01T12:03:09.885849545Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -199,6 +199,12 @@ comments:
   modified_at: 2026-12-01T11:50:21.168471897Z
   session_id: 01a2315bb487
   harness_version: codex-cli 0.167.0
+- id: 01a2317c-c3bd-7271-9986-55faaae0c46c
+  author: aida-publication-done
+  content: Implementer push 2ed4e685dd6d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T12:03:09.885845930Z
+  modified_at: 2026-12-01T12:03:09.885845930Z
+  session_id: 01a2315bb487
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
@@ -285,6 +291,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2317c-c3bd-7271-9986-55e2f6275793
+  author: aida-publication-done
+  timestamp: 2026-12-01T12:03:09.885844417Z
+  session_id: 01a2315bb487
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 3922166d3550a85b792cc8c4bc28eaef6de2d6ef
