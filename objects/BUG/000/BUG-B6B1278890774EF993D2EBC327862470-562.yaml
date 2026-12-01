@@ -298,6 +298,20 @@ comments:
   modified_at: 2026-12-01T03:17:40.295338012Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22fb3-5e12-7b90-a917-39c7939424f1
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 20:43):
+    # BUG-2802 r4 on #4991: the LAST round (advisor-123 20:17 ruling on the r3 CR @7cd96064; confinement). Lane: CLAUDE. MAIN, EXISTING branch of #4991 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the (BUG-2802) trailer.
+    F1 (AC1): aida-cli-lib/src/review_prepare.rs ~1073 and ~1200. Both output paths propagate a write_all error BEFORE running verify_write. A write_all error can follow a successful partial write, so a directory that leaves the checkout during the write can be modified while the caller sees only the I/O error. On the write_all ERROR path too, run verify_write and surface a confinement failure (it takes precedence over, or is combined with, the I/O error). Add one test per output path: inject a write error after a partial write with the parent moved out, and assert the confinement failure is reported.
+    F2: update the PR #4991 DESCRIPTION. Replace the superseded statement that operations follow a moved directory and the retired test name. Cite the current move-refusal tests and separate their guarantee from the documented residual check-to-use window (use `gh pr edit 4991 --body-file`).
+    Nothing else.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run the review_prepare tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and push to #4991. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T03:43:11.253542287Z
+  modified_at: 2026-12-01T03:43:11.253542287Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
