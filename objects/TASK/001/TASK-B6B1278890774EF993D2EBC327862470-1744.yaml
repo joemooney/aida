@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T05:00:11.624820515Z
+modified_at: 2026-12-01T05:03:40.530395926Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -35,6 +35,23 @@ comments:
   modified_at: 2026-12-01T04:45:43.209608443Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22ffc-b80e-7a32-b553-14ca0bc7ae9c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8a27bf5922389a88e78305ebb9bf73874065acf5. Reviewed the origin/main merge-base diff, the pending native-seat patch and untracked inventory. The task patch changes only tests/test_showcase_build.py (92 additions, 18 deletions).
+
+    - Picker wiring and markup [evidence: behavioral-test] PASS. The generated guide and library and the existing showcase pages contribute actual button attributes to the fixture. Exactly one labeled light, dark and system button is required. See tests/test_showcase_build.py:365.
+    - System behavior and pressed state [evidence: behavioral-test] PASS. The fixture checks the media query, both color-scheme transitions, explicit choices overriding OS changes and the sole pressed button after clicks, navigation and reload. See tests/test_showcase_build.py:408 and :432.
+    - Storage contract [evidence: behavioral-test] PASS. Only explicit clicks write, using aida-theme with literal light, dark and system values. System survives navigation and reload. See tests/test_showcase_build.py:441.
+
+    Deep-pass probes found no actionable defect. The fixture consumes parsed HTML attributes instead of positional, hard-coded picks, checks exact values and write counts, and keeps the shared-script load order valid before and after TASK-HOME-1847. No production authority path or existing test was removed or weakened. The Node DOM fixture exercises behavior without verifying browser rendering.
+
+    Validation: 26 showcase tests passed with Node on PATH, the ratchet manifest matched 283 tests, all 51 aida-ci-guards library tests passed, and git diff --check passed. The lane fast gate is running. Publication and exact-head CI are pending host handoff.
+  created_at: 2026-12-01T05:03:40.530395926Z
+  modified_at: 2026-12-01T05:03:40.530395926Z
+  session_id: 01a22ff86190
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
