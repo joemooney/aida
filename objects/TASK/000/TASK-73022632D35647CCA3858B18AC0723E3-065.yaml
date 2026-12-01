@@ -12,7 +12,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-11-29T12:21:08.872718617Z
+modified_at: 2026-12-01T06:31:55.423214159Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -24,6 +24,20 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Lease/ownership: a live lease can be judged Dead. AC: a test where admin `lane1` maps to a live lease and the owner is judged Live.'
   created_at: 2026-11-29T12:21:05.275526872Z
   modified_at: 2026-11-29T12:21:05.275526872Z
+- id: 01a2304d-dfd1-7ec3-a8e8-5d8447fcca71
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 23:31):
+    # TASK-3574 (MAIN; advisor-123 23:40 approved; DRIVE; STRICT review). Lane: CODEX. NEW branch from main. One spec, ≤150 changed lines. Commit trailer: (TASK-3574).
+    PROBLEM: aida-cli-lib/src/agent_registry_root.rs LeftoverOwners::judge matches Owner::Worktree(admin) to a lease by comparing the git admin name with the worktree BASENAME. When git collision-suffixes an admin name (e.g. `lane` becomes `lane1`), the names differ, a LIVE lease is missed, and the marker owner can be judged Dead, which lets gc reap a live worktree.
+    DO: match through the real gitdir/admin mapping (the worktree's .git file → admin dir, or the admin dir's gitdir → worktree path), not basename equality. Change ONLY the matching; do not change what gc deletes or any other judgment.
+    TESTS (required): (a) a collision-suffixed admin name (lane → lane1) whose worktree has a live lease is judged LIVE via the mapping; (b) a truly dead owner (no live lease) is still judged Dead.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T06:31:55.423214159Z
+  modified_at: 2026-12-01T06:31:55.423214159Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
