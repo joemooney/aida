@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T15:32:47.525454749Z
-modified_at: 2026-12-01T07:07:04.363314006Z
+modified_at: 2026-12-01T07:16:27.695796677Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a2253d-2a1c-7931-bf93-60abda00ff5c
   created_at: 2026-11-29T15:33:05.948556622Z
+comments:
+- id: 01a23076-9f04-78e3-aae2-261ccb7555db
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 00:16):
+    # TASK-3674 (INTEGRATION track; advisor-123 00:10 approved it as drain). Lane: CODEX. Your branch task-3674-review-cards-sections was pre-created at origin/integration 5c6d68110ce. Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤120 changed lines. Commit trailer: (TASK-3674).
+    DO: aida-cli-lib/src/review_report.rs render_bundle_human_cards (~351): terminal cards omit two sections the Markdown renderer prints, the adversarial challenger `note` and `codegraph_context` (see render_bundle_markdown in review_prepare.rs ~2211 and ~2315; READ ONLY). Render both in the cards, with a test. HARD RULE: do NOT edit aida-cli-lib/src/review_prepare.rs (other PRs are rewriting it). If the data is not reachable from review_report.rs without editing review_prepare.rs, STOP and report.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T07:16:27.695796677Z
+  modified_at: 2026-12-01T07:16:27.695796677Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22873-88ce-79a3-bcb1-e11d5dca5006
   author: joe
