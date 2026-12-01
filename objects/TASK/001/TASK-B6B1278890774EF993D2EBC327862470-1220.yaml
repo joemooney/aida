@@ -9,12 +9,12 @@ description: |
   - AC1: A shared test_env.rs helper allocates disposable fixture scratch outside CARGO_TARGET_DIR and outside the ambient /tmp write grant (e.g. /var/tmp), and the bwrap fixtures use it.
   - AC2: Under CI=true the helper refuses to fall back into CARGO_TARGET_DIR, with a clear error.
   - AC3: After the affected tests run, a scan finds no fixture directories left under target/.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:55:22.016925407Z
+modified_at: 2026-12-01T07:55:30.455432685Z
 req_type: Task
 tags:
 - containment
@@ -115,6 +115,15 @@ history:
   session_id: 01a2305b4fc6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2309a-64d3-7b63-8f04-2ff5dd2fdb28
+  author: joe
+  timestamp: 2026-12-01T07:55:54.451265275Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
