@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T07:58:35.938042990Z
+modified_at: 2026-12-01T08:03:38.564493358Z
 req_type: Task
 tags:
 - containment
@@ -123,6 +123,22 @@ comments:
   modified_at: 2026-12-01T07:58:35.741001651Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a230a2-2b0e-7132-befc-ee3ed35eb247
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:03):
+    # TASK-3838 r2 on #5015 (MAIN; advisor-123 01:00 AMENDED ruling on the r1 CR @0d1c7b8f; drain). Lane: CODEX. EXISTING branch of #5015 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3838) trailer. ≤150 changed lines. TEST INFRA ONLY: NO edits to aida-cli-lib/src/session/containment.rs or lane_job.rs grants, and NO CI workflow changes.
+    F1 (AC1): aida-testkit/src/test_env.rs ~41-47 makes /var/tmp the only scratch parent, but contained cargo lanes mount / read-only, so fixtures panic with EROFS before their assertions. Make the scratch parent a PROBED candidate list, in order: $AIDA_TEST_SCRATCH → /var/tmp → $XDG_RUNTIME_DIR → the previous location. Use the FIRST that is actually writable (probe by creating a dir) AND lies outside CARGO_TARGET_DIR. If none qualifies, fall back to the previous behaviour, with NO panic.
+    AC2 GUARD (keep it, the spec requires it): only when CI=true AND the sole remaining fallback is INSIDE CARGO_TARGET_DIR, return the existing clear error instead of writing there. In every other case, fall back quietly.
+    F2 (AC3): move the no-leftover check into the affected bug_2169_contained_clone_bwrap_tests / bug_2383_* fixtures' OWN teardown: a shared helper called on drop of the scratch guard that verifies nothing the fixture created remains under target/. It then runs in the same process and shard as the live run, including forced-live. Drop the separate r1 scan in bwrap_scratch_tests.rs (or keep it only as a unit test of the helper).
+    PR BODY: claim AC1, AC2 and AC3 (the AC3 evidence is the drop-time teardown check).
+    TESTS: unwritable /var/tmp falls through to the next candidate; $AIDA_TEST_SCRATCH wins; the CI=true + target-only fallback gives the clear error; the drop-time check fails when a leftover is planted.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    SHARED TEST INFRA RULE: run `make test-touched` and paste its result. Also cargo fmt --all -- --check; check-ratchets.py --only-set; `cargo test -p aida-ci-guards --lib`; make check-ci-fast. COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:03:38.564493358Z
+  modified_at: 2026-12-01T08:03:38.564493358Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
