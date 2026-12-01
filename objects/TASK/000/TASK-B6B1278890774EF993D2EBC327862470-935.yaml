@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T03:38:20.991720343Z
+modified_at: 2026-12-01T04:05:10.381536722Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -478,6 +478,23 @@ comments:
   modified_at: 2026-12-01T02:53:27.398345338Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fc7-2b90-7a80-8fee-15065708599b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 689064546ca46ea7a2bca8399e1ad6e88006542b. Reviewed the origin/main merge-base diff and the native worktree patch (SHA-256 413290e7a562f6f2ff45bdce1eae9aba154aedd0478434ef6bad09acc6594437). This is the final rework for PR #4988 with the existing Refs trailer.
+
+    - AC1: [evidence: behavioral-test] The native drain regression starts the actual launcher with no explicit lease root, makes the child exit before its first stamp, and checks that the host pending-commit path can commit. The standalone regression also makes cooperative evidence unavailable at the exit boundary and verifies the original boot-bound stamp survives.
+    - AC2: [evidence: behavioral-test] The OtherGeneration case installs a successor with a different PID and exact launch evidence. The stale write refuses and the entire successor lease remains byte-for-byte intact.
+
+    The deep pass checked the generation comparison and the PID, namespace, start-ticks and boot comparisons against the publication reader. Missing and wrong-boot first stamps still refuse publication. Retained child evidence supplies liveness observation only. The native drain fixture exercises the commit check with fixture Git and does not publish externally.
+
+    The targeted run passed 3 tests (j20261201T040045178-2-0), CI guards passed 51 tests (j20261201T034235066-2-0), and make check-ci-fast passed 48 gates (j20261201T034252287-2-0), including the store-writer inventory. Formatting, the 282-test ratchet manifest and git diff --check passed after the final fixture adjustment. The host launcher owns the commit and publication.
+  created_at: 2026-12-01T04:05:10.381536722Z
+  modified_at: 2026-12-01T04:05:10.381536722Z
+  session_id: 01a22fae4fe6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe

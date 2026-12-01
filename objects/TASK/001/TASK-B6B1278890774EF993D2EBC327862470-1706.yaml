@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T03:49:48.358539008Z
+modified_at: 2026-12-01T04:11:46.311233203Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -228,6 +228,24 @@ comments:
   modified_at: 2026-12-01T03:46:40.301600271Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fcd-358e-70b2-b557-08f3b793210f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3b32a1e29751ca74bca2f7408be24578d8601268 plus the uncommitted host-publication diff. Reviewed the merge-base diff from origin/main and checked the working tree for untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. Phase 4 and the burndown wave use effective mode and refuse a built-in protected path in the guarded merge path. Direct ship uses the target base when local origin/HEAD points to the old default and screens the policy again under the merge lease and before transport. See aida-cli-lib/src/tests/bug2406_train_tests.rs:3020 and :3113, and aida-cli-lib/src/gate/landing_merge.rs:170.
+    - AC2: [evidence: behavioral-test] PASS. The ordinary explicit-drain fixture reached the merge transport for each unattended caller and passed live train admission. See aida-cli-lib/src/tests/bug2406_train_tests.rs:2882 and :3020.
+    - AC3: [evidence: behavioral-test] PASS. Live train check reports the supervised drain fallback, the built-in path and the malformed protection field in the same refusal, including for a named terminal caller. See aida-cli-lib/src/tests/bug2406_train_tests.rs:2972.
+
+    Deep pass: Checked that the lease target, current forge base and pinned head agree at admission. Policy and changed paths use the same resolved base commit. The shared NUL-delimited path reader preserves literal filenames, and missing path or policy evidence withdraws explicit Drain. Phase 4 and burndown require their dispatched spec to resolve at the final guard. Ship's explicit terminal and mandate paths retain their existing authority checks. The refusal and positive controls reach the production guard with fixture remotes. Fixed the fixture's environment-read location after the first fast gate flagged its move, then reran the focused ratchet successfully.
+
+    Validation: Four TASK-3976 regression tests and 51 CI guard tests passed. Formatting, whitespace and the 282-test ratchet set passed. The final fast-gate rerun was still running when this comment was recorded. This seat uses the native host publication declaration and has no new forge head or hosted CI result yet.
+  created_at: 2026-12-01T04:11:46.311233203Z
+  modified_at: 2026-12-01T04:11:46.311233203Z
+  session_id: 01a22fb8cca5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe

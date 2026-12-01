@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:33:15.614026290Z
-modified_at: 2026-12-01T03:59:55.501866540Z
+modified_at: 2026-12-01T04:03:36.523318317Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -35,6 +35,19 @@ comments:
   modified_at: 2026-12-01T03:50:49.895721580Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fc5-bd92-7182-aae4-429104141954
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e7ae84b3dd83e71c7902a732ea640f55c6344da6 and the native working-tree diff. The origin/main merge-base diff contains no file changes. The working tree contains only docs/showcase/app.js and tests/test_showcase_build.py, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. docs/showcase/app.js:24 registers navigation before consulting the optional theme script. tests/test_showcase_build.py:320 executes the real app.js without theme.js and checks that click opens the menu, Escape closes it and restores focus, and aria-expanded follows both transitions. This test failed against HEAD with ReferenceError and passed with the fix. All 26 showcase tests ran with Node 24, including the existing theme-present regression. Formatting, the 282-test ratchet inventory and all 51 aida-ci-guards library tests passed.
+
+    Adversarial sweep: selector and ARIA spellings match the generated markup. The global lookup uses the classic script lexical binding, and a missing helper skips theme initialization. Navigation registers before that lookup, so a theme setup exception cannot prevent listener registration. The changed order preserves existing zero-, one- and multiple-group control flow. The new fixture exercises one group, and the existing theme fixture exercises zero groups. No actionable findings. Residual limitation: the regression uses a DOM fixture. Hosted CI evidence will be available after host publication.
+  created_at: 2026-12-01T04:03:36.523318317Z
+  modified_at: 2026-12-01T04:03:36.523318317Z
+  session_id: 01a22fc11adf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22f97-1305-73e3-9747-f65297ef9657
   author: joe

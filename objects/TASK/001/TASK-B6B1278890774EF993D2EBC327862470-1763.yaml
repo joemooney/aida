@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:20:03.673429657Z
-modified_at: 2026-12-01T04:00:42.702366830Z
+modified_at: 2026-12-01T04:05:30.493211572Z
 req_type: Task
 tags:
 - carried-from:BUG-2797
@@ -35,6 +35,19 @@ comments:
   modified_at: 2026-12-01T03:51:36.423862720Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fc7-79f8-7d31-8ec6-2bf9159c6324
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e7ae84b3dd83e71c7902a732ea640f55c6344da6. The origin/main merge-base diff is empty. I reviewed the native lane's working-tree diff and found no untracked additions.
+
+    TASK-HOME-1763 traceability [evidence: configuration-validation]. The markers immediately above the existing tests at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6679 and :6741 now use BUG-2797's canonical criterion IDs. The fresh aida criteria BUG-2797 output ties AC1 to both tests and AC2 and AC3 to the held-retry test, with zero untested criteria and zero unanchored tests. The held-retry test checks In Progress and persisted Approved, and the locked-write test checks that a Refs merge cannot use a stale Done observation.
+
+    Deep pass. I checked canonical ID consistency, the parser's criterion suffix and comment placement, both single-test and two-test report rows, and the failure modes of a bare spec trace or a display alias. The fix is limited to trace comments. The test bodies, test attributes, and authority paths are unchanged. No further issues found. The source ratchet passed for all 282 manifest tests. The lane runner is handling execution checks before host publication.
+  created_at: 2026-12-01T04:05:30.493211572Z
+  modified_at: 2026-12-01T04:05:30.493211572Z
+  session_id: 01a22fc2b250
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22f97-7538-7a01-a816-d8980e20cfe3
   author: joe
@@ -52,6 +65,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22fc3-9502-7743-b34c-853c407d733c
+  author: dirtlab
+  timestamp: 2026-12-01T04:01:16.546348101Z
+  session_id: 01a22fc2b250
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
