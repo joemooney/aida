@@ -23,6 +23,10 @@ fn schedule_done_preserves_host_skipped_watch_identity() {
         ("renamed-watch", watch.clone()),
         ("renamed-watch", format!("{watch}{duplicate}")),
         (builtin, watch.replace("renamed-watch", builtin)),
+        (
+            MANDATE_RENEWAL_JOB,
+            watch.replace("renamed-watch", MANDATE_RENEWAL_JOB),
+        ),
     ] {
         std::fs::write(&config, body).unwrap();
         let mut ledger = JobLedger::new(job);
