@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T12:53:00.293822767Z
+modified_at: 2026-12-01T13:15:14.782627937Z
 req_type: Bug
 comments:
 - id: 01a231a7-70fd-70d3-b4d0-556b36fe2b5b
@@ -38,6 +38,24 @@ comments:
   modified_at: 2026-12-01T12:49:22.336634664Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231be-c3f4-7a40-bc54-5b13d9ff7be1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082
+    Reviewed origin/main...HEAD, the native working-tree diff, and the new regression file.
+
+    AC1: [evidence: behavioral-test] PASS. The host pins the launch-base object before bundling and uses it for both staged checks. The integration test moves origin/integration after launch and still publishes. See aida-cli-lib/src/ship_from_seat.rs:2224 and aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:43.
+    AC2: [evidence: behavioral-test] PASS. An agreed-ID-pending origin-form ID resolves with different case and numeric padding. Pending and staged messages use the same unambiguous requirement lookup as show. See aida-cli-lib/src/ship_from_seat.rs:1966 and aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:45.
+    AC3: [evidence: behavioral-test] PASS. A missing completing trailer and a missing Refs trailer appear together in the first error line with their respective short SHAs. See aida-cli-lib/src/ship_from_seat.rs:1951 and aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:48.
+    AC4: [evidence: behavioral-test] PASS. The regression pushes a canonical seat commit over an integration base containing an origin-form trailer. The later refusal preserves the test origin's tip and removes the quarantine ref. See aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:20 and aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:60.
+
+    The probes covered parser and lookup agreement, full Git object IDs as range boundaries, zero/one/multiple references, mixed case and padding, and tracking-ref movement. Seat and lease validation precede import. A missing host pin refuses before bundling, and the regression proves refusal before remote mutation. Review caught the ambiguity mismatch with show. The first fast-gate run caught the ratchet's module-wide selection rule. The revised resolver and dedicated regression module passed the targeted rerun and ratchet planner.
+    Validation so far: 1 publication regression passed, 51 CI guard tests passed, 287 manifest entries matched, and 8 ratchet planner tests passed. The launcher formatting step passed. The regression uses a local bare origin with --no-pr. Hosted CI and actual forge publication follow the native handoff.
+  created_at: 2026-12-01T13:15:14.782627937Z
+  modified_at: 2026-12-01T13:15:14.782627937Z
+  session_id: 01a231a9a50b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
