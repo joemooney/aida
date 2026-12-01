@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T00:48:57.568014018Z
+modified_at: 2026-12-01T00:49:02.802057798Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -52,6 +52,26 @@ comments:
   content: 'DEFERRED, S2 (advisor aida-d3 2026-11-30 17:50 split ruling; recorded by product-15): #4954 r1 covers the AC1 core only (recipient attribution; the transcript under the contained CODEX_HOME; last message by event boundary; sanitizing the transcript text). S2 = the AC3 doctor scan: review findings (6) one bad receipt must not suppress the scan, plus (7) and (8). Findings (5) and (9) are deferred.'
   created_at: 2026-12-01T00:46:33.634763361Z
   modified_at: 2026-12-01T00:46:33.634763361Z
+- id: 01a22f13-965d-7103-9f00-476e6c588113
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4954):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ce1da794337d
+    Recorded: 2026-12-01T00:37:57.308239440+00:00
+    Findings:
+    1. TASK-3978 AC1, aida-cli-lib/src/lane_result.rs:68 and :146. The fallback stores a sender attribution string and then reinterprets it as a recipient. When an unseated dispatcher has only a session role, resolve_mail_sender_identity returns that role and mailbox send addresses its live cohort, so the alert can miss the dispatcher and disclose the quote and brief path to other seats. An unknown shell-user fallback or a known seat whose holder exits before settlement is refused, and standalone_implementer.rs:2095 leaves only a warning. Capture a verified dispatch inbox at pickup, use a qualified address, and handle unavailable readers with an authorized durable delivery path. Test the live mailbox resolver and stored delivery rather than only the --to argument.
+    2. TASK-3978 AC1 and AC3, aida-cli-lib/src/lane_result.rs:104–128. The Codex lookup reads the launcher's sessions directory after the child returns. The AIDA-contained Codex launch uses a separate CODEX_HOME whose temporary state is dropped in run_vendor_headless_child, so this route cannot read that run's task_complete.last_agent_message and falls back to a different stdout event or an unavailable marker. Capture the final-turn message while the correct vendor state still exists, or explicitly narrow the supported launch surface and test it.
+    3. TASK-3978 AC1 and AC3, aida-cli-lib/src/lane_result.rs:125 and :863. last_message uses an arbitrary 256 KiB tail and scans backwards across turn boundaries. A valid final event larger than the tail, or a final event displaced by later output, is missed. A resumed Codex rollout can then supply an older turn's nonempty message and win over the final-run stdout fallback. Correlate the quote to the terminal turn and retain a bounded excerpt from its event before later stream traffic can hide it. Report unavailable evidence explicitly.
+    4. aida-cli-lib/src/lane_result.rs:125–146 and :921. Decoded child transcript text is persisted and forwarded verbatim to host-facing doctor/status and mailbox views. The doctor text renderer at aida-cli-lib/src/doctor/report.rs:508 and full status renderer at aida-cli-lib/src/status_awaiting.rs:1937 print the summary directly, allowing agent-controlled terminal operations in the operator's terminal. A decoded NUL also prevents the mailbox subprocess from spawning. Escape controls and keep quote boundaries explicit on host-facing displays, and transport the body outside argv or ensure it can safely be represented there.
+    5. aida-cli-lib/src/lane_result.rs:39, :100 and :158. Adding Vec<PathBuf> to the JSON receipt makes an otherwise valid explicit --brief on a Linux non-UTF-8 path fail receipt serialization. The current CLI takes a PathBuf, accepts the file and canonicalizes it, and bind persists those paths before starting the vendor. Use a receipt-safe path representation and preserve launch behavior for accepted brief paths.
+    6. TASK-3978 AC3, aida-cli-lib/src/lane_result.rs:886–924 and aida-cli-lib/src/doctor_root.rs:904. One recent malformed, unreadable or oversized JSON receipt causes the scan to return early, suppressing valid recent no-work rows and unrelated doctor findings. Full status uses the same collector and also fails its hygiene scan. This PR can generate an oversized receipt because the pickup limit counts brief body bytes but the JSON stores every full path and repeats them in detail. Bound writer and reader consistently and report per-file partial evidence while continuing to show other findings.
+    7. aida-cli-lib/src/lane_result.rs:886 and aida-cli-lib/src/doctor_root.rs:904. The recent-hours cutoff is applied only after enumerating and statting every retained receipt. The receipt writer adds a UUID file per standalone attempt and has no retention here, so unfiltered doctor and full status accrue work indefinitely even with no recent exits. Use a time-addressable or retained source for the two-hour query and keep that scan out of status paths that discard the category.
+    8. TASK-3978 AC3, aida-cli-lib/src/lane_result.rs:916–923. Recent pre-upgrade no-work receipts contain the generic detail 'no commits beyond base', which this scan presents without a last message or any indication that quote evidence is absent. Recover the terminal quote where a reliable attempt/log match is available and label legacy receipts with unavailable evidence otherwise.
+    9. aida-cli-lib/src/lane_result.rs:594. The added fixture calls finish_outcome and alert_no_work directly, substitutes a shell script for mailbox send, and calls recent_no_work directly. Its single Codex task_complete parse assertion never exercises rollout lookup or a real final-run stream. It cannot catch a broken launcher call, refused recipient, stale transcript, or a broken doctor category/rendering path. Cover the launcher-to-mail-and-doctor route for the claimed slice using the real recipient policy and both vendor stream formats.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:49:02.557735520Z
+  modified_at: 2026-12-01T00:49:02.557735520Z
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
