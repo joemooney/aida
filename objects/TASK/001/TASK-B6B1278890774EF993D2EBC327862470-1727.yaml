@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T17:23:46.832936746Z
+modified_at: 2026-12-01T17:26:39.709029063Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -377,6 +377,13 @@ comments:
   content: PR-5027 at ac04099678afec9084058f33c548a90be822c8ed conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T17:23:28.274587628Z
   modified_at: 2026-12-01T17:23:28.274587628Z
+- id: 01a232a4-ee94-7760-a4fc-2b6c0bdc5aea
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 10:27): MERGE-ONLY round (codex, same branch): `git merge origin/main` only (no rebase), regenerate generated files, keep this round''s logic; STOP and report if a conflict touches logic. Then a fresh review at the merged head.'
+  created_at: 2026-12-01T17:26:39.508136217Z
+  modified_at: 2026-12-01T17:26:39.508136217Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
