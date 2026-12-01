@@ -10,12 +10,12 @@ description: |-
   - AC2: `aida doctor` reports kernel key-quota headroom for the current uid (/proc/key-users: used/max keys and bytes), warning below 20%, with the fix command.
   - AC3: `aida agent gc` reaps orphaned AIDA keyrings/keys (no live owning session/pid), never a live seat's; a dry-run lists them first.
   - AC4: a grant creation that hits EDQUOT names the cause (key quota) and points at the doctor/gc commands, not just errno 122.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T02:51:00.520000477Z
+modified_at: 2026-12-01T02:57:35.843209914Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -294,6 +294,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a22f89-4863-7dd2-93cc-4e0ccff1d006
+  author: aida-session-start
+  timestamp: 2026-12-01T02:57:35.843206185Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 6f96ff21beded0cf8993a827bae6e4dc3437ce31
