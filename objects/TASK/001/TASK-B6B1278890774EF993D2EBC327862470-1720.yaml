@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T23:23:55.534469498Z
+modified_at: 2026-12-01T23:24:24.740392208Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -197,6 +197,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed landed tree fd4f65fdcdc7233c87f9c7c6080d36060043e209 against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. TASK-3680 AC1 passes source review: explicit booleans win, absent fields use the filename fallback, and the formatter keeps the scan-derived kind without reopening a replacement file. The replacement test includes a positive control. Destructive consumers do not receive the label. AC2 fails because the new scan limit changes canonical pickup and phase-1 admission for otherwise valid unrelated entries. Exact-head FAST gates, compile and aggregate passed. The merge-hold status was pending. No local tests were run.. Triage reason: r2 CR #5066 @1036625c'
   created_at: 2026-12-01T23:23:55.534465373Z
   modified_at: 2026-12-01T23:23:55.534465373Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233ec-766c-70e1-996e-9b88c9930be6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3680):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1036625c7a36
+    Recorded: 2026-12-01T23:07:41.059885060+00:00
+    Findings:
+    1. TASK-3680 AC2 (classification-only behavior), aida-cli-lib/src/leases.rs:2436 and :2457-2488, propagated by aida-cli-lib/src/queue_cmd/work.rs:999-1003. The new 1 MiB limit applies to every entry before branch filtering on the canonical-resume path. A valid unrelated lease padded past that limit with a TOML comment used to parse and be filtered out by branch, but now aborts canonical pickup and phase-1 admission with 'oversized lease'. A valid lock-only entry padded the same way used to be skipped and now produces the same global refusal. The pathless scan still accepts both. Reconcile the bounded scan with the classification-only contract, or obtain explicit approval for the new admission policy, and add boundary coverage for oversized unrelated leases and lock-only entries.
+    2. Deferred follow-up for PR-5066. The PR description still says the formatter rereads the file and lists the earlier three-test result. Refresh the change and validation sections to describe the scan-derived label and distinguish the earlier tests from exact-head FAST CI.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T23:24:24.556976264Z
+  modified_at: 2026-12-01T23:24:24.556976264Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
