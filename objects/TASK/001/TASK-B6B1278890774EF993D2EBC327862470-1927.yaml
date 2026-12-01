@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T19:39:25.563028005Z
+modified_at: 2026-12-01T19:54:54.037517210Z
 req_type: Task
 relationships:
 - rel_type:
@@ -263,15 +263,15 @@ comments:
   author: dirtlab
   content: |
     ## Implementer self-review
-    Reviewed HEAD: 29bab3e97684706e2a5058090c0c6fa34f82fd78 and the pending native diff. The r4 diff is 58 insertions and 21 deletions.
+    Reviewed HEAD: 29bab3e97684706e2a5058090c0c6fa34f82fd78, its merge-base diff with origin/main, and the pending native diff including the new test file. The r4 diff is 59 insertions and 21 deletions.
 
-    AC4: [evidence: behavioral-test] The regression in aida-cli-lib/src/review_launch.rs:628 exercises a strict project with a pinned watcher head at round three. It compares prompt bytes and headless argv with the pre-PR composition for both an absent setting and an explicit false. The existing positive launch fixture now explicitly enables calibration in trusted config and retains its round, previous-head, and current-base assertions.
+    AC4: [evidence: behavioral-test] PASS. The regression at aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 exercises a strict project with a pinned watcher head at round three. It compares prompt bytes and headless argv to the pre-PR composition for both an absent setting and an explicit false. The existing positive fixture now explicitly enables calibration in trusted config and retains its round, previous-head, and current-base assertions.
 
-    Probes covered config-source consistency, boolean TOML and inline comments, unset/false/true settings, and valid-looking working-tree overrides. The existing policy test covers the override and invalid-policy cases. At aida-cli-lib/src/review_blocking.rs:83–93 the same pinned config controls the guidance and the lazy context callback, so false or unset skips the archive, ledger, and signed-publication reads. No authority or review-gate decision is added. No actionable finding remains within F5. F1/F3 move to the follow-up under TASK-4014, and F2/F4 remain deferred per the ruling.
+    Probes covered config-source consistency, TOML booleans and inline comments, unset/false/true settings, and valid-looking working-tree overrides. Existing coverage exercises the override and invalid-policy cases. At aida-cli-lib/src/review_blocking.rs:83–93 the same pinned config gates the guidance and lazy context callback, so unset or false skips the archive, ledger, and signed-publication reads. Authority and review-gate decisions are unaffected. F1/F3 move to the follow-up under TASK-4014. F2/F4 remain deferred per the ruling.
 
-    Formatting, ratchet manifest, and whitespace checks passed. The host lane jobs are pending as of this comment.
+    The first fast gate found that selecting a test in the existing module required ratchet dispositions for all older tests in that file. Moving the new test into its own fixture resolved the issue. The final reviewer-launch run passed 16 tests. The CI guard run passed 51 tests. All 48 fast gates passed on rerun. Formatting, whitespace, and ratchet manifest checks passed. Hosted CI awaits native host publication.
   created_at: 2026-12-01T19:39:25.563028005Z
-  modified_at: 2026-12-01T19:39:25.563028005Z
+  modified_at: 2026-12-01T19:54:54.037517056Z
   session_id: 01a233156d91
   harness_version: codex-cli 0.167.0
 history:
@@ -391,6 +391,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2332c-ae68-7d32-b5f2-564cef912f04
+  author: dirtlab
+  timestamp: 2026-12-01T19:54:55.976018108Z
+  session_id: 01a233156d91
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
