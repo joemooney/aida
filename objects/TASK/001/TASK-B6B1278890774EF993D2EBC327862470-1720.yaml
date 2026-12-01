@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T22:14:58.122665539Z
+modified_at: 2026-12-01T22:24:59.433344680Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -142,6 +142,24 @@ comments:
   modified_at: 2026-12-01T22:10:10.038274886Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a233b6-1284-7560-982e-6332fc9800ac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 884ae655b7a8216b4300c1ec73935df894dfb272. Reviewed the merge-base diff to origin/main and the native worktree edits.
+
+    AC1: [evidence: behavioral-test] bug_2698_refusal_keeps_scanned_kind_without_opening_replacement (aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:125) replaces a selected ordinary lease with the same fields minus mcp_claim. It checks the refusal keeps the MCP claim label, then checks for zero replacement opens using a Linux inotify watch with an explicit positive control. The existing multi-blocker test covers explicit true, explicit false, malformed values, legacy filename fallback and unrelated branches.
+
+    F1/F2: The strict pickup scan retains the successful read's TOML and derives the diagnostic label before returning evidence (aida-cli-lib/src/leases.rs:2424). The formatter uses the captured label without filesystem access (aida-cli-lib/src/queue_cmd/work.rs:1017). The existing clone-reclaim reader supplied the 1 MiB per-file limit for this pickup scan.
+
+    Probes: TOML parsing retains bool precedence, normal TOML whitespace and comments, and the exact legacy filename prefix. Lease selection and ordering still use the parsed snapshot. A replaced file cannot influence formatting. Oversized pickup evidence uses the existing retry/refusal path. The label grants no authority and is consumed only by the pickup refusal. No test was removed or weakened.
+
+    Validation: cargo fmt --all -- --check, git diff --check and check-ratchets.py --only-set passed (308 tests in the ratchet manifest). The targeted test, CI guard and fast gate jobs are with the launcher. The native seat leaves publication to the host.
+  created_at: 2026-12-01T22:24:59.433344680Z
+  modified_at: 2026-12-01T22:24:59.433344680Z
+  session_id: 01a233ac84f7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
