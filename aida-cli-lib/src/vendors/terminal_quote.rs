@@ -32,8 +32,9 @@ pub(crate) fn command_home(vendor: LaunchVendor, command: &mut Command) -> Optio
             .and_then(|env| env.get(name))
             .map(PathBuf::from),
     };
-    let home =
-        env("CODEX_HOME").or_else(|| Some(env("HOME").or_else(crate::home_dir)?.join(".codex")))?;
+    let home = env("CODEX_HOME")
+        .filter(|path| !path.as_os_str().is_empty())
+        .or_else(|| Some(env("HOME").or_else(crate::home_dir)?.join(".codex")))?;
     let home = match command.get_current_dir() {
         Some(cwd) => cwd.join(home),
         None => home,
@@ -332,6 +333,9 @@ mod tests {
         ] {
             writeln!(rollout, "{event}").unwrap();
         }
+        symlink("native-home", root.join(".codex")).unwrap();
+        command.env("HOME", root).env("CODEX_HOME", "");
+        let command_home = super::command_home(LaunchVendor::Codex, &mut command).unwrap();
         let capture_quote = |home| capture(LaunchVendor::Codex, &log, root, Some(home), started);
         assert_eq!(
             capture_quote(RolloutHome::Native(&command_home)).as_deref(),

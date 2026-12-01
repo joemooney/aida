@@ -691,18 +691,18 @@ mod tests {
         std::fs::create_dir_all(store.join("registry")).unwrap();
         std::fs::write(
             store.join("registry/team.toml"),
-            "[members]\ndispatch-operator = []\n",
+            "[members]\nAdvisor = []\n",
         )
         .unwrap();
         let _env = crate::test_env::AgentSessionIsolation::apply(&[
-            ("AIDA_USER", Some("dispatch-operator")),
+            ("AIDA_USER", Some("aDviSor")),
             ("AIDA_SESSION_ROLE", None),
             ("AIDA_ROTATION_SEAT", None),
         ]);
         let attempt = Attempt::begin(root, "TASK-3978", None).unwrap();
         assert_eq!(
             attempt.receipt.borrow().dispatcher.as_deref(),
-            Some("person:dispatch-operator"),
+            Some("person:advisor"),
         );
         attempt
             .alert_no_work(root, Some(r#""stopped here""#))
@@ -711,7 +711,11 @@ mod tests {
         let [message] = messages.as_slice() else {
             panic!("expected one alert, got {}", messages.len());
         };
-        let receipts = || crate::mailbox_store::read_receipts(root, "dispatch-operator");
+        assert_eq!(
+            message.to,
+            aida_core::mailbox::Recipient::Agent("person:advisor".into())
+        );
+        let receipts = || crate::mailbox_store::read_receipts(root, "person:advisor");
         assert!(!receipts().contains_key(&message.id));
         crate::mailbox_cmd::handle_mailbox_command(
             &crate::cli::MailboxCommand::Inbox {
@@ -726,6 +730,14 @@ mod tests {
         )
         .unwrap();
         assert!(receipts().contains_key(&message.id));
+        drop(_env);
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_USER", Some("other-reader")),
+            ("AIDA_SESSION_ROLE", Some("advisor")),
+        ]);
+        let audience = crate::mailbox_view::own_audience();
+        assert!(audience.shared_keys().iter().any(|key| key == "advisor"));
+        assert!(audience.matching_keys(message).is_empty());
     }
 
     #[test]
@@ -1011,7 +1023,7 @@ fn dispatch_inbox(
     // Check the catalog through the explicit person namespace. A session's
     // role, vendor and launch aliases do not identify its dispatch inbox.
     let user = facts.user();
-    let person = format!("person:{user}");
+    let person = format!("person:{}", user.trim().to_lowercase());
     (classified_identities(facts)
         .iter()
         .any(|(id, class)| *class != IdentityClass::Shared && id.eq_ignore_ascii_case(user))
