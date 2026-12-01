@@ -167,6 +167,13 @@ comments:
   created_at: 2026-12-01T10:19:19.652448364Z
   modified_at: 2026-12-01T10:19:19.652448364Z
   session_id: 01a231024766
+- id: 01a23126-bf7a-7382-a4f4-866f05337f7d
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5026 r2 @ ea1eb0fcec9 (hand-published fast-forward; includes a merge of integration d2ef12f31b6): PASS with reviewer notes. The event root is resolved from the project root (find_project_root), else the workspace manifest root; an --file (explicit) store uses the store itself, but only if .aida/events.jsonl is git-ignored there, so the event never enters a sync commit. Fallback: <store gitdir>/aida-store-gc.jsonl; on final failure it prints a message, so no silent drop. The writer uses openat on an O_DIRECTORY|O_NOFOLLOW dir fd with O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC, 0600, regular single-link only (no more /proc/self/fd, so it now works on macOS too). Notes: (1) ~90 production lines vs the ≤60 brief; (2) two small unsafe blocks (openat/from_raw_fd), correctly commented; (3) the last-resort message is println! on the sync path, so check it can''t pollute a --json sync''s stdout; (4) the commit subject is a raw spec title; I''ll set a proper squash subject at merge.'
+  created_at: 2026-12-01T10:28:44.464287608Z
+  modified_at: 2026-12-01T10:28:44.464287608Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
