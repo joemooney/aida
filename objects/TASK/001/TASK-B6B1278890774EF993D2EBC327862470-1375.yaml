@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T03:31:21.458589420Z
+modified_at: 2026-12-01T03:44:13.478541654Z
 req_type: Task
 tags:
 - lanes
@@ -640,6 +640,12 @@ comments:
   modified_at: 2026-12-01T03:31:21.458589420Z
   session_id: 01a22f8a5199
   harness_version: codex-cli 0.167.0
+- id: 01a22fb3-f8a6-79b2-9d20-0da8eb3e83a2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3885-s1v2-reconcile-veto` at head `dc41138e87e11d2bbc9b7eaca2b0409a0507b120`.'
+  created_at: 2026-12-01T03:44:13.478538591Z
+  modified_at: 2026-12-01T03:44:13.478538591Z
+  session_id: 01a22f8a5199
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
