@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T19:49:44.704506693Z
+modified_at: 2026-12-01T19:50:37.133121597Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -386,6 +386,13 @@ comments:
   modified_at: 2026-12-01T19:49:44.575241827Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23328-bb4d-7360-8cf4-2ac0a7cda705
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2804 (completing). AC1 FAIL: the revision walk retains merged seat work but still validates commits introduced by rework from an advanced integration base. AC2 PASS on source and regression inspection: staged and pending checks share unambiguous origin-ID lookup, including case and numeric padding. AC3 PASS: the refusal lists each offending short SHA, ID and reason. AC4 PASS on source and regression inspection: the fresh integration fixture asserts publication with an unresolved origin-form trailer below the launch pin. Reviewed the full landed diff against protected main 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The PR head is one commit behind and the finding applies to both the original head and the landing tree. Exact-head FAST gates passed and FAST compilation was pending. No local tests or builds were run under reviewer policy.. Triage reason: r3 CR #5039 @ae6351bf (base ref)'
+  created_at: 2026-12-01T19:50:37.133117288Z
+  modified_at: 2026-12-01T19:50:37.133117288Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
@@ -532,6 +539,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23328-bb4d-7360-8cf4-2ab8e7d9eff6
+  author: joe
+  timestamp: 2026-12-01T19:50:37.133104488Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -545,11 +561,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2804 (completing). AC1 FAIL: the revision walk retains merged seat work but still validates commits introduced by rework from an advanced integration base. AC2 PASS on source and regression inspection: staged and pending checks share unambiguous origin-ID lookup, including case and numeric padding. AC3 PASS: the refusal lists each offending short SHA, ID and reason. AC4 PASS on source and regression inspection: the fresh integration fixture asserts publication with an unresolved origin-form trailer below the launch pin. Reviewed the full landed diff against protected main 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The PR head is one commit behind and the finding applies to both the original head and the landing tree. Exact-head FAST gates passed and FAST compilation was pending. No local tests or builds were run under reviewer policy.'
-  recovery_hint: address the review findings, move BUG-2804 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T19:46:09.486903068Z
