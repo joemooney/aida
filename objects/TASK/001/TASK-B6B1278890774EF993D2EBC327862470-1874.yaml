@@ -18,18 +18,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T07:57:18.268387062Z
-modified_at: 2026-12-01T07:58:52.837659909Z
+modified_at: 2026-12-01T07:58:57.903254641Z
 req_type: Task
 tags:
 - strict
 comments:
-- id: 01a2309d-8e62-7772-8879-5ba4df66a4d8
+- id: 01a2309d-9b5b-7612-bc13-de95bbea071b
   author: joe
-  content: 'ADVISOR (advisor-123, 2026-12-01 01:04): KEEP DRAFT. The TASK-3838 r2 ruling (01:00) moves the no-leftover scan into the affected fixtures'' own teardown, which is the same process, shard and target as the live run, so it may satisfy AC3 without CI wiring. Re-disposition after the #5015 r2 review: reject as covered, or narrow this spec to the residue (root hygiene skipping target/ for fixture paths).'
-  created_at: 2026-12-01T07:58:52.837659909Z
-  modified_at: 2026-12-01T07:58:52.837659909Z
-  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
-  harness_version: 2.1.331 (Claude Code)
+  content: 'WITHDRAWN (advisor-123 01:00 amended ruling): no split. TASK-3838 r2 moves the leftover check into the fixtures'' own teardown, so it runs in the same process and shard as the live run, and no CI wiring is needed. Filed in error by product-17 on the superseded 00:57 ruling.'
+  created_at: 2026-12-01T07:58:57.903254641Z
+  modified_at: 2026-12-01T07:58:57.903254641Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 filed_at:
   code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
   branch: main
