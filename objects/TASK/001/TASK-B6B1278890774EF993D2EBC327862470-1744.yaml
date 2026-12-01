@@ -89,6 +89,13 @@ comments:
   modified_at: 2026-12-01T06:16:15.167485572Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2303f-e6c5-7f73-9602-f1382a91b376
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes on PR #5007 at ad1672e77ccea0bbef96ec4943869478d8dc13b6. TASK-HOME-1744 has no formal Acceptance or Verify section in the worksheet, so the checklist below uses the requirement description and authoritative task brief, plus the coverage explicitly claimed in the PR.. Triage reason: r1 CR on #5007 @ad1672e7'
+  created_at: 2026-12-01T06:17:03.941674854Z
+  modified_at: 2026-12-01T06:17:03.941674854Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
@@ -124,6 +131,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T05:55:48.169346582Z
   changes: []
+- id: 01a2303f-e6c5-7f73-9602-f1218dc9ccac
+  author: joe
+  timestamp: 2026-12-01T06:17:03.941649928Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d
