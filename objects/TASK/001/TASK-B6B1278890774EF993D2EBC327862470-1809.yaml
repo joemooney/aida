@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T09:58:55.649706214Z
+modified_at: 2026-12-01T10:13:09.810037457Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -114,6 +114,23 @@ comments:
   modified_at: 2026-12-01T09:55:31.149351213Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23118-1053-7be1-926b-a9e53160acb8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d9ca6394e116f78e5fc49fac037c37abb92b5f1c and the uncommitted round-two diff. Reviewed origin/main...HEAD, git diff HEAD, and untracked additions (none).
+
+    AC1: [evidence: behavioral-test] Configured jobs take precedence over the synthetic acknowledgement (aida-cli-lib/src/maintenance_schedule.rs:1692). The added mandate-renewal case in schedule_done_preserves_host_skipped_watch_identity (aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs:27) exercises a configured land watch on node A with node B designated, asserts the exact host-skip error, and compares the ledger and local state bytes before and after. The fixture also covers an ordinary duplicate configured name and a built-in route collision.
+
+    AC2: [evidence: behavioral-test] The existing schedule_done_accepts_synthetic_mandate_renewal_job test (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:3765) passed for advisor and unseated sessions, verifies absence of a ledger, and also checks unknown-name refusal.
+
+    Probe findings: The registry and fallback both use exact names. TOML parsing and watch designation parsing use their existing paths, including an inline TOML comment in the fixture. Zero matches reach the synthetic acknowledgement or the unknown-name refusal, one configured match reaches normal checks, and duplicate names retain first-match precedence. Whitespace, case changes, and punctuation do not widen the synthetic match. Registry errors propagate. Host-skipped jobs return before operator-escalation checks and writes, and configured operator escalations still require their existing seat check. The synthetic acknowledgement writes no ledger. No additional actionable defects found.
+
+    Validation: 86 maintenance schedule tests and 51 CI guard tests passed. Cargo fmt, the 286-test ratchet manifest check, and all 48 fast gates passed. Residual evidence: the new commit and its hosted CI are pending native host publication.
+  created_at: 2026-12-01T10:13:09.810037457Z
+  modified_at: 2026-12-01T10:13:09.810037457Z
+  session_id: 01a2310a7ec2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302d-5ac7-7570-9d9d-8c58247ed17d
   author: joe
