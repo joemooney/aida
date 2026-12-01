@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:12:18.648461891Z
+modified_at: 2026-12-01T05:12:59.633666998Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -270,6 +270,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the full supplied diff for PR 4906 and verified it against pinned main 96c36c806d53dc49cc5fc8ac927dfd3e0c2bf8f6 and landed tree 15defb284adda0e31b309119478d6c6118d25547. TASK-3976 is the completing claim. AC1 FAIL: phase-4 and wave callers now reach the effective-mode check, but direct ship omits the final unattended recheck and can skip retarget-base protection under a mandate. AC2 FAIL: ordinary explicit drains pass with readable evidence, but an early transient lookup failure can leave a durable supervision hold after recovery. AC3 PASS for the requested train reporting: the live fixture covers a named terminal check and names the built-in path, supervised fallback and invalid policy field together. Exact-head GitHub FAST source gates, compile and aggregate build passed. The merge-hold-gate status was pending. Review used source and existing CI evidence. The head is one commit behind the pinned base. That commit changes background-launch receipt attribution, and none of the findings depends on it.. Triage reason: r2 CR on #4906 @10f00ce5'
   created_at: 2026-12-01T05:12:18.648457003Z
   modified_at: 2026-12-01T05:12:18.648457003Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23005-06d3-7ed0-ad0f-5924b93d3b45
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3976):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 10f00ce59514
+    Recorded: 2026-12-01T05:09:56.495952536+00:00
+    Findings:
+    1. TASK-3976.AC1 — Recheck unattended direct ship at the actual forge attempt. aida-cli-lib/src/pr_cmd/mod.rs:1401–1423 checks supervision under the lease, but :2058–2067 always passes Caller::Ship. aida-cli-lib/src/gate/landing_merge.rs:178–183 only rechecks unattended ship for the unused Caller::UnattendedShip. The existing final guard refreshes the base and runs on every transport retry, but skips supervision for Caller::Ship. In CI-gated mode a still-approved, unchanged head can therefore land unattended if the target branch adds protection for one of its paths after the under-lease check, including during a forge retry. Wire the unattended caller through the production path and test a protection change after the earlier check, with an ordinary-path control.
+    2. TASK-3976.AC1 — Apply the retarget-base protection check to mandate-covered direct ship. aida-cli-lib/src/pr_cmd/mod.rs:1049 and :1401 skip effective path screening on any successful mandate cover. That cover reads protected paths through aida-cli-lib/src/gate/mandate_ship.rs:729–731 and aida-cli-lib/src/gate/mandate_gates.rs:205–212, which use origin/main even when the PR targets the new protected default. An otherwise covered explicit Drain PR with a releasable hold can therefore ship under a mandate without include_gate_paths when only the retarget base protects its changed path. Evaluate mandate protection on the same pinned base and head as the effective mode and require the existing protected-path opt-in. Extend the stale-origin/HEAD regression to cover a mandate without that opt-in.
+    3. TASK-3976.AC2 — Keep a transient check failure from placing a durable supervision hold on an ordinary explicit drain. aida-cli-lib/src/pr_service.rs:314–325 turns failed metadata or fetch into missing inputs, and aida-cli-lib/src/gate/unset_mode.rs:575–592 gives unavailable evidence the same result as a confirmed protected path. At first PR discovery aida-cli-lib/src/phase_driver.rs:636–658 writes and labels a durable supervision hold on that result. A single failed lookup can strand an ordinary PR even after the lookup recovers, because later successful screening does not clear the marker and the merge boundary still refuses it. The wave merge can similarly write a durable hold at aida-cli-lib/src/burndown_run.rs:1339–1353. Keep the attempt closed on unavailable evidence and distinguish that retryable condition from a confirmed path hit before publishing a persistent hold. Add a regression that fails one lookup, recovers, and admits the ordinary head without human clearance.
+    4. Update the comments at aida-cli-lib/src/gate/unset_mode.rs:216–219 and :572–573. Loading protected paths and withdrawing drain now also apply to explicit modes, including when the project drain default is off.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T05:12:45.523572549Z
+  modified_at: 2026-12-01T05:12:45.523572549Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
