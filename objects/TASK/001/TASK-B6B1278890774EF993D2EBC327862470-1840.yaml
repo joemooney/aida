@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
 
   An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T14:05:18.242248542Z
+modified_at: 2026-12-01T14:22:10.315937537Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -139,6 +139,12 @@ comments:
   modified_at: 2026-12-01T14:05:18.242248542Z
   session_id: 01a231dbf1b9
   harness_version: codex-cli 0.167.0
+- id: 01a231fc-078b-7d52-ac52-c28eb101905f
+  author: aida-publication-done
+  content: Implementer push 92ba5b700dda declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T14:22:10.315936948Z
+  modified_at: 2026-12-01T14:22:10.315936948Z
+  session_id: 01a231dbf1b9
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
@@ -205,6 +211,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a231fc-078b-7d52-ac52-c27a525f6786
+  author: aida-publication-done
+  timestamp: 2026-12-01T14:22:10.315934892Z
+  session_id: 01a231dbf1b9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
