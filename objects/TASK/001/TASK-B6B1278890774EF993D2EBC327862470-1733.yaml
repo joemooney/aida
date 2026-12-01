@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T12:12:12.025806772Z
+modified_at: 2026-12-01T12:14:41.737787136Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -314,6 +314,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23187-56a9-7b63-8d84-17dd92239cc1
+  author: dirtlab
+  timestamp: 2026-12-01T12:14:42.857327203Z
+  session_id: 01a23184c209
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -323,3 +332,9 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
+attention_reason:
+  category: design-fork
+  detail: 'Round 3 finding 6: the 40 changed-line cap conflicts with finding 1. The distributed store resolver identifies the owning configuration directory but returns only the store path. The db and implicit sync dispatchers therefore lack an already-resolved project root; the store parent can differ from the workspace root. Preserving the root through dispatch, removing the event writer discovery and Git-directory fallback, and adding both required regressions exceeds the cap.'
+  lean: Allow the minimal resolver and dispatch plumbing plus both regressions. Preserve the existing store selection decisions and pass the selected configuration directory separately for maintenance logging.
+  raised_by: implementer
+  raised_at: 2026-12-01T12:14:41.737787136Z
