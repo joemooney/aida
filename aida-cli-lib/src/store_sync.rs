@@ -145,7 +145,7 @@ pub(crate) fn store_discovery_start() -> Option<std::path::PathBuf> {
 /// GitBackend, so their reads and writes land in `objects/` like every other
 /// command's. Everything else goes through the git-backend dispatcher.
 ///
-/// `project_root_hint`, when given, is used as `mcp-serve`'s project root
+/// The explicit `--file` selection is passed to `mcp-serve` as a root hint
 /// instead of walking cwd up to a `.git` — the explicit `--file <dir>` caller
 /// passes its own directory, since that directory IS the project root there
 /// (no separate project to find, and cwd may be unrelated to it entirely).
@@ -154,7 +154,7 @@ pub(crate) fn store_discovery_start() -> Option<std::path::PathBuf> {
 pub(crate) fn run_on_distributed_store(
     command: &Command,
     store_path: &std::path::Path,
-    project_root_hint: Option<&std::path::Path>,
+    explicit: Option<&crate::cmdkit::GlobalArgs>,
 ) -> Result<()> {
     // Registered commands that serve the store before its backend opens
     // finish here; the rest fall through to the git-backend dispatcher.
@@ -162,12 +162,16 @@ pub(crate) fn run_on_distributed_store(
     let Command::Registered(invocation) = command;
     let store = crate::cmdkit::StoreCtx::Distributed {
         store_path,
-        project_root_hint,
+        project_root_hint: explicit.map(|_| store_path),
     };
     if invocation.run_store(store, None)? == crate::cmdkit::Flow::Return {
         return Ok(());
     }
-    git_backend_cmd::handle_git_backend_command(store_path, command)
+    if invocation.reg.name == "db" && explicit.is_some() {
+        git_backend_cmd::handle_git_backend_command_with_globals(store_path, command, explicit)
+    } else {
+        git_backend_cmd::handle_git_backend_command(store_path, command)
+    }
 }
 
 /// Pure decision for `mcp-serve`'s project root: an explicit hint (the
@@ -1768,7 +1772,7 @@ pub(crate) fn maybe_sync_pull(store_path: &std::path::Path) -> Result<()> {
             // TASK-1033: opportunistic store maintenance rides the sync —
             // ensure the lowered gc.auto is set, then `git gc --auto` (a cheap
             // no-op unless the threshold is exceeded). Best-effort.
-            crate::store_cmd::maybe_run_store_maintenance(store_path);
+            crate::store_cmd::maybe_run_store_maintenance(store_path, false);
         }
         Ok(SyncPull::Failed(e)) | Err(e) => {
             return Err(e).context("store pull failed; refusing to continue with local view");

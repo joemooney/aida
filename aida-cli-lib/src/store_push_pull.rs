@@ -3186,7 +3186,7 @@ pub(crate) fn handle_pull_command(
         // Best-effort; never affects pull's exit code. It runs after the
         // store write lock is released: `gc --auto` may detach.
         if pulled {
-            crate::store_cmd::maybe_run_store_maintenance(store_path);
+            crate::store_cmd::maybe_run_store_maintenance(store_path, false);
         }
     }
     // BUG-1625: the store leg failed (or its post-pull scan did), so the local

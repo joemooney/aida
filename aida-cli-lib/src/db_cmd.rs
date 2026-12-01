@@ -820,7 +820,8 @@ fn run_db(
                         // `git gc --auto` (a cheap no-op unless the threshold is exceeded).
                         // Best-effort; never fails the sync.
                         if *pull || *push {
-                            crate::store_cmd::maybe_run_store_maintenance(store_path);
+                            let explicit = ctx.globals.and_then(|g| g.file.as_ref()).is_some();
+                            crate::store_cmd::maybe_run_store_maintenance(store_path, explicit);
                         }
                         Ok(())
                     };

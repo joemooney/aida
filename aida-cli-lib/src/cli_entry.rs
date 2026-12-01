@@ -634,7 +634,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
             // inside it (or may be inside some unrelated git repo). Pass it
             // through explicitly so `mcp-serve` doesn't derive the wrong
             // project root from cwd. trace:TASK-1487 | ai:claude
-            return run_on_distributed_store(&cli.command, &explicit_path, Some(&explicit_path));
+            return run_on_distributed_store(&cli.command, &explicit_path, Some(&cli.globals));
         }
         // User explicitly specified a file path - use it directly
         explicit_path

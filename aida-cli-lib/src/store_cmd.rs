@@ -105,7 +105,7 @@ fn store_compact(squash: bool, yes: bool) -> Result<()> {
 // Keep latency-sensitive maintenance best-effort when lane state is busy or
 // unavailable. The core repack lock independently serializes Git maintenance.
 // trace:BUG-2686 | ai:codex
-pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
+pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path, explicit: bool) {
     let Some(project_root) = store_path.parent() else {
         return;
     };
@@ -114,7 +114,7 @@ pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
     {
         match store_memory_available(false) {
             Ok(true) => aida_core::git_ops::opportunistic_store_gc(store_path),
-            Ok(false) => crate::events::emit_store_gc_low_memory(project_root), // trace:TASK-3701 | ai:codex
+            Ok(false) => crate::events::emit_store_gc_low_memory(store_path, explicit), // trace:TASK-3701 | ai:codex
             Err(_) => {}
         }
     }
