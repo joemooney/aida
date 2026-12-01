@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T00:45:20.844383753Z
-modified_at: 2026-12-01T20:01:44.557852734Z
+modified_at: 2026-12-01T20:15:37.528037443Z
 req_type: Task
 tags:
 - carried-from:BUG-2748
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a20df2-c61b-7940-9251-afb2b90e7879
   created_at: 2026-11-30T00:45:40.984373357Z
+comments:
+- id: 01a23340-03de-7202-85cc-201a39279753
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 13:15):
+    # TASK-3712 (INTEGRATION track; advisor-123 13:23 approved; drain; review follow-up). Lane: CODEX. EXISTING pre-created branch task-3712-prepared-receipt-recovery-test at integration tip 28923aff847 (it is NOT a reason to stop). TEST ONLY, ≤60 changed lines. Commit trailer: (TASK-3712). Read `aida show TASK-3712 --full` first.
+    GAP: no test proves the POSITIVE recovery path for a Prepared receipt. recover_launch_at (agent_codex_background.rs ~:2259) sets released_before_transfer when it reconciles a verified Prepared attempt, and read_receipt_at (codex_bg_receipt.rs ~:683-699) accepts a Released terminal receipt with null worker/supervisor ONLY when that flag is set. Today's tests set the flag by hand.
+    DO: add ONE end-to-end test that starts from a verified Prepared receipt, runs the REAL recover_launch_at, and asserts (a) released_before_transfer is set by recovery itself and (b) read_receipt_at then accepts the resulting Released receipt with null worker/supervisor. TEST ONLY: no production code change. If the real path can't be driven without a production change, STOP and report.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register the new test in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the new test, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T20:15:37.528037443Z
+  modified_at: 2026-12-01T20:15:37.528037443Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23025-26c9-7210-9e1d-7d0f74d8f874
   author: joe
