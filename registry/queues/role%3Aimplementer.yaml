@@ -5,6 +5,13 @@
   added_at: 2026-12-01T15:43:35.887886825Z
   for_role: implementer
 - user_id: role:implementer
+  requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
+  position: -1619000
+  added_by: role:implementer
+  note: PR-5041 at 24a10b7e50627f2f5fd5fb7ad6d0f6fe15f6acb4 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-01T15:43:47.446304191Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
   position: -1617000
   added_by: role:implementer
@@ -27,12 +34,6 @@
   position: -1612000
   added_by: role:implementer
   added_at: 2026-12-01T14:51:29.524652835Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
-  position: -1609000
-  added_by: role:implementer
-  added_at: 2026-12-01T14:39:39.699389359Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
