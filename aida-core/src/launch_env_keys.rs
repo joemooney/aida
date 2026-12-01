@@ -178,6 +178,10 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_REVIEW_RESOLVED_MODEL",
     "AIDA_REVIEW_RESOLVED_EFFORT",
     "AIDA_REVIEW_CHALLENGER_EFFORT",
+    // Operator custom-provider credential selector and per-run confined token
+    // passed only to the sandboxed review runner. trace:STORY-3120 | ai:codex
+    "AIDA_REVIEW_CODEX_AUTH_ENV",
+    "AIDA_REVIEW_CODEX_PROVIDER_TOKEN",
     "AIDA_AGENT_CMD",
     "AIDA_ADD_NO_REMOTE_SYNC",
     "AIDA_ADVISOR_HANDSHAKE",

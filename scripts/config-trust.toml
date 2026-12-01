@@ -1163,6 +1163,18 @@ sites = 1
 channels = ["home"]
 sites = 1
 
+# STORY-3120: operator's Codex custom-provider config.toml from $CODEX_HOME or ~/.codex
+# (outside the checkout under review), read into a private reduced config and mounted
+# read-only inside bubblewrap; never reads .aida/config.toml.
+# trace:STORY-3120 | ai:codex
+[readers."aida-cli-lib/src/launch/review_codex_auth.rs"]
+channels = ["other-file"]
+sites = 1
+
+[readers."aida-cli-lib/src/launch/review_runner.rs"]
+channels = ["other-file"]
+sites = 1
+
 # trace:BUG-2631 | ai:codex
 [keys.worktree.seat_health]
 blocked_after_mins = "policy"
