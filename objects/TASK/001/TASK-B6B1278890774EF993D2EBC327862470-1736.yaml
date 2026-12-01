@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.518576725Z
-modified_at: 2026-12-01T03:55:59.701765724Z
+modified_at: 2026-12-01T03:58:43.668588343Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -36,6 +36,21 @@ comments:
   modified_at: 2026-12-01T03:49:58.459534030Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fc1-43c3-75d2-8af9-3b2cae4aa942
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e7ae84b3dd83e71c7902a732ea640f55c6344da6. The origin/main merge-base diff was empty. Reviewed the native worktree diff against HEAD and checked for untracked additions.
+
+    AC1: [evidence: documentation-inspection] PASS. aida-cli-lib/src/scaffold_init.rs:348 describes the existing-file behavior directly and drops the obsolete ecosystem-watch comparison. The branch at lines 366–369 agrees with the new wording. Comparing source lines after excluding comments confirmed identical executable code.
+
+    Deep pass: (1) The documented force name matches the parameter and its forwarding at aida-cli-lib/src/init_cmd.rs:2137. (2) The edit uses ordinary Rustdoc text and changes no parsed inputs. (3) The function still operates on one manifest per root. (4) Existing, absent and forced manifest paths use the exact same code as HEAD. (5) The diff changes no authority paths or tests.
+
+    Formatting, the ratchet inventory (282 tests) and git diff --check passed. Launcher jobs for manifest tests, CI guard tests and the FAST gate were in progress at review time. No actionable defect or residual risk identified in the documentation change.
+  created_at: 2026-12-01T03:58:43.668588343Z
+  modified_at: 2026-12-01T03:58:43.668588343Z
+  session_id: 01a22fbe12af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22905-6cfb-7fe2-9d00-325ad1557d39
   author: joe
