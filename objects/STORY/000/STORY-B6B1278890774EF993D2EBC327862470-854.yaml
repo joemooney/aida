@@ -3,17 +3,17 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-854
 agreed_id: STORY-3327
 title: 'Mechanical line-cap gate: ship refuses a diff over the brief''s declared cap unless an advisor waiver is recorded (per-project knob, default off)'
 description: |
-  Lanes routinely exceed their brief's declared line cap and publish anyway (2026-12-01: TASK-4017 368 vs 280; BUG-2810 263 vs 150; TASK-3680 110 vs 30), and briefs alone don't stop it. Advisor-123 17:00: a MECHANICAL gate beats wording.
+  Lanes routinely exceed their brief's declared line cap and publish anyway (2026-12-01: TASK-4017 368 vs 280; BUG-2810 263 vs 150; TASK-3680 110 vs 30; BUG-2806 530 vs 120 punted). Advisor-123 17:00: a MECHANICAL gate beats wording. Revised 18:09 after the r1 punt: brief-text parsing has no durable binding to the delivered brief revision, so the cap is a durable field in the substrate instead.
 
   ## Acceptance
-  - AC1: behind a per-project setting (default OFF = today's behaviour), `aida ship` / lane publication REFUSES when the diff (this round, or the PR total vs base) exceeds the cap declared in the lane's brief, unless an advisor waiver for that spec + head is recorded. The refusal names both counts, the cap and how to record a waiver; the work stays retained in the seat (no loss).
-  - AC2: an advisor can record a waiver (e.g. `aida ship --waive-cap` gated to the advisor role, or a recorded ruling the gate reads), and a recorded waiver lets the same publish proceed; tests for refuse → waive → publish and for knob-off = unchanged.
+  - AC1: a durable line-cap field: `aida queue rework SPEC --line-cap N [--pr-cap M]` stores the caps on the queued work item, and a fresh lane can carry it from a cap set on the spec; both live in the store, NOT parsed from brief text. Behind a per-project setting (default OFF = today's behaviour), lane publication / `aida ship --from-seat` reads the cap from the STORE and REFUSES when the round's diff exceeds --line-cap (or the PR total vs base exceeds --pr-cap). The refusal names the counts, the caps and how to record a waiver; the work stays retained in the seat.
+  - AC2: an ADVISOR can record a waiver for a spec + head in the same store location (role-gated), and a recorded waiver lets that same publish proceed; a waiver for a different head doesn't apply. Tests: knob OFF → unchanged; ON + over cap → refused, work retained; ON + waiver for that head → publishes; no cap set → unchanged.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-01T23:31:59.194622948Z
+modified_at: 2026-12-01T23:35:08.648739848Z
 req_type: Story
 comments:
 - id: 01a233e2-8341-79c3-bf73-94e586934a47
@@ -118,6 +118,25 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a233f6-4a68-7c40-8dd6-1bd420c052e0
+  author: joe
+  timestamp: 2026-12-01T23:35:08.648727981Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Lanes routinely exceed their brief's declared line cap and publish anyway (2026-12-01: TASK-4017 368 vs 280; BUG-2810 263 vs 150; TASK-3680 110 vs 30), and briefs alone don't stop it. Advisor-123 17:00: a MECHANICAL gate beats wording.
+
+      ## Acceptance
+      - AC1: behind a per-project setting (default OFF = today's behaviour), `aida ship` / lane publication REFUSES when the diff (this round, or the PR total vs base) exceeds the cap declared in the lane's brief, unless an advisor waiver for that spec + head is recorded. The refusal names both counts, the cap and how to record a waiver; the work stays retained in the seat (no loss).
+      - AC2: an advisor can record a waiver (e.g. `aida ship --waive-cap` gated to the advisor role, or a recorded ruling the gate reads), and a recorded waiver lets the same publish proceed; tests for refuse → waive → publish and for knob-off = unchanged.
+    new_value: |
+      Lanes routinely exceed their brief's declared line cap and publish anyway (2026-12-01: TASK-4017 368 vs 280; BUG-2810 263 vs 150; TASK-3680 110 vs 30; BUG-2806 530 vs 120 punted). Advisor-123 17:00: a MECHANICAL gate beats wording. Revised 18:09 after the r1 punt: brief-text parsing has no durable binding to the delivered brief revision, so the cap is a durable field in the substrate instead.
+
+      ## Acceptance
+      - AC1: a durable line-cap field: `aida queue rework SPEC --line-cap N [--pr-cap M]` stores the caps on the queued work item, and a fresh lane can carry it from a cap set on the spec; both live in the store, NOT parsed from brief text. Behind a per-project setting (default OFF = today's behaviour), lane publication / `aida ship --from-seat` reads the cap from the STORE and REFUSES when the round's diff exceeds --line-cap (or the PR total vs base exceeds --pr-cap). The refusal names the counts, the caps and how to record a waiver; the work stays retained in the seat.
+      - AC2: an ADVISOR can record a waiver for a spec + head in the same store location (role-gated), and a recorded waiver lets that same publish proceed; a waiver for a different head doesn't apply. Tests: knob OFF → unchanged; ON + over cap → refused, work retained; ON + waiver for that head → publishes; no cap set → unchanged.
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
