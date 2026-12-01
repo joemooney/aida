@@ -564,8 +564,12 @@ fn stack_eligible_with(
             completed(row);
             continue;
         }
-        match add_car_with_ledger(repo, base_tip, &tip, member, ledger) {
-            _ if expired() => {
+        // The runner can report a timeout independently of the follow-up
+        // clock check. Either means stacking reached no verdict.
+        // trace:TASK-3724 | ai:codex
+        let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger);
+        match car {
+            _ if expired() || car.as_ref().is_err_and(git_timed_out) => {
                 *row = stacked_row(
                     row.pr,
                     "not stacked: the time budget ran out".into(),
@@ -574,7 +578,7 @@ fn stack_eligible_with(
             }
             Ok(car) => tip = car.commit,
             Err(why) => {
-                *row = stacked_row(row.pr, format!("would be ejected: {why}"), Evidence::Read)
+                *row = stacked_row(row.pr, format!("would be ejected: {why:#}"), Evidence::Read)
             }
         }
         completed(row);
@@ -957,6 +961,7 @@ mod task3964_stacked_tests {
     }
 
     // trace:TASK-3653 | ai:codex
+    // trace:TASK-3724 | ai:codex
     #[test]
     fn task3653_stacked_plan_accepts_disjoint_store_writer_rows() {
         if crate::test_env::run_path_isolated_test() {
@@ -994,7 +999,9 @@ mod task3964_stacked_tests {
             .iter()
             .find(|e| e.name == "store-writers")
             .unwrap();
-        stack_eligible(r, &main, &mut rows, Some(entry), || false).unwrap();
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(10), || {
+            stack_eligible(r, &main, &mut rows, Some(entry), expired).unwrap();
+        });
         assert!(rows.iter().all(|r| r.eligible), "{rows:?}");
 
         let members: Vec<_> = rows
@@ -1124,13 +1131,20 @@ exec /usr/bin/git "$@"
         .unwrap();
         std::fs::set_permissions(wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        let start = Instant::now();
         crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
-            stack_eligible(r, &main, &mut rows, Some(entry), expired).unwrap();
+            // Exercise timeout propagation independently of the final clock check.
+            stack_eligible(r, &main, &mut rows, Some(entry), || false).unwrap();
         });
+        assert!(start.elapsed() < Duration::from_secs(7));
         assert!(r.join("entered-blob-read").exists());
         assert!(!r.join("finished-blob-read").exists());
         assert!(rows[0].eligible);
         assert_eq!(rows[1].evidence, Evidence::NotChecked);
+        assert_eq!(
+            render_json(None, &rows)["prs"][1]["evidence"],
+            "not-checked"
+        );
     }
 
     // trace:TASK-3653 | ai:codex
