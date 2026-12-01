@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T13:30:58.936191649Z
+modified_at: 2026-12-01T13:31:26.969943696Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -129,6 +129,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a231ce-1920-7111-8758-5dbfe43760b8
+  author: joe
+  timestamp: 2026-12-01T13:32:00.160991817Z
+  session_id: 01a231c26163
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
@@ -138,3 +143,18 @@ filed_at:
   aida_build_sha: c4dc7d01348
   vendor: claude
   session: 01a22d4ad31a
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3770 (TASK-HOME-1849) — PARTIAL. The generated worksheet has no formal Acceptance section. Criteria below come from the authoritative brief in the AIDA requirement. Reviewed the full integration merge-base diff, covering one test file.
+    AC1a — Build the fixture from each page’s actual controls — verified by the markup-derived button tuples at tests/test_showcase_build.py:389–418 and the VM inputs at lines 428 and 447–455 for the published picker pages and generated guide/library samples.
+    AC1b — Execute or assert the real head-script order, including About — unverified. About’s current theme.js declaration runs before inline picker setup in the VM, with an intermediate System palette assertion. Equivalent script URLs can escape the head order check and break browser initialization.
+    AC2 — Start the normal-storage Light assertion from a non-Light state — verified by the Dark/terminal assertion before the Light click, the immediate and post-scheme-change Light/paper assertions, and the exact writes assertion at tests/test_showcase_build.py:499–519.
+    Test-only scope and change limit — verified by the integration merge-base diff (56 additions and 21 deletions in tests/test_showcase_build.py).
+    The pinned head is four commits behind origin/integration. The intervening changes touch neither the fixture nor its showcase inputs. None of the findings depends on code changed by those commits.
+    Exact-head FAST CI passed. Its full gates shard, which runs python3 -m unittest tests/test_showcase_build.py, was skipped. The AIDA implementer comment reports 26 Node-enabled tests and eight mutations, but its recorded HEAD field names the pre-change base, so that report is not exact-head test evidence. No local tests were run under reviewer policy.
+  recovery_hint: address the review findings, move TASK-3770 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T13:31:26.969943696Z
