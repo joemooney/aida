@@ -146,6 +146,13 @@ comments:
   created_at: 2026-12-01T06:41:50.506890674Z
   modified_at: 2026-12-01T06:41:50.506890674Z
   session_id: 01a2304404be
+- id: 01a2305c-6d8a-7be3-ba89-58fbc7b7726e
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5007 r2 TASK-HOME-1744 @ 6b3d4d1ee10: PASS. This addresses the r1 CR: the page set is now discovered by globbing docs/showcase/*.html (skipping *-template) for pages with picker buttons OR a shared picker header (nav/guide-header/topbar), so a page whose controls vanish still fails. It asserts index.html is included, and the built guide and library are still covered. Test-only.'
+  created_at: 2026-12-01T06:47:50.151345178Z
+  modified_at: 2026-12-01T06:47:50.151345178Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
