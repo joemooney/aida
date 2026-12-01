@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T07:19:54.748883813Z
+modified_at: 2026-12-01T07:20:54.409365886Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -90,6 +90,13 @@ comments:
   modified_at: 2026-12-01T07:19:54.623635309Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2307a-5989-7a53-b3bf-960ca4213733
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: The requested exact-match CLI regression runs and fails on main: Added: prints uppercase node hex while TOON add and show next commands use lowercase hex. Human show matches. The binding test-only brief precludes a production rendering fix. Publishing the registered test alone would fail CI. The test and ratchet entry are retained in the native worktree.. Triage reason: punt: test found TOON ID-case bug'
+  created_at: 2026-12-01T07:20:54.409361873Z
+  modified_at: 2026-12-01T07:20:54.409361873Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
@@ -128,6 +135,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2307a-5989-7a53-b3bf-95fe8c36b6f8
+  author: joe
+  timestamp: 2026-12-01T07:20:54.409340194Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
@@ -137,9 +153,3 @@ filed_at:
   aida_build_sha: d78ba1402f3
   vendor: claude
   session: 01a22849f8ff
-attention_reason:
-  category: design-fork
-  detail: 'The requested exact-match CLI regression runs and fails on main: Added: prints uppercase node hex while TOON add and show next commands use lowercase hex. Human show matches. The binding test-only brief precludes a production rendering fix. Publishing the registered test alone would fail CI. The test and ratchet entry are retained in the native worktree.'
-  lean: 'Authorize a separate production change that aligns TOON next IDs with Added: and validates the machine-output contract, then land the strict test.'
-  raised_by: implementer
-  raised_at: 2026-12-01T07:02:21.334870447Z
