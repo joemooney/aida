@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T17:42:47.955454501Z
+modified_at: 2026-12-01T17:43:19.670260599Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -274,6 +274,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3743 (worksheet ID TASK-b6b1278890774ef993d2ebc327862470-1840) is a completing change. The generated worksheet has no formal Acceptance or Verify section, so the lines below enumerate the obligations in the full requirement description and the landing behavior claimed by the change.. Triage reason: PR-5033 at 76b4a2dd45251bfa0072ccbaf7e158cf0dd259b8 conflicts with the protected base; resolve the conflict before review'
   created_at: 2026-12-01T17:42:47.955446990Z
   modified_at: 2026-12-01T17:42:47.955446990Z
+- id: 01a232b4-30a0-7803-88cb-b94ce36e2304
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3743):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0b871f725faa
+    Recorded: 2026-12-01T16:30:41.524995602+00:00
+    Findings:
+    1. TASK-3743 | aida-cli-lib/src/gate/trailer_coverage.rs:264 introduces a direct dependency on crate::criteria::acceptance_criteria outside trailer_coverage's frozen gate inventory. Exact-head CI fails gate_orchestrators_reach_outside_only_through_their_frozen_inventory on that path. Route the check through a permitted boundary (or obtain the required human approval for an inventory expansion) and run cargo test -p aida-cli-lib --lib gate_orchestrators_reach_outside_only_through_their_frozen_inventory.
+    2. TASK-3743 | aida-cli-lib/src/db_reconcile.rs:4346 and :4657: aida db reconcile-status can complete a Done spec from its landed trailer after a criterion is unchecked. complete_flip_under_lock protects ordinary aida pull flips, but reconciliation calls plan_reconcile_seam, which still returns Apply for this case, then calls mark_completed directly. Apply the blocker to replay preview and locked eligibility before calculating dependent completion credit, and cover a reopened checkbox through the actual reconcile path.
+    3. TASK-3743 | aida-cli-lib/src/gate/trailer_coverage.rs:338–355 applies the checkbox veto in admits to derived trailer IDs, while the merge transport still preserves completing commit evidence. A covered spec with an unchecked box loses its squash title ID, but the squash body keeps its covered bare trailer. Rebase/merge commit checks likewise test coverage alone before landing the original messages. Both live scanning and replay consume those trailers, so suppressed evidence can still drive replay or complete on a later scan after the checkbox is checked. Neutralize withheld squash-body trailers and define and test the corresponding behavior for merge methods that retain original messages.
+    4. TASK-3743 | aida-cli-lib/src/criteria.rs:305–325 keeps a headed section active through ordinary prose. With a checked criterion followed by a blank line, an 'Implementation notes:' paragraph, and an unchecked housekeeping bullet, the old collector stopped at the prose. The new parser treats the housekeeping bullet as an acceptance task and silently converts the publication to Refs. Preserve the prose boundary while still resuming after fenced examples, and cover both controls.
+    5. TASK-3743 | aida-cli-lib/src/criteria.rs:305–325 drops supported legacy criteria in paragraphs. An inline 'Acceptance:' followed immediately by '2) Second outcome' was a numbered criterion for the old collector. CommonMark keeps that non-1 marker in the same paragraph, and the new paragraph arm only emits explicitly labeled rows. It also truncates 'AC1. First line' followed by an indented continuation in the same paragraph. Retain those rows and full text so review prompts, coverage and regeneration keep the existing criteria.
+    6. TASK-3743 | aida-cli-lib/src/pr_service.rs:947–975 can expose an earlier completing group when withholding the last group. For a title 'fix: x (BUG-1) (BUG-2)' and an unchecked BUG-2, without_spec_trailer removes only the last group, leaving BUG-1 as the new final trailer even if it was absent from the admitted IDs. The new empty-subject fallback does not cover this nonempty result. Ensure the emitted squash subject carries completion IDs only from the admitted set, and add a regression for stacked groups.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T17:43:19.456375878Z
+  modified_at: 2026-12-01T17:43:19.456375878Z
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
