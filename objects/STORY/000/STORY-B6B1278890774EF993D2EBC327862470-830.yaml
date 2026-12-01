@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T05:29:30.822859701Z
+modified_at: 2026-12-01T05:34:11.536420717Z
 req_type: Story
 tags:
 - landing
@@ -901,6 +901,13 @@ comments:
     Validation completed so far includes cargo fmt, the 283-test ratchet manifest, 51 CI guard tests, and all 48 fast gates. The final targeted watchdog run is in progress under the lane launcher.
   created_at: 2026-12-01T05:29:30.822859701Z
   modified_at: 2026-12-01T05:29:30.822859701Z
+  session_id: 01a230054e1f
+  harness_version: codex-cli 0.167.0
+- id: 01a23018-a864-72f1-be1f-23e56b4274a9
+  author: dirtlab
+  content: Round 9 validation update. The final watchdog run passed all 27 tests, including the advisor ledger failure and retry, Busy-lock suppression, and the pinned fetch. I corrected the forge fixture to provide the required base ref and keep the forge-facing origin separate from the local fetch origin. Formatting, the ratchet manifest, and the affected executable, environment, Git maintenance and ownership source guards passed after the fixture changes. The earlier 48-gate fast run covered the same production patch.
+  created_at: 2026-12-01T05:34:11.536420717Z
+  modified_at: 2026-12-01T05:34:11.536420717Z
   session_id: 01a230054e1f
   harness_version: codex-cli 0.167.0
 history:
