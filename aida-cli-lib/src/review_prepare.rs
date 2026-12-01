@@ -1050,8 +1050,9 @@ fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
 /// out of the repository between two steps refuses the next step rather than
 /// carrying on through the moved handle. The failure cleanup (unlinking the
 /// temp file) is itself an unlink beneath the directory, so it is skipped once
-/// the directory is outside; an orphaned temp file left in a moved-out
-/// directory is preferred over mutating outside the checkout.
+/// the directory is outside (an orphaned temp file left in a moved-out
+/// directory is preferred over mutating outside the checkout), and a cleanup
+/// unlink that succeeds is verified afterwards like any other write.
 // trace:BUG-2802 | ai:claude
 fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
     use std::io::Write;
@@ -1080,13 +1081,21 @@ fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
         fd_fs::renameat(dir, tmp.as_str(), dir, name)?;
         dir.verify_write()
     })();
-    if placed.is_err() && dir.is_confined() {
+    if let Err(failed) = placed {
         // Only clean up while the directory is still inside the repository;
-        // the rename may already have consumed the temp name, so ignore
-        // ENOENT along with any other cleanup failure.
-        let _ = fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty());
+        // the rename may already have consumed the temp name, so a failed
+        // unlink (ENOENT or otherwise) is ignored. A SUCCESSFUL unlink is a
+        // mutation, so confinement is verified again after it and a directory
+        // that left the repository in between is reported, not discarded.
+        if dir.is_confined() {
+            confined_step("replace:cleanup");
+            if fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty()).is_ok() {
+                dir.verify_write()
+                    .with_context(|| format!("cleaning up after a failed replace: {failed}"))?;
+            }
+        }
+        return Err(failed.into());
     }
-    placed?;
     Ok(())
 }
 
@@ -2431,7 +2440,6 @@ fn worktree_entries_with_index(
     excludes: &[(&str, CompiledGlob)],
     modes: &BTreeMap<&[u8], Option<aida_core::review_engine::NonRegularKind>>,
 ) -> Result<Vec<RawDiffEntry>> {
-    use std::io::Read;
     let mut entries = Vec::new();
     let paths = paths.split(|&b| b == 0).filter(|p| !p.is_empty());
     for path in paths.collect::<BTreeSet<_>>() {
@@ -2470,12 +2478,11 @@ fn worktree_entries_with_index(
             }
             Confined::Missing => continue,
             Confined::NonRegular(kind) => entry.non_regular = Some(kind),
-            Confined::File(mut file) => {
-                let mut bytes = Vec::new();
-                if file.read_to_end(&mut bytes).is_err() {
+            Confined::File(file) => {
+                let Ok(bytes) = file.read_all() else {
                     entries.push(entry);
                     continue;
-                }
+                };
                 entry.is_binary = bytes.iter().take(8000).any(|&b| b == 0);
                 if !entry.is_binary {
                     entry.additions = bytes.split_inclusive(|&b| b == b'\n').count();
@@ -2579,23 +2586,43 @@ fn read_workspace_file(
     path: &[u8],
     excludes: &[(&str, CompiledGlob)],
 ) -> Result<Option<Vec<u8>>> {
-    use std::io::Read;
     if raw_review_path_excluded(path, excludes) {
         return Ok(None);
     }
-    let Confined::File(mut file) = open_confined(root, path)? else {
+    let Confined::File(file) = open_confined(root, path)? else {
         return Ok(None);
     };
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    Ok(Some(bytes))
+    Ok(Some(file.read_all()?))
 }
 
 /// A worktree path as `open_confined` found it.
 enum Confined {
     Missing,
     NonRegular(aida_core::review_engine::NonRegularKind),
-    File(std::fs::File),
+    File(ConfinedFile),
+}
+
+/// A regular file opened beneath a [`PinnedDir`], which it keeps alive until
+/// the contents are consumed so the read boundary can recheck confinement.
+// trace:BUG-2802 | ai:claude
+struct ConfinedFile {
+    dir: PinnedDir,
+    file: std::fs::File,
+}
+
+impl ConfinedFile {
+    /// Read the whole file. Confinement is checked before the read and again
+    /// after `read_to_end`, before any byte is returned: bytes read while the
+    /// parent sits outside the repository are discarded and refused.
+    fn read_all(mut self) -> std::io::Result<Vec<u8>> {
+        use std::io::Read;
+        self.dir.verify_confined()?;
+        let mut bytes = Vec::new();
+        self.file.read_to_end(&mut bytes)?;
+        confined_step("read:consumed");
+        self.dir.verify_confined()?;
+        Ok(bytes)
+    }
 }
 
 /// Upper bound on the `..` steps [`PinnedDir::verify_confined`] takes before
@@ -2703,6 +2730,15 @@ impl PinnedDir {
                 self.display()
             ),
         ))
+    }
+
+    #[cfg(test)]
+    fn try_clone(&self) -> std::io::Result<Self> {
+        Ok(Self {
+            dir: self.dir.try_clone()?,
+            root: self.root,
+            rel: self.rel.clone(),
+        })
     }
 
     /// Re-verify after a write; a directory that left the repository during
@@ -2865,26 +2901,22 @@ fn open_confined(root: &Path, rel: &[u8]) -> Result<Confined> {
     };
     #[cfg(test)]
     LEAF_OPENS.with(|o| o.borrow_mut().push(rel.to_vec()));
-    open_confined_leaf(&dir, name)
+    open_confined_leaf(dir, name)
 }
 
 /// Open the regular leaf `name` beneath `dir` for reading.
 ///
-/// The ancestry check runs before and after the `openat`, and this returns a
-/// bare `File` rather than keeping `dir` alive through the caller's read. That
-/// is deliberate (advisor ruling, round 3): once a file descriptor has been
-/// opened while `dir` was confined, it refers to that in-repository inode, and
-/// reads through it return that file's bytes. Moving the parent directory
-/// afterwards — even outside the repository — renames directory entries; it
-/// cannot redirect an already-open descriptor to a different file, so no
-/// outside content can be substituted at read time. The residual window is the
-/// usual check-to-use gap between the pre-check and the `openat` (see
-/// [`PinnedDir`]); the post-open check closes it for the opened object.
+/// The ancestry check runs before and after the `openat`. The returned
+/// [`ConfinedFile`] owns `dir`, so the check runs once more at the read
+/// boundary ([`ConfinedFile::read_all`]): a parent moved out of the
+/// repository after the open and before or during the read is refused there.
+/// The residual window is the usual check-to-use gap between two system calls
+/// (see [`PinnedDir`]).
 // trace:BUG-2802 | ai:claude
-fn open_confined_leaf(dir: &PinnedDir, name: &OsStr) -> Result<Confined> {
+fn open_confined_leaf(dir: PinnedDir, name: &OsStr) -> Result<Confined> {
     dir.verify_confined()?;
     let file = match fd_fs::openat(
-        dir,
+        &dir,
         name,
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
@@ -2902,7 +2934,7 @@ fn open_confined_leaf(dir: &PinnedDir, name: &OsStr) -> Result<Confined> {
     // A directory moved out between the check and the open: drop the file.
     dir.verify_confined()?;
     Ok(match kind {
-        FileType::RegularFile => Confined::File(file),
+        FileType::RegularFile => Confined::File(ConfinedFile { dir, file }),
         kind => Confined::NonRegular(non_regular_kind(kind)),
     })
 }
@@ -6361,7 +6393,6 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
     // trace:BUG-2802.AC1 | ai:claude
     #[test]
     fn bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo() {
-        use std::io::Read;
         use std::os::unix::fs::symlink;
 
         let temp = tempfile::tempdir().unwrap();
@@ -6378,12 +6409,11 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         std::fs::create_dir(&old).unwrap();
         std::fs::write(old.join(leaf), "decoy").unwrap();
 
-        let Confined::File(mut file) = open_confined_leaf(&dir, leaf).unwrap() else {
+        let Confined::File(file) = open_confined_leaf(dir.try_clone().unwrap(), leaf).unwrap()
+        else {
             panic!("expected the original file");
         };
-        let mut text = String::new();
-        file.read_to_string(&mut text).unwrap();
-        assert_eq!(text, "original");
+        assert_eq!(file.read_all().unwrap(), b"original");
         replace_output(&dir, leaf, "replacement\n").unwrap();
         append_output_at(&dir, leaf, "row").unwrap();
         open_child_dir(&dir, OsStr::new("nested"), true).unwrap();
@@ -6402,7 +6432,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         std::fs::remove_file(renamed.join(leaf)).unwrap();
         symlink(old.join(leaf), renamed.join(leaf)).unwrap();
         assert!(matches!(
-            open_confined_leaf(&dir, leaf).unwrap(),
+            open_confined_leaf(dir.try_clone().unwrap(), leaf).unwrap(),
             Confined::NonRegular(aida_core::review_engine::NonRegularKind::Symlink)
         ));
         assert!(replace_output(&dir, leaf, "refused").is_err());
@@ -6429,15 +6459,19 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         std::fs::write(old.join("sub/kept"), "kept").unwrap();
 
         // Pin both a read handle (via locate) and a write handle, and prove
-        // they work before the move so the refusals below come from it.
+        // they work before the move so the refusals below come from it: the
+        // positive control consumes the file through the production read path.
         let Located::Regular(read_dir, leaf) = locate_confined(&root, b"d/report").unwrap() else {
             panic!("expected a pinned regular leaf");
         };
         let write_dir = confined_dir(&root, [OsStr::new("d")], false).unwrap();
-        assert!(matches!(
-            open_confined_leaf(&read_dir, leaf).unwrap(),
-            Confined::File(_)
-        ));
+        let open = |dir: &PinnedDir| match open_confined_leaf(dir.try_clone().unwrap(), leaf) {
+            Ok(Confined::File(file)) => file,
+            _ => panic!("expected the confined report"),
+        };
+        assert_eq!(open(&read_dir).read_all().unwrap(), b"original");
+        // Opened while confined; consumed only after the move below.
+        let opened = open(&read_dir);
         let sub = open_child_dir(&write_dir, OsStr::new("sub"), false).unwrap();
 
         std::fs::rename(&old, &moved).unwrap();
@@ -6453,8 +6487,13 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 "{op}: error should name the confined path: {msg}"
             );
         };
-        // read
-        refused(open_confined_leaf(&read_dir, leaf).map(|_| ()), "read");
+        // read: a file opened while confined, consumed after the move
+        refused(
+            opened.read_all().map(|_| ()).map_err(Into::into),
+            "read after open",
+        );
+        // read: a fresh open through the moved handle
+        refused(open_confined_leaf(read_dir, leaf).map(|_| ()), "open");
         // write
         refused(append_output_at(&write_dir, leaf, "row"), "write");
         // rename (temp file + renameat onto the report)
@@ -6590,6 +6629,62 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
                 "{op}: nothing reappeared at the in-repo path"
             );
         }
+    }
+
+    /// AC1 at the two remaining boundaries: a parent moved out during the
+    /// read is refused after `read_to_end` (no bytes returned), and a failed
+    /// replace whose cleanup unlink succeeds after the parent left reports an
+    /// unconfined mutation instead of discarding the check.
+    // trace:BUG-2802.AC1 | ai:claude
+    #[test]
+    fn bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        let (old, moved) = (root.join("d"), temp.path().join("moved"));
+        std::fs::create_dir_all(&old).unwrap();
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(old.join("report"), "original").unwrap();
+        let hook = |steps: Vec<(&'static str, fn(&Path, &Path))>| {
+            let (old, moved) = (old.clone(), moved.clone());
+            CONFINED_STEP_HOOK.with(|h| {
+                *h.borrow_mut() = Some(Box::new(move |label: &str| {
+                    for (step, act) in &steps {
+                        if label == *step {
+                            act(&old, &moved);
+                        }
+                    }
+                }));
+            });
+        };
+        let move_out: fn(&Path, &Path) = |old, moved| std::fs::rename(old, moved).unwrap();
+
+        let Ok(Confined::File(file)) = open_confined(&root, b"d/report") else {
+            panic!("expected the confined report");
+        };
+        hook(vec![("read:consumed", move_out)]);
+        let read = file.read_all();
+        CONFINED_STEP_HOOK.with(|h| *h.borrow_mut() = None);
+        let msg = read
+            .expect_err("bytes read after the move must be refused")
+            .to_string();
+        assert!(msg.contains("refusing"), "{msg}");
+
+        std::fs::rename(&moved, &old).unwrap();
+        let dir = confined_dir(&root, [OsStr::new("d")], false).unwrap();
+        // Make the rename fail (a non-empty directory at the target), then
+        // move the parent out between the cleanup's pre-check and its unlink.
+        let block: fn(&Path, &Path) = |old, _| {
+            std::fs::create_dir_all(old.join("fresh/x")).unwrap();
+        };
+        hook(vec![
+            ("replace:synced", block),
+            ("replace:cleanup", move_out),
+        ]);
+        let result = replace_output(&dir, OsStr::new("fresh"), "new");
+        CONFINED_STEP_HOOK.with(|h| *h.borrow_mut() = None);
+        let msg = format!("{:#}", result.expect_err("cleanup must surface the move"));
+        assert!(msg.contains("unconfined write"), "{msg}");
+        assert!(msg.contains("failed replace"), "{msg}");
     }
 
     /// Path exclusions are decided before any open: a readable `.env`, a

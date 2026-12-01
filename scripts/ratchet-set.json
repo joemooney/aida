@@ -67,6 +67,7 @@
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
         "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
         "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
         "s2_export_gate_checks_changed_paths",
