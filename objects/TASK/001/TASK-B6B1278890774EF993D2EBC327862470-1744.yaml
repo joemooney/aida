@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T10:37:17.986709180Z
+modified_at: 2026-12-01T11:07:54.184356188Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -172,6 +172,19 @@ comments:
   modified_at: 2026-12-01T10:37:17.986709180Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2314a-2dd4-73f3-8d5b-022c9303c14c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 6b3d4d1ee10984ac84865dc98c234f807406dfb5; reviewed the merge-base diff and the working-tree resolution against host-staged integration parent 41656df57d31c46228c3e3d6f1b2920868286865. The host will create the merge commit.
+
+    AC1: [evidence: behavioral-test] tests/test_showcase_build.py:370 exercises published and fixture-built picker markup, light/dark/system selection, aria-pressed, OS changes, navigation, reload, and the exact aida-theme writes. The merge resolution at lines 409 and 487 adds the five integration blocked-storage cases through the same fixture. All 26 showcase tests passed with Node 24 and zero skips.
+
+    Probes: Compared the exact attribute, storage and media-query strings with the consumers. Kept the existing HTML parsing and JS execution model. Checked discovery across multiple pages, and removing every picker attribute from the home page in a temporary copy failed the test. Removing the code-review storage-write guard likewise failed. Fixed a path-key mismatch found by the first Node-backed run. The inherited inline execution fixture still passes if the enclosing script is changed to type="text/plain". That earlier finding remains outside this merge-only pickup. No conflict delimiters or whitespace errors remain in the resolved file.
+  created_at: 2026-12-01T11:07:54.184356188Z
+  modified_at: 2026-12-01T11:07:54.184356188Z
+  session_id: 01a231473e5d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
