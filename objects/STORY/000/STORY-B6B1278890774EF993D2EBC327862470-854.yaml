@@ -1,0 +1,26 @@
+id: 01a233d3-c66b-7963-b2b2-de851cd2c81d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-854
+agreed_id: STORY-3327
+title: 'Mechanical line-cap gate: ship refuses a diff over the brief''s declared cap unless an advisor waiver is recorded (per-project knob, default off)'
+description: |
+  Lanes routinely exceed their brief's declared line cap and publish anyway (2026-12-01: TASK-4017 368 vs 280; BUG-2810 263 vs 150; TASK-3680 110 vs 30), and briefs alone don't stop it. Advisor-123 17:00: a MECHANICAL gate beats wording.
+
+  ## Acceptance
+  - AC1: behind a per-project setting (default OFF = today's behaviour), `aida ship` / lane publication REFUSES when the diff (this round, or the PR total vs base) exceeds the cap declared in the lane's brief, unless an advisor waiver for that spec + head is recorded. The refusal names both counts, the cap and how to record a waiver; the work stays retained in the seat (no loss).
+  - AC2: an advisor can record a waiver (e.g. `aida ship --waive-cap` gated to the advisor role, or a recorded ruling the gate reads), and a recorded waiver lets the same publish proceed; tests for refuse → waive → publish and for knob-off = unchanged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T22:57:26.635246676Z
+modified_at: 2026-12-01T22:57:26.635246676Z
+req_type: Story
+filed_at:
+  code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
