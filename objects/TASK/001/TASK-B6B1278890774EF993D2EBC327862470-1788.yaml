@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T08:03:31.401979571Z
-modified_at: 2026-12-01T04:18:08.739557706Z
+modified_at: 2026-12-01T04:18:19.624416519Z
 req_type: Task
 tags:
 - carried-from:BUG-2793
@@ -55,6 +55,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-1788-review-docs` at head `e7ae84b3dd83e71c7902a732ea640f55c6344da6`.'
   created_at: 2026-12-01T04:18:08.739554392Z
   modified_at: 2026-12-01T04:18:08.739554392Z
+  session_id: 01a22fbf9313
+- id: 01a22fd3-3168-7a41-bd71-cc9b50fa842e
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-home-1788-review-docs` at head `e7ae84b3dd83e71c7902a732ea640f55c6344da6`.'
+  created_at: 2026-12-01T04:18:19.624413559Z
+  modified_at: 2026-12-01T04:18:19.624413559Z
   session_id: 01a22fbf9313
 history:
 - id: 01a22f96-aef0-7842-b6f1-e76e3a3b5f91
