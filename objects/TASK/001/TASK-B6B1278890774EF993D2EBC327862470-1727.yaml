@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T17:38:48.280310227Z
+modified_at: 2026-12-01T17:42:52.284023927Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -405,6 +405,26 @@ comments:
   modified_at: 2026-12-01T17:32:33.455363703Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232b3-c8e5-7d32-85f0-783db2c8f532
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9c1f5fb22b11b30f59a1a7b36d107bb1ff940248. Reviewed origin/main...HEAD, the HEAD working diff, and untracked additions. The checkout is clean. Replayed the three-way merge using temporary Git objects. The sole conflict is scripts/ratchet-set.json, whose committed test sets match the union of the two parents. Every other file matches the automatic merge.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:153 covers successful launch attribution, probe exclusion, overlapping thread scopes, and out-of-order restoration. It is retained byte-for-byte from the PR parent.
+
+    AC2: [evidence: behavioral-test] aida-cli/tests/task_1335_reconcile_unavailable_evidence.rs:506 tests two persisted records after a normal plan capture --stdout exit. The preceding round recorded a passing run of that integration test. At the merge head, I inspected the cli_entry.rs:319 shutdown call and the forge_calls.rs:100 drain budget. The merged-head unit filter includes the stalled-writer supervision test.
+
+    AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:247 checks the raw helper launch inventory, including the registration-poll path, and verifies that two helper calls count twice. The ratchet and its production call sites match the PR parent.
+
+    Deep pass covered caller and timestamp format, fixture process success and failure, zero and multiple launches and scopes, a busy writer, and attribution at successful spawn. The worker test still exercises the grant refusal. The merge introduces no new authority path. No merge fix was needed beyond the manifest. The inherited logging is best effort under contention, and legacy raw launches remain inventoried for separate migration.
+
+    Formatting, diff whitespace, and the 300-test source manifest check passed. The targeted tests, guard suite, and FAST gate were submitted to the lane runner. Hosted CI and a fresh independent review require publication of this exact merge head to PR #5027.
+  created_at: 2026-12-01T17:42:52.284023927Z
+  modified_at: 2026-12-01T17:42:52.284023927Z
+  session_id: 01a232afc5d7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
