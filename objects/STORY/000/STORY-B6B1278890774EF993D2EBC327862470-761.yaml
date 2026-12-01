@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T00:17:51.471076544Z
+modified_at: 2026-12-01T00:51:50.671626922Z
 req_type: Story
 tags:
 - containment
@@ -1360,6 +1360,24 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:15:23.418418570Z
   modified_at: 2026-12-01T00:15:23.418418570Z
+- id: 01a22f16-270f-76f2-8551-ebb9633062d5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0e09a5288e (S4b r10, #4936). Scope per the r10 brief: items 1-3 only. Net production lines: -7.
+
+    Acceptance evidence:
+    - 1 (backup): the .aida/posture-backups backup, local_posture_backup and its symlink test are deleted; backup_file(path) writes <file>.bak beside each config again. (a) Backups are created owner-only through aida_core::write_atomic_mode(.., 0o600), so the staging file has mode 0600 from open() (config_cmd_posture_backup_is_owner_only covers a 0644 source). (b) Both backups are written before either config is mutated (config_cmd_failed_posture_backup_leaves_both_originals: with a directory at .codex/config.toml.bak, the write fails and agents.toml and the Codex config stay byte-identical). (c) init's .gitignore now ignores .codex/*.bak, in a fresh file and when appending to an existing one (ignores_codex_posture_backup_fresh_and_appended checks this with git check-ignore). The codex_init.py fixture asserts that the scaffold tree holds no *.bak, the worktree is clean, and the backup is 0600.
+    - 2 (Codex selection): maybe_prompt_agent_posture(codex) and write_global_agents_permission_posture(.., codex) use the same is_none_or(|s| s.codex) rule as the posture fix. Contained routes through apply_permission_posture_for_selection. agent_posture_contained_without_codex_selection_writes_no_codex_config covers this under a temp AIDA_HOME/CODEX_HOME.
+    - 3 (absolute dir): the replay hint renders the resolved init root (offer_first_run_allowlists takes a named_dir bool, not the typed DIR). Covered by init_replay_hint_renders_a_relative_dir_absolute. Push retries use git -C <quoted abs dir>, the remote-create retry uses cd <quoted abs dir> && aida remote create, and the local-only note uses git -C. Covered by init_retry_hints_pin_the_absolute_project_dir and init_origin_retry_hint_*.
+
+    Probes: shell_quote leaves an all-safe path bare, which is still correct shell, and quotes any path with spaces or metacharacters. Backup staging still follows the integration write_atomic pattern (a sibling temp then a rename), so a symlinked .bak is replaced, not followed.
+
+    Residual risks: the 6 bug_home_149 interrupt/trap tests fail inside the lane sandbox. They exercise the shell wrapper's signal handling, which this diff does not touch. The stale native consent, the store, GitLab and mirror retry legs, --commit failure publication and the minimal-to-full docs are deferred to S4c per the brief.
+  created_at: 2026-12-01T00:51:50.671626922Z
+  modified_at: 2026-12-01T00:51:50.671626922Z
+  session_id: 01a22ef6c8d0
+  harness_version: 2.1.319 (Claude Code)
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
