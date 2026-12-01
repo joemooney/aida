@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-01T06:41:37.242052222Z
   modified_at: 2026-12-01T06:41:37.242052222Z
   session_id: 01a230455bbf
+- id: 01a2305c-0263-73a2-8725-9a8a3d56b203
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5011 TASK-HOME-1848 @ 50c4cf8e0e6 (published by the integration seat from the seat commit, a fast-forward of the pre-created branch): PASS. The showcase pages'' inline theme script (about, code-review, engineering-audit, features, reviewbench-report) keeps the chosen preference in memory (currentThemePref), set at load from getStoredThemePref and on every apply, so the prefers-color-scheme change listener follows System even when localStorage throws (previously it re-read storage, got ''light'' and stopped following). A test in tests/test_showcase_build.py covers it. Showcase docs + test only.'
+  created_at: 2026-12-01T06:47:23.154242261Z
+  modified_at: 2026-12-01T06:47:23.154242261Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23021-19d4-7a32-a228-ca3dd0a735c6
   author: joe
