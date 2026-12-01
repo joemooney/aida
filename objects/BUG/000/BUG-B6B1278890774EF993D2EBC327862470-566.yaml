@@ -10,12 +10,12 @@ description: |
   - AC2: every skipped head is logged with its reason, and `aida doctor` reports any open PR whose current head has had no verdict and no live reviewer for 60+ min.
   - AC3: no duplicate dispatch: review-watch checks for a live reviewer on the same head (including a manual or deputy dispatch) before launching.
   - AC4: regressions for each. Related: STORY-2768 (the landing reconciler), the long-term owner.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-01T14:36:13.601638986Z
+modified_at: 2026-12-01T14:36:23.999132919Z
 req_type: Bug
 comments:
 - id: 01a231ad-9bbf-7922-bee0-fd93ad546ea2
@@ -104,6 +104,15 @@ history:
   session_id: 01a231b6391f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23209-da41-7732-9945-96f22c4ecbff
+  author: joe
+  timestamp: 2026-12-01T14:37:16.225192795Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
