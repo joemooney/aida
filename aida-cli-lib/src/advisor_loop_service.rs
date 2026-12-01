@@ -1735,7 +1735,8 @@ mod loop_tests {
         assert_eq!(callers, ["cli", expected]);
     }
 
-    // trace:TASK-3892 | ai:codex
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1812 | ai:codex
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC1 | ai:codex
     #[test]
     fn task3892_rollover_service_binding_and_failures() {
         let temp = tempfile::tempdir().unwrap();
