@@ -3294,6 +3294,128 @@ git -C source rev-parse HEAD "$blob"
     }
     let again = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
     assert!(again.patch_id.is_some(), "clean checkout regains identity");
+    // trace:TASK-3874 | ai:claude
+    let children_since = |before: usize| -> Vec<String> {
+        let added = std::fs::read_to_string(&log_path).unwrap()[before..].to_owned();
+        added
+            .split("\n\n")
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
+    // Config cannot direct the evidence diff to an order file outside the checkout: a
+    // missing file fails any diff that opens it, yet identity and risk are unchanged.
+    let order = root.join("absent-order");
+    git(
+        &source,
+        &["config", "diff.orderFile", order.to_str().unwrap()],
+    );
+    let before = std::fs::read_to_string(&log_path).unwrap().len();
+    let ordered = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert!(ordered.patch_id.is_some() && !order.exists());
+    assert_eq!(
+        (&ordered.patch_id, &ordered.risk),
+        (&again.patch_id, &again.risk)
+    );
+    let diffs: Vec<_> = children_since(before)
+        .into_iter()
+        .filter(|c| c.lines().next().unwrap().contains(" diff "))
+        .collect();
+    assert_eq!(diffs.len(), 4, "{diffs:?}"); // patch identity + raw, numstat, patch
+    assert!(diffs
+        .iter()
+        .all(|c| c.contains("-c diff.orderFile=/dev/null diff ")));
+    git(&source, &["config", "--unset", "diff.orderFile"]);
+    // Reads are bracketed: a Git-directory change after the admission walk, made while
+    // the named child runs, discards the identity. A changed walk skips the forge read.
+    let arm = root.join("arm");
+    for (trigger, mutation, pr) in [
+        (
+            "config --no-includes",
+            "touch \"$GIT_DIR/objects/info/planted\"",
+            7,
+        ),
+        (
+            "symbolic-ref",
+            "git update-ref refs/remotes/origin/main HEAD",
+            0,
+        ),
+        (
+            "merge-base",
+            "printf '[aida]\\n\\tplanted = 1\\n' >>\"$GIT_DIR/config\"",
+            0,
+        ),
+        // The last identity-feeding child: the risk diff's patch text.
+        ("--patch", "touch \"$GIT_DIR/objects/info/planted\"", 0),
+    ] {
+        let shim = root.join("mutating-git");
+        crate::test_exec::write_executable(
+            &shim,
+            format!(
+                "#!/bin/sh\nif [ -e '{arm}' ]; then case \"$*\" in *'{trigger}'*) rm '{arm}'; {mutation};; esac; fi\nexec git \"$@\"\n",
+                arm = arm.display()
+            ),
+        );
+        std::fs::write(&arm, "").unwrap();
+        crate::review_risk::test_hooks::GIT.set(shim);
+        let v = event::verdict_event(&source, ChangeKey::pr(pr), &rec, None);
+        let risk = v.risk.unwrap();
+        assert!(!arm.exists(), "{trigger}: mutation never ran");
+        assert!(risk["tier"] == "STRICT" && v.base_ref.or(v.base_tip).or(v.patch_id).is_none());
+        assert!(
+            risk["reasons"]
+                .to_string()
+                .contains("changed while evidence"),
+            "{risk}"
+        );
+        assert!(
+            !gh_log.exists(),
+            "{trigger}: forge read after a changed walk"
+        );
+        let _ = std::fs::remove_file(source.join(".git/objects/info/planted"));
+        let _ = std::process::Command::new("git")
+            .args([
+                "-C",
+                source.to_str().unwrap(),
+                "config",
+                "--remove-section",
+                "aida",
+            ])
+            .output();
+        git(
+            &source,
+            &["update-ref", "refs/remotes/origin/main", "HEAD^"],
+        );
+    }
+    crate::review_risk::test_hooks::GIT.set(root.join("rec-git"));
+    let restored = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert_eq!(
+        (&restored.patch_id, &restored.risk),
+        (&again.patch_id, &again.risk)
+    );
+    // Partial-clone config alone (no .promisor pack) refuses at the config child, and no
+    // object or forge read follows it. The marker was left by the lazy fetch above.
+    std::fs::remove_file(&marker).unwrap();
+    for (key, value) in [
+        ("extensions.partialClone", "origin"),
+        ("remote.origin.promisor", "true"),
+        ("remote.origin.partialCloneFilter", "blob:none"),
+    ] {
+        git(&source, &["config", key, value]);
+        let before = std::fs::read_to_string(&log_path).unwrap().len();
+        assert!(
+            refused(&source, 7) && !gh_log.exists() && !marker.exists(),
+            "{key}"
+        );
+        let children = children_since(before);
+        assert_eq!(children.len(), 1, "{key}: {children:?}");
+        assert!(children[0]
+            .lines()
+            .next()
+            .unwrap()
+            .contains(" config --no-includes "));
+        git(&source, &["config", "--unset", key]);
+    }
     // Git directory indirection out of the checkout records nothing: commondir, gitfile, symlink.
     std::fs::write(source.join(".git/commondir"), "../../partial/.git").unwrap();
     assert!(refused(&source, 0));

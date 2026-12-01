@@ -859,7 +859,12 @@ pub(crate) fn patch_id_with(
         .iter()
         .map(|p| format!(":(top,literal,exclude){p}"))
         .collect();
+    // Config never reorders (or opens a file for) the evidence diff: an empty value
+    // makes Git fail to read '', so the order file is cancelled with /dev/null.
+    // trace:TASK-3874 | ai:claude
     let mut args = vec![
+        "-c",
+        "diff.orderFile=/dev/null",
         "diff",
         "--no-color",
         "--no-ext-diff",

@@ -27,7 +27,9 @@ pub(crate) struct RiskAssessment {
 }
 
 // trace:TASK-3874 | ai:codex
-pub(crate) struct LocalRepo(std::path::PathBuf);
+// The checkout plus the fingerprint of what the allowlist walk admitted. Reads are
+// bracketed: `unchanged` re-walks after the Git children and must match exactly.
+pub(crate) struct LocalRepo(std::path::PathBuf, [u8; 32]);
 
 impl LocalRepo {
     pub(crate) fn probe(root: &Path) -> Option<Self> {
@@ -44,17 +46,7 @@ impl LocalRepo {
         {
             return None;
         }
-        #[cfg(not(test))]
-        let limit = WALK_ENTRY_LIMIT;
-        #[cfg(test)]
-        let limit = test_hooks::ENTRY_LIMIT.get();
-        let deadline = crate::forge_lookup::forge_lookup_deadline()?;
-        let (done, scan) = std::sync::mpsc::channel();
-        let scanner = move || done.send(self_contained(&git_dir, limit, deadline));
-        std::thread::Builder::new().spawn(scanner).ok()?;
-        let wait = deadline.checked_duration_since(Instant::now())?;
-        scan.recv_timeout(wait).ok()??;
-        let repo = Self(root);
+        let repo = Self(root, fingerprint(git_dir)?);
         // Includes are never followed: any include.* or includeIf.* key refuses the checkout.
         let keys = risk_git_output(
             &repo,
@@ -108,6 +100,13 @@ impl LocalRepo {
             .flatten()
     }
 
+    // trace:TASK-3874 | ai:claude
+    /// Close the bracket: re-walk the Git directory and require the fingerprint taken
+    /// before the first Git child. Any difference, a failed stat or the deadline is false.
+    pub(crate) fn unchanged(&self) -> bool {
+        fingerprint(self.0.join(".git")) == Some(self.1)
+    }
+
     fn read_line(&self, args: &[&str]) -> Option<String> {
         let line = String::from_utf8(risk_git_output(self, args)?).ok()?;
         let line = line.strip_suffix('\n')?;
@@ -115,17 +114,43 @@ impl LocalRepo {
     }
 }
 
+// Run the walk on a thread bounded by the forge-lookup deadline.
+fn fingerprint(git_dir: std::path::PathBuf) -> Option<[u8; 32]> {
+    #[cfg(not(test))]
+    let limit = WALK_ENTRY_LIMIT;
+    #[cfg(test)]
+    let limit = test_hooks::ENTRY_LIMIT.get();
+    let deadline = crate::forge_lookup::forge_lookup_deadline()?;
+    let (done, scan) = std::sync::mpsc::channel();
+    let scanner = move || done.send(self_contained(&git_dir, limit, deadline));
+    std::thread::Builder::new().spawn(scanner).ok()?;
+    let wait = deadline.checked_duration_since(Instant::now())?;
+    scan.recv_timeout(wait).ok()?
+}
+
 // trace:TASK-3874 | ai:claude
 // An allowlist, not an attack list: a bounded lstat walk of the WHOLE Git directory
 // (objects, refs, packed files, info, everything) admits only regular files and
 // directories, with no alternates and no promisor pack. A symlink or any other entry
-// type, over the entry cap or past the deadline, fails closed.
-fn self_contained(git_dir: &Path, limit: usize, deadline: Instant) -> Option<()> {
+// type, over the entry cap or past the deadline, fails closed. The result fingerprints
+// every admitted entry (path, type, device, inode, size, mtime) and the config bytes.
+fn self_contained(git_dir: &Path, limit: usize, deadline: Instant) -> Option<[u8; 32]> {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    let mut record = |path: &Path, meta: &std::fs::Metadata| -> Option<()> {
+        hash.update(path.as_os_str().as_encoded_bytes());
+        hash.update([0, u8::from(meta.is_dir())]);
+        for field in stat_key(meta)? {
+            hash.update(field.to_le_bytes());
+        }
+        Some(())
+    };
+    record(git_dir, &lstat(git_dir).ok().filter(|m| m.is_dir())?)?;
     let (mut pending, mut seen) = (vec![git_dir.to_owned()], 0usize);
     while let Some(dir) = pending.pop() {
+        let mut entries = Vec::new();
         for entry in dir.read_dir().ok()? {
             let entry = entry.ok()?;
-            let (kind, path) = (entry.file_type().ok()?, entry.path());
             seen += 1;
             if seen > limit
                 || Instant::now() >= deadline
@@ -133,18 +158,58 @@ fn self_contained(git_dir: &Path, limit: usize, deadline: Instant) -> Option<()>
                     entry.file_name().to_str(),
                     Some("alternates" | "http-alternates")
                 )
-                || path.extension() == Some("promisor".as_ref())
+                || entry.path().extension() == Some("promisor".as_ref())
             {
                 return None;
             }
-            if kind.is_dir() {
+            entries.push(entry.path());
+        }
+        // Directory order is not stable across walks; the fingerprint must be.
+        entries.sort();
+        for path in entries {
+            let meta = lstat(&path).ok()?;
+            record(&path, &meta)?;
+            if meta.is_dir() {
                 pending.push(path);
-            } else if !kind.is_file() {
+            } else if !meta.is_file() {
                 return None;
             }
         }
     }
-    Some(())
+    hash.update(std::fs::read(git_dir.join("config")).ok()?);
+    Some(hash.finalize().into())
+}
+
+#[cfg(unix)]
+fn stat_key(meta: &std::fs::Metadata) -> Option<[u64; 5]> {
+    use std::os::unix::fs::MetadataExt;
+    let ns = |s: i64, n: i64| {
+        (s as u64)
+            .wrapping_mul(1_000_000_000)
+            .wrapping_add(n as u64)
+    };
+    let (mtime, ctime) = (
+        ns(meta.mtime(), meta.mtime_nsec()),
+        ns(meta.ctime(), meta.ctime_nsec()),
+    );
+    Some([meta.dev(), meta.ino(), meta.size(), mtime, ctime])
+}
+
+// No device/inode here: size and modification time are the whole key.
+#[cfg(not(unix))]
+fn stat_key(meta: &std::fs::Metadata) -> Option<[u64; 5]> {
+    let mtime = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some([
+        0,
+        0,
+        meta.len(),
+        mtime.as_secs(),
+        u64::from(mtime.subsec_nanos()),
+    ])
 }
 
 fn absent(path: &Path) -> bool {
@@ -184,7 +249,13 @@ fn local_git(root: &Path) -> Command {
     for config in "fsmonitor=false hooksPath=/dev/null attributesFile=/dev/null".split(' ') {
         cmd.arg("-c").arg(format!("core.{config}"));
     }
-    cmd.args(["-c", "submodule.recurse=false"]);
+    // An empty diff.orderFile makes Git fail to read '', so cancel it with /dev/null.
+    cmd.args([
+        "-c",
+        "submodule.recurse=false",
+        "-c",
+        "diff.orderFile=/dev/null",
+    ]);
     cmd
 }
 
