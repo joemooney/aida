@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T17:48:10.292372633Z
+modified_at: 2026-12-01T18:06:00.674502619Z
 req_type: Task
 comments:
 - id: 01a232b2-28d9-7043-ae9a-81502baa1914
@@ -34,6 +34,23 @@ comments:
   modified_at: 2026-12-01T17:40:38.956377711Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232c8-f882-7581-8d25-b49d9cc5ba1a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: dbe14599f883bf1118aac50af6a8cd79cdb79534. Reviewed the merge-base diff, the native working-tree diff, and the untracked route-mail test. The patch totals 149 changed lines.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/maintenance_schedule.rs:1379 stages each matched trip with its body and explicit seats. The tick persists the route ledger before delivery and reloads it for retries at line 1572. The regression starting at aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs:5 blocks mailbox writes, rotates events.jsonl, and checks the recipients of the recovered mail.
+
+    AC2: [evidence: behavioral-test] PASS. The same regression covers overlapping role spellings, an archived message left behind in the post-write crash window, and an unrelated cursor advancing before a mail retry. Stable IDs come from aida-cli-lib/src/maintenance_schedule.rs:1547. The cursor save precedes mail delivery.
+
+    Deep pass covered role alias and case handling, YAML pending and sent states, multiple recipients and routes, and blocked mailbox writes. The existing scheduler lock and mailbox lifecycle writer retain their authority checks. The refusal fixture checks that a blocked destination leaves the ledger pending. The initial FAST run caught selection of a single test from a shared test module. The dedicated ratchet module fixed that failure. Formatting, the 296-test manifest check, eight ratchet planner checks, 87 maintenance tests, and 51 CI guard tests passed.
+
+    Residual risk: generic Git-conflict resolution can discard pending entries when independently ticking store clones diverge. Filed TASK-73022632d35647cca3858b18ac0723e3-100. STORY-3321 remains referenced by the body. Report rendering, MailReceived and pruning are outside this slice.
+  created_at: 2026-12-01T18:06:00.674502619Z
+  modified_at: 2026-12-01T18:06:00.674502619Z
+  session_id: 01a232b564ab
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
