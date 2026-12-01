@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T06:37:03.602434738Z
+modified_at: 2026-12-01T07:02:09.993377401Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -46,6 +46,23 @@ comments:
   modified_at: 2026-12-01T06:35:29.692594669Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23069-3501-7a90-9920-54e9394dabf7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
+    The origin/main merge-base diff was empty. Reviewed the native pending diff and the new task_3574_gc_admin_tests.rs file, 144 changed lines total.
+
+    AC1: [evidence: behavioral-test] PASS. agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path (aida-cli-lib/src/tests/task_3574_gc_admin_tests.rs:5) uses two real Git worktrees with basename lane and verifies that the lease for lane1 keeps its marker owner Live after the admin directory is removed.
+    AC2: [evidence: behavioral-test] PASS. The same test removes the matching lease while retaining the other live lane lease and verifies Dead. It also verifies that a process below the matching worktree keeps the owner Live. The existing fail-safe test preserves the live, dormant, unknown and stale cases.
+
+    Probes checked exact repository-scoped admin paths (aida-core/src/mailbox_lifecycle/leftovers.rs:222 and aida-cli-lib/src/agent_registry_root.rs:575), absolute and relative Git pointers, competing leases, and the live-owner refusal to reap. Git accepts a symlinked pointer, so the matcher follows it and uses a bounded regular-file read. The ratchet initially refused partial enrollment of a mixed test module. The new regression now has a dedicated file and filter. GC uses its existing local lease and process snapshot. The pending tree has launcher validation and hosted CI will run on the published head.
+
+    Final validation passed: 2 focused tests, 51 CI guard tests, 48 fast gates, the 284-test ratchet manifest check, all 8 ratchet-set tests, cargo fmt --all -- --check, and diff whitespace checks.
+  created_at: 2026-12-01T07:02:09.993377401Z
+  modified_at: 2026-12-01T07:02:09.993377401Z
+  session_id: 01a230518a8e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
