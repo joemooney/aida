@@ -1,5 +1,6 @@
 id: 01a23069-7a48-7d02-9e17-685631aea361
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-097
+agreed_id: TASK-4001
 title: Native lane cannot run nested bwrap fixtures on writable scratch
 description: The TASK-3838 lane runner mounts /var/tmp read-only. Patched job j20261201T065352631-2-0 compiled, then 17 live fixture tests stopped at scratch allocation with EROFS. The runner also refused make test-touched. Validate on the CI host with writable /var/tmp and preserve refusal to fall back into the Cargo target or /tmp.
 status: Draft
@@ -14,6 +15,13 @@ tags:
 - kind:followup-suggestion
 - linked:TASK-3838
 - severity:minor
+history:
+- id: 01a230aa-e85b-7772-ab56-eada7bd6e5e6
+  author: joe
+  timestamp: 2026-12-01T08:13:56.699502717Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: bd4d9763c9

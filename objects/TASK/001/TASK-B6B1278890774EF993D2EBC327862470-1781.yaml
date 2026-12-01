@@ -1,5 +1,6 @@
 id: 01a22b67-ace1-7822-85ab-fc68f099c6ea
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1781
+agreed_id: TASK-4010
 title: 'Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:916–918 and 1109–1112 — Registry loads now run Gi'
 description: |-
   From TASK-3903
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a211a0-ecca-7332-aafe-d4b89f34b62d
   created_at: 2026-11-30T07:42:24.481504131Z
+history:
+- id: 01a230ad-fedf-7233-b5d9-8b19988f364d
+  author: joe
+  timestamp: 2026-12-01T08:17:19.071698641Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 96f6eeb6a063171255f00e54b098442db7b4bb81
   branch: pr-4929

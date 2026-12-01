@@ -1,5 +1,6 @@
 id: 01a22ca1-5339-7d70-9968-98ffe454c95d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1832
+agreed_id: TASK-4006
 title: 'Review follow-up: The new acceptance check can miss unchecked criteria that the project''s own criteria reade'
 description: |-
   From TASK-3885
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T13:25:20.362400901Z
+history:
+- id: 01a230ac-a397-7080-858b-ec4b344cf7e2
+  author: joe
+  timestamp: 2026-12-01T08:15:50.167070470Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0aa654a70e8f2faaaec1056f40ae99d257e70b5a
   branch: pr-4958
