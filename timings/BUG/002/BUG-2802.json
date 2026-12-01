@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2802",
+  "publishes": [
+    {
+      "at": "2026-12-01T15:35:20.756110919Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-30T22:40:06.249649650Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4991,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "eacc044300ccfd4f21930c530c7c027d177a070c"
+      }
+    },
+    {
+      "ts": "2026-11-30T22:40:11.997259737Z",
+      "spec": "BUG-2802",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on BUG-2802. The full pinned landing diff was reviewed against the generated completing-spec worksheet.\nBUG-b6b1278890774ef993d2ebc327862470-562.AC1 — unverified. Source verifies the dirfd-relative conversion and removal of /proc/self/fd path re-resolution. The moved-directory test demonstrates that those operations still succeed outside the checkout.\nBUG-b6b1278890774ef993d2ebc327862470-562.AC2 — unverified. The regression moves the pinned directory outside the checkout between pin and use, then asserts the outside effects the criterion requires it to prevent.\nBUG-2802 (bug protocol), the PR touches at least one test file — met. The protocol counts the added inline Rust test in aida-cli-lib/src/review_prepare.rs.\nThe original head is two commits behind the pinned main base c0249497a19212ca68554e94e79a7ef670cd7d54. Neither finding depends on code changed by those base commits. CI was pending at the exact reviewed head and the fast gates had passed. Assessment used source and existing CI evidence.",
+        "recovery_hint": "address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T22:50:31.211143259Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T23:35:55.724361865Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4991,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6c548a3bdbb383ff4943b63f59b0d941f46bdc54"
+      }
+    },
+    {
+      "ts": "2026-11-30T23:36:01.180239044Z",
+      "spec": "BUG-2802",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original head tree. BUG-2802 AC1 FAIL: descriptor-relative lookup and the in-checkout identity test are present, but the November 30 advisor ruling requires a fresh boundary check at each operation and post-mutation verification. AC2 PARTIAL: the traced moved-directory test checks helper-entry refusal and an unchanged outside tree, but misses actual content reads and report publication after a move. FAST CI passed at the exact head. This verdict is based on source review and existing CI evidence.",
+        "recovery_hint": "address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T00:22:56.261301530Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:37:51.507746910Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4991,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ee06c31bd46c6b262fc7574970dc3bceff569ebb"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:38:06.509045210Z",
+      "spec": "BUG-2802",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original PR head tree. BUG-2802 AC1 FAIL: descriptor-relative operations and the fresh prechecks on the main output path are present, but content consumption lacks a confinement check and cleanup unlink lacks the required post-mutation check. AC2 PARTIAL: the new mid-helper tests cover report publication, append, and directory creation, while the read case only exercises opening. The spec records the November 30 ruling requiring a check at each read and a post-check for each mutation. The implementation cites a later read exception, but the available authoritative spec and worksheet do not establish it. FAST CI passed at the exact head. Review relied on source and existing CI evidence.",
+        "recovery_hint": "address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T01:50:30.986184413Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T03:09:44.237572609Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4991,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7cd96064f2fd25cdd5d26c6371cd09925de78c1e"
+      }
+    },
+    {
+      "ts": "2026-12-01T03:11:09.072048168Z",
+      "spec": "BUG-2802",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed the complete landed diff on protected main 4692264736e52b86718a6f27c85d0724e30d206f. BUG-2802 AC1 fails on the partial-write error path even though descriptor-relative operations, content-read checks and the successful cleanup post-check are in place. AC2 passes by source inspection of the traced tests covering the moved parent, actual content consumption and publication boundary with unchanged outside snapshots. FAST CI passed at the original PR head. The separate merge-hold check was pending. No local tests were run. Neither finding depends on the intervening base change, which overlaps this PR only in the store-writer inventory.",
+        "recovery_hint": "address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T03:17:14.137796325Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:32:20.513328409Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4991,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8dff2bf6d3d0dfe254f1557329ea279a819c76fd"
+      }
+    },
+    {
+      "ts": "2026-12-01T15:28:10.489087952Z",
+      "spec": "BUG-2802",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4991
+      }
+    },
+    {
+      "ts": "2026-12-01T15:35:20.262764111Z",
+      "spec": "BUG-2802",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ebc2cc2175fcbec0289b25f27e4fc94551501614",
+        "pr": 4991,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
