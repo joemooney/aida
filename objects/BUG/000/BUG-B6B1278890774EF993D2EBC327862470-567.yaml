@@ -9,12 +9,12 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T22:39:41.959339750Z
+modified_at: 2026-12-01T23:03:11.229449680Z
 req_type: Bug
 tags:
 - strict
@@ -423,6 +423,24 @@ comments:
   modified_at: 2026-12-01T22:34:10.547898917Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233d8-e533-7c13-95cc-182be4cf6d71
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD c45c13442d77159c6b611b2a0f409ed3f4d39b76 against origin/main and also reviewed the native lane's working diff. The round draft is 258 insertions and 85 deletions, exceeding the binding 120-line limit. No completion claim.
+
+    - AC1: [evidence: behavioral-test] The draft carries typed transient reads through final proof and pre-merge refresh for required-check discovery, exact-commit CI, Actions, train metadata and pinned labels. The live fixture adds required-check and commit API 503s, truncated metadata and labels, incomplete Actions pages, wrong heads and owners, malformed local ledger, confirmed hold and an issued merge 403. The earlier forge run passed 349 tests, including the forge-command allowlist. The first filter missed the train regression. The corrected launcher run is j20261201T225744167-4-0.
+    - AC2: [evidence: behavioral-test] The fixture checks journaled suspend and resume after required-check and incomplete Actions exhaustion, and proof reuse at the 16 MiB boundary. These assertions await the corrected train run.
+    - AC3: [evidence: behavioral-test] The fixture exercises one truncated Actions reply followed by valid JSON and a real local fixture merge. The corrected train run is the evidence for this case.
+
+    Final train call inventory for the PR body: gh pr checks --required, gh api for commits/{sha}/check-runs and /status, gh api for actions/runs/{id} and paginated Actions runs and attempt jobs, gh pr view for final metadata, repository-pinned gh pr view for hold labels, gh pr merge with the exact-head pin, and gh pr view for post-error merge reconciliation. The member rechecks also read metadata, labels, title and body, and commit CI. Some nested member gate adapters still flatten typed errors. Advisor-mode review-watch reads use their own adapters. Corpus refusal can also invoke hold-label mirroring. The inventory is incomplete until those paths are brought under the same model.
+
+    The adversarial sweep checked HTTP casing and response shape, pagination count and identity, both open and already-landed merge confirmations, hold and exact-head refusal, and the bounded ledger read. The remaining design issue is an issued gh pr merge failure that supplies only human-readable stderr with no HTTP code. The installed command has no structured output flag, so that response cannot be identified as malformed JSON without reading prose. The draft preserves the issued marker and uses existing reconciliation. CI guard tests passed 52 of 52. Formatting, Git whitespace and the 309-test source ratchet manifest checked cleanly. The complete fast gate is j20261201T225321235-2-0.
+  created_at: 2026-12-01T23:03:01.603645361Z
+  modified_at: 2026-12-01T23:03:01.603645361Z
+  session_id: 01a233c32632
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
@@ -597,6 +615,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a233d9-0aa7-7810-be62-fdc47b0d4006
+  author: dirtlab
+  timestamp: 2026-12-01T23:03:11.783490023Z
+  session_id: 01a233c32632
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -607,3 +634,9 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Joe triage per r4. The uncommitted draft exceeds the 120-line limit. AC1 also still needs a decision on the merge transport: gh pr merge can return a nonzero exit with only human-readable stderr and exposes no JSON output flag. In that case machine evidence alone cannot distinguish a malformed API reply from a definitive refusal. Nested member/advisor adapters also still need typed propagation.'
+  lean: Keep the exact-head pin and reconciliation, and authorize a structured merge API response or an explicit policy for ambiguous gh pr merge failures.
+  raised_by: implementer
+  raised_at: 2026-12-01T23:03:11.229449680Z
