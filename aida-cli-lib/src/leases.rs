@@ -381,6 +381,7 @@ fn read_lease_text(path: &std::path::Path, limit: u64, flags: i32) -> std::io::R
 // trace:TASK-3680 | ai:codex — classification for the pickup diagnostic only.
 fn lease_refusal_kind(name: &str, raw: &str) -> &'static str {
     let kind = || {
+        let raw = (raw.len() <= 1024 * 1024).then_some(raw)?;
         let table = raw.parse::<toml::Table>().ok()?;
         match table.get("mcp_claim") {
             Some(value) => value.as_bool(),
@@ -2400,7 +2401,7 @@ pub(crate) fn list_leases_strict(
     project_root: &std::path::Path,
     spec_ids: &[&str],
 ) -> Result<Vec<SessionLease>, String> {
-    list_leases_strict_inner(project_root, spec_ids, false, false)
+    list_leases_strict_inner(project_root, spec_ids, false, None)
         .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
@@ -2412,28 +2413,29 @@ pub(crate) fn list_leases_strict(
 pub(crate) fn list_leases_strict_all(
     project_root: &std::path::Path,
 ) -> Result<Vec<SessionLease>, String> {
-    list_leases_strict_inner(project_root, &[], true, false)
+    list_leases_strict_inner(project_root, &[], true, None)
         .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
 pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, &'static str);
 
 /// [`list_leases_strict_all`], keeping the file each lease was read from so a
-/// refusal can name it and report the kind from the bounded scan.
+/// refusal can name it and classify matching branch blockers from their scan snapshot.
 // trace:BUG-2698 | ai:claude
 pub(crate) fn list_leases_strict_all_with_paths(
     project_root: &std::path::Path,
+    branch: &str,
 ) -> Result<Vec<LeaseRefusalEvidence>, String> {
-    list_leases_strict_inner(project_root, &[], true, true)
+    list_leases_strict_inner(project_root, &[], true, Some(branch))
 }
 
 fn list_leases_strict_inner(
     project_root: &std::path::Path,
     spec_ids: &[&str],
     any_unparseable_is_unknown: bool,
-    with_kind: bool,
+    refusal_branch: Option<&str>,
 ) -> Result<Vec<LeaseRefusalEvidence>, String> {
-    let limit = if with_kind { 1024 * 1024 } else { u64::MAX };
+    let limit = u64::MAX;
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Ok(Vec::new());
@@ -2465,7 +2467,7 @@ fn list_leases_strict_inner(
         match read_lease_file_for_gate(&label, || read_lease_text(&p, limit, 0), spec_ids) {
             LeaseFileRead::Lease(evidence) => {
                 let (lease, raw) = *evidence;
-                let kind = if with_kind {
+                let kind = if refusal_branch == Some(lease.branch.as_str()) {
                     lease_refusal_kind(name, &raw)
                 } else {
                     ""

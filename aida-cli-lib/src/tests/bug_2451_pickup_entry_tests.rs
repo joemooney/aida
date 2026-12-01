@@ -891,6 +891,56 @@ fn bug_2549_prless_lane_records_lease_head_then_resets_after_release() {
         .any(|c| c.content.contains(&head) && c.content.contains(&lease.branch)));
 }
 
+// trace:TASK-3680 | ai:codex
+#[test]
+fn task_3680_canonical_resume_ignores_oversized_nonblockers() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let mut ambient =
+        crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    let gh = recovery_forge_fixture(&fx.main, &fx.root);
+    ambient.set_key("AIDA_TEST_GH_BINARY", &gh);
+    git_ok(&fx.main, &["branch", "bug-2451"]);
+    let sessions = crate::leases::leases_dir(&fx.main);
+    std::fs::create_dir_all(&sessions).unwrap();
+    let padding = format!("# {}\n", "x".repeat(1024 * 1024));
+    let lease = "\
+id = 'oversized'
+scope = 'BUG-9999'
+slug = 'bug-9999'
+owner = 'test'
+worktree_path = '/unused'
+branch = 'bug-9999'
+started_at = '2026-11-18T19:49:00Z'
+hostname = 'test'
+";
+    let lock = "\
+scope = 'BUG-9999'
+worktree_path = '/unused'
+started_at = '2026-11-18T19:49:00Z'
+authorized_by = 'test'
+aida_lock_only = true
+";
+    std::fs::write(sessions.join("oversized.toml"), lease.to_owned() + &padding).unwrap();
+    std::fs::write(
+        sessions.join("lock-oversized.toml"),
+        lock.to_owned() + &padding,
+    )
+    .unwrap();
+    assert_eq!(
+        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+        Some("bug-2451".into())
+    );
+    let blocker = lease.replace("branch = 'bug-9999'", "branch = 'bug-2451'");
+    std::fs::write(sessions.join("oversized.toml"), blocker + &padding).unwrap();
+    let error = crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("unknown kind of lease oversized"), "{error}");
+}
+
 // trace:BUG-2549 | ai:codex
 #[test]
 fn bug_2549_canonical_branch_with_foreign_lease_refuses() {

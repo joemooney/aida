@@ -43,7 +43,7 @@ fn fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
 #[test]
 fn bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds() {
     let (tmp, plain, claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let path_of = |id: &str| {
         leases
             .iter()
@@ -69,7 +69,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         let path = plain.with_file_name(name);
         std::fs::write(path, lease_toml(id, "bug-2698", None) + field).unwrap();
     }
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let blockers: Vec<_> = leases
         .iter()
         .filter(|(_, lease, _)| lease.branch == "bug-2698")
@@ -108,7 +108,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
 #[test]
 fn bug_2698_refusal_uses_singular_for_one_lease() {
     let (tmp, _plain, _claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let blockers: Vec<_> = leases
         .iter()
         .filter(|(_, lease, _)| lease.id == "aaaaaaaaaaaa")
@@ -128,7 +128,7 @@ fn bug_2698_refusal_keeps_scanned_kind_without_opening_replacement() {
     let (tmp, path, _) = fixture();
     let raw = lease_toml("aaaaaaaaaaaa", "bug-2698", Some(4242));
     std::fs::write(&path, format!("{raw}mcp_claim = true\n")).unwrap();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
     let blocker = leases.iter().find(|(file, _, _)| *file == path).unwrap();
     let replacement = tmp.path().join("replacement");
     std::fs::write(&replacement, raw).unwrap();

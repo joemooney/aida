@@ -996,8 +996,8 @@ pub(crate) fn canonical_resume_branch(
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
-    let leases =
-        crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
+    let leases = crate::leases::list_leases_strict_all_with_paths(root, &branch)
+        .map_err(anyhow::Error::msg)?;
     let blockers: Vec<_> = leases
         .iter()
         .filter(|(_, lease, _)| lease.branch == branch)
