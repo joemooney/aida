@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T20:32:21.710834441Z
+modified_at: 2026-12-01T20:33:20.051119569Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -441,6 +441,13 @@ comments:
   modified_at: 2026-12-01T20:32:21.579915088Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2334f-d6b3-7941-b93e-757acba5524b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Joe: BUG-2804.AC1 is implemented and validated in the retained native worktree. The patch exceeds the round-4 30-line cap (85 insertions and 23 deletions). The targeted main/integration regression, 52 CI guard tests, formatting, ratchet manifest, and make check-ci-fast passed. Publication needs an advisor decision on the line cap.. Triage reason: r4 punted on cap only; waived'
+  created_at: 2026-12-01T20:33:20.051117783Z
+  modified_at: 2026-12-01T20:33:20.051117783Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
@@ -612,6 +619,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2334f-d6b3-7941-b93e-756da9b28075
+  author: joe
+  timestamp: 2026-12-01T20:33:20.051100255Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -625,8 +641,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
-attention_reason:
-  category: other
-  detail: 'Joe: BUG-2804.AC1 is implemented and validated in the retained native worktree. The patch exceeds the round-4 30-line cap (85 insertions and 23 deletions). The targeted main/integration regression, 52 CI guard tests, formatting, ratchet manifest, and make check-ci-fast passed. Publication needs an advisor decision on the line cap.'
-  raised_by: implementer
-  raised_at: 2026-12-01T20:20:18.699713302Z
