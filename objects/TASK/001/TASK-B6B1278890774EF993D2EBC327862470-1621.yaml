@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-11-29T12:21:45.716610687Z
+modified_at: 2026-12-01T02:09:36.757733420Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -28,6 +28,20 @@ comments:
   content: 'ACCEPTANCE added at approval [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: First-run regression with BUG-445 consequences: lanes run without hooks or skills. AC: `queue work` (or doctor) warns when the primary has uncommitted AIDA scaffolding, plus a test.'
   created_at: 2026-11-29T12:21:43.649747623Z
   modified_at: 2026-11-29T12:21:43.649747623Z
+- id: 01a22f5d-bf63-7552-aa2c-3acceb1328fb
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:09):
+    # TASK-3578 (INTEGRATION track; advisor-123 19:08 approved it for the integration bundle). Lane: CODEX. NEW branch from integration. One spec, ≤150 changed lines. Commit trailer: (TASK-3578).
+    PROBLEM: an agent-run (non-TTY) aida init now leaves the AIDA scaffolding uncommitted. It also no longer seeds the human_only "Commit AIDA scaffolding" task (init_cmd.rs ~2454, `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs ~2478-2486) explains the risk: a queue-work worktree branched from main lacks .gitignore, .claude and .aida/config.toml.
+    DO: add a durable reminder that does NOT consume a spec ID. Use an `aida doctor` check that warns when the primary checkout has uncommitted AIDA scaffolding (.aida/config.toml, the AIDA .gitignore entries, .claude links), with the exact fix hint. Add a regression test: a non-TTY init leaves the scaffolding uncommitted, and the doctor check reports it; after a commit, the check is clean.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register any new test in its ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T02:09:36.757733420Z
+  modified_at: 2026-12-01T02:09:36.757733420Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
