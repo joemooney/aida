@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-01T14:43:54.898555744Z
+modified_at: 2026-12-01T14:57:34.249616600Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -202,6 +202,22 @@ comments:
   modified_at: 2026-12-01T14:39:47.822706991Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2321c-7254-71e3-a37e-3880c91d6c4f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d9082eca62ae415a5e341d2e42ed38d361d6dc37, plus the pending one-line patch in aida-cli-lib/src/gate/dispatch_deps.rs:278. Reviewed the merge-base diff against origin/main, the working-tree diff, and the untracked inventory.
+
+    R3 finding 1 [evidence: configuration-validation] PASS. FACADE_EXTERNAL_LEAVES declares exactly crate::BoundedCommandOutput::TimedOut, with a justification for keeping the typed result from the existing bounded transport. The path matches the use in gate/kernel_deps.rs:556. gate_kernels_reach_outside_only_through_listed_leaves executed and passed (1 test).
+
+    Reviewed the timeout flow across kernel_deps, review_carryover, pr_train, pr_train_check, pr_train_regen, and pr_train_verified. The typed timeout reaches the dry-run NotChecked row, and error propagation still aborts structural verification. Checked literal matching, format handling, and multiple-car behavior. The test-only inventory entry introduces no runtime grant or bypass. The existing task3653_stacked_plan_accepts_disjoint_store_writer_rows regression covers stalled Git commands, typed timeout with a clock check that returns false, and a later car left NotChecked. No tests were weakened.
+
+    Formatting and diff whitespace checks passed. The ratchet manifest matched 287 tests. All 51 aida-ci-guards tests and all 48 FAST gates passed. The FAST gate used local refs after sandbox DNS errors. The local targeted run covered the R3 ratchet, and replacement-head CI remains pending host publication.
+  created_at: 2026-12-01T14:57:34.249616600Z
+  modified_at: 2026-12-01T14:57:34.249616600Z
+  session_id: 01a2320fa535
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
