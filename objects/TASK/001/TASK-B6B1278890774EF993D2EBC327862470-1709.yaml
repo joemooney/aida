@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:50.957938572Z
-modified_at: 2026-12-01T09:25:00.163198547Z
+modified_at: 2026-12-01T09:25:43.146617061Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -138,6 +138,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a230ed-00d9-7802-84b9-cce6ce8ec993
+  author: joe
+  timestamp: 2026-12-01T09:26:08.345077644Z
+  session_id: 01a230db80d4
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 766b2356640d60e360096795d943086c61851b2a
@@ -147,3 +152,46 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a227ed0520
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Reviewed all 12 files in the supplied 31,568-byte diff against main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The attested PR head has the same tree as landed tree 5ea7693fcbabb30962f5fd7a5a4d5f2e37c50420. FAST gates, workspace test compilation, the ratchet run and the merge-hold check passed at this head. No local builds or tests were run.
+
+    TASK-3674 — PASS
+    - Terminal cards show the challenger note and its optional behavior — verified by existing renderer source and exact-head CI for cargo test -p aida-cli-lib task3674_terminal_cards_render_optional_review_context.
+    - Terminal cards show the optional CodeGraph context, including multiple entries and safe terminal rendering — verified by the same exact-head test and the CLI renderer call site.
+
+    TASK-3578 — PARTIAL
+    - Non-TTY init leaves a durable, warn-only doctor reminder, lists pending managed .gitignore/config and Claude scaffold paths, links to setup guidance, and consumes no spec ID — verified by the production scan and exact-head CI for cargo test -p aida-cli --test task_3956_init_first_id non_tty_init_scaffold_reminder_clears_after_commit.
+    - Hook wiring and scripts are present in the warning and the warning clears after the generated files land — verified by the same exact-head test.
+    - Tracked deletions and a staged deletion with a working-tree replacement are reported once as differences from HEAD — verified by the same exact-head test.
+    - Displayed path controls and backticks are escaped — verified by the same exact-head test.
+    - A pending shipped nested skill example is reported and its tracked deletion is detected — verified by the same exact-head test.
+    - An added generated CLAUDE.md import is reported, the matcher derives from the scaffolder's constant, and unrelated prose edits with a committed import stay quiet — verified by the same exact-head test and the staged/unstaged diff source.
+    - Detecting a CLAUDE.md with an absent import in both the committed and pending versions — not-applicable-because the advisor explicitly carried this remaining gap to TASK-3999 after the member PR's round cap.
+    - Resolving the actual primary checkout and using its own Git state from a linked worktree — unverified. Exact-head CI for cargo test -p aida-cli --test task_3956_init_first_id init_scaffold_check_ignores_git_overrides_from_a_linked_worktree verifies the three named overrides. Git's common-directory override can still redirect the check, as detailed in the blocking finding.
+    - Shared managed-file inventory, generated local skill README, non-Markdown skill helpers and hook-only comparison of shared settings.json — not-applicable-because the advisor carried these to TASK-3999.
+    - Exact ownership for the hook and command globs, and isolation of a failed scan from the full doctor report — not-applicable-because the advisor explicitly deferred these in the member review.
+    - TASK-3999 also mentions CRLF import matching. The Rust string puts an actual carriage-return byte before the optional quantifier. I found no source evidence for the cited literal-backslash-r defect.
+
+    TASK-3689 — PARTIAL
+    - A different marker inside a fenced block preserves the open fence — verified by exact-head CI for cargo test -p aida-core snippetless_doc_finding_tracks_opening_fence.
+    - A shorter run preserves the fence, and a matching run of equal or greater length closes it only with a whitespace suffix — verified by the same exact-head test.
+    - The tracked opener is an actual Markdown fence — unverified. Backtick-delimited inline spans at the start of a line can latch a false open fence and suppress the heading that follows.
+    - Heading indentation — not-applicable-because TASK-3695 owns the unchanged leading-space rule.
+
+    TASK-3685 — PASS
+    - The existing add test exercises human stdout, requires the Added line, Next footer and trace breadcrumb, and checks both banned terms across stdout while retaining the stderr assertions — verified by source inspection and the implementer's passing cargo test -p aida-cli --test story_095_block_delegation add_says_once_per_session_why_blocks_are_unusable on the member patch. FAST compiled this test at the promotion head.
+
+    TASK-3681 — Refs-only comments and trace slice. Uncovered BUG-2629 criteria are informational.
+    - AC1 trace and synthetic lookup timing — verified by aida criteria BUG-2629 and the under-10-second assertion in cargo test -p aida-cli-lib bug_2629_rework_review_reads_only_the_specs_ledgers.
+    - AC1 full command timing on the production ledger or phase progress output — unverified.
+    - AC2 other-track refusal before ledger discovery — unverified. The comment accurately describes the missing command-path regression.
+    - AC3 a regression bounds the scan with over 1,000 ledgers — verified by aida criteria BUG-2629 and source inspection of the existing 1,200-unrelated-ledger fixture and byte bound in cargo test -p aida-cli-lib bug_2629_rework_review_reads_only_the_specs_ledgers.
+
+    The ratchet manifest adds the intended tests, and the existing core-budget group and store-writer row retain their original contents after moving. Changes Requested is based on source-confirmed defects. FAST CI is green.
+  recovery_hint: address the review findings, move TASK-3689 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T09:25:43.146617061Z
