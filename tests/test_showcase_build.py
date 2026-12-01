@@ -1,5 +1,6 @@
 """Behavioral checks for read-only generated publication verification."""
 # trace:TASK-B6B1278890774EF993D2EBC327862470-111 | ai:codex
+from html.parser import HTMLParser
 import json
 import posixpath
 from pathlib import Path
@@ -9,6 +10,22 @@ import tempfile
 import unittest
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+class ThemePickMarkup(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.picks = []
+        self.has_picker_header = False
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'header' and {'nav', 'guide-header', 'topbar'}.intersection(
+            (attributes.get('class') or '').split()
+        ):
+            self.has_picker_header = True
+        if 'data-theme-pick' in attributes:
+            self.picks.append((tag, attributes))
 
 
 class ProductGlossaryTests(unittest.TestCase):
@@ -348,13 +365,49 @@ assert.equal(document.activeElement, trigger);
         subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
 
     # trace:TASK-HOME-1742 | ai:codex
+    # trace:TASK-HOME-1744 | ai:codex
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_system_theme_survives_navigation_and_reload(self):
+        showcase = REPO / 'docs/showcase'
+        published = {}
+        for page in sorted(showcase.glob('*.html')):
+            if page.stem.endswith('-template'):
+                continue
+            markup = ThemePickMarkup()
+            markup.feed(page.read_text())
+            # Shared picker headers keep a page covered if all its controls disappear.
+            if markup.picks or markup.has_picker_header:
+                published[page] = markup
+        self.assertTrue(published)
+        self.assertIn(showcase / 'index.html', published)
+        pages = dict(published)
+        for name in ('guide.html', 'library.html'):
+            page = self.site / name
+            pages[page] = ThemePickMarkup()
+            pages[page].feed(page.read_text())
+        buttons = {}
+        for page, markup in pages.items():
+            with self.subTest(page=page.name):
+                self.assertCountEqual(
+                    [(tag, attrs.get('type'), attrs.get('data-theme-pick'),
+                      attrs.get('aria-label'), attrs.get('aria-pressed')) for tag, attrs in markup.picks],
+                    [('button', 'button', pref, pref.title() + ' theme', 'false')
+                     for pref in ('light', 'dark', 'system')],
+                )
+                buttons[str(page)] = [attrs for _, attrs in markup.picks]
+
         script = r"""
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const {resolve} = require('node:path');
 const read = name => fs.readFileSync(name, 'utf8');
+const buttons = JSON.parse(process.argv[1]);
+const workflow = process.argv[2];
 const store = new Map();
-const storage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
+const writes = [];
+const storage = {
+  getItem: key => store.get(key) ?? null,
+  setItem(key, value) { writes.push([key, value]); store.set(key, value); },
+};
 // trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
 const blockedStorage = {
   getItem() { throw new Error('Storage unavailable'); },
@@ -362,15 +415,23 @@ const blockedStorage = {
 };
 function load(page, dark, localStorage = storage) {
   const html = read(page);
-  const picks = ['light', 'dark', 'system'].map(pref => ({
-    getAttribute: () => pref, setAttribute(k, v) { this[k] = v; },
-    addEventListener(k, fn) { this[k] = fn; }
-  }));
+  const picks = buttons[page].map(attrs => {
+    const attributes = new Map(Object.entries(attrs));
+    const button = new EventTarget();
+    button.getAttribute = key => attributes.get(key) ?? null;
+    button.setAttribute = (key, value) => attributes.set(key, String(value));
+    return button;
+  });
   const root = {setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; }};
-  const media = {matches: dark, addEventListener(k, fn) { this[k] = fn; }};
+  const media = new EventTarget();
+  media.matches = dark;
   const document = {documentElement: root, getElementById: () => null, addEventListener() {},
     querySelectorAll: q => q === '[data-theme-pick]' ? picks : []};
-  const ctx = vm.createContext({document, localStorage, window: {matchMedia: () => media}});
+  const window = {matchMedia(query) {
+    assert.equal(query, '(prefers-color-scheme: dark)', page);
+    return media;
+  }};
+  const ctx = vm.createContext({document, localStorage, window});
   if (html.includes('src="app.js"')) {
     assert.ok(html.split('</head>')[0].includes('<script src="theme.js"></script>'));
     vm.runInContext(read('theme.js'), ctx);
@@ -381,35 +442,63 @@ function load(page, dark, localStorage = storage) {
     const end = html.indexOf('\n  }', html.indexOf("mql.addEventListener('change'", start));
     vm.runInContext(html.slice(start, end + 4), ctx);
   }
-  return {picks, root, media};
+  return {
+    click(choice) {
+      const button = picks.find(pick => pick.getAttribute('data-theme-pick') === choice);
+      button.dispatchEvent(new Event('click'));
+    },
+    changeScheme(dark) {
+      media.matches = dark;
+      media.dispatchEvent(new Event('change'));
+    },
+    assertTheme(choice, palette) {
+      assert.equal(root.getAttribute('data-theme'), palette, page);
+      for (const pick of picks) {
+        const value = pick.getAttribute('data-theme-pick');
+        assert.equal(pick.getAttribute('aria-pressed'), String(value === choice), page + ' ' + value);
+      }
+    },
+  };
 }
-for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
+for (const page of Object.keys(buttons)) {
   store.clear();
-  load(page + '.html', true).picks[2].click();
-  const {picks, root, media} = load('workflow.html', true);
-  assert.equal(picks[2]['aria-pressed'], 'true');
-  media.matches = false; media.change();
-  assert.equal(root['data-theme'], 'paper');
-  picks[0].click(); picks[2].click();
-  assert.equal(store.get('aida-theme'), 'system');
-  assert.equal(load(page + '.html', true).root['data-theme'], 'terminal');
+  writes.length = 0;
+  const source = load(page, true);
+  source.assertTheme('light', 'paper');
+  source.click('light');
+  source.changeScheme(false);
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
+  source.click('dark');
+  source.changeScheme(false);
+  source.assertTheme('dark', 'terminal');
+  source.click('system');
+  source.assertTheme('system', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('system', 'terminal');
+
+  const destination = load(workflow, true);
+  destination.assertTheme('system', 'terminal');
+  destination.changeScheme(false);
+  destination.assertTheme('system', 'paper');
+  load(page, true).assertTheme('system', 'terminal');
+  assert.deepEqual(writes, ['light', 'dark', 'system'].map(choice => ['aida-theme', choice]), page);
 }
 for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
-  const {picks, root, media} = load(page + '.html', true, blockedStorage);
-  picks[2].click();
-  assert.equal(root['data-theme'], 'terminal', page);
-  media.matches = false; media.change();
-  assert.equal(root['data-theme'], 'paper', page);
-  media.matches = true; media.change();
-  assert.equal(root['data-theme'], 'terminal', page);
-  assert.equal(picks[2]['aria-pressed'], 'true', page);
-  picks[0].click();
-  media.change();
-  assert.equal(root['data-theme'], 'paper', page);
-  assert.equal(picks[0]['aria-pressed'], 'true', page);
+  const source = load(resolve(page + '.html'), true, blockedStorage);
+  source.click('system');
+  source.assertTheme('system', 'terminal');
+  source.changeScheme(false);
+  source.assertTheme('system', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('system', 'terminal');
+  source.click('light');
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
 }
 """
-        subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
+        subprocess.run(['node', '-e', script, json.dumps(buttons), str(showcase / 'workflow.html')],
+                       cwd=showcase, check=True)
         self.assertNotIn('innerHTML', (REPO / 'docs/showcase/app.js').read_text())
 
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
