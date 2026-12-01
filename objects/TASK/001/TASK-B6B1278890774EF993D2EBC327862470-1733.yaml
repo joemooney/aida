@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T09:43:55.527021294Z
+modified_at: 2026-12-01T09:44:56.431623857Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -92,6 +92,13 @@ comments:
   modified_at: 2026-12-01T09:43:38.559041107Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a230fe-376f-7e11-978c-6f1a68d528fc
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3701 (origin TASK-b6b1278890774ef993d2ebc327862470-1733) — partial. The worksheet has no numbered Acceptance or Verify section, so the following lines enumerate its description and the authoritative task brief.. Triage reason: r1 CR on #5026 @f2db5618'
+  created_at: 2026-12-01T09:44:56.431621937Z
+  modified_at: 2026-12-01T09:44:56.431621937Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
@@ -133,6 +140,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a230fe-376f-7e11-978c-6f0db23bdc17
+  author: joe
+  timestamp: 2026-12-01T09:44:56.431606605Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -142,17 +158,3 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3701 (origin TASK-b6b1278890774ef993d2ebc327862470-1733) — partial. The worksheet has no numbered Acceptance or Verify section, so the following lines enumerate its description and the authoritative task brief.
-    1. Skip sync-time GC below the configured memory floor — verified by the Ok(false) branch in store_cmd.rs:115–118 and the existing bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack regression.
-    2. Keep sync stderr quiet on low memory — verified by store_memory_available(false), the logger's discarded I/O result, and the existing quiet-sync regression.
-    3. Leave a durable debug event or doctor-visible counter for each low-memory sync skip (BUG-2686 AC3 follow-up) — unverified. The standard attached-store fixture exercises one persisted, non-waking event, but shared-workspace and explicit-store layouts can silently lose it. See the blocking finding.
-    4. Add a regression that asserts a skip leaves a record and retain the quiet regression — verified by aida-cli/tests/support/task_3701_store_gc.rs and its registration in task_1717_store_writer_lock and scripts/ratchet-set.json. The implementer reports both focused regressions passed. Runnable filter: cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync.
-    The parent BUG-2686 criteria outside its sync logging follow-up are not-applicable-because this PR completes TASK-3701 only. All eight changed files were reviewed. FAST gates and merge-hold-gate passed at the pinned SHA. FAST compile was pending at review time. No local tests or builds were run. The head is six commits behind origin/integration. The base separately changed scripts/ratchet-set.json and scripts/store-writers.toml, and neither finding depends on those base edits. The PR's macOS note concerns an unsupported platform under ADR-72.
-  recovery_hint: address the review findings, move TASK-3701 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T09:43:20.243572461Z
