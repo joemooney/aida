@@ -1055,7 +1055,6 @@ fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
 /// unlink that succeeds is verified afterwards like any other write.
 // trace:BUG-2802 | ai:claude
 fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
-    use std::io::Write;
     dir.verify_confined()?;
     check_output_leaf(dir, name)?;
     let tmp = format!(".review-{}.tmp", uuid::Uuid::new_v4());
@@ -1070,8 +1069,7 @@ fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
         dir.verify_write()?;
         confined_step("replace:created");
         dir.verify_confined()?;
-        file.write_all(text.as_bytes())?;
-        dir.verify_write()?;
+        confined_write_all(dir, &mut file, text.as_bytes(), "replace:write")?;
         confined_step("replace:written");
         dir.verify_confined()?;
         file.sync_all()?;
@@ -1171,7 +1169,6 @@ fn append_output_line(root: &Path, path: &Path, line: &str) -> Result<()> {
 /// create and the write each get a post-check, as in [`replace_output`].
 // trace:BUG-2802 | ai:claude
 fn append_output_at(dir: &PinnedDir, name: &OsStr, line: &str) -> Result<()> {
-    use std::io::Write;
     dir.verify_confined()?;
     check_output_leaf(dir, name)?;
     dir.verify_confined()?;
@@ -1197,9 +1194,48 @@ fn append_output_at(dir: &PinnedDir, name: &OsStr, line: &str) -> Result<()> {
     row.push('\n');
     confined_step("append:opened");
     dir.verify_confined()?;
-    file.write_all(row.as_bytes())?;
-    dir.verify_write()?;
+    confined_write_all(dir, &mut file, row.as_bytes(), "append:write")?;
     Ok(())
+}
+
+/// `write_all` beneath `dir`, post-checked on EVERY outcome. A `write_all`
+/// error can follow a successful partial write, so the confinement recheck
+/// also runs on the error path: a directory that left the repository during
+/// the write is reported as an unconfined write (with the I/O error kept as
+/// context), never as the bare I/O error alone.
+// trace:BUG-2802 | ai:claude
+fn confined_write_all(
+    dir: &PinnedDir,
+    file: &mut std::fs::File,
+    bytes: &[u8],
+    _label: &str,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    #[cfg(test)]
+    let written = CONFINED_WRITE_FAULT.with(|fault| match fault.borrow_mut().as_mut() {
+        Some(fault) => fault(_label, file, bytes),
+        None => file.write_all(bytes),
+    });
+    #[cfg(not(test))]
+    let written = file.write_all(bytes);
+    match (written, dir.verify_write()) {
+        (Ok(()), checked) => checked,
+        (Err(io), Ok(())) => Err(io),
+        (Err(io), Err(unconfined)) => Err(std::io::Error::new(
+            unconfined.kind(),
+            format!("{unconfined} (the write also failed: {io})"),
+        )),
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Test-only replacement for the `write_all` inside [`confined_write_all`],
+    /// so a regression can inject a write error after a partial write.
+    #[allow(clippy::type_complexity)]
+    static CONFINED_WRITE_FAULT: std::cell::RefCell<
+        Option<Box<dyn FnMut(&str, &mut std::fs::File, &[u8]) -> std::io::Result<()>>>,
+    > = const { std::cell::RefCell::new(None) };
 }
 
 fn resolve_comparison_endpoints(
@@ -6685,6 +6721,98 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         let msg = format!("{:#}", result.expect_err("cleanup must surface the move"));
         assert!(msg.contains("unconfined write"), "{msg}");
         assert!(msg.contains("failed replace"), "{msg}");
+    }
+
+    /// AC1 on the `write_all` ERROR path, one case per output path (replace's
+    /// temp-file write, append's row write): the write lands a partial prefix,
+    /// the parent is moved OUTSIDE the repository, then the write fails. The
+    /// caller sees the unconfined-write refusal (with the I/O error kept as
+    /// context), not the bare I/O error, and nothing outside the checkout
+    /// changes after the move (no rename, no cleanup unlink, no further bytes).
+    // trace:BUG-2802.AC1 | ai:claude
+    #[test]
+    fn bug_2802_ac1_write_error_after_partial_write_reports_confinement() {
+        use std::cell::RefCell;
+        use std::io::Write;
+        use std::rc::Rc;
+
+        type Snapshot = Vec<(PathBuf, Option<Vec<u8>>)>;
+        type Op = fn(&PinnedDir) -> Result<()>;
+        let replace: Op = |d| replace_output(d, OsStr::new("report"), "replacement");
+        let append: Op = |d| append_output_at(d, OsStr::new("report"), "row");
+        let cases: [(&str, &str, Op); 2] = [
+            ("replace", "replace:write", replace),
+            ("append", "append:write", append),
+        ];
+
+        for (op, step, run) in cases {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path().join("repo");
+            let old = root.join("d");
+            let moved = temp.path().join("moved");
+            std::fs::create_dir_all(&old).unwrap();
+            git_text(&root, &["init", "-q"]).unwrap();
+            std::fs::write(old.join("report"), "original").unwrap();
+            let dir = confined_dir(&root, [OsStr::new("d")], false).unwrap();
+
+            let after_move: Rc<RefCell<Option<Snapshot>>> = Rc::new(RefCell::new(None));
+            {
+                let (old, moved, top) = (old.clone(), moved.clone(), temp.path().to_path_buf());
+                let after_move = Rc::clone(&after_move);
+                CONFINED_WRITE_FAULT.with(|f| {
+                    *f.borrow_mut() = Some(Box::new(move |label, file, bytes| {
+                        assert_eq!(label, step, "{op}: unexpected write step");
+                        file.write_all(&bytes[..bytes.len() / 2])?;
+                        std::fs::rename(&old, &moved).unwrap();
+                        *after_move.borrow_mut() = Some(bug_2802_snapshot(&top));
+                        Err(std::io::Error::other("injected write failure"))
+                    }));
+                });
+            }
+            let result = run(&dir);
+            CONFINED_WRITE_FAULT.with(|f| *f.borrow_mut() = None);
+
+            let before = after_move
+                .borrow_mut()
+                .take()
+                .unwrap_or_else(|| panic!("{op}: the write was never reached"));
+            let msg = format!("{:#}", result.expect_err("a failed write must error"));
+            assert!(
+                msg.contains("unconfined write") && msg.contains("confined directory `d`"),
+                "{op}: the confinement failure must be surfaced: {msg}"
+            );
+            assert!(
+                msg.contains("injected write failure"),
+                "{op}: the I/O error is kept as context: {msg}"
+            );
+            assert_eq!(
+                bug_2802_snapshot(temp.path()),
+                before,
+                "{op}: something outside the checkout changed after the move"
+            );
+            assert!(
+                !old.exists(),
+                "{op}: nothing reappeared at the in-repo path"
+            );
+        }
+
+        // Control: the same failure with the parent still inside the
+        // repository reports the bare I/O error, not a confinement failure.
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("repo");
+        std::fs::create_dir_all(root.join("d")).unwrap();
+        git_text(&root, &["init", "-q"]).unwrap();
+        let dir = confined_dir(&root, [OsStr::new("d")], false).unwrap();
+        CONFINED_WRITE_FAULT.with(|f| {
+            *f.borrow_mut() = Some(Box::new(|_, _, _| {
+                Err(std::io::Error::other("injected write failure"))
+            }));
+        });
+        let result = append_output_at(&dir, OsStr::new("report"), "row");
+        CONFINED_WRITE_FAULT.with(|f| *f.borrow_mut() = None);
+        let msg = format!("{:#}", result.expect_err("the write failure surfaces"));
+        assert!(msg.contains("injected write failure"), "{msg}");
+        assert!(!msg.contains("unconfined"), "{msg}");
     }
 
     /// Path exclusions are decided before any open: a readable `.env`, a
