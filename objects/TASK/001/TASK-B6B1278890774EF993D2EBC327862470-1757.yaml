@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
 
   Test gap: no test proves the positive recovery path for a Prepared receipt. recover_launch_at (agent_codex_background.rs:2259) sets released_before_transfer when it reconciles a verified Prepared attempt, and read_receipt_at (codex_bg_receipt.rs:683-699) accepts a Released terminal receipt with null worker/supervisor only when that flag is set. The tests set the flag by hand (terminal retention test) and cover only the refusal shapes. A regression would fail closed, stranding the reservation rather than freeing it. Add a test that recovers a dead-dispatcher Prepared attempt and asserts the result reads Known, is Exited and no longer blocks its scope.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:45:20.844383753Z
-modified_at: 2026-12-01T20:15:37.528037443Z
+modified_at: 2026-12-01T20:19:25.400825152Z
 req_type: Task
 tags:
 - carried-from:BUG-2748
@@ -52,6 +52,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23343-1a58-7471-b622-4cee37dae960
+  author: aida-session-start
+  timestamp: 2026-12-01T20:19:25.400824462Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
