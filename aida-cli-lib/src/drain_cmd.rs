@@ -54,8 +54,25 @@ mod bug_1822_tests {
         const CHILD: &str = "AIDA_TEST_DRAIN_RESUME_EXIT";
         if let Some(root) = aida_core::exec_context::Environment::capture().get(CHILD) {
             let _caller = crate::forge_calls::scope("resume-exit-test");
-            pr_head_branch(root.as_ref(), 1);
-            exit_after_forge_flush(1);
+            let root = std::path::Path::new(&root);
+            let mut state = drain_state::DrainState::new_single("BUG-1", "resume-exit-test", false);
+            state.members[0].pr = Some(1);
+            state.write(root).unwrap();
+            handle_drain_resume(
+                &Storage::new(root.join(".aida-store")),
+                "tester",
+                None,
+                true,
+                false,
+                None,
+                None,
+                auto_complete::EscalateMode::Blocks,
+                false,
+                false,
+                false,
+                false,
+                false,
+            );
         }
         let dir = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
         let output =
@@ -69,6 +86,7 @@ mod bug_1822_tests {
                 .output()
                 .unwrap();
         assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("is still alive."));
         let log = std::fs::read_to_string(dir.path().join(".aida/forge-calls.log")).unwrap();
         assert!(log.ends_with(" resume-exit-test\n"), "{log}");
     }

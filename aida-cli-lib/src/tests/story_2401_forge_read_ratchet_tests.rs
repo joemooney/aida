@@ -21,6 +21,13 @@ use crate::seat_clone::clone_git_ratchet_tests::{test_module_lines, workspace_so
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[test]
+fn drain_exits_flush_forge_calls() {
+    let source = include_str!("../drain_cmd.rs");
+    assert_eq!(source.matches("std::process::exit").count(), 1);
+    assert!(source.contains("crate::forge_calls::flush_on_exit();\n    std::process::exit(code);"));
+}
+
 /// Files that own the gh boundary; never counted.
 const BOUNDARY: &[&str] = &[
     "aida-cli-lib/src/forge.rs",
