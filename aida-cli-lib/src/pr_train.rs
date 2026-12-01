@@ -1581,7 +1581,7 @@ impl std::error::Error for TrainCiUnavailable {}
 /// bound stay ordinary errors that eject with their reason.
 // trace:BUG-2423 | ai:codex
 #[derive(Debug)]
-struct TrainCiReadError(anyhow::Error);
+pub(crate) struct TrainCiReadError(pub(crate) anyhow::Error);
 impl std::fmt::Display for TrainCiReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:#}", self.0)
@@ -1589,6 +1589,10 @@ impl std::fmt::Display for TrainCiReadError {
 }
 impl std::error::Error for TrainCiReadError {}
 
+#[cfg(test)]
+thread_local! {
+    static TRAIN_TEST_MERGE_BUDGET: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
+}
 const TRAIN_CI_START_SECS: u64 = 180;
 const TRAIN_CI_READ_ATTEMPTS: usize = 3;
 
@@ -4629,6 +4633,8 @@ impl TrainForge for LiveTrainForge<'_> {
         // trace:BUG-2807 | ai:codex
         let previous = crate::network_retry::SINGLE_ATTEMPT.replace(true);
         let budget = std::time::Duration::from_secs(TRAIN_CI_START_SECS);
+        #[cfg(test)]
+        let budget = TRAIN_TEST_MERGE_BUDGET.get().unwrap_or(budget);
         let result = crate::forge_lookup::with_forge_lookup_deadline(budget, || loop {
             let result = verified::merge(self, change, train, lease);
             let Err(error) = result else { return result };
@@ -4644,12 +4650,11 @@ impl TrainForge for LiveTrainForge<'_> {
             if verdict != MergeErrorVerdict::NotLanded || unavailable {
                 return Err(TrainCiUnavailable(format!("resume from journal: {detail}")).into());
             }
-            let settled_ci = detail.contains("train exact-tip required CI is not green");
-            if settled_ci
-                || !error.chain().any(|cause| cause.is::<serde_json::Error>())
-                    && !crate::forge_observed::stderr_is_transient(&detail)
+            if !error
+                .chain()
+                .any(|cause| cause.is::<TrainCiReadError>() || cause.is::<serde_json::Error>())
             {
-                return Err(anyhow::anyhow!(detail));
+                return Err(error);
             }
             crate::forge_confirmation::backoff();
         });

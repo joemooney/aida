@@ -850,7 +850,11 @@ impl ExactTipCiClock {
 
     fn sleep(&self) {
         #[cfg(not(test))]
-        crate::forge_confirmation::backoff();
+        if let Ok(pause) = crate::forge_lookup::remaining_call_budget(
+            std::time::Duration::from_secs(TRAIN_CI_POLL_SECS),
+        ) {
+            std::thread::sleep(pause);
+        }
         #[cfg(test)]
         self.seconds.set(self.seconds.get() + TRAIN_CI_POLL_SECS);
     }

@@ -2322,6 +2322,13 @@ impl GitHubForge {
             },
         )
         .context("could not invoke `gh pr merge`")?;
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        if !out.status.success()
+            && train.is_some()
+            && crate::forge_observed::stderr_is_transient(&stderr)
+        {
+            return Err(crate::pr_train::TrainCiReadError(anyhow::anyhow!("{stderr}")).into());
+        }
         anyhow::ensure!(
             out.status.success(),
             "gh pr merge failed for #{}: {}",
