@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T15:31:32.408963561Z
-modified_at: 2026-12-01T08:40:51.668982312Z
+modified_at: 2026-12-01T08:50:46.207985781Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -22,6 +22,22 @@ relationships:
 - rel_type: References
   target_id: 01a22174-8b1f-7561-8cfc-700a90d79735
   created_at: 2026-11-29T15:31:50.864272954Z
+comments:
+- id: 01a230cd-1c85-7800-b8db-2b8c16314b4f
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:50):
+    # TASK-3695 (INTEGRATION track; advisor-123 01:44 approved; drain). Lane: CODEX. Your branch task-3695-heading-indent was pre-created at origin/integration d6f617ba4d1 (which already includes TASK-3689's fence tracking). Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤60 changed lines. Commit trailer: (TASK-3695).
+    DO: aida-core/src/review_engine.rs first_markdown_heading trims leading whitespace before testing for '#', so a line indented 4+ spaces such as '    # comment' (a CommonMark indented code block) is taken as the doc's first heading. Accept a heading only with 0-3 leading spaces, per CommonMark. Keep TASK-3689's fence tracking intact. Tests: 4-space-indented '# x' is NOT a heading; 0-3 spaces IS; a heading after an indented block is still found.
+    Do NOT touch infer_doc_or_omission_anchor (that is TASK-3696, which comes after you).
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (it checks other integration commits; a known bug). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_engine, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:50:46.207985781Z
+  modified_at: 2026-12-01T08:50:46.207985781Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22879-db71-7953-8fe6-ffcf8944cd49
   author: joe
