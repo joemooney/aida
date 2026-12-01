@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T02:58:03.628977497Z
+modified_at: 2026-12-01T02:58:51.235505868Z
 req_type: Task
 tags:
 - integration
@@ -608,6 +608,23 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 20:00): the #4964 r3 CR @ca6bd451 stands on its 3 blocking findings. Round 4 is the LAST (cap 4). CLAUDE lane (codex filter). (F1) Bracket the reads instead of building an immutable view. Before the git children run, record a fingerprint of everything the allowlist walk admitted (dev, inode, size, mtime_ns and type of every walked entry, plus the config bytes hash). After the LAST git child that feeds origin, ancestry or patch identity, re-walk and compare. Any difference, or any entry that can''t be re-statted, means STRICT and the identity is discarded. LocalRepo carries the fingerprint, not just a PathBuf. Record the residual (a swap and swap-back inside the bracket) in the PR body, consistent with the BUG-2802 ruling. (F2) Pass `-c diff.orderFile=` (empty) on BOTH isolated diff paths (review_risk.rs and gate/review_carryover.rs ~862-879), with a test where the config sets diff.orderFile to an outside file and the file is never opened. (F3) Add an independent config-only partial-clone case with no .promisor marker. It must require the config child and prove no object or forge read follows. F4 (grafts/shallow) is deferred; product records it as a comment on TASK-3874. If r4 draws a NEW blocker, S1a stops and goes to one more independent review or to Joe; there is no r5.'
   created_at: 2026-12-01T02:57:54.622001370Z
   modified_at: 2026-12-01T02:57:54.622001370Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f8a-6e3f-7e93-8ca6-9a212b7b7096
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4964):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca6bd4517549
+    Recorded: 2026-12-01T02:56:42.826896716+00:00
+    Findings:
+    1. TASK-3874 S1a — Bind admission to the Git data later consumed. aida-cli-lib/src/review_risk.rs:33–71,123–145,171–188. The walk checks directory-entry types and queues pathname strings, then the Git children reopen the checked paths and read config again. If metadata changes after a check, even the walk can follow a directory that was replaced before read_dir, and later Git children can consume substituted config or object storage. An admitted LocalRepo holds only a PathBuf, so a completed scan does not establish that the data used for origin, ancestry and patch identity passed the allowlist. Use an immutable admitted view or enforce that the admitted paths and config cannot change throughout the reads, and return STRICT with no identity when that guarantee is unavailable.
+    2. TASK-3874 S1a — Prevent local config from directing the evidence diff to files outside the admitted checkout. aida-cli-lib/src/review_risk.rs:59–71,171–188,225–243 and aida-cli-lib/src/gate/review_carryover.rs:862–879. The approved config may still set diff.orderFile. Both verdict diff paths honor it, and Git resolves a relative value against the working tree or opens an absolute value. The Git-directory walk and disabled config includes therefore do not ensure self-contained evidence. Cancel that setting for both isolated diff paths or refuse it during admission. Git documents the file read at https://git-scm.com/docs/git-config#Documentation/git-config.txt-difforderFile.
+    3. TASK-3874 S1a — Verify the partial-clone config refusal independently of the pack marker. aida-cli-lib/src/gate/ledger/tests.rs:3155,3240–3252 and aida-cli-lib/src/review_risk.rs:63–69,135–136. The blobless fixture has a .promisor pack marker, so the directory walk refuses it before the config probe. The config_only assertion accepts an empty child log, and the injected promisor key in the clean case tests ambient environment removal. Removing repository-config partial-clone detection can therefore leave this regression green. Add an independent config-only case that requires a config child and proves that no object or forge read follows. Focused command: cargo test -p aida-cli-lib --lib review_risk_refuses_blobless_linked_checkout_before_transport.
+    4. TASK-3874 S1a — Account for local ancestry overrides when recording immutable-head evidence. aida-cli-lib/src/review_risk.rs:103–108,123–147,155–157. Ordinary info/grafts and shallow metadata pass admission. Git's merge-base reads these independently of replace refs, so the same complete commit objects can yield a different merge base and therefore a different patch identity or advisory risk. Ignore grafts and refuse a shallow checkout unless the comparison can establish a complete ancestry. Git implementation: https://github.com/git/git/blob/v2.43.0/commit.c#L270-L283.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:58:51.071175380Z
+  modified_at: 2026-12-01T02:58:51.071175380Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
