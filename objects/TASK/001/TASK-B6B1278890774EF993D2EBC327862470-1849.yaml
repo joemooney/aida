@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T14:36:55.448031146Z
+modified_at: 2026-12-01T14:55:37.081349800Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -130,6 +130,12 @@ comments:
   modified_at: 2026-12-01T14:36:55.448031146Z
   session_id: 01a23205e0c6
   harness_version: codex-cli 0.167.0
+- id: 01a2321a-a679-7b23-966f-40e082142e30
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-1849-showcase-fixture` at head `d55d89378530c0e7f6b9257cdace9dc0dd7adee3`.'
+  created_at: 2026-12-01T14:55:37.081346037Z
+  modified_at: 2026-12-01T14:55:37.081346037Z
+  session_id: 01a23205e0c6
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
