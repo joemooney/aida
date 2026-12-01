@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0ad58a50a101125edb305757499f678a33a6ccc2
 
   With --write, the renderer choice changed from `args.json` to `args.json || crate::output_format_is_json()` (review_prepare.rs ~752). A global `--format json --write out.md` now writes JSON where it used to write Markdown. That is consistent with --format json, but it is an unannounced change to --write behaviour that the backward-compatibility criterion lists; no test covers it. Mention it in the PR notes and add a test.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:33:24.974485258Z
-modified_at: 2026-12-01T15:44:36.726520244Z
+modified_at: 2026-12-01T15:45:44.677081378Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -60,6 +60,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23248-0669-7021-b04e-7880db906567
+  author: dirtlab
+  timestamp: 2026-12-01T15:45:10.761574607Z
+  session_id: 01a232473f3e
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a23248-8f06-7413-ae25-1ab07386e23b
+  author: dirtlab
+  timestamp: 2026-12-01T15:45:45.734682343Z
+  session_id: 01a232473f3e
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
@@ -69,3 +84,8 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a227ece72b
+attention_reason:
+  category: design-fork
+  detail: 'The pickup brief asks for a test and CLI note saying global --format json writes JSON to --write out.md. The assigned integration base 357140ea530 already includes ede25439d1 (#4914), which implements completed TASK-3977 AC3: .md targets preserve Markdown under global --format json. The requested test would fail and the note would misstate current behavior. Please reconcile TASK-3690 with TASK-3977 before any renderer change.'
+  raised_by: implementer
+  raised_at: 2026-12-01T15:45:44.677081378Z
