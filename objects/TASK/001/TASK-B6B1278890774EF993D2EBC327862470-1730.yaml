@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T11:51:56.670414777Z
+modified_at: 2026-12-01T12:11:08.839366156Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -402,6 +402,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a23184-12a7-7e12-b77f-cf0363d02491
+  author: aida-session-start
+  timestamp: 2026-12-01T12:11:08.839363591Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
