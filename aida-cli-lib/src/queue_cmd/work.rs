@@ -1000,7 +1000,7 @@ pub(crate) fn canonical_resume_branch(
         crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.branch == branch)
+        .filter(|(_, lease, _)| lease.branch == branch)
         .collect();
     anyhow::ensure!(
         blockers.is_empty(),
@@ -1016,7 +1016,7 @@ pub(crate) fn canonical_resume_branch(
 // trace:BUG-2698 | ai:claude
 pub(crate) fn canonical_branch_lease_refusal(
     branch: &str,
-    blockers: &[&(std::path::PathBuf, crate::leases::SessionLease)],
+    blockers: &[&crate::leases::LeaseRefusalEvidence],
 ) -> String {
     let count = match blockers.len() {
         1 => "a lease".to_string(),
@@ -1025,8 +1025,7 @@ pub(crate) fn canonical_branch_lease_refusal(
     let mut out = format!(
         "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
     );
-    for (path, lease) in blockers {
-        let kind = crate::leases::lease_refusal_kind(path, lease);
+    for (path, lease, kind) in blockers {
         let pid = lease
             .active_pid
             .or(lease.creator_pid)

@@ -47,14 +47,14 @@ fn bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds() {
     let path_of = |id: &str| {
         leases
             .iter()
-            .find(|(_, lease)| lease.id == id)
-            .map(|(path, _)| path.clone())
+            .find(|(_, lease, _)| lease.id == id)
+            .map(|(path, _, _)| path.clone())
     };
     assert_eq!(path_of("aaaaaaaaaaaa"), Some(plain));
     assert_eq!(path_of("bbbbbbbbbbbb"), Some(claim));
     // The path-less listing is the same set of leases.
     let bare: Vec<SessionLease> = crate::leases::list_leases_strict_all(tmp.path()).unwrap();
-    let with_paths: Vec<SessionLease> = leases.into_iter().map(|(_, lease)| lease).collect();
+    let with_paths: Vec<SessionLease> = leases.into_iter().map(|(_, lease, _)| lease).collect();
     assert_eq!(bare, with_paths);
 }
 
@@ -72,7 +72,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
     let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.branch == "bug-2698")
+        .filter(|(_, lease, _)| lease.branch == "bug-2698")
         .collect();
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
 
@@ -111,11 +111,46 @@ fn bug_2698_refusal_uses_singular_for_one_lease() {
     let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.id == "aaaaaaaaaaaa")
+        .filter(|(_, lease, _)| lease.id == "aaaaaaaaaaaa")
         .collect();
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
     assert!(
         message.starts_with("canonical branch `bug-2698` still has a lease;"),
         "{message}"
     );
+}
+
+// trace:TASK-3680 | ai:codex
+#[test]
+fn bug_2698_refusal_keeps_scanned_kind_without_opening_replacement() {
+    use std::{ffi::CString, io::Read, os::fd::FromRawFd};
+
+    let (tmp, path, _) = fixture();
+    let raw = lease_toml("aaaaaaaaaaaa", "bug-2698", Some(4242));
+    std::fs::write(&path, format!("{raw}mcp_claim = true\n")).unwrap();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
+    let blocker = leases.iter().find(|(file, _, _)| *file == path).unwrap();
+    let replacement = tmp.path().join("replacement");
+    std::fs::write(&replacement, raw).unwrap();
+    std::fs::rename(replacement, &path).unwrap();
+
+    let name = CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+    let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+    assert!(fd >= 0, "{}", std::io::Error::last_os_error());
+    let mut events = unsafe { std::fs::File::from_raw_fd(fd) };
+    let watch = unsafe { libc::inotify_add_watch(fd, name.as_ptr(), libc::IN_OPEN) };
+    assert!(watch >= 0, "{}", std::io::Error::last_os_error());
+
+    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &[blocker]);
+    assert!(
+        message.contains("MCP claim lease aaaaaaaaaaaa"),
+        "{message}"
+    );
+    let mut buffer = [0; 256];
+    assert_eq!(
+        events.read(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    let _opened = std::fs::File::open(&path).unwrap();
+    assert!(events.read(&mut buffer).unwrap() > 0);
 }

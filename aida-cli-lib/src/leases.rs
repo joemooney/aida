@@ -379,17 +379,12 @@ fn read_lease_text(path: &std::path::Path, limit: u64, flags: i32) -> std::io::R
 }
 
 // trace:TASK-3680 | ai:codex — classification for the pickup diagnostic only.
-pub(crate) fn lease_refusal_kind(path: &std::path::Path, lease: &SessionLease) -> &'static str {
+fn lease_refusal_kind(name: &str, raw: &str) -> &'static str {
     let kind = || {
-        let raw = read_lease_text(path, u64::MAX, 0).ok()?;
-        let current = toml::from_str::<SessionLease>(&raw).ok()?;
-        if &current != lease {
-            return None;
-        }
         let table = raw.parse::<toml::Table>().ok()?;
         match table.get("mcp_claim") {
             Some(value) => value.as_bool(),
-            None => Some(path.file_name()?.to_str()?.starts_with("mcp-claim.")),
+            None => Some(name.starts_with("mcp-claim.")),
         }
     };
     match kind() {
@@ -2284,7 +2279,7 @@ pub fn is_lease_companion(name: &str) -> bool {
 // trace:STORY-1429 | ai:claude
 #[derive(Debug)]
 pub(crate) enum LeaseFileRead {
-    Lease(Box<SessionLease>),
+    Lease(Box<(SessionLease, String)>),
     /// Unparseable, but it visibly names a different scope: cannot be a
     /// claim on the spec being requeued.
     OtherScope,
@@ -2302,15 +2297,16 @@ pub(crate) fn read_lease_file_for_gate(
     read: impl Fn() -> std::io::Result<String>,
     spec_ids: &[&str],
 ) -> LeaseFileRead {
-    let attempt = || -> Result<SessionLease, (Option<String>, String)> {
+    let attempt = || -> Result<(SessionLease, String), (Option<String>, String)> {
         let content =
             read().map_err(|e| (None, format!("the lease {label} is unreadable: {e}")))?;
-        toml::from_str::<SessionLease>(&content).map_err(|e| {
-            (
+        match toml::from_str::<SessionLease>(&content) {
+            Ok(lease) => Ok((lease, content)),
+            Err(e) => Err((
                 Some(content),
                 format!("the lease {label} does not parse: {e}"),
-            )
-        })
+            )),
+        }
     };
     let (content, why) = match attempt() {
         Ok(lease) => return LeaseFileRead::Lease(Box::new(lease)),
@@ -2404,8 +2400,8 @@ pub(crate) fn list_leases_strict(
     project_root: &std::path::Path,
     spec_ids: &[&str],
 ) -> Result<Vec<SessionLease>, String> {
-    list_leases_strict_inner(project_root, spec_ids, false)
-        .map(|leases| leases.into_iter().map(|(_, lease)| lease).collect())
+    list_leases_strict_inner(project_root, spec_ids, false, false)
+        .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
 /// Lease listing for a branch-ownership judgement: like
@@ -2416,24 +2412,28 @@ pub(crate) fn list_leases_strict(
 pub(crate) fn list_leases_strict_all(
     project_root: &std::path::Path,
 ) -> Result<Vec<SessionLease>, String> {
-    list_leases_strict_all_with_paths(project_root)
-        .map(|leases| leases.into_iter().map(|(_, lease)| lease).collect())
+    list_leases_strict_inner(project_root, &[], true, false)
+        .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
+pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, &'static str);
+
 /// [`list_leases_strict_all`], keeping the file each lease was read from so a
-/// refusal can name it. Same files read, skipped and refused.
+/// refusal can name it and report the kind from the bounded scan.
 // trace:BUG-2698 | ai:claude
 pub(crate) fn list_leases_strict_all_with_paths(
     project_root: &std::path::Path,
-) -> Result<Vec<(std::path::PathBuf, SessionLease)>, String> {
-    list_leases_strict_inner(project_root, &[], true)
+) -> Result<Vec<LeaseRefusalEvidence>, String> {
+    list_leases_strict_inner(project_root, &[], true, true)
 }
 
 fn list_leases_strict_inner(
     project_root: &std::path::Path,
     spec_ids: &[&str],
     any_unparseable_is_unknown: bool,
-) -> Result<Vec<(std::path::PathBuf, SessionLease)>, String> {
+    with_kind: bool,
+) -> Result<Vec<LeaseRefusalEvidence>, String> {
+    let limit = if with_kind { 1024 * 1024 } else { u64::MAX };
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Ok(Vec::new());
@@ -2456,14 +2456,22 @@ fn list_leases_strict_inner(
         // trace:TASK-2813 | ai:claude
         if any_unparseable_is_unknown
             && name.starts_with(crate::worktree_lock::LOCK_ONLY_PREFIX)
-            && read_lease_text(&p, u64::MAX, 0)
+            && read_lease_text(&p, limit, 0)
                 .is_ok_and(|body| crate::worktree_lock::parse_lock_only_entry(&body).is_ok())
         {
             continue;
         }
         let label = p.display().to_string();
-        match read_lease_file_for_gate(&label, || read_lease_text(&p, u64::MAX, 0), spec_ids) {
-            LeaseFileRead::Lease(lease) => out.push((p.clone(), *lease)),
+        match read_lease_file_for_gate(&label, || read_lease_text(&p, limit, 0), spec_ids) {
+            LeaseFileRead::Lease(evidence) => {
+                let (lease, raw) = *evidence;
+                let kind = if with_kind {
+                    lease_refusal_kind(name, &raw)
+                } else {
+                    ""
+                };
+                out.push((p, lease, kind));
+            }
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
                 if !p.exists() {
@@ -2481,7 +2489,7 @@ fn list_leases_strict_inner(
             }
         }
     }
-    out.sort_by_key(|(_, l)| l.started_at);
+    out.sort_by_key(|(_, l, _)| l.started_at);
     Ok(out)
 }
 
