@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T11:22:44.529361003Z
+modified_at: 2026-12-01T11:23:01.066135675Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -166,6 +166,21 @@ comments:
   modified_at: 2026-12-01T11:22:38.855536582Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23158-715b-7e30-bc9f-60f85023b010
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:23):
+    # TASK-3682 r2 on #5027 (MAIN; advisor-123 04:25 NARROWED ruling on the r1 CR @b5ed795a; drain). Lane: CODEX. EXISTING branch of #5027 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3682) trailer. ≤150 changed lines.
+    F2: EVERYTHING this PR instruments records AT LAUNCH, not at output collection. Today these record after child exit: forge_lookup.rs ~100 and ~150; forge.rs ~3434 and ~3483; the new Result::inspect sites in agent_launch, ci_failures, ci_probe, ci_watch, phase_driver, phase_driver_trait, phase_gates, plan_cmd, pr_ship_batch, reconcile_evidence, status_prs, status_sections; and pr_lookup.rs ~2898. A launched child that hangs must already be counted.
+    F3 (BLOCKING, because this PR introduces it): the recorder must NEVER block a child's deadline. bounded_process.rs ~259 records right after spawn and before the timeout clock (~317), and forge_calls.rs ~102 takes the log lock with a blocking lock_exclusive (likewise the tail reader at forge.rs ~6082 and the emergency runner ~7731). Use a NON-BLOCKING try-lock with a short bounded retry. On contention, drop or queue the record; never wait. TEST: a held log lock does not delay the subprocess timeout.
+    F1: do NOT migrate the raw gh call sites in this PR. Instead add a RATCHET (the repo's source-scan pattern, registered in the ratchet set) that ALLOWLISTS the current raw gh spawn sites (forge.rs ~2173, ~2316, ~3026, ~3661; pr_list.rs ~165; history_timeline.rs ~1780; and any others the scan finds), so no NEW raw site can appear.
+    DEFERRED to a follow-up spec (do not address): F4 (gh identity inferred from the basename or AIDA_TEST_GH_BINARY; ambient env copy) and F5 (the r1 commit's line count).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for forge_calls/bounded_process, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:23:01.066135675Z
+  modified_at: 2026-12-01T11:23:01.066135675Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
