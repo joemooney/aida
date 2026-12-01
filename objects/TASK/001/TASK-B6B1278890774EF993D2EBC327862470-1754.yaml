@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-01T03:21:29.745988565Z
+modified_at: 2026-12-01T03:42:47.911815752Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -164,6 +164,28 @@ comments:
   modified_at: 2026-12-01T02:52:13.743615922Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22fb2-aebb-7502-b95f-d0b657dc16a8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 082008b193549a6f3f0804ab4b42d39f6ccc04d9 plus the pending native worktree diff for PR #4954. The merge base is 4692264736e52b86718a6f27c85d0724e30d206f. Five tracked files changed. The worktree has zero untracked additions.
+
+    AC1: [evidence: behavioral-test] The four regressions passed.
+    - N1. lane_result.rs:133 sends the qualified personal address with a distinct launcher sender. The fixture at lane_result.rs:687 enrolls the matching AIDA_USER, picks up its dispatcher address through Attempt::begin, and verifies that the default unread inbox acknowledges the alert.
+    - N2. session/headless.rs:2857 and :2985 select the contained and native paths. vendors/terminal_quote.rs:306 covers a canonicalized home with a relocated sessions symlink, refusal of that layout through the contained path, and native fallback for a non-directory target.
+    - N3. standalone_implementer.rs:2175 reads the live quote slot during settlement. The fixture at :1249 runs native gate rounds with the same head, a failing first check, and a passing retry after repair. It checks both a newer quote and a textless repair.
+    - N4. vendors/terminal_quote.rs:180 requires a nonblank start ID and exact completion ID. The fixture at :354 checks missing, empty and mismatched IDs, with a positive textless matched turn.
+
+    AC4: [evidence: behavioral-test] The four regressions cover this AC1 slice. The advisor's earlier findings and aggregate scan finding are deferred.
+
+    The adversarial pass checked recipient namespace and self-sent filtering, literal turn ID matching and missing JSON fields, competing rollout evidence, relative directory symlinks, non-directory targets, and a repair that explicitly clears a prior quote. The quote is display evidence. Existing mailbox resolution and native publication checks still control authorization. The repair test runs the native gate driver with fixture check and child callbacks. Hosted CI awaits host publication.
+
+    Validation passed for 9 targeted TASK-3978 tests (j20261201T032846160-2-0), 51 CI guard tests (j20261201T032612526-2-0), and all 48 fast gates (j20261201T032719831-2-0). Workspace formatting, the 282-test ratchet manifest, the 3,977-site store-writer inventory, and git diff --check also passed. The host publication declaration carries (Refs TASK-3978).
+  created_at: 2026-12-01T03:42:47.911815752Z
+  modified_at: 2026-12-01T03:42:47.911815752Z
+  session_id: 01a22f9ee582
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
