@@ -1,0 +1,31 @@
+id: 01a23163-5f4b-70e0-89dd-cfd3b2c63aff
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1921
+title: 'Review follow-up: aida-cli-lib/src/doctor/uncommitted_scaffold.rs:11–21,86–96. The probe also inherits Git''s'
+description: |-
+  From TASK-3578
+  Reviewed sha: 167df7a08eb5a5eac64e6e7d9c633df87568a3d2
+
+  aida-cli-lib/src/doctor/uncommitted_scaffold.rs:11–21,86–96. The probe also inherits Git's pathspec mode. GIT_LITERAL_PATHSPECS disables pathspec magic, so the scan silently misses entries selected by its :(glob) and :(literal) pathspecs, including pending hooks, commands and shipped skill files. Normalize the pathspec environment for this command and cover a pending shipped skill while literal mode is inherited. [Git pathspec environment documentation](https://git-scm.com/docs/git#Documentation/git.txt-codeGITLITERALPATHSPECScode).
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T11:35:25.771180535Z
+modified_at: 2026-12-01T11:35:25.771180535Z
+req_type: Task
+tags:
+- carried-from:TASK-3578
+- finding-hash:c64d68c6
+- from-review:TASK-3578
+relationships:
+- rel_type: References
+  target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  created_at: 2026-12-01T11:35:25.771238345Z
+filed_at:
+  code_sha: 167df7a08eb5a5eac64e6e7d9c633df87568a3d2
+  branch: pr-5029
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2315fbb49
