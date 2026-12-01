@@ -5873,7 +5873,7 @@ pub(crate) fn pr_state_for_spec(project_root: &std::path::Path, spec: &str) -> O
             "--limit",
             "5",
         ])
-        .output_retrying_etxtbsy()
+        .output_at_launch(crate::forge_calls::record)
         .ok()?;
     if !out.status.success() {
         return None;

@@ -2,17 +2,18 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-testkit",
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],
-      "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "filter": "task_3684_forge_caller_tests::",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs",
       "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
+        "task3684_standalone_review_watch_labels_forge_calls",
+        "task3684_main_watch_labels_forge_calls",
+        "task3684_seat_watcher_labels_forge_calls",
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
       ]
     },
     {
@@ -542,6 +543,20 @@
       "tests": [
         "schedule_done_preserves_host_skipped_watch_identity"
       ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
     }
   ],
   "shared_modules": {
@@ -576,7 +591,8 @@
       "story_2401_no_new_raw_gh_reads_outside_forge",
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
-      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes"
+      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes",
+      "task3682_forge_command_allowlist"
     ],
     "aida-cli-lib/src/tests/story_2539_vendor_literal_ratchet_tests.rs": [
       "story_2539_test_only_attributes_are_excluded",

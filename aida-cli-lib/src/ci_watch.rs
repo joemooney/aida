@@ -39,7 +39,7 @@ pub(crate) fn stream_ci(project_root: Option<&std::path::Path>, branch: &str) ->
             "--json",
             "databaseId",
         ])
-        .output_retrying_etxtbsy()
+        .output_at_launch(crate::forge_calls::record)
         .ok()
         .filter(|o| o.status.success())
         .and_then(|o| first_run_id_from_gh_json(&String::from_utf8_lossy(&o.stdout)))?;
@@ -55,6 +55,7 @@ pub(crate) fn stream_ci(project_root: Option<&std::path::Path>, branch: &str) ->
         .args(["run", "watch", &run_id])
         .spawn_retrying_etxtbsy()
     {
+        crate::forge_calls::record();
         let mut checked = Instant::now();
         while matches!(stream.try_wait(), Ok(None)) {
             std::thread::sleep(Duration::from_secs(1));
