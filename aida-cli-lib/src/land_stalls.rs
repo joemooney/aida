@@ -162,12 +162,8 @@ pub(crate) struct Item {
     pub age_mins: Option<i64>,
     pub summary: String,
     pub action: String,
-}
-
-impl Item {
-    fn provisional(&self) -> bool {
-        self.key.contains(":inspect")
-    }
+    #[serde(skip)]
+    conclusive: bool,
 }
 
 /// Why a check is red on an approved head.
@@ -587,6 +583,7 @@ pub(crate) struct RedVerdict {
     pub reasons: Vec<String>,
     /// The failed checks that are red on the base too.
     pub base_red: Vec<String>,
+    conclusive: bool,
 }
 
 /// Every failed check is judged on its own: a check that is red on the base
@@ -596,6 +593,7 @@ pub(crate) fn red_cause(red: &RedFact) -> RedVerdict {
         cause: RedCause::Undetermined,
         reasons: vec![reason],
         base_red: Vec::new(),
+        conclusive: false,
     };
     if let Some(why) = &red.unread {
         return undetermined(format!("the failed jobs were not examined ({why})"));
@@ -620,6 +618,12 @@ pub(crate) fn red_cause(red: &RedFact) -> RedVerdict {
     };
     RedVerdict {
         cause,
+        // An unread base can change the remedy even for a PR-caused failure.
+        conclusive: !has(RedCause::Undetermined)
+            && red
+                .checks
+                .iter()
+                .all(|check| !matches!(check.base, BaseCheck::Unknown(_))),
         base_red: red
             .checks
             .iter()
@@ -652,6 +656,7 @@ fn pr_item(
         age_mins: mins_since(fact.since, now),
         summary,
         action,
+        conclusive: class != Class::StuckMergeRed,
     }
 }
 
@@ -725,7 +730,7 @@ fn merge_red_item(fact: &PrFact, names: &str, waited: &str, now: DateTime<Utc>) 
             ),
         }
     };
-    pr_item(
+    let mut item = pr_item(
         Class::StuckMergeRed,
         fact,
         &suffix,
@@ -735,7 +740,9 @@ fn merge_red_item(fact: &PrFact, names: &str, waited: &str, now: DateTime<Utc>) 
             verdict.reasons.join("; ")
         ),
         action,
-    )
+    );
+    item.conclusive = verdict.conclusive;
+    item
 }
 
 /// The stall one change is in, or `None` while it is moving.
@@ -1014,7 +1021,7 @@ pub(crate) fn build_report(
             conclusive: match fact.standing {
                 Standing::Unknown(_) => false,
                 Standing::Landing | Standing::Reviewing(_) => true,
-                _ => fact.since.is_some() && !item.as_ref().is_some_and(Item::provisional),
+                _ => fact.since.is_some() && item.as_ref().is_none_or(|item| item.conclusive),
             },
             class: item.as_ref().map_or(Class::Moving, |item| item.class),
             state: fact.state.label(),
@@ -1918,7 +1925,7 @@ pub(crate) fn plan_routes(
     now: DateTime<Utc>,
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
-    for item in report.stuck.iter().filter(|item| !item.provisional()) {
+    for item in &report.stuck {
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
         if !memory.routed.contains_key(&item.key) {

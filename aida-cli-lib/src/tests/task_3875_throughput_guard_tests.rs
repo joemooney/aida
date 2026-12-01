@@ -7,17 +7,31 @@ fn task_3875_partial_routing_reconciles_covered_prs() {
     let policy = Policy::default();
     let mut unknown = fact(1, &Fake::default());
     unknown.standing = Standing::Unknown("CI unreadable".into());
-    let mut red = red_pr(2, red(Vec::new(), &[]));
-    red.red = None;
+    let mut bare = red_pr(2, red(Vec::new(), &[]));
+    bare.red = None;
+    let mixed = red_pr(
+        3,
+        red(
+            vec![
+                check("Build", 1, &[], BaseCheck::Red),
+                check("Test", 2, &[], BaseCheck::Pass),
+            ],
+            &[],
+        ),
+    );
     let inventory: Vec<_> = (1..=5).map(|id| change(id, "main", "topic")).collect();
     let report = build_report(
-        &facts(vec![unknown, red, fact(5, &approved(0))]),
+        &facts(vec![unknown, bare, mixed, fact(5, &approved(0))]),
         &policy,
         &mut memory,
         now(),
     );
     assert!(report.stuck[0].key.ends_with(":inspect"));
-    assert_eq!(plan_routes(&report, &memory, &policy, now()).seats.len(), 0);
+    assert!(report.stuck[1].key.ends_with(":inspect+base-red"));
+    assert_eq!(
+        plan_routes(&report, &memory, &policy, now()).seats["advisor"].new,
+        report.stuck
+    );
 
     let seed = |memory: &mut Memory, key: &str| {
         let stall = format!("STUCK-MERGE-RED:{key}:rerun");
@@ -27,6 +41,10 @@ fn task_3875_partial_routing_reconciles_covered_prs() {
     };
     for pr in &inventory[..4] {
         seed(&mut memory, &rerun_key(pr.id, &pr.head));
+    }
+    for item in &report.stuck {
+        memory.routed.insert(item.key.clone(), now());
+        memory.mail_pending.insert(item.key.clone());
     }
     let mut expected = memory.clone();
     seed(&mut memory, "PR-4@old");

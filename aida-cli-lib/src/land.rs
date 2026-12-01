@@ -1783,7 +1783,11 @@ pub(crate) fn live_pass_with<T>(
     let live = Live {
         book,
         merge_trees: Default::default(),
-        pins: fetch(&root, &repo, &changes, gitlab).map_err(|e| format!("{e:#}")),
+        pins: if discovery_cut {
+            Err("open change inventory is incomplete".into())
+        } else {
+            fetch(&root, &repo, &changes, gitlab).map_err(|e| format!("{e:#}"))
+        },
         gitlab,
         repo,
         github_checks,

@@ -614,7 +614,7 @@ fn an_unread_failed_job_keeps_the_cause_undetermined_never_a_flake() {
 // change, in code it touches.
 #[test]
 fn a_base_red_check_does_not_exonerate_another_failing_check() {
-    let fact = red_pr(
+    let mut fact = red_pr(
         7,
         red(
             vec![
@@ -645,6 +645,16 @@ fn a_base_red_check_does_not_exonerate_another_failing_check() {
         "{}",
         item.action
     );
+    let mut memory = Memory::default();
+    let policy = Policy::default();
+    memory.routed.insert(item.key.clone(), now());
+    memory.mail_pending.insert(item.key.clone());
+    fact.red.as_mut().unwrap().checks[0].base = BaseCheck::Unknown("lookup timed out".into());
+    let report = build_report(&facts(vec![fact]), &policy, &mut memory, now());
+    assert!(report.stuck[0].key.ends_with(":rework"));
+    reconcile_routes(&report, &[change(7, "main", "topic")], true, &mut memory);
+    assert_eq!(memory.routed.get(&item.key), Some(&now()));
+    assert!(memory.mail_pending.contains(&item.key));
     // Only base-red checks: the base is repaired and the change is left alone.
     let only_base = red_pr(
         8,
@@ -1801,13 +1811,17 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         })
         .collect();
     std::fs::write(root.join("page1"), serde_json::to_vec(&rows).unwrap()).unwrap();
+    let fixture_git = |args: &[&str]| crate::land::git_text(root, args).unwrap();
+    let oid = fixture_git(&["hash-object", "-w", "page1"]);
+    let omitted = "refs/aida/land/pr/101";
+    fixture_git(&["update-ref", omitted, &oid]);
     crate::test_exec::write_executable(
         &root.join("glab"),
         "#!/bin/sh\ncase \"$*\" in *page=1) cat page1 ;; *) exec sleep 20 ;; esac\n",
     );
     crate::test_exec::write_executable(
         &root.join("git"),
-        "#!/bin/sh\ncase \"$1\" in fetch|ls-remote) exit 1 ;; esac\nexec /usr/bin/git \"$@\"\n",
+        "#!/bin/sh\ncase \"$1\" in fetch) touch unexpected-fetch; exit 1 ;; ls-remote) exit 1 ;; esac\nexec /usr/bin/git \"$@\"\n",
     );
     let path = format!("{}:/usr/bin:/bin", root.display());
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
@@ -1818,6 +1832,8 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
     })
     .unwrap();
     assert_eq!(report.changes.len(), 1);
+    assert_eq!(fixture_git(&["rev-parse", omitted]), oid);
+    assert!(!root.join("unexpected-fetch").exists());
     assert!(report
         .partial
         .unwrap()
