@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: Approved
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T22:13:37.626975337Z
+modified_at: 2026-12-01T22:26:23.638088174Z
 req_type: Task
 relationships:
 - rel_type:
@@ -338,6 +338,12 @@ comments:
   modified_at: 2026-12-01T22:13:37.626975337Z
   session_id: 01a2339827c2
   harness_version: codex-cli 0.167.0
+- id: 01a233b7-5916-78a3-b723-d233e7185d9a
+  author: aida-publication-done
+  content: Implementer push 9fcc58f4ad32 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T22:26:23.638087513Z
+  modified_at: 2026-12-01T22:26:23.638087513Z
+  session_id: 01a2339827c2
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
@@ -462,6 +468,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a233b7-5916-78a3-b723-d229034048d6
+  author: aida-publication-done
+  timestamp: 2026-12-01T22:26:23.638083489Z
+  session_id: 01a2339827c2
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
