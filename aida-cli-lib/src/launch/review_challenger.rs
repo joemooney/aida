@@ -606,14 +606,25 @@ mod tests {
             "arg=--sandbox",
             "arg=--mode=plan",
             "arg=--settings={\"permissions\":{\"deny\":[\"read_file(*)\"",
-            "arg=--print=",
             "arg=max",
             "arg=--print-timeout=15s",
-            "stdin=10",
         ];
         assert!(
             want.iter().all(|w| out.contains(w)) && !out.contains("sentinel"),
             "{out}"
+        );
+        // trace:TASK-3686 | ai:codex
+        assert!(out.lines().any(|line| line == "stdin=10"), "{out}");
+        assert!(
+            !out.lines().any(|line| {
+                line.strip_prefix("arg=").is_some_and(|arg| {
+                    matches!(
+                        arg.trim_start_matches('-').split('=').next(),
+                        Some("print" | "prompt" | "p")
+                    ) || arg.contains("the prompt")
+                })
+            }),
+            "agy selects print mode from stdin: {out}"
         );
     }
 
