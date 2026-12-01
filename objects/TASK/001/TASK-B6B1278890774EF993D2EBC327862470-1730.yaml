@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T15:36:54.450158764Z
+modified_at: 2026-12-01T18:37:40.236890220Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -382,6 +382,16 @@ comments:
   created_at: 2026-12-01T15:36:54.450154992Z
   modified_at: 2026-12-01T15:36:54.450154992Z
   session_id: 01a232275318
+- id: 01a232e5-f193-7462-b01f-258d9bc20257
+  author: joe
+  content: |-
+    [despite-approval] PR-5021@ca28b047ec73aaa51de6412c9d0e4101094cceb4 approval at ca28b047 drift-ejected; head must move
+
+    Rework requested although PR-5021 is approved at its current head (reviewer reviewer:24bdf880-0c88-48bc-8eff-e3e92f711533, recorded 2026-12-01T16:01:20.155109554+00:00).
+  created_at: 2026-12-01T18:37:40.115052792Z
+  modified_at: 2026-12-01T18:37:40.115052792Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
