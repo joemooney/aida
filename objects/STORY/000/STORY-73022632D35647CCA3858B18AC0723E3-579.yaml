@@ -16,16 +16,33 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 5058` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T19:13:57.944209399Z
-modified_at: 2026-12-01T19:13:57.944209399Z
+modified_at: 2026-12-01T19:33:09.379324257Z
 req_type: Story
+comments:
+- id: 01a23318-be83-7351-bce5-8849a5887048
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5058 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-01T19:33:09.379413391Z
+  modified_at: 2026-12-01T19:33:09.379413391Z
+history:
+- id: 01a23318-be83-7351-bce5-8853e1f82275
+  author: aida-auto-bump
+  timestamp: 2026-12-01T19:33:09.379417320Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: 4b3dcc1de525f612a5df238096f2dfae0f02c4ca
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 4b3dcc1de5
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T19:33:09.379412085Z
