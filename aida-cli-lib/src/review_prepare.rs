@@ -1800,6 +1800,19 @@ fn batch_prompt_enriched(
             ));
         }
     }
+    if let Some(rev) = target_rev.filter(|_| batch_needs_pass0_lookup(&batch.files)) {
+        let conventions = collect_batch_cross_file_conventions(
+            root,
+            rev,
+            &batch.files,
+            patches,
+            content_cache,
+            excludes,
+        );
+        if !conventions.is_empty() {
+            prompt.push_str(&conventions);
+        }
+    }
     for path in &batch.files {
         if let Some(body) = content_cache
             .get(path)
@@ -2177,9 +2190,9 @@ fn fulfill_pass0_lookup_request(
 ) -> String {
     const MAX_LOOKUP_FILES: usize = 4;
     const MAX_LOOKUP_GREP: usize = 4;
-    const MAX_PER_FILE_BYTES: usize = 8_192;
-    const MAX_HITS_PER_GREP: usize = 3;
-    const MAX_TOTAL_BYTES: usize = 24_576;
+    const MAX_PER_FILE_BYTES: usize = 6_144;
+    const MAX_HITS_PER_GREP: usize = 2;
+    const MAX_TOTAL_BYTES: usize = 14_336;
 
     let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
     let batch_dirs: BTreeSet<&str> = batch_files
@@ -2348,6 +2361,587 @@ fn fulfill_pass0_lookup_request(
     out
 }
 
+/// Extract non-standard parent/base type names (`extends Foo`, `implements Bar`,
+/// Python `class Sub(Base):`) referenced on added lines (`+`) of the batch's diffs.
+// trace:STORY-3120 | ai:antigravity
+fn extract_added_base_types(
+    batch_files: &[String],
+    patches: &BTreeMap<String, String>,
+) -> Vec<String> {
+    const COMMON_BASES: &[&str] = &[
+        "Error",
+        "Object",
+        "Array",
+        "Promise",
+        "Component",
+        "Record",
+        "Map",
+        "Set",
+        "Exception",
+        "RuntimeError",
+        "ValueError",
+        "TypeError",
+        "Enum",
+        "Protocol",
+        "TypedDict",
+        "BaseModel",
+        "TestCase",
+        "Generic",
+        "BaseEntity",
+        "Model",
+        "Service",
+        "Controller",
+    ];
+    let mut found = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut push_ident = |raw: &str| {
+        let ident: String = raw
+            .trim_start()
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
+        if ident.len() >= 4
+            && ident.as_bytes()[0].is_ascii_uppercase()
+            && !COMMON_BASES.contains(&ident.as_str())
+            && seen.insert(ident.clone())
+        {
+            found.push(ident);
+        }
+    };
+    for file in batch_files {
+        let Some(patch) = patches.get(file) else {
+            continue;
+        };
+        for line in patch.lines() {
+            let Some(added) = line.strip_prefix('+') else {
+                continue;
+            };
+            if added.starts_with("++") {
+                continue;
+            }
+            for kw in [" extends ", " implements "] {
+                if let Some((_, rest)) = added.split_once(kw) {
+                    push_ident(rest);
+                }
+            }
+            if let Some(after_class) = added.trim_start().strip_prefix("class ") {
+                if let Some((_, inside)) = after_class.split_once('(') {
+                    if let Some((bases, _)) = inside.split_once(')') {
+                        for part in bases.split(',') {
+                            let base = part.trim().rsplit('.').next().unwrap_or("");
+                            push_ident(base);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
+/// Extract distinctive method calls (`.MethodName(`) appearing on added lines (`+`)
+/// of the batch's diffs, ranked with state-mutating / lifecycle verbs first so
+/// sibling call-site conventions (preconditions, cleanup, locking) surface automatically.
+// trace:STORY-3120 | ai:antigravity
+fn extract_added_distinctive_calls(
+    batch_files: &[String],
+    patches: &BTreeMap<String, String>,
+) -> Vec<String> {
+    const COMMON_CALLS: &[&str] = &[
+        "addEventListener",
+        "removeEventListener",
+        "querySelector",
+        "querySelectorAll",
+        "getElementById",
+        "createElement",
+        "appendChild",
+        "removeChild",
+        "toLowerCase",
+        "toUpperCase",
+        "startsWith",
+        "endsWith",
+        "toISOString",
+        "hasOwnProperty",
+        "mockResolvedValue",
+        "mockReturnValue",
+        "mockImplementation",
+        "toHaveBeenCalled",
+        "toHaveBeenCalledWith",
+        "toStrictEqual",
+        "setAttribute",
+        "getAttribute",
+        "preventDefault",
+        "stopPropagation",
+        "defineProperty",
+        "toString",
+        "stringify",
+        "forEach",
+        "indexOf",
+        "lastIndexOf",
+        "substring",
+        "replaceAll",
+        "trimStart",
+        "trimEnd",
+        "padStart",
+        "padEnd",
+    ];
+    const LIFECYCLE_VERBS: &[&str] = &[
+        "create", "update", "delete", "upsert", "save", "write", "register", "publish", "commit",
+        "sync", "send", "emit", "start", "stop", "init", "load", "fetch", "reveal", "resolve",
+        "validate", "verify", "check", "apply", "remove", "close", "open", "acquire", "release",
+    ];
+    let mut scored: Vec<(u8, std::cmp::Reverse<usize>, String)> = Vec::new();
+    let mut seen = BTreeSet::new();
+    for file in batch_files {
+        let Some(patch) = patches.get(file) else {
+            continue;
+        };
+        for line in patch.lines() {
+            let Some(added) = line.strip_prefix('+') else {
+                continue;
+            };
+            if added.starts_with("++") {
+                continue;
+            }
+            let bytes = added.as_bytes();
+            let mut i = 0;
+            while i < bytes.len() {
+                if bytes[i] == b'.' {
+                    let start = i + 1;
+                    let mut end = start;
+                    while end < bytes.len()
+                        && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_')
+                    {
+                        end += 1;
+                    }
+                    if end < bytes.len() && bytes[end] == b'(' && end > start {
+                        let name = &added[start..end];
+                        let is_multi_word = name.contains('_')
+                            || name.bytes().skip(1).any(|b| b.is_ascii_uppercase());
+                        if name.len() >= 10
+                            && name.len() <= 48
+                            && is_multi_word
+                            && !COMMON_CALLS.contains(&name)
+                            && seen.insert(name.to_owned())
+                        {
+                            let lower = name.to_ascii_lowercase();
+                            let tier = if LIFECYCLE_VERBS.iter().any(|v| lower.starts_with(v)) {
+                                0u8
+                            } else {
+                                1u8
+                            };
+                            scored.push((tier, std::cmp::Reverse(name.len()), name.to_owned()));
+                        }
+                    }
+                    i = end;
+                } else {
+                    i += 1;
+                }
+            }
+        }
+    }
+    scored.sort();
+    scored.into_iter().map(|(_, _, name)| name).collect()
+}
+
+/// Extract relative module specifiers (`./foo`, `../bar`, Python `from .foo import ...`)
+/// referenced in `source`, resolved relative to `source_path`'s directory.
+// trace:STORY-3120 | ai:antigravity
+fn extract_relative_import_specs(source: &str) -> Vec<String> {
+    let mut specs = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut push_spec = |raw: &str| {
+        let s = raw.trim();
+        if (s.starts_with("./") || s.starts_with("../"))
+            && s.len() <= 160
+            && seen.insert(s.to_owned())
+        {
+            specs.push(s.to_owned());
+        }
+    };
+    for line in source.lines().take(120) {
+        let trimmed = line.trim();
+        // JS/TS: `import ... from './x'`, `export ... from './x'`, `require('./x')`
+        for marker in [" from '", " from \"", "require('", "require(\""] {
+            if let Some((_, after)) = trimmed.split_once(marker) {
+                let quote = if marker.ends_with('\'') { '\'' } else { '"' };
+                if let Some((spec, _)) = after.split_once(quote) {
+                    push_spec(spec);
+                }
+            }
+        }
+        // Python: `from .sub.mod import X` or `from ..base import Y`
+        if let Some(after_from) = trimmed.strip_prefix("from ") {
+            if after_from.starts_with('.') {
+                if let Some((module_part, _)) = after_from.split_once(" import ") {
+                    let dots = module_part.bytes().take_while(|&b| b == b'.').count();
+                    let rest = &module_part[dots..];
+                    if dots >= 1 && !rest.is_empty() && !rest.contains(' ') {
+                        let prefix = if dots == 1 {
+                            "./".to_owned()
+                        } else {
+                            "../".repeat(dots - 1)
+                        };
+                        let rel = format!("{prefix}{}", rest.replace('.', "/"));
+                        push_spec(&rel);
+                    }
+                }
+            }
+        }
+    }
+    specs
+}
+
+/// Normalize a relative import specifier against `importer_path`'s parent directory and
+/// try common source extensions (including TypeScript NodeNext `.js` -> `.ts`) against
+/// git-tracked blobs at `target_rev`.
+// trace:STORY-3120 | ai:antigravity
+fn resolve_relative_import_at_rev(
+    root: &Path,
+    target_rev: &str,
+    importer_path: &str,
+    spec: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Option<(String, String)> {
+    let mut parts: Vec<&str> = Path::new(importer_path)
+        .parent()
+        .and_then(Path::to_str)
+        .unwrap_or("")
+        .split('/')
+        .filter(|p| !p.is_empty())
+        .collect();
+    for seg in spec.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            other => parts.push(other),
+        }
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    let joined = parts.join("/");
+    let mut candidates: Vec<String> = Vec::new();
+    if let Some(stem) = joined
+        .strip_suffix(".js")
+        .or_else(|| joined.strip_suffix(".mjs"))
+        .or_else(|| joined.strip_suffix(".cjs"))
+    {
+        // TypeScript NodeNext ESM imports use `.js` for `.ts` source files.
+        candidates.push(format!("{stem}.ts"));
+        candidates.push(format!("{stem}.tsx"));
+        candidates.push(joined.clone());
+    } else if joined.contains('.') {
+        candidates.push(joined.clone());
+    } else {
+        for ext in [
+            ".ts",
+            ".tsx",
+            ".js",
+            ".jsx",
+            ".py",
+            "/index.ts",
+            "/index.js",
+            "/__init__.py",
+        ] {
+            candidates.push(format!("{joined}{ext}"));
+        }
+    }
+    for cand in candidates {
+        let Some(safe) = is_safe_lookup_path(&cand) else {
+            continue;
+        };
+        if is_test_like_path(&safe)
+            || aida_core::review_engine::classify_raw_path_exclusion(safe.as_bytes(), excludes)
+                .is_some()
+        {
+            continue;
+        }
+        if let Ok(Some(text)) =
+            read_file_at_revision(root, Some(target_rev), safe.as_bytes(), excludes)
+        {
+            if !text.trim().is_empty() {
+                return Some((safe, text));
+            }
+        }
+    }
+    None
+}
+
+/// Deterministic, zero-LLM host-side lookup of cross-batch relative imports (with 1 transitive
+/// base-type hop), parent/base types, and same-directory sibling call sites for distinctive
+/// methods added in this batch.
+// trace:STORY-3120 | ai:antigravity
+fn collect_batch_cross_file_conventions(
+    root: &Path,
+    target_rev: &str,
+    batch_files: &[String],
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    excludes: &[(&str, CompiledGlob)],
+) -> String {
+    const MAX_IMPORT_FILES: usize = 4;
+    const MAX_IMPORT_FILE_BYTES: usize = 3_072;
+    const MAX_IMPORT_LINES: usize = 80;
+    const MAX_BASE_TYPES: usize = 2;
+    const MAX_CALL_PATTERNS: usize = 3;
+    const MAX_BYTES: usize = 14_336;
+
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let mut sections: Vec<String> = Vec::new();
+    let mut total_bytes: usize = 0;
+    let mut seen_import_paths: BTreeSet<String> = BTreeSet::new();
+
+    // 1. Resolve relative imports pointing outside this batch (plus 1 transitive base-class hop
+    //    so e.g. `service.ts` -> `child.entity.ts` -> `base.entity.ts` is visible in one pass).
+    let mut import_candidates: Vec<(u8, String, String)> = Vec::new();
+    for file in batch_files {
+        if is_test_like_path(file) {
+            continue;
+        }
+        let Some(src) = content_cache.get(file) else {
+            continue;
+        };
+        for spec in extract_relative_import_specs(src) {
+            let lower = spec.to_ascii_lowercase();
+            let priority = if lower.contains("entity")
+                || lower.contains("base")
+                || lower.contains("model")
+                || lower.contains("schema")
+                || lower.contains("service")
+            {
+                0u8
+            } else {
+                1u8
+            };
+            import_candidates.push((priority, file.clone(), spec));
+        }
+    }
+    import_candidates.sort();
+
+    let mut resolved_hop1: Vec<(String, String)> = Vec::new();
+    for (_, importer, spec) in import_candidates {
+        if resolved_hop1.len() >= MAX_IMPORT_FILES {
+            break;
+        }
+        let Some((path, text)) =
+            resolve_relative_import_at_rev(root, target_rev, &importer, &spec, excludes)
+        else {
+            continue;
+        };
+        if batch_set.contains(path.as_str()) || !seen_import_paths.insert(path.clone()) {
+            continue;
+        }
+        resolved_hop1.push((path, text));
+    }
+
+    let mut resolved_all: Vec<(String, String)> = Vec::new();
+    for (path, text) in resolved_hop1 {
+        let mut hop2: Vec<(String, String)> = Vec::new();
+        if text.contains(" extends ") || text.contains(" implements ") || text.contains("class ") {
+            for spec in extract_relative_import_specs(&text) {
+                if resolved_all.len() + hop2.len() + 1 >= MAX_IMPORT_FILES + 2 {
+                    break;
+                }
+                let lower = spec.to_ascii_lowercase();
+                if !lower.contains("base")
+                    && !lower.contains("entity")
+                    && !lower.contains("model")
+                    && !lower.contains("abstract")
+                {
+                    continue;
+                }
+                if let Some((p2, t2)) =
+                    resolve_relative_import_at_rev(root, target_rev, &path, &spec, excludes)
+                {
+                    if !batch_set.contains(p2.as_str()) && seen_import_paths.insert(p2.clone()) {
+                        hop2.push((p2, t2));
+                    }
+                }
+            }
+        }
+        resolved_all.push((path, text));
+        resolved_all.extend(hop2);
+    }
+
+    for (path, text) in resolved_all {
+        if total_bytes >= MAX_BYTES / 2 {
+            break;
+        }
+        let mut snippet: String = text
+            .lines()
+            .take(MAX_IMPORT_LINES)
+            .collect::<Vec<_>>()
+            .join("\n");
+        if snippet.len() > MAX_IMPORT_FILE_BYTES {
+            let mut end = MAX_IMPORT_FILE_BYTES;
+            while end > 0 && !snippet.is_char_boundary(end) {
+                end -= 1;
+            }
+            snippet = format!("{}\n... (truncated)", &snippet[..end]);
+        } else if text.lines().count() > MAX_IMPORT_LINES {
+            snippet.push_str("\n... (truncated)");
+        }
+        let block = format!(
+            "### Imported Reference File {}\n{}\n",
+            code_span(&path),
+            fenced(&snippet)
+        );
+        if total_bytes + block.len() > MAX_BYTES {
+            break;
+        }
+        total_bytes += block.len();
+        sections.push(block);
+    }
+
+    // 2. Grep for base types (`class Foo`) and distinctive sibling method calls (`.Method(`).
+    let base_types = extract_added_base_types(batch_files, patches);
+    let calls = extract_added_distinctive_calls(batch_files, patches);
+    let mut grep_queries: Vec<String> = Vec::new();
+    for base in base_types.into_iter().take(MAX_BASE_TYPES) {
+        let already_in_imports = sections
+            .iter()
+            .any(|s| s.contains(&format!("class {base}")));
+        if !already_in_imports {
+            grep_queries.push(format!("class {base}"));
+        }
+    }
+    for call in calls.into_iter().take(MAX_CALL_PATTERNS) {
+        grep_queries.push(format!(".{call}("));
+    }
+
+    if !grep_queries.is_empty() {
+        let req = Pass0LookupRequest {
+            lookup_files: Vec::new(),
+            lookup_grep: grep_queries,
+        };
+        let fetched = fulfill_pass0_lookup_request(root, target_rev, batch_files, excludes, &req);
+        if !fetched.is_empty() {
+            let body = fetched
+                .split_once("\n\n")
+                .map(|(_, rest)| rest)
+                .unwrap_or(&fetched);
+            let remaining = MAX_BYTES.saturating_sub(total_bytes);
+            if remaining >= 256 {
+                let capped = if body.len() <= remaining {
+                    body.to_owned()
+                } else {
+                    let mut end = remaining;
+                    while end > 0 && !body.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    format!("{}\n... (truncated)\n", &body[..end])
+                };
+                sections.push(capped);
+            }
+        }
+    }
+
+    if sections.is_empty() {
+        return String::new();
+    }
+    let body = sections.join("\n");
+    format!(
+        "## Cross-File Imports, Base Types & Sibling Call-Site Conventions (Read-Only Reference)\n\
+         Compare the added code in this batch against these screened imported types, parent classes, \
+         and sibling call sites from elsewhere in the repository (for example required primary keys, \
+         delete-before-create rules, locks, or cleanup invariants):\n\n{body}"
+    )
+}
+
+/// Deterministic post-Finder host lookup for Pass-2 Challenger: extracts distinctive
+/// backticked patterns/identifiers or relative paths mentioned in Pass-1's candidate
+/// findings and fetches up to 10 KiB of screened cross-file consumer/fallback snippets
+/// not already present in `context`.
+// trace:STORY-3120 | ai:antigravity
+fn collect_challenger_evidence_for_findings(
+    root: &Path,
+    target_rev: &str,
+    batch_files: &[String],
+    excludes: &[(&str, CompiledGlob)],
+    rows: &[RawReviewFinding],
+    existing_context: &str,
+) -> String {
+    const MAX_BYTES: usize = 8_192;
+    let mut lookup_files = Vec::new();
+    let mut lookup_grep = Vec::new();
+    let mut seen_files = BTreeSet::new();
+    let mut seen_greps = BTreeSet::new();
+
+    for row in rows {
+        let text = &row.message;
+        let mut rest = text.as_str();
+        while let Some((_, after_open)) = rest.split_once('`') {
+            let Some((span, after_close)) = after_open.split_once('`') else {
+                break;
+            };
+            rest = after_close;
+            let token = span.trim();
+            if token.len() < 4 || token.len() > 80 {
+                continue;
+            }
+            if token.contains('/') && !token.contains('*') && !token.contains(' ') {
+                if let Some(safe) = is_safe_lookup_path(token) {
+                    if !existing_context.contains(&safe) && seen_files.insert(safe.clone()) {
+                        lookup_files.push(safe);
+                    }
+                }
+            } else if let Some(idx) = token.find('?') {
+                // Resource query suffixes like `*.svg?raw` -> grep `?raw`
+                let suffix = &token[idx..];
+                if suffix.len() >= 4
+                    && suffix.len() <= 24
+                    && !suffix.contains(' ')
+                    && seen_greps.insert(suffix.to_owned())
+                {
+                    lookup_grep.push(suffix.to_owned());
+                }
+            } else if is_valid_lookup_grep(token).is_some()
+                && !token.contains(' ')
+                && !token.contains('*')
+                && (token.contains('_') || token.bytes().skip(1).any(|b| b.is_ascii_uppercase()))
+                && token.len() >= 8
+                && !existing_context.contains(&format!("### Grep Match `{token}`"))
+                && seen_greps.insert(token.to_owned())
+            {
+                lookup_grep.push(token.to_owned());
+            }
+        }
+    }
+
+    if lookup_files.is_empty() && lookup_grep.is_empty() {
+        return String::new();
+    }
+    let req = Pass0LookupRequest {
+        lookup_files,
+        lookup_grep,
+    };
+    let fetched = fulfill_pass0_lookup_request(root, target_rev, batch_files, excludes, &req);
+    if fetched.is_empty() {
+        return String::new();
+    }
+    let body = fetched
+        .split_once("\n\n")
+        .map(|(_, rest)| rest)
+        .unwrap_or(&fetched);
+    let capped = if body.len() <= MAX_BYTES {
+        body.to_owned()
+    } else {
+        let mut end = MAX_BYTES;
+        while end > 0 && !body.is_char_boundary(end) {
+            end -= 1;
+        }
+        format!("{}\n... (truncated)\n", &body[..end])
+    };
+    format!(
+        "\n## Host-Fetched Cross-File Verification Evidence (Read-Only)\n\
+         Verify whether these screened consumer/fallback snippets outside this batch confirm \
+         or refute the candidate findings above:\n\n{capped}"
+    )
+}
+
 /// Run each batch prompt; any runner error, unparsable output, finding outside
 /// the inventory or its batch, or ledger row outside its batch refuses the
 /// whole run. The
@@ -2420,13 +3014,20 @@ fn review_batches(
                     .iter()
                     .map(|&i| {
                         let batch_files = &batches[i].files;
-                        let input = compact_lookup_input(&contexts[i]);
+                        let existing = &contexts[i];
+                        let input = compact_lookup_input(existing);
                         let lc = &lookup_call;
                         s.spawn(move || {
                             let Ok(raw) = lc.run(&input) else {
                                 return (i, String::new());
                             };
-                            let req = parse_pass0_lookup_request(&raw);
+                            let mut req = parse_pass0_lookup_request(&raw);
+                            // Avoid duplicating files or grep blocks already injected deterministically.
+                            req.lookup_files.retain(|f| {
+                                !existing.contains(&format!("### Imported Reference File `{f}`"))
+                            });
+                            req.lookup_grep
+                                .retain(|q| !existing.contains(&format!("### Grep Match `{q}`")));
                             if req.lookup_files.is_empty() && req.lookup_grep.is_empty() {
                                 return (i, String::new());
                             }
@@ -2545,7 +3146,25 @@ fn review_batches(
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
-                    let chall_prompt = challenger::challenge_prompt(&rows, context)?;
+                    let chall_context = match lookup.filter(|_| batch.chunk.is_none()) {
+                        Some(lookup_env) => {
+                            let evidence = collect_challenger_evidence_for_findings(
+                                lookup_env.root,
+                                lookup_env.target_rev,
+                                &batch.files,
+                                lookup_env.excludes,
+                                &rows,
+                                context,
+                            );
+                            if evidence.is_empty() {
+                                std::borrow::Cow::Borrowed(context)
+                            } else {
+                                std::borrow::Cow::Owned(format!("{context}{evidence}"))
+                            }
+                        }
+                        None => std::borrow::Cow::Borrowed(context),
+                    };
+                    let chall_prompt = challenger::challenge_prompt(&rows, &chall_context)?;
                     pending_challenges.push((i, rows, chall_prompt));
                 }
                 _ => {
@@ -9847,5 +10466,95 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         assert!(!rendered.contains("untracked.ts"), "{rendered}");
         assert!(!rendered.contains("passwd"), "{rendered}");
         assert!(!rendered.contains("id_rsa"), "{rendered}");
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_deterministic_base_types_sibling_calls_and_challenger_evidence() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::create_dir_all(root.join("pkg/api/handlers")).unwrap();
+        std::fs::create_dir_all(root.join("src/base")).unwrap();
+        std::fs::create_dir_all(root.join("src/icons")).unwrap();
+        std::fs::write(
+            root.join("src/base/omni-base.entity.ts"),
+            "export abstract class OmniBaseEntity {\n  @PrimaryColumn('varchar')\n  guid!: string;\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/base/child.entity.ts"),
+            "import { OmniBaseEntity } from './omni-base.entity.js';\nexport class ChildEntity extends OmniBaseEntity {\n  name!: string;\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/api/handlers/authprovider.go"),
+            "// Delete existing credential before recreating\nfunc save() {\n  req.GPTClient.DeleteCredential(ctx)\n  req.GPTClient.CreateCredential(ctx)\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/icons/header.ts"),
+            "import helpSvg from './help.svg?raw';\n// fallback decodes data URLs safely\n",
+        )
+        .unwrap();
+        git_text(root, &["add", "-A"]).unwrap();
+        let head = crate::test_git::commit_fixture(root);
+
+        let mut patches = BTreeMap::new();
+        patches.insert(
+            "pkg/api/handlers/mcpcatalogs.go".into(),
+            "+req.GPTClient.CreateCredential(ctx)\n".into(),
+        );
+        let mut content_cache = BTreeMap::new();
+        content_cache.insert(
+            "src/child.service.ts".into(),
+            "import { ChildEntity } from './base/child.entity.js';\nexport class ChildService { create() {} }\n".into(),
+        );
+        let conventions = collect_batch_cross_file_conventions(
+            root,
+            &head,
+            &[
+                "pkg/api/handlers/mcpcatalogs.go".into(),
+                "src/child.service.ts".into(),
+            ],
+            &patches,
+            &content_cache,
+            &[],
+        );
+        assert!(
+            conventions.contains("ChildEntity")
+                && conventions.contains("OmniBaseEntity")
+                && conventions.contains("@PrimaryColumn"),
+            "{conventions}"
+        );
+        assert!(
+            conventions.contains("DeleteCredential") && conventions.contains("authprovider.go"),
+            "{conventions}"
+        );
+
+        let finding = RawReviewFinding {
+            path: "webpack.config.mjs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "Imports like `*.svg?raw` match both rules and emit data URLs.".into(),
+            existing_code: None,
+            start_line: None,
+            end_line: None,
+            suggestion_code: None,
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let evidence = collect_challenger_evidence_for_findings(
+            root,
+            &head,
+            &["webpack.config.mjs".into()],
+            &[],
+            &[finding],
+            "",
+        );
+        assert!(
+            evidence.contains("fallback decodes data URLs safely"),
+            "{evidence}"
+        );
     }
 }

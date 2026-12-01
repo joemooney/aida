@@ -182,7 +182,8 @@
         "story3120_extract_guideline_invariants_prioritizes_security_and_caps_size",
         "story3120_collect_batch_repo_guidelines_and_test_entrypoints",
         "story3120_transient_retry_classifier_and_other_files_manifest",
-        "story3120_pass0_lookup_parses_screens_credentials_and_fetches_tracked_context"
+        "story3120_pass0_lookup_parses_screens_credentials_and_fetches_tracked_context",
+        "story3120_deterministic_base_types_sibling_calls_and_challenger_evidence"
       ],
       "scope": "module"
     },
