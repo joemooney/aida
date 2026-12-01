@@ -744,6 +744,7 @@ pub struct MailIdentityFacts {
     own_handle: Option<String>,
     own_recipient: Option<RecipientUuid>,
     own_vendor: Option<String>,
+    watched: bool,
     user: String,
     /// The user is an intentional person in the people catalog. Only
     /// consulted when a bound handle differs from the user.
@@ -791,6 +792,7 @@ impl MailIdentityFacts {
             own_handle,
             own_recipient,
             own_vendor,
+            watched: false,
             user: env.user,
             user_is_known_person,
             aliases: if unverified { Vec::new() } else { env.aliases },
@@ -853,6 +855,7 @@ impl MailIdentityFacts {
             own_handle: Some(handle.clone()),
             own_recipient,
             own_vendor: None,
+            watched: true,
             user: handle,
             user_is_known_person: false,
             aliases: Vec::new(),
@@ -880,6 +883,10 @@ impl MailIdentityFacts {
 
     pub fn user(&self) -> &str {
         &self.user
+    }
+
+    pub(crate) fn observed_user(&self) -> Option<&str> {
+        (!self.watched).then_some(&self.user)
     }
 
     /// The raw session role.
@@ -916,6 +923,7 @@ impl MailIdentityFacts {
             own_handle: own_handle.map(str::to_string),
             own_recipient: None,
             own_vendor: own_vendor.map(str::to_string),
+            watched: false,
             user: user.to_string(),
             user_is_known_person,
             aliases: aliases.iter().map(|s| s.to_string()).collect(),

@@ -2,6 +2,20 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
@@ -66,6 +80,11 @@
       "filter": "review_prepare::tests::",
       "source": "aida-cli-lib/src/review_prepare.rs",
       "tests": [
+        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
+        "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
+        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
         "s2_export_gate_checks_changed_paths",
         "s3a2_run_review_base_and_sanitized_diff",
         "s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage",
@@ -475,18 +494,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "schedule_done_preserves_host_skipped_watch_identity",
-      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "schedule_done_preserves_host_skipped_watch_identity"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -522,6 +529,18 @@
       "source": "aida-cli-lib/src/ci_probe.rs",
       "tests": [
         "task3888_throttle_preserves_prior_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
       ]
     }
   ],
