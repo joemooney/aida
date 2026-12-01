@@ -1739,9 +1739,10 @@ fn is_markdown_doc_path(path: &str) -> bool {
 }
 
 /// Index of the first ATX heading (`#`..`######` then a space or end of line)
-/// outside fenced code blocks, so a shell comment in a code fence never counts.
+/// outside fenced code blocks, with at most three leading spaces.
 // trace:TASK-3618 | ai:claude
 // trace:TASK-3689 | ai:codex
+// trace:TASK-3695 | ai:codex
 fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
     let mut open_fence = None;
     for (idx, line) in lines.iter().enumerate() {
@@ -1763,6 +1764,10 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
             continue;
         }
         if open_fence.is_some() {
+            continue;
+        }
+        let t = line.trim_start_matches(' ');
+        if line.len() - t.len() > 3 {
             continue;
         }
         let hashes = t.chars().take_while(|c| *c == '#').count();
@@ -4475,6 +4480,21 @@ fn beta() {
         assert_eq!(
             infer_doc_or_omission_anchor("README.md", "````\n```\n# comment", "Missing a section"),
             None
+        );
+    }
+
+    // trace:TASK-3695 | ai:codex
+    #[test]
+    fn first_markdown_heading_requires_zero_to_three_leading_spaces() {
+        for heading in ["# x", " # x", "  # x", "   # x"] {
+            assert_eq!(first_markdown_heading(&[heading]), Some(0), "{heading:?}");
+        }
+        for code in ["    # x", "     # x", "\t# x", "  \t# x", "\u{a0}# x"] {
+            assert_eq!(first_markdown_heading(&[code]), None, "{code:?}");
+        }
+        assert_eq!(
+            first_markdown_heading(&["    # x", "    code", "", "   # Title"]),
+            Some(3)
         );
     }
 
