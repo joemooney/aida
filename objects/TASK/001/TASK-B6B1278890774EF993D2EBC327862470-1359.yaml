@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T07:32:35.326091133Z
+modified_at: 2026-12-01T07:33:56.947514614Z
 req_type: Task
 tags:
 - small
@@ -69,6 +69,24 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 00:34): the #5014 r1 CR @338dd32a stands on all 4 blockers. Round 2 (codex, same branch, ≤200 lines, still Refs TASK-3875). ONE RULE for F1+F2: routing memory changes only on CONCLUSIVE evidence. reconcile_routes receives (a) discovered heads plus whether the inventory is complete, separately from (b) observation coverage. A Standing::Unknown row keeps that head''s routed, mail_pending and rerun entries unchanged. Keys for a PR the complete inventory confirms closed or superseded are dropped. A skipped current head keeps its entries. F3: detect listing saturation (limit-sized raw rows, before the draft filter) and treat the inventory as incomplete, so prune_red_detail evicts nothing. Reuse the stalled-reviews limit check. F4: a typed GitLab page timeout keeps the collected pages and reports partial coverage; spawn, exit and parse failures still propagate. Tests: Unknown row keeps entries; closed PR dropped; skipped head kept; saturated listing prunes nothing; GitLab page-2 timeout keeps page 1. F5 (''no lanes'' on timeout) is deferred.'
   created_at: 2026-12-01T07:32:21.157238419Z
   modified_at: 2026-12-01T07:32:21.157238419Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23086-48fc-7923-9d62-26b3e2508b31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5014):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 338dd32a2af2
+    Recorded: 2026-12-01T07:29:59.289515437+00:00
+    Findings:
+    1. AC1 routing memory. reconcile_routes at lines 1931–1946 treats every report.changes row as conclusive. guard_rows can include a quick Standing::Unknown result, such as an unreadable hold or CI lookup. build_report adds the row but emits no stuck item, so a partial tick drops the unchanged head's routed and mail_pending entries. When the observation recovers, the same stall raises a duplicate due job and loses its pending-mail retry state. A red head with unread detail can likewise acquire an :inspect key and evict its prior :rerun or :rework key without evidence that the underlying condition changed. Preserve same-head routing entries when the evidence needed to resolve or reclassify the stall is missing. Add partial-tick cases for unknown primary facts and unread red details.
+    2. AC1 routing memory. reconcile_routes at lines 1932–1948 only receives observed rows. With a successful open-change listing and a per-PR observation deadline, it preserves all entries for omitted rows, even when the listing confirms that a PR closed or already has a different head. This leaves stale routed, mail_pending and reruns records across repeated partial ticks. Pass the discovered heads and inventory completeness separately from observation coverage. Drop confirmed closed or superseded keys and keep the current head's entries when it was skipped. Test a closed PR, a skipped PR with a new head, and a skipped PR at the same head.
+    3. AC1 red-detail cache. The GitHub detailed listing is capped at 1000 rows in forge.rs, and land.rs discover_rich accepts a limit-sized result as complete. prune_red_detail at lines 1283–1288 then deletes cached entries for omitted open PRs as if their absence were confirmed. Detect saturation on the raw rows before filtering drafts and treat the inventory as incomplete, or obtain complete inventory before evicting absent keys. The stalled-reviews consumer already checks the same listing limit.
+    4. AC1 listing deadlines. A GitLab discovery page is capped at 30 seconds in Repository::json. If page two reaches that cap while the guard's overall deadline still has time, discover_with propagates a generic error and discards page one. The new observe fallback only catches the GitHub timeout type, so the scheduled tick still produces neither coverage nor phase timings for this listing deadline. Preserve collected GitLab pages on a typed page timeout while propagating spawn, exit and parse failures. Extend the production scan fixture to exercise a per-call listing timeout with time remaining in the outer budget.
+    5. The GitHub listing timeout branch at lines 1595–1606 skips lane discovery and saves an empty hosts vector. snapshot_line at lines 1079–1083 then prints 'no lanes' in the scheduled log and the last-run view even if workers are active. Show lane coverage as unknown in this timeout path or collect the lane observation independently.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T07:33:56.604421655Z
+  modified_at: 2026-12-01T07:33:56.604421655Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
