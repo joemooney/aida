@@ -1,0 +1,31 @@
+id: 01a2335e-74fd-72c1-bca4-ead356404fda
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2046
+title: 'Review follow-up: Preserve the existing exact-tip CI polling interval. aida-cli-lib/src/pr_train_verified.rs'
+description: |-
+  From BUG-2807
+  Reviewed sha: 6f004e072afd6c1741d19d21e08311e4e56eac71
+
+  Preserve the existing exact-tip CI polling interval. aida-cli-lib/src/pr_train_verified.rs:851 changes the production 10-second poll to the forge confirmation delay, which defaults to 3 seconds and can be zero via AIDA_FORGE_CONFIRM_PAUSE_MS. A pending required check can now cause repeated forge reads with no delay while tests still simulate 10-second intervals. Keep deadline clipping and use the exact-tip polling interval for this loop.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T20:49:18.077410678Z
+modified_at: 2026-12-01T20:49:18.077410678Z
+req_type: Task
+tags:
+- carried-from:BUG-2807
+- finding-hash:6ed93ded
+- from-review:BUG-2807
+relationships:
+- rel_type: References
+  target_id: 01a23215-35e5-7a21-a932-609d2f79b569
+  created_at: 2026-12-01T20:49:18.077460886Z
+filed_at:
+  code_sha: 6f004e072afd6c1741d19d21e08311e4e56eac71
+  branch: pr-5047
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a2335aa8d0
