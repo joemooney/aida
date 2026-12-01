@@ -354,8 +354,13 @@ assert.equal(document.activeElement, trigger);
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const read = name => fs.readFileSync(name, 'utf8');
 const store = new Map();
-const localStorage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
-function load(page, dark) {
+const storage = {getItem: k => store.get(k), setItem: (k, v) => store.set(k, v)};
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
+const blockedStorage = {
+  getItem() { throw new Error('Storage unavailable'); },
+  setItem() { throw new Error('Storage unavailable'); }
+};
+function load(page, dark, localStorage = storage) {
   const html = read(page);
   const picks = ['light', 'dark', 'system'].map(pref => ({
     getAttribute: () => pref, setAttribute(k, v) { this[k] = v; },
@@ -388,6 +393,20 @@ for (const page of ['code-review', 'features', 'about', 'engineering-audit', 're
   picks[0].click(); picks[2].click();
   assert.equal(store.get('aida-theme'), 'system');
   assert.equal(load(page + '.html', true).root['data-theme'], 'terminal');
+}
+for (const page of ['code-review', 'features', 'about', 'engineering-audit', 'reviewbench-report']) {
+  const {picks, root, media} = load(page + '.html', true, blockedStorage);
+  picks[2].click();
+  assert.equal(root['data-theme'], 'terminal', page);
+  media.matches = false; media.change();
+  assert.equal(root['data-theme'], 'paper', page);
+  media.matches = true; media.change();
+  assert.equal(root['data-theme'], 'terminal', page);
+  assert.equal(picks[2]['aria-pressed'], 'true', page);
+  picks[0].click();
+  media.change();
+  assert.equal(root['data-theme'], 'paper', page);
+  assert.equal(picks[0]['aria-pressed'], 'true', page);
 }
 """
         subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
