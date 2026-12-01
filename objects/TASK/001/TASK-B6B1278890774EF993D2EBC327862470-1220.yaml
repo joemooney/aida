@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T13:02:40.454843383Z
+modified_at: 2026-12-01T13:32:54.612961351Z
 req_type: Task
 tags:
 - containment
@@ -229,6 +229,21 @@ comments:
   modified_at: 2026-12-01T13:02:24.036333734Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231cf-54c0-7f41-87ff-0428c74c7108
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 06:32):
+    # TASK-3838 r3 (LAST round, NARROWED: the review fanned out) on #5015 (MAIN; advisor-123 06:16 ruling, net-safety lens). Lane: CODEX. EXISTING branch of #5015 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤60 changed lines. Address ONLY the items below. TEST INFRA ONLY; run `make test-touched`.
+    DO ONLY, in aida-testkit/src/test_env.rs:
+    1. REJECT /dev/shm and any tmpfs-shared parent as a scratch candidate (~148-157); fall through to the next candidate. Add a test.
+    2. Resolve a RELATIVE CARGO_TARGET_DIR the way cargo does (relative to the cwd cargo was invoked from / the workspace root cargo uses), not against the libtest cwd (~120-135). Add a test.
+    Everything else from the review (host-exported env in the sandbox, operator path spelling) is DEFERRED; do not touch it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T13:32:54.612961351Z
+  modified_at: 2026-12-01T13:32:54.612961351Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
