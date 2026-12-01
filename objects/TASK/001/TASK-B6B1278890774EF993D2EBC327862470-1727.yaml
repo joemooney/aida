@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T14:07:38.568183790Z
+modified_at: 2026-12-01T14:29:27.634016579Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -260,6 +260,23 @@ comments:
   modified_at: 2026-12-01T13:31:17.983320225Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23202-bd78-7952-87fc-6a1d50f3eaec
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 445661477df1d7c5edc14310a1ad2e96986d9f0f and the native working-tree diff (80 changed lines, patch SHA-256 0416d593235416139f9d515344a88ce3a2a2f6eda438d3f95ca6f0f92091d69d). Reviewed the merge-base diff and confirmed there are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `task3682_forge_call_tracks_launch_and_live_thread_scopes` verifies resolution and construction leave no row, caller scopes stay thread-local, and a successful spawn with a later nonzero exit records before output collection completes. See `aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:159`.
+    - AC2: [evidence: behavioral-test] The same test forces the append to block on a log lock held for three seconds. The 20 ms subprocess timeout returns within the two-second assertion, and the writer later appends the timed-out launch. The bounded, commit-CI-tail, and emergency subprocess paths use the recorder at `aida-cli-lib/src/forge_calls.rs:79`, with filesystem work owned by the detached worker.
+    - AC3: [evidence: configuration-validation] `task3682_forge_command_allowlist` measures raw launch methods against regenerated per-file counts and remains registered in `scripts/ratchet-set.json`. A source probe inserted each of `.spawn()`, `.output_retrying_etxtbsy()`, and `.status()` next to the existing attributed command and observed an increase for each. See `aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:247`.
+
+    The review checked launch-time caller and timestamp capture, log format and rotation compatibility, bounded handling of multiple producers and a stalled writer, and the absence of a new authority path. The initial build captured the advisor-loop fixture before its acknowledgment fix, so two tests raced the append. The fixture now waits for the writer before reading the log. Pending log rows can be lost at process exit. The source ratchet conservatively counts raw launches within functions with recognized GitHub construction or resolution. Full command provenance and the remaining launch migration are tracked by TASK-4013.
+
+    Validation recorded at review time: initial targeted run passed the task's stalled-append and raw-launch tests plus all three watch attribution tests. The rerun with the advisor-loop acknowledgment is in progress. CI guards passed 52 tests, the store-writer fixtures passed 59, the ratchet manifest matched 292 tests, formatting passed, and `make check-ci-fast` passed 48 gates. The native host will create the published head.
+  created_at: 2026-12-01T14:29:27.634016579Z
+  modified_at: 2026-12-01T14:29:27.634016579Z
+  session_id: 01a231ee73a8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
