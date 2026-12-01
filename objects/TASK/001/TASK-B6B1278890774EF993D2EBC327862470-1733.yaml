@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T09:49:40.100184079Z
+modified_at: 2026-12-01T09:58:49.712200961Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -138,6 +138,13 @@ comments:
   modified_at: 2026-12-01T09:46:27.753886068Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2310a-f33f-7691-9a7e-d30e9da51f57
+  author: dirtlab
+  content: 'Advisor-123 deferred the R1 P3 finding for PR #5026: repeated low-memory db sync calls can grow the event stream when no drain runs. Retention without a drain remains follow-up work outside round 2.'
+  created_at: 2026-12-01T09:58:49.712200961Z
+  modified_at: 2026-12-01T09:58:49.712200961Z
+  session_id: 01a231024766
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
