@@ -109,6 +109,7 @@
         "snippetless_issue_reference_cannot_match_a_longer_number",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
         "snippetless_doc_finding_tracks_opening_fence",
+        "snippetless_doc_finding_limits_fence_indentation",
         "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
         "consolidate_keeps_higher_severity_primary_regardless_of_order"
