@@ -11,7 +11,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T08:03:31.401979571Z
-modified_at: 2026-12-01T03:12:14.064887349Z
+modified_at: 2026-12-01T03:50:23.969671275Z
 req_type: Task
 tags:
 - carried-from:BUG-2793
@@ -21,6 +21,20 @@ relationships:
 - rel_type: References
   target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
   created_at: 2026-11-30T08:03:31.402025961Z
+comments:
+- id: 01a22fb9-f715-7382-ae6e-64af7221f67c
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 20:50):
+    # TASK-HOME-1788 (INTEGRATION track; advisor-123 20:17 approved it as drain). Lane: CODEX. Your branch task-home-1788-review-docs was pre-created at origin/integration e7ae84b3dd8. Work on it (it is NOT a reason to stop) and do not merge main into it. One spec, ≤100 changed lines. Commit trailer: (TASK-HOME-1788).
+    VERIFY FIRST: the advisor reports that docs/review-process.md around lines 292-298 may ALREADY describe window splitting, with exit 6 only for an unreviewed window. If the current text already documents (a) when a tracked range is windowed, (b) when the whole file counts as reviewed, and (c) when a file stays NOT REVIEWED, make NO edit. Instead end with the explicit outcome "already fixed", citing the lines. Otherwise, correct only that section to document (a)-(c). Docs only.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register any new test in its ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T03:50:23.969671275Z
+  modified_at: 2026-12-01T03:50:23.969671275Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22f96-aef0-7842-b6f1-e76e3a3b5f91
   author: joe
