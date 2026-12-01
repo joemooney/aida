@@ -1,0 +1,31 @@
+id: 01a2319d-50d0-7721-b0af-78e6a47f80ce
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1929
+title: 'Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:2233–2242 and 1692–1743 — collect_due still emits'
+description: |-
+  From TASK-3737
+  Reviewed sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74
+
+  aida-cli-lib/src/maintenance_schedule.rs:2233–2242 and 1692–1743 — collect_due still emits a synthetic mandate-renewal job even when a configured job owns that name. An advisor following the generic report-back instruction for a real expiry notice hits the configured job instead. A host-skipped job refuses, and an allowed configured job can be marked done and have its cadence advanced for unrelated mandate work. Give the synthetic expiry notice an unambiguous action while retaining the operator warning and configured-job precedence.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T12:38:43.152060977Z
+modified_at: 2026-12-01T12:38:43.152060977Z
+req_type: Task
+tags:
+- carried-from:TASK-3737
+- finding-hash:488e9d97
+- from-review:TASK-3737
+relationships:
+- rel_type: References
+  target_id: 01a22c3d-e957-7282-b0b3-b5d6cd10ced9
+  created_at: 2026-12-01T12:38:43.152113727Z
+filed_at:
+  code_sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74
+  branch: pr-5024
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a23198d454
