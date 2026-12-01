@@ -1,0 +1,31 @@
+id: 01a230e6-ca55-7600-a205-ca4945e358b3
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1888
+title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenam'
+description: |-
+  From TASK-3578
+  Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f
+
+  TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenames as scaffold. User-authored files with that prefix appear in the warning. Restrict ownership to shipped or otherwise verified managed paths.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T09:19:21.173586531Z
+modified_at: 2026-12-01T09:19:21.173586531Z
+req_type: Task
+tags:
+- carried-from:TASK-3578
+- finding-hash:86bc167f
+- from-review:TASK-3578
+relationships:
+- rel_type: References
+  target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  created_at: 2026-12-01T09:19:48.140766701Z
+filed_at:
+  code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
+  branch: pr-5022
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209a
+  vendor: claude
+  session: 01a230db80d4
