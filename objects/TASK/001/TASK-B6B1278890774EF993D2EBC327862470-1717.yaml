@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-01T20:47:03.265548902Z
+modified_at: 2026-12-01T23:39:31.108996682Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a1d6dd-7174-7c70-8c4b-cac73a6ebfa4
   created_at: 2026-11-29T16:03:01.025600135Z
+comments:
+- id: 01a233fa-a885-7903-93bc-72340e879591
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:39):
+    # TASK-3691 (INTEGRATION track; advisor-123 14:13 approved; drain; review follow-up from BUG-2566). Lane: CODEX. EXISTING pre-created branch task-3691-admit-change-wiring-test at integration tip e707e6630cc (it is NOT a reason to stop; BUG-2806's rework is PARKED, so work against review_watch.rs as it is at this tip). TEST ONLY, ≤60 changed lines. Commit trailer: (TASK-3691). Read `aida show TASK-3691 --full` first.
+    GAP: the regression bug2566_moved_base_reprobes_rework_receipt drives reprobe_rework with stub probe/refused closures. No test exercises the admit_change wiring in review_watch.rs, or checks that Repository::overlap returns the REAL base tip, including the behind==0 early return.
+    DO: add a test that drives the REAL admit_change path in review_watch.rs against a real temp repository, asserting (a) a moved base re-probes the rework receipt via the real Repository::overlap and (b) behind==0 takes the early return. TEST ONLY: no production code change. If the real path can't be driven without a production change, STOP and report.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register the new test in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for review_watch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T23:39:31.108996682Z
+  modified_at: 2026-12-01T23:39:31.108996682Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
