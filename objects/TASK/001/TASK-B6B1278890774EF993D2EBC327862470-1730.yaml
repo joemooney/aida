@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T07:13:32.665352881Z
+modified_at: 2026-12-01T07:19:54.748883813Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -83,6 +83,13 @@ comments:
   created_at: 2026-12-01T07:13:32.665349697Z
   modified_at: 2026-12-01T07:13:32.665349697Z
   session_id: 01a230613890
+- id: 01a23079-6fff-7033-ad25-4400682ac36d
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 2026-12-01 00:24): TASK-3694''s punt was correct. Its new end-to-end test found a real bug, not a test gap. WIDENED scope: route both TOON print sites (`aida add` at requirements_cli.rs ~3949 and `aida show` at ~7244) through the same friendly_id formatting the human `show` path uses (~7945), so the printed ID and the emitted next commands match the stored ID''s case. Add the end-to-end test (aida-cli/tests/task_3694_first_run_next_ids.rs, salvaged from seat ...-1730) covering add→show→next commands in a no-upstream fixture. ≤80 lines; codex; fresh branch. Do not change ID storage or parsing. This completes TASK-3694 and fixes finding TASK-73022632d35647cca3858b18ac0723e3-096 (Refs it).'
+  created_at: 2026-12-01T07:19:54.623635309Z
+  modified_at: 2026-12-01T07:19:54.623635309Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
