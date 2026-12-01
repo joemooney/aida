@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T15:12:16.305862103Z
+modified_at: 2026-12-01T15:12:47.850445172Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -169,6 +169,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3743 review of the pinned landed tree. PASS by source inspection for skipping tilde-fenced and indented examples and preserving a real sibling criterion after a quoted fence. FAIL for the genuine unchecked criterion veto and the shared reporting/completion behavior. A legacy inline section can lose a genuine criterion, an already-open PR can still award completion on landing, and a tab after a bullet marker can conceal the criterion that vetoed publication. Exact-head FAST checks and required Build passed. The merge-hold status was pending at review time. No local tests were run under reviewer policy.. Triage reason: r2 CR #5033 @92ba5b70'
   created_at: 2026-12-01T15:12:16.305859207Z
   modified_at: 2026-12-01T15:12:16.305859207Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2322a-602b-7bf0-812e-cdd773876312
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3743):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 92ba5b700dda
+    Recorded: 2026-12-01T14:49:43.682048288+00:00
+    Findings:
+    1. TASK-3743, genuine unchecked criterion veto. In the supported legacy inline form, a description of `Acceptance:\n\nAC1. Existing criterion\n\n- [ ] Remaining criterion\n` loses both criteria. The base collector accepts the standalone AC1 line and the later bullet. The new top-level paragraph handler clears the active inline section on the AC1 paragraph at aida-cli-lib/src/criteria.rs:305–321, so the genuine task item is ignored at line 324. An otherwise eligible publication gets a completing trailer and Done credit. Preserve inline section state through recognized labeled criterion paragraphs and test both reporting and the production completion decision.
+    2. TASK-3743, completing publication can still award merge-time completion. For a covered PR already carrying a completing title, add or reopen a genuine unchecked criterion before running the ordinary aida pr ship squash path. The live-store decision in aida-cli-lib/src/pr_service.rs:935–948 calls spec_completion_hold_reason, which checks tags and children only (aida-cli-lib/src/pr_ship.rs:540–560). It can still emit a completing squash subject, and the locked landing write at aida-cli-lib/src/db_reconcile.rs:1374–1382 can award Completed while the box is open. The native push and locked Done checks cannot protect a PR already open when its criteria change. Apply the shared checkbox decision at merge trailer selection and the locked landing write, and cover a criterion reopened after the PR was opened.
+    3. TASK-3743, reporting and publication can disagree on the same parsed Markdown item. With `## Acceptance\n-\t[ ] Real criterion\n` (a literal tab after the hyphen), pulldown-cmark recognizes an unchecked task and sets unchecked at aida-cli-lib/src/criteria.rs:340. The reporting branch reinterprets the source slice at line 345 and bullet_text at lines 398–411 requires a literal space for unordered markers, so no criterion is reported even though publication is vetoed. Derive criterion text and outstanding status from the same parsed item and add a regression that asserts both results.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T15:12:47.659545373Z
+  modified_at: 2026-12-01T15:12:47.659545373Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
