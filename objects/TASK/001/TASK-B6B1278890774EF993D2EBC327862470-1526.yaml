@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T02:08:46.224564372Z
+modified_at: 2026-12-01T02:10:34.931039245Z
 req_type: Task
 tags:
 - admission
@@ -372,6 +372,22 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 19:14): the r2 CR on #4768 @df772809 stands on (a) and (b). Round 3 (codex), same PR. (a) A v1 record counts as effective only when the token is non-empty, the step is a terminal/committed one (not Open), and member heads are non-empty. Anything else is refused. Add one test per refused shape. (b) Add a fixture with a non-v1 (future) version and assert it is refused, so dropping the version predicate fails a test. (c) Size: get production lines under 300 if trimming is honest. Do NOT drop AC coverage or tests to hit the number. Test lines past the cap are waived for this round; no split mid-round. No other changes.'
   created_at: 2026-12-01T02:08:09.976832416Z
   modified_at: 2026-12-01T02:08:09.976832416Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f5d-aef3-72d3-bb91-d77716478b98
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4768):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: df77280916ec
+    Recorded: 2026-12-01T02:05:34.467776869+00:00
+    Findings:
+    1. TASK-3920 AC2, S1a v1 record validation (pr_train_journal.rs:569–578,639–662,683–687). The signed record format requires a UUID token, a Ci checkpoint and the journal’s car heads. The reader accepts a fresh v1 record with a live owner, coherent timestamps, an empty token, step Open and no member heads as effective. That record will withhold admission when S1b consumes this predicate, even though no corresponding parked CI checkpoint can exist, and will skip malformed-record cleanup until expiry or death. Publication accepts the same invalid record. Enforce the v1 field invariants before treating a record as live and before replacing the slot, and exercise the malformed-record grace with independently invalid fields.
+    2. TASK-3920 S1a, pr_train_journal.rs:639–662,1087–1275. All parsed fixtures use version 1. Removing the version predicate from the final filter leaves all five parked-record fixtures passing and makes a live, schema-compatible future version effective for withholding. Seed a coherent, live, unexpired record with a version other than 1 and assert it is ignored without mutation on a read-only probe. This tests the format gate independently of the unsupported-version cleanup timing deferred to S1b.
+    3. TASK-3920 AC2, signed slice scope. Advisor signoff requires at most 300 changed lines per slice. The pinned landing diff has 372 additions and one deletion across four files, and the current implementer self-review confirms the overage. The S1a/S1b ruling moves the consumers and names deferred findings but grants no exception to the cap. Bring this slice within the cap while retaining its regression coverage, or record explicit advisor approval of the larger slice.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:09:58.515763770Z
+  modified_at: 2026-12-01T02:09:58.515763770Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
