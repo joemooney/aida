@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-01T18:16:44.123443267Z
+modified_at: 2026-12-01T18:32:14.998673002Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -107,6 +107,24 @@ comments:
   modified_at: 2026-12-01T18:16:09.289476739Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232e0-fde0-7fe3-b549-f2db5a79e191
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9e2f4e4a723f08f20299f931711cf92741c79847. The merge parents are PR #5053's previous head 2ab0a945f83b2da92098920dfe95645064374da5 and origin/main dbe14599f883bf1118aac50af6a8cd79cdb79534. The merge-base diff, native working tree and untracked files were checked. A scratch remerge reproduced one conflict in scripts/ratchet-set.json. The recorded resolution is the exact union of both parent manifests. The mailbox code and regression match the PR parent.
+
+    AC1: [evidence: behavioral-test] PARTIAL. Fresh sends and audience/catalog construction share the qualified-key normaliser and mailbox length bound (aida-core/src/mailbox_identity.rs:993, aida-core/src/mailbox_logical.rs:275, aida-cli-lib/src/mailbox_resolver.rs:593). Awaiting and whoami share collect_mail_channel (aida-cli-lib/src/status_awaiting.rs:595, aida-cli-lib/src/whoami_view.rs:231), and the regression exercises the shared read path, stranded classification, shift escalation and archive. Cross-reference probe: an already stored recipient such as PERSON:Joe can classify as known (aida-cli-lib/src/mailbox_cmd.rs:1603 and aida-cli-lib/src/shift.rs:2005), while logical inbox and bulk archive use exact direct-recipient matching (aida-core/src/mailbox.rs:513). This is inherited PR behavior and outside the merge-only edit.
+
+    AC2: [evidence: behavioral-test] mailbox_person_alert_reaches_unseated_operator (aida-cli-lib/src/tests/task_4015_mailbox_tests.rs:3) sends with mixed case through the public resolver, verifies canonical storage and the shared awaiting/whoami count and preview, checks stranded classification and escalation, and verifies archive retention until a read receipt exists. The test covers the canonical stored envelope. Receipt and terminal-quote work from #4954 is deferred under the PR's Refs scope.
+
+    Format and edge probes covered whitespace and mixed-case resolution, Unicode byte expansion and the 128-byte key limit. Multiplicity checks followed the inbox scope and archive candidate deduplication. For qualified inbox authority, catalog membership adds the person key and a purported launch alias is filtered out (aida-core/src/mailbox_identity.rs:949, :993). The regression checks that an injected alias cannot grant another person's key. The merge retains the parent's mailbox tests.
+
+    Validation on the merged head passed. cargo fmt --all -- --check and Git diff whitespace checks passed. check-ratchets.py --only-set matched 296 tests. The targeted mailbox regression executed and passed (1 test), the aida-ci-guards library suite passed (51 tests), and make check-ci-fast exited 0. GitHub still reported the pre-merge PR head during the lane, so hosted CI and the first independent review are pending host publication. Existing PR trailer: (Refs TASK-4015).
+  created_at: 2026-12-01T18:32:14.998673002Z
+  modified_at: 2026-12-01T18:32:14.998673002Z
+  session_id: 01a232d26a60
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
