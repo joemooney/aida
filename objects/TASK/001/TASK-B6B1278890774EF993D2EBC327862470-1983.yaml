@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T21:42:20.802889533Z
+modified_at: 2026-12-01T21:43:15.872463401Z
 req_type: Task
 relationships:
 - rel_type:
@@ -290,6 +290,13 @@ comments:
   modified_at: 2026-12-01T21:41:58.516389945Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2338f-dca0-79f3-8da4-fa32fc5f8f64
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: F1 (AC1), durable route staging and cursor advancement after rotation, remains open for advisor review. The staged trip ID and bounded report support delivery after both log generations rotate, but carry no timestamp for advancing to the removed event. The native worktree patch also exceeds the binding caps: 223 changed lines for round three and 342 for the whole PR, against 60 and 210. Keep the working edits for review and withhold publication.. Triage reason: r3 punted (ts gap + size)'
+  created_at: 2026-12-01T21:43:15.872461789Z
+  modified_at: 2026-12-01T21:43:15.872461789Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
@@ -391,6 +398,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2338f-dca0-79f3-8da4-fa2450a74df5
+  author: joe
+  timestamp: 2026-12-01T21:43:15.872446633Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -401,8 +417,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'F1 (AC1), durable route staging and cursor advancement after rotation, remains open for advisor review. The staged trip ID and bounded report support delivery after both log generations rotate, but carry no timestamp for advancing to the removed event. The native worktree patch also exceeds the binding caps: 223 changed lines for round three and 342 for the whole PR, against 60 and 210. Keep the working edits for review and withhold publication.'
-  raised_by: implementer
-  raised_at: 2026-12-01T21:19:00.902746026Z
