@@ -10,7 +10,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-01T16:47:04.736226158Z
-modified_at: 2026-12-01T16:47:04.736226158Z
+modified_at: 2026-12-01T16:47:49.709216051Z
 req_type: Task
 tags:
 - from-advisor:TASK-4016
@@ -18,6 +18,18 @@ tags:
 - linked:TASK-3977
 - linked:TASK-4016
 - severity:minor
+relationships:
+- rel_type: Blocks
+  target_id: 01a23264-df51-7cd2-99ee-a6e417a055db
+  created_at: 2026-12-01T16:47:49.099819842Z
+  created_by: dirtlab
+history:
+- id: 01a23281-8490-7ea0-b4d2-97041a29b1ef
+  author: dirtlab
+  timestamp: 2026-12-01T16:47:58.608694775Z
+  session_id: 01a2327e81d2
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: bbabdfe2f2
