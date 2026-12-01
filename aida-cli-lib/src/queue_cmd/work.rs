@@ -6732,6 +6732,9 @@ pub(crate) fn handle_queue_work(
             } else {
                 Vec::new()
             };
+            if let Some(attempt) = &attempt {
+                attempt.set_briefs(briefs.iter().map(|b| b.path.clone()).collect());
+            }
             crate::brief::append_pickup_briefs(&mut prompt, &briefs);
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);

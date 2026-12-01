@@ -511,7 +511,7 @@ impl Message {
         }
         match &self.to {
             Recipient::Agent(a) => a == agent,
-            Recipient::Broadcast => true,
+            Recipient::Broadcast => !agent.starts_with("person:"),
         }
     }
 }
