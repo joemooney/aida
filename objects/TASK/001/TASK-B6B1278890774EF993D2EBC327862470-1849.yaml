@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   tests/test_showcase_build.py:326 — The fixture fabricates all three buttons, runs scripts in a hard-coded order, and skips about.html's new head script in its inline-page branch. The test still passes if a tested page loses its System button or About loses its pre-paint initializer. Build the fixture from the actual page controls and execute or assert the relevant head script order, including About.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T14:55:37.081349800Z
+modified_at: 2026-12-01T15:42:56.270658448Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -136,6 +136,12 @@ comments:
   created_at: 2026-12-01T14:55:37.081346037Z
   modified_at: 2026-12-01T14:55:37.081346037Z
   session_id: 01a23205e0c6
+- id: 01a23245-fa57-77c3-aa38-e2560defbfb4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T15:42:56.599254024Z
+  modified_at: 2026-12-01T15:42:56.599254024Z
+  session_id: 01a2323f4f37
 history:
 - id: 01a23039-2bff-7612-9611-1600eed9623d
   author: joe
@@ -190,6 +196,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23245-fa57-77c3-aa38-e249e1b5f812
+  author: aida-orchestrator
+  timestamp: 2026-12-01T15:42:56.599252279Z
+  session_id: 01a2323f4f37
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
@@ -203,14 +217,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    TASK-3770 (TASK-HOME-1849) — PARTIAL. The generated worksheet has no formal Acceptance section. Criteria below come from the authoritative brief in the AIDA requirement. Reviewed the full integration merge-base diff, covering one test file.
-    AC1a — Build the fixture from each page’s actual controls — verified by the markup-derived button tuples at tests/test_showcase_build.py:389–418 and the VM inputs at lines 428 and 447–455 for the published picker pages and generated guide/library samples.
-    AC1b — Execute or assert the real head-script order, including About — unverified. About’s current theme.js declaration runs before inline picker setup in the VM, with an intermediate System palette assertion. Equivalent script URLs can escape the head order check and break browser initialization.
-    AC2 — Start the normal-storage Light assertion from a non-Light state — verified by the Dark/terminal assertion before the Light click, the immediate and post-scheme-change Light/paper assertions, and the exact writes assertion at tests/test_showcase_build.py:499–519.
-    Test-only scope and change limit — verified by the integration merge-base diff (56 additions and 21 deletions in tests/test_showcase_build.py).
-    The pinned head is four commits behind origin/integration. The intervening changes touch neither the fixture nor its showcase inputs. None of the findings depends on code changed by those commits.
-    Exact-head FAST CI passed. Its full gates shard, which runs python3 -m unittest tests/test_showcase_build.py, was skipped. The AIDA implementer comment reports 26 Node-enabled tests and eight mutations, but its recorded HEAD field names the pre-change base, so that report is not exact-head test evidence. No local tests were run under reviewer policy.
+  detail: 'TASK-3770: PASS for deriving controls from markup, checking and running About''s external initializer, and asserting a Dark-to-Light transition. PARTIAL for the real head-script order: the original ./app.js regression is covered, but the equivalent %2e/app.js declaration is still excluded. The two findings deferred by the round-two ruling are retained. The pinned head is four commits behind integration. Promotion #5035 touched the same file, but the current base has the same file content as the merge base, and the findings are in the PR''s fixture. Exact-head FAST CI passed; the merge-hold status was pending. The implementer reported 27 passing showcase tests. Review used source and existing evidence.'
   recovery_hint: address the review findings, move TASK-3770 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-01T13:31:26.969943696Z
+  shelved_at: 2026-12-01T15:42:56.270658448Z
