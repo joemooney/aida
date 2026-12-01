@@ -1,0 +1,22 @@
+id: 01a232c2-0fe1-7b70-8e23-3818be00a191
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-100
+title: Preserve pending scheduled route mail across diverged store clones
+description: TASK-4017 preserves pending and sent entries during scheduler batch reapplication. The generic schedule ledger Git conflict resolver in aida-core/src/git_ops.rs still takes the whole newer YAML file. If independently ticking store clones diverge while a delivery is pending, a generic merge can discard that entry, leaving no retry after the event log rotates. This is a source-inspection finding outside the single-scheduler restart regression. Add a merge regression with distinct pending IDs plus a shared ID whose sent marker must win.
+status: Draft
+priority: Medium
+owner: dirtlab
+feature: Uncategorized
+created_at: 2026-12-01T17:58:28.577032278Z
+modified_at: 2026-12-01T17:58:28.577032278Z
+req_type: Task
+tags:
+- from-advisor:TASK-4017
+- kind:architectural-concern
+- linked:STORY-3321
+- linked:TASK-4017
+filed_at:
+  aida_version: 0.16.0
+  aida_build_sha: dbe14599f8
+  vendor: codex
+  session: 01a232b564ab
+  harness_version: codex-cli 0.167.0
