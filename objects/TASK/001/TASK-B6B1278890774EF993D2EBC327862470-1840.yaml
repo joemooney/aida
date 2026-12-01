@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
 
   An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T13:10:52.561637671Z
+modified_at: 2026-12-01T13:11:47.939402071Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -87,6 +87,13 @@ comments:
   modified_at: 2026-12-01T13:10:52.414969253Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231bb-99e3-7161-af67-b4117eb950a8
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of the pinned landed diff for PR-5033, completing TASK-3743. The generated worksheet has no formal acceptance section. The two behavioral criteria below come from the requirement description and its authoritative brief.. Triage reason: r1 CR #5033 @5c6505ae (completion veto)'
+  created_at: 2026-12-01T13:11:47.939398742Z
+  modified_at: 2026-12-01T13:11:47.939398742Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
@@ -137,6 +144,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a231bb-99e3-7161-af67-b405cc6e1029
+  author: joe
+  timestamp: 2026-12-01T13:11:47.939377335Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
@@ -146,17 +162,3 @@ filed_at:
   aida_build_sha: 6e61a7e8c2c
   vendor: claude
   session: 01a22ce07cf1
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of the pinned landed diff for PR-5033, completing TASK-3743. The generated worksheet has no formal acceptance section. The two behavioral criteria below come from the requirement description and its authoritative brief.
-
-    AC1 — A tilde-fenced unchecked example is ignored, with CommonMark delimiter type and length respected, and does not veto completion — verified by the landed fence-range source, the passing exact-head CI regression acceptance_fences_hide_examples_and_preserve_real_criteria, and inspection of the live completion decision.
-    AC2 — A real unchecked criterion stays visible and still vetoes completing publication — unverified
-
-    AC2 fails in two places. A nested fence can cut off the criteria scan before a real checkbox, and the production publication path on the pinned base does not consult description checkboxes at all. The implementer's historical harness used 63cd8baee8f78fef31433cc27bade65e47ca79ad, outside the pinned base's ancestry. The publication finding depends on that baseline difference. The one-commit stale-base update made a separate ratchet-set registration that survives in the landed tree and affects none of the findings. FAST CI and the named regression passed at the original PR head. No local build or test was run.
-  recovery_hint: address the review findings, move TASK-3743 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T12:41:33.431350722Z
