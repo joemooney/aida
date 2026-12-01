@@ -54,7 +54,7 @@ pub(crate) use maintenance_schedule_args::*;
 
 use crate::cli::MaintenanceScheduleCommand;
 use crate::events::{self, Event, EventKind};
-use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
+use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy, PendingMail};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
 
 const DEFAULT_MIN_GAP: &str = "60s";
@@ -1280,7 +1280,7 @@ where
     S: Fn(&BTreeSet<Field>) -> Snapshot,
 {
     let store = store_root(project_root);
-    let ledgers = schedule_ledger::load_all(&store);
+    let mut ledgers = schedule_ledger::load_all(&store);
     let mut staged_ledgers = ledgers.clone();
     let mut touched = false;
     let mut lines = Vec::new();
@@ -1299,6 +1299,8 @@ where
         Some(snapshot(&wanted))
     };
 
+    let mut ordered_events: Vec<_> = events.iter().collect();
+    ordered_events.sort_by_key(|event| event.ts);
     for task in &config.tasks {
         if !task.enabled || task.kind == JobKind::FiresTask {
             // trace:TASK-1535 | ai:codex
@@ -1322,6 +1324,7 @@ where
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
         let last_run = effective_last_run(ledger, local);
+        let already_due = ledger.is_some_and(|l| l.due_since.is_some());
         let mut triggers: Vec<Trigger> = Vec::new();
 
         if let Some(interval) = task.interval {
@@ -1349,12 +1352,28 @@ where
 
         let mut continue_on = false;
         if !task.on.is_empty() {
-            let cursor = local.and_then(|s| s.last_seen_event_ts).or(last_run);
+            let mut cursor = local.and_then(|s| s.last_seen_event_ts).or(last_run);
+            let local = state.tasks.entry(task.name.clone()).or_default();
+            let staged = staged_ledgers
+                .entry(task.name.clone())
+                .or_insert_with(|| JobLedger::new(&task.name));
+            if let Some(mail) = &staged.pending_mail {
+                if let Err(err) = deliver_route_mail(project_root, &store, task, mail) {
+                    lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
+                    continue_on = true;
+                } else {
+                    cursor = cursor.max(Some(mail.2));
+                    local.last_seen_event_ts = cursor;
+                    staged.pending_mail = None;
+                    touched = true;
+                    triggers.push(Trigger::Event("CronJobFailed".into()));
+                }
+            }
             // Advisor review round 1 (#1946): a job seen for the first time
             // (no cursor, no last_run) must not replay every historical
             // matching event — initialise the cursor to now and fire only on
             // events after this tick. trace:STORY-1226 | ai:claude
-            if cursor.is_none() {
+            if !continue_on && cursor.is_none() {
                 state
                     .tasks
                     .entry(task.name.clone())
@@ -1366,7 +1385,7 @@ where
             let mut newest: Option<DateTime<Utc>> = None;
             let mut kind_hit: Option<String> = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
-            let scan: &[Event] = if continue_on { &[] } else { events };
+            let scan: &[_] = if continue_on { &[] } else { &ordered_events };
             for ev in scan {
                 // trace:BUG-1655 | ai:claude
                 let Some(trigger) = task.on.iter().find(|t| t.matches(&ev.kind)) else {
@@ -1375,10 +1394,29 @@ where
                 if cursor.is_some_and(|c| ev.ts <= c) {
                     continue;
                 }
-                if let Err(err) = deliver_route_mail(project_root, &store, task, ev) {
-                    lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
-                    newest = None;
-                    break;
+                if let Some(mail) = route_mail(task, ev) {
+                    let expected = ledgers
+                        .get(&task.name)
+                        .and_then(|l| l.pending_mail.as_ref());
+                    let sent = schedule_ledger::write_cas_opts(&store, &task.name, false, |l| {
+                        if l.pending_mail.as_ref() == expected {
+                            l.pending_mail = Some(mail.clone());
+                        }
+                    })
+                    .and_then(|wrote| {
+                        anyhow::ensure!(wrote, "route ledger was not staged");
+                        ledgers
+                            .entry(task.name.clone())
+                            .or_insert_with(|| JobLedger::new(&task.name))
+                            .pending_mail = Some(mail.clone());
+                        staged.pending_mail = Some(mail.clone());
+                        deliver_route_mail(project_root, &store, task, &mail)
+                    });
+                    if let Err(err) = sent {
+                        lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
+                        break;
+                    }
+                    staged.pending_mail = None;
                 }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
@@ -1473,7 +1511,6 @@ where
             JobKind::Seat => {
                 // Deliver, never execute: mark due once per episode; the seat
                 // clears it with `aida schedule done`.
-                let already_due = ledger.is_some_and(|l| l.due_since.is_some());
                 if already_due {
                     continue;
                 }
@@ -1503,6 +1540,11 @@ where
             JobKind::FiresTask => {}
         }
     }
+    // Save the cursor before retiring its durable retry source.
+    if touched {
+        state.last_tick_at = Some(now);
+        save_state(project_root, state)?;
+    }
     if let Err(err) =
         schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)
     {
@@ -1510,21 +1552,11 @@ where
             "warning: schedule ledgers were not written: {err}; local run state was retained"
         );
     }
-    if touched {
-        state.last_tick_at = Some(now);
-        save_state(project_root, state)?;
-    }
     Ok(lines)
 }
 
 // trace:TASK-4017 | ai:codex
-fn deliver_route_mail(root: &Path, store: &Path, task: &Task, ev: &Event) -> Result<()> {
-    use crate::mailbox_resolver::{delivery_sidecar, RecipientDirectory};
-    use aida_core::mailbox::{write_local_message_using, Message, Recipient};
-    use aida_core::mailbox_delivery::{DeliverySidecar, DELIVERIES_DIR};
-    use aida_core::mailbox_identity::read_bounded_regular;
-    use sha2::{Digest, Sha256};
-    use std::io::{ErrorKind, Write};
+fn route_mail(task: &Task, ev: &Event) -> Option<PendingMail> {
     let (trip, job, error) = match &ev.kind {
         EventKind::CronJobFailed {
             trip_id: Some(id),
@@ -1532,26 +1564,36 @@ fn deliver_route_mail(root: &Path, store: &Path, task: &Task, ev: &Event) -> Res
             error,
             ..
         } if task.kind == JobKind::Seat => (id, job, error),
-        _ => return Ok(()),
+        _ => return None,
     };
-    let home = crate::mailbox_store::mailbox_home(root);
     let body: String = format!("{job}: {error}").chars().take(4096).collect();
-    for seat in task.seats.iter().filter(|s| !s.is_empty() && *s != "*") {
+    Some((trip.clone(), body, ev.ts))
+}
+
+fn deliver_route_mail(root: &Path, store: &Path, task: &Task, mail: &PendingMail) -> Result<()> {
+    use crate::mailbox_resolver::{delivery_sidecar, RecipientDirectory};
+    use aida_core::mailbox::{write_local_message_using, Message, Recipient};
+    use aida_core::mailbox_delivery::{DeliverySidecar, DELIVERIES_DIR};
+    use aida_core::mailbox_identity::read_bounded_regular;
+    use sha2::{Digest, Sha256};
+    use std::io::{ErrorKind, Write};
+    let (trip, body, ts) = mail;
+    let home = crate::mailbox_store::mailbox_home(root);
+    let send = |seat: &str| -> Result<()> {
         let seat = crate::canonical_role_name(&seat.trim().to_lowercase());
-        let key = serde_json::to_vec(&(&task.name, trip, &seat))?;
+        let recipient = seat
+            .starts_with("seat:")
+            .then(|| RecipientDirectory::load(home.root(), store)?.resolve_send(&seat, true))
+            .transpose()?;
+        let seat = recipient
+            .as_ref()
+            .map_or(seat.as_str(), |r| r.address.as_str());
+        let key = serde_json::to_vec(&(&task.name, trip, seat))?;
         let id = format!("schedule-{:x}", Sha256::digest(key));
-        let mut msg: Message = serde_json::from_value(serde_json::json!({
-            "id": id, "thread_id": id, "from": "schedule", "to": Recipient::Agent(seat.clone()),
-            "timestamp": ev.ts.timestamp_millis(), "body": body, "from_source": "explicit"
+        let msg: Message = serde_json::from_value(serde_json::json!({
+            "id": id, "thread_id": id, "from": "schedule", "to": Recipient::Agent(seat.into()),
+            "timestamp": ts.timestamp_millis(), "body": body, "from_source": "explicit"
         }))?;
-        let sidecar = if seat.starts_with("seat:") {
-            let recipient =
-                RecipientDirectory::load(home.root(), store)?.resolve_send(&seat, true)?;
-            msg.to = Recipient::Agent(recipient.address.clone());
-            delivery_sidecar(&recipient, &id, msg.timestamp, false)?.0
-        } else {
-            None
-        };
         let existing = |path: &Path| {
             read_bounded_regular(path).is_some_and(|raw| {
                 if path.parent().is_some_and(|p| p.ends_with(DELIVERIES_DIR)) {
@@ -1562,8 +1604,12 @@ fn deliver_route_mail(root: &Path, store: &Path, task: &Task, ev: &Event) -> Res
             })
         };
         if existing(&crate::mailbox_store::canonical_dir(store).join(format!("{id}.json"))) {
-            continue;
+            return Ok(());
         }
+        let sidecar = match recipient {
+            Some(r) => delivery_sidecar(&r, &id, msg.timestamp, false)?.0,
+            None => None,
+        };
         write_local_message_using(home.root(), &msg, sidecar.as_ref(), |path, bytes| {
             let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
             temp.write_all(bytes)?;
@@ -1574,8 +1620,13 @@ fn deliver_route_mail(root: &Path, store: &Path, task: &Task, ev: &Event) -> Res
             }?;
             std::fs::File::open(path.parent().unwrap())?.sync_all()
         })?;
+        Ok(())
+    };
+    let mut result = Ok(());
+    for seat in task.seats.iter().filter(|s| !s.is_empty() && *s != "*") {
+        result = result.and(send(seat));
     }
-    Ok(())
+    result
 }
 
 /// Exit status recorded for a substrate job whose command this binary does
