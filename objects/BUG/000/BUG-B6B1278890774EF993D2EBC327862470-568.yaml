@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-01T23:32:16.725259843Z
+modified_at: 2026-12-01T23:51:52.228226390Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -188,6 +188,12 @@ comments:
   modified_at: 2026-12-01T23:32:16.725259843Z
   session_id: 01a233e9fd8a
   harness_version: codex-cli 0.167.0
+- id: 01a23405-9aa4-7d02-b37b-5fb73919955e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-568` at head `200b8be0d8ea16aea22875268d55e76f7f58c8b8`.'
+  created_at: 2026-12-01T23:51:52.228218507Z
+  modified_at: 2026-12-01T23:51:52.228218507Z
+  session_id: 01a233e9fd8a
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe
