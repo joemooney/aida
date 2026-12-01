@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T02:48:42.929759365Z
+modified_at: 2026-12-01T02:52:59.242959182Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -402,6 +402,26 @@ comments:
   modified_at: 2026-12-01T02:48:42.929759365Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f85-71f6-7e91-b1a0-3b5fd044c97a
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:52):
+    # BUG-2589 S2 r3 (one invariant) on #4923 (advisor-123 19:50 ruling). Lane: CODEX. MAIN, EXISTING branch of #4923 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the PR's existing commit trailer. Address ONLY the items below.
+    Put ONE invariant at the checkpoint-PUBLISH site (store_push_pull.rs ~3464-3561): a checkpoint/frontier is advanced or retired ONLY for the exact range this pull scanned to completion, recorded durably and owned by this pull. That covers the blocking findings:
+    F1: never drop the last completed frontier when inputs changed and a pull base was passed (store_pull_coalesce.rs ~749-767).
+    F2: persist the range actually attempted (not only the caller's scan_pre; db_cmd.rs ~774-804 passes no pending base), so an incomplete expanded scan is retried.
+    F5: a refused verdict discovery/read is NOT absence (review_waiting.rs ~63-74). Mark the scan incomplete instead.
+    F6: write the held-completions list only AFTER the released flips are applied (db_reconcile.rs ~3018 vs ~3078-3096).
+    F8: shared per-worktree retry state is published/cleared only by the pull that owns that base (check ownership before deleting).
+    One test per finding.
+    DEFERRED: F3 (legacy file store marker), F4 (wrong-forge key), F7 (post-commit closure failures).
+    If this round would fan out to new paths, STOP and report; the advisor will re-slice.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T02:52:59.242959182Z
+  modified_at: 2026-12-01T02:52:59.242959182Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
