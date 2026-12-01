@@ -2272,8 +2272,8 @@ fn complete_init_scaffolding(
 
     // The discipline pack is real, but announcing it at minute one is noise
     // for a newcomer — they didn't ask for 21 guides and don't yet know what
-    // they're for. Surface the
-    // count only under --verbose; the files are on disk either way.
+    // they're for. Surface the count only under --verbose; the files are
+    // on disk either way.
     // trace:BUG-19 | ai:claude
     if verbose {
         if discipline_report.written > 0 {
