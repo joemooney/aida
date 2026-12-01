@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f70371417be226cefc5568eaaaba9666d6e0b850
 
   Stale doc comment at aida-cli-lib/src/scaffold_init.rs:348: ensure_project_manifest_scaffold is still described as idempotent 'in the same way the discipline pack and ecosystem-watch scaffolds are'. The ecosystem-watch scaffold no longer exists, so that clause should be dropped.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.518576725Z
-modified_at: 2026-12-01T03:58:43.668588343Z
+modified_at: 2026-12-01T04:25:16.351921093Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-01T03:58:43.668588343Z
   session_id: 01a22fbe12af
   harness_version: codex-cli 0.167.0
+- id: 01a22fd9-8d3f-74b0-bce1-88fdcd798f83
+  author: aida-publication-done
+  content: Implementer push dc04a3c31780 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T04:25:16.351920624Z
+  modified_at: 2026-12-01T04:25:16.351920624Z
+  session_id: 01a22fbe12af
 history:
 - id: 01a22905-6cfb-7fe2-9d00-325ad1557d39
   author: joe
@@ -80,6 +86,14 @@ history:
   session_id: 01a22fbe12af
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a22fd9-8d3f-74b0-bce1-88ec59725c1f
+  author: aida-publication-done
+  timestamp: 2026-12-01T04:25:16.351918445Z
+  session_id: 01a22fbe12af
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: f70371417be226cefc5568eaaaba9666d6e0b850
