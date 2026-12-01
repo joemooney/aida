@@ -7,12 +7,12 @@ description: |
 
   Raised by the implementer while working TASK-3478.
   Branch: task-3478-gc-mailbox-temps  ·  Commit: ae8d56e450  (PR #4777)
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T07:48:57.029481587Z
+modified_at: 2026-12-01T07:49:52.067402913Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -94,6 +94,13 @@ comments:
   modified_at: 2026-12-01T07:48:56.924631479Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23094-dd43-7951-a67a-cac09485d17d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review. The generated worksheet links one spec and has no inline Acceptance section. The approval and strict-review comments supply the criteria below.. Triage reason: r1 CR on #5013 @d6be6e7d'
+  created_at: 2026-12-01T07:49:52.067396536Z
+  modified_at: 2026-12-01T07:49:52.067396536Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
@@ -149,6 +156,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23094-dd43-7951-a67a-cabbb1cd1057
+  author: joe
+  timestamp: 2026-12-01T07:49:52.067378835Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ae8d56e45084226238b180b3a7d26b913e116f0c
@@ -159,19 +175,3 @@ filed_at:
   vendor: claude
   session: 01a21ff8ef73
   harness_version: 2.1.319 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3574 (TASK-73022632d35647cca3858b18ac0723e3-065), completing review. The generated worksheet links one spec and has no inline Acceptance section. The approval and strict-review comments supply the criteria below.
-
-    AC1 — A collision-suffixed admin name maps through Git's admin path to the correct live lease after pruning: verified by cargo test --profile dev -p aida-cli-lib --lib -- agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path, passed in the exact-head FAST CI ratchet job. The test uses two linked worktrees with basename lane and checks the lane1 lease.
-    AC2 — A truly dead owner still returns Dead: verified by the same hosted test, which removes the matching lease and asserts Dead while leaving the other lane lease live.
-    AC3 — GC deletion routines, age checks and lock checks stay unchanged: verified by the complete pinned landing diff and inspection of the existing admission and removal paths.
-    AC4 — Other liveness judgments are preserved: unverified. Source inspection shows a previously protected live owner can now be judged Dead when the forward pointer is unavailable (finding 1).
-
-    Reviewed the full protected-base-to-landed-tree diff, including all six changed files. The head is one commit behind the pinned protected base. The finding applies to both the PR head and the pinned landing tree. FAST CI passed at the original head, including the focused ratchet regression. No local tests or builds ran.
-  recovery_hint: address the review findings, move TASK-3574 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T07:47:45.135637837Z
