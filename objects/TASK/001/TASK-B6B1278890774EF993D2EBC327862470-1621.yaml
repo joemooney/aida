@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T09:28:26.113235747Z
+modified_at: 2026-12-01T09:37:12.791923470Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -374,6 +374,21 @@ comments:
   modified_at: 2026-12-01T09:21:05.830337218Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a230f7-266e-79c1-8ddf-42a15b16802e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d2ef12f31b6d6b85c3ed347db5795fb57e4cb115 (integration base) and the pending seven-line native-seat diff. Reviewed the origin/main merge-base diff as well as the working-tree changes.
+
+    AC1: [evidence: behavioral-test] The advisor-123 fix-up passes init_scaffold_check_ignores_git_overrides_from_a_linked_worktree (1 executed, 1 passed). The test injects the alternate repository's .git as GIT_COMMON_DIR at aida-cli/tests/task_3956_init_first_id.rs:244 and still finds the primary checkout's staged .gitignore. A temporary Git control confirmed the unsanitized root probe selects the clean alternate repository.
+
+    The root probe and scaffold status/diff builder remove the same three variables (aida-cli-lib/src/worktree_gc.rs:1098 and aida-cli-lib/src/doctor/uncommitted_scaffold.rs:91). The subprocess scrub uses literal environment names and handles absent or set values without parsing them. It adds no authority path and leaves the existing fixture assertions intact. The behavioral test targets GIT_COMMON_DIR; the two object-directory removals are verified by inspection.
+
+    Formatting, the 291-test ratchet inventory, and all 51 CI guard unit tests passed. The fast gate is running. There is no exact-head hosted CI for the pending native-seat diff. Host publication was declared for TASK-3578.
+  created_at: 2026-12-01T09:37:12.791923470Z
+  modified_at: 2026-12-01T09:37:12.791923470Z
+  session_id: 01a230eedd53
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
