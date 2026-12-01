@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T23:25:45.504922278Z
+modified_at: 2026-12-01T23:26:39.325315883Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -564,6 +564,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 17:53) MERGE-ONLY round on #5039 (codex, branch= form, TOP): git merge origin/main only (main moved at 9ce49341eeb, p74), no rebase, keep the fix-first change (base lookup deferred until after the head guard); STOP on a logic conflict. Then ONE review at the merged head, and train immediately.'
   created_at: 2026-12-01T23:25:40.670413379Z
   modified_at: 2026-12-01T23:25:40.670413379Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233ee-8437-7cb0-a98a-11036abb53e8
+  author: joe
+  content: '#5039 conflicts after p74'
+  created_at: 2026-12-01T23:26:39.159183004Z
+  modified_at: 2026-12-01T23:26:39.159183004Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
