@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-01T20:46:36.678103353Z
+modified_at: 2026-12-01T20:57:23.571255867Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
   created_at: 2026-11-29T16:14:28.528037908Z
+comments:
+- id: 01a23366-3864-79e1-a759-78af80424b7b
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 13:57):
+    # TASK-3688 (INTEGRATION track; advisor-123 14:13 approved; drain; review follow-up from BUG-2629). Lane: CODEX. EXISTING pre-created branch task-3688-other-track-refusal-test at integration tip fd196ac3eee (it is NOT a reason to stop). TEST ONLY, ≤50 changed lines. Commit trailer: (TASK-3688). Read `aida show TASK-3688 --full` first.
+    GAP: BUG-2629 AC2 ("an other-track refusal is decided before any gate-ledger scan") cites story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs ~:2403), which only exercises reason=deferred.
+    DO: add ONE test that exercises the OTHER-TRACK refusal of `aida queue rework` and asserts that NO gate ledger is read (e.g. an unreadable or poisoned gate-ledger directory, or a read counter, proves no scan happened before the refusal). TEST ONLY: no production code change. If the other-track refusal does scan the ledger first (i.e. AC2 is actually false), STOP and report that as a bug, don't fix it here.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register the new test in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for queue_rework_tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T20:57:23.571255867Z
+  modified_at: 2026-12-01T20:57:23.571255867Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
