@@ -1,19 +1,24 @@
 // trace:TASK-3578 | ai:codex
 use crate::DoctorFinding;
 use aida_core::git_ops::host_fetch_git_command;
+use aida_core::scaffolding::shipped_claude_skill_paths;
 use anyhow::{ensure, Context, Result};
 use std::{collections::BTreeMap, path::Path, process::Output};
 
 pub(crate) const CATEGORY: &str = "uncommitted-scaffold";
 pub(super) fn scan(root: &Path) -> Result<Vec<DoctorFinding>> {
     #[rustfmt::skip]
-    let status = git(root, &[
+    let mut args = vec![
         "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--",
         ".gitignore", crate::config_commit::CONFIG_REL_PATH, ".claude/AIDA.md", ".claude/skills/.aida-delivered",
-        ":(glob).claude/skills/aida-*", ":(exclude,glob).claude/skills/*.local.md",
-        ":(glob).claude/skills/aida-*/SKILL.md", ":(glob).claude/commands/aida-*.md",
+        ":(glob).claude/commands/aida-*.md",
         ".claude/settings.json", ":(glob).claude/hooks/aida-*.sh",
-    ], false)?;
+    ];
+    let skill_paths: Vec<_> = shipped_claude_skill_paths()
+        .map(|path| format!(":(literal){}", path.display()))
+        .collect();
+    args.extend(skill_paths.iter().map(String::as_str));
+    let status = git(root, &args, false)?;
     let mut paths = BTreeMap::new();
     for entry in std::str::from_utf8(&status.stdout)?.split_terminator('\0') {
         let (state, path) = entry

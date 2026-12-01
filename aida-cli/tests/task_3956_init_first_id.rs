@@ -145,6 +145,7 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
     assert!(String::from_utf8_lossy(&init).contains("They are not committed"));
     let settings = ".claude/settings.json";
     let hook = ".claude/hooks/aida-validate-commit.sh";
+    let example = ".claude/skills/aida-pr/examples/pr-description-template.md";
     let odd_path = ".claude/hooks/aida-test\n\x1b`.sh";
     std::fs::write(repo.join(odd_path), "").unwrap();
     let check = || {
@@ -170,13 +171,37 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
     std::fs::remove_file(repo.join(odd_path)).unwrap();
     git(
         &repo,
-        &["add", "--", ".gitignore", ".aida/config.toml", ".claude"],
+        &[
+            "add",
+            "--",
+            ".gitignore",
+            ".aida/config.toml",
+            ".claude",
+            &format!(":(exclude,literal){example}"),
+        ],
     );
     git(&repo, &["commit", "-qm", "chore: scaffold AIDA"]);
     for path in [settings, hook] {
         git(&repo, &["cat-file", "-e", &format!("HEAD:{path}")]);
     }
+    let pending = check();
+    let action = pending["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        action.ends_with(&format!(" {example} (pending scaffolding)")),
+        "{action}"
+    );
+    git(&repo, &["add", "--", example]);
+    git(&repo, &["commit", "-qm", "chore: include PR skill example"]);
     assert_eq!(check()["findings"], serde_json::json!([]));
+
+    std::fs::remove_file(repo.join(example)).unwrap();
+    let removed = check();
+    let action = removed["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        action.ends_with(&format!(" {example} (differs from HEAD)")),
+        "{action}"
+    );
+    git(&repo, &["restore", "--", example]);
 
     // A staged deletion with a working-tree replacement also reports once.
     git(&repo, &["rm", "--", settings]);
