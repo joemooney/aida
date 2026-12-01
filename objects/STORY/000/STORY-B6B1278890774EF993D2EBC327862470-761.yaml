@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T00:15:20.532663562Z
+modified_at: 2026-12-01T00:15:23.650118785Z
 req_type: Story
 tags:
 - containment
@@ -1340,6 +1340,26 @@ comments:
   modified_at: 2026-12-01T00:13:46.816789638Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a22ef4-c71a-7083-8f9c-f08e8d8cbeee
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4936):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 70bc2dc3ad2a
+    Recorded: 2026-12-01T00:11:04.075620233+00:00
+    Findings:
+    1. STORY-2838 ace3ebfc, init_cmd.rs:5645-5657 and :5731-5734. First-run native consent is reduced to a boolean before the scaffold-commit prompt. A configuration edit between those steps can become part of the scaffold commit and pass the subsequent clean-config check. The unconditional callback then applies native policy to a different committed config. Take consent against the committed candidate or bind and revalidate the accepted branch, HEAD and config, accounting for the allowlist changes made by init. Cover drift between consent and application in the dispatcher. The story notes assign this residual to S4c.
+    2. config_cmd.rs:1537-1553, :1565-1583 and :1616-1628. The new project-local backup destination is checked by pathname and reused later for create, stage and rename. A directory replacement after validation defeats the confinement check. The backup also uses write_atomic, which can copy an owner-only Codex config into a 0644 file under a normal umask. Use a pinned project-local directory, exclusive staging and owner-only permissions from creation. Extend the backup regression to verify the outside path remains untouched after a directory change and the copy of a 0600 source stays private.
+    3. config_cmd.rs:1537-1553 and :1565-1583. A regular file at .aida/posture-backups passes the new preflight because it is inside the project and is not a symlink. The later create_dir_all fails after agents.toml has already been backed up and switched, leaving the previous Codex config alongside the new AIDA posture. Validate the directory type and prepare the Codex backup before mutating either config. Cover an unusable backup parent and assert both originals remain intact.
+    4. init_allowlist_report.rs:597-608, init_cmd.rs:5662-5667 and init_bootstrap.rs:719-741. The replay still uses the relative DIR as typed. A successful positional init can change the calling shell into DIR via the supported shell wrapper. Pasting the replay from that shell now resolves DIR below the target and can fail or write a different nested project. Render the shell-quoted resolved target and exercise replay from both the original cwd and the wrapper's resulting cwd.
+    5. init_bootstrap.rs:266-277, :439-450 and :611-618. Pasteable retries run in the caller's current directory. Remote failure returns before emit_enter_dir, so after positional init the caller can still be in a different initialized repository. A bare git push or aida remote create can operate on the wrong repository. Make every retry target the absolute project directory explicitly. Exercise a failed positional init from another checkout.
+    6. init_bootstrap.rs:433-467, :472-523 and :547-598. The attached-origin failure path advertises only a code push, leaving the required store push undone. The partial gh-create hint includes the origin store leg when permitted, but leaves any requested GitLab hub, mirror setup and verification undone. Print a target-scoped recovery that preserves the original forge plan and push-hub policy, and verify both refs on every requested hub. The story notes assign these remaining publication legs to S4c.
+    7. init_cmd.rs:1718-1746, :2544-2559 and :5921-5927, with docs/cli/07-project-setup.md:31-32. A stage or commit failure becomes false and bootstrap continues to publish the old code HEAD and aida-store. This leaves accepted local allowlists out of a remote reported ready despite the documented --commit guarantee. Carry a requested commit failure to the publication boundary and cover it against a remote that would accept the pushes. The story notes assign this residual to S4c.
+    8. docs/cli/07-project-setup.md:27 and init_cmd.rs:3416-3456, :5581-5588. The guide promises an offer on first full setup, while minimal-to-full expansion has a pre-existing config and gets neither an offer nor a replay hint. Describe fresh full initialization explicitly or include the expansion path. The story notes assign this residual to S4c.
+    9. init_cmd.rs:5615-5625 and agent_config.rs:536-546, :566-571. The first-run route now represents an empty or Claude-only project selection, but the machine posture prompt receives no selection. On a new HOME, choosing Contained from that prompt still creates the user-scope Codex config and Codex flags, even when the user selected only Claude or no vendor was detected. Pass the resolved selection into the machine posture flow or explicitly obtain separate consent to configure unselected vendors. Cover empty and Claude-only selection with a TTY and a clean HOME.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:15:23.418418570Z
+  modified_at: 2026-12-01T00:15:23.418418570Z
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
