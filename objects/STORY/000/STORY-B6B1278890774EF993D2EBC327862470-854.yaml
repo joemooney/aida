@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-01T23:29:57.264891906Z
+modified_at: 2026-12-01T23:30:59.133277728Z
 req_type: Story
 comments:
 - id: 01a233e2-8341-79c3-bf73-94e586934a47
@@ -61,6 +61,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 18:08; SUPERSEDES the brief-parsing design) STORY-3327: the line cap is a DURABLE FIELD in the substrate, NOT parsed from a brief. Set it via aida queue rework SPEC --line-cap N [--pr-cap M] (and on the spec for fresh lanes); ship reads it from the store. Waivers are recorded against spec+head in the same store. A per-project knob defaults OFF (today''s behaviour). ACs: (1) the cap is stored on the work item; (2) ship refuses an over-cap diff naming the cap, actual size and the waiver command; (3) an advisor waiver at spec+head lets it publish; (4) knob off = unchanged. ≤150 lines. Product amends the ACs and relaunches.'
   created_at: 2026-12-01T23:29:57.264891906Z
   modified_at: 2026-12-01T23:29:57.264891906Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a233f2-7b36-7f51-8eb8-bdb0ed96dbe5
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 18:08; SUPERSEDES the brief-parsing design) STORY-3327: the line cap is a DURABLE FIELD in the substrate, NOT parsed from a brief. Set it via aida queue rework SPEC --line-cap N [--pr-cap M] (and on the spec for fresh lanes); ship reads it from the store. Waivers are recorded against spec+head in the same store. A per-project knob defaults OFF (today''s behaviour). ACs: (1) the cap is stored on the work item; (2) ship refuses an over-cap diff naming the cap, actual size and the waiver command; (3) an advisor waiver at spec+head lets it publish; (4) knob off = unchanged. ≤150 lines. Product amends the ACs and relaunches.'
+  created_at: 2026-12-01T23:30:58.998012754Z
+  modified_at: 2026-12-01T23:30:58.998012754Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
