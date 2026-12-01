@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T14:37:25.372912668Z
+modified_at: 2026-12-01T14:45:04.042839404Z
 req_type: Task
 relationships:
 - rel_type:
@@ -77,6 +77,13 @@ comments:
   created_at: 2026-12-01T14:37:25.661326714Z
   modified_at: 2026-12-01T14:37:25.661326714Z
   session_id: 01a2320353f3
+- id: 01a23210-fd1e-7833-ac4d-14f8a640d229
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 07:50): r2 (codex, drive, ≤80 lines), the calibration fix itself. (F1) The reviewer launcher injects the review ROUND NUMBER and the PREVIOUS REVIEWED HEAD into the reviewer prompt, so round-3+ guidance can compare blockers. (F2) The previous-head lookup selects the last DIFFERENT head that has a verdict, never the head under review (WAITING/resume safe). (F3) The rendered-guidance test asserts the FULL sentences of the changed-code condition and the own-claim exception, so deleting either fails. Template master + make sync-templates.'
+  created_at: 2026-12-01T14:45:03.902383692Z
+  modified_at: 2026-12-01T14:45:03.902383692Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
