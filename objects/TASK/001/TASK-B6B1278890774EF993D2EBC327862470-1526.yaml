@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T00:33:01.146379737Z
+modified_at: 2026-12-01T00:33:08.197560104Z
 req_type: Task
 tags:
 - admission
@@ -327,6 +327,20 @@ comments:
   created_at: 2026-11-30T10:33:15.249554351Z
   modified_at: 2026-11-30T10:33:15.249554351Z
   session_id: 01a22bdce8b2
+- id: 01a22f05-058e-7522-8973-b0c771e24ca8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4768):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7eeeee190dcb
+    Recorded: 2026-12-01T00:30:28.291474933+00:00
+    Findings:
+    1. TASK-3920 S1a, aida-cli-lib/src/pr_train_journal.rs:639–662, 1098–1141. The shipped staleness gate has no fixture for an unexpired record whose owner is known dead, a future park timestamp with an otherwise valid lifetime and ordering, or an overlong lifetime with an otherwise valid ordering. Removing the dead-owner branch, the future-park bound, or the lifetime cap independently leaves all three new tests passing. The malformed-time cases also leave parked_at <= deadline untested, and every stale-read test uses prune=true. Give each guard an independent case. Include a foreign/unknown owner that remains effective before expiry and a stale read with prune=false that leaves the file intact. This verifies the gate's liveness, time bounds, and read-only behavior before S1b consumes it.
+    2. TASK-3920 S1a, aida-cli-lib/src/pr_train_journal.rs:594–604, 1148–1180. The ticketed-resume matcher is tested against car additions, removals and head changes, but every fixture supplies the original branch and tip. Removing either the branch check or the tip check independently leaves the suite passing. Add separate branch-only and tip-only mismatch assertions with the exact same car set and heads so a ticket cannot silently match the wrong journal entry or train tip when S2 wires it in.
+    3. TASK-3920 S1a, aida-cli-lib/src/pr_train_journal.rs:608–622, 1127–1141. The size fixture only attempts oversized publication, so the reader and unpark never encounter oversized on-disk content. Raising read_parked to the generic 64 KiB limit leaves every new test passing. Seed a valid, matching-token record of 16 KiB plus one byte directly on disk. Assert that both the admission reader and unpark return a read error and that the slot is preserved. This isolates the exact fail-closed read boundary from the writer guard.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:33:07.982396314Z
+  modified_at: 2026-12-01T00:33:07.982396314Z
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
