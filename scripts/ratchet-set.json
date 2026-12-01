@@ -84,6 +84,8 @@
         "ab_arm_adversarial_requires_exact_arm_name",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
+        "snippetless_identifier_matches_require_boundaries",
+        "snippetless_issue_reference_cannot_match_a_longer_number",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
         "snippetless_doc_finding_tracks_opening_fence",
         "first_markdown_heading_requires_zero_to_three_leading_spaces",
