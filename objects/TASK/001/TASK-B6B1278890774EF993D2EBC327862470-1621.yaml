@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T12:48:36.405594799Z
+modified_at: 2026-12-01T16:26:53.482806229Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -638,6 +638,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2326e-3882-7061-942b-d09ad62aabff
+  author: joe
+  timestamp: 2026-12-01T16:26:53.954308159Z
+  session_id: 01a23264458e
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
@@ -652,23 +657,35 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    TASK-3578 (TASK-b6b1278890774ef993d2ebc327862470-1621) — REQUEST CHANGES. Reviewed the complete three-file PR diff from the integration merge base 3e6bfe644ed0dc8d8f9cd37850465c452bc0625d at 1a5cc4ffa8270537f00937ab7f61d79c0996702a. The head is four commits behind integration at b3588c1a8b6279d3c44740309a5faac567796fae. None of those commits changes the finding paths or the relevant helper. The generated worksheet has no Acceptance or Verify section. The criteria below come from the approval comment and advisor briefs, including the final Git environment fix-up. The advisor assigned further remediation to TASK-3999.
+    Request changes for the incomplete scaffold import and Git isolation behavior and the claimed CommonMark fence closing rule. Reviewed all eight files in the supplied diff against protected base bbabdfe2f2f573bf7fde44ec028dccde68c48c57. The diff matches the pinned landed tree 00d4bd92e4a57920994f300fec11af90ff8b65f6, which is also the original head's tree. FAST and the merge-hold check passed at the attested head. The FAST ratchet job 142759105984 reports all six focused tests below passing. Review used source and hosted evidence without local builds or test runs.
 
-    - AC1 — Durable, warn-only primary-checkout diagnostic for non-TTY init, with affected paths and setup guidance and without allocating a spec ID or emitting a Git write command — verified by the hosted non_tty_init_scaffold_reminder_clears_after_commit regression and the scan's read-only finding construction.
-    - AC2 — Include pending Claude hook wiring and clear the warning after committing the scaffold — verified by the same regression, including HEAD checks for the wiring and hook script and the final empty report.
-    - AC3 — Label deleted and replaced scaffold paths as differing from HEAD — verified by the same regression's tracked deletion and staged-deletion-with-replacement cases.
-    - AC4 — Escape terminal controls, newline and backtick in listed paths — verified by the same regression's decoded action assertions.
-    - AC5 — Report a pending or deleted nested shipped skill example — verified by the same regression's nested example cases.
-    - AC6 — Check the scaffold-owned CLAUDE.md import and ignore unrelated prose edits — verified by the same regression and use of CLAUDE_AIDA_IMPORT in the scanner.
-    - AC7 — Ignore inherited GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and GIT_COMMON_DIR for linked-worktree discovery and ordinary scaffold status/diff — verified by init_scaffold_check_ignores_git_overrides_from_a_linked_worktree and source inspection of the two final commands, including the same prefix scrub for object-directory overrides.
-    - AC8 — Ignore the counted and quoted runtime core.worktree settings on ordinary linked-worktree invocations — verified by both cases in init_scaffold_check_ignores_git_overrides_from_a_linked_worktree and inspection of the final commands. The implementer reported those particular settings did not redirect the unsanitized fixture on Git 2.43.
-    - AC9 — Find a pending shipped skill when GIT_LITERAL_PATHSPECS is inherited — verified by the literal-mode case of init_scaffold_check_ignores_git_overrides_from_a_linked_worktree.
-    - AC10 — Give every Git probe used by the scaffold check a clean inherited GIT_ environment and bind it to the selected repository — unverified. The command builder can spawn a registry probe before the scrub, as detailed in finding 1.
-    - Local skill README and consolidated scaffold inventory — not-applicable-because the advisor deferred these to TASK-3999.
-    - Hooks-only settings comparison and prefix-based ownership verification — not-applicable-because the advisor deferred these from the warn-only slice.
-    - Isolating general doctor report failures — not-applicable-because the advisor deferred report-wide error handling.
+    The generated worksheet has no Acceptance or Verify sections. The criteria below come from the four full spec descriptions, approval and advisor briefs, and the PR's stated claims.
 
-    The hosted FAST compile job ran and passed the four-test group including both scaffold regressions (cargo test --profile dev -p aida-cli --test task_3956_init_first_id -- init_). FAST gates and Build (ubuntu-latest) passed. The merge-hold context was pending at review time. No local build or test commands were run.
+    TASK-3578
+    - Durable, read-only warning for uncommitted primary-checkout scaffold after a non-TTY init, without allocating a spec ID: verified by cargo test -p aida-cli --test task_3956_init_first_id non_tty_init_scaffold_reminder_clears_after_commit in FAST and source inspection of the focused and full doctor routes and finding-only implementation.
+    - Warn-only action points to docs/getting-started.md and contains no staging or commit command: verified by the same test's decoded action checks.
+    - Pending config, managed ignore rules, Claude hook script and settings wiring, and shipped nested Markdown skill files appear and the normal warning clears once committed: verified by the same test's before/after observations and HEAD assertions.
+    - Deleted or replaced scaffold paths are identified as differing from HEAD, and a staged deletion with a working-tree replacement yields one entry: verified by the same test's deletion and replacement cases and the map-based status aggregation.
+    - Control characters and backticks in displayed scaffold paths are escaped: verified by the same test's newline, ESC and backtick path case.
+    - Report an added or removed CLAUDE.md import using the scaffolder constant and ignore edits to unrelated lines when the import is intact: verified by the same test's import addition and unrelated-edit cases and the source's match on removed lines.
+    - Warn when a new or edited CLAUDE.md lacks the required import even if there is no matching line on either side: unverified. Source establishes a false negative.
+    - Resolve the primary checkout from a linked worktree and ignore inherited repository overrides, both runtime core.worktree configuration forms and literal pathspec mode on the root/status/diff commands: verified by cargo test -p aida-cli --test task_3956_init_first_id init_scaffold_check_ignores_git_overrides_from_a_linked_worktree in FAST and inspection of the two sanitized command sites.
+    - Scrub inherited GIT_* from every Git subprocess used by the scaffold probe: unverified. Builder-internal Git probes precede the scrub.
+    - Single generated inventory, helper coverage and settings hook-only comparison: not-applicable-because these were deferred to TASK-3999. The findings retain the concrete residue, including earlier deferrals on ownership and report-wide failure.
+
+    TASK-3689
+    - A different or shorter marker cannot close a fence, equal or longer matching markers close it with a blank suffix, and a matching marker with a nonblank suffix keeps it open: verified by cargo test -p aida-core snippetless_doc_finding_tracks_opening_fence in FAST.
+    - A backtick in an opener's info string prevents an inline code span from opening a fence: verified by the same test's inline-spans case in FAST.
+    - Fence closing conforms to the claimed CommonMark rule for indentation: unverified. Source establishes a false closing fence at four spaces, with a related false opening fence.
+
+    TASK-3695
+    - ATX heading candidates use zero to three leading ASCII spaces. Four or more, tabs and nonbreaking-space prefixes cannot become headings: verified by cargo test -p aida-core first_markdown_heading_requires_zero_to_three_leading_spaces in FAST.
+
+    TASK-3696
+    - Backticked tokens match full identifiers, with standalone matches and literal punctuation: verified by cargo test -p aida-core snippetless_identifier_matches_require_boundaries in FAST.
+    - A numeric issue reference does not match a longer number: verified by cargo test -p aida-core snippetless_issue_reference_cannot_match_a_longer_number in FAST and source inspection of the digit boundary.
+
+    The prior TASK-3578 advisor round cap governs that implementation slice. This promotion explicitly claims the affected behavior and the full-sweep blocking policy applies to the current draft.
   recovery_hint: address the review findings, move TASK-3578 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-01T12:48:36.405594799Z
+  shelved_at: 2026-12-01T16:26:53.482806229Z
