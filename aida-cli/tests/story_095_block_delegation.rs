@@ -234,7 +234,17 @@ fn human_add_and_show_suggest_the_printed_id() {
 #[test]
 fn add_says_once_per_session_why_blocks_are_unusable() {
     let f = Fixture::new();
-    let first = f.aida(&["add", "--title", "generic fixture defect", "--type", "bug"]);
+    let first = f.aida(&[
+        "--format",
+        "human",
+        "add",
+        "--title",
+        "generic fixture defect",
+        "--type",
+        "bug",
+        "--status",
+        "draft",
+    ]);
     assert!(
         first.status.success(),
         "{}",
@@ -246,6 +256,13 @@ fn add_says_once_per_session_why_blocks_are_unusable() {
     assert!(stderr.contains("Long IDs keep specs"), "{stderr}");
     assert!(!stderr.contains("node-local"), "{stderr}");
     assert!(!stderr.contains("upstream"), "{stderr}");
+    // trace:TASK-3685 | ai:codex
+    let stdout = String::from_utf8_lossy(&first.stdout);
+    assert!(stdout.contains("Added: "), "{stdout}");
+    assert!(stdout.contains("Next:"), "{stdout}");
+    assert!(stdout.contains("// trace:"), "{stdout}");
+    assert!(!stdout.contains("node-local"), "{stdout}");
+    assert!(!stdout.contains("upstream"), "{stdout}");
     let second = f.aida(&["add", "--title", "second fixture defect", "--type", "bug"]);
     assert!(second.status.success());
     assert!(!String::from_utf8_lossy(&second.stderr).contains("Long IDs keep specs"));
