@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T18:31:48.351271868Z
+modified_at: 2026-12-01T18:34:52.159203743Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -295,6 +295,13 @@ comments:
   created_at: 2026-12-01T18:31:57.353960044Z
   modified_at: 2026-12-01T18:31:57.353960044Z
   session_id: 01a232dde177
+- id: 01a232e3-60fd-7672-ba73-4b6089c16626
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 11:46): r3 (codex, drive, ≤40 lines), TOP. Validate exactly `launch_sha..HEAD --not <current base ref>`: exclude only commits REACHABLE FROM THE BASE, not everything off the first parent (ship_from_seat.rs ~2590-2596), so seat-authored commits on any merged side are validated while base history merged into the seat stays excluded. Tests: a seat merging its OWN divergent branch carrying a bad trailer is refused; a base merge carrying an origin-form trailer passes (the existing host-rework test). No other changes.'
+  created_at: 2026-12-01T18:34:52.029969920Z
+  modified_at: 2026-12-01T18:34:52.029969920Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
