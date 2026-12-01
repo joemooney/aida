@@ -28,6 +28,12 @@ pub(crate) use drain_cmd_args::*;
 const DRAIN_STOP_FILE: &str = "drain-stop.json";
 const DRAIN_STOP_ENV: &str = "AIDA_DRAIN_STOP_FILE";
 
+// trace:TASK-4020 | ai:codex
+fn exit_after_forge_flush(code: i32) -> ! {
+    crate::forge_calls::flush_on_exit();
+    std::process::exit(code);
+}
+
 // trace:BUG-1822 | ai:codex
 fn drain_start_mode_flag(selector: Option<&str>, batch: Option<&str>, once: bool) -> &'static str {
     if selector.is_none() && batch.is_none() && !once {
@@ -40,6 +46,35 @@ fn drain_start_mode_flag(selector: Option<&str>, batch: Option<&str>, once: bool
 #[cfg(test)]
 mod bug_1822_tests {
     use super::drain_start_mode_flag;
+
+    #[test]
+    fn resume_flushes() {
+        use super::*;
+        const CHILD: &str = "AIDA_TEST_DRAIN_RESUME_EXIT";
+        if let Some(root) = aida_core::exec_context::Environment::capture().get(CHILD) {
+            let mut state = drain_state::DrainState::new_single("TASK-1", "resume-test", false);
+            state.members[0].pr = Some(1);
+            state.write(root.as_ref()).unwrap();
+            #[rustfmt::skip]
+            handle_drain_resume(&Storage::new(std::path::Path::new(root).join(".aida-store")),
+                "tester", None, true, false, None, None, auto_complete::EscalateMode::Blocks, false, false, false, false, false);
+        }
+        let dir = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
+        let output =
+            std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                .args(["--exact", std::thread::current().name().unwrap()])
+                .arg("--nocapture")
+                .current_dir(dir.path())
+                .env(CHILD, dir.path())
+                .env("AIDA_HOME", dir.path())
+                .env("AIDA_TEST_GH_BINARY", "/bin/false")
+                .output()
+                .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("still alive"));
+        let log = std::fs::read_to_string(dir.path().join(".aida/forge-calls.log")).unwrap();
+        assert!(log.ends_with(" cli\n"), "{log}");
+    }
 
     #[test]
     fn queue_wide_start_uses_only_the_drain_alias() {
@@ -592,7 +627,7 @@ fn handle_drain_start(
         .env(DRAIN_STOP_ENV, drain_stop_path(&root))
         .status_retrying_etxtbsy()
         .with_context(|| format!("failed to run `aida {}`", args.join(" ")))?;
-    std::process::exit(status.code().unwrap_or(1));
+    exit_after_forge_flush(status.code().unwrap_or(1));
 }
 
 // trace:STORY-1130 | ai:codex
@@ -1175,7 +1210,7 @@ pub(crate) fn handle_drain_resume(
                 "{} cannot derive project root from the store path",
                 crate::glyph(crate::glyphs::Glyph::Cross)
             );
-            std::process::exit(1);
+            exit_after_forge_flush(1);
         }
     };
     let Some(state) = drain_state::DrainState::read(&project_root) else {
@@ -1188,7 +1223,7 @@ pub(crate) fn handle_drain_resume(
              drain leaves one behind.",
             "→".dimmed()
         );
-        std::process::exit(1);
+        exit_after_forge_flush(1);
     };
 
     // Optional `--drain-id` corroboration — match the run UUID or the start
@@ -1203,7 +1238,7 @@ pub(crate) fn handle_drain_resume(
                 state.run_uuid,
                 state.started_at
             );
-            std::process::exit(1);
+            exit_after_forge_flush(1);
         }
     }
 
@@ -1265,7 +1300,7 @@ pub(crate) fn handle_drain_resume(
                  merging the same PR). Stop the running drain first, then re-run --resume-drain.",
                 "→".dimmed()
             );
-            std::process::exit(1);
+            exit_after_forge_flush(1);
         }
         drain_resume::ResumeOutcome::NothingToResume => {
             println!(
@@ -1273,7 +1308,7 @@ pub(crate) fn handle_drain_resume(
                 crate::glyph(crate::glyphs::Glyph::Info).cyan(),
                 drain_state::drain_state_path(&project_root).display()
             );
-            std::process::exit(0);
+            exit_after_forge_flush(0);
         }
         drain_resume::ResumeOutcome::LeaveShelved => {
             println!(
@@ -1282,7 +1317,7 @@ pub(crate) fn handle_drain_resume(
                 crate::glyph(crate::glyphs::Glyph::Info).cyan(),
                 spec_label
             );
-            std::process::exit(0);
+            exit_after_forge_flush(0);
         }
         drain_resume::ResumeOutcome::AlreadyComplete => {
             println!(
@@ -1291,7 +1326,7 @@ pub(crate) fn handle_drain_resume(
                 spec_label
             );
             let _ = drain_state::DrainState::clear(&project_root);
-            std::process::exit(0);
+            exit_after_forge_flush(0);
         }
         drain_resume::ResumeOutcome::ResumeAt(reconciled) => {
             // SAFETY clamp: phases 1-2 (implementer + CI-wait) are coupled to the
@@ -1327,7 +1362,7 @@ pub(crate) fn handle_drain_resume(
                     "  {} --dry-run — not re-entering. Drop --dry-run to resume.",
                     "→".dimmed()
                 );
-                std::process::exit(0);
+                exit_after_forge_flush(0);
             }
             // Live re-entry: phase 1 means a from-scratch redo (no seed); any
             // later phase seeds the probed branch + PR.
@@ -1376,7 +1411,7 @@ pub(crate) fn handle_drain_resume(
             );
             // TASK-1054: collapse the failed-phase index to the canonical
             // 0/2/3 process code so a wrapping script can branch on the outcome.
-            std::process::exit(result.process_exit_code());
+            exit_after_forge_flush(result.process_exit_code());
         }
     }
 }

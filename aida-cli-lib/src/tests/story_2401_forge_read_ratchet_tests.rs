@@ -248,9 +248,12 @@ fn task3682_forge_command_allowlist() {
     let function = regex::Regex::new(r"(?m)^\s*(?:pub(?:\([^\n]*?\))? )?(?:async )?fn\s+").unwrap();
     let github = regex::Regex::new(r#"\b(?:resolve_gh_binary(?:_for_probe)?|forge_read_command|watcher_command)\s*\(|resolve_forge_cli\s*\(\s*(?:crate::forge::)?ForgeKind::GitHub|Command\s*::\s*new\s*\(\s*(?:"gh"|&self\.forge_cli|&?gh_bin\b)"#).unwrap();
     let attributed = regex::Regex::new(r"\.spawn(?:_retrying_etxtbsy)?\(\)(?:\s*\.with_context\([^\n]*\)\?;|\?;|\s*\{)\s*(?:let deadline = [^;]*;\s*if self.kind == ForgeKind::GitHub \{\s*)?crate::forge_calls::record(?:_command)?\(").unwrap();
-    let launch = regex::Regex::new(r"(?:\.\s*(?:spawn|output|status)(?:_retrying_etxtbsy)?|\bcommand_output_retrying(?:_etxtbsy)?)\s*\(").unwrap();
+    let launch = regex::Regex::new(r"(?:\.\s*(?:spawn|output|status)(?:_retrying_etxtbsy)?|\bCommand\s*::\s*(?:spawn|output|status)|\bcommand_output_retrying(?:_etxtbsy)?)\s*\(").unwrap();
     let retry = "process_retry::command_output_retrying_etxtbsy(&mut command);";
     assert_eq!(launch.find_iter(&retry.repeat(2)).count(), 2);
+    let associated =
+        "Command::output(&mut cmd); Command :: status(&mut cmd); Command::spawn(&mut cmd);";
+    assert_eq!(launch.find_iter(associated).count(), 3);
     // Conservatively count launches in functions that construct or resolve a GitHub command.
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let mut measured = Vec::new();
