@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T22:38:08.893461289Z
+modified_at: 2026-12-01T22:58:08.368721228Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -177,6 +177,23 @@ comments:
   modified_at: 2026-12-01T22:31:46.787730762Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233d4-6bca-7a40-b146-2d6966493595
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8380a28accf0868b8dd8776f1135deb0a2edf5b9. Reviewed the origin/main merge-base diff and native worktree edits. The worktree had no untracked additions.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/drain_cmd.rs:52 invokes the real resume handler with a live PID and recorded PR. The child asserts through the parent harness that the refusal exits with status 1 and persists the labeled launch held by forge_calls.rs:128. With a bare exit at drain_cmd.rs:1318, the exact test printed `resume_flushes ... FAILED` and hit `NotFound` at the log read after the refusal assertion (job j20261201T225330846-2-0). Restoring the helper produced `resume_flushes ... ok` (job j20261201T225541354-2-0). The registered source guard at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:25 permits the literal qualified exit only at the flush helper.
+
+    AC2: [evidence: behavioral-test] The existing associated-method cases at aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:262 passed in the 53-test aida-ci-guards run.
+
+    The four review probes checked the caller label and refusal diagnostic, the typed drain-state JSON round trip, one recorded PR and a uniquely allowed exit, and a failed fake forge launch with an empty fixture store. The fixture only exercises the live-orchestrator refusal. The source guard checks the literal qualified exit spelling. The authority path remains the current PID and start-identity refusal. No production changes or additional defects were found in this round.
+
+    Validation passed: all 7 drain_cmd tests, all 53 aida-ci-guards tests, cargo fmt --all -- --check, the 309-test ratchet manifest check, and all 48 make check-ci-fast gates. The native launcher will publish the next head for CI.
+  created_at: 2026-12-01T22:58:08.368721228Z
+  modified_at: 2026-12-01T22:58:08.368721228Z
+  session_id: 01a233c1d713
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
