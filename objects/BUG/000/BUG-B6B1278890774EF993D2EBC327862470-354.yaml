@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T03:34:55.709117603Z
+modified_at: 2026-12-01T05:00:27.249745172Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -422,6 +422,26 @@ comments:
   modified_at: 2026-12-01T02:52:59.242959182Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a22ff9-c522-76d0-9014-f5acfb1dbd2d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49dc9ddd0e8f2a75ec143128ea9185ea39f35bf0, including the uncommitted native-seat patch. Reviewed the merge-base diff and working-tree changes.
+
+    - F1: [evidence: behavioral-test] `bug_2589_pull_covers_explicit_base_and_older_frontier_after_store_move` completed a real landing more than 50 commits behind an explicit pull base after the store moved.
+    - F2: [evidence: behavioral-test] `bug_2589_failed_expanded_scan_resumes_through_both_pull_commands` refused a write in the older range, changed inputs, and completed through each pull entry point using the durable attempted range.
+    - F5: [evidence: behavioral-test] `bug_2589_refused_verdict_walk_cannot_checkpoint` kept both watermarks unpublished after discovery and read refusals and verified publication after repair.
+    - F6: [evidence: behavioral-test] `bug_2589_failed_status_write_retains_released_held_landing` kept the held row on failure and completed the old landing on retry.
+    - F8: [evidence: behavioral-test] `bug_2589_newer_attempt_waits_for_older_publication` checked lock exclusion and verified that a newer incomplete attempt remains durable. The per-worktree lock at aida-cli-lib/src/store_push_pull.rs:3458 spans selection through publication at line 3511, outside the store writer lock.
+
+    The targeted BUG-2589 run passed 6 tests, including the earlier bounded-range regression. All 51 CI guard tests passed. Formatting, ratchet selection, writer inventory and diff checks passed. The fast gate was submitted through the lane runner.
+
+    The deep pass checked legacy SHA and JSON retry formats, multiple and divergent bases, malformed verdict evidence, and overlapping attempts. Refused checkpoint states or a moving interrupted recent window can require a full replay. No completion authority was added. F3, F4, F7 and the advisory generation append finding remain deferred per the advisor.
+  created_at: 2026-12-01T05:00:27.249745172Z
+  modified_at: 2026-12-01T05:00:27.249745172Z
+  session_id: 01a22fe87b94
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
