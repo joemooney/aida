@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-11-30T23:54:07.986071174Z
+modified_at: 2026-12-01T00:13:46.816789638Z
 req_type: Story
 tags:
 - containment
@@ -1331,6 +1331,13 @@ comments:
   content: 'INTEGRATION PRE-CHECK #4936 S4b r9 FINAL @70bc2dc3ad2 (CLAUDE lane, ended 16:5x): PASS. It''s a fast-forward on 10a12550a99 (no amend), with one integration sync merge (78976c71db1, main through p67; its showcase/test content is landed main) plus ONE r9 commit touching config_cmd.rs, init_allowlist_report.rs, init_bootstrap.rs and tests. (A) local_posture_backup refuses a symlinked .aida or .aida/posture-backups (symlink_metadata, no follow) and a backup dir whose nearest existing ancestor canonicalizes outside the project root; it''s computed BEFORE any write. The unix test uses a symlinked backup dir: an error mentioning the symlink, nothing written at the target, and agents.toml untouched. (B) Pasteable retry hints shell_quote every argument (git_push_in''s retry, the manual-publish lines and origin_retry_hint); the test uses the branch x$(id);y|z`w, which appears only quoted. (C) headless_first_run_hint always passes skip_native=true, so the headless replay carries --no-agent-config; the test parses the hint with InitArgs and asserts no_agent_config. (D) The replay puts `--` before the quoted DIR, and the test round-trips ''-proj dir'' through InitArgs::try_parse_from. SIZE: about 40 production code lines plus trace comments, at the ≤40 budget. Out of scope: nothing (no flow, publication, roster, baseline or store-writers change). Nit: one test trace uses /// instead of //. FAST: gates pass, compile pending. Ready for the FINAL independent review (only regression or fail-open; everything else → S4c).'
   created_at: 2026-11-30T23:59:32.182416820Z
   modified_at: 2026-11-30T23:59:32.182416820Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
+  harness_version: 2.1.330 (Claude Code)
+- id: 01a22ef3-a141-7221-b5ff-ba2257ca9f2e
+  author: joe
+  content: 'AUDIT VERDICT (not a lane instruction). r9 review @70bc2dc3ad2: the advisor ruled at 17:20 for a FINAL REMOVAL round, r10 (Claude): delete the project-local posture backup (back to integration''s <file>.bak, created 0600, both backups made before any mutation); the Codex user-scope config only when Codex is selected; absolute, shell-quoted dirs in the replay and retry hints. Any new fail-open at r10 means #4936 closes, with a STRICT story and no r11. Still DEFERRED to S4c: consent snapshot TOCTOU; attached-origin store, GitLab and mirror retry legs; a --commit failure still publishing; minimal-to-full expansion offer/docs. Note: for LOCAL scope, integration''s backup_path puts .codex/config.toml.bak inside the project (pre-existing integration behaviour); r10 makes it 0600, not relocated.'
+  created_at: 2026-12-01T00:13:46.816789638Z
+  modified_at: 2026-12-01T00:13:46.816789638Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
 history:
