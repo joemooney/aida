@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T20:13:05.295138588Z
+modified_at: 2026-12-01T20:16:18.709820110Z
 req_type: Bug
 tags:
 - strict
@@ -286,6 +286,13 @@ comments:
     Observed validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set (296 tests), aida-ci-guards (51 tests), make check-ci-fast, and git diff --check. The targeted train lane job is still running. Native Git metadata is read-only, so the reviewed edits remain in the worktree for the host.
   created_at: 2026-12-01T20:13:05.295138588Z
   modified_at: 2026-12-01T20:13:05.295138588Z
+  session_id: 01a23326fd06
+  harness_version: codex-cli 0.167.0
+- id: 01a23340-4367-74d0-87cb-ba427da46565
+  author: dirtlab
+  content: Implementer self-review verification update. The targeted aida-cli-lib train lane finished with 86 passed, including bug2807_final_step and its fake-forge matrix. The manifest and formatting checks passed on the final worktree.
+  created_at: 2026-12-01T20:16:18.709820110Z
+  modified_at: 2026-12-01T20:16:18.709820110Z
   session_id: 01a23326fd06
   harness_version: codex-cli 0.167.0
 history:
