@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0ad58a50a101125edb305757499f678a33a6ccc2
 
   With --write, the renderer choice changed from `args.json` to `args.json || crate::output_format_is_json()` (review_prepare.rs ~752). A global `--format json --write out.md` now writes JSON where it used to write Markdown. That is consistent with --format json, but it is an unannounced change to --write behaviour that the backward-compatibility criterion lists; no test covers it. Mention it in the PR notes and add a test.
-status: Approved
+status: Superseded
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:33:24.974485258Z
-modified_at: 2026-12-01T16:13:26.807760547Z
+modified_at: 2026-12-01T16:13:58.488134159Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -131,6 +131,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a23262-6358-7000-8068-324abca1c40d
+  author: joe
+  timestamp: 2026-12-01T16:13:58.488129262Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Superseded
 execution_mode: drain
 filed_at:
   code_sha: 0ad58a50a101125edb305757499f678a33a6ccc2
