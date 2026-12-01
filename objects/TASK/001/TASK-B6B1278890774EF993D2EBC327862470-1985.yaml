@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:57:22.819030171Z
-modified_at: 2026-12-01T17:13:06.089052090Z
+modified_at: 2026-12-01T17:43:54.571328835Z
 req_type: Task
 tags:
 - track:integration
@@ -22,6 +22,20 @@ relationships:
   target_id: 01a227ef-1a2d-7c40-897e-306341451eaa
   created_at: 2026-12-01T17:06:27.975467995Z
   created_by: joe
+comments:
+- id: 01a232b5-28a8-7da2-9520-a469f4f44aa4
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 10:43):
+    # TASK-4019 (INTEGRATION track; advisor-123 10:35 approved; drain; TASK-3689 follow-up). Lane: CODEX. EXISTING pre-created branch task-4019-fence-indent-limit at integration tip f014f2d538e (it is NOT a reason to stop). ≤30 changed lines. Commit trailer: (TASK-4019). Read `aida show TASK-4019 --full` first.
+    DO (AC1): in the review-anchor fence scanner that TASK-3689 (p73) changed, recognise opening AND closing fence delimiters (``` or ~~~) ONLY when indented 0-3 spaces, per CommonMark. A fence line indented 4+ spaces is indented code / plain text, not a fence.
+    TESTS (AC2): 0, 3 and 4 spaces of indent on the opening fence and on the closing fence (4 spaces = not a fence).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the fence scanner tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T17:43:54.571328835Z
+  modified_at: 2026-12-01T17:43:54.571328835Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23293-4f4f-7903-8a46-a9ec58022a55
   author: joe
