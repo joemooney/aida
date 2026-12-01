@@ -9,12 +9,12 @@ description: |
   - AC1: an explicit --write target with a non-.json extension wins over the global --format through the real CLI dispatch path: `--format json --write out.md` writes Markdown, and `--format json --write out.json` (or no --write) still writes JSON.
   - AC2: an END-TO-END test drives the real CLI entry point (not the inner writer) for both cases above.
   - AC3: the --write CLI reference (docs/cli/) states the rule (an explicit file extension wins over --format) with a one-line example.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-01T20:15:12.751985031Z
+modified_at: 2026-12-01T20:15:17.098363484Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -137,6 +137,15 @@ history:
   timestamp: 2026-12-01T18:39:55.509462623Z
   session_id: 01a232c441c7
   changes: []
+- id: 01a2333f-ae70-79a3-8e56-0c684e08001f
+  author: joe
+  timestamp: 2026-12-01T20:15:41.168905775Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
@@ -147,3 +156,6 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 3e32e4e34f87388c38de9b9e0d36554977a26e9c
