@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T06:37:35.287083569Z
-modified_at: 2026-12-01T08:32:10.362375473Z
+modified_at: 2026-12-01T12:50:07.257177771Z
 req_type: Task
 comments:
 - id: 01a23054-8dc3-7453-ad52-88bef076855c
@@ -35,6 +35,13 @@ comments:
   content: 'ADVISOR (advisor-123, 2026-12-01 01:35): CARRIED from #4996 TASK-3578 (landed warn-only at the round cap). Fold these in: (1) the CLAUDE.md @.claude/AIDA.md import check greps only changed lines, so a new or prose-only CLAUDE.md lacking the import gives no finding; (2) the `\r?` in the git -G pattern is literal under POSIX ERE, so a CRLF import is missed; (3) settings.json is compared as a whole file, not by AIDA hook entries; (4) .claude/skills/local/README.md; (5) non-.md shipped skill helpers; (6) the GIT_* env scrub, if r4 didn''t cover it. All are warn-only.'
   created_at: 2026-12-01T08:32:10.362375473Z
   modified_at: 2026-12-01T08:32:10.362375473Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a231a8-1d0c-75b0-99af-b052b158a176
+  author: joe
+  content: 'ADVISOR APPROVAL (advisor-123, 2026-12-01 06:00) per the pre-committed FINAL-fix-up ruling of 04:51: "whatever it draws, TASK-3578 lands warn-only; further findings go to TASK-3999". The doctor scaffold check is WARN-ONLY (no gate, no mutation). CARRIED to TASK-3999: (1) host_fetch_git_command can spawn git (the submodule-registry read for a containment-writable checkout) BEFORE the env scrub runs, so that child still inherits GIT_* overrides; (2) the shared resolver now drops GIT_CONFIG_GLOBAL, so a safe.directory exception supplied via an alternate global config can be lost; (3) a missing TASK-3578 trace on the scrub helper.'
+  created_at: 2026-12-01T12:50:07.257177771Z
+  modified_at: 2026-12-01T12:50:07.257177771Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 filed_at:
