@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:30:44.773263609Z
+modified_at: 2026-12-01T05:31:19.584354024Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -346,6 +346,25 @@ comments:
   modified_at: 2026-12-01T05:30:44.773258520Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23016-5f6b-73d1-a578-136621b368f0
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 22:31):
+    # TASK-3976 r4 on #4906: the LAST round (advisor-123 22:41; the SKETCH is signed and posted on TASK-3976; read it first with `aida show TASK-3976 --comments`). Lane: CODEX. MAIN, EXISTING branch of #4906 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3976) trailer. First `git merge origin/main` (a merge commit; never rebase). The r3 retained seat only held that same merge, with no code to salvage.
+    DESIGN (binding, from the sketch): ONE per-attempt landing guard, the one forge.rs already defines for merge_change_guarded.
+    1. On EVERY merge attempt the guard re-reads the LIVE target base, runs the explicit-drain protected-path screen (effective mode, policy at that live base), and REFUSES if the target was retargeted since admission.
+    2. Forge::merge_train_change (pr_train_verified.rs ~189; forge.rs ~3707-3714) MUST invoke the same guard inside its attempt loop. The verified train may no longer merge through an unguarded call (the r3 punt: retarget after the train's target observation → head-pinned merge against an unchecked new base).
+    3. Direct ship (Ship / Unattended / mandate ship) goes through the same guard (landing_merge.rs). The per-caller pre-screens become advisory or are removed.
+    4. A transient metadata/fetch read failure is a RETRYABLE refusal of that attempt and never persists a supervision hold. Only a positive protected-path match persists a hold.
+    5. Add a RATCHET test that fails if any production code calls a forge merge API without the guard. Use the repo's existing source-scan ratchet pattern and register it in the ratchet set.
+    TESTS: train retargeted after the target observation → refused at the attempt; one test per direct-ship caller; transient read → retryable, no hold; the ratchet.
+    STOP RULE: if you find ANY further merge path the guard cannot cover, STOP and report. It defers to Joe; do not patch around it.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T05:31:19.584354024Z
+  modified_at: 2026-12-01T05:31:19.584354024Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
