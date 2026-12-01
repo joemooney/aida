@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T00:52:24.868025555Z
+modified_at: 2026-12-01T01:05:42.274502657Z
 req_type: Bug
 tags:
 - launch
@@ -444,6 +444,24 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:46:59.505150287Z
   modified_at: 2026-12-01T00:46:59.505150287Z
+- id: 01a22f22-db93-7ee2-8ba5-33a77371419d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1ae538235212da57ed6110ff7fb1a9bb4c74becc. Compared the merge-base diff against origin/main and reviewed the pending working-tree patch. The only pending file is aida-cli/tests/bug_2747_release.rs.
+
+    AC1: [evidence: behavioral-test] The pending CLI regression at aida-cli/tests/bug_2747_release.rs:123 removes only dispatcher, checks the UNKNOWN recovery refusal and exact attempt-specific launch-status hint, and confirms launch-status reports the scope held with the receipt preserved. The branch regression at aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:126 also checks blocked admission, refused retirement and pruning retention.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:186 replaces the grant-only retirement success with admission and retirement refusals and keeps an independently attributable retirement positive control. The existing real-ancestor test at aida-cli/tests/bug_2747_release.rs:73 now uses a complete prepared receipt and a separately attributable UNKNOWN receipt, so both recovery paths still exercise a real shell ancestor and direct recovery.
+
+    Probe findings and fixes. Checked role and spec normalization and exact attempt matching, JSON missing fields versus explicit pre-transfer nulls, empty and multiple receipt cases, malformed attribution and competing processes. Admission and retirement serialize under the receipt lock; callers with access to the project's private runtime directory still need complete attribution and a clear occupancy scan for retirement. Ordinary recovery requires a readable receipt and occupancy evidence before cleanup, and launch-status is read-only. No test was disabled. The first lane run exposed stdout diagnostics and race-prone parallel CLI fixtures, so the tests now capture both streams for refusal and serialize their child processes. The source ratchet required the Linux cfg on the shell test itself, which was restored.
+
+    Validation. The lane job j20261201T010005379-2-0 ran both integration tests successfully. Formatting, the home guard self-test (15 cases), the standalone portability check and diff whitespace checks passed. The final fast gate is in progress. Hosted FULL CI failed at the previous PR head d80ce2230305 in cli-0. Exact-head FULL CI for the round-six patch awaits host publication.
+  created_at: 2026-12-01T01:05:42.274502657Z
+  modified_at: 2026-12-01T01:05:42.274502657Z
+  session_id: 01a22f16580c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
