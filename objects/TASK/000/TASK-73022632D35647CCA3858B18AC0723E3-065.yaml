@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T08:59:03.998313046Z
+modified_at: 2026-12-01T08:59:22.025022981Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -193,6 +193,13 @@ comments:
   modified_at: 2026-12-01T08:59:03.799046130Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a230d4-dac9-73f1-9fe4-2712d22065b7
+  author: joe
+  content: 'DEFERRED (advisor-123 01:59 ruling on the #5013 r2 CR @02831d97; recorded by product-17): F3, over-retention, the safe direction. agent_registry_root.rs:545 and :590-593: an unrelated live lease in an ordinary main checkout or private clone with a .git DIRECTORY now holds every pruned linked-worktree marker as Unknown, and a live agent there does the same through the ancestor walk. Follow-up: treat a positively identified standalone checkout as a resolved nonmatch, so an unrelated live checkout cannot indefinitely suppress cleanup.'
+  created_at: 2026-12-01T08:59:22.025022981Z
+  modified_at: 2026-12-01T08:59:22.025022981Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
