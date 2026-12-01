@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: A partial receipt with ANY missing attribution field fails CLOSED: it returns Unknown, blocks admission, is never retired, and the refusal keeps the inspection command.
   - AC2: Replace the grant-only success expectation in aida-cli-lib/src/tests/story_2254_codex_bg_receipt_tests.rs:161 with a regression proving incomplete evidence keeps the reservation.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T01:05:42.274502657Z
+modified_at: 2026-12-01T01:23:38.194152929Z
 req_type: Bug
 tags:
 - launch
@@ -462,6 +462,12 @@ comments:
   modified_at: 2026-12-01T01:05:42.274502657Z
   session_id: 01a22f16580c
   harness_version: codex-cli 0.167.0
+- id: 01a22f33-4252-78a0-83f6-4bcbb5d8634e
+  author: aida-publication-done
+  content: Implementer push 2aaf2f16813d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T01:23:38.194152365Z
+  modified_at: 2026-12-01T01:23:38.194152365Z
+  session_id: 01a22f16580c
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
@@ -682,6 +688,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a22f33-4252-78a0-83f6-4bb414841ca0
+  author: aida-publication-done
+  timestamp: 2026-12-01T01:23:38.194150880Z
+  session_id: 01a22f16580c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
