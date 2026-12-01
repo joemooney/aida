@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T11:29:36.715086767Z
+modified_at: 2026-12-01T11:29:56.785686309Z
 req_type: Bug
 tags:
 - admission
@@ -677,6 +677,13 @@ comments:
   created_at: 2026-12-01T11:29:46.832484352Z
   modified_at: 2026-12-01T11:29:46.832484352Z
   session_id: 01a23157318a
+- id: 01a2315e-09c2-7ad2-8613-2a12d0f90582
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 04:42): #4951 BUG-2740 CR @6b3653aa. The core fix (AC1, cold-start capacity reserved before store setup) has not drawn a blocker since its earlier independent approval. Every recent blocker is in the AC2 holder DIAGNOSTIC (live argv rendering). STOP PATCHING IT: NARROW the diagnostic by REMOVAL. Final narrowing round (codex, same branch, net-negative lines preferred, ≤120 changed). (1) Delete live-argv attribution entirely (no /proc/<pid>/cmdline rendering and no handwritten operation allowlist). (2) The timeout message names: the holder PID; the holder''s start time, re-verified by re-reading /proc/locks AFTER the stat, with the same pid+starttime before and after or else "holder changed"; and the operation ONLY as recorded in the store-writer-info sidecar by the writer ITSELF, shown only when that record''s pid+starttime match the verified holder, otherwise "operation unknown". (3) Keep the reused-PID test (now: a mismatched sidecar shows "operation unknown") and add a holder-changed-between-scans test. The 6 p2/p3 deferrals go as ONE comment on BUG-2740 (setup-reservation lifetime, receipt scope on a queue-head change, stale vendor preflight, rereview validation order, stale disk/claim sample, sidecar read after the deadline). Then ONE more independent review. If that review finds a blocker in AC1 or in what remains of AC2, BUG-2740 goes to Joe; no further advisor rounds.'
+  created_at: 2026-12-01T11:29:36.194214744Z
+  modified_at: 2026-12-01T11:29:36.194214744Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
