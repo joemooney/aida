@@ -1405,6 +1405,44 @@ pub(crate) fn train_gh_stdout(repo: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
 }
 
+// trace:BUG-2807 | ai:codex
+pub(crate) fn final_train_runs_at(
+    repo: &Path,
+    head: &str,
+    change: &ChangeRef,
+) -> Result<tier_runs::TierSelection> {
+    let forge = GitHubForge::new(repo);
+    tier_runs::latest_runs_at(head, change.id, &change.base, |path| {
+        let endpoint = format!("repos/{{owner}}/{{repo}}/{path}");
+        let out = forge
+            .gh(&["api", &endpoint])
+            .map_err(|e| crate::pr_train::TrainCiUnavailable(format!("{endpoint}: {e:#}")))?;
+        if !out.status.success() {
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            let why = format!("{endpoint}: {}", stderr.trim());
+            if train_merge_transient(&stderr) {
+                return Err(crate::pr_train::TrainCiUnavailable(why).into());
+            }
+            anyhow::bail!(why);
+        }
+        Ok(out.stdout)
+    })
+}
+
+const TRAIN_MERGE_TRANSIENT: [&str; 3] = [
+    "(HTTP 5",
+    "unexpected end of JSON input",
+    "invalid character '",
+];
+
+fn train_merge_transient(stderr: &str) -> bool {
+    // external-prose-classifier: forge::train_merge_transient
+    crate::forge_observed::stderr_is_transient(stderr)
+        || TRAIN_MERGE_TRANSIENT
+            .iter()
+            .any(|needle| stderr.contains(needle))
+}
+
 /// Read the train owner/body for abandoned-owner cleanup; not a generic gh runner.
 // trace:STORY-2401 | ai:codex
 pub(crate) fn observe_train_body(root: &Path, id: u64) -> Observed<String> {
@@ -2279,7 +2317,14 @@ impl GitHubForge {
             )?;
         }
         let args: Vec<String> = github_merge_argv(c.id, opts);
-        let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
+        let mut cfg = crate::network_retry::RetryConfig::load(&self.project_root);
+        // gh reports server failures as "(HTTP 5xx)". trace:BUG-2807 | ai:codex
+        if train.is_some() {
+            cfg.max_attempts = 3;
+            cfg.base_delay = cfg.base_delay.min(std::time::Duration::from_secs(1));
+            cfg.transient_patterns
+                .extend(TRAIN_MERGE_TRANSIENT.map(str::to_owned));
+        }
         let project_root = self.project_root.clone();
         // Retry sleeps are neither local gate work nor GitHub transport time.
         // trace:BUG-2584 | ai:codex

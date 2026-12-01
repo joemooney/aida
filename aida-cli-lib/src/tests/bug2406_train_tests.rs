@@ -131,7 +131,13 @@ if a[0]=='api':
             repo['p'+n]=dict(headRefOid=v['headRefOid'],commits=dict(totalCount=1,nodes=[dict(commit=dict(oid=v['headRefOid'],message=message))]))
         emit(dict(data=dict(repository=repo)))
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
-    if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
+    if '/actions/runs?head_sha=' in endpoint:
+        if s.get('bad_run_reads',0)>0 and s.get('exact_tip')==endpoint.split('head_sha=')[1].split('&')[0]:
+            s['bad_run_reads']-=1
+            (r/'transport.json').write_text(json.dumps(s))
+            if s.get('bad_run_stderr'): print(s['bad_run_stderr'],file=sys.stderr); sys.exit(1)
+            print('{"workflow_runs":['); sys.exit(0)
+        emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
         # trace:STORY-2905 | ai:claude — a grant lapsing during the CI wait.
         if s.get('revoke_dir') and not s.get('revoke_on'):
@@ -140,6 +146,10 @@ if a[0]=='api':
                 for g in pathlib.Path(s.pop('revoke_dir')).glob('*.json'): g.unlink()
             (r/'transport.json').write_text(json.dumps(s))
         sha=endpoint.split('/commits/')[1].split('/')[0]
+        if 'bad_run_reads' in s and sha==s['prs'].get('77',{}).get('headRefOid'):
+            if s.get('saw_proof'): s['exact_tip']=sha
+            s['saw_proof']=True
+            (r/'transport.json').write_text(json.dumps(s))
         # trace:BUG-2528 | ai:codex
         pending=s.get('pending_ci_reads',0)>0
         if pending:
@@ -1092,6 +1102,9 @@ fn bug_2474_train_refuses_newer_same_head_spec_refusal_after_pr_approval() {
         },
     );
 }
+
+#[path = "bug2807_train_tests.rs"]
+mod bug2807;
 
 #[test]
 fn bug2406_retry_refresh_refuses_changed_source_without_second_transport() {

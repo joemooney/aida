@@ -1567,7 +1567,7 @@ fn train_infrastructure_failure(
 
 // trace:BUG-2423 | ai:codex
 #[derive(Debug)]
-struct TrainCiUnavailable(String);
+pub(crate) struct TrainCiUnavailable(pub(crate) String);
 impl std::fmt::Display for TrainCiUnavailable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)

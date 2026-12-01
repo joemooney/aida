@@ -2,6 +2,14 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "bug2807_final_train_ci_retries_or_keeps_the_green_train",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/bug2807_train_tests.rs",
+      "tests": ["bug2807_final_train_ci_retries_or_keeps_the_green_train"]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
