@@ -316,6 +316,7 @@ pub fn main_entry() {
         usage::append_event(&ev);
     }
 
+    crate::forge_calls::flush_on_exit();
     if exit_code != 0 {
         std::process::exit(exit_code);
     }
