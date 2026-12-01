@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:28.963865780Z
-modified_at: 2026-12-01T07:46:54.955125779Z
+modified_at: 2026-12-01T08:06:00.032654011Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -63,6 +63,13 @@ comments:
   created_at: 2026-12-01T07:46:54.955122292Z
   modified_at: 2026-12-01T07:46:54.955122292Z
   session_id: 01a2307a4fbf
+- id: 01a230a4-1c7f-75d1-a736-a79b99f0308f
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5017 @ c9384e75e6f (hand-published): PASS (doc + trace only). The BUG-2629 criterion traces ac56b111/ac915e51 already landed with #4865 (7d375ce2d70); this lane rewrites the test''s doc comment to state AC1/AC3 coverage, names the missing AC2 test, and adds the task trace. Refs-only trailer, so the advisor decides completion (AC2 is still untested).'
+  created_at: 2026-12-01T08:06:00.032654011Z
+  modified_at: 2026-12-01T08:06:00.032654011Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22875-c188-7682-8ca5-7fe92871fd00
   author: joe
