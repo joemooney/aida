@@ -28,6 +28,17 @@ tags:
 - init
 - security
 - strict
+relationships:
+- rel_type: Child
+  target_id: 01a1dd4b-6390-7523-9611-3fc54414ac35
+  created_at: 2026-12-01T03:10:13.927034158Z
+history:
+- id: 01a22f95-35b3-7873-9816-41c22469627e
+  author: joe
+  timestamp: 2026-12-01T03:10:37.491228819Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
   branch: main
