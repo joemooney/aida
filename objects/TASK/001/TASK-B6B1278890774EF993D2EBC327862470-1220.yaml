@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T06:47:52.124616285Z
+modified_at: 2026-12-01T07:12:15.484953842Z
 req_type: Task
 tags:
 - containment
@@ -46,6 +46,24 @@ comments:
   modified_at: 2026-12-01T06:33:10.114334750Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23072-72ed-7a61-9eee-73dfbf3ecd53
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bd4d9763c95d9acfc906233c5311daa5aa96e2f6. The origin/main merge-base diff is empty at this SHA. The review included the native working-tree diff and the new untracked test module.
+
+    - AC1: [evidence: behavioral-test] PARTIAL. The main baseline ran 114 passing tests and left six fixture trees in target/bug-2383-bwrap. The new shared allocator is in aida-testkit/src/test_env.rs:41. The callers are aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:243, aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:734, and aida-cli-lib/src/tests/bug_2383_seat_target_overlay_tests.rs:1043. The helper regression verifies disposable allocation. The patched live run compiled, but 17 fixtures stopped at setup because the launcher mounts /var/tmp read-only. The existing forced-live CI job can exercise these paths on a host with writable /var/tmp.
+    - AC2: [evidence: behavioral-test] PASS. aida-testkit/src/test_env/bwrap_scratch_tests.rs:11 exercises a symlink into a Cargo target and /tmp. Both refuse. aida-testkit/src/test_env.rs:44 uses one allocation path in every CI mode. The live lane failures confirmed the no-fallback diagnostic.
+    - AC3: [evidence: behavioral-test] PARTIAL. The regression checks drop and scans both configured and workspace targets at aida-testkit/src/test_env/bwrap_scratch_tests.rs:22. Removed the six artifacts from the baseline and scanned both target paths after the patched run, with zero fixture matches. A live host run is still needed to validate cleanup after the confinement assertions execute.
+
+    Adversarial sweep. (1) The allocation prefix and new-artifact scan share a constant. Legacy bucket names match the baseline call sites. (2) PathBuf preserves OS strings and canonicalization covers target symlinks. (3) The scan handles absent targets, an empty bucket, and multiple targets or leftover entries. (4) The regression exercises symlink aliasing and the /tmp boundary. The overlay fixture reuses cleanup tested for mode-000 work directories. (5) All changes are in test-only callers, helpers and ratchet selection. The old /tmp-specific sandbox-model bind is removed. No refusal assertion or forced-live gate was weakened.
+
+    Final validation. The moved helper regression passed after the broader CLI fixture run and both target paths scanned clean. The broader run returned 57 passed and 34 failed. The fixture-dependent failures were EROFS, and one unchanged adjacent process test lacked a matching aida binary. cargo fmt --all -- --check, check-ratchets.py --only-set (284 tests), aida-ci-guards --lib (51 passed), and the corrected make check-ci-fast (exit 0) passed. The first fast gate caught the ratchet registration shape, which was fixed and rerun. The lane runner rejected make test-touched with "a lane job must start with cargo". Draft finding TASK-73022632d35647cca3858b18ac0723e3-097 records the host-validation blocker. Handoff is a partial slice pending live host validation.
+  created_at: 2026-12-01T07:12:15.484953842Z
+  modified_at: 2026-12-01T07:12:15.484953842Z
+  session_id: 01a2305b4fc6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
