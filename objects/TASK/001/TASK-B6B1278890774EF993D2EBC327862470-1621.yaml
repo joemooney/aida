@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   Onboarding regression for agent-run inits (non-TTY, the path docs/getting-started.md has an agent take). The default now leaves the scaffolding uncommitted and also stops seeding the human_only 'Commit AIDA scaffolding' task (init_cmd.rs:2454 `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs:2478-2486) records why that matters: an `aida queue work` worktree branched from main lacks .gitignore, .claude and .aida/config.toml, so lane work there runs without hooks or skills, and a bare `git add .` can commit cache or session symlinks. Follow-up: keep a durable reminder that does not take the user's first ID (a doctor/status check or first_run hint), or have queue work warn when the primary holds uncommitted AIDA scaffolding.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T12:18:48.790607216Z
+modified_at: 2026-12-01T12:48:36.405594799Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -485,6 +485,12 @@ comments:
   created_at: 2026-12-01T12:18:48.790604024Z
   modified_at: 2026-12-01T12:18:48.790604024Z
   session_id: 01a2316c84a3
+- id: 01a231a6-5f2b-77c2-b475-173bd0d85e0c
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T12:48:36.651175816Z
+  modified_at: 2026-12-01T12:48:36.651175816Z
+  session_id: 01a231a20966
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
@@ -624,6 +630,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a231a6-5f2b-77c2-b475-1727549aa61d
+  author: aida-orchestrator
+  timestamp: 2026-12-01T12:48:36.651173146Z
+  session_id: 01a231a20966
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
@@ -633,3 +647,28 @@ filed_at:
   aida_build_sha: f0ad200d8c6
   vendor: claude
   session: 01a2206d9751
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3578 (TASK-b6b1278890774ef993d2ebc327862470-1621) — REQUEST CHANGES. Reviewed the complete three-file PR diff from the integration merge base 3e6bfe644ed0dc8d8f9cd37850465c452bc0625d at 1a5cc4ffa8270537f00937ab7f61d79c0996702a. The head is four commits behind integration at b3588c1a8b6279d3c44740309a5faac567796fae. None of those commits changes the finding paths or the relevant helper. The generated worksheet has no Acceptance or Verify section. The criteria below come from the approval comment and advisor briefs, including the final Git environment fix-up. The advisor assigned further remediation to TASK-3999.
+
+    - AC1 — Durable, warn-only primary-checkout diagnostic for non-TTY init, with affected paths and setup guidance and without allocating a spec ID or emitting a Git write command — verified by the hosted non_tty_init_scaffold_reminder_clears_after_commit regression and the scan's read-only finding construction.
+    - AC2 — Include pending Claude hook wiring and clear the warning after committing the scaffold — verified by the same regression, including HEAD checks for the wiring and hook script and the final empty report.
+    - AC3 — Label deleted and replaced scaffold paths as differing from HEAD — verified by the same regression's tracked deletion and staged-deletion-with-replacement cases.
+    - AC4 — Escape terminal controls, newline and backtick in listed paths — verified by the same regression's decoded action assertions.
+    - AC5 — Report a pending or deleted nested shipped skill example — verified by the same regression's nested example cases.
+    - AC6 — Check the scaffold-owned CLAUDE.md import and ignore unrelated prose edits — verified by the same regression and use of CLAUDE_AIDA_IMPORT in the scanner.
+    - AC7 — Ignore inherited GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and GIT_COMMON_DIR for linked-worktree discovery and ordinary scaffold status/diff — verified by init_scaffold_check_ignores_git_overrides_from_a_linked_worktree and source inspection of the two final commands, including the same prefix scrub for object-directory overrides.
+    - AC8 — Ignore the counted and quoted runtime core.worktree settings on ordinary linked-worktree invocations — verified by both cases in init_scaffold_check_ignores_git_overrides_from_a_linked_worktree and inspection of the final commands. The implementer reported those particular settings did not redirect the unsanitized fixture on Git 2.43.
+    - AC9 — Find a pending shipped skill when GIT_LITERAL_PATHSPECS is inherited — verified by the literal-mode case of init_scaffold_check_ignores_git_overrides_from_a_linked_worktree.
+    - AC10 — Give every Git probe used by the scaffold check a clean inherited GIT_ environment and bind it to the selected repository — unverified. The command builder can spawn a registry probe before the scrub, as detailed in finding 1.
+    - Local skill README and consolidated scaffold inventory — not-applicable-because the advisor deferred these to TASK-3999.
+    - Hooks-only settings comparison and prefix-based ownership verification — not-applicable-because the advisor deferred these from the warn-only slice.
+    - Isolating general doctor report failures — not-applicable-because the advisor deferred report-wide error handling.
+
+    The hosted FAST compile job ran and passed the four-test group including both scaffold regressions (cargo test --profile dev -p aida-cli --test task_3956_init_first_id -- init_). FAST gates and Build (ubuntu-latest) passed. The merge-hold context was pending at review time. No local build or test commands were run.
+  recovery_hint: address the review findings, move TASK-3578 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T12:48:36.405594799Z
