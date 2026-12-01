@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   docs/showcase/about.html:1284 — With localStorage unavailable, choosing System updates the palette once, but a later OS change is ignored because the inline listener rereads storage and falls back to Light. The same listener pattern remains on code-review.html, features.html, engineering-audit.html and reviewbench-report.html. Use the in-memory choice in the listener, as app.js now does, to keep System responsive for the current page.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T16:33:47.361114807Z
-modified_at: 2026-11-30T16:33:47.361114807Z
+modified_at: 2026-12-01T05:43:25.396312300Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -21,6 +21,17 @@ relationships:
 - rel_type: References
   target_id: 01a22921-e870-7211-878a-af93c5874a6e
   created_at: 2026-11-30T16:34:19.985553369Z
+history:
+- id: 01a23021-19d4-7a32-a228-ca3dd0a735c6
+  author: joe
+  timestamp: 2026-12-01T05:43:25.396306942Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
   branch: pr-4973
