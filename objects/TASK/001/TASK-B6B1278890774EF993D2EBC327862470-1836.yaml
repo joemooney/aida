@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
 
   aida-cli-lib/src/review_watch.rs:1740–1745, :2167–2169, and :3729–3743. The short held-attempt pass reason splits only on semicolons or opening parentheses. A persisted multiline refusal now sends raw continuation lines into pass summaries and makes them appear as separate output rows. Keep the multiline receipt and format a single-line reason at the summary boundary.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T14:21:15.086494222Z
-modified_at: 2026-11-30T14:21:15.086494222Z
+modified_at: 2026-12-01T20:00:52.208569317Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -29,6 +29,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23332-1df0-70a1-a049-00ca3df61f31
+  author: joe
+  timestamp: 2026-12-01T20:00:52.208563107Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
   branch: pr-4959
