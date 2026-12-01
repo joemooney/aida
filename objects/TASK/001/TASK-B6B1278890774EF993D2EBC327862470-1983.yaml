@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T21:52:24.016765386Z
+modified_at: 2026-12-01T22:02:40.278292511Z
 req_type: Task
 relationships:
 - rel_type:
@@ -307,6 +307,25 @@ comments:
   content: PR-5055 at af4327c57c4a571c3e6fa9a7465926c781f8a378 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T21:52:23.847099107Z
   modified_at: 2026-12-01T21:52:23.847099107Z
+- id: 01a233a1-a627-7a33-bea4-e96171a9c0d0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 943d49743cdcdf508df193b6f4b6b8d9adb34267. Scope included the origin/main merge-base diff and the native working-tree changes. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] The regression in aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs checks that an unavailable first seat leaves the trip staged while the second seat receives it. The retry invokes the production tick after replacing both event-log generations and asserts exact cursor equality with the original event timestamp. The cursor is saved before clearing the stage.
+    AC2: [evidence: behavioral-test] The same fixture checks equivalent seat spellings, concurrent creation, existing archived mail, and independent progress on both working routes. The scheduled sender retains the mailbox lifecycle admission and owned sidecar.
+
+    The deep pass checked canonicalization, legacy YAML readability, collisions between slash and underscore route names, and concurrent ledger replacement. Stage replacement and final clearance are conditional on the observed pending value. A whole-file sync from an older store writer could still discard a staged field. Rotation recovery uses the staged timestamp directly and marks the route due with a generic CronJobFailed label.
+
+    Joe: the binding round-four size gate failed. Git numstat reports 227 changed lines this round (cap 120) and 368 against origin/main (cap 280). All three review findings stand. Withhold publication and triage the size miss. The native edits are uncommitted, with a backup at /tmp/aida-task-4017-r4.UryiNE/TASK-4017-r4.patch. The CLI declined the formal punt because the spec is Approved. No publication declaration was made.
+
+    Validation so far: cargo fmt and git diff --check passed, the ratchet manifest matched all 309 tests, and 52 CI-guard unit tests and 59 store-writer inventory unit tests passed. The maintenance and FAST launcher jobs were still pending when this was written.
+  created_at: 2026-12-01T22:02:40.278292511Z
+  modified_at: 2026-12-01T22:02:40.278292511Z
+  session_id: 01a2339827c2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
