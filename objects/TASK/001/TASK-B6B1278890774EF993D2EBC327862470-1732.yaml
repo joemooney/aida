@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-01T08:09:51.400462735Z
+modified_at: 2026-12-01T08:28:12.544897412Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -23,6 +23,20 @@ relationships:
 - rel_type: References
   target_id: 01a1ef7e-aa0c-73e0-801e-837fe42f41e9
   created_at: 2026-11-29T19:46:23.055881135Z
+comments:
+- id: 01a230b8-512e-71b3-bf62-678b10980857
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 01:28):
+    # TASK-3698 (MAIN; advisor-123 01:26 approved; DRIVE; tagged STRICT, a config-trust issue). Lane: CODEX. NEW branch from main. ≤120 changed lines. Commit trailer: (TASK-3698).
+    PROBLEM: aida-core/src/git_ops.rs store_gc / StoreGcSettings. The [store.gc] window_memory_mib and threads values from the worktree .aida/config.toml have NO upper bound. Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host.
+    DO: cap both project-supplied values at a fixed HOST-SAFE maximum defined in code (not configurable by the project config) and clamp to it; document the max. Register the keys in the config-trust table per the CI-guard rules. Keep the existing memory floor and lane-cap guard. Tests: an oversized project value is clamped to the max; a value under the max is unchanged; an env override still cannot exceed the (clamped) project value.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; config-trust entries for any config key; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T08:28:12.544897412Z
+  modified_at: 2026-12-01T08:28:12.544897412Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
   author: joe
