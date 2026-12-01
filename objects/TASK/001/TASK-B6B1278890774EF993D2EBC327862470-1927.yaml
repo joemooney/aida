@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T20:38:29.278754833Z
+modified_at: 2026-12-01T20:52:57.373417831Z
 req_type: Task
 relationships:
 - rel_type:
@@ -317,6 +317,29 @@ comments:
   content: PR-5043 at 4f8625c3fd09e72fcf1f50395a3f8e273400e77d conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-01T20:20:37.103842466Z
   modified_at: 2026-12-01T20:20:37.103842466Z
+- id: 01a23361-d022-7db2-be18-9d9e684ad54c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 40d9b070c62f62147c16895184b0daa252388ef8. Scope is the advisor's merge-only ruling for PR #5043. The checkout already contained the merge of PR head 4f8625c3fd09 and origin/main 0a32e7aed181. The merge-base diff, worktree diff, and untracked inventory show no in-seat edits. All eight PR-only paths and all 25 main-only paths match their corresponding parents. The sole two-sided path, scripts/ratchet-set.json, contains the exact union of both parents' tests.
+
+    AC1: [evidence: behavioral-test] The existing renderer test at aida-cli-lib/src/review_blocking.rs:305 asserts the claimed-criterion scope rule from aida-core/templates/skills/aida-review.md:1503.
+    AC2: [evidence: behavioral-test] The same renderer test asserts the regression-or-own-claim rule from aida-core/templates/skills/aida-review.md:1510.
+    AC3: [evidence: behavioral-test] The existing phase-three test at aida-cli-lib/src/review_launch.rs:567 covers dispatcher-provided round and head with a local WAITING record. It does not establish the four earlier history scenarios: direct launches, superseded signed receipts, ledger timestamp ordering, and legacy GitLab aliases. Those earlier findings were outside this merge-only round.
+    AC4: [evidence: behavioral-test] The launch fixture at aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 compares the absent and false cases against the prior strict prompt and argv. The configured opt-in and policy registration remain at .aida/config.toml:589 and scripts/config-trust.toml:1005.
+
+    Adversarial pass. The setting, trust registration, and template delimiters agree. The renderer fixtures cover inline comments, a quoted boolean lookalike, and opposite worktree overrides. The ratchet comparison checked both complete parent inventories and the source-derived test selection. The policy prompt and calibration setting share the pinned default-branch snapshot. Missing or invalid trusted evidence does not enable calibration. The merge introduces no change to the PR's authority paths or tests.
+
+    Formatting and diff whitespace checks passed. The source ratchet matched 301 tests.
+    The targeted launcher run executed three tests, all passing: trusted opt-in rendering, default-off prompt and argv parity, and phase-three dispatcher context.
+    The CI guard suite executed 52 tests, all passing. The fast gate passed 48 checks.
+
+    The clean native checkout retains the merge commit for host publication to the existing PR and its existing TASK-4014 title trailer. At handoff GitHub still reports 4f8625c3fd09 and the merge hold. The merged head needs its own independent review and full-green CI before train entry under the ordinary merge gates.
+  created_at: 2026-12-01T20:52:57.373417831Z
+  modified_at: 2026-12-01T20:52:57.373417831Z
+  session_id: 01a2335440a5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
