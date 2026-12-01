@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T20:57:04.017978137Z
+modified_at: 2026-12-01T20:58:11.213463564Z
 req_type: Bug
 tags:
 - strict
@@ -312,6 +312,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:58) BUG-2807 r3 (codex, STRICT train code, ≤80 lines). (F5, required CI) Regenerate the #5027 forge-command attribution allowlist (task3682_forge_command_allowlist) for the wrapped required-check + merge launches. (F6, regression) RESTORE the production 10 s exact-tip CI poll; the forge confirmation delay is a separate knob. (F1) Carry a TYPED transient/definitive kind through TrainCiReadError and classify on the TYPE, never on message text, so an Actions row with a missing id is transient and never closes a green train. (F2) A definitive merge refusal (e.g. HTTP 403) preserves the typed issued-merge marker for land''s journal logic. Tests: (F3) a lifecycle regression through the LIVE rails + journal where repeated 5xx/malformed responses leave the train suspended resumable, not closed; (F4) an Actions fault on the refresh immediately before merge. The re-read-before-retry rule from r2 stays.'
   created_at: 2026-12-01T20:57:04.017978137Z
   modified_at: 2026-12-01T20:57:04.017978137Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23366-603b-7a80-ae36-ca00f1c7a008
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:58) BUG-2807 r3 (codex, STRICT train code, ≤80 lines). (F5, required CI) Regenerate the #5027 forge-command attribution allowlist (task3682_forge_command_allowlist) for the wrapped required-check + merge launches. (F6, regression) RESTORE the production 10 s exact-tip CI poll; the forge confirmation delay is a separate knob. (F1) Carry a TYPED transient/definitive kind through TrainCiReadError and classify on the TYPE, never on message text, so an Actions row with a missing id is transient and never closes a green train. (F2) A definitive merge refusal (e.g. HTTP 403) preserves the typed issued-merge marker for land''s journal logic. Tests: (F3) a lifecycle regression through the LIVE rails + journal where repeated 5xx/malformed responses leave the train suspended resumable, not closed; (F4) an Actions fault on the refresh immediately before merge. The re-read-before-retry rule from r2 stays.'
+  created_at: 2026-12-01T20:57:57.051131367Z
+  modified_at: 2026-12-01T20:57:57.051131367Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
