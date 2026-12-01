@@ -1,0 +1,31 @@
+id: 01a22fa3-676b-7e62-97b6-8545843a87e0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1870
+title: 'Review follow-up: Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does n'
+description: |-
+  From TASK-3578
+  Reviewed sha: 31678d840d4f24c17c2b7528243d97e328337cc3
+
+  Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does not make Git pathnames display-safe, and `doctor/report.rs:513` prints the action directly to the terminal. A matching pathname with terminal controls, a newline or a backtick can corrupt the display or the command boundary. Render such paths safely and avoid emitting a pasteable command for a path that cannot be represented safely in that output mode.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T03:26:07.723406385Z
+modified_at: 2026-12-01T03:26:07.723406385Z
+req_type: Task
+tags:
+- carried-from:TASK-3578
+- finding-hash:2335c0a9
+- from-review:TASK-3578
+relationships:
+- rel_type: References
+  target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  created_at: 2026-12-01T03:26:33.951692100Z
+filed_at:
+  code_sha: 31678d840d4f24c17c2b7528243d97e328337cc3
+  branch: pr-4996
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f9d4aef

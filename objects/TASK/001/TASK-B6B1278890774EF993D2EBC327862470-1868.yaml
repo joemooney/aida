@@ -1,0 +1,31 @@
+id: 01a22fa2-7890-7710-8e30-cc5fc803823e
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1868
+title: 'Review follow-up: Lines 13–16 use the `aida-*` prefix as proof of ownership. An independently authored `.cla'
+description: |-
+  From TASK-3578
+  Reviewed sha: 31678d840d4f24c17c2b7528243d97e328337cc3
+
+  Lines 13–16 use the `aida-*` prefix as proof of ownership. An independently authored `.claude/skills/aida-team/SKILL.md` or `.claude/commands/aida-team.md` becomes a scaffold finding and enters the same add-and-commit command even after all actual init output is committed. Restrict the fix list to shipped inventory or verified AIDA-managed content so a user-authored file stays outside the command.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T03:25:06.576157967Z
+modified_at: 2026-12-01T03:25:06.576157967Z
+req_type: Task
+tags:
+- carried-from:TASK-3578
+- finding-hash:b95c4509
+- from-review:TASK-3578
+relationships:
+- rel_type: References
+  target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  created_at: 2026-12-01T03:25:37.050379580Z
+filed_at:
+  code_sha: 31678d840d4f24c17c2b7528243d97e328337cc3
+  branch: pr-4996
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f9d4aef
