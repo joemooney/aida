@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-01T22:24:59.433344680Z
+modified_at: 2026-12-01T22:42:57.465507529Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -160,6 +160,12 @@ comments:
   modified_at: 2026-12-01T22:24:59.433344680Z
   session_id: 01a233ac84f7
   harness_version: codex-cli 0.167.0
+- id: 01a233c6-8339-7d20-8742-810b03d93082
+  author: aida-publication-done
+  content: Implementer push 1036625c7a36 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-01T22:42:57.465506954Z
+  modified_at: 2026-12-01T22:42:57.465506954Z
+  session_id: 01a233ac84f7
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
@@ -229,6 +235,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a233c6-8339-7d20-8742-80f9cfa4bfc4
+  author: aida-publication-done
+  timestamp: 2026-12-01T22:42:57.465505622Z
+  session_id: 01a233ac84f7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
