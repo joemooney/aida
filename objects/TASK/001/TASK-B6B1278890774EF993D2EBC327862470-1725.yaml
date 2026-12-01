@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-01T16:49:26.215352467Z
+modified_at: 2026-12-01T17:10:20.872830389Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -41,6 +41,23 @@ comments:
   content: 'PARKED (advisor aida-d3 2026-11-30 10:50; recorded by product-15): the p67 lane produced no work correctly, because the fix needs aida-cli-lib/src/gate/ledger/project.rs:183 (candidate discovery) or its caller queue_cmd/work.rs:3317, which are reserved for TASK-3874 (gate/ledger) and BUG-2740 (work.rs). Re-lane on MAIN after both land.'
   created_at: 2026-11-30T17:43:55.795706420Z
   modified_at: 2026-11-30T17:43:55.795706420Z
+- id: 01a23296-0414-77a2-aef8-e0c796a3de3e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cffd9b3f72f254ba29c828827774eed9e6d55f98. Inspected the merge-base diff against origin/main, the native working diff against HEAD, and the untracked candidate_keys_tests.rs. HEAD matches origin/integration. The committed differences against main are inherited integration work.
+
+    AC1: [evidence: behavioral-test] PASS. project.rs:183 falls back unless checked.rs:617 passes the shared require_complete check. work.rs:3327 uses the store-wide path for None and still requires per-change binding evidence. A certified store uses the existing per-label lookup without a payload scan for certification.
+    AC2: [evidence: behavioral-test] PASS. candidate_keys_tests.rs:5 covers the absent marker in a fenced store. candidate_keys_tests.rs:15 covers the certified result and removal of the fence with the marker still present. The final gate::ledger run passed 116 tests with one pre-existing ignored test.
+
+    Probes covered spec and change-key normalization, bounded marker parsing and unsupported formats, absent and empty bindings, multiple candidate keys, unusable directory handles, and writer-fence removal. The helper reuses the strict checks and changes only a read-only candidate filter. Selection still applies its own evidence checks. No existing tests were weakened. A certified store with both hints and bindings manually removed can still require the deep audit if neither leaves evidence of deletion.
+
+    The first FAST run exposed the manifest's requirement to account for every test in a registered source file. Moving the new tests to their own source kept existing test selection intact. Both regressions passed again, all eight ratchet unit checks passed, the manifest matched 302 tests, 51 CI guard tests passed, and make check-ci-fast passed including the workspace formatting step. Hosted CI evidence awaits publication.
+  created_at: 2026-12-01T17:10:20.872830389Z
+  modified_at: 2026-12-01T17:10:20.872830389Z
+  session_id: 01a232820c57
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-5de7-7e12-aeb7-560758459ea4
   author: joe
