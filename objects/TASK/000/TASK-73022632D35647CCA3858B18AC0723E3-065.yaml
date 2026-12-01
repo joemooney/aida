@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T08:57:23.133575383Z
+modified_at: 2026-12-01T08:58:37.693261829Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -168,6 +168,22 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 01:58): the #5013 r2 CR @02831d97 stands on its 2 blockers. Round 3 (codex, strict, same branch, ≤100 lines). ONE INVARIANT for both: LeftoverOwners::judge returns Dead ONLY on POSITIVE proof for THAT checkout: its OWN .git pointer is present, parses, and resolves to an existing admin directory, and no live lease or process matches. Anything else is Unknown, never Dead, so the marker is kept. (F1) The ancestor walk (agent_registry_root.rs ~563-577) must not borrow an ENCLOSING checkout''s resolved admin path for a descendant whose own pointer is missing. A different ancestor''s resolution means Unknown. (F2) The forward-pointer reader (~594-610) validates the whole pointer (no NUL or other invalid bytes in any component; the final admin dir must exist) before treating it as a resolved nonmatch; otherwise Unknown. Tests: nested lane1 under lane with a missing pointer and a live agent keeps the marker; a malformed pointer (NUL in the final component) with a live lease keeps the marker; the r1/r2 tests still pass. F3 (an unrelated standalone checkout over-retaining markers) is DEFERRED: it is the safe direction. Record it on TASK-3574.'
   created_at: 2026-12-01T08:56:42.302567497Z
   modified_at: 2026-12-01T08:56:42.302567497Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a230d3-a31e-7c53-b789-e2f813408742
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3574):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 02831d978507
+    Recorded: 2026-12-01T08:55:14.509925349+00:00
+    Findings:
+    1. aida-cli-lib/src/agent_registry_root.rs:563-577 (TASK-3574). A resolved enclosing worktree masks a missing pointer in a nested live worktree. Consider two linked checkouts named lane, with the collision-suffixed lane1 checkout nested beneath the other checkout and both outside the primary checkout. If the nested checkout loses its .git file and its admin entry is pruned while an agent remains there without a non-stale lease, the ancestor walk sees only missing .git files until it resolves the enclosing checkout's different admin path. No ancestor needs to be named lane1. The walk returns Dead and scan_era_markers can unlink the live owner's marker. Preserve Unknown when a different ancestor's mapping leaves the nested checkout ambiguous, and cover this in reap mode.
+    2. aida-cli-lib/src/agent_registry_root.rs:594-610 (TASK-3574). The forward-pointer reader treats an invalid final path component as a resolved nonmatch. For example, a readable but damaged .git pointer whose otherwise correct admin path ends with a NUL byte passes the prefix and UTF-8 checks. Only the parent directory is resolved, so the impossible final component is returned as Some. With a complete snapshot, a live lease on that checkout alone then yields Dead and scoped GC can remove its marker. Validate the pointer before accepting a definite nonmatch, and exercise malformed pointer content alongside the existing missing-file regression.
+    3. aida-cli-lib/src/agent_registry_root.rs:545 and :590-593. An unrelated live lease in an ordinary main checkout or private clone with a .git directory now holds every pruned linked-worktree marker as Unknown. A live agent in such a checkout has the same effect through the ancestor walk. Handle a positively identified standalone checkout as a resolved nonmatch so an unrelated live checkout does not indefinitely suppress cleanup.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T08:58:25.950102326Z
+  modified_at: 2026-12-01T08:58:25.950102326Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
