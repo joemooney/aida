@@ -1,0 +1,31 @@
+id: 01a233dd-4691-7890-ba13-8c23a669fb25
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2063
+title: 'Review follow-up: Deferred follow-up for PR-5066. The PR description still says the formatter rereads the fi'
+description: |-
+  From TASK-3680
+  Reviewed sha: 1036625c7a366a7bddca378cfc8ee01e13bb5f67
+
+  Deferred follow-up for PR-5066. The PR description still says the formatter rereads the file and lists the earlier three-test result. Refresh the change and validation sections to describe the scan-derived label and distinguish the earlier tests from exact-head FAST CI.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T23:07:49.265339304Z
+modified_at: 2026-12-01T23:07:49.265339304Z
+req_type: Task
+tags:
+- carried-from:TASK-3680
+- finding-hash:afae3f28
+- from-review:TASK-3680
+relationships:
+- rel_type: References
+  target_id: 01a22814-bc39-7781-90de-faaf820c2c7c
+  created_at: 2026-12-01T23:08:14.083978757Z
+filed_at:
+  code_sha: 1036625c7a366a7bddca378cfc8ee01e13bb5f67
+  branch: pr-5066
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362f
+  vendor: claude
+  session: 01a233db128a
