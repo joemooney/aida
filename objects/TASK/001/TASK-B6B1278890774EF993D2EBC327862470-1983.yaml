@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T20:18:36.770272057Z
+modified_at: 2026-12-01T20:23:57.126507344Z
 req_type: Task
 relationships:
 - rel_type:
@@ -198,6 +198,13 @@ comments:
   created_at: 2026-12-01T20:18:37.023041006Z
   modified_at: 2026-12-01T20:18:37.023041006Z
   session_id: 01a2333f179f
+- id: 01a23347-9d86-75e3-958d-6a134a828c8b
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 13:42; SUPERSEDES the 12:15 r2 ruling for this round) TASK-4017 r3 (codex, ≤60 lines), per the r2 CR @b45a3a02. (F1) Stage the trip BEFORE any send: write the trip id (plus the bounded report body, ONLY because the source event can rotate away) into the EXISTING per-route ledger with the cursor UNADVANCED (:1418/:1507 ordering), and derive retries from that staged entry. Keep the staged record minimal; no other new fields. (F2) Attempt EVERY named recipient even if one fails (:1539-1576); advance the cursor only when all are created or already exist. (F3) Derive the idempotency key from the RESOLVED, canonical seat address (seat: integration == seat:integration). Tests: a failed send then a retry after event rotation still delivers; an unregistered first seat plus a live second seat → the live one receives it; two spellings → one message.'
+  created_at: 2026-12-01T20:23:57.126507344Z
+  modified_at: 2026-12-01T20:23:57.126507344Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
