@@ -1,0 +1,31 @@
+id: 01a23238-a251-7683-a403-5c8add30ee05
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1951
+title: 'Review follow-up: ship_from_seat.rs:1952–1959. The new single-line refusal drops the existing per-reference '
+description: |-
+  From BUG-2804
+  Reviewed sha: cdc95270634e73a0efaeb1bedd509df491b18fb2
+
+  ship_from_seat.rs:1952–1959. The new single-line refusal drops the existing per-reference reason and says that every offending spec does not resolve. A rejected spec resolves successfully, and the previous message identified that condition. Keep the SHA and ID on the first line and preserve the rejection reason so users can distinguish a rejected spec from an unknown ID.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T15:28:22.097234826Z
+modified_at: 2026-12-01T15:28:22.097234826Z
+req_type: Task
+tags:
+- carried-from:BUG-2804
+- finding-hash:db30db93
+- from-review:BUG-2804
+relationships:
+- rel_type: References
+  target_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  created_at: 2026-12-01T15:28:52.185584718Z
+filed_at:
+  code_sha: cdc95270634e73a0efaeb1bedd509df491b18fb2
+  branch: pr-5039
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a2323284c2

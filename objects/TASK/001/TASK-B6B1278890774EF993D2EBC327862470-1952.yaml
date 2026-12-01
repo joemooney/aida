@@ -1,0 +1,31 @@
+id: 01a23239-1999-73b1-bdd9-eed18fa78f87
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1952
+title: 'Review follow-up: ship_from_seat.rs:14. The module overview still promises a diff stat against the default b'
+description: |-
+  From BUG-2804
+  Reviewed sha: cdc95270634e73a0efaeb1bedd509df491b18fb2
+
+  ship_from_seat.rs:14. The module overview still promises a diff stat against the default branch, but check_staged now prints the stat against the launch pin. Update the overview to describe the actual comparison.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T15:28:52.633907694Z
+modified_at: 2026-12-01T15:28:52.633907694Z
+req_type: Task
+tags:
+- carried-from:BUG-2804
+- finding-hash:faf8d75f
+- from-review:BUG-2804
+relationships:
+- rel_type: References
+  target_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  created_at: 2026-12-01T15:29:24.697295734Z
+filed_at:
+  code_sha: cdc95270634e73a0efaeb1bedd509df491b18fb2
+  branch: pr-5039
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a2323284c2
