@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T17:37:36.874090501Z
+modified_at: 2026-12-01T17:42:31.489415308Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -264,6 +264,25 @@ comments:
   modified_at: 2026-12-01T17:31:40.305571409Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232b3-7784-79b2-9403-90703975f9f1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `7913b53a9148804bc60923a4f482cd95d7332c51`. The merge replay found a single conflict in `scripts/ratchet-set.json`. The resolved manifest is the exact union of the two parents. The ship logic and BUG-2804 regression match the prior PR head. Both the tracked worktree diff and the untracked file list are empty.
+
+    - AC1 [evidence: behavioral-test]. The regression at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:52–85 covers a moving tracking ref, the host's advanced-base merge, successful publication, refusal of bad seat trailers and import-ref cleanup. Partial on inspection. The first-parent walk at aida-cli-lib/src/ship_from_seat.rs:2590–2596 also excludes seat-authored commits reachable only through another merge parent. The case lacks trusted-base provenance and regression coverage. The merge-only ruling preserves the prior logic for independent review.
+    - AC2 [evidence: behavioral-test]. The mixed-case, zero-padded origin ID is exercised in staged history and in the actual pending-message preflight at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:55–71. Both paths call the same unambiguous resolver.
+    - AC3 [evidence: behavioral-test]. The two-reference refusal at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:72–85 checks both SHAs and IDs, distinct missing and rejected reasons, the unchanged remote tip and quarantine cleanup.
+    - AC4 [evidence: behavioral-test]. The integration-seat fixture at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:31–54 starts on a base with a missing origin-form ID and checks the published tip.
+
+    The host-recorded clone, lease, launch pin and publication vetoes still gate the operation. A Git range-read failure propagates and ambiguous IDs refuse when a store is available. The existing no-store warning and fallback remain a limitation. The diff-stat documentation matches the launch-pin comparison.
+
+    Formatting, merge-base diff whitespace checks, the 296-test ratchet set check and criterion tracing passed. Launcher checks were submitted for the targeted regression, ci-guards and the fast gate. GitHub currently reports CI for parent `778b8cd79e48`. The host needs to publish this merge commit to PR #5039 before that SHA can receive fresh independent review and CI evidence.
+  created_at: 2026-12-01T17:42:31.489415308Z
+  modified_at: 2026-12-01T17:42:31.489415308Z
+  session_id: 01a232aea2b7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
