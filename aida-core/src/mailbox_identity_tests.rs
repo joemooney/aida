@@ -129,7 +129,7 @@ fn audience_from_facts_classes_each_key() {
     );
     let audience = ResolvedAudience::from_facts(&facts);
     assert_eq!(audience.private_keys(), ["seat-a"]);
-    assert_eq!(audience.human_keys(), ["joe"]);
+    assert_eq!(audience.human_keys(), ["joe", "person:joe"]);
     assert_eq!(audience.shared_keys(), ["advisor", "claude"]);
     // Narrowing only ever selects a key the facts already authorized.
     assert!(audience.narrowed_to("ADVISOR").is_some());

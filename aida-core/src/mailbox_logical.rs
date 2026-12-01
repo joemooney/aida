@@ -281,9 +281,17 @@ impl ResolvedAudience {
         };
         let mut private = Vec::new();
         let mut human = Vec::new();
+        let mut personal = None;
         let mut shared = Vec::new();
         for (key, class) in classified_identities(facts) {
             if !bounded(&key) {
+                continue;
+            }
+            if facts.observed_user() == Some(key.as_str()) && class != IdentityClass::Shared {
+                let person = format!("person:{}", key.trim().to_lowercase());
+                personal = bounded(&person).then_some(person);
+            }
+            if key.starts_with("person:") {
                 continue;
             }
             match class {
@@ -292,6 +300,7 @@ impl ResolvedAudience {
                 IdentityClass::Shared => shared.push(key),
             }
         }
+        human.extend(personal);
         let mut audience = Self::from_identity_policy(private, human, shared)
             .expect("every key was checked as a bounded mailbox identity");
         audience.verified_binding = facts.own_handle().is_some();
