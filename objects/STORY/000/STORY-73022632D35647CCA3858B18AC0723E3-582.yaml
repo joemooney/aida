@@ -1,0 +1,32 @@
+id: 01a23360-aed6-73d1-8b4b-31c6556588e5
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-582
+title: 'Review PR-5062: [AI:codex] fix(forge): flush drain launch records and catch associated calls (TASK-4020)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23337`) for branch `task-b6b1278890774ef993d2ebc327862470-1987`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5062>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1987` → `main`
+
+  ## Covers
+
+  - TASK-4020
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5062` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T20:51:43.958404334Z
+modified_at: 2026-12-01T20:51:43.958404334Z
+req_type: Story
+filed_at:
+  code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed1
+  session: 01a23337d0f3
