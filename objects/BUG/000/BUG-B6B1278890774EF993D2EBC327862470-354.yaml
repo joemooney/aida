@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T02:25:18.221117981Z
+modified_at: 2026-12-01T02:27:23.239091988Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -357,6 +357,28 @@ comments:
     This is the next-to-last round. If r3 fans out again, S2 is re-sliced rather than continued.
   created_at: 2026-12-01T02:24:36.760476808Z
   modified_at: 2026-12-01T02:24:36.760476808Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f6d-06fe-7bc1-bf7a-39d5eb062dfa
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4923):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dc26baee010e
+    Recorded: 2026-12-01T02:19:39.183326288+00:00
+    Findings:
+    1. aida-cli-lib/src/store_pull_coalesce.rs:749–767 drops the last completed frontier whenever inputs changed and a pull base was passed. If the watermark is at A, a manual Git fast-forward brings in 55+ commits up to B, then aida pull advances B to C and fetches a store update, reconciliation scans only B..C and can publish C. Earlier A..B landing evidence is then outside Recent(50) and behind the new checkpoint. Cover the outstanding ancestral range as well as the explicit range, with the bounded recent supplement where required. Exercise an ordinary pull with an explicit base newer than the checkpoint, a changed store, and a real completion outside Recent(50).
+    2. aida-cli-lib/src/store_push_pull.rs:3464–3495 persists the caller's scan_pre only, and db_cmd.rs:774–804 passes no pending base at all. An incomplete expanded scan therefore has no durable record of the range it actually attempted. For example, a code-only fast-forward with a stable store can expand an explicit B..C to A..C, then fail while processing A..B. If the store moves before retry, selection falls back to the persisted B and can checkpoint C past that failure. Persist the selected frontier before work and share the resume protocol with db sync --pull. Test failed work in the older portion followed by an input change and retry through each entry point.
+    3. aida-cli-lib/src/store_push_pull.rs:3497–3516,3556–3561 ties retiring the retry range to successful optimization-marker publication. A legacy file-backed store has no independent store HEAD/tree, so reconcile_key is permanently unavailable and checkpointed is always false. After the first non-idle pull records a base, every subsequent idle pull replays from that base, and later landings make that range grow indefinitely. The same occurs on Git stores with permanently unsupported index entries. Distinguish a completed scan without a reusable key from a genuinely unfinished scan and test successive legacy pulls.
+    4. aida-cli-lib/src/review_waiting.rs:33–45,129–141 reports a wrong-forge key as the same incomplete observation as a transient lookup failure. One retained WAITING MR in a GitHub checkout (or vice versa) then permanently prevents both the waiting and completion checkpoints through db_reconcile.rs:2462–2473,2733–2738, repeating full waiting discovery and completion-store work on every idle pull. Classify out-of-scope keys separately, and retain genuinely retryable lookups as targeted work so a permanently unavailable observation cannot defeat idle coalescing for the entire store.
+    5. aida-cli-lib/src/review_waiting.rs:63–74 still treats a refused verdict discovery/read as absence: verdict_keys and current_verdict return Vec/Option and discard errors. With a stable structurally invalid ledger or a discovery work-budget refusal, the metadata fingerprint can still succeed while the sweep sees no candidates and reports complete. A completion checkpoint can then certify work the sweep never examined. Use checked discovery and verdict observations, distinguish genuine absence from a refusal, and test that a refused walk cannot publish either watermark.
+    6. aida-cli-lib/src/db_reconcile.rs:3018 writes the held-completions list before applying the released flips at 3078–3096. A held landing older than 50 commits can be removed when the forge clears its blocker, then the status write can fail or the process can exit. Even with the current scan range retained, retry has lost its only reference to the old landing. Retire held entries only after their disposition is durable. Add failure injection using a held landing outside the scan window and verify the next pull completes it.
+    7. aida-cli-lib/src/db_reconcile.rs:3321–3338,3448–3458 flags closure and plan-followup failures after statuses have already committed, but both operations are reached only from the current pass's newly confirmed flips. On retry terminal specs are ineligible, so the scan can publish a successful checkpoint with stale refusal annotations or missing followups. Some plan-followup failures are also swallowed by extract_plan_followups itself. Persist failed dependent work independently of the status transition and exercise failure followed by a fresh pull, checking the missing side effect actually completes.
+    8. aida-cli-lib/src/store_push_pull.rs:3464–3467,3497–3503,3556–3561 publishes and clears shared per-worktree retry state without checking which base it owns. A second pull can publish a new pending base after the first pull validates its key, then the first deletes that newer base. Random temp names avoid collisions within writes, but do not protect selection and retirement. Serialize the state transitions or use a compare-and-clear token, and cover an interleaving where an older scan finishes while a newer pull has unpaid history.
+    9. Deferred follow-up per the advisor's existing ruling. aida-cli-lib/src/gate/ledger/store.rs:575–581,683–689 makes all event writes depend on the advisory generation file. In the bound path counter failure occurs after binding and opening the ledger file. Exercise a failed bound append and preserve consistent ledger state when the counter cannot be updated.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T02:26:44.094795108Z
+  modified_at: 2026-12-01T02:26:44.094795108Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
