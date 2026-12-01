@@ -13,8 +13,24 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-01T23:01:01.036876980Z
+modified_at: 2026-12-01T23:13:04.139494285Z
 req_type: Story
+comments:
+- id: 01a233e2-8341-79c3-bf73-94e586934a47
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:13):
+    # STORY-3327 (MAIN; advisor-123 17:12 approved; DRIVE; a process-policy knob, default OFF). Lane: CODEX. NEW branch from main. ≤150 changed lines. HARD: if your diff would exceed 150, STOP at 150 and punt with the work retained, as this story itself argues. Commit trailer: (STORY-3327). Read `aida show STORY-3327 --full` first.
+    AC1: add a per-project setting (in .aida/config.toml; default OFF = today's behaviour; a documented key, e.g. `[ship] enforce_brief_line_cap = false`). When ON, lane publication / `aida ship --from-seat` REFUSES if the diff exceeds the line cap declared in the lane's brief. Parse a clear declared form such as "≤N changed lines", for this round and, if declared, "≤M ... whole PR". The refusal names the counts, the cap, and how to record a waiver; the work stays retained in the seat.
+    AC2: an ADVISOR can record a waiver for a spec + head (e.g. a role-gated `aida ship <SPEC> --waive-cap --head <SHA>`, or a recorded ruling the gate reads), and a recorded waiver lets that same publish proceed.
+    TESTS: knob OFF → over-cap publishes as today; knob ON + over cap → refused with counts, work retained; ON + waiver for that head → publishes; a waiver for a different head doesn't apply.
+    STOP RULE: if reading the brief's cap from the lane context needs a new lane-receipt format, STOP and report (keep the parse local to the brief text already available to ship).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); config-trust entries for the new key; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for ship_from_seat + the new tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T23:13:04.139494285Z
+  modified_at: 2026-12-01T23:13:04.139494285Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a233d7-0bec-7762-b0ce-5be17dcdb19a
   author: joe
