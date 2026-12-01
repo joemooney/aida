@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
+  position: -1600000
+  added_by: role:implementer
+  note: 'r1 CR #5033 @5c6505ae (completion veto)'
+  added_at: 2026-12-01T13:12:20.082391069Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
   position: -1599000
   added_by: role:implementer
