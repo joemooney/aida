@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:38.718668072Z
-modified_at: 2026-12-01T19:15:46.200859642Z
+modified_at: 2026-12-01T19:16:00.775203531Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -60,6 +60,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3678-mcp-claim-refusal-wording` at head `4975c094052f1d9aa7d45a76c0ac0eb7f379420e`.'
   created_at: 2026-12-01T19:15:46.200856450Z
   modified_at: 2026-12-01T19:15:46.200856450Z
+  session_id: 01a232e86254
+- id: 01a23309-0c87-7cd1-afdb-e75fd751fb91
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3678-mcp-claim-refusal-wording` at head `4975c094052f1d9aa7d45a76c0ac0eb7f379420e`.'
+  created_at: 2026-12-01T19:16:00.775200630Z
+  modified_at: 2026-12-01T19:16:00.775200630Z
   session_id: 01a232e86254
 history:
 - id: 01a22874-cfa9-7341-95d7-be901ecc9685
