@@ -13,13 +13,28 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-01T23:12:01.322070187Z
+modified_at: 2026-12-01T23:25:16.022077919Z
 req_type: Task
 relationships:
 - rel_type: Parent
   target_id: 01a23381-4408-7f23-adef-c141002b2e78
   created_at: 2026-12-01T23:07:50.700316575Z
   created_by: joe
+comments:
+- id: 01a233ed-a2f3-7700-a404-79e695fc8f60
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 16:25):
+    # TASK-4023 = BUG-2810 S1 (MAIN; advisor-123 17:37 approved; DRIVE). Lane: CODEX. NEW branch from main. ≤150 changed lines. HARD STOP RULE: if your diff would exceed 150 changed lines, STOP and punt with the diff RETAINED (don't publish over the cap). Commit trailer: (TASK-4023). Read `aida show TASK-4023 --full` and `aida show BUG-2810 --full` (incl. comments) first. Closed #5068 is reference only; do NOT copy it wholesale.
+    SCOPE: AC1 ONLY (the "publish deferred" handoff is TASK-4024, NOT this PR).
+    AC1: ONE shared seat-probe helper (bounded retry with backoff + a PER-COMMAND budget sized for a loaded host, NOT capped at the old single-command ceiling) used by EVERY sandboxed seat probe: the leased-branch reachability check (seat_clone.rs ~1786, ship_from_seat.rs ~724/~2233), the unpushed commit count, the session-end probes (session_end.rs ~1171/~1224/~1712), and the fast-gate inspection. List each call site in the PR body.
+    AC2 (REAL-probe tests, no injected results): a sandboxed command that is slow once and then completes → each probe site retries and succeeds; a probe that always exceeds the budget → a clear error naming the probe and the seat.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for seat_clone + session_end + the new tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and `git diff --shortstat origin/main...HEAD`, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T23:25:16.022077919Z
+  modified_at: 2026-12-01T23:25:16.022077919Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
