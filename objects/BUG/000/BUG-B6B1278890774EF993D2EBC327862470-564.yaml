@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T22:37:27.364749326Z
+modified_at: 2026-12-01T22:57:35.793860567Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -518,6 +518,28 @@ comments:
   modified_at: 2026-12-01T22:28:49.723231224Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a233d3-ed31-7982-b07c-48c803a8ff0e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1d5c8afd306fb58d16e06fb18071975f39157a37, including git diff origin/main...HEAD, the unstaged round-5 patch and the untracked-file inventory. The only round-5 source change is aida-cli-lib/src/ship_from_seat.rs (19 changed lines).
+
+    - Round 5: [evidence: behavioral-test] bug2618_from_seat_guard_refusal_cleans_only_its_import passed unchanged at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:481. An invalid policy refuses before base lookup, leaves the sibling quarantine ref and keeps origin untouched. The base is resolved at the trailer walk in ship_from_seat.rs:2622.
+    - AC1: [evidence: behavioral-test] bug_2804_ship_from_seat_checks_only_seat_trailers passed. The test moves the launch tracking ref and merges the actual PR base for both main and integration (aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:70).
+    - AC2: [evidence: behavioral-test] The same test publishes mixed-case origin-form trailers with a pending agreed ID, including a host-committed trailer (lines 75 and 96).
+    - AC3: [evidence: behavioral-test] The same test refuses the seat's own unresolved and rejected refs, reports both SHA/ID pairs and verifies origin stayed put (lines 102–129).
+    - AC4: [evidence: behavioral-test] The integration-launched seat publishes over an inherited origin-form trailer, including after an integration-base rework merge (lines 37–72 and 79–101).
+
+    Adversarial probes, in order: exact head matching and origin-ID normalization agree across their consumers. Git sees an exact refs/remotes/origin ref and a resolved object ID, and a missing ref refuses. Missing or unusable forge metadata retains the existing fallback, and reconciliation reuses the selected base. The foreign-head and empty-base filters remain in place, and cleanup compare-deletes only this import. Host admission still requires a recorded seat lease, the early head guard checks before the trailer walk, and the existing head and ownership checks run immediately before push. No refusal fixtures changed in this round.
+
+    Validation: cargo fmt --all -- --check passed. The ratchet manifest matched 309 selected tests. aida-ci-guards passed all 52 tests. make check-ci-fast passed all 48 gates. Both required regressions passed on the final patch in lane job j20261201T224040840-2-0.
+
+    Residual: the parallel seat_publish_tests run had 107 passed, one failed and one ignored. The failure was BUG-2459's main-only fixture attempting to resolve origin/integration, consistent with a separate process-wide AIDA_TRACK override in the module. Filed draft BUG-73022632D35647CCA3858B18AC0723E3-007. Hosted FULL CI evidence is still due on the host-published head.
+  created_at: 2026-12-01T22:57:35.793860567Z
+  modified_at: 2026-12-01T22:57:35.793860567Z
+  session_id: 01a233c12d4d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
