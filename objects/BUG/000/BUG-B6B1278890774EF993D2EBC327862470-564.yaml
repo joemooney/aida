@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T20:50:27.718916591Z
+modified_at: 2026-12-01T20:55:22.282658001Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -459,6 +459,24 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-564` at head `fb1e6a3b23f389d824904c3006232ed565b9ad9d`.'
   created_at: 2026-12-01T20:39:31.478555688Z
   modified_at: 2026-12-01T20:39:31.478555688Z
+- id: 01a23364-0852-79d1-afe1-996c76b90a5c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: fb1e6a3b23f389d824904c3006232ed565b9ad9d and the native worktree diff. The worktree diff matches the retained r4 patch byte for byte (85 additions, 23 deletions across four files). No untracked additions were present.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:10` exercises publication after rework advances main and integration, then checks that the same publication still refuses an unresolved trailer on a divergent seat-side commit without moving the remote head.
+    - AC2: [evidence: behavioral-test] The same regression at line 75 publishes an origin-form ID with uppercase hex and alternate zero padding through the unambiguous store lookup in `aida-cli-lib/src/ship_from_seat.rs:1972`.
+    - AC3: [evidence: behavioral-test] Lines 119–129 of the regression check that the first error line contains both SHA/ID pairs for the unresolved and rejected references.
+    - AC4: [evidence: behavioral-test] Lines 33–72 of the regression create an integration-based seat whose initial base carries an unresolved origin-form trailer, then verify publication of a valid seat commit.
+
+    Cross-reference and format probes checked that the fallback and PR creation share the track-base selector, and that the host lookup uses an exact origin ref and passes its resolved OID to Git. Multiplicity and divergent ancestry are exercised by the two-reference refusal and retained side-branch assertion. The authority probe checked that existing-change metadata contributes a base only for an open, same-repository PR whose head matches the leased branch. A missing selected tracking ref errors before push. Dry-run and no-PR paths now perform forge reads. The local fixture exercises trusted PR metadata and real Git ancestry. It cannot establish live forge availability, tracking-ref freshness or behavior after a concurrent PR retarget. No test was removed or ignored. No edits were made beyond applying the retained patch under the publish-only ruling.
+
+    Formatting and the 301-test ratchet manifest check passed. Launcher validation was in progress at the time of this record. The native host will create the new commit and push PR #5039. Review and CI at that exact head follow publication.
+  created_at: 2026-12-01T20:55:22.282658001Z
+  modified_at: 2026-12-01T20:55:22.282658001Z
+  session_id: 01a2335f3c37
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
