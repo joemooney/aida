@@ -124,11 +124,10 @@ fn bwrap_fixture_cargo_targets(
         .get("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty());
-    for target in [workspace.join("target")].into_iter().chain(
-        configured
-            .into_iter()
-            .flat_map(|path| [workspace.join(&path), path]),
-    ) {
+    for target in [workspace.join("target")]
+        .into_iter()
+        .chain(configured.map(|path| workspace.join(path)))
+    {
         match target.canonicalize() {
             Ok(path) => targets.push(path),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => targets.push(target),
@@ -154,6 +153,25 @@ fn create_bwrap_fixture_scratch(
     if fallback_ci.is_none() {
         let tmp = Path::new("/tmp").canonicalize().context("resolve /tmp")?;
         ensure!(!parent.starts_with(tmp), "scratch is under /tmp");
+    }
+    ensure!(!parent.starts_with("/dev/shm"), "scratch is under /dev/shm");
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+
+        // A legacy parent may not exist yet. Check its filesystem before mkdir.
+        let ancestor = parent.ancestors().find(|p| p.is_dir());
+        let ancestor = ancestor.context("no scratch ancestor")?;
+        let path = std::ffi::CString::new(ancestor.as_os_str().as_bytes())?;
+        let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
+        // SAFETY: statfs fills info on success, and path is NUL-terminated.
+        let status = unsafe { libc::statfs(path.as_ptr(), info.as_mut_ptr()) };
+        ensure!(status == 0, "statfs: {}", std::io::Error::last_os_error());
+        let fs_type = unsafe { info.assume_init() }.f_type;
+        // The legacy BUG-2169 caller binds its private TMPDIR fixture back in.
+        let restored =
+            fallback_ci.is_some() && parent.starts_with("/tmp") && parent == std::env::temp_dir();
+        ensure!(fs_type != libc::TMPFS_MAGIC || restored, "tmpfs parent");
     }
     if let Some(target) = cargo_targets
         .iter()

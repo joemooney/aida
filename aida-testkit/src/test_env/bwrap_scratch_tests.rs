@@ -1,8 +1,9 @@
 // trace:TASK-3838 | ai:codex
+use super::*;
+
 #[cfg(target_os = "linux")]
 #[test]
 fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
-    use super::*;
     use std::fs;
 
     let root = tempfile::tempdir_in("/var/tmp")
@@ -38,4 +39,27 @@ fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
     };
     assert!(std::panic::catch_unwind(move || drop(guard)).is_err());
     assert!(!path.exists());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_3838_scratch_skips_shared_tmpfs() {
+    let root = tempfile::tempdir_in("/var/tmp")
+        .or_else(|_| tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")))
+        .unwrap();
+    let usable = root.path();
+    let parents = [Some(Path::new("/dev/shm")), None, Some(usable)];
+    let dir = select_bwrap_scratch(parents, usable, &[], true).unwrap();
+    assert_eq!(dir.path().parent().unwrap(), usable.canonicalize().unwrap());
+    let err = create_bwrap_fixture_scratch(Path::new("/dev"), &[], Some(false)).unwrap_err();
+    assert!(err.to_string().contains("tmpfs"), "{err:#}");
+}
+
+#[test]
+fn task_3838_scratch_anchors_relative_target_at_workspace() {
+    let env = aida_core::exec_context::Environment::default()
+        .with_value("CARGO_TARGET_DIR", Some("relative-target".into()));
+    let targets = bwrap_fixture_cargo_targets(&env).unwrap();
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    assert_eq!(targets[1..], [workspace.join("relative-target")]);
 }
