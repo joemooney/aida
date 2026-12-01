@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
 
   Traceability: the new tests carry only `// trace:BUG-2797`, so `aida criteria` still lists BUG-2797 AC1-AC3 as untraced, although bug_2797_held_refs_retry_preserves_active_and_recovered_status and bug_2797_refs_requires_done_at_the_locked_write (auto_bump_done_tests.rs:6676, :6738) exercise them. Tag the tests with the criterion IDs.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T05:20:03.673429657Z
-modified_at: 2026-11-30T05:20:03.673429657Z
+modified_at: 2026-12-01T03:13:04.824591233Z
 req_type: Task
 tags:
 - carried-from:BUG-2797
@@ -21,6 +21,17 @@ relationships:
 - rel_type: References
   target_id: 01a22aa0-d8fb-7962-ac15-9d6cc51cafe7
   created_at: 2026-11-30T05:20:27.882789388Z
+history:
+- id: 01a22f97-7538-7a01-a816-d8980e20cfe3
+  author: joe
+  timestamp: 2026-12-01T03:13:04.824585515Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
   branch: pr-4930
