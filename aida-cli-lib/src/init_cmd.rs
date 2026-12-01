@@ -5604,6 +5604,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         && std::io::stdin().is_terminal()
         && std::io::stdout().is_terminal();
     let ask_native = || crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false);
+    let codex_selected = init_selection.is_none_or(|s| s.codex); // trace:STORY-2838 | ai:claude
     let offer_posture = || {
         // TASK-698 / TASK-1233: first-machine setup plus existing-project
         // posture repair. The first-machine prompt writes GLOBAL ~/.aida/ and,
@@ -5613,7 +5614,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         // at a TTY. Non-interactive / --no-agent-config init writes nothing.
         // trace:TASK-698 trace:TASK-1233 | ai:codex
         if !*no_agent_config && init_footprint == cli::InitFootprint::Full {
-            if let Err(e) = maybe_prompt_agent_posture() {
+            if let Err(e) = maybe_prompt_agent_posture(codex_selected) {
                 eprintln!(
                     "  {} agent permission posture skipped: {}",
                     "Note:".dimmed(),
@@ -5622,7 +5623,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             }
             if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(
                 &statusline_project_root(),
-                init_selection.is_none_or(|selection| selection.codex),
+                codex_selected,
             ) {
                 eprintln!(
                     "  {} agent permission posture check skipped: {}",
@@ -5664,7 +5665,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
                 selection,
                 json,
                 *no_agent_config || dedicated_native_offer,
-                dir.as_deref(),
+                dir.is_some(),
             ) {
                 eprintln!("Sandbox allowlist setup skipped: {error}");
             }

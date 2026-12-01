@@ -694,6 +694,38 @@ fn init_replay_hint_names_the_target_dir() {
     assert!(args.report_allowlists && args.write, "{hint}");
 }
 
+/// `aida init DIR` with a relative DIR: the replay names the resolved
+/// absolute root init ran in (not the DIR as typed), so it resolves to the
+/// same project from the original cwd and from inside DIR (where the shell
+/// wrapper leaves the caller). trace:STORY-2838 | ai:claude
+#[test]
+fn init_replay_hint_renders_a_relative_dir_absolute() {
+    use clap::Parser;
+    let holder = tempfile::tempdir().unwrap();
+    let typed = "my proj's";
+    let root = holder.path().join(typed);
+    std::fs::create_dir_all(&root).unwrap();
+    // offer_first_run_allowlists renders this from the init root.
+    let rendered = root.to_string_lossy();
+    let hint = headless_first_run_hint(claude_and_codex(), Some(rendered.as_ref())).unwrap();
+    let quoted = aida_core::work_binding::shell_quote(&rendered);
+    assert!(hint.contains(&format!(" -- {quoted}`")), "{hint}");
+    assert!(
+        !hint.contains(&format!(
+            " -- {}`",
+            aida_core::work_binding::shell_quote(typed)
+        )),
+        "{hint}"
+    );
+    let argv = split_hint_command(&hint);
+    let args = crate::init_cmd::InitArgs::try_parse_from(&argv[1..]).unwrap();
+    let dir = std::path::PathBuf::from(args.dir.unwrap());
+    assert!(dir.is_absolute(), "{hint}");
+    for cwd in [holder.path(), root.as_path()] {
+        assert_eq!(cwd.join(&dir), root, "{hint}");
+    }
+}
+
 /// Headless first-run init with Codex selected and no opt-out flag prints a
 /// replay that never writes native settings. trace:STORY-2838 | ai:claude
 #[test]

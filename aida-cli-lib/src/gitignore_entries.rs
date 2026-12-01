@@ -142,7 +142,7 @@ pub(crate) fn add_aida_gitignore_entries(
         std::fs::write(
             &gitignore_path,
             format!(
-                "{}{}{}{}{}{}{}{}{}",
+                "{}{}{}{}{}{}{}{}{}\n.codex/*.bak\n",
                 store_entry,
                 runtime_entry,
                 project_manifest_entry,
@@ -249,6 +249,11 @@ pub(crate) fn add_aida_gitignore_entries(
         wrote = true;
     } else if !has_agents_hooks_json {
         file.write_all(b".agents/hooks.json\n")?;
+        wrote = true;
+    }
+    // A Codex posture backup is never committed. trace:STORY-2838 | ai:claude
+    if !content.lines().any(|line| line.trim() == ".codex/*.bak") {
+        file.write_all(b"\n.codex/*.bak\n")?;
         wrote = true;
     }
     Ok(wrote)

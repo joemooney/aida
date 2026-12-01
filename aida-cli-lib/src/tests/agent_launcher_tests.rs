@@ -1488,8 +1488,12 @@ fn agent_posture_writer_round_trips_both_postures() {
     let home = tmp.path().join("home-contained");
     let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", &home);
     let contained_path = home.join(".aida/agents.toml");
-    write_global_agents_permission_posture(&contained_path, AgentPermissionPosture::Contained)
-        .unwrap();
+    write_global_agents_permission_posture(
+        &contained_path,
+        AgentPermissionPosture::Contained,
+        true,
+    )
+    .unwrap();
     assert_eq!(
         read_agents_bool_from_file(&contained_path, "contained").unwrap(),
         Some(true)
@@ -1503,6 +1507,31 @@ fn agent_posture_writer_round_trips_both_postures() {
     assert_eq!(parsed["sandbox_mode"].as_str(), Some("workspace-write"));
     assert_eq!(parsed["approval_policy"].as_str(), Some("never"));
     assert!(parsed["sandbox_workspace_write"].as_table().is_some());
+}
+
+// Contained for a selection without Codex writes the AIDA knob but creates
+// no Codex config and no Codex flags under a clean HOME.
+// trace:STORY-2838 | ai:claude
+#[test]
+fn agent_posture_contained_without_codex_selection_writes_no_codex_config() {
+    let tmp = TempDir::new().unwrap();
+    let home = tmp.path().join("home");
+    let codex_home = home.join(".codex");
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_HOME", home.to_str().unwrap()),
+        ("CODEX_HOME", codex_home.to_str().unwrap()),
+    ]);
+    let path = home.join(".aida/agents.toml");
+    write_global_agents_permission_posture(&path, AgentPermissionPosture::Contained, false)
+        .unwrap();
+    assert_eq!(
+        read_agents_bool_from_file(&path, "contained").unwrap(),
+        Some(true)
+    );
+    let body = std::fs::read_to_string(&path).unwrap();
+    assert!(!body.contains("codex"), "{body}");
+    assert!(!home.join(".codex").exists());
+    assert!(!home.join(".codex/config.toml.bak").exists());
 }
 
 /// TASK-698: the posture prompt is idempotent and TTY-gated — when
@@ -1521,12 +1550,12 @@ fn agent_posture_prompt_is_idempotent_and_tty_gated() {
     let path = home.join(".aida/agents.toml");
     let original = "[agents]\nbypass = true\n# user-authored\n";
     std::fs::write(&path, original).unwrap();
-    maybe_prompt_agent_posture().unwrap();
+    maybe_prompt_agent_posture(true).unwrap();
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
 
     // Absent config under no TTY → writes nothing (native default stays).
     std::fs::remove_file(&path).unwrap();
-    maybe_prompt_agent_posture().unwrap();
+    maybe_prompt_agent_posture(true).unwrap();
     assert!(!path.exists());
 }
 

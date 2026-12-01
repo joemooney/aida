@@ -592,8 +592,8 @@ pub(crate) fn run_report_allowlists(
     )
 }
 
-// The replay names `aida init DIR`'s target, so the parent shell (maybe in
-// another project) writes DIR's allowlists. trace:STORY-2838 | ai:claude
+// The replay names `aida init DIR`'s resolved absolute target, so it writes
+// DIR's allowlists from any shell cwd. trace:STORY-2838 | ai:claude
 fn apply_hint(selection: AgentSelection, skip_native: bool, replay_dir: Option<&str>) -> String {
     let agents = selection.names().join(",");
     let skip = if skip_native {
@@ -620,9 +620,11 @@ pub(crate) fn offer_first_run_allowlists(
     selection: AgentSelection,
     json: bool,
     skip_native: bool,
-    replay_dir: Option<&str>,
+    named_dir: bool,
 ) -> Result<()> {
     use std::io::IsTerminal;
+    let root = project_root.to_string_lossy(); // absolute, never DIR as typed. trace:STORY-2838 | ai:claude
+    let replay_dir = named_dir.then_some(root.as_ref());
     if json || !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         if let Some(hint) = headless_first_run_hint(selection, replay_dir) {
             if json {

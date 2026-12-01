@@ -271,8 +271,8 @@ fn git_push_in(dir: &Path, remote: &str, args: &[&str]) -> Result<()> {
             .map(|a| aida_core::work_binding::shell_quote(a))
             .collect();
         bail!(
-            "Push failed in {}. Retry with `git {}`",
-            dir.display(),
+            "Push failed. Retry with `git -C {} {}`",
+            quoted_dir(dir),
             quoted.join(" ")
         );
     }
@@ -395,8 +395,9 @@ pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
             "Note:".dimmed()
         );
         let quoted = aida_core::work_binding::shell_quote(&branch); // trace:STORY-2838 | ai:claude
-        println!("      git push -u origin {quoted}");
-        println!("      git push -u origin aida-store");
+        let at = quoted_dir(&dir);
+        println!("      git -C {at} push -u origin {quoted}");
+        println!("      git -C {at} push -u origin aida-store");
         emit_enter_dir(&plan.dir);
         return Ok(());
     };
@@ -442,11 +443,12 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
                 .repo_create_argv(&repo_arg, plan.public)
                 .expect("github forge always yields a create argv");
             let argv_refs: Vec<&str> = argv.iter().map(String::as_str).collect();
+            let at = quoted_dir(dir);
             run_in(dir, argv_refs[0], &argv_refs[1..]).with_context(|| {
                 if origin_exists(dir) {
-                    origin_retry_hint(&crate::store_local::push_hubs(dir), &branch)
+                    origin_retry_hint(&crate::store_local::push_hubs(dir), &at, &branch)
                 } else {
-                    "Retry remote setup with `aida remote create`".to_string()
+                    format!("Retry remote setup with `cd {at} && aida remote create`")
                 }
             })?;
             println!(
@@ -608,14 +610,20 @@ pub(crate) fn publish_remotes(plan: &BootstrapPlan, dir: &Path) -> Result<Option
 
 // Origin attached but the push failed: resume the code leg and, when the
 // store push policy allows origin, the store leg. trace:STORY-2838 | ai:claude
-fn origin_retry_hint(policy: &crate::store_local::PushHubs, branch: &str) -> String {
+fn origin_retry_hint(policy: &crate::store_local::PushHubs, at: &str, branch: &str) -> String {
     let store = if policy.allows("origin") {
-        " && git push -u origin aida-store"
+        format!(" && git -C {at} push -u origin aida-store")
     } else {
-        ""
+        String::new()
     };
     let branch = aida_core::work_binding::shell_quote(branch); // trace:STORY-2838 | ai:claude
-    format!("Retry with `git push -u origin {branch}{store}`")
+    format!("Retry with `git -C {at} push -u origin {branch}{store}`")
+}
+
+// Pasteable retries name the absolute project dir. trace:STORY-2838 | ai:claude
+fn quoted_dir(dir: &Path) -> String {
+    let abs = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+    aida_core::work_binding::shell_quote(&abs.to_string_lossy())
 }
 
 /// Split the bootstrap's `hubs` into the ones the store leg pushes to and
@@ -630,7 +638,7 @@ fn store_leg_hubs(
 
 #[cfg(test)]
 mod store_leg_tests {
-    use super::{origin_retry_hint, store_leg_hubs};
+    use super::{origin_retry_hint, quoted_dir, store_leg_hubs};
     use crate::store_local::PushHubs;
 
     // A partial `--github` create (origin attached, push failed) resumes
@@ -638,12 +646,38 @@ mod store_leg_tests {
     // trace:STORY-2838 | ai:claude
     #[test]
     fn init_origin_retry_hint_resumes_code_and_store_legs() {
-        let hint = origin_retry_hint(&PushHubs::Unrestricted, "main");
-        assert!(hint.contains("git push -u origin main"), "{hint}");
-        assert!(hint.contains("git push -u origin aida-store"), "{hint}");
-        let hint = origin_retry_hint(&PushHubs::Only(vec!["gitlab".into()]), "main");
-        assert!(hint.contains("git push -u origin main"), "{hint}");
+        let dir = "/srv/proj";
+        let hint = origin_retry_hint(&PushHubs::Unrestricted, dir, "main");
+        assert!(
+            hint.contains("git -C /srv/proj push -u origin main"),
+            "{hint}"
+        );
+        assert!(
+            hint.contains("git -C /srv/proj push -u origin aida-store"),
+            "{hint}"
+        );
+        let hint = origin_retry_hint(&PushHubs::Only(vec!["gitlab".into()]), dir, "main");
+        assert!(
+            hint.contains("git -C /srv/proj push -u origin main"),
+            "{hint}"
+        );
         assert!(!hint.contains("aida-store"), "{hint}");
+    }
+
+    // Every pasteable retry names the absolute project dir, shell-quoted, so
+    // it never pushes whatever repo the caller's shell sits in.
+    // trace:STORY-2838 | ai:claude
+    #[test]
+    fn init_retry_hints_pin_the_absolute_project_dir() {
+        let holder = tempfile::tempdir().unwrap();
+        let abs = holder.path().join("my proj");
+        let quoted = format!("'{}'", abs.display());
+        assert_eq!(quoted_dir(&abs), quoted);
+        let hint = origin_retry_hint(&PushHubs::Unrestricted, &quoted_dir(&abs), "main");
+        assert!(
+            hint.contains(&format!("git -C {quoted} push -u origin main")),
+            "{hint}"
+        );
     }
 
     // A valid branch carrying shell syntax appears only single-quoted in
@@ -651,7 +685,7 @@ mod store_leg_tests {
     #[test]
     fn init_origin_retry_hint_shell_quotes_the_branch() {
         let branch = "x$(id);y|z`w";
-        let hint = origin_retry_hint(&PushHubs::Unrestricted, branch);
+        let hint = origin_retry_hint(&PushHubs::Unrestricted, "/srv/proj", branch);
         let quoted = aida_core::work_binding::shell_quote(branch);
         assert!(quoted.starts_with('\''), "{quoted}");
         assert!(hint.contains(&format!("origin {quoted} &&")), "{hint}");

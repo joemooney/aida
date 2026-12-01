@@ -290,6 +290,7 @@ pub(crate) fn write_global_agents_posture(path: &std::path::Path, bypass: bool) 
         } else {
             AgentPermissionPosture::Native
         },
+        true,
     )
 }
 

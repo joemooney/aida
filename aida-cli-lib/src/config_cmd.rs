@@ -1535,21 +1535,18 @@ fn write_permission_posture(
         aida_core::git_ops::ensure_git_supports_contained()?;
     }
     let paths = permission_posture_paths(project_root, scope)?;
-    // Confine the project-local backup before any write. trace:STORY-2838 | ai:claude
-    let local_backup = (codex && scope == PermissionPostureScope::Local)
-        .then(|| local_posture_backup(project_root))
-        .transpose()?;
     let mut edited_paths = Vec::new();
-    let mut backup_paths = Vec::new();
+    // Back up every config before mutating either. trace:STORY-2838 | ai:claude
+    let mut backup_paths = vec![backup_file(&paths.agents)?];
+    if codex {
+        backup_paths.push(backup_file(&paths.codex)?);
+    }
 
-    backup_paths.push(backup_file(&paths.agents, backup_path(&paths.agents))?);
     write_agents_posture(&paths.agents, tier, codex)?;
     edited_paths.push(paths.agents);
 
     // trace:STORY-2838 | ai:claude
     if codex {
-        let backup = local_backup.unwrap_or_else(|| backup_path(&paths.codex));
-        backup_paths.push(backup_file(&paths.codex, backup)?);
         write_codex_posture(&paths.codex, tier)?;
         edited_paths.push(paths.codex);
     }
@@ -1558,29 +1555,6 @@ fn write_permission_posture(
         edited_paths,
         backup_paths,
     })
-}
-
-// Refuse a symlinked `.aida` or `.aida/posture-backups`, or a backup
-// directory that resolves outside the project root. trace:STORY-2838 | ai:claude
-fn local_posture_backup(project_root: &std::path::Path) -> Result<std::path::PathBuf> {
-    let dir = project_root.join(".aida/posture-backups");
-    for p in [project_root.join(".aida"), dir.clone()] {
-        if std::fs::symlink_metadata(&p).is_ok_and(|m| m.file_type().is_symlink()) {
-            anyhow::bail!(
-                "refusing to write a posture backup through the symlink {}",
-                p.display()
-            );
-        }
-    }
-    let root = project_root.canonicalize()?;
-    let existing = dir.ancestors().find(|a| a.exists()).unwrap_or(project_root);
-    if !existing.canonicalize()?.starts_with(&root) {
-        anyhow::bail!(
-            "refusing a posture backup outside the project: {}",
-            dir.display()
-        );
-    }
-    Ok(dir.join("config.toml.bak"))
 }
 
 #[derive(Debug, Clone)]
@@ -1613,20 +1587,20 @@ fn permission_posture_paths(
     }
 }
 
-fn backup_file(path: &std::path::Path, backup: std::path::PathBuf) -> Result<std::path::PathBuf> {
+fn backup_file(path: &std::path::Path) -> Result<std::path::PathBuf> {
+    let backup = backup_path(path);
     if let Some(parent) = backup.parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("failed to create {}", parent.display()))?;
     }
-    match std::fs::read(path) {
-        Ok(bytes) => aida_core::write_atomic(&backup, bytes)
-            .with_context(|| format!("failed to write {}", backup.display()))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            aida_core::write_atomic(&backup, b"")
-                .with_context(|| format!("failed to write {}", backup.display()))?;
-        }
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e).with_context(|| format!("failed to read {}", path.display())),
-    }
+    };
+    // Owner-only from creation: a config may hold secrets. trace:STORY-2838 | ai:claude
+    aida_core::write_atomic_mode(&backup, bytes, 0o600)
+        .with_context(|| format!("failed to write {}", backup.display()))?;
     Ok(backup)
 }
 
@@ -5856,42 +5830,60 @@ mod bug_533_config_show_tests {
             Some(true)
         );
         assert!(dir.path().join(".aida/agents.toml.bak").exists());
-        assert!(dir
-            .path()
-            .join(".aida/posture-backups/config.toml.bak")
-            .exists());
+        assert!(dir.path().join(".codex/config.toml.bak").exists());
         assert_eq!(first.edited_paths.len(), 2);
         assert_eq!(first.backup_paths.len(), 2);
     }
 
-    // A symlinked `.aida/posture-backups` pointing outside the project makes
-    // the local posture write refuse before anything is written.
-    // trace:STORY-2838 | ai:claude
+    // The Codex config backup is owner-only from creation, whatever the
+    // source mode. trace:STORY-2838 | ai:claude
     #[cfg(unix)]
     #[test]
-    fn config_cmd_local_posture_refuses_a_symlinked_backup_dir() {
+    fn config_cmd_posture_backup_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt as _;
         let dir = tempfile::tempdir().unwrap();
-        let outside = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
         std::fs::create_dir_all(dir.path().join(".codex")).unwrap();
-        std::fs::write(dir.path().join(".aida/agents.toml"), "[agents]\n").unwrap();
-        std::fs::write(dir.path().join(".codex/config.toml"), "model = \"x\"\n").unwrap();
-        std::os::unix::fs::symlink(outside.path(), dir.path().join(".aida/posture-backups"))
-            .unwrap();
-
-        let err = apply_permission_posture(
+        let codex = dir.path().join(".codex/config.toml");
+        std::fs::write(&codex, "model = \"x\"\n").unwrap();
+        std::fs::set_permissions(&codex, std::fs::Permissions::from_mode(0o644)).unwrap();
+        apply_permission_posture(
             dir.path(),
             ConfigPermissionTier::Native,
             PermissionPostureScope::Local,
         )
-        .unwrap_err();
-        assert!(err.to_string().contains("symlink"), "{err}");
-        assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 0);
-        assert!(!dir.path().join(".aida/agents.toml.bak").exists());
+        .unwrap();
+        for backup in [".codex/config.toml.bak", ".aida/agents.toml.bak"] {
+            let meta = std::fs::metadata(dir.path().join(backup)).unwrap();
+            assert_eq!(meta.permissions().mode() & 0o777, 0o600, "{backup}");
+        }
         assert_eq!(
-            std::fs::read_to_string(dir.path().join(".aida/agents.toml")).unwrap(),
-            "[agents]\n"
+            std::fs::read_to_string(dir.path().join(".codex/config.toml.bak")).unwrap(),
+            "model = \"x\"\n"
         );
+    }
+
+    // Both backups precede any config write: an unwritable Codex backup
+    // leaves agents.toml and the Codex config byte-identical.
+    // trace:STORY-2838 | ai:claude
+    #[test]
+    fn config_cmd_failed_posture_backup_leaves_both_originals() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
+        std::fs::create_dir_all(dir.path().join(".codex/config.toml.bak")).unwrap();
+        let agents = "[agents]\ncontained = false\n";
+        let codex = "sandbox_mode = \"read-only\"\n";
+        std::fs::write(dir.path().join(".aida/agents.toml"), agents).unwrap();
+        std::fs::write(dir.path().join(".codex/config.toml"), codex).unwrap();
+        let err = apply_permission_posture(
+            dir.path(),
+            ConfigPermissionTier::Contained,
+            PermissionPostureScope::Local,
+        )
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("config.toml.bak"), "{err:#}");
+        let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+        assert_eq!(read(".aida/agents.toml"), agents);
+        assert_eq!(read(".codex/config.toml"), codex);
     }
 
     // trace:TASK-b6b1278890774ef993d2ebc327862470-729 | ai:codex
@@ -6355,7 +6347,6 @@ mod bug_1667_bypass_gate_tests {
         );
         assert!(!base.join(".aida/agents.toml.bak").exists());
         assert!(!base.join(".codex/config.toml.bak").exists());
-        assert!(!base.join(".aida/posture-backups/config.toml.bak").exists());
     }
 
     fn assert_bypass_written(base: &std::path::Path) {

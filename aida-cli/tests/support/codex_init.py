@@ -82,8 +82,9 @@ def exercise(root, aida):
     assert scaffold and "forge.example.org" in settings["allowed_hosts"]
     for where in (fresh, root / "hub.git"):
         assert tomllib.loads(git("show", "HEAD:.aida/config.toml", cwd=where))["contained"]["vendors"]["codex"] == "native"
-    backup = fresh / ".aida/posture-backups/config.toml.bak"
-    assert old_config in backup.read_text()
+    # The Codex backup sits beside its config, owner-only and gitignored.
+    backup = fresh / ".codex/config.toml.bak"
+    assert old_config in backup.read_text() and backup.stat().st_mode & 0o777 == 0o600
     assert not any(path.endswith(".bak") for path in git("ls-tree", "-r", "--name-only", scaffold, cwd=fresh).splitlines())
     assert not (dirty := git("status", "--porcelain", cwd=fresh)), dirty
     failed = root / "failed"
@@ -94,7 +95,7 @@ def exercise(root, aida):
     gh.write_text('#!/bin/sh\n[ "$1 $2" = "repo create" ] || exit 1\n'
                   'git remote add mirror https://forge.example.org/acme/fixture\nexit 1\n')
     result = terminal(*init, str(failed), "--github", success=False)
-    assert "Warning: remote setup failed" in result and "gh repo create" in result and "aida remote create" in result, result
+    assert "Warning: remote setup failed" in result and "gh repo create" in result and f"cd {shlex.quote(os.path.realpath(failed))} && aida remote create" in result, result
     scaffold = git("log", "-1", "--format=%H", "--grep=scaffold AIDA", cwd=failed).strip()
     assert scaffold
     settings = tomllib.loads(git("show", "HEAD:.aida/config.toml", cwd=failed))["contained"]
@@ -111,7 +112,7 @@ def exercise(root, aida):
     assert git("rev-list", "--count", "HEAD", cwd=declined).strip() == "1"
     git("remote", "add", "origin", str(root / "absent.git"), cwd=failed)
     result = terminal(*init, str(failed), "--github", success=False)
-    assert "git push -u origin main" in result and "aida remote create" not in result, result
+    assert f"git -C {shlex.quote(os.path.realpath(failed))} push -u origin main" in result and "aida remote create" not in result, result
     result = terminal(*init)
     assert explanation in result, result
     path = ".aida/config.toml"

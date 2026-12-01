@@ -27,6 +27,32 @@ fn creates_gitignore_with_both_blocks() {
     assert!(content.contains(".agents/hooks.json"), "{}", content);
 }
 
+// A posture backup beside the Codex config is ignored, so the scaffold
+// commit (which stages `.codex`) never takes it, in a fresh or an existing
+// .gitignore. trace:STORY-2838 | ai:claude
+#[test]
+fn ignores_codex_posture_backup_fresh_and_appended() {
+    for existing in [None, Some(".claude/settings.local.json\n")] {
+        let tmp = TempDir::new().unwrap();
+        if let Some(body) = existing {
+            std::fs::write(tmp.path().join(".gitignore"), body).unwrap();
+        }
+        add_aida_gitignore_entries(tmp.path(), ".aida-store").unwrap();
+        let ok = |args: &[&str]| {
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(tmp.path())
+                .output()
+                .unwrap()
+                .status
+                .success()
+        };
+        assert!(ok(&["init", "-q"]));
+        assert!(ok(&["check-ignore", "-q", ".codex/config.toml.bak"]));
+        assert!(!ok(&["check-ignore", "-q", ".codex/config.toml"]));
+    }
+}
+
 /// Existing .gitignore that already covers all AIDA blocks (store,
 /// runtime, project-manifest allow-line, CLAUDE.local.md,
 /// rules/aida-specs/, docs/plans/_draft/, settings.local.json, .agents/hooks/, .agents/hooks.json) → no write,
@@ -43,7 +69,7 @@ fn creates_gitignore_with_both_blocks() {
 fn idempotent_when_both_blocks_present() {
     let tmp = TempDir::new().unwrap();
     let path = tmp.path().join(".gitignore");
-    let original = "target/\n.aida-store/\n.aida/*\n!.aida/config.toml\n!.aida/discipline/\n!.aida/discipline/**\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n.claude/settings.local.json\n.agents/hooks/\n.agents/hooks.json\n";
+    let original = "target/\n.aida-store/\n.aida/*\n!.aida/config.toml\n!.aida/discipline/\n!.aida/discipline/**\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n.claude/settings.local.json\n.agents/hooks/\n.agents/hooks.json\n.codex/*.bak\n";
     std::fs::write(&path, original).unwrap();
     let updated = add_aida_gitignore_entries(tmp.path(), ".aida-store").unwrap();
     assert!(

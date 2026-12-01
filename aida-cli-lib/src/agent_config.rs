@@ -459,8 +459,8 @@ pub(crate) fn maybe_prompt_confirm_bypass() -> Result<()> {
 /// consistent with STORY-495's faithful-launcher philosophy. Bypass requires
 /// an explicit pick. "Decide later" writes nothing, so a future `aida init`
 /// re-surfaces the prompt.
-// trace:TASK-1233 | ai:codex
-pub(crate) fn maybe_prompt_agent_posture() -> Result<()> {
+// trace:TASK-1233 | ai:codex trace:STORY-2838 | ai:claude
+pub(crate) fn maybe_prompt_agent_posture(codex: bool) -> Result<()> {
     let Some(home) = aida_home_dir() else {
         return Ok(());
     };
@@ -533,7 +533,7 @@ pub(crate) fn maybe_prompt_agent_posture() -> Result<()> {
         }
     };
 
-    write_global_agents_permission_posture(&path, posture)?;
+    write_global_agents_permission_posture(&path, posture, codex)?;
     match posture {
         AgentPermissionPosture::Native => eprintln!(
             "  {} agents will keep their native posture ({} in ~/.aida/agents.toml).",
@@ -541,7 +541,7 @@ pub(crate) fn maybe_prompt_agent_posture() -> Result<()> {
             "[agents] bypass = false".cyan()
         ),
         AgentPermissionPosture::Contained => eprintln!(
-            "  {} agents will run contained ({} in ~/.aida/agents.toml; Codex sandbox in ~/.codex/config.toml).",
+            "  {} agents will run contained ({} in ~/.aida/agents.toml).",
             "+".green(),
             "[agents] contained = true".cyan()
         ),
@@ -558,16 +558,18 @@ pub(crate) fn maybe_prompt_agent_posture() -> Result<()> {
 pub(crate) fn write_global_agents_permission_posture(
     path: &std::path::Path,
     posture: AgentPermissionPosture,
+    codex: bool,
 ) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("creating {}", parent.display()))?;
     }
     if matches!(posture, AgentPermissionPosture::Contained) {
-        config_cmd::apply_permission_posture(
+        config_cmd::apply_permission_posture_for_selection(
             std::path::Path::new("."),
             cli::ConfigPermissionTier::Contained,
             config_cmd::PermissionPostureScope::User,
+            codex,
         )?;
         return Ok(());
     }
