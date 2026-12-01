@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T12:54:06.788422308Z
+modified_at: 2026-12-01T13:24:56.590470174Z
 req_type: Task
 tags:
 - admission
@@ -472,6 +472,19 @@ comments:
   modified_at: 2026-12-01T12:54:06.618805662Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231c8-13df-7292-89e7-ebe03bf1a248
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 06:24):
+    # TASK-3920 S1a r4 (LAST round) on #4768 (MAIN; advisor-123 06:16 ruling, net-safety lens). Lane: CODEX. EXISTING branch of #4768 (rework it in place; it is NOT a reason to stop). Keep the PR's existing commit trailer. ≤80 changed lines. Address ONLY the items below.
+    DO: introduce ONE predicate `v1_record_valid(record, now)` in aida-cli-lib/src/pr_train_journal.rs and use it in ALL THREE places: park() (~647-654, 692-710), publication (~569-596, 647-671) AND explicit unpark (~681-689, 1198-1225). No path may bypass it. It rejects a v1 checkpoint whose deadline precedes now, and any row that isn't a complete v1 checkpoint (UUID token, Ci step, non-empty member heads).
+    TESTS (3): park with an expired-deadline v1 checkpoint is refused; publication of a live but incomplete v1 row is refused; explicit unpark of a fresh Open/Gate/no-member row is refused.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T13:24:56.590470174Z
+  modified_at: 2026-12-01T13:24:56.590470174Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
