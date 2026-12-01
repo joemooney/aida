@@ -11,7 +11,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T05:29:06.855858137Z
-modified_at: 2026-11-30T05:29:06.855858137Z
+modified_at: 2026-12-01T04:47:08.556574592Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -21,6 +21,14 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T05:29:27.390602001Z
+comments:
+- id: 01a22fed-e811-77b2-b766-6ba62d4a2e6a
+  author: joe
+  content: 'HELD (advisor-123 21:47 pool screen, recorded by product-17): escalation_minutes does not exist in landing_drought.rs on main (Policy::read has only drought/ready_dwell/lock_hold). It depends on unlanded STORY-3131 code (#4931). Re-check after #4931 lands.'
+  created_at: 2026-12-01T04:47:08.556574592Z
+  modified_at: 2026-12-01T04:47:08.556574592Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
   branch: pr-4931
