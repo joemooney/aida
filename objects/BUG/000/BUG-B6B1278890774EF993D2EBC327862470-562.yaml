@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T03:17:12.890711174Z
+modified_at: 2026-12-01T03:17:40.481003367Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -281,6 +281,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the complete landed diff on protected main 4692264736e52b86718a6f27c85d0724e30d206f. BUG-2802 AC1 fails on the partial-write error path even though descriptor-relative operations, content-read checks and the successful cleanup post-check are in place. AC2 passes by source inspection of the traced tests covering the moved parent, actual content consumption and publication boundary with unchanged outside snapshots. FAST CI passed at the original PR head. The separate merge-hold check was pending. No local tests were run. Neither finding depends on the intervening base change, which overlaps this PR only in the store-writer inventory.. Triage reason: r3 CR on #4991 @7cd96064'
   created_at: 2026-12-01T03:17:12.890706506Z
   modified_at: 2026-12-01T03:17:12.890706506Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22f9b-a947-7363-b1ea-4c4c67eb827b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2802):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7cd96064f2fd
+    Recorded: 2026-12-01T03:08:59.337811212+00:00
+    Findings:
+    1. BUG-2802 AC1 is unmet in aida-cli-lib/src/review_prepare.rs:1073 and :1200. Both output paths propagate write_all errors before running verify_write. A write_all error can follow a successful partial write, so a directory that leaves the checkout during that write can be modified while the caller sees only the underlying I/O error. The advisor accepted the check-to-use window on condition that the post-write check reports an unconfined mutation. Run the check even when write_all returns an error, preserve the underlying error as context when both fail, and cover the partial-write error path with a regression.
+    2. Deferred follow-up for PR #4991. Update the PR description to replace its superseded statement that operations follow a directory moved outside the checkout and its retired test name. Cite the current move-refusal tests and distinguish their guarantee from the documented residual check-to-use window.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T03:17:40.295338012Z
+  modified_at: 2026-12-01T03:17:40.295338012Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
