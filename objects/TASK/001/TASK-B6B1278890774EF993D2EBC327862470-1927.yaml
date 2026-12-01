@@ -10,12 +10,12 @@ description: |
   - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
   - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
   - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T13:59:38.881332614Z
+modified_at: 2026-12-01T14:37:25.372912668Z
 req_type: Task
 relationships:
 - rel_type:
@@ -71,6 +71,12 @@ comments:
   created_at: 2026-12-01T13:59:38.881329612Z
   modified_at: 2026-12-01T13:59:38.881329612Z
   session_id: 01a231c4fc7e
+- id: 01a23209-ff1d-7a60-a160-5eaa226f5a4a
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T14:37:25.661326714Z
+  modified_at: 2026-12-01T14:37:25.661326714Z
+  session_id: 01a2320353f3
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
@@ -107,6 +113,14 @@ history:
   timestamp: 2026-12-01T13:58:35.106550459Z
   session_id: 01a231c4fc7e
   changes: []
+- id: 01a23209-ff1d-7a60-a160-5e99f26b7aa9
+  author: aida-orchestrator
+  timestamp: 2026-12-01T14:37:25.661324012Z
+  session_id: 01a2320353f3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -117,3 +131,19 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-4014 — round 1 completion worksheet. Reviewed all five files in the pinned main-to-landed-tree diff (base 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1, tree d3b7a2bb6699f6eb6025ed842a6b40fe186e3c6a). Attested PR head ffd614dbc31b0e08ec74797f1cd764cdca2c8fe3 is one commit behind main. The intervening schedule and ratchet changes do not affect these findings.
+
+    TASK-b6b1278890774ef993d2ebc327862470-1927.AC1: verified by the Claimed acceptance rule in aida-core/templates/skills/aida-review.md:1503 and its presence assertion in cargo test -p aida-cli-lib task_4014_trusted_opt_in_changes_rendered_review_prompt. The master expressly requires changed code and routes out-of-scope and untouched scenarios to follow-ups.
+    TASK-b6b1278890774ef993d2ebc327862470-1927.AC2: verified by the Net safety rule in aida-core/templates/skills/aida-review.md:1510 and its presence assertion in the same test. The rule requires a pinned main comparison, preserves the own-claim exception, and routes hardening to linked follow-ups.
+    TASK-b6b1278890774ef993d2ebc327862470-1927.AC3: unverified. The rendering test checks that the rule is present, but a round-three launch can omit the round, and a resumed review can select the current head as the previous head. See both blocking findings.
+    TASK-b6b1278890774ef993d2ebc327862470-1927.AC4: verified by the master edit, tracked Claude symlink, trusted project opt-in, and the rendering test's absent/false/wrong-type/true and worktree-shadow cases. The implementer reported the targeted test, check-templates, and sync/check in a writable scratch directory. In-seat sync reached a read-only .agents directory.
+
+    The launch's untraced list was checked against the new test in the diff. Exact-head GitHub FAST gates, FAST compilation, Build (ubuntu-latest), and merge-hold-gate passed. FULL shards were skipped, and no local tests or builds were run.
+  recovery_hint: address the review findings, move TASK-4014 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T14:37:25.372912668Z
