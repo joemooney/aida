@@ -20,6 +20,20 @@ relationships:
   target_id: 01a22821-7b6d-7be0-a328-5b4c88d439db
   created_at: 2026-12-01T18:34:33.353657855Z
   created_by: joe
+comments:
+- id: 01a23335-13e0-7fd2-b62f-2d57be2c03eb
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 13:03):
+    # TASK-4020 (MAIN; advisor-123 11:51 approved; drain; TASK-3682 follow-up). Lane: CODEX. NEW branch from main. ≤60 changed lines. Commit trailer: (TASK-4020). Read `aida show TASK-4020 --full` first. Build on TASK-3682 (#5027) if it has landed; if #5027 isn't on main yet, STOP and report ("depends on #5027") rather than duplicating its code.
+    AC1: flush forge launch records (same bounded budget as cli_entry.rs's drain) before EVERY std::process::exit in drain_cmd.rs (~:1285, :1294, :1330, :1379). Prefer one helper called at each exit over copy-paste. Test: a drain resume that exits through process::exit after an instrumented forge probe persists its launch record.
+    AC2: the raw gh launch ratchet (story_2401_forge_read_ratchet_tests.rs ~:248-270) also catches the associated-method spellings `Command::output(&mut cmd)`, `Command::status(&mut cmd)` and `Command::spawn(&mut cmd)`. A test fixture proves each spelling is caught.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for drain_cmd + story_2401, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T20:03:38.252411280Z
+  modified_at: 2026-12-01T20:03:38.252411280Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a232e3-e9f5-70c1-9dbe-7b9b4b153ab0
   author: joe
