@@ -1,0 +1,27 @@
+id: 01a23215-35e5-7a21-a932-609d2f79b569
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-567
+agreed_id: BUG-2807
+title: Train closes a green train when the final merge step gets a truncated gh API response ("unexpected end of JSON input"); retry bounded, keep it resumable
+description: |
+  Filed by product-17 on the advisor-123 07:53 ruling. On 2026-12-01, train #5044 (members #4991 BUG-2802, #5021 TASK-3694, #5035 p72) finished its CI green but CLOSED UNMERGED at the final merge step with: "The train run stopped (train PR #5044 was not merged: could not invoke `gh pr merge`: `gh api repos/{owner}/{repo}/actions/runs?head_sha=b93d9bddf15f006f2c70ec7419dce15c6eecbfdf&per_page=100&page=1` failed: unexpected end of JSON input); re-train the members." Main had been without a landing for 62+ min at the time. The failure was a transient GitHub API response (truncated JSON), not a code or CI failure.
+
+  ## Acceptance
+  - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
+  - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
+  - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T14:49:40.581541630Z
+modified_at: 2026-12-01T14:49:40.581541630Z
+req_type: Bug
+filed_at:
+  code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 3d5ec663795
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
