@@ -1,0 +1,31 @@
+id: 01a2326a-5394-7b70-9590-24b6bc64da90
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-573
+title: 'Review PR-5048: [AI:codex] test(review): cover multi-hunk and untracked patch windows (TASK-3774)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23244`) for branch `task-3774-window-split-tests`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5048>
+  - Branch: `task-3774-window-split-tests` → `integration`
+
+  ## Covers
+
+  - TASK-3774
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5048` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:22:38.740156856Z
+modified_at: 2026-12-01T16:22:38.740156856Z
+req_type: Story
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2
