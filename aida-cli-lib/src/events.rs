@@ -61,6 +61,9 @@ fn default_phase_attempt() -> u32 {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event")]
 pub enum EventKind {
+    /// Debug observation of a sync skipping automatic GC due to low memory.
+    // trace:TASK-3701 | ai:codex
+    StoreGcSkippedLowMemory,
     /// Local vendor hook observation. Silent and independent of liveness.
     // trace:STORY-2748 | ai:codex
     ActivityHeartbeat {
@@ -668,7 +671,8 @@ impl EventKind {
             | EventKind::ShipBatchStep { .. }
             // STORY-1436: a correct refusal is recorded for counting, not a wake.
             | EventKind::GateHeld { .. }
-            | EventKind::ActivityHeartbeat { .. } => false,
+            | EventKind::ActivityHeartbeat { .. }
+            | EventKind::StoreGcSkippedLowMemory => false,
             // STORY-1218: a tick wakes only for what needs a human.
             EventKind::ShiftTick {
                 breaker,
@@ -732,6 +736,7 @@ impl EventKind {
     // trace:STORY-1226 | ai:claude
     pub fn name(&self) -> &'static str {
         match self {
+            EventKind::StoreGcSkippedLowMemory => "StoreGcSkippedLowMemory",
             EventKind::ActivityHeartbeat { .. } => "ActivityHeartbeat",
             EventKind::RunStarted => "RunStarted",
             EventKind::PhaseEntered { .. } => "PhaseEntered",
@@ -778,6 +783,7 @@ impl EventKind {
     // trace:STORY-1226 | ai:claude
     pub fn known_names() -> &'static [&'static str] {
         &[
+            "StoreGcSkippedLowMemory",
             "ActivityHeartbeat",
             "RunStarted",
             "PhaseEntered",
@@ -1221,6 +1227,34 @@ pub fn emit(project_root: &Path, ev: &Event) {
         return;
     }
     let _ = try_emit(project_root, ev);
+}
+
+// Keep the sync path quiet and avoid blocking on a FIFO or appending through a link.
+pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    if events_disabled() {
+        return;
+    }
+    let append = || -> std::io::Result<()> {
+        let dir = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(project_root.join(".aida"))?;
+        let path = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd())).join("events.jsonl");
+        let file = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)?;
+        let metadata = file.metadata()?;
+        if metadata.is_file() && metadata.nlink() == 1 {
+            let event = Event::new(None, "", EventKind::StoreGcSkippedLowMemory);
+            append_event(file, &event)?;
+        }
+        Ok(())
+    };
+    let _ = append();
 }
 
 /// Append one event and REPORT whether it landed: the fail-closed sibling of

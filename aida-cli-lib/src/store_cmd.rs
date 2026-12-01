@@ -111,9 +111,12 @@ pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
     };
     if crate::standalone_implementer::host_status(project_root)
         .is_ok_and(|status| !status.over_capacity())
-        && matches!(store_memory_available(false), Ok(true))
     {
-        aida_core::git_ops::opportunistic_store_gc(store_path);
+        match store_memory_available(false) {
+            Ok(true) => aida_core::git_ops::opportunistic_store_gc(store_path),
+            Ok(false) => crate::events::emit_store_gc_low_memory(project_root), // trace:TASK-3701 | ai:codex
+            Err(_) => {}
+        }
     }
 }
 

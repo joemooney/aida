@@ -2,6 +2,19 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_1717_store_writer_lock"
+      ],
+      "filter": "bug_2686_gc_low_memory_sync_records_debug_event",
+      "scope": "filter",
+      "source": "aida-cli/tests/support/task_3701_store_gc.rs",
+      "tests": [
+        "bug_2686_gc_low_memory_sync_records_debug_event"
+      ]
+    },
+    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
