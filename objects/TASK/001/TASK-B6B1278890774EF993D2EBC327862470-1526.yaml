@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T13:35:56.951085539Z
+modified_at: 2026-12-01T13:44:06.125273313Z
 req_type: Task
 tags:
 - admission
@@ -485,6 +485,19 @@ comments:
   modified_at: 2026-12-01T13:24:56.590470174Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231d9-2f1d-7c91-9103-3dbecb424d57
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 97633603a45e0d2f74f215670c128e7aff6dfc11. Reviewed the merge-base diff against origin/main and the 80-line native worktree patch. The worktree had two modified files and no untracked additions.
+    AC2/S1a: [evidence: behavioral-test] pr_train_journal.rs:592,668,706 share v1 validation for write, eligibility and matching-token unpark. malformed_bytes_and_contradictory_times_follow_grace at :1175 checks expired park refusal and byte-for-byte slot preservation. The fixtures at :1233–1319 cover incomplete identifiers, UUID and CI-ID heads, invalid steps, zero members, future versions and malformed-row protection from explicit unpark.
+    Probes: Cross-reference comparison found a non-empty branch could still fail Entry::validate. The patch now applies the journal's branch alphabet and prefix. JSON decoding and size refusals share the bounded reader. The member validation checks every head, including an invalid second member, and exact-car matching retains its 0/1/N checks. The timestamp fixtures exercise reversed ordering, a future park time and the lifetime cap.
+    Authority: The caller-owned admission serializer orders writes and cleanup. Publication depends on record shape, age and owner observation. Explicit unpark additionally requires the exact token. Invalid rows cannot withhold admission or authorize token deletion. Genuine read errors propagate, and the malformed-row grace remains reader-managed. No test was deleted, weakened or ignored.
+    Residual scope: SHA checks validate full object-ID format. Live object and forge-state revalidation and integrated AC3 evidence belong to the later slices. Recorded deadlines are validated at park time, preserving the signed reacquisition interval through expires_at. Hosted CI has no commit for this native worktree patch yet.
+  created_at: 2026-12-01T13:44:06.125273313Z
+  modified_at: 2026-12-01T13:44:06.125273313Z
+  session_id: 01a231d162ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe

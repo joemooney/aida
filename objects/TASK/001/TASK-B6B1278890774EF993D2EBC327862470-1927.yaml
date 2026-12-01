@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-01T13:22:51.366256653Z
+modified_at: 2026-12-01T13:44:19.711029293Z
 req_type: Task
 comments:
 - id: 01a231ae-fabb-72a1-a6b8-b529f1f9fa99
@@ -35,6 +35,24 @@ comments:
   modified_at: 2026-12-01T12:57:27.859269256Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231d9-643e-76c3-ad18-8633133f9c87
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 91739a206631be16eef34899d5be1f0a23c15082. The merge-base diff was empty. Reviewed the 128-line native worktree diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The rendered prompt requires a concrete failure within a claimed criterion's scope, tied to changed code. The master directs scope extensions and untouched pre-existing behavior to follow-ups. See aida-core/templates/skills/aida-review.md:1503 and the TASK-4014 rendering test at aida-cli-lib/src/review_blocking.rs:307.
+    AC2: [evidence: behavioral-test] PASS. The renderer includes the regression-or-own-claim rule. The master requires a pinned default-branch comparison and routes hardening to linked follow-ups at aida-core/templates/skills/aida-review.md:1510.
+    AC3: [evidence: behavioral-test] PASS. The rendered rule starts at round 3 and requires per-blocker prior-head evidence. The master specifies the recorded SHA, yes/no, and an explicit unknown when evidence is unavailable at aida-core/templates/skills/aida-review.md:1522.
+    AC4: [evidence: behavioral-test] PASS. The rendering test exercised missing, false, wrong-type, and true values, opposite worktree overrides, and invalid blocking tiers. The default-branch opt-in and trusted registry entry are at .aida/config.toml:589 and scripts/config-trust.toml:1005. make check-templates passed. In-seat sync reached a read-only .agents directory. The portable pack synced and checked successfully in a writable scratch directory.
+
+    Adversarial pass. Cross-references agree on the setting, blocking class, and section markers. TOML booleans with inline comments work and quoted boolean lookalikes stay off. Missing config and multiple blocking classes render correctly. Both directions of worktree shadowing are tested. Prompt guidance reads the same pinned default-branch snapshot as the blocking classes at aida-cli-lib/src/gate/kernel_deps.rs:914. Invalid tier policy still reports every finding blocks. Existing enforcement paths and tests were preserved.
+
+    Fix and validation. The first targeted run exposed a Markdown line-wrap assertion. Normalizing whitespace fixed the assertion, and the rerun executed one passing test. The guard suite passed 51 tests and the fast gate passed 48 checks. Formatting, diff whitespace, and the 286-test ratchet inventory passed. PR-head CI will follow native host publication.
+  created_at: 2026-12-01T13:44:19.711029293Z
+  modified_at: 2026-12-01T13:44:19.711029293Z
+  session_id: 01a231c4fc7e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
