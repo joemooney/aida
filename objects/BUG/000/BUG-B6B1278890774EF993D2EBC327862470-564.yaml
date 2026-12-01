@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-01T13:48:22.113376500Z
+modified_at: 2026-12-01T13:50:31.401689108Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -87,6 +87,11 @@ comments:
   content: Implementer push a0b12c7f93a4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-01T13:38:15.116688507Z
   modified_at: 2026-12-01T13:38:15.116688507Z
+- id: 01a231df-0cf9-7ff1-99b3-4f8d6b0ce4e3
+  author: joe
+  content: PR-5039 at a0b12c7f93a4880a044aac66fcd140561760a22d conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-01T13:50:31.161357413Z
+  modified_at: 2026-12-01T13:50:31.161357413Z
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
