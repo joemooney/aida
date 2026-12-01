@@ -22952,8 +22952,9 @@ Advanced:
           Model for --run-review
 
       --challenger-effort <LEVEL>
-          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
-          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
+          Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode
+          defaults to `high` and same-vendor mode automatically steps up Challenger effort by one
+          tier (low -> medium -> high -> xhigh)
 
       --challenger-agent <AGENT>
           Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
@@ -56529,7 +56530,7 @@ Working on aida itself
       {
         "name": "challenger-effort",
         "takes_value": true,
-        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
+        "help": "Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode defaults to `high` and same-vendor mode automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
       },
       {
         "name": "commit",

@@ -5,7 +5,9 @@
 //! and snippet-anchored line positioning.
 
 use crate::launch::review_challenger::{self as challenger, AdversarialSummary, RefutedFinding};
-use crate::launch::review_runner::{DeadlineExceeded, RunnerCall, STDERR_CAP, STDOUT_CAP};
+use crate::launch::review_runner::{
+    DeadlineExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
+};
 use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
     TrustedBase,
@@ -666,8 +668,21 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
             (p, cause)
         });
-        let (found, ledger, refuted, unchallenged, metrics) =
-            review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
+        let lookup_env = target_rev
+            .filter(|_| mode != "scan")
+            .map(|rev| Pass0LookupEnv {
+                root: &project_root,
+                target_rev: rev,
+                excludes: &excludes,
+            });
+        let (found, ledger, refuted, unchallenged, metrics) = review_batches(
+            &call,
+            challenge_pass,
+            lookup_env,
+            &batches,
+            prompt,
+            &inventory,
+        )?;
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
             let rows: Vec<_> = found
@@ -1939,8 +1954,9 @@ struct RunnerExecutionMetrics {
 }
 
 /// Returns true only for transient non-zero runner exits (e.g. brief upstream
-/// 5xx or CLI crash) that are safe to retry once. Never retries deterministic
-/// auth, quota/rate-limit, deadline, output-cap, spawn, or parse refusals.
+/// 5xx or CLI crash) that are safe to retry once. Branches on the typed
+/// [`RunnerExitFailure`] error; never retries deterministic auth, quota,
+/// rate-limit, deadline, output-cap, spawn, or parse refusals.
 // trace:STORY-3120 | ai:antigravity
 fn is_transient_runner_error(err: &anyhow::Error) -> bool {
     if err.downcast_ref::<AuthRequired>().is_some()
@@ -1949,10 +1965,10 @@ fn is_transient_runner_error(err: &anyhow::Error) -> bool {
     {
         return false;
     }
-    let lower = format!("{err:#}").to_ascii_lowercase();
-    if !lower.contains("review runner failed (") {
+    let Some(exit) = err.downcast_ref::<RunnerExitFailure>() else {
         return false;
-    }
+    };
+    let lower = exit.detail.to_ascii_lowercase();
     const NON_TRANSIENT: &[&str] = &[
         "rate limit",
         "rate_limit",
@@ -1988,6 +2004,350 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<Strin
     }
 }
 
+/// Host-side context needed for read-only Pass-0 cross-file lookup.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Clone, Copy)]
+struct Pass0LookupEnv<'a> {
+    root: &'a Path,
+    target_rev: &'a str,
+    excludes: &'a [(&'a str, CompiledGlob)],
+}
+
+/// Bounded JSON request emitted by the confined Pass-0 lookup call.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Default, Deserialize)]
+struct Pass0LookupRequest {
+    #[serde(default)]
+    lookup_files: Vec<String>,
+    #[serde(default)]
+    lookup_grep: Vec<String>,
+}
+
+/// Prompt prefix for confined, zero-tool Pass-0 cross-file context discovery.
+// trace:STORY-3120 | ai:antigravity
+const LOOKUP_PROMPT_HEAD: &str = "\
+You are preparing read-only cross-file context BEFORE a code review.\n\
+Given the diff batch and list of other modified files below, identify up to 4 repository \
+files and up to 4 literal code patterns (fixed-string `git grep -F`) from OUTSIDE this \
+batch that a reviewer needs to see in order to:\n\
+1. Verify parent/base classes, shared types, interfaces, or sibling API usage conventions \
+(for example `CreateCredential(`, `class OmniBaseEntity`, or an imported helper), OR\n\
+2. Check downstream consumers or fallbacks in other files/batches so valid behavior is not \
+misreported as a bug.\n\n\
+Rules:\n\
+- Request ONLY repository-relative source/config paths or literal identifier/call patterns \
+(4-80 chars, no regex).\n\
+- Never request secrets, `.env`, keys, lockfiles, or host paths.\n\
+- Keep requests minimal and targeted; return empty arrays if the diff is self-contained.\n\
+- Reply with ONLY valid JSON in this exact shape:\n\
+  {\"lookup_files\": [\"path/to/file.ts\"], \"lookup_grep\": [\"CreateCredential(\", \"class BaseEntity\"]}\n\n";
+
+/// True when a batch contains at least one code/config file that can benefit from
+/// cross-file lookup (skips pure Markdown/plaintext documentation batches).
+// trace:STORY-3120 | ai:antigravity
+fn batch_needs_pass0_lookup(files: &[String]) -> bool {
+    files.iter().any(|p| {
+        let lower = p.to_ascii_lowercase();
+        !lower.ends_with(".md")
+            && !lower.ends_with(".mdx")
+            && !lower.ends_with(".txt")
+            && !lower.ends_with(".rst")
+    })
+}
+
+/// Compact input for Pass-0: keeps diffs and the PR-wide file manifest, strips
+/// bulky full-file attachments, and caps the payload so Pass-0 stays fast.
+// trace:STORY-3120 | ai:antigravity
+fn compact_lookup_input(context: &str) -> String {
+    const MAX_PASS0_INPUT_BYTES: usize = 24_576;
+    let body = context
+        .split("### Target File Context:")
+        .next()
+        .unwrap_or(context);
+    let mut out =
+        String::with_capacity(LOOKUP_PROMPT_HEAD.len() + body.len().min(MAX_PASS0_INPUT_BYTES));
+    out.push_str(LOOKUP_PROMPT_HEAD);
+    if body.len() <= MAX_PASS0_INPUT_BYTES {
+        out.push_str(body);
+    } else {
+        let mut end = MAX_PASS0_INPUT_BYTES;
+        while end > 0 && !body.is_char_boundary(end) {
+            end -= 1;
+        }
+        out.push_str(&body[..end]);
+        out.push_str("\n... (truncated for Pass-0 lookup)\n");
+    }
+    out
+}
+
+/// Extract a bounded `Pass0LookupRequest` from raw runner output. Returns an empty
+/// request on malformed or non-lookup JSON so Pass-0 always fails open safely.
+// trace:STORY-3120 | ai:antigravity
+fn parse_pass0_lookup_request(raw: &str) -> Pass0LookupRequest {
+    let trimmed = raw.trim();
+    let candidate = if let Some(start) = trimmed.find('{') {
+        if let Some(end) = trimmed.rfind('}') {
+            if end >= start {
+                &trimmed[start..=end]
+            } else {
+                return Pass0LookupRequest::default();
+            }
+        } else {
+            return Pass0LookupRequest::default();
+        }
+    } else {
+        return Pass0LookupRequest::default();
+    };
+    serde_json::from_str::<Pass0LookupRequest>(candidate).unwrap_or_default()
+}
+
+fn is_safe_lookup_path(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_matches('`');
+    if trimmed.is_empty()
+        || trimmed.len() > 260
+        || trimmed.starts_with('/')
+        || trimmed.starts_with('~')
+        || trimmed.contains('\0')
+        || trimmed.contains('\n')
+        || trimmed.contains('\r')
+    {
+        return None;
+    }
+    let norm = trimmed.replace('\\', "/");
+    let norm = norm.strip_prefix("./").unwrap_or(&norm);
+    if norm.is_empty()
+        || Path::new(norm).components().any(|c| {
+            matches!(
+                c,
+                std::path::Component::ParentDir | std::path::Component::RootDir
+            )
+        })
+    {
+        return None;
+    }
+    Some(norm.to_owned())
+}
+
+fn is_valid_lookup_grep(raw: &str) -> Option<&str> {
+    let q = raw.trim();
+    if q.len() < 4
+        || q.len() > 80
+        || q.bytes().any(|b| b < 0x20 || b == 0x7f)
+        || q.starts_with("--")
+    {
+        return None;
+    }
+    let lower = q.to_ascii_lowercase();
+    const GENERIC: &[&str] = &[
+        "return", "const", "import", "export", "function", "class", "struct", "async", "await",
+        "error", "true", "false", "null", "none", "self", "this", "public", "private", "default",
+    ];
+    if GENERIC.contains(&lower.as_str()) {
+        return None;
+    }
+    Some(q)
+}
+
+fn is_test_like_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.contains("/test/")
+        || lower.contains("/tests/")
+        || lower.contains("/__tests__/")
+        || lower.starts_with("test/")
+        || lower.starts_with("tests/")
+        || lower.ends_with("_test.go")
+        || lower.ends_with("_test.rs")
+        || lower.ends_with(".test.ts")
+        || lower.ends_with(".test.js")
+        || lower.ends_with(".spec.ts")
+        || lower.ends_with(".spec.js")
+}
+
+/// Deterministically fulfill a `Pass0LookupRequest` on the host using ONLY
+/// git-tracked blobs at `target_rev`, strictly screening every requested file and
+/// grep match through `classify_raw_path_exclusion` (credentials, substrate,
+/// generated/lockfiles, and user excludes) and hard byte caps.
+// trace:STORY-3120 | ai:antigravity
+fn fulfill_pass0_lookup_request(
+    root: &Path,
+    target_rev: &str,
+    batch_files: &[String],
+    excludes: &[(&str, CompiledGlob)],
+    req: &Pass0LookupRequest,
+) -> String {
+    const MAX_LOOKUP_FILES: usize = 4;
+    const MAX_LOOKUP_GREP: usize = 4;
+    const MAX_PER_FILE_BYTES: usize = 8_192;
+    const MAX_HITS_PER_GREP: usize = 3;
+    const MAX_TOTAL_BYTES: usize = 24_576;
+
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let batch_dirs: BTreeSet<&str> = batch_files
+        .iter()
+        .filter_map(|p| Path::new(p).parent().and_then(Path::to_str))
+        .collect();
+    let mut seen_files: BTreeSet<String> = BTreeSet::new();
+    let mut sections: Vec<String> = Vec::new();
+    let mut total_bytes = 0usize;
+
+    // 1. Requested repository-relative files (git-tracked at `target_rev` only).
+    for raw_path in req.lookup_files.iter().take(MAX_LOOKUP_FILES) {
+        if total_bytes >= MAX_TOTAL_BYTES {
+            break;
+        }
+        let Some(path) = is_safe_lookup_path(raw_path) else {
+            continue;
+        };
+        if batch_set.contains(path.as_str()) || !seen_files.insert(path.clone()) {
+            continue;
+        }
+        if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
+            .is_some()
+        {
+            continue;
+        }
+        let Ok(Some(text)) =
+            read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
+        else {
+            continue;
+        };
+        if text.trim().is_empty() {
+            continue;
+        }
+        let remaining = MAX_TOTAL_BYTES.saturating_sub(total_bytes);
+        let cap = MAX_PER_FILE_BYTES.min(remaining);
+        if cap < 256 {
+            break;
+        }
+        let snippet = if text.len() <= cap {
+            text
+        } else {
+            let mut end = cap;
+            while end > 0 && !text.is_char_boundary(end) {
+                end -= 1;
+            }
+            format!("{}\n... (truncated at {cap} bytes)\n", &text[..end])
+        };
+        let block = format!(
+            "### Requested File: {}\n{}\n",
+            code_span(&path),
+            fenced(&snippet)
+        );
+        total_bytes += block.len();
+        sections.push(block);
+    }
+
+    // 2. Literal fixed-string `git grep -F` lookups against `target_rev` (tracked blobs only).
+    let mut seen_greps: BTreeSet<String> = BTreeSet::new();
+    for raw_query in req.lookup_grep.iter().take(MAX_LOOKUP_GREP) {
+        if total_bytes >= MAX_TOTAL_BYTES {
+            break;
+        }
+        let Some(query) = is_valid_lookup_grep(raw_query) else {
+            continue;
+        };
+        if !seen_greps.insert(query.to_owned()) {
+            continue;
+        }
+        let args: Vec<&OsStr> = vec![
+            OsStr::new("grep"),
+            OsStr::new("-n"),
+            OsStr::new("-I"),
+            OsStr::new("-F"),
+            OsStr::new("-m"),
+            OsStr::new("3"),
+            OsStr::new("-e"),
+            OsStr::new(query),
+            OsStr::new(target_rev),
+        ];
+        let Ok(output) = git_command(root, &args).output() else {
+            continue;
+        };
+        if !output.status.success() {
+            continue;
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let rev_prefix = format!("{target_rev}:");
+        let mut candidates: Vec<(bool, bool, String, usize)> = Vec::new();
+        let mut seen_hit_files: BTreeSet<String> = BTreeSet::new();
+        for line in stdout.lines() {
+            let rest = line.strip_prefix(&rev_prefix).unwrap_or(line);
+            let Some((path, after_path)) = rest.split_once(':') else {
+                continue;
+            };
+            let Some((line_str, _)) = after_path.split_once(':') else {
+                continue;
+            };
+            let Ok(line_no) = line_str.parse::<usize>() else {
+                continue;
+            };
+            if batch_set.contains(path)
+                || seen_files.contains(path)
+                || !seen_hit_files.insert(path.to_owned())
+            {
+                continue;
+            }
+            if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
+                .is_some()
+            {
+                continue;
+            }
+            let same_dir = Path::new(path)
+                .parent()
+                .and_then(Path::to_str)
+                .is_some_and(|dir| batch_dirs.contains(dir));
+            candidates.push((is_test_like_path(path), !same_dir, path.to_owned(), line_no));
+        }
+        // Prefer production source files (and sibling files in the same directory)
+        // before test files, then deterministic path order.
+        candidates.sort();
+        for (_, _, path, line_no) in candidates.into_iter().take(MAX_HITS_PER_GREP) {
+            if total_bytes >= MAX_TOTAL_BYTES {
+                break;
+            }
+            let Ok(Some(text)) =
+                read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
+            else {
+                continue;
+            };
+            let lines: Vec<&str> = text.lines().collect();
+            if lines.is_empty() {
+                continue;
+            }
+            let start = line_no.saturating_sub(16).max(1);
+            let end = (line_no + 10).min(lines.len());
+            let mut snippet = String::new();
+            for (offset, l) in lines[start - 1..end].iter().enumerate() {
+                snippet.push_str(&format!("{:>5}: {l}\n", start + offset));
+            }
+            let block = format!(
+                "### Grep Match {} in {} (lines {start}-{end})\n{}\n",
+                code_span(query),
+                code_span(&path),
+                fenced(&snippet)
+            );
+            if total_bytes + block.len() > MAX_TOTAL_BYTES {
+                break;
+            }
+            total_bytes += block.len();
+            sections.push(block);
+        }
+    }
+
+    if sections.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from(
+        "## Requested Cross-File Context (Host-Brokered, Read-Only)\n\
+         Screened git-tracked repository snippets fetched by AIDA on the host to verify base \
+         types, sibling API conventions, and cross-batch consumers:\n\n",
+    );
+    for section in sections {
+        out.push_str(&section);
+    }
+    out
+}
+
 /// Run each batch prompt; any runner error, unparsable output, finding outside
 /// the inventory or its batch, or ledger row outside its batch refuses the
 /// whole run. The
@@ -2008,6 +2368,7 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<Strin
 fn review_batches(
     call: &RunnerCall<'_>,
     challenge: Option<(&RunnerCall<'_>, Option<String>)>,
+    lookup: Option<Pass0LookupEnv<'_>>,
     batches: &[ReviewBatch],
     mut prompt: impl FnMut(&ReviewBatch) -> Result<String>,
     inventory: &ClassifiedInventory,
@@ -2029,6 +2390,65 @@ fn review_batches(
     let mut contexts = Vec::with_capacity(batches.len());
     for batch in batches {
         contexts.push(prompt(batch)?);
+    }
+
+    // Host-brokered Pass-0 lookup: confined low-effort call asks for up to 4
+    // files / 4 literal grep patterns, and AIDA fetches screened git-tracked
+    // snippets on the host before Pass-1 Finder and Pass-2 Challenger run.
+    // trace:STORY-3120 | ai:antigravity
+    if let (Some(lookup_env), Some(vendor)) = (lookup, call.vendor()) {
+        let low_effort = vendor.efforts.iter().copied().find(|&e| e == "low");
+        let lookup_call = RunnerCall {
+            agent: call.agent,
+            checkout: call.checkout,
+            parent_env: call.parent_env,
+            pass: "lookup",
+            deadline: std::time::Duration::from_secs(90).min(call.deadline),
+            stdout_cap: call.stdout_cap,
+            stderr_cap: call.stderr_cap,
+            tuning: call.tuning.with_effort(low_effort),
+        };
+        let lookup_indices: Vec<usize> = batches
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.chunk.is_none() && batch_needs_pass0_lookup(&b.files))
+            .map(|(i, _)| i)
+            .collect();
+        for idx_chunk in lookup_indices.chunks(MAX_CONCURRENT_BATCHES) {
+            let fetched: Vec<(usize, String)> = std::thread::scope(|s| {
+                let handles: Vec<_> = idx_chunk
+                    .iter()
+                    .map(|&i| {
+                        let batch_files = &batches[i].files;
+                        let input = compact_lookup_input(&contexts[i]);
+                        let lc = &lookup_call;
+                        s.spawn(move || {
+                            let Ok(raw) = lc.run(&input) else {
+                                return (i, String::new());
+                            };
+                            let req = parse_pass0_lookup_request(&raw);
+                            if req.lookup_files.is_empty() && req.lookup_grep.is_empty() {
+                                return (i, String::new());
+                            }
+                            let extra = fulfill_pass0_lookup_request(
+                                lookup_env.root,
+                                lookup_env.target_rev,
+                                batch_files,
+                                lookup_env.excludes,
+                                &req,
+                            );
+                            (i, extra)
+                        })
+                    })
+                    .collect();
+                handles.into_iter().filter_map(|h| h.join().ok()).collect()
+            });
+            for (i, extra) in fetched {
+                if !extra.is_empty() {
+                    contexts[i].push_str(&extra);
+                }
+            }
+        }
     }
 
     let indexed: Vec<(usize, &ReviewBatch, &str)> = batches
@@ -4159,10 +4579,10 @@ fn build_codegraph_review_context(
              JOIN nodes target ON e.target = target.id
              WHERE e.source = ?1
                AND target.file_path != CAST(?2 AS TEXT)
-               AND e.kind = 'calls'
-               AND target.kind IN ('function', 'method')
+               AND e.kind IN ('calls', 'extends', 'implements')
+               AND target.kind IN ('function', 'method', 'class', 'struct', 'interface', 'trait')
              ORDER BY target.file_path ASC, target.start_line ASC
-             LIMIT 5",
+             LIMIT 8",
         )
         .ok()?;
 
@@ -5439,7 +5859,14 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 estimated_tokens: 1,
             };
             let batches = [batch.clone(), batch];
-            review_batches(&call, None, &batches, |_| Ok("p".to_owned()), &inventory)
+            review_batches(
+                &call,
+                None,
+                None,
+                &batches,
+                |_| Ok("p".to_owned()),
+                &inventory,
+            )
         };
         assert_eq!(run(finding("a.rs")).unwrap().0.len(), 2);
         // Coverage rows: only `reviewed` counts, and only for the batch's own files.
@@ -5521,7 +5948,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batches = [batch.clone()];
-            let res = review_batches(&call, None, &batches, |_| Ok("p".into()), &inventory);
+            let res = review_batches(&call, None, None, &batches, |_| Ok("p".into()), &inventory);
             let err = format!("{:?}", res.unwrap_err());
             err.lines().next().unwrap().to_owned()
         };
@@ -9222,13 +9649,20 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_transient_retry_classifier_and_other_files_manifest() {
-        let transient = anyhow::anyhow!(
-            "review runner failed (exit status: 1); stderr: upstream 502 bad gateway"
-        );
+        let transient: anyhow::Error = RunnerExitFailure {
+            status: "exit status: 1".into(),
+            stream: "stderr",
+            detail: "upstream 502 bad gateway".into(),
+        }
+        .into();
         assert!(is_transient_runner_error(&transient));
 
-        let rate_limited =
-            anyhow::anyhow!("review runner failed (exit status: 1); stderr: rate limit exceeded");
+        let rate_limited: anyhow::Error = RunnerExitFailure {
+            status: "exit status: 1".into(),
+            stream: "stderr",
+            detail: "rate limit exceeded".into(),
+        }
+        .into();
         assert!(!is_transient_runner_error(&rate_limited));
 
         let deadline: anyhow::Error = DeadlineExceeded(60).into();
@@ -9323,5 +9757,95 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         assert!(multi.contains("## Other Files Modified in This Change (Reference Only)"));
         assert!(multi.contains("- `tests/a_test.rs`"));
         assert!(!multi.contains("- `src/a.rs`"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_pass0_lookup_parses_screens_credentials_and_fetches_tracked_context() {
+        // 1. Parser handles fenced JSON and fails open cleanly on findings/garbage.
+        let fenced_req = parse_pass0_lookup_request(
+            "```json\n{\"lookup_files\":[\"src/iconHelper.ts\"],\"lookup_grep\":[\"CreateCredential(\"]}\n```",
+        );
+        assert_eq!(fenced_req.lookup_files, vec!["src/iconHelper.ts"]);
+        assert_eq!(fenced_req.lookup_grep, vec!["CreateCredential("]);
+        let findings_json = parse_pass0_lookup_request(
+            "{\"findings\":[],\"files\":[{\"path\":\"a.rs\",\"status\":\"reviewed\"}]}",
+        );
+        assert!(findings_json.lookup_files.is_empty() && findings_json.lookup_grep.is_empty());
+        assert!(parse_pass0_lookup_request("not json at all")
+            .lookup_files
+            .is_empty());
+
+        // 2. Host fetcher serves tracked source files + literal grep matches, while
+        //    refusing credentials, traversal, host paths, option-like greps, and untracked files.
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        std::fs::write(
+            root.join("src/iconHelper.ts"),
+            "// Decode webpack data URL fallback\nexport function decodeIcon(raw: string) { return raw; }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/modelprovider.go"),
+            "// The only way to update a credential is to delete it first.\nfunc update() { CreateCredential(ctx) }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("tests/modelprovider_test.go"),
+            "func TestCreate() { CreateCredential(ctx) }\n",
+        )
+        .unwrap();
+        std::fs::write(root.join(".env"), "API_SECRET=super-secret-value\n").unwrap();
+        git_text(root, &["add", "src", "tests", ".env"]).unwrap();
+        let head = crate::test_git::commit_fixture(root);
+        // Untracked local file must never be read by tracked-only Pass-0 lookup.
+        std::fs::write(root.join("src/untracked.ts"), "export const secret = 1;\n").unwrap();
+
+        let req = Pass0LookupRequest {
+            lookup_files: vec![
+                "src/iconHelper.ts".into(),
+                ".env".into(),
+                "../etc/passwd".into(),
+                "~/.ssh/id_rsa".into(),
+                "src/untracked.ts".into(),
+            ],
+            lookup_grep: vec![
+                "CreateCredential(".into(),
+                "API_SECRET".into(),
+                "--exec=evil".into(),
+                "const".into(),
+            ],
+        };
+        let rendered = fulfill_pass0_lookup_request(
+            root,
+            &head,
+            &["webpack.config.mjs".to_string()],
+            &[],
+            &req,
+        );
+        assert!(
+            rendered.contains("Requested Cross-File Context"),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains("Decode webpack data URL fallback"),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains("delete it first") && rendered.contains("src/modelprovider.go"),
+            "{rendered}"
+        );
+        // Production file must precede test file in grep results.
+        let prod_pos = rendered.find("src/modelprovider.go").unwrap();
+        let test_pos = rendered.find("tests/modelprovider_test.go").unwrap();
+        assert!(prod_pos < test_pos, "{rendered}");
+        // Credentials, traversal, and untracked files must never appear.
+        assert!(!rendered.contains("super-secret-value"), "{rendered}");
+        assert!(!rendered.contains("untracked.ts"), "{rendered}");
+        assert!(!rendered.contains("passwd"), "{rendered}");
+        assert!(!rendered.contains("id_rsa"), "{rendered}");
     }
 }
