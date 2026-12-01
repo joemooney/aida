@@ -1,0 +1,27 @@
+id: 01a23381-4408-7f23-adef-c141002b2e78
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-570
+agreed_id: BUG-2810
+title: 'Lane publish fails silently when the ''unpushed commit count'' sandboxed probe exceeds 120 s: retry, or end in an explicit ''publish deferred'' state'
+description: |
+  Lanes end UNPUBLISHED with no work lost but no PR update when the publish step's 'unpushed commit count' probe (run in a sandboxed sh) exceeds its 120 s budget: error "could not inspect clean lane for pending publication: unpushed commit count: the sandboxed sh did not finish within 120s". Observed 2026-12-01 on BUG-2807 r2 (#5047, ~13:36) and BUG-2804 r4 publish-only (#5039, ~14:20); TASK-3683 earlier showed a related failure. Both lanes had committed validated work (BUG-2804's passed all 48 fast-tier gates) that the product seat then had to hand-publish (bundle → ff push). Likely cause: disk-IO saturation on the lane host while several lanes build.
+
+  ## Acceptance
+  - AC1: the publish step's inspection probes (unpushed commit count and similar git queries in the seat) retry with a bounded backoff and/or get a budget sized for a loaded host, instead of failing the lane on one slow probe.
+  - AC2: if the probes still can't complete, the lane ends in an explicit, visible 'publish deferred' state that names the seat, its commit(s) and a single retry command (and the lease stays usable for that retry), never a generic lane failure that silently leaves committed work unpublished.
+  - Tests: a probe that times out once and then succeeds → the lane publishes; a probe that keeps timing out → 'publish deferred' with the seat, commit and retry command.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T21:27:19.304317658Z
+modified_at: 2026-12-01T21:27:19.304317658Z
+req_type: Bug
+filed_at:
+  code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
