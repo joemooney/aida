@@ -9,12 +9,12 @@ description: |
   - AC1: the train's final merge step (and the actions/runs lookup it depends on) RETRIES a truncated or invalid JSON response, or a transient 5xx, with a bounded backoff (e.g. 3 attempts within the train's existing deadline) before giving up.
   - AC2: if it still fails, the train is left in a RESUMABLE state (members not ejected, the green CI result kept) and the operator/advisor is alerted, rather than closing a green train and requiring a full re-train.
   - AC3: a regression with a fake forge that returns truncated JSON once, then valid JSON: the train merges.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T19:36:21.810843605Z
+modified_at: 2026-12-01T19:37:12.781475322Z
 req_type: Bug
 tags:
 - strict
@@ -243,6 +243,13 @@ comments:
   modified_at: 2026-12-01T19:36:21.687175591Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2331c-754d-7fa2-a9ff-e2dc619551ec
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2807 is the completing spec in the review worksheet. AC1 FAIL: final-proof and merge retries remain split by call, with no overall deadline and no merge-state reconciliation before retry. AC2 FAIL: transient Actions decode exhaustion retains the train, but other transient proof errors can still retire it and eject the tested members. Original AC3 PASS by source inspection: the fake forge returns truncated Actions JSON once and then valid JSON, and the test asserts landing. The binding rework regression and size criteria remain unmet. Reviewed all eight files in pinned landed tree 379f8fa8172acb5f5862793ae62f0bbb2bc6e30e against main at 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The original head is one commit behind. The intervening lane-result commit changes none of the files that support these findings. Exact-head fast gates passed and fast compile was pending at review time. No local tests or builds were run under reviewer policy.. Triage reason: r2 not attempted (pickup took the 10:27 merge-only ruling)'
+  created_at: 2026-12-01T19:37:12.781470586Z
+  modified_at: 2026-12-01T19:37:12.781470586Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
@@ -345,6 +352,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2331c-754d-7fa2-a9ff-e2c8f844d1aa
+  author: joe
+  timestamp: 2026-12-01T19:37:12.781452915Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -355,11 +371,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2807 is the completing spec in the review worksheet. AC1 FAIL: final-proof and merge retries remain split by call, with no overall deadline and no merge-state reconciliation before retry. AC2 FAIL: transient Actions decode exhaustion retains the train, but other transient proof errors can still retire it and eject the tested members. Original AC3 PASS by source inspection: the fake forge returns truncated Actions JSON once and then valid JSON, and the test asserts landing. The binding rework regression and size criteria remain unmet. Reviewed all eight files in pinned landed tree 379f8fa8172acb5f5862793ae62f0bbb2bc6e30e against main at 3e32e4e34f87388c38de9b9e0d36554977a26e9c. The original head is one commit behind. The intervening lane-result commit changes none of the files that support these findings. Exact-head fast gates passed and fast compile was pending at review time. No local tests or builds were run under reviewer policy.'
-  recovery_hint: address the review findings, move BUG-2807 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T19:34:03.263385438Z
