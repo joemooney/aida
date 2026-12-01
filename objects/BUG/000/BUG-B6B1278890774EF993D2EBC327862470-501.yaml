@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T11:31:11.555578714Z
+modified_at: 2026-12-01T11:31:52.775803402Z
 req_type: Bug
 tags:
 - admission
@@ -689,6 +689,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Full-sweep review of the completing BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740) scope. Reviewed all 13 files in the pinned landing diff from ac1fd34e49197f4656b17e4e116ebe8ad042b9ee to tree 318af98f580b010b57583d13791e26785ad7c253. The original PR head is four commits behind. The cited code is the same at the PR head and in the landing tree, and no finding depends on the intervening protected-base changes.. Triage reason: CR on #4951 @6b3653aa: narrow AC2 by removal'
   created_at: 2026-12-01T11:31:11.555568933Z
   modified_at: 2026-12-01T11:31:11.555568933Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2315f-f881-7580-88a2-82ee79494f6f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2740):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6b3653aa0261
+    Recorded: 2026-12-01T11:28:07.558167096+00:00
+    Findings:
+    1. BUG-2740.AC2, store_lock.rs:244–260. The operation allowlist still drops real store-writing commands with readable argv. For example, `aida --format json add --title …` reaches the canonical add writer, but the diagnostic renders `aida <redacted>` because `add` has no root-command entry. `aida mcp-serve`, which can update the canonical store, loses its operation the same way. Preserve the registered names of supported writer operations while redacting values. Add an external-holder timeout assertion for a writer outside the current allowlist.
+    2. BUG-2740.AC2, store_lock.rs:152–195. The live-command branch attributes argv to the holder on the strength of an earlier numeric PID from /proc/locks. The observation also crosses a synchronous sidecar read. If the holder exits after the scan and its PID is reused before live_command, describe_pid returns the replacement process's command as the holder's. The added start-time and namespace check runs only when cmdline is unavailable. Correlate live argv with a current lock observation and stable process identity, and cover a holder change between the lock scan and argv lookup.
+    3. store_lock.rs:163, :452–477 and :490–500. Timeout rendering synchronously reads the store sidecar after both the bounded Busy and fail-fast deadlines, including when live procfs evidence already identifies the holder. O_NONBLOCK does not bound regular-file reads on stalled storage. Skip the sidecar when live evidence is sufficient and keep deadline-sensitive reporting off synchronous store-side reads.
+    4. work.rs:5550–5552 and :5582–5588, with lane_admission.rs:299–302 and :442 onward. The host-wide socket stays reserved across pickup sync and setup, while its expiry starts at the later launch boundary. Enough stalled syncs can consume every cold-start slot with no vendor starting. Bound the setup reservation lifetime and require a valid reservation or re-admission before spawn.
+    5. work.rs:5014, :5121–5128 and :7621–7640. On a changed queue head, pass two rewrites the attempt receipt to the new scope or discards it for a different role before testing the reserved route. Keep the original attempt bound to its original scope and check the reserved route before mutating the receipt. Exercise a queue-head change during the wait.
+    6. work.rs:5200–5209 and :6776–6779. The preflight_vendor cache survives the cold-start wait. If the vendor is unchanged and an outage is recorded during the wait, the authoritative pass can still skip its vendor preflight. Refresh vendor availability after admission and cover an outage recorded during the wait.
+    7. work.rs:5550–5552 and :5591–5597. An invalid standalone implementer --rereview request can wait indefinitely on a full cold-start pool before the existing role refusal. Run the read-only eligibility validation before waiting and leave rereview authorization at its existing boundary.
+    8. work.rs:5542–5546 and :5678–5686. An early disk sample is carried through sync and reconciliation into a persisted deferral before the later duplicate-claim check. Space may recover or sync may reveal another owner's claim before the annotation is written. Recheck disk and claim eligibility before persisting the deferral.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T11:31:42.849029554Z
+  modified_at: 2026-12-01T11:31:42.849029554Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
