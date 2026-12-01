@@ -450,3 +450,9 @@
   added_at: 2026-12-01T15:46:06.436082476Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a227ea-2d66-7b53-8c96-4be4d784f60d
+  position: 2156000
+  added_by: dirtlab
+  added_at: 2026-12-01T15:55:43.090843879Z
+  for_role: implementer
