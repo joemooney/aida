@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T14:03:52.916426728Z
+modified_at: 2026-12-01T14:20:21.870876971Z
 req_type: Task
 tags:
 - small
@@ -229,6 +229,19 @@ comments:
   modified_at: 2026-12-01T13:29:14.440331049Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231fa-6263-7431-8b4d-045d9a1e3c1d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3932ef72aad5000b978885388672fc552a1867d0 and the 79-line native working-tree patch for PR #5014. Reviewed the merge-base diff and checked the working tree and untracked paths. This is the round 3 Refs slice of AC1. AC2 remains open.
+
+    AC1 [evidence: behavioral-test]. The mixed red-check regression at aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:616 shows that a transient base lookup preserves the same-head route and pending mail. The routing regression at aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs:5 verifies advisor wakes and retained mail state for both investigation keys. The page-two cap regression at aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1779 verifies that the omitted ref survives and Git fetch is never invoked. The targeted suite passed 28 tests, including all three regressions. All 51 CI guard tests passed.
+
+    Compared routing key construction with reconciliation, checked unknown and mixed check sets, and verified that incomplete coverage cannot supply pins or reach ref pruning. The first fast gate exposed a fixture helper name collision in the Git maintenance ratchet. Renamed the helper and verified the ratchet passes. Host publication and CI at the resulting commit are pending.
+  created_at: 2026-12-01T14:20:21.870876971Z
+  modified_at: 2026-12-01T14:20:21.870876971Z
+  session_id: 01a231eafb65
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
