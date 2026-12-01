@@ -10,12 +10,12 @@ description: |
   - AC1: A built-in, configurable LANDING-DROUGHT check: `[landing.drought] max_minutes` (default 60) + `action = "report" | "investigate"` (default "investigate"). When main has had no landing for max_minutes AND at least one PR is landable (approved at head + required CI green + holds cleared), it fires once per drought episode. Runs from the existing scheduler.
   - AC2: action="investigate" produces a DIAGNOSIS without operator prompting: per ready PR, the `aida pr train --dry-run` refusal reason; the auto-train controller's last exit + its error; the mandate coverage; the guard's own health. It routes the diagnosis to the advisor (mail + CronJobFailed-style route) and records it as a doctor finding.
   - AC3: The guard is itself bounded and watched: the drought check has a hard deadline; a timeout or error is ITSELF a finding/alert ("landing guard unhealthy"), never silent. Tests: drought + ready PR → fires once with the diagnosis; no ready PR → silent; the check times out → a "guard unhealthy" alert.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T05:46:46.924609292Z
+modified_at: 2026-12-01T11:23:01.607338146Z
 req_type: Story
 tags:
 - landing
@@ -922,6 +922,12 @@ comments:
   created_at: 2026-12-01T05:46:46.924605697Z
   modified_at: 2026-12-01T05:46:46.924605697Z
   session_id: 01a230054e1f
+- id: 01a23158-05ee-7712-a477-98e904482bf3
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T11:23:01.998280898Z
+  modified_at: 2026-12-01T11:23:01.998280898Z
+  session_id: 01a231515bd1
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
@@ -1333,6 +1339,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a23158-05ee-7712-a477-98d0b57e7ee6
+  author: aida-orchestrator
+  timestamp: 2026-12-01T11:23:01.998273243Z
+  session_id: 01a231515bd1
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
@@ -1359,3 +1373,18 @@ implementation_info:
   implemented: false
   completion_sha: bb1304248897349c09e6c74226f696edac7589ae
   reopened_at_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Full sweep of the generated STORY-3131 worksheet and all 14 files in the supplied landed diff. Reviewed PR head 0d625bdc67d119d4150aadd1506c15a2f44cf095 against protected main ac1fd34e49197f4656b17e4e116ebe8ad042b9ee using landed tree f7c78c4ae3e823887faf61605da87ed7c9631dd3. The head is two commits behind. The only base overlap in the touched files adds test trace comments to advisor_loop_service.rs, and no finding depends on that change.
+
+    AC1: unverified
+    AC2: unverified
+    AC3: unverified
+
+    The scan and scheduler fixtures cover configuration defaults, exact-head holds, busy-lock suppression after acknowledgement, specific report lookup, a ledger save failure and retry, and a 60-second child deadline with a routed timeout. The train fixtures cover the pinned head fetch, mismatched label-head refusal, read-only corpus refusal, and mandate preview. The full criteria still fail on normal scheduler replay, report retention and health delivery, authoritative ready-state evidence, and missing diagnosis data. Exact-head FAST source gates and compilation were green. The FULL test shards were skipped in that tier. No local tests were run.
+  recovery_hint: address the review findings, move STORY-3131 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T11:23:01.607338146Z
