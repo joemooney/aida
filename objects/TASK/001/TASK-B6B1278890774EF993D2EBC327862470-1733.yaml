@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T11:41:12.580973944Z
+modified_at: 2026-12-01T11:42:07.619895773Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -180,6 +180,13 @@ comments:
   created_at: 2026-12-01T11:41:12.832681566Z
   modified_at: 2026-12-01T11:41:12.832681566Z
   session_id: 01a2316306bf
+- id: 01a23169-64de-7951-ba83-8e093ebb2822
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 05:00): the #5026 r2 CR @ea1eb0fc stands. r2 overgrew by GUESSING the root. Round 3 SIMPLIFIES (codex, same integration branch, ≤40 changed lines, net-negative expected). Each sync caller passes its ALREADY-RESOLVED project root into maybe_run_store_maintenance, which hands it to emit. DELETE the discovery (nearest .git, workspace manifest) and the worktree_gitdir_path fallback writer. If that root has no writable .aida, write ONE line to stderr and return. The normal case stays quiet, and the existing quiet-stderr test must still pass. Tests: the event lands in the caller''s project stream in a workspace layout; with no writable .aida there is exactly one stderr line and no file is created elsewhere. This also resolves the deferrals about the blocking manifest read and the line count. The others (stdout println vs --json, explicit-store flag propagation, unbounded growth) stay deferred on TASK-3701.'
+  created_at: 2026-12-01T11:42:00.414721327Z
+  modified_at: 2026-12-01T11:42:00.414721327Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
