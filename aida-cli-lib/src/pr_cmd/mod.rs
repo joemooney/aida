@@ -1024,9 +1024,8 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // advisor merge this gate waits for (operator-only specs never are:
         // the mandate refuses them). trace:STORY-1698 | ai:claude
         let allowed = interactive_tty || mandate_cover.is_ok();
-        // STORY-2884: the files this PR changes, against its base — read only
-        // when a spec takes the project's unset-mode default. The head they
-        // were read at is pinned: preflight refuses a different head.
+        // Read the PR's changed files for explicit and project-default drains.
+        // Preflight refuses a head that differs from the checked head.
         let change_paths = || {
             let head = pr_head_sha_for_merge_gate(&project_root, pr_number, &ship_branch)?;
             unset_default_heads.record(&head);
@@ -1099,9 +1098,8 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             floor_authority || mandate_cover.is_ok(),
         )?;
         let head = pr_head_sha_for_merge_gate(&project_root, pr_number, &ship_branch);
-        // STORY-2884: a project default was admitted for the head its files
-        // were read at; preflight (and so the merge, pinned to preflight by
-        // STORY-1663) must be that head. trace:STORY-2884 | ai:claude
+        // A drain path check applies to the head whose files were read.
+        // STORY-1663 pins the merge to the preflight head.
         if let Some(refusal) = unset_default_heads.moved_refusal(pr_number, head.as_deref()) {
             log_ship_activity(
                 &main_worktree,

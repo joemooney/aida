@@ -399,6 +399,7 @@ fn collect(
                 main_worktree: &live.main_worktree,
                 forge: live.forge,
                 base: &live.base,
+                base_tip: Some(&train.base),
                 named: live.named,
                 read_only: false,
                 actor_probe: None,

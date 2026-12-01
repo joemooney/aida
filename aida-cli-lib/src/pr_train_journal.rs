@@ -645,7 +645,7 @@ impl ForgeRails<'_> {
                         for saved in &entry.rejected {
                             let delay = self.ports.confirmation_backoff();
                             let gate = crate::forge_observed::confirm_snapshot(
-                                || self.ports.observe_gate(saved.pr),
+                                || self.ports.observe_gate(saved.pr, None),
                                 |_| crate::forge_observed::Observed::Known(true),
                                 || std::thread::sleep(delay),
                             );

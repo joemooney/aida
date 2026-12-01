@@ -306,15 +306,15 @@ fn explicit_drain_refuses_unreadable_protection() {
     }
 }
 
-// The changed paths are read only when some spec takes the default.
+// Only explicit and project-default drains need the changed paths.
 #[test]
-fn change_paths_are_read_only_for_a_project_default() {
+fn change_paths_are_read_only_for_drains() {
     let mut modes = vec![
         EffectiveMode::from(None),
         EffectiveMode::from(Some(ExecutionMode::Drive)),
     ];
     withdraw_defaults_for_change(modes.iter_mut(), || {
-        panic!("no project default: the change's files are not read")
+        panic!("no drain: the change's files are not read")
     });
     let mut read = false;
     let mut modes = vec![drain_bug_task().resolve(None, &plain_bug())];

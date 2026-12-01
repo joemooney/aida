@@ -2,7 +2,7 @@
 //! which step of the member gate stops it and what clears that step.
 //!
 //! The answer comes from the member gate `aida pr train` itself runs
-//! ([`typed_gate_member_with`] behind the two rider checks), in read-only
+//! ([`gate_member_reporting`] behind the two rider checks), in read-only
 //! mode, so the report cannot drift from the train. Read-only means no label,
 //! hold, journal, gate-ledger, event or activity write; the gate still
 //! refreshes remote-tracking refs, as any fetch does.
@@ -150,9 +150,9 @@ pub(crate) fn check_one(
         Ok(Some(reason)) => return refused(pr, Gate::Riding, reason, Evidence::Read),
         Err(why) => return refused(pr, Gate::Riding, why, Evidence::Unavailable),
     }
-    match typed_gate_member_with(checks, base, pr) {
+    match gate_member_reporting(checks, base, pr) {
         // A red train's culprit at an unchanged head. trace:BUG-2767 | ai:claude
-        Ok(member) => match culprit::hold(checks.marker_root(), pr, &member.head) {
+        Ok((member, fallback)) => match culprit::hold(checks.marker_root(), pr, &member.head) {
             Some(why) => Row {
                 pr,
                 eligible: false,
@@ -167,7 +167,7 @@ pub(crate) fn check_one(
                 eligible: true,
                 head: Some(member.head),
                 gate: None,
-                reason: None,
+                reason: fallback,
                 remedy: None,
                 evidence: Evidence::Read,
             },
@@ -229,9 +229,12 @@ pub(crate) fn render_text(base: Option<&str>, rows: &[Row]) -> String {
     for row in rows {
         if row.eligible {
             out.push_str(&format!(
-                "  #{}  yes  head {}\n",
+                "  #{}  yes  head {}{}\n",
                 row.pr,
-                short(row.head.as_deref().unwrap_or(""))
+                short(row.head.as_deref().unwrap_or("")),
+                row.reason
+                    .as_ref()
+                    .map_or_else(String::new, |reason| format!(" — {reason}"))
             ));
             continue;
         }
@@ -459,14 +462,15 @@ fn collect_before_deadline(
                 project_root,
                 main_worktree,
                 forge: forge.as_ref(),
-                base: &base,
+                base,
+                base_tip: None,
                 named: !opts.all_open,
                 read_only: true,
                 actor_probe: observe_actors.then(ActorProbe::default),
                 request_full: false,
                 released_member: None,
             };
-            let row = check_one(&mut checks, &base, pr, rider);
+            let row = check_one(&mut checks, base, pr, rider);
             if let Some(probe) = checks.actor_probe {
                 probes.insert(pr, probe);
             }
@@ -682,9 +686,9 @@ fn stack_report_inner(
 }
 
 /// Origin's `base` tip, the base the train builds on, with its objects
-/// fetched and no ref written: `ls-remote`, then a fetch with an empty refmap
-/// (no remote-tracking update) and no FETCH_HEAD. trace:TASK-3964 | ai:claude
-fn origin_tip(repo: &Path, base: &str) -> Result<String> {
+/// fetched and no ref written: `ls-remote`, then fetch the advertised commit
+/// with an empty refmap and no FETCH_HEAD. trace:TASK-3964 | ai:claude
+pub(super) fn origin_tip(repo: &Path, base: &str) -> Result<String> {
     let spec = format!("refs/heads/{base}");
     let listed = origin_git(repo, &["ls-remote", "origin", &spec])?;
     let tip = listed
@@ -694,6 +698,10 @@ fn origin_tip(repo: &Path, base: &str) -> Result<String> {
             (name.trim() == spec).then(|| sha.trim().to_string())
         })
         .with_context(|| format!("origin has no `{base}` branch"))?;
+    anyhow::ensure!(
+        matches!(tip.len(), 40 | 64) && tip.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "origin returned an invalid commit for `{base}`"
+    );
     origin_git(
         repo,
         &[
@@ -703,10 +711,10 @@ fn origin_tip(repo: &Path, base: &str) -> Result<String> {
             "--no-write-fetch-head",
             "--refmap=",
             "origin",
-            &spec,
+            &tip,
         ],
     )?;
-    rev_parse(repo, &format!("{tip}^{{commit}}"))
+    rev_parse(repo, &tip)
 }
 
 // trace:STORY-2893 | ai:codex

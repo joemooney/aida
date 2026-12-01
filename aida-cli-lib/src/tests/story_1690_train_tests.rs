@@ -1620,18 +1620,16 @@ impl MemberChecks for FakeChecks {
         self.calls.push("drive");
         self.drive.clone()
     }
-    fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord> {
+    fn spec_records(
+        &mut self,
+        ids: &[String],
+        _head: &str,
+    ) -> std::result::Result<Vec<crate::pr_cmd::ShipGateSpecRecord>, MemberGateError> {
         self.calls.push("specs");
         self.asked = ids.to_vec();
-        self.records.clone()
-    }
-    fn withdraw_unset_defaults(
-        &mut self,
-        records: &mut [crate::pr_cmd::ShipGateSpecRecord],
-        _head: &str,
-    ) {
-        let paths = self.paths.clone();
-        crate::pr_cmd::withdraw_unset_defaults(records, || paths);
+        let mut records = self.records.clone();
+        crate::pr_cmd::withdraw_unset_defaults(&mut records, || self.paths.clone());
+        Ok(records)
     }
     fn interactive_tty(&self) -> bool {
         self.tty
@@ -4738,7 +4736,7 @@ fn story_2401_live_preland_gate_refusal_retains_unconfirmed_close() {
         dispatch_abort: None,
     };
     assert!(
-        matches!(host.observe_gate(42), crate::forge_observed::Observed::Known(Err(why))
+        matches!(host.observe_gate(42, None), crate::forge_observed::Observed::Known(Err(why))
         if why.contains("it is a draft"))
     );
     let train = Built {
@@ -5481,6 +5479,7 @@ fn pr_train_journal_nested_member_reads_refuse_when_checkpoint_fails() {
         main_worktree: r,
         forge: &forge,
         base: "main",
+        base_tip: None,
         named: false,
         read_only: false,
         actor_probe: None,

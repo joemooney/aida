@@ -190,21 +190,29 @@ pub(crate) fn ship_gate_spec_records(project_root: &std::path::Path) -> Vec<Ship
     ship_gate_spec_records_for_ids(project_root, ids)
 }
 
-/// [`ship_gate_spec_records`] for an explicit set of spec IDs: what
-/// `aida pr train` reads for a member PR, whose commits are not the local
-/// range.
+/// [`ship_gate_spec_records`] for an explicit set of spec IDs.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn ship_gate_spec_records_for_ids(
     project_root: &std::path::Path,
+    ids: Vec<String>,
+) -> Vec<ShipGateSpecRecord> {
+    ship_gate_spec_records_with_policy(project_root, ids, || {
+        crate::gate::unset_mode::UnsetModePolicy::load(project_root)
+    })
+}
+
+// trace:TASK-3976 | ai:codex
+pub(crate) fn ship_gate_spec_records_with_policy(
+    project_root: &std::path::Path,
     mut ids: Vec<String>,
+    load_policy: impl FnOnce() -> crate::gate::unset_mode::UnsetModePolicy,
 ) -> Vec<ShipGateSpecRecord> {
     let Some(store) = load_store_for_lookup(project_root) else {
         return Vec::new();
     };
     ids.sort();
     ids.dedup();
-    // STORY-2884: read from the default branch's config, once per lookup.
-    let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
+    let unset_mode = load_policy();
     let mut out = Vec::new();
     for id in ids {
         let want = id.to_ascii_uppercase();
@@ -248,8 +256,8 @@ pub(crate) fn draft_only_specs_in(records: &[ShipGateSpecRecord]) -> Vec<String>
 /// the auto-merge, as `(spec-id, mode-label)` pairs — the supervised-merge
 /// gate's input. Empty when the merge may proceed (all specs are `drain`, or
 /// the caller is an interactive human at a TTY). STORY-2884: `change_paths`
-/// (the files the PR changes) is read only when a spec takes the project's
-/// unset-mode default, which a protected path withdraws.
+/// (the files the PR changes) is read when a spec has an explicit or
+/// project-default drain mode. A protected path makes the drain supervised.
 // trace:BUG-727 trace:STORY-2884 | ai:claude
 pub(crate) fn supervised_specs_for_ship(
     project_root: &std::path::Path,
@@ -263,9 +271,8 @@ pub(crate) fn supervised_specs_for_ship(
     supervised_specs_in(records, interactive_tty)
 }
 
-/// STORY-2884: withdraw the project's unset-mode drain default from `records`
-/// when the change touches a protected gate path (as read with the setting)
-/// or its files are unknown.
+/// Apply the protected path check to explicit and project-default drains.
+/// Unknown changed paths also make a drain supervised.
 // trace:STORY-2884 | ai:claude
 pub(crate) fn withdraw_unset_defaults(
     records: &mut [ShipGateSpecRecord],

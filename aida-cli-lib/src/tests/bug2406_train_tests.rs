@@ -1527,6 +1527,7 @@ fn supervised_member_lands(held: bool) {
                 main_worktree: f.root(),
                 forge: &forge,
                 base: "main",
+                base_tip: None,
                 named: true,
                 read_only,
                 actor_probe: None,
@@ -1757,6 +1758,14 @@ fn mandate_final_audit(change_audit: &str) {
         return;
     }
     let f = Fixture::new(true);
+    // The isolated child stages the train with human consent. The synthetic
+    // cover below only exercises the final audit after hold release.
+    let _previous = crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
+        project_root: f.root().to_owned(),
+        stdin_is_terminal: true,
+        stdout_is_terminal: false,
+        stderr_is_terminal: false,
+    }));
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
     let mut cover = plant_mandate_with_gate_paths(true);
@@ -2850,4 +2859,104 @@ fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
         Err(why) => format!("{why:#}"),
     };
     assert!(refused.contains("do not approve"), "{refused}");
+}
+
+// trace:TASK-3976 | ai:codex
+#[test]
+fn explicit_drain_live_uses_remote_base_and_named_tty_check_reports_fallback() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::pr_train::check::{collect_report, render_json, render_text, CheckOptions};
+
+    let mut f = Fixture::new(true);
+    let root = f.root().to_owned();
+    g(
+        &root,
+        &["update-ref", "refs/remotes/origin/old-default", "main"],
+    );
+    g(
+        &root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/old-default",
+        ],
+    );
+    let config = root.join(".aida/config.toml");
+    fs::write(
+        &config,
+        format!("{FIXTURE_CONFIG}\n[mandate.human_gates]\nprotected_paths = [\"car11\"]\n"),
+    )
+    .unwrap();
+    g(&root, &["add", "-f", ".aida/config.toml"]);
+    let protected = commit(&root, "protect car11 on the current default branch");
+    g(&root, &["push", "-q", "origin", "main"]);
+    // Both the worktree and origin/main omit the rule until a base fetch.
+    g(
+        &root,
+        &["reset", "--hard", "refs/remotes/origin/old-default"],
+    );
+    g(&root, &["update-ref", "refs/remotes/origin/main", "main"]);
+    f._env = None;
+    let mut ambient = crate::gate::test_support::AmbientGuard::hermetic_and(
+        &root,
+        None,
+        &[
+            ("PATH", Some(f.path.as_str())),
+            ("AIDA_HEADLESS", None),
+            ("AIDA_DEPUTY_JOB", None),
+        ],
+    );
+    let forge = GitHubForge::new(&root);
+    let mut live = f.live(&forge);
+    let base = crate::gate::review_carryover::protected_base(&root).unwrap();
+    assert_eq!(base, "main");
+    let pin = fetch_base(&root, &base).unwrap();
+    assert_eq!(pin, protected);
+    assert!(matches!(live.observe_gate(11, Some(&pin)),
+        crate::forge_observed::Observed::Known(Err(why))
+            if why.contains("drain (supervised:") && why.contains("`car11`")));
+    assert!(live.gate(12).is_ok());
+
+    ambient.set_terminal(true);
+    assert!(
+        live.gate(11).is_ok(),
+        "a named human train may land a supervised member"
+    );
+    let opts = CheckOptions {
+        prs: &[11],
+        all_open: false,
+        skip_full_check: false,
+        json: false,
+        timeout: std::time::Duration::from_secs(60),
+    };
+    let (base, rows) = collect_report(&opts, || Ok((root.clone(), root.clone()))).unwrap();
+    let text = render_text(base.as_deref(), &rows);
+    assert!(
+        text.contains("#11  yes")
+            && text.contains("drain (supervised:")
+            && text.contains("`car11`"),
+        "{text}"
+    );
+    let json = render_json(base.as_deref(), &rows);
+    assert!(
+        json["prs"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("`car11`"),
+        "{json}"
+    );
+
+    fs::write(
+        config,
+        format!("{FIXTURE_CONFIG}\n[mandate.human_gates]\nprotected_paths = false\n"),
+    )
+    .unwrap();
+    g(&root, &["reset", "--soft", &protected]);
+    g(&root, &["add", "-f", ".aida/config.toml"]);
+    commit(&root, "unreadable path policy");
+    g(&root, &["push", "-q", "origin", "main"]);
+    assert!(matches!(live.observe_gate(11, None),
+        crate::forge_observed::Observed::Transient(why) if why.contains("protected gate paths could not be read")));
 }

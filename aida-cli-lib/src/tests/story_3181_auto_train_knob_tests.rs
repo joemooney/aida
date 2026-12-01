@@ -53,6 +53,7 @@ fn cover(root: &Path, read_only: bool) -> Option<MemberGateError> {
         main_worktree: root,
         forge: &forge,
         base: "main",
+        base_tip: None,
         named: false,
         read_only,
         actor_probe: None,

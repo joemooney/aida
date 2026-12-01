@@ -254,7 +254,7 @@ impl UnsetModePolicy {
         Self::load_at(root, base.as_deref())
     }
 
-    fn load_at(root: &Path, base: Option<&str>) -> Self {
+    pub(crate) fn load_at(root: &Path, base: Option<&str>) -> Self {
         let body = base.and_then(|sha| crate::trusted_config::read_config_at_sha(root, sha));
         let mut policy = Self::from_body(body.as_deref());
         if body.is_none()
@@ -558,6 +558,10 @@ impl EffectiveMode {
     /// True when this mode holds an unattended merge for a human.
     pub(crate) fn requires_supervision(&self) -> bool {
         crate::gate::ship::merge_requires_supervision(self.mode)
+    }
+
+    pub(crate) fn is_supervised_drain(&self) -> bool {
+        matches!(self.source, ModeSource::SupervisedDrain(_))
     }
 
     /// True when the drain comes from the project default, not the spec.

@@ -1907,9 +1907,11 @@ fn origin_git(repo: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-/// Fetch `base` from origin and return `origin/<base>`'s commit.
+/// Fetch the base into a private ref so concurrent fetches cannot change the pin.
+// trace:TASK-3976 | ai:codex
 fn fetch_base(repo: &Path, base: &str) -> Result<String> {
-    origin_git(
+    let target = format!("refs/aida/train-base/{}", uuid::Uuid::new_v4());
+    let fetched = origin_git(
         repo,
         &[
             "fetch",
@@ -1917,9 +1919,14 @@ fn fetch_base(repo: &Path, base: &str) -> Result<String> {
             "--no-tags",
             "origin",
             &format!("+refs/heads/{base}:refs/remotes/origin/{base}"),
+            &format!("refs/heads/{base}:{target}"),
         ],
-    )?;
-    rev_parse(repo, &format!("origin/{base}"))
+    )
+    .and_then(|_| rev_parse(repo, &target));
+    let cleanup = git(repo, &["update-ref", "-d", &target]);
+    let tip = fetched?;
+    cleanup?;
+    Ok(tip)
 }
 
 /// The per-member probes the member gate needs, so its order and its
@@ -1996,17 +2003,12 @@ pub(crate) trait MemberChecks {
     /// TASK-1602: why a live drive owns this PR (or the caller is a drive
     /// seat); `None` when ship's in-drive ownership gate passes.
     fn drive_block(&mut self, pr: u64) -> Option<String>;
-    /// The specs the member ships, as ship's STORY-529/BUG-727 gates read them.
-    fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord>;
-    /// STORY-2884: withdraw the project's unset-mode drain default from
-    /// `records` when the member's diff at `head` touches a protected gate
-    /// path or cannot be read, as ship does.
-    // trace:STORY-2884 | ai:claude
-    fn withdraw_unset_defaults(
+    /// The specs the member ships, with drain modes evaluated at its head.
+    fn spec_records(
         &mut self,
-        records: &mut [crate::pr_cmd::ShipGateSpecRecord],
+        ids: &[String],
         head: &str,
-    );
+    ) -> std::result::Result<Vec<crate::pr_cmd::ShipGateSpecRecord>, MemberGateError>;
     /// BUG-727: a human at an interactive terminal.
     fn interactive_tty(&self) -> bool;
     /// STORY-1698: whether an active mandate covers merging this member;
@@ -2335,6 +2337,14 @@ fn typed_gate_member_with(
     base: &str,
     pr: u64,
 ) -> std::result::Result<Member, MemberGateError> {
+    gate_member_reporting(checks, base, pr).map(|(member, _)| member)
+}
+
+fn gate_member_reporting(
+    checks: &mut dyn MemberChecks,
+    base: &str,
+    pr: u64,
+) -> std::result::Result<(Member, Option<String>), MemberGateError> {
     // trace:BUG-2584 | ai:codex
     let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
     reset_gate_steps();
@@ -2453,12 +2463,14 @@ fn typed_gate_member_with(
         &head_ref,
         member_spec_ids(&head_ref, &meta.title, &subject, &body),
     );
-    let mut records = checks.spec_records(&ids);
+    let records = checks.spec_records(&ids, &head)?;
     let tty = checks.interactive_tty();
-    if !tty {
-        // trace:STORY-2884 | ai:claude
-        checks.withdraw_unset_defaults(&mut records, &head);
-    }
+    // Retain the fallback even when the caller can land a supervised PR.
+    // trace:TASK-3976 | ai:codex
+    let fallback = records
+        .iter()
+        .find(|(_, _, mode)| mode.is_supervised_drain())
+        .map(|(id, _, mode)| format!("{id} is marked {}", mode.label()));
     // BUG-2214: the cover is read at most once per gate run — the supervised
     // gate and the hold release share it. trace:BUG-2214 | ai:claude
     let mut cover_slot: Option<
@@ -2524,7 +2536,18 @@ fn typed_gate_member_with(
     let gate_audit = release.as_ref().and_then(|c| c.gate_audit()).or(gate_audit);
     // trace:STORY-2733 | ai:claude
     let cover = policy_cover.or_else(|| release.clone());
-    Ok(Member {
+    // A legacy mandate lookup can miss a path protected by the pinned base.
+    // Its cover must attest that the protected-path opt-in was checked.
+    if let Some(reason) = fallback.as_ref().filter(|_| {
+        cover
+            .as_ref()
+            .is_some_and(|cover| cover.gate_match.is_none())
+    }) {
+        return Err(MemberGateError::Unavailable(format!(
+            "{reason}; the mandate did not confirm protected-path coverage"
+        )));
+    }
+    let member = Member {
         gate_audit,
         pr,
         head,
@@ -2532,7 +2555,8 @@ fn typed_gate_member_with(
         body,
         release,
         cover,
-    })
+    };
+    Ok((member, fallback))
 }
 
 /// Why the automatic train refuses a supervised PR, read from the default
@@ -2550,6 +2574,8 @@ pub(crate) struct LiveChecks<'a> {
     pub main_worktree: &'a Path,
     pub forge: &'a dyn crate::forge::Forge,
     pub base: &'a str,
+    /// A verified base tip already fetched for admission or the final gate.
+    base_tip: Option<&'a str>,
     /// The PR was named on the command line, not swept in by `--all-ready`.
     pub named: bool,
     /// `aida pr train --check`: judge, and write nothing — no gate ledger
@@ -2563,6 +2589,17 @@ pub(crate) struct LiveChecks<'a> {
     // trace:STORY-2809 | ai:claude
     pub request_full: bool,
     pub released_member: Option<&'a Member>,
+}
+
+fn screen_drain_paths(
+    repo: &Path,
+    tip: &str,
+    head: &str,
+    records: &mut [crate::pr_cmd::ShipGateSpecRecord],
+) {
+    crate::pr_cmd::withdraw_unset_defaults(records, || {
+        crate::gate::unset_mode::changed_paths(repo, tip, head)
+    });
 }
 
 impl MemberChecks for LiveChecks<'_> {
@@ -2802,19 +2839,42 @@ impl MemberChecks for LiveChecks<'_> {
     fn drive_block(&mut self, pr: u64) -> Option<String> {
         crate::pr_cmd::probe_ship_drive_block(self.main_worktree, pr).map(|b| b.detail)
     }
-    fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord> {
-        crate::pr_cmd::ship_gate_spec_records_for_ids(self.project_root, ids.to_vec())
-    }
-    // trace:STORY-2884 | ai:claude
-    fn withdraw_unset_defaults(
+    // trace:TASK-3976 | ai:codex
+    fn spec_records(
         &mut self,
-        records: &mut [crate::pr_cmd::ShipGateSpecRecord],
+        ids: &[String],
         head: &str,
-    ) {
-        let (root, base) = (self.main_worktree, self.base);
-        crate::pr_cmd::withdraw_unset_defaults(records, || {
-            crate::gate::unset_mode::changed_paths(root, &format!("origin/{base}"), head)
-        });
+    ) -> std::result::Result<Vec<crate::pr_cmd::ShipGateSpecRecord>, MemberGateError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let root = self.main_worktree;
+        let fetched;
+        let tip = match self.base_tip {
+            Some(tip) => tip,
+            None => {
+                fetched = check::origin_tip(root, self.base).map_err(|e| {
+                    MemberGateError::Unavailable(format!(
+                        "its protected base could not be read ({e:#})"
+                    ))
+                })?;
+                &fetched
+            }
+        };
+        let policy = crate::gate::unset_mode::UnsetModePolicy::load_at(root, Some(tip));
+        if let Err(why) = &policy.protected {
+            return Err(MemberGateError::Unavailable(format!(
+                "its protected gate paths could not be read at {} ({why})",
+                short(tip)
+            )));
+        }
+        let mut records = crate::pr_service::ship_gate_spec_records_with_policy(
+            self.project_root,
+            ids.to_vec(),
+            || policy,
+        );
+        screen_drain_paths(root, tip, head, &mut records);
+        Ok(records)
     }
     fn interactive_tty(&self) -> bool {
         self.actor_probe.is_none()
@@ -3536,6 +3596,7 @@ pub(crate) fn gate_member(
             main_worktree,
             forge,
             base,
+            base_tip: None,
             named,
             read_only: false,
             actor_probe: None,
@@ -3734,6 +3795,7 @@ pub(crate) trait TrainForge {
     fn observe_gate(
         &mut self,
         pr: u64,
+        _base_tip: Option<&str>,
     ) -> crate::forge_observed::Observed<std::result::Result<Member, String>> {
         crate::forge_observed::Observed::Known(self.gate(pr))
     }
@@ -4155,6 +4217,7 @@ impl TrainForge for LiveTrainForge<'_> {
     fn observe_gate(
         &mut self,
         pr: u64,
+        base_tip: Option<&str>,
     ) -> crate::forge_observed::Observed<std::result::Result<Member, String>> {
         if let Err(error) = journal::before("read member gate") {
             return crate::forge_observed::Observed::Transient(format!("{error:#}"));
@@ -4169,6 +4232,7 @@ impl TrainForge for LiveTrainForge<'_> {
                 main_worktree: &self.main_worktree,
                 forge: self.forge,
                 base: &self.base,
+                base_tip,
                 named: self.named,
                 read_only: false,
                 actor_probe: None,
@@ -5247,7 +5311,7 @@ impl Rails for ForgeRails<'_> {
             let pr = car.member.pr;
             let gate = {
                 let _phase = FinalGatePhase::start_member_gate(format!("re-gate member #{pr}"));
-                let first = self.ports.observe_gate(pr);
+                let first = self.ports.observe_gate(pr, Some(&train.base));
                 if matches!(&first, crate::forge_observed::Observed::Known(Ok(m)) if m.head == car.member.head)
                 {
                     first
@@ -5255,7 +5319,11 @@ impl Rails for ForgeRails<'_> {
                     let backoff = self.ports.confirmation_backoff();
                     let mut first = Some(first);
                     crate::forge_observed::confirm_snapshot(
-                        || first.take().unwrap_or_else(|| self.ports.observe_gate(pr)),
+                        || {
+                            first
+                                .take()
+                                .unwrap_or_else(|| self.ports.observe_gate(pr, Some(&train.base)))
+                        },
                         |_| crate::forge_observed::Observed::Known(true),
                         || std::thread::sleep(backoff),
                     )
@@ -5869,6 +5937,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     for (train, branch, owner) in &abandoned {
         close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
     }
+    let main = fetch_base(&main_worktree, &base)?;
     let mut members = Vec::new();
     let mut refused = Vec::new();
     for pr in candidates {
@@ -5878,6 +5947,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             main_worktree: &main_worktree,
             forge: forge.as_ref(),
             base: &base,
+            base_tip: Some(&main),
             named: prs_named_on_command_line(opts),
             read_only: false,
             actor_probe: None,
@@ -5931,7 +6001,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     };
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
-    let main = fetch_base(&main_worktree, &base)?;
     sort_for_stacking(&main_worktree, &main, &mut members)?;
     let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
         .iter()
@@ -6345,6 +6414,7 @@ impl AutomaticPrescan {
             main_worktree: &self.main_worktree,
             forge: self.forge.as_ref(),
             base: &self.base,
+            base_tip: None,
             named: false,
             read_only: true,
             actor_probe: None,

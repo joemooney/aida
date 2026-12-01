@@ -78,6 +78,10 @@ fn explicit_drain_at_train_admission_checks_the_protected_floor() {
                 why.contains("drain (supervised:") && why.contains(reason),
                 "{why}"
             );
+            checks.mandate = Ok(fake_cover());
+            assert!(gate_member_with(&mut checks, "main", 41)
+                .unwrap_err()
+                .contains("mandate did not confirm protected-path coverage"));
         } else {
             result.unwrap();
             assert!(row.eligible);
@@ -90,11 +94,10 @@ fn explicit_drain_at_train_admission_checks_the_protected_floor() {
 #[test]
 fn explicit_drain_live_admission_reads_literal_paths_and_protected_gitlinks() {
     use crate::gate::unset_mode::UnsetModePolicy;
-    use crate::pr_train::{LiveChecks, MemberChecks};
 
     let root = repo();
     let r = root.path();
-    let home = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
     let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", home.path().to_str())]);
     write(
         home.path(),
@@ -142,18 +145,6 @@ fn explicit_drain_live_admission_reads_literal_paths_and_protected_gitlinks() {
     let policy = UnsetModePolicy::load(r);
     assert!(!policy.drains_any());
     let req = aida_core::Requirement::new("sort".into(), "description".into());
-    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
-    let mut checks = LiveChecks {
-        project_root: r,
-        main_worktree: r,
-        forge: forge.as_ref(),
-        base: "main",
-        named: true,
-        read_only: true,
-        actor_probe: None,
-        request_full: false,
-        released_member: None,
-    };
     for (head, expected) in [
         (ordinary, None),
         (config, Some("`.aida/config.toml`")),
@@ -165,7 +156,7 @@ fn explicit_drain_live_admission_reads_literal_paths_and_protected_gitlinks() {
             vec![],
             policy.resolve(Some(aida_core::ExecutionMode::Drain), &req),
         )];
-        checks.withdraw_unset_defaults(&mut records, &head);
+        screen_drain_paths(r, &base, &head, &mut records);
         let mode = &records[0].2;
         assert_eq!(mode.requires_supervision(), expected.is_some(), "{mode:?}");
         if let Some(path) = expected {
@@ -1021,6 +1012,7 @@ esac
         main_worktree: r,
         forge: forge.as_ref(),
         base: "main",
+        base_tip: None,
         named: true,
         read_only: true,
         actor_probe: None,
@@ -1220,7 +1212,6 @@ fn story_2884_defaulted_spec_diff_read_shares_the_deadline() {
         return;
     }
     use crate::gate::unset_mode::{ModeSource, UnsetModePolicy};
-    use crate::pr_train::{LiveChecks, MemberChecks};
     use std::time::{Duration, Instant};
 
     let root = repo();
@@ -1257,24 +1248,11 @@ exec /usr/bin/git "$@"
     bug.req_type = aida_core::RequirementType::Bug;
     let defaulted = || vec![("BUG-1".to_string(), Vec::new(), policy.resolve(None, &bug))];
     assert!(defaulted()[0].2.is_project_default());
-    let forge = crate::forge::forge_for_kind(r, crate::forge::ForgeKind::GitHub);
-    let mut checks = LiveChecks {
-        project_root: r,
-        main_worktree: r,
-        forge: forge.as_ref(),
-        base: "main",
-        named: true,
-        read_only: true,
-        actor_probe: None,
-        request_full: false,
-        released_member: None,
-    };
-
     std::fs::write(s.join("stall"), "diff").unwrap();
     let mut records = defaulted();
     let started = Instant::now();
     crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(1), || {
-        checks.withdraw_unset_defaults(&mut records, &tip)
+        screen_drain_paths(r, &base, &tip, &mut records)
     });
     assert!(
         started.elapsed() < Duration::from_secs(4),
@@ -1298,7 +1276,7 @@ exec /usr/bin/git "$@"
     std::fs::write(s.join("stall"), "none").unwrap();
     let mut records = defaulted();
     crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(5), || {
-        checks.withdraw_unset_defaults(&mut records, &tip)
+        screen_drain_paths(r, &base, &tip, &mut records)
     });
     assert!(records[0].2.is_project_default(), "{:?}", records[0].2);
     assert!(
