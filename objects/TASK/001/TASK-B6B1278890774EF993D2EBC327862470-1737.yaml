@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.887366698Z
-modified_at: 2026-12-01T19:37:55.503571302Z
+modified_at: 2026-12-01T19:56:59.748291221Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -48,6 +48,12 @@ comments:
   modified_at: 2026-12-01T19:37:55.503571302Z
   session_id: 01a23319b6ba
   harness_version: codex-cli 0.167.0
+- id: 01a2332e-91e4-7e70-b24f-66c8c0bd5a95
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3705-init-comment-reflow` at head `05f7ee2d7592c4e7a1caf76f7103bae783419931`.'
+  created_at: 2026-12-01T19:56:59.748287840Z
+  modified_at: 2026-12-01T19:56:59.748287840Z
+  session_id: 01a23319b6ba
 history:
 - id: 01a22906-2dfd-7be1-9c46-48dbaa8dc72c
   author: joe
