@@ -517,6 +517,18 @@ fn normalize_claude_skill_path(path: &Path) -> PathBuf {
     PathBuf::from(".claude/skills").join(stem).join("SKILL.md")
 }
 
+/// Shipped skill files at their scaffold destinations, including optional skills.
+// trace:TASK-3578 | ai:codex
+pub fn shipped_claude_skill_paths() -> impl Iterator<Item = PathBuf> {
+    use crate::templates::{classify_skill_key, EMBEDDED_TEMPLATES};
+
+    EMBEDDED_TEMPLATES
+        .keys()
+        .filter_map(|key| classify_skill_key(key))
+        .filter(|skill| skill.rel_path.ends_with(".md") && !inventory::is_not_a_skill(skill.name))
+        .map(|skill| normalize_claude_skill_path(&Path::new(".claude/skills").join(skill.rel_path)))
+}
+
 #[cfg(test)]
 mod normalize_claude_skill_path_tests {
     use super::*;
