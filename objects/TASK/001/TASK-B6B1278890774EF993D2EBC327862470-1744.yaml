@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:07:36.436578608Z
-modified_at: 2026-12-01T12:09:55.517909440Z
+modified_at: 2026-12-01T13:26:09.799936890Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -198,6 +198,13 @@ comments:
   modified_at: 2026-12-01T12:09:55.517909440Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a231c9-38ed-71e0-bcbc-d2d58e6bcb46
+  author: joe
+  content: 'DEFERRED (from the p72 #5035 review at 760ff29a887, all non-blocking): (1) raw substring/VM evaluation can exercise inert scripts (type=text/plain); evaluate executable script elements in declared order and assert pre-paint init incl. About. (2) Disabled buttons or buttons inside inert <template> satisfy the markup check and receive synthetic clicks. (3) Light-from-Light start (folded into HOME-1849 #5036). (4) NEW: page discovery depends on header classes nav/guide-header/topbar, so a non-index page whose picker AND header class both change silently drops out of the test; use a picker expectation independent of presentation classes.'
+  created_at: 2026-12-01T13:26:09.799936890Z
+  modified_at: 2026-12-01T13:26:09.799936890Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22fea-92b6-71a1-961d-bc32e6bdda32
   author: joe
