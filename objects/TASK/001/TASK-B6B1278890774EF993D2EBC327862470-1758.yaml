@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:57:11.878566549Z
-modified_at: 2026-12-01T05:10:23.124761053Z
+modified_at: 2026-12-01T05:21:15.082876873Z
 req_type: Task
 tags:
 - carried-from:TASK-3888
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-01T05:10:23.124761053Z
   session_id: 01a22ff01525
   harness_version: codex-cli 0.167.0
+- id: 01a2300c-cd4a-77d0-a118-f4a00c7c6b81
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-1758-ci-probe-throttle-test` at head `8b963d5bd13f7e4b59f82a927679f95c8d3a0a3e`.'
+  created_at: 2026-12-01T05:21:15.082873392Z
+  modified_at: 2026-12-01T05:21:15.082873392Z
+  session_id: 01a22ff01525
 history:
 - id: 01a22fe9-c6b2-7f73-a582-1eef8343c442
   author: joe
