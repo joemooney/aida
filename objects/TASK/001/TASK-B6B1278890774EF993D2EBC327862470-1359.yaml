@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T07:16:06.874010399Z
+modified_at: 2026-12-01T07:32:21.503796595Z
 req_type: Task
 tags:
 - small
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-01T07:16:06.874006851Z
   modified_at: 2026-12-01T07:16:06.874006851Z
   session_id: 01a230532140
+- id: 01a23084-d425-74a1-b2d2-64e3adec05cf
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 00:34): the #5014 r1 CR @338dd32a stands on all 4 blockers. Round 2 (codex, same branch, ≤200 lines, still Refs TASK-3875). ONE RULE for F1+F2: routing memory changes only on CONCLUSIVE evidence. reconcile_routes receives (a) discovered heads plus whether the inventory is complete, separately from (b) observation coverage. A Standing::Unknown row keeps that head''s routed, mail_pending and rerun entries unchanged. Keys for a PR the complete inventory confirms closed or superseded are dropped. A skipped current head keeps its entries. F3: detect listing saturation (limit-sized raw rows, before the draft filter) and treat the inventory as incomplete, so prune_red_detail evicts nothing. Reuse the stalled-reviews limit check. F4: a typed GitLab page timeout keeps the collected pages and reports partial coverage; spawn, exit and parse failures still propagate. Tests: Unknown row keeps entries; closed PR dropped; skipped head kept; saturated listing prunes nothing; GitLab page-2 timeout keeps page 1. F5 (''no lanes'' on timeout) is deferred.'
+  created_at: 2026-12-01T07:32:21.157238419Z
+  modified_at: 2026-12-01T07:32:21.157238419Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
