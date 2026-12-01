@@ -588,14 +588,40 @@ const PARKED_VERSION: u32 = 1;
 /// The longest wait, the longest re-acquire grace, and the intent slack.
 const PARK_MAX_LIFETIME: i64 = 3600 + 3600 + 30;
 
-impl Parked {
-    // trace:TASK-3920 | ai:codex
-    fn valid_v1_checkpoint(&self) -> bool {
-        uuid::Uuid::parse_str(&self.token).is_ok()
-            && self.step == Step::Ci.label()
-            && !self.member_heads.is_empty()
-    }
+// trace:TASK-3920 | ai:codex
+fn v1_record_valid(record: &Parked, now: Time) -> bool {
+    let commit_sha = |sha: &str| {
+        matches!(sha.len(), 40 | 64)
+            && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+            && sha.bytes().any(|byte| byte != b'0')
+    };
+    let suffix = record
+        .branch
+        .strip_prefix(BRANCH_PREFIX)
+        .unwrap_or_default();
+    record.version == PARKED_VERSION
+        && uuid::Uuid::parse_str(&record.token).is_ok()
+        && record.step == Step::Ci.label()
+        && !suffix.is_empty()
+        && suffix
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        && commit_sha(&record.tip)
+        && commit_sha(&record.expected_main)
+        && !record.member_heads.is_empty()
+        && record.member_heads.iter().all(|(_, head)| commit_sha(head))
+        && (record.parked_at..=record.deadline).contains(&now)
+        && coherent_park_times(record)
+}
 
+fn coherent_park_times(record: &Parked) -> bool {
+    record.position <= record.parked_at
+        && record.parked_at <= record.deadline
+        && record.deadline <= record.expires_at
+        && record.expires_at - record.parked_at <= chrono::Duration::seconds(PARK_MAX_LIFETIME)
+}
+
+impl Parked {
     /// Q1 (advisor): a ticketed resume matches by branch, tip and member
     /// heads, only while the car set is exactly the parked one.
     #[cfg_attr(not(test), allow(dead_code))] // the resume (slice 2) calls it
@@ -645,12 +671,13 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
         return Ok(None);
     };
     let row = serde_json::from_str::<Parked>(&body).ok().filter(|r| {
-        r.position <= r.parked_at
-            && r.parked_at <= now
-            && r.parked_at <= r.deadline
-            && r.deadline <= r.expires_at
-            && r.expires_at - r.parked_at <= chrono::Duration::seconds(PARK_MAX_LIFETIME)
-            && (r.version != PARKED_VERSION || r.valid_v1_checkpoint())
+        // Validate the saved deadline at park time so re-acquire grace still applies.
+        r.parked_at <= now
+            && if r.version == PARKED_VERSION {
+                v1_record_valid(r, r.parked_at)
+            } else {
+                coherent_park_times(r)
+            }
     });
     let stale = row.as_ref().map_or_else(
         || {
@@ -678,11 +705,14 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
 #[cfg_attr(not(test), allow(dead_code))] // the park point (slice 2) calls it
 pub(super) fn park(dir: &Path, record: Option<&Parked>, token: &str) -> Result<bool> {
     let path = dir.join(PARKED);
+    let now = chrono::Utc::now();
     let Some(record) = record else {
         let Some(body) = read_parked(&path)? else {
             return Ok(false);
         };
-        if serde_json::from_str::<Parked>(&body).is_ok_and(|r| r.token == token) {
+        if serde_json::from_str::<Parked>(&body).is_ok_and(|r| {
+            r.parked_at <= now && v1_record_valid(&r, r.parked_at) && r.token == token
+        }) {
             std::fs::remove_file(&path)?;
             File::open(dir)?.sync_all()?;
             return Ok(true);
@@ -690,7 +720,7 @@ pub(super) fn park(dir: &Path, record: Option<&Parked>, token: &str) -> Result<b
         return Ok(false);
     };
     anyhow::ensure!(
-        record.version == PARKED_VERSION && record.valid_v1_checkpoint(),
+        v1_record_valid(record, now),
         "invalid parked recovery checkpoint"
     );
     let bytes = serde_json::to_vec_pretty(record)?;
@@ -1148,6 +1178,11 @@ mod task3920_parked_tests {
         let path = dir.join(PARKED);
         let row = live();
         let second = chrono::Duration::seconds(1);
+        assert!(park(dir, Some(&row), "").unwrap());
+        let original = std::fs::read(&path).unwrap();
+        let elapsed = test_parked(row.owner.clone(), 2, -1);
+        assert!(park(dir, Some(&elapsed), "").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), original);
         let mut short_expiry = row.clone();
         short_expiry.expires_at = row.parked_at + second;
         let mut late_position = row.clone();
@@ -1213,6 +1248,7 @@ mod task3920_parked_tests {
         let body = serde_json::to_vec(&malformed).unwrap();
         std::fs::write(&path, &body).unwrap();
         assert_eq!(parked(dir, now, true).unwrap(), None);
+        assert!(!park(dir, None, &malformed.token).unwrap());
         assert_eq!(std::fs::read(&path).unwrap(), body);
 
         File::open(&path)
@@ -1248,6 +1284,17 @@ mod task3920_parked_tests {
     #[test]
     fn missing_member_heads_are_malformed() {
         assert_malformed_checkpoint(|row| row.member_heads.clear());
+        for head in ["", "1234567890", "b5e45d4a-4ae8-49c0-b19c-a5d5b767ef13"] {
+            assert_malformed_checkpoint(|row| row.member_heads[1].1 = head.into());
+        }
+        assert_malformed_checkpoint(|row| row.branch.clear());
+        assert_malformed_checkpoint(|row| row.branch = "train/abc-1/extra".into());
+        assert_malformed_checkpoint(|row| row.tip.clear());
+        assert_malformed_checkpoint(|row| row.expected_main.clear());
+        assert_malformed_checkpoint(|row| row.position = row.deadline);
+        assert_malformed_checkpoint(|row| {
+            row.expires_at = row.parked_at + chrono::Duration::seconds(PARK_MAX_LIFETIME + 1);
+        });
     }
 
     #[test]
@@ -1270,6 +1317,7 @@ mod task3920_parked_tests {
         let body = serde_json::to_vec(&row).unwrap();
         std::fs::write(&path, &body).unwrap();
         assert_eq!(parked(dir, row.parked_at, false).unwrap(), None);
+        assert!(!park(dir, None, &row.token).unwrap());
         assert_eq!(std::fs::read(&path).unwrap(), body);
     }
 

@@ -6340,7 +6340,7 @@ pub(crate) fn test_parked(
     let at = now - chrono::Duration::seconds(age);
     let to = now + chrono::Duration::seconds(ttl);
     serde_json::from_value(serde_json::json!({"version": 1, "token": uuid::Uuid::new_v4().to_string(),
-        "branch": "train/abc-1", "change_id": 900, "step": "Ci", "tip": "c".repeat(40), "expected_main": "b",
+        "branch": "train/abc-1", "change_id": 900, "step": "Ci", "tip": "c".repeat(40), "expected_main": "b".repeat(40),
         "member_heads": [[11, format!("{:040}", 11)], [12, format!("{:040}", 12)]], "owner": owner,
         "position": at, "parked_at": at, "deadline": to, "expires_at": to}))
     .unwrap()
