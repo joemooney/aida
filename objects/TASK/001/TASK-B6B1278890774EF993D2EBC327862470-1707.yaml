@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:26:28.198040443Z
-modified_at: 2026-12-01T16:08:41.093605711Z
+modified_at: 2026-12-01T16:25:41.317669366Z
 req_type: Task
 tags:
 - carried-from:TASK-3670
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-01T16:08:41.093605711Z
   session_id: 01a232530837
   harness_version: codex-cli 0.167.0
+- id: 01a2326d-1cc5-72b3-8cd1-f6b04d51f869
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3677-agy-note-wording` at head `2c390804845cf6a30f92f6565b54e7f7ee6af25e`.'
+  created_at: 2026-12-01T16:25:41.317666387Z
+  modified_at: 2026-12-01T16:25:41.317666387Z
+  session_id: 01a232530837
 history:
 - id: 01a22874-7ee6-7f53-86b3-7742aaa3b0cb
   author: joe
