@@ -3,7 +3,10 @@
   "groups": [
     {
       "package": "aida-cli",
-      "target": ["--test", "task_3956_init_first_id"],
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
       "filter": "init_",
       "scope": "module",
       "source": "aida-cli/tests/task_3956_init_first_id.rs",
@@ -486,6 +489,18 @@
         "story3283_golden_render_human_cards_and_html_for_small_bundle"
       ],
       "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
+      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3899_core_budget_reports_without_a_loadable_store"
+      ]
     }
   ],
   "shared_modules": {

@@ -310,7 +310,19 @@ pub(crate) fn handle_doctor_command(
             }
             // trace:TASK-1544 | ai:codex
             if !all && !*sub_all {
-                match normalize_doctor_category(category).ok().as_deref() {
+                match lone.as_deref() {
+                    // trace:TASK-3899 | ai:codex
+                    Some(crate::forge::CORE_BUDGET_CATEGORY) => {
+                        if let Some(raw) = since {
+                            let root = main_worktree_root_from(&find_project_root()?);
+                            resolve_completed_since_cutoff(&root, raw)?;
+                        }
+                        return doctor_check_store_free_light(
+                            crate::forge::CORE_BUDGET_CATEGORY,
+                            *json,
+                            *fail_on_findings,
+                        );
+                    }
                     // trace:TASK-2197 | ai:codex
                     Some(crate::loose_objects::CATEGORY) => {
                         return doctor_check_store_free_light(
@@ -1089,22 +1101,14 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     }
 
     // trace:TASK-3847 | ai:codex
-    let mut budget_info = None;
-    if doctor_category_selected(opts.category.as_deref(), crate::forge::CORE_BUDGET_CATEGORY)? {
-        if let Some((summary, low)) = crate::forge::github_core_budget(&project_root) {
-            if low {
-                findings.push(DoctorFinding {
-                    category: crate::forge::CORE_BUDGET_CATEGORY.into(),
-                    id: "core".into(),
-                    summary,
-                    action: "Reduce watcher polling until the reset.".into(),
-                    safe_heal: false,
-                });
-            } else {
-                budget_info = Some(summary);
-            }
-        }
-    }
+    let budget_info = if doctor_category_selected(
+        opts.category.as_deref(),
+        crate::forge::CORE_BUDGET_CATEGORY,
+    )? {
+        collect_github_core_budget(&project_root, &mut findings)
+    } else {
+        None
+    };
     let mut report = DoctorReport::from_findings(findings);
     report.github_core_budget = budget_info;
     report.codex_token_lifetime = codex_token_lifetime(
@@ -1495,6 +1499,25 @@ fn doctor_stale_locks_bounded(
     )
 }
 
+// trace:TASK-3847 TASK-3899 | ai:codex
+fn collect_github_core_budget(
+    project_root: &std::path::Path,
+    findings: &mut Vec<DoctorFinding>,
+) -> Option<String> {
+    let (summary, low) = crate::forge::github_core_budget(project_root)?;
+    if !low {
+        return Some(summary);
+    }
+    findings.push(DoctorFinding {
+        category: crate::forge::CORE_BUDGET_CATEGORY.into(),
+        id: "core".into(),
+        summary,
+        action: "Reduce watcher polling until the reset.".into(),
+        safe_heal: false,
+    });
+    None
+}
+
 // trace:TASK-1544 | ai:codex
 fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: bool) -> Result<()> {
     // Keep the invoking seat for codegraph reachability; other scans use main.
@@ -1503,6 +1526,14 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     let project_root = main_worktree_root_from(&invoking_root);
     let report = match category {
         scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
+        // trace:TASK-3899 | ai:codex
+        crate::forge::CORE_BUDGET_CATEGORY => {
+            let mut findings = Vec::new();
+            let budget_info = collect_github_core_budget(&project_root, &mut findings);
+            let mut report = DoctorReport::from_findings(findings);
+            report.github_core_budget = budget_info;
+            report
+        }
         crate::codegraph::CATEGORY => {
             DoctorReport::from_findings(crate::codegraph::scan(&invoking_root))
         }
@@ -1653,6 +1684,10 @@ fn remote_drift_light_report_with(
 #[cfg(test)]
 #[path = "tests/task_1544_light_doctor_tests.rs"]
 mod task_1544_light_doctor_tests;
+
+#[cfg(test)]
+#[path = "tests/doctor_cmd_task_3899_core_budget_tests.rs"]
+mod task_3899_core_budget_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_1675_disk_headroom_light_tests.rs"]

@@ -141,23 +141,57 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
         assert!(out.status.success(), "{out:?}");
         out.stdout
     };
-    let init = run(&["init", "--no-hooks", "--no-roles"]);
+    let init = run(&["init", "--agent", "claude", "--no-roles"]);
     assert!(String::from_utf8_lossy(&init).contains("They are not committed"));
+    let settings = ".claude/settings.json";
+    let hook = ".claude/hooks/aida-validate-commit.sh";
+    let odd_path = ".claude/hooks/aida-test\n\x1b`.sh";
+    std::fs::write(repo.join(odd_path), "").unwrap();
     let check = || {
         let stdout = run(&["doctor", "check", "uncommitted-scaffold", "--json"]);
         serde_json::from_slice::<serde_json::Value>(&stdout).unwrap()
     };
     let report = check();
     let action = report["findings"][0]["action"].as_str().unwrap();
-    for expected in [".gitignore", ".aida/config.toml", ".claude/"] {
+    for expected in [
+        ".gitignore (pending scaffolding)",
+        ".aida/config.toml (pending scaffolding)",
+        ".claude/settings.json (pending scaffolding)",
+        hook,
+        r".claude/hooks/aida-test\n\u{1b}\x60.sh",
+        "docs/getting-started.md",
+    ] {
         assert!(action.contains(expected), "{action}");
     }
-    let (_, command) = action.split_once("then run `").unwrap();
-    let commit = Command::new("sh")
-        .current_dir(&repo)
-        .args(["-c", command.strip_suffix('`').unwrap()])
-        .output()
-        .unwrap();
-    assert!(commit.status.success(), "{commit:?}");
+    for forbidden in ["git add", "git commit", "--only", "\n", "\x1b", "`"] {
+        assert!(!action.contains(forbidden), "{action:?}");
+    }
+    assert_eq!(report["findings"][0]["safe_heal"], false);
+    std::fs::remove_file(repo.join(odd_path)).unwrap();
+    git(
+        &repo,
+        &["add", "--", ".gitignore", ".aida/config.toml", ".claude"],
+    );
+    git(&repo, &["commit", "-qm", "chore: scaffold AIDA"]);
+    for path in [settings, hook] {
+        git(&repo, &["cat-file", "-e", &format!("HEAD:{path}")]);
+    }
     assert_eq!(check()["findings"], serde_json::json!([]));
+
+    // A staged deletion with a working-tree replacement also reports once.
+    git(&repo, &["rm", "--", settings]);
+    let removed = check();
+    let removed = removed["findings"][0]["action"].as_str().unwrap();
+    assert!(
+        removed.contains(".claude/settings.json (differs from HEAD)"),
+        "{removed}"
+    );
+    std::fs::write(repo.join(settings), "{}\n").unwrap();
+    let replaced = check();
+    let replaced = replaced["findings"][0]["action"].as_str().unwrap();
+    assert_eq!(replaced.matches(settings).count(), 1, "{replaced}");
+    assert!(
+        replaced.contains(".claude/settings.json (differs from HEAD)"),
+        "{replaced}"
+    );
 }

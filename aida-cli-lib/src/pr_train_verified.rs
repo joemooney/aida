@@ -293,11 +293,13 @@ fn collect(
         live.fetch_main()? == train.base,
         "train main moved; rebuild and retest"
     );
+    let structure = super::timing::phase("structure verify");
     let cars = verify_structure(
         &live.main_worktree,
         train,
         super::regen::ledger_gate(&live.project_root),
     )?;
+    drop(structure);
     drop(phase);
     let phase = FinalGatePhase::start(format!("{pass}: train PR state"));
     let meta = live
