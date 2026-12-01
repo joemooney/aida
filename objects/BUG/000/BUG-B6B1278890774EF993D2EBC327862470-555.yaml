@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T02:43:25.591369143Z
+modified_at: 2026-12-01T02:51:00.520000477Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -194,6 +194,21 @@ comments:
   modified_at: 2026-12-01T02:43:25.341204400Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f83-9709-72c3-a60a-82f13c756e6e
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 19:50):
+    # BUG-2794 r2 (grants/keyring) on #4907 (advisor-123 19:50 ruling). Lane: CODEX. MAIN, EXISTING branch of #4907 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the PR's existing commit trailer. Address ONLY the items below.
+    F1 (AC1): contained_host.py ~680. Supervisor cleanup only runs while Python unwinds the context. Make it run on the REAL cancellation and startup-refusal drop paths too, with a test for each path.
+    F2 (ADR-76): tests/test_store_mutation.py ~844-852 counts any nonzero exit except 77 as a fault refusal. Assert the SPECIFIC fault status (and that the requested operation was attempted), so an early keyring-setup abort can't pass.
+    F3 (ADR-76): the failed shell handoff regression at grant_keyring.rs ~529 only fails after the ring/key setup. Add an early-error-after-join regression that proves cleanup of the fresh keyring actually ran.
+    DEFERRED: F4 (an invalidation error replacing the worker status).
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted cargo test for the tests you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T02:51:00.520000477Z
+  modified_at: 2026-12-01T02:51:00.520000477Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
