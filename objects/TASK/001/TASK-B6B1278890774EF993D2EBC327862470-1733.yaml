@@ -72,6 +72,13 @@ comments:
   created_at: 2026-12-01T09:19:40.782131961Z
   modified_at: 2026-12-01T09:19:40.782131961Z
   session_id: 01a230c8f0ec
+- id: 01a230eb-bcde-79f0-89b2-8054921ed910
+  author: joe
+  content: 'INTEGRATION PRE-CHECK #5026 @ f2db5618388 (hand-published): PASS with a reviewer note. The sync-path GC skip on low memory now emits a non-waking StoreGcSkippedLowMemory event (closes BUG-2686 AC3 for sync). The append is hardened (O_DIRECTORY|O_NOFOLLOW dir fd, O_NOFOLLOW|O_NONBLOCK file, regular single-link only); errors are swallowed. Note: the path goes through /proc/self/fd, which is absent on macOS, so the event silently doesn''t log there. Not a fail-open. store-writers.toml has a row for the new writer.'
+  created_at: 2026-12-01T09:24:20.484527184Z
+  modified_at: 2026-12-01T09:24:20.484527184Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
