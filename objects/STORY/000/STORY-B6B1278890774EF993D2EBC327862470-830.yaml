@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T03:33:05.424239638Z
+modified_at: 2026-12-01T03:33:34.885993202Z
 req_type: Story
 tags:
 - landing
@@ -852,6 +852,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed STORY-3131 against protected main 4692264736e52b86718a6f27c85d0724e30d206f and landed tree f80454b28b7f50f41ac5a22574c73bc042fe23b3. AC1 fails because a busy train can bypass same-episode suppression. AC2 fails because the report handoff can lose advisor delivery and a forge-visible head absent locally can consume the alert before the admission and mandate checks run. AC3 has source and fixture coverage for the 60-second process-tree timeout and event emission, with the same advisor-delivery gap affecting health alerts. The exact head passed FAST CI. No local tests were run. The base is one commit ahead and adds train timing; none of the findings depends on those base changes. File line numbers refer to the landed tree.. Triage reason: CR on #4931 @0792bc13'
   created_at: 2026-12-01T03:33:05.424230456Z
   modified_at: 2026-12-01T03:33:05.424230456Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a22faa-397b-71a2-bb74-e7fa96e25b00
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3131):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0792bc138a41
+    Recorded: 2026-12-01T03:28:56.257976530+00:00
+    Findings:
+    1. STORY-3131 AC2/AC3. A drought can be acknowledged before the advisor can receive the report. record_outcome_local at line 4304 writes the episode receipt after appending the local report and event. The later routing tick advances last_seen_event_ts at line 1408 before writing the advisor's due_failure at line 1502, and saves that cursor even when the ledger write fails. A transient store write failure can therefore consume the event permanently while the unchanged drought is already suppressed. Keep the event retryable until its report ID is durable in advisor pickup, and exercise a failed advisor-ledger write after a successful report and event append.
+    2. STORY-3131 AC1. An acknowledged PR can alert repeatedly within the same drought while a different train holds a healthy lock. After a supervised PR has been reported, leave it waiting at the same head and base tip and start a train that does not include it. drought_finding at line 437 becomes informational for a Busy lock, so the receipt and per-PR suppression at lines 777–805 are skipped. The supervised row remains actionable at line 277, and each scheduled tick probes and routes it again. Apply the existing receipt to those PR rows independently of whether the aggregate drought row fires, and cover this lock transition.
+    3. STORY-3131 AC2. The watchdog's pinned train probe stops at the Head gate when the approved same-repository tip has not yet been fetched into the scheduler's clone. LiveChecks::fetch_head at lines 2702–2706 replaces the normal fetch with a local rev-parse under AIDA_DROUGHT_EXPECTED_HEAD, so typed_gate_member_with at line 2437 exits before approval, full-tier, corpus and spec-policy checks, and an active mandate preview stops at the same check. Approval and green CI observed via the forge do not establish local object availability. The scan then acknowledges that PR even though it collected no admission or mandate result and will suppress the retry at the same tip. Retrieve the exact observed object without updating shared refs, or leave the incomplete diagnosis retryable. Add a fixture with a forge-visible approved head absent from the scheduler clone.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T03:33:34.715524780Z
+  modified_at: 2026-12-01T03:33:34.715524780Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
