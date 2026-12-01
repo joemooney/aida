@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:11:10.345100295Z
+modified_at: 2026-12-01T05:11:22.096176450Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -258,6 +258,13 @@ comments:
   created_at: 2026-12-01T05:11:10.670665327Z
   modified_at: 2026-12-01T05:11:10.670665327Z
   session_id: 01a22ffd6bda
+- id: 01a23003-c061-7fa3-a72b-b129c3d931df
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 22:13): the #4906 r2 CR @10f00ce5 stands. Round 3 (codex, strict). r2 patched individual entry paths and r3 found two more, so STOP patching callers. ENFORCE AT ONE TRANSITION: the explicit-drain protected-path screen (effective mode + policy loaded at the RETARGET base) runs inside the single forge-merge attempt in landing_merge.rs for EVERY caller (Ship, Unattended, mandate ship), not only Caller::Unattended. Remove the per-caller pre-screens it replaces, or keep them as advisory only. That covers F1 (pr_cmd/mod.rs:2058-2067 passes Caller::Ship) and F2 (mandate ship skips the retarget-base screen, pr_cmd/mod.rs:1049/1401, mandate_ship.rs:729). F3: a TRANSIENT metadata/fetch failure refuses THIS attempt with a retryable error. It must NOT persist a durable supervision hold (pr_service.rs:314-325, unset_mode.rs:575-592); only a positive protected-path match persists. F4: fix the stale comments (unset_mode.rs:216-219, 572-573). Tests: each caller kind, with explicit Drain on a protected path, is refused at the merge attempt; a transient fetch failure leaves no hold. If r3 finds yet another bypass path, the slice stops for a sketch.'
+  created_at: 2026-12-01T05:11:21.953200619Z
+  modified_at: 2026-12-01T05:11:21.953200619Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
