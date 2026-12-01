@@ -155,8 +155,9 @@ pub(crate) struct JobLedger {
     pub due_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_failure: Option<RoutedFailure>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unconsumed_trips: Vec<String>,
+    /// Trip ID to pending report. A null value records successful mail delivery.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub trip_mail: BTreeMap<String, Option<String>>,
     /// Condition jobs: the current / most recent episode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub episode: Option<Episode>,
@@ -499,8 +500,11 @@ pub(crate) fn reapply_delta(
         episode,
         cold_boot_at
     );
-    if fresh.last_run == base.last_run && next.unconsumed_trips != base.unconsumed_trips {
-        out.unconsumed_trips.clone_from(&next.unconsumed_trips);
+    // A sent marker wins over a replay of a pending report. trace:STORY-3321 | ai:codex
+    for (id, report) in &next.trip_mail {
+        if report.is_none() || !out.trip_mail.contains_key(id) {
+            out.trip_mail.insert(id.clone(), report.clone());
+        }
     }
     // BUG-1961: failure_trips is an append-only history, not a scalar, so a
     // whole-field take would clobber a concurrent writer's trips. Append the
@@ -555,8 +559,7 @@ pub(crate) fn write_batch_cas_opts(
         return Ok(writes.len());
     }
     if let Err(err) = git_ops::ensure_store_write_safe(store_root) {
-        eprintln!("  schedule ledgers not written this tick: {err}");
-        return Ok(0);
+        return Err(err).context("schedule ledgers not written this tick");
     }
     let branch = git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
     let local_only = !push || !git_ops::has_remote(store_root, "origin");
@@ -656,7 +659,7 @@ mod tests {
             due_since: None,
             due_reason: None,
             due_failure: None,
-            unconsumed_trips: Vec::new(),
+            trip_mail: BTreeMap::new(),
             episode: Some(Episode {
                 fired_at: Some(at(0, 0)),
                 cleared_at: Some(at(0, 30)),

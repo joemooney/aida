@@ -487,6 +487,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "failure_reports_retry_and_mail_one_rendered_trip",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_mail_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "failure_reports_retry_and_mail_one_rendered_trip"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [

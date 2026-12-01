@@ -1282,6 +1282,8 @@ where
     let store = store_root(project_root);
     let ledgers = schedule_ledger::load_all(&store);
     let mut staged_ledgers = ledgers.clone();
+    let mut deliveries = BTreeMap::new();
+    let mut event_cursors = BTreeMap::new();
     let mut touched = false;
     let mut lines = Vec::new();
 
@@ -1366,7 +1368,6 @@ where
             let mut newest: Option<DateTime<Utc>> = None;
             let mut kind_hit: Option<String> = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
-            let mut trips = BTreeMap::new();
             let scan: &[Event] = if continue_on { &[] } else { events };
             for ev in scan {
                 // trace:BUG-1655 | ai:claude
@@ -1377,29 +1378,37 @@ where
                     continue;
                 }
                 // trace:STORY-3321 | ai:codex
-                if let EventKind::CronJobFailed {
-                    job,
-                    error,
-                    trip_id: Some(id),
-                    ..
-                } = &ev.kind
-                {
-                    if task.kind == JobKind::Seat && last_run.is_none_or(|ts| ev.ts > ts) {
-                        trips.insert(id, (job, error));
-                    }
-                }
-                if newest.is_none_or(|n| ev.ts > n) {
-                    newest = Some(ev.ts);
-                    kind_hit = Some(trigger.to_string());
-                    due_failure = match &ev.kind {
-                        EventKind::CronJobFailed {
-                            job,
-                            error,
-                            trip_id: Some(trip_id),
-                            performance,
-                            ..
-                        } => Some(schedule_ledger::RoutedFailure {
-                            trip_id: trip_id.clone(),
+                let failure = match &ev.kind {
+                    EventKind::CronJobFailed {
+                        job,
+                        error,
+                        trip_id: Some(id),
+                        performance,
+                        ..
+                    } => {
+                        let body = &error[..error.floor_char_boundary(9 * 1024)];
+                        if let Some(seat) = task
+                            .seats
+                            .iter()
+                            .find(|s| *s == "*")
+                            .or(task.seats.first())
+                            .filter(|_| {
+                                task.kind == JobKind::Seat && last_run.is_none_or(|ts| ev.ts > ts)
+                            })
+                        {
+                            let delivery = deliveries.entry(id).or_insert((seat, job));
+                            if seat == "*" {
+                                *delivery = (seat, job);
+                            }
+                            staged_ledgers
+                                .entry(task.name.clone())
+                                .or_insert_with(|| JobLedger::new(&task.name))
+                                .trip_mail
+                                .entry(id.clone())
+                                .or_insert_with(|| Some(body.to_owned()));
+                        }
+                        Some(schedule_ledger::RoutedFailure {
+                            trip_id: id.clone(),
                             performance: performance
                                 .iter()
                                 .take(schedule_ledger::MAX_PERFORMANCE_AUDITS)
@@ -1407,52 +1416,22 @@ where
                                 .collect(),
                             // trace:BUG-1655 | ai:claude
                             job: Some(job.clone()),
-                            error: Some(error.clone()).filter(|e| !e.is_empty()),
-                        }),
-                        _ => None,
-                    };
+                            error: Some(body.to_owned()).filter(|e| !e.is_empty()),
+                        })
+                    }
+                    _ => None,
+                };
+                if newest.is_none_or(|n| ev.ts > n) {
+                    newest = Some(ev.ts);
+                    kind_hit = Some(trigger.to_string());
+                    due_failure = failure;
                 }
             }
             if let (Some(ts), Some(kind)) = (newest, kind_hit) {
                 let staged = staged_ledgers
                     .entry(task.name.clone())
                     .or_insert_with(|| JobLedger::new(&task.name));
-                let mailed = (|| -> Result<()> {
-                    let mut pending = staged.unconsumed_trips.clone();
-                    let seats = task
-                        .seats
-                        .iter()
-                        .find(|seat| *seat == "*")
-                        .map_or(task.seats.as_slice(), std::slice::from_ref);
-                    for (id, (job, body)) in trips {
-                        for seat in seats {
-                            schedule_mail(project_root, seat, id, job, body, false)?;
-                        }
-                        if pending.len() < 3 && !pending.contains(id) {
-                            pending.push(id.clone());
-                        }
-                    }
-                    if staged.unconsumed_trips.len() < 3 && pending.len() == 3 {
-                        let key = format!("{}@{}", task.name, pending[2]);
-                        let owner = crate::gate::kernel_deps::operator_principal();
-                        let owner = if owner.is_empty() { "operator" } else { &owner };
-                        schedule_mail(project_root, owner, &key, &task.name, ROUTE_ALERT, true)?;
-                    }
-                    staged.unconsumed_trips = pending;
-                    Ok(())
-                })();
-                if let Err(err) = mailed {
-                    lines.push(format!(
-                        "schedule tick: {} could not mail trip: {err}",
-                        task.name
-                    ));
-                } else {
-                    state
-                        .tasks
-                        .entry(task.name.clone())
-                        .or_default()
-                        .last_seen_event_ts = Some(ts);
-                }
+                event_cursors.insert(&task.name, ts);
                 touched = true;
                 triggers.push(Trigger::Event(kind));
                 // The matched event is retained until `schedule done`; this is
@@ -1542,12 +1521,40 @@ where
             JobKind::FiresTask => {}
         }
     }
-    if let Err(err) =
-        schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)
-    {
-        eprintln!(
-            "warning: schedule ledgers were not written: {err}; local run state was retained"
-        );
+    let delivered = (|| -> Result<()> {
+        schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)?;
+        if deliveries.is_empty() {
+            return Ok(());
+        }
+        let home = crate::mailbox_store::mailbox_home(project_root);
+        let before = schedule_ledger::load_all(&store);
+        let mut after = before.clone();
+        for (id, (seat, job)) in deliveries {
+            let mut entries = before.values().filter_map(|l| l.trip_mail.get(id));
+            let first = entries.next().context("route ledger did not retain trip")?;
+            if let Some(body) = first.as_ref().filter(|_| entries.all(Option::is_some)) {
+                schedule_mail(home.root(), seat, id, job, body)?;
+            }
+            for ledger in after.values_mut() {
+                if let Some(pending) = ledger.trip_mail.get_mut(id) {
+                    *pending = None;
+                }
+            }
+        }
+        schedule_ledger::write_batch_cas_opts(&store, &before, &after, !hook)?;
+        Ok(())
+    })();
+    match delivered {
+        Ok(()) => {
+            for (name, ts) in event_cursors {
+                state
+                    .tasks
+                    .entry(name.clone())
+                    .or_default()
+                    .last_seen_event_ts = Some(ts);
+            }
+        }
+        Err(err) => eprintln!("warning: schedule tick could not persist event delivery: {err:#}"),
     }
     if touched {
         state.last_tick_at = Some(now);
@@ -1557,28 +1564,31 @@ where
 }
 
 // trace:STORY-3321 | ai:codex
-fn schedule_mail(
-    root: &Path,
-    seat: &str,
-    trip: &str,
-    job: &str,
-    body: &str,
-    urgent: bool,
-) -> Result<()> {
+fn schedule_mail(root: &Path, seat: &str, trip: &str, job: &str, body: &str) -> Result<()> {
     use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
     use sha2::{Digest, Sha256};
     let seat = crate::canonical_role_name(seat).to_ascii_lowercase();
-    let id = format!(
-        "schedule-{:x}",
-        Sha256::digest(serde_json::to_vec(&(urgent, &seat, trip))?)
-    );
-    let home = crate::mailbox_store::mailbox_home(root);
-    let path = crate::mailbox_store::mailbox_dir(home.root()).join(format!("{id}.json"));
-    if path.try_exists()? {
-        return Ok(());
+    let id = format!("schedule-{:x}", Sha256::digest(trip.as_bytes()));
+    aida_core::mailbox::ensure_local_mailbox_dir(root)?;
+    let dir = crate::mailbox_store::mailbox_dir(root);
+    let lock = std::fs::File::open(&dir)?;
+    fs2::FileExt::try_lock_exclusive(&lock).context("locking schedule mail delivery")?;
+    let path = dir.join(format!("{id}.json"));
+    match std::fs::symlink_metadata(&path) {
+        Ok(metadata) if metadata.is_file() => {
+            let message = aida_core::mailbox::parse_message_file(&path, &std::fs::read(&path)?)?;
+            anyhow::ensure!(
+                message.id == id && message.from == "aida-schedule",
+                "invalid schedule mail {id}"
+            );
+            return Ok(());
+        }
+        Ok(_) => anyhow::bail!("invalid schedule message path {}", path.display()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
     }
     crate::mailbox_store::write_message(
-        home.root(),
+        root,
         &Message {
             thread_id: id.clone(),
             id,
@@ -1592,7 +1602,7 @@ fn schedule_mail(
             timestamp: Utc::now().timestamp_millis(),
             in_reply_to: None,
             body: format!("{job} ({trip})\n\n{body}"),
-            urgent,
+            urgent: false,
             intent: Intent::Fyi,
             retracted: false,
             deleted: false,
@@ -1603,21 +1613,6 @@ fn schedule_mail(
             relayed_from: None,
         },
     )
-}
-
-const ROUTE_ALERT: &str = "Still due after at least three failure trips";
-
-fn unconsumed_route_finding(ledger: &JobLedger) -> Option<crate::DoctorFinding> {
-    ledger
-        .due_since
-        .filter(|_| ledger.unconsumed_trips.len() == 3)?;
-    Some(crate::DoctorFinding {
-        category: "scheduler-driver".into(),
-        id: format!("schedule-route-unconsumed:{}", ledger.job),
-        summary: format!("Schedule route {}: {ROUTE_ALERT}", ledger.job),
-        action: "Review the evidence with `aida schedule due`, then report the job done".into(),
-        safe_heal: false,
-    })
 }
 
 /// Exit status recorded for a substrate job whose command this binary does
@@ -1843,7 +1838,6 @@ fn done_as(
         l.due_since = None;
         l.due_reason = None;
         l.due_failure = None;
-        l.unconsumed_trips.clear();
     })?;
     let mut state = load_state(project_root)?;
     let entry = state.tasks.entry(job.to_string()).or_default();
@@ -3279,13 +3273,6 @@ pub(crate) fn scheduler_driver_doctor_findings(
             findings.extend(build_invalid_route_findings(&c.tasks));
             // trace:BUG-2142 | ai:claude
             findings.extend(build_unsupported_command_findings(&c.tasks));
-            let ledgers = schedule_ledger::load_all(&store_root(project_root));
-            findings.extend(
-                c.tasks
-                    .iter()
-                    .filter(|task| task.enabled)
-                    .filter_map(|task| unconsumed_route_finding(ledgers.get(&task.name)?)),
-            );
             findings
         })
         .unwrap_or_default();
@@ -4485,8 +4472,20 @@ fn failure_trip(
     } else {
         (Vec::new(), None)
     };
-    let typed = is_performance.then(|| serde_json::to_string(&performance).unwrap_or_default());
-    let stdout = typed.as_deref().unwrap_or(outcome.stdout.trim());
+    // Keep the human summaries from the doctor's JSON envelope.
+    let stdout = outcome.stdout.trim();
+    let rendered = serde_json::from_str::<serde_json::Value>(stdout)
+        .ok()
+        .map(|value| {
+            value["findings"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|finding| finding["summary"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
+        });
+    let stdout = rendered.as_deref().unwrap_or(stdout);
     let report = task
         .command
         .as_ref()

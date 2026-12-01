@@ -2794,7 +2794,7 @@ fn bug_1655_trip_disk_guard(root: &Path, status: i32, stderr: &str) -> Vec<Event
             Ok(TaskOutcome {
                 status: if cmd.display == DISK { status } else { 0 },
                 stdout: if cmd.display == DISK && stderr.is_empty() {
-                    format!("finding: {}", "界".repeat(3000))
+                    serde_json::json!({"findings": [{"summary": format!("finding: {}", "界".repeat(3000))}]}).to_string()
                 } else {
                     String::new()
                 },
@@ -4055,36 +4055,8 @@ fn story_3131_landing_drought_has_own_timeout() {
     }
 }
 
-// trace:STORY-3321 | ai:codex
-#[test]
-fn failure_reports_mail_each_trip_and_alert_once() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
-    let route = seat_task("guard-route", &["advisor"], None, &["CronJobFailed"]);
-    let mut events = bug_1655_trip_disk_guard(root, 1, "");
-    for i in 1..=4 {
-        bug_1655_route(root, vec![route.clone()], &events);
-        let ledger = schedule_ledger::load(&store_root(root), &route.name).unwrap();
-        assert_eq!(unconsumed_route_finding(&ledger).is_some(), i >= 3);
-        let mail = crate::mailbox_store::read_local_messages(root).unwrap();
-        let alerts = mail.iter().filter(|msg| msg.urgent).count();
-        assert_eq!((mail.len() - alerts, alerts), (i, usize::from(i >= 3)));
-        assert!(mail.iter().any(|msg| msg.body.contains("finding: ")));
-        let mut next = events.last().unwrap().clone();
-        let EventKind::CronJobFailed { trip_id, .. } = &mut next.kind else {
-            panic!("expected failure")
-        };
-        *trip_id = Some(format!("trip-{i}"));
-        next.ts += Duration::seconds(1);
-        events.push(next);
-    }
-    let ledger = schedule_ledger::load(&store_root(root), "disk-headroom-guard").unwrap();
-    let report = ledger.failure_trips[0].report.as_ref().unwrap();
-    assert_eq!(report.len(), 8190);
-    assert!(std::fs::read_to_string(log_path(root))
-        .unwrap()
-        .contains(report));
-}
+#[path = "maintenance_schedule_mail_tests.rs"]
+mod mail_tests;
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
 #[test]
