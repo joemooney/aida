@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-01T11:31:52.775803402Z
+modified_at: 2026-12-01T11:32:44.576348396Z
 req_type: Bug
 tags:
 - admission
@@ -712,6 +712,25 @@ comments:
   modified_at: 2026-12-01T11:31:42.849029554Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23161-5ae5-7b21-937a-2ee598a36587
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:32):
+    # BUG-2740 NARROW-BY-REMOVAL on #4951 (MAIN; advisor-123 04:43 ruling on the CR @6b3653aa; DRIVE; TOP PRIORITY: the store-lock jam fix). Lane: CODEX. EXISTING branch of #4951 (rework it in place; it is NOT a reason to stop). Keep the PR's existing (BUG-2740) trailer. ≤120 changed lines; NET-NEGATIVE preferred. AC1 (the actual jam fix) is CLEAN; do NOT touch it.
+    The CR blocks ONLY on the AC2 holder diagnostic (store_lock.rs): the operation allowlist misses real writers like `add` and `mcp-serve`, and live-argv attribution can misattribute on PID reuse. Fix by REMOVAL:
+    (1) DELETE live-argv attribution (describe_pid / live_command / reading the holder's /proc/<pid>/cmdline) AND the operation allowlist ENTIRELY.
+    (2) The lock-timeout message shows ONLY:
+      - the holder PID;
+      - its start time, RE-VERIFIED by re-reading /proc/locks after the stat (same pid AND starttime, else print "holder changed");
+      - the operation ONLY from the writer's OWN store-writer-info sidecar, and ONLY when the sidecar's pid+starttime match the verified holder; otherwise "operation unknown".
+    (3) TESTS: a sidecar whose pid/starttime does not match gives "operation unknown"; the holder changing between the two /proc/locks scans gives "holder changed". Delete or adjust tests for the removed allowlist and argv behaviour.
+    DEFERRED (do not address; recorded on BUG-2740): the sidecar read after the deadline; the cold-start socket reserved across sync/setup; the queue-head change rewriting the attempt receipt; the stale preflight_vendor cache across the wait; --rereview waiting before the role refusal; the early disk sample persisted into a deferral.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for store_lock/lane_admission, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:32:44.576348396Z
+  modified_at: 2026-12-01T11:32:44.576348396Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
