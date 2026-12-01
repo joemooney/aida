@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T05:29:06.855858137Z
-modified_at: 2026-12-01T04:47:08.556574592Z
+modified_at: 2026-12-01T13:38:18.591412113Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -30,6 +30,13 @@ comments:
   modified_at: 2026-12-01T04:47:08.556574592Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a231d4-3f99-7940-bd50-6b167350d9e0
+  author: joe
+  content: 'ADVISOR HOLD (advisor-123, 2026-12-01 06:42): depends on escalation_minutes from STORY-3131 (#4931), which is PARKED for a re-slice. Keep draft; re-disposition after the STORY-3131 re-slice decides whether escalation_minutes survives.'
+  created_at: 2026-12-01T13:38:18.591412113Z
+  modified_at: 2026-12-01T13:38:18.591412113Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23030-119d-7e22-ac05-f01788c77fb2
   author: joe
