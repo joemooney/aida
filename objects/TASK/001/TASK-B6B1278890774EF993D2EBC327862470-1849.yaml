@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   tests/test_showcase_build.py:326 — The fixture fabricates all three buttons, runs scripts in a hard-coded order, and skips about.html's new head script in its inline-page branch. The test still passes if a tested page loses its System button or About loses its pre-paint initializer. Build the fixture from the actual page controls and execute or assert the relevant head script order, including About.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-12-01T21:35:39.704488182Z
+modified_at: 2026-12-01T23:17:41.502738399Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -215,6 +215,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a233e6-4fb4-7c10-816f-ddb9149bf124
+  author: aida-auto-bump
+  timestamp: 2026-12-01T23:17:41.428996800Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a233e6-4ffe-7fd0-8dd3-a48027a05898
+  timestamp: 2026-12-01T23:17:41.502734520Z
+  agent: aida
+  commit_sha: f77dfd436e921ab050dc7785f3835a59d4dab133
+  summary: 'Full sweep of the four-file landed diff against protected main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. The landed tree 2bc98e738ad71924c23d41db215dd462c0642b32 matches the attested PR head''s tree. GitHub FAST and merge-hold checks passed for the attested head. Review used source and existing evidence. TASK-3774 — PASS - Over-cap multi-hunk window boundaries, start/end, target coordinates and bodies: verified by exact-head CI for `cargo test -p aida-cli-lib --lib task3774_over_cap_patch_preserves_separate_hunks` within the review_prepare ratchet group. - Workspace-mode over-cap untracked synthetic patch produces ordered, capped windows covering all three lines: verified by exact-head CI for `cargo test -p aida-cli-lib --lib task3774_workspace_splits_over_cap_untracked_file` within the same group. TASK-3715 — PASS - Confirmed telemetry and weighted score use the shared effective severity policy: verified by tracing the consolidated rows through effective_severity_rank to the buckets and weighted score calculation. - Error- and unknown-labelled documentation findings promote low code rows to high and critical without double-counting: verified by exact-head CI for `cargo test -p aida-cli-lib --lib telemetry_counts_effective_severity_of_promoted_doc_findings`, which checks two confirmed rows and a score of 15. TASK-3677 — PASS - Plain Antigravity opt-in notice gives the command and verification context without config jargon: verified by the notice and exact stderr assertions in `cargo test -p aida-cli-lib --lib story3202_unverified_vendor_is_refused_as_a_default`, passed in exact-head CI. - Trusted selection still requires an explicit Antigravity opt-in and checkout settings cannot cause the hint: verified by that test and `cargo test -p aida-cli-lib --lib story3202_pr_checkout_vendor_never_picks_the_finder`, both passed in exact-head CI. TASK-3770 — PASS - Picker controls come from actual markup: verified by the exact button type, preference, label and pressed-state assertions feeding the VM fixture in `python3 -m unittest tests.test_showcase_build.ShowcaseBuildTests.test_system_theme_survives_navigation_and_reload`. - Relevant active head scripts run in declared order, including About''s pre-picker initializer: verified by ordered script and attribute assertions and the VM''s persisted System assertion before picker setup in that fixture. - Equivalent ordinary relative head script URLs are identified before order validation: verified by source inspection of relative URL resolution and query/fragment removal, and the early ./app.js fixture in `python3 -m unittest tests.test_showcase_build.ShowcaseBuildTests.test_misordered_relative_head_script_is_detected`. The showcase test file is identical to the member squash whose validation is documented in the TASK-3770 review trail. - Normal-storage Light is selected from Dark and must update the palette and pressed state: verified by the transition assertions and exact storage writes in the navigation/reload fixture. - Browser handling of duplicate HTML attributes: not-applicable-because the TASK-3770 advisor ruling explicitly deferred it. - Executability of the selected inline script element: not-applicable-because the TASK-3770 advisor ruling explicitly deferred it. - Additional browser URL normalization beyond the ordinary relative cases: not-applicable-because the promotion declares this residue deferred. The ratchet manifest retains all protected-base groups, test names and shared modules, adding only the two patch-window cases and the telemetry regression. Exact-head CI matched all 311 manifest tests and passed all 70 in the review_prepare group. No new actionable findings.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
@@ -224,11 +238,7 @@ filed_at:
   aida_build_sha: c4dc7d01348
   vendor: claude
   session: 01a22d4ad31a
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-3770: PASS for deriving controls from markup, checking and running About''s external initializer, and asserting a Dark-to-Light transition. PARTIAL for the real head-script order: the original ./app.js regression is covered, but the equivalent %2e/app.js declaration is still excluded. The two findings deferred by the round-two ruling are retained. The pinned head is four commits behind integration. Promotion #5035 touched the same file, but the current base has the same file content as the merge base, and the findings are in the PR''s fixture. Exact-head FAST CI passed; the merge-hold status was pending. The implementer reported 27 passing showcase tests. Review used source and existing evidence.'
-  recovery_hint: address the review findings, move TASK-3770 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T15:42:56.270658448Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T23:17:41.428989812Z
+  completion_sha: f77dfd436e921ab050dc7785f3835a59d4dab133
