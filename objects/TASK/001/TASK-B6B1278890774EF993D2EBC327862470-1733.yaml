@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T09:44:56.431623857Z
+modified_at: 2026-12-01T09:45:26.793579300Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -97,6 +97,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3701 (origin TASK-b6b1278890774ef993d2ebc327862470-1733) — partial. The worksheet has no numbered Acceptance or Verify section, so the following lines enumerate its description and the authoritative task brief.. Triage reason: r1 CR on #5026 @f2db5618'
   created_at: 2026-12-01T09:44:56.431621937Z
   modified_at: 2026-12-01T09:44:56.431621937Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a230fe-ad4b-7f32-83c5-bdc388065d60
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3701):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f2db56183884
+    Recorded: 2026-12-01T09:42:28.598151112+00:00
+    Findings:
+    1. TASK-3701 / BUG-2686 AC3: Shared-workspace and explicit-store syncs can skip GC for low memory without leaving the promised record. aida-cli-lib/src/store_cmd.rs:109 uses the store directory's parent as the event root, and aida-cli-lib/src/events.rs:1243 requires that parent's .aida directory to exist. Workspace init places aida-store beside the code repos and creates .aida inside each repo (aida-core/src/workspace.rs:156,233–243), so a successful workspace db sync can lose every low-memory event on a normal writable installation. An explicit --file <store-dir> similarly uses the store's parent even though CLI dispatch treats the explicit directory as the project root (aida-cli-lib/src/cli_entry.rs:620–637). Pass the resolved event root to maintenance or use a doctor-visible counter under the resolved store, keep stderr quiet, and cover a sync where the store parent has no .aida.
+    2. Repeated low-memory db sync calls can grow the shared event stream past its configured cap on a checkout that never starts a drain. The append at aida-cli-lib/src/events.rs:1245–1253 has no independent retention and the only production rotation call is at drain start (aida-cli-lib/src/drain_state.rs:749–754). Event readers such as events::read_all at events.rs:909 load the whole stream. Bound this high-frequency diagnostic with a separate counter or retention that works without a drain while preserving the shared stream's rotation contract.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T09:45:26.603809932Z
+  modified_at: 2026-12-01T09:45:26.603809932Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
