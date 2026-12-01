@@ -3098,6 +3098,7 @@ pub(crate) fn failing_ci_log_excerpt(
         .current_dir(project_root)
         .args(["run", "view", run_id, "--log-failed"])
         .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record())
         .ok()?;
     if !out.status.success() {
         return None;

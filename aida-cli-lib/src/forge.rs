@@ -2526,7 +2526,6 @@ pub(crate) fn watcher_command(root: &Path) -> Option<impl Fn() -> Command + '_> 
             Some((gh, repo))
         })?;
     Some(move || {
-        crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
         let mut command = Command::new(&gh);
         command.current_dir(root);
         if let [host, _, _] = repo.split('/').collect::<Vec<_>>().as_slice() {
@@ -3421,7 +3420,7 @@ impl Forge for GitHubForge {
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let label = format!("gh pr view {id} --json commits");
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry(&label, &cfg, sink, || {
+        let out = crate::network_retry::retry_output(&label, &cfg, sink, None, || {
             let mut c = Command::new(&gh);
             c.current_dir(&project_root).args([
                 "pr",
@@ -3432,7 +3431,8 @@ impl Forge for GitHubForge {
                 "-q",
                 ".commits[].messageHeadline",
             ]);
-            c
+            c.output_retrying_etxtbsy()
+                .inspect(|_| crate::forge_calls::record())
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -3471,7 +3471,7 @@ impl Forge for GitHubForge {
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let label = format!("gh pr view {id} --json reviewDecision");
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry(&label, &cfg, sink, || {
+        let out = crate::network_retry::retry_output(&label, &cfg, sink, None, || {
             let mut c = Command::new(&gh);
             c.current_dir(&project_root).args([
                 "pr",
@@ -3480,7 +3480,8 @@ impl Forge for GitHubForge {
                 "--json",
                 "reviewDecision,latestReviews",
             ]);
-            c
+            c.output_retrying_etxtbsy()
+                .inspect(|_| crate::forge_calls::record())
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -6078,6 +6079,7 @@ pub(crate) fn commit_ci_api_tail(
     let mut child = command
         .spawn()
         .with_context(|| format!("`{} api {endpoint}` failed to spawn", cli.display()))?;
+    crate::forge_calls::record_command(&command);
     let mut stdout = child.stdout.take().context("no stdout pipe")?;
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -7725,6 +7727,9 @@ pub(crate) mod emergency_land {
                 .stdout(stdout.try_clone()?)
                 .stderr(stderr.try_clone()?)
                 .spawn()?;
+            if self.kind == ForgeKind::GitHub {
+                crate::forge_calls::record();
+            }
             let deadline = Instant::now() + budget.min(Duration::from_secs(45));
             let status = loop {
                 if let Some(status) = child.try_wait()? {

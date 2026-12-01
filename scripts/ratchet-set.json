@@ -2,6 +2,19 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "task_3684_forge_caller_tests::",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs",
+      "tests": [
+        "task3684_standalone_review_watch_labels_forge_calls",
+        "task3684_main_watch_labels_forge_calls",
+        "task3684_seat_watcher_labels_forge_calls",
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"

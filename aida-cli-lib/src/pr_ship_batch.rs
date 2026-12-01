@@ -467,7 +467,8 @@ impl GitHubPorts {
         let out = std::process::Command::new(gh)
             .current_dir(&self.project_root)
             .args(["pr", "view", &pr.to_string(), "--json", fields])
-            .output()?;
+            .output()
+            .inspect(|_| crate::forge_calls::record())?;
         anyhow::ensure!(
             out.status.success(),
             "gh pr view {pr} failed: {}",

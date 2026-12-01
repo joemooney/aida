@@ -5874,6 +5874,7 @@ pub(crate) fn pr_state_for_spec(project_root: &std::path::Path, spec: &str) -> O
             "5",
         ])
         .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record())
         .ok()?;
     if !out.status.success() {
         return None;

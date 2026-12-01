@@ -2,54 +2,73 @@
 //! account-wide core budget; this local log records which AIDA poller spent
 //! it, so `aida doctor` can name the seat starving the train.
 //!
-//! Every `gh` resolution (and review-watch's pinned PATH spawn) appends one
-//! `<unix-seconds> <caller>` line to `~/.aida/forge-calls.log`. The caller is
-//! a process-wide label that poller entrypoints set; anything else is `cli`.
+//! Tracked GitHub CLI launches append `<unix-seconds> <caller>` lines to
+//! `~/.aida/forge-calls.log`. Availability probes are excluded. Pollers
+//! label their calling thread, which defaults to `cli`.
 //! Recording is best effort: an unwritable log never fails the forge call.
 // trace:BUG-2735 | ai:claude
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::rc::Rc;
 
-static CALLER: Mutex<&str> = Mutex::new("cli");
+// trace:TASK-3682 | ai:codex
+thread_local! {
+    static CALLER: Cell<&'static str> = const { Cell::new("cli") };
+    static SCOPES: RefCell<Vec<Rc<&'static str>>> = const { RefCell::new(Vec::new()) };
+}
 const LOG: &str = "forge-calls.log";
 /// Rotate to `<log>.1` past this size; ~50k lines, well over an hour of calls.
 const ROTATE_BYTES: u64 = 1 << 20;
 const WINDOW_SECS: i64 = 3600;
 
-fn swap(label: &'static str) -> &'static str {
-    let mut caller = CALLER.lock().unwrap_or_else(|e| e.into_inner());
-    std::mem::replace(&mut *caller, label)
-}
-
-/// Label this process's forge calls for the rest of its life.
+/// Label this thread's unscoped forge calls.
 pub(crate) fn set_caller(label: &'static str) {
-    swap(label);
+    CALLER.set(label);
 }
 
-/// Restores the previous caller label when dropped.
-pub(crate) struct CallerScope(&'static str);
+/// Removes only its own scope on drop. The guard stays on its creating thread.
+pub(crate) struct CallerScope(Rc<&'static str>);
 
 impl Drop for CallerScope {
     fn drop(&mut self) {
-        swap(self.0);
+        let retain = |active: &Rc<_>| !Rc::ptr_eq(active, &self.0);
+        let _ = SCOPES.try_with(|scopes| scopes.borrow_mut().retain(retain));
     }
 }
 
-/// Label forge calls made until the returned guard drops.
+/// Label forge calls on this thread until the returned guard drops.
 pub(crate) fn scope(label: &'static str) -> CallerScope {
-    CallerScope(swap(label))
+    let label = Rc::new(label);
+    SCOPES.with_borrow_mut(|scopes| scopes.push(Rc::clone(&label)));
+    CallerScope(label)
 }
 
 pub(crate) fn log_path() -> Option<PathBuf> {
     Some(crate::kernel::aida_home_dir()?.join(".aida").join(LOG))
 }
 
+/// Attribute a successful launch in a shared process runner.
+pub(crate) fn record_command(cmd: &std::process::Command) {
+    let exe = cmd.get_program();
+    let named_gh = Path::new(exe).file_name().is_some_and(|name| name == "gh");
+    if !cmd.get_args().eq(["--version"])
+        && (named_gh
+            || aida_core::exec_context::Environment::capture()
+                .var("AIDA_TEST_GH_BINARY")
+                .is_ok_and(|path| exe == path))
+    {
+        record();
+    }
+}
+
 /// Append one call for the current caller.
 pub(crate) fn record() {
-    let caller = *CALLER.lock().unwrap_or_else(|e| e.into_inner());
+    let caller = SCOPES
+        .with_borrow(|scopes| scopes.last().map(|label| **label))
+        .unwrap_or_else(|| CALLER.get());
     let Some(path) = log_path() else { return };
     let _ = append(&path, chrono::Utc::now().timestamp(), caller);
 }

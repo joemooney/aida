@@ -256,6 +256,7 @@ fn run_bounded(
         // belongs in the wrapper, not at each call site.
         // trace:BUG-1735 | ai:claude
         .spawn_retrying_etxtbsy()?;
+    crate::forge_calls::record_command(&cmd);
     // Only used to target the kill below; on non-unix targets nothing reads
     // it, so it is cfg-gated too rather than left as a dead binding.
     #[cfg(unix)]

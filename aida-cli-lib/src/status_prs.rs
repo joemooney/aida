@@ -315,6 +315,7 @@ pub(crate) fn detect_merged_pr_with_time(
             "number,mergedAt",
         ])
         .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record())
         .ok()?;
     if !out.status.success() {
         return None;
@@ -1689,7 +1690,8 @@ pub(crate) fn collect_all_pr_head_branches(
             "--json",
             "headRefName",
         ])
-        .output_retrying_etxtbsy();
+        .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record());
     let Ok(out) = out else { return set };
     if !out.status.success() {
         return set;
@@ -4894,6 +4896,7 @@ pub(crate) fn gh_pr_is_merged(project_root: &std::path::Path, n: u64) -> Option<
             ".state",
         ])
         .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record())
         .ok()?;
     if !out.status.success() {
         return None;

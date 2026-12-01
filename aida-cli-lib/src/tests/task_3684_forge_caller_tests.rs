@@ -1,6 +1,7 @@
 // trace:TASK-3684 | ai:codex
 use crate::test_env::{AmbientGuard, EnvVarsGuard};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const REPO: &str = "github.com/fixture/project";
 
@@ -146,18 +147,46 @@ fn task3684_seat_watcher_labels_forge_calls() {
 }
 
 #[test]
-fn task3684_watcher_command_closure_records_its_call() {
+fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let root = std::env::current_dir().unwrap();
-    let gh = fake_gh(&root, 5000);
-    let _env = EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", &gh), ("GH_REPO", REPO)]);
+    fake_gh(&root, 5000);
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = EnvVarsGuard::set(&[("PATH", &path), ("GH_REPO", REPO)]);
 
-    assert!(!log_path().exists());
+    assert!(crate::resolve_gh_binary().is_some());
     let command = crate::forge::watcher_command(&root).unwrap();
-    // Resolving the executable records a call before the closure is invoked.
-    assert_eq!(callers(), ["cli"]);
     let _ = command();
-    assert_eq!(callers(), ["cli", "cli"]);
+    assert!(!log_path().exists());
+
+    let ready = std::sync::Barrier::new(2);
+    std::thread::scope(|threads| {
+        for label in ["first", "second"] {
+            let (ready, command) = (&ready, &command);
+            threads.spawn(move || {
+                let _scope = crate::forge_calls::scope(label);
+                ready.wait();
+                let mut cmd = command();
+                cmd.args(["api", "rate_limit", "--cache", "60s"]);
+                let out = crate::command_output_with_timeout(cmd, Duration::from_secs(3));
+                ready.wait();
+                assert!(out.unwrap().status.success());
+            });
+        }
+    });
+    let outer = crate::forge_calls::scope("outer");
+    let inner = crate::forge_calls::scope("inner");
+    drop(inner);
+    crate::forge_calls::record();
+    let inner = crate::forge_calls::scope("inner");
+    drop(outer);
+    crate::forge_calls::record();
+    drop(inner);
+    crate::forge_calls::record();
+    let mut labels = callers();
+    assert_eq!(labels.len(), 5);
+    labels[..2].sort_unstable();
+    assert_eq!(labels, ["first", "second", "outer", "inner", "cli"]);
 }

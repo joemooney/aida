@@ -97,7 +97,7 @@ pub(crate) fn deadline_output(
     unbounded: impl FnOnce(&mut std::process::Command) -> std::io::Result<std::process::Output>,
 ) -> std::io::Result<std::process::Output> {
     let Some(deadline) = forge_lookup_deadline() else {
-        return unbounded(&mut cmd);
+        return unbounded(&mut cmd).inspect(|_| crate::forge_calls::record_command(&cmd));
     };
     output_before(cmd, deadline)
 }
@@ -146,7 +146,10 @@ pub(crate) fn forge_lookup_output(
     match timeout {
         Some(timeout) if timeout.is_zero() => Ok(None),
         // trace:BUG-1735 | ai:claude
-        None => cmd.output_retrying_etxtbsy().map(Some),
+        None => cmd
+            .output_retrying_etxtbsy()
+            .inspect(|_| crate::forge_calls::record_command(&cmd))
+            .map(Some),
         Some(timeout) => {
             let started = std::time::Instant::now();
             match command_output_with_timeout(cmd, timeout) {

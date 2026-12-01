@@ -427,6 +427,7 @@ pub(crate) fn count_completed_with_open_changes(
             "title,body,headRefName",
         ])
         .output_retrying_etxtbsy()
+        .inspect(|_| crate::forge_calls::record())
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
                 EvidenceUnavailable::MissingExecutable("gh")
