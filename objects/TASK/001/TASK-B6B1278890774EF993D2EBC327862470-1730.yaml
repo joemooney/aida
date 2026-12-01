@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T20:22:45.475914535Z
+modified_at: 2026-12-01T20:27:02.350417922Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -460,6 +460,22 @@ comments:
   modified_at: 2026-12-01T20:14:09.599858511Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2334a-183c-73b0-9e73-75006998eb47
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3d9890a79f15c69d7ff0cac8fa9982e52b0050a9.
+
+    - AC1 [evidence: behavioral-test] — The no-upstream CLI fixture at aida-cli/tests/task_3694_first_run_next_ids.rs:60 compares the ID printed by TOON add and show with both next commands and executes the emitted reject command. The root and delegated-block cases at aida-cli/tests/story_105_agreed_and_local_ids.rs:195 and :504 cover the agreed and local pair. The human alias fixture at aida-cli/tests/story_078_node_aliases.rs:594 covers alias and canonical display.
+    - Merge-only inspection — The first parent is the published PR head a8784dadb008 and the second is origin/main at 0a32e7aed181. Compared the merge-base diff, index, worktree and untracked additions. All four PR Rust paths are byte-for-byte identical to the first parent. The only three-way overlap is scripts/ratchet-set.json, whose selected test entries are the exact union of both parents.
+    - Adversarial probes — TOON confirmation and next commands share the stored primary ID in requirements_cli.rs:3627 and :3961. Show uses the stored ID at :6992 and :7256. Checked the case and zero-padding identity path, the canonical and friendly display paths, local-only and dual-ID records, and the handling of missing IDs and multiple next rows. The diff changes output and fixtures and introduces no authority or gate path. No merge-round fixes were needed.
+    - Validation — Formatting, diff whitespace and the source ratchet check passed, with 301 ratchet entries verified. Targeted CLI integration tests, CI guard tests and the fast gate are running or queued in the launcher. Full CI and independent review need the merged head on PR #5021.
+
+    Host handoff — Publish the existing merge commit on task-3694-toon-friendly-id, keeping the PR title and trailer. Dispatch fresh review at that head, then train immediately after full CI and review gates pass.
+  created_at: 2026-12-01T20:27:02.350417922Z
+  modified_at: 2026-12-01T20:27:02.350417922Z
+  session_id: 01a23345c5cd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
