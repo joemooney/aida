@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
 
   Traceability: the new tests carry only `// trace:BUG-2797`, so `aida criteria` still lists BUG-2797 AC1-AC3 as untraced, although bug_2797_held_refs_retry_preserves_active_and_recovered_status and bug_2797_refs_requires_done_at_the_locked_write (auto_bump_done_tests.rs:6676, :6738) exercise them. Tag the tests with the criterion IDs.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:20:03.673429657Z
-modified_at: 2026-12-01T05:18:49.181515995Z
+modified_at: 2026-12-01T07:07:15.609224585Z
 req_type: Task
 tags:
 - carried-from:BUG-2797
@@ -126,6 +126,22 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a2306d-dad1-7752-8528-2b04ef369fce
+  author: aida-auto-bump
+  timestamp: 2026-12-01T07:07:15.537325781Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2306d-db19-7b31-9578-cb88bc52a1d7
+  timestamp: 2026-12-01T07:07:15.609221020Z
+  agent: aida
+  commit_sha: afa02c7d77ee5361a2fa48fc2aae2425c7e4874f
+  summary: 'Reviewed the full five-file landing diff from protected main bd4d9763c95d9acfc906233c5311daa5aa96e2f6 to tree 2ecf71a819585f34c7977651ec3e17ebfd183174. The supplied binary diff reproduced byte for byte, the original PR head has that tree, and all four promoted patches match their integration members by stable patch ID. The worksheet has four completing follow-ups with description-based criteria. - TASK-3703 (origin TASK-b6b1278890774ef993d2ebc327862470-1736), remove the stale comparison to the retired ecosystem-watch scaffold — verified by the pinned scaffold_init.rs hunk and the existing dest.exists() && !force guard, which the revised documentation describes. - TASK-HOME-1847, initialize dropdowns when theme.js is absent — verified by app.js registering navigation before consulting the optional theme binding and by the #5001 reported showcase test run. The focused regression, `python3 -m unittest tests.test_showcase_build.ShowcaseBuildTests.test_navigation_works_without_theme_script`, checks click, aria-expanded, Escape and focus restoration without loading the theme script. - TASK-HOME-1763, link BUG-2797 AC1 to both regressions — verified by `aida criteria BUG-2797` on the reviewed checkout, which resolves both test locations and their assertions about Refs retries and the locked Done check. - TASK-HOME-1763, link BUG-2797 AC2 to the recovery regression — verified by `aida criteria BUG-2797` resolving the held-retry test and source inspection of its persisted Approved assertion after a later bump scan. - TASK-HOME-1763, link BUG-2797 AC3 to the status-preservation regression — verified by `aida criteria BUG-2797` resolving the held-retry test and source inspection of its In Progress and persisted Approved assertions. The criteria report has zero untested criteria and zero unanchored tests. - TASK-HOME-1770, call the normal doctor entry point and require exactly one unset-host advisory — verified by the journey test invoking the built CLI and counting occurrences across both streams, plus the #5004 reported targeted pass for `cargo test -p aida-cli --test journey doctor_watch_host_advisory`. - TASK-HOME-1770, require zero advisories for a configured and registered host — verified by the same journey test writing an active WatchHost registry entry and asserting zero occurrences. It also checks one advisory with the corresponding reason for an unknown host, a path, and a trailing-space ID. FAST CI run 46581264360 succeeded at the exact reviewed head, and merge-hold-gate passed. FULL shard jobs were skipped in this FAST run. Behavioral test evidence for the changed fixtures comes from the matching member reports and source inspection. No actionable findings.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
@@ -135,3 +151,7 @@ filed_at:
   aida_build_sha: 671fdce2ffa
   vendor: claude
   session: 01a22ae1d8c6
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T07:07:15.537318497Z
+  completion_sha: afa02c7d77ee5361a2fa48fc2aae2425c7e4874f
