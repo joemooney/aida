@@ -1,0 +1,31 @@
+id: 01a23111-5839-7f13-8046-09463220e9ad
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1905
+title: 'Review follow-up: aida-cli-lib/src/agent_registry_root.rs:545-551 and :584-587 (TASK-3574, F3, previously de'
+description: |-
+  From TASK-3574
+  Reviewed sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
+
+  aida-cli-lib/src/agent_registry_root.rs:545-551 and :584-587 (TASK-3574, F3, previously deferred by the advisor): an unrelated standalone main checkout or private clone with a `.git` directory can keep pruned linked-worktree markers Unknown while a live lease or process remains. Follow up by distinguishing a positively identified standalone checkout from ambiguous Git evidence.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T10:05:50.009456951Z
+modified_at: 2026-12-01T10:05:50.009456951Z
+req_type: Task
+tags:
+- carried-from:TASK-3574
+- finding-hash:836d8926
+- from-review:TASK-3574
+relationships:
+- rel_type: References
+  target_id: 01a22004-7a38-7410-af5f-86141b369364
+  created_at: 2026-12-01T10:06:14.026523900Z
+filed_at:
+  code_sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
+  branch: pr-5013
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: ac1fd34e491
+  vendor: claude
+  session: 01a2310e11f7
