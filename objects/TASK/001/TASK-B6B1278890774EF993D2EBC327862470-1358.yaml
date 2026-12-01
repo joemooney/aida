@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-01T00:57:08.532954656Z
+modified_at: 2026-12-01T01:50:41.640624867Z
 req_type: Task
 tags:
 - integration
@@ -571,6 +571,23 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:57:08.329914370Z
   modified_at: 2026-12-01T00:57:08.329914370Z
+- id: 01a22f4c-69d2-7442-9f2b-78de684f3743
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:50):
+    # TASK-3874 S1a r3 on #4964: an ALLOWLIST, not attack enumeration (advisor aida-d3 18:05 ruling on the CR @8304842b; DRIVE; product-15). Lane: CLAUDE (codex's cyber filter refuses this content). MAIN, EXISTING branch of #4964 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the (Refs TASK-3874) trailer. ≤300 changed lines vs main; if over, the walk + config check are the priority. After you push, add NEW commits only; never amend or force-push.
+    THE RULING: stop enumerating attacks. ADMIT local patch identity only by a fail-closed ALLOWLIST. Identity is computed ONLY if ALL of these hold:
+     (a) a BOUNDED lstat walk of the ENTIRE git dir (objects, refs, packed files, info, everything; cap ~200k entries; over cap → STRICT) finds NO symlinks and NO alternates;
+     (b) the repo config, read with --no-includes, has NO include.* / includeIf.* keys;
+     (c) the checkout passed the existing git-dir/common-dir trust-boundary checks.
+    Anything else → STRICT, identity omitted.
+    TESTS: one per allowlist condition (a symlink anywhere in the git dir; alternates; over the entry cap; an include.* key; an includeIf.* key; a boundary failure) → STRICT, plus a clean repo → identity computed. (B3) the test reads the git COMMAND LOG after the linked/partial verdict calls and asserts NO object-read command ran.
+    DO NOT ADDRESS: (4) SHA-256 object format; (5) the writer inventory (deferred on TASK-3874). If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run the review_risk + gate ledger tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast; paste results; push to #4964. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T01:50:41.640624867Z
+  modified_at: 2026-12-01T01:50:41.640624867Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
