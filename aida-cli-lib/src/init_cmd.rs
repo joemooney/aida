@@ -523,22 +523,12 @@ fn scaffold_summary_rows(root: &std::path::Path, paths: &[String]) -> Vec<String
     rows
 }
 
-/// The paths for the uncommitted-files hint, with AIDA's skill directories in
-/// the shared `.agents/skills/` folded into one quoted `aida-*` pathspec so the
-/// command stays readable.
+/// Render the stageable scaffold paths verbatim so the hint stages only the
+/// individual shipped skills selected by `portable_pack_commit_paths`.
 // trace:TASK-3952 | ai:claude
-fn git_add_hint_paths(paths: &[String]) -> Vec<String> {
-    use aida_core::scaffolding::inventory::PORTABLE_PACK;
-    let skill_prefix = format!("{PORTABLE_PACK}/aida-");
-    let mut out: Vec<String> = paths
-        .iter()
-        .filter(|p| !p.starts_with(&skill_prefix))
-        .cloned()
-        .collect();
-    if paths.iter().any(|p| p.starts_with(&skill_prefix)) {
-        out.push(format!("'{skill_prefix}*'"));
-    }
-    out
+// trace:TASK-3580 | ai:codex
+fn git_add_hint_paths(paths: &[String]) -> String {
+    paths.join(" ")
 }
 
 /// BUG-565: split scaffold paths into `(to_stage, ignored)` by asking git which
@@ -1621,7 +1611,7 @@ fn commit_init_scaffolding(
             }
             println!(
                 "  They are not committed. Review them with `git status`, then save them with:\n    git add {} && git commit -m 'chore: scaffold AIDA'\n  (Scripts and CI can run `aida init --commit` instead.)",
-                git_add_hint_paths(&stageable).join(" "),
+                git_add_hint_paths(&stageable),
             );
         }
         return Ok(false);

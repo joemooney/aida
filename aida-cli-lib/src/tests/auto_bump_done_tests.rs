@@ -6671,7 +6671,10 @@ fn bug_2696_canonical_landing_unchanged_graph_completes_parent() {
     assert_eq!(status, RequirementStatus::Completed);
 }
 
-// trace:BUG-2797 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1763 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-557.AC1 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-557.AC2 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-557.AC3 | ai:codex
 #[test]
 fn bug_2797_held_refs_retry_preserves_active_and_recovered_status() {
     let (_tmp, root, store_path) = init_test_project();
@@ -6733,7 +6736,7 @@ fn bug_2797_held_refs_retry_preserves_active_and_recovered_status() {
     assert_eq!(status_of(&storage, spec), RequirementStatus::Approved);
 }
 
-// trace:BUG-2797 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-557.AC1 | ai:codex
 #[test]
 fn bug_2797_refs_requires_done_at_the_locked_write() {
     let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::ReopenRefsParent);
