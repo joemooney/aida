@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T15:12:47.850445172Z
+modified_at: 2026-12-01T15:13:18.390710857Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -187,6 +187,21 @@ comments:
   modified_at: 2026-12-01T15:12:47.659545373Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2322b-5726-7433-bcb9-0a9f18c282ab
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 08:13):
+    # TASK-3743 r3 on #5033 (MAIN; advisor-123 08:17 ruling on the r2 CR @92ba5b70; drive; completion veto). Lane: CODEX. EXISTING branch of #5033 (rework it in place; it is NOT a reason to stop). Keep the (TASK-3743) trailer. ≤80 changed lines. Build on r2's pulldown-cmark shared helper.
+    F1: the supported LEGACY inline form (`Acceptance:` on its own line, then `AC1. Existing criterion`, then `- [ ] Remaining criterion`) loses both criteria. Route the legacy inline Acceptance form through the SAME shared helper so its criteria are found.
+    F2: merge-time completion can still award Done when a genuine unchecked criterion is added or reopened after publication. MERGE-TIME completion must RE-CHECK the criteria on the LANDED tree's description and withhold Done if any genuine unchecked criterion is outstanding.
+    F3: veto and reporting disagree on `-<TAB>[ ] Real criterion` (pulldown-cmark treats a tab after the hyphen as a task item; reporting doesn't). Use ONE shared task-item parser for both the veto and the criteria reporting.
+    TESTS: one per finding (the legacy inline form found; reopened-after-publication withholds Done at merge; tab-after-hyphen consistent across veto and reporting). Existing criteria tests still pass.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for criteria/publication_completion, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T15:13:18.390710857Z
+  modified_at: 2026-12-01T15:13:18.390710857Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
