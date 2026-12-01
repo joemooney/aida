@@ -1,0 +1,33 @@
+id: 01a23052-b0b7-7302-9b54-1bf13f8449e3
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1873
+agreed_id: TASK-3999
+title: Doctor scaffold check derives its path set from a single scaffolder-owned inventory (ends the TASK-3578 r1-r3 fan-out)
+description: |
+  Follow-up to TASK-3578 (#4996), filed by product-17 on the advisor-123 23:43 ruling.
+
+  Problem: the doctor uncommitted-scaffold check (aida-cli-lib/src/doctor/uncommitted_scaffold.rs) keeps a HAND-MAINTAINED list of AIDA-generated paths. Each review round found a different generated file the list missed:
+  - r1: deletions and replacements were reported as new scaffold.
+  - r2: nested skill files such as .claude/skills/aida-pr/examples/pr-description-template.md (aida-core/src/scaffolding/mod.rs ~2129-2152).
+  - r3: the CLAUDE.md @.claude/AIDA.md import, and .claude/skills/local/README.md (scaffolding/mod.rs ~522-530, ~2107).
+  The check can't keep up with what init actually writes.
+
+  ## Acceptance
+  - AC1: The scaffolder exposes a single inventory of the AIDA-managed paths it writes (files and managed regions such as the CLAUDE.md import). The doctor check derives its path set from that inventory only; there is no separate hand list.
+  - AC2: A test fails if init writes a path that the inventory does not list (scaffold a fresh repo, then compare the written paths with the inventory).
+  - AC3: .claude/settings.json is compared by its AIDA-managed hook entries only. A user edit elsewhere in the file does not trigger the warning (scaffolding/mod.rs ~1125-1134 classifies it as user-shared).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T06:37:35.287083569Z
+modified_at: 2026-12-01T06:37:35.287083569Z
+req_type: Task
+filed_at:
+  code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bd4d9763c95
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
