@@ -962,3 +962,40 @@ fn task_1417_relationship_collapse_declares_view_limit_at_threshold() {
          threshold:\n{six_toon_out}"
     );
 }
+
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 | ai:codex
+#[test]
+fn doctor_watch_host_advisory() {
+    let (_tmp, repo, home) = init_repo();
+    let unset = "no landing-watch host is designated";
+    for (policy, needle, expected) in [
+        ("[landing]\n", unset, 1),
+        ("[landing]\nwatch_host='B'\n", unset, 0),
+        (
+            "[landing]\nwatch_host='Unknown'\n",
+            "watch_host 'Unknown' is not a registered node",
+            1,
+        ),
+        ("[landing]\nwatch_host='/checkout/B'\n", "/checkout/B", 1),
+        ("[landing]\nwatch_host='B '\n", "is not a node id", 1),
+    ] {
+        std::fs::write(repo.join(".aida/config.toml"), policy).unwrap();
+        git(&repo, &["add", "-f", ".aida/config.toml"]);
+        git(&repo, &["commit", "-qm", "watch policy"]);
+        git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let output = aida(&repo, &home)
+            .arg("doctor")
+            .env("AIDA_STORE", repo.join(".aida-store"))
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{stderr}");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let count = stderr
+            .lines()
+            .chain(stdout.lines())
+            .filter(|line| line.contains(needle))
+            .count();
+        assert_eq!(count, expected, "{stdout}\n{stderr}");
+    }
+}

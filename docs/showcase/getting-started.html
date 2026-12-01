@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/aida-icon.png"><link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="assets/aida-icon.png">
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="guide.css">
 <!-- trace:STORY-2839 | ai:claude -->
-<script>try{if(localStorage.getItem('aida-theme')==='dark')document.documentElement.setAttribute('data-theme','terminal')}catch(e){}</script>
+<script src="theme.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -61,7 +61,6 @@ aida init</code></pre>
 <p>Operators can follow the <a href="setup.html">supported setup and storage guide</a>.</p>
 <p>Before creating specs in a fresh clone of an <a href="../../README.md#cloning-an-existing-aida-project">existing AIDA project</a>, run <code>aida init</code> (or <code>aida node acquire</code>) in the clone to establish its local identity. Follow the project&#x27;s onboarding guidance and preserve existing adoption/configuration choices. Operators can consult the <a href="../cli/07-project-setup.md">setup reference</a> and <a href="../cli/10-storage.md">storage reference</a>. The <a href="../first-project.md">first-project walkthrough</a> is a detailed command-oriented exercise for operators and agents; ordinary users can start with the steps below.</p>
 <h2 id="3-record-your-first-spec">3. Record your first spec</h2>
-<p>     tests/test_getting_started_commands.py. Keep them working as written. --&gt;</p>
 <p>A spec records one piece of intended behaviour and how you will know it is done. Your agent normally writes specs for you, but you can add one yourself:</p>
 <pre><code>aida add &quot;Greet by name with a configurable greeting&quot; --description &quot;## Acceptance
 - greet() takes an optional greeting and defaults to Hello&quot;
@@ -82,7 +81,7 @@ aida review prepare --from main --specs &lt;ID&gt;</code></pre>
 <li><strong>Token-Budgeted Semantic Review Batches</strong>: the files grouped into pieces small enough for one reviewer pass.</li>
 <li><strong>Active Path-Scoped Review Playbooks</strong>: the checklist that applies to each kind of file, such as Python or general code.</li>
 </ul>
-<p>To have an agent review the batches, add <code>--run-review</code>: <code>aida review prepare --run-review --from main</code>. It uses Claude Code by default (<code>--agent codex</code> selects the Codex CLI), so that agent&#x27;s CLI must be installed, on your <code>PATH</code> and signed in.</p>
+<p>To have an agent review the batches, add <code>--run-review</code>: <code>aida review prepare --run-review --from main</code>. It uses Claude Code by default (<code>--agent codex</code> selects the Codex CLI), so that agent&#x27;s CLI must be installed, on your <code>PATH</code> and signed in. The Codex CLI runs inside a bubblewrap sandbox, so <code>bwrap</code> must be installed and your system must allow unprivileged user namespaces; when it does not, the review refuses before it starts, and <code>aida doctor --fix-sandbox</code> shows the steps.</p>
 <h2 id="5-start-with-a-conversation">5. Start with a conversation</h2>
 <p>Tell your AIDA-aware agent what you want to build. For example:</p>
 <blockquote><p>Add a way to export invoices. Before implementing it, record the agreed behavior and acceptance criteria in AIDA. Ask me about choices that affect customers.</p></blockquote>

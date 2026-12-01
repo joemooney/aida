@@ -9,7 +9,7 @@
 // trace:BUG-2735 | ai:claude
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -58,20 +58,35 @@ pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> 
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    if std::fs::metadata(path).is_ok_and(|m| m.len() > ROTATE_BYTES) {
-        std::fs::rename(path, path.with_extension("log.1"))?;
-    }
     let mut options = std::fs::OpenOptions::new();
     options.create(true).append(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW);
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    // One short O_APPEND write per line keeps concurrent writers whole.
-    options
-        .open(path)?
-        .write_all(format!("{at} {caller}\n").as_bytes())
+    let open_regular = |path: &Path| {
+        let file = options.open(path)?;
+        let metadata = file.metadata()?;
+        if !metadata.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected a regular file",
+            ));
+        }
+        Ok((file, metadata))
+    };
+
+    // Keep the lock inode stable across rotation and hold it through the write.
+    // trace:TASK-3692 | ai:codex
+    let (lock, _) = open_regular(&path.with_extension("log.lock"))?;
+    fs2::FileExt::lock_exclusive(&lock)?;
+    let (mut log, metadata) = open_regular(path)?;
+    if metadata.len() > ROTATE_BYTES {
+        std::fs::rename(path, path.with_extension("log.1"))?;
+        (log, _) = open_regular(path)?;
+    }
+    log.write_all(format!("{at} {caller}\n").as_bytes())
 }
 
 /// Calls per caller since `now - 1h`, most first, from the log at `path`
@@ -173,5 +188,54 @@ mod tests {
             describe_in(&path, 300),
             "Top consumers in the last hour: seat-watcher 2."
         );
+    }
+
+    #[test]
+    fn task3692_concurrent_writers_preserve_rotation_and_every_append() {
+        const WRITERS: usize = 12;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LOG);
+        let original = format!("100 original\n{}\n", " ".repeat(ROTATE_BYTES as usize));
+        std::fs::write(&path, &original).unwrap();
+
+        let start = std::sync::Barrier::new(WRITERS);
+        // Each append opens its own file description, so flock contends just
+        // as it does for callers in separate processes.
+        std::thread::scope(|scope| {
+            for writer in 0..WRITERS {
+                let (start, path) = (&start, &path);
+                scope.spawn(move || {
+                    let caller = writer.to_string();
+                    start.wait();
+                    append(path, 200, &caller).unwrap();
+                });
+            }
+        });
+        assert_eq!(
+            std::fs::read_to_string(path.with_extension("log.1")).unwrap(),
+            original
+        );
+        let mut expected: Vec<_> = (0..WRITERS).map(|writer| format!("200 {writer}")).collect();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut actual: Vec<_> = text.lines().collect();
+        actual.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(actual, expected);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn task3692_symlink_log_is_refused_before_rotation() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LOG);
+        let target = dir.path().join("target");
+        let original = "x".repeat(ROTATE_BYTES as usize + 1);
+        std::fs::write(&target, &original).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+
+        assert!(append(&path, 200, "cli").is_err());
+        assert!(path.is_symlink());
+        assert!(!path.with_extension("log.1").exists());
+        assert_eq!(std::fs::read_to_string(target).unwrap(), original);
     }
 }

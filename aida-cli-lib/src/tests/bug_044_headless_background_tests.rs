@@ -970,6 +970,18 @@ impl Fixture {
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     }
 
+    // trace:TASK-73022632D35647CCA3858B18AC0723E3-091 | ai:codex
+    fn rework(lease: &str) -> Self {
+        let fx = Self::new(lease);
+        use std::io::Write;
+        let mut config = std::fs::OpenOptions::new()
+            .append(true)
+            .open(fx.project.join(".aida/config.toml"))
+            .unwrap();
+        writeln!(config, "[doctor.disk_headroom]\nmin_free_gib = 1").unwrap();
+        fx
+    }
+
     /// Put the seat on the lease branch with one commit, pushed to a bare
     /// `origin`: a rework round's seat at launch. Returns that head.
     fn with_origin(&self) -> String {
@@ -1111,7 +1123,7 @@ fn a_rework_round_parked_on_its_old_pr_head_is_resumed() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b050rework01");
+    let fx = Fixture::rework("b050rework01");
     let head = fx.with_origin();
     let cargo = fx.path("bin").join("cargo");
     std::fs::create_dir_all(cargo.parent().unwrap()).unwrap();
@@ -1155,7 +1167,7 @@ fn a_rework_round_that_committed_but_did_not_push_is_not_shipped() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b050rework02");
+    let fx = Fixture::rework("b050rework02");
     let head = fx.with_origin();
     let err = fx
         .run_with_pr(
@@ -1187,7 +1199,7 @@ fn a_pushed_rework_round_is_shipped_while_the_forge_lags() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let fx = Fixture::new("b050rework03");
+    let fx = Fixture::rework("b050rework03");
     let head = fx.with_origin();
     fx.run_with_pr(
         Some((7, Some(head))),

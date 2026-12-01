@@ -1730,6 +1730,74 @@ fn is_long_local_id(id: &str) -> bool {
     aida_core::id_identity::IdKey::parse(id).is_some_and(|k| k.is_node_local())
 }
 
+// trace:TASK-3604 | ai:codex
+fn register_codex_mcp(
+    list_cmd: std::process::Command,
+    add_cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> bool {
+    use crate::bounded_process::{command_output_with_timeout_io, BoundedCommandOutput};
+
+    let run = |mut cmd: std::process::Command, args: &[&str]| {
+        cmd.args(args).stdin(std::process::Stdio::null());
+        command_output_with_timeout_io(cmd, timeout)
+    };
+    let Ok(BoundedCommandOutput::Completed(list)) = run(list_cmd, &["mcp", "list"]) else {
+        return false;
+    };
+    if !list.status.success() || String::from_utf8_lossy(&list.stdout).contains("aida") {
+        return false;
+    }
+    matches!(
+        run(add_cmd, &["mcp", "add", "aida", "--", "aida", "mcp-serve"]),
+        Ok(BoundedCommandOutput::Completed(add)) if add.status.success()
+    )
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod mcp_registration_tests {
+    use super::register_codex_mcp;
+
+    #[test]
+    // trace:TASK-3604 | ai:codex
+    fn sleeping_mcp_commands_are_bounded() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, Instant};
+
+        let dir = tempfile::tempdir().unwrap();
+        for slow in ["list", "add"] {
+            let program = dir.path().join(slow);
+            let log = program.with_extension("log");
+            std::fs::write(
+                &program,
+                format!(
+                    r#"#!/bin/sh
+[ "$(readlink /proc/self/fd/0)" = /dev/null ] || exit 2
+echo "$*" >> "$0.log"
+if [ "$2" = "{slow}" ]; then exec sleep 15; fi
+"#
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let start = Instant::now();
+            assert!(!register_codex_mcp(
+                std::process::Command::new(&program),
+                std::process::Command::new(&program),
+                Duration::from_secs(1)
+            ));
+            assert!(start.elapsed() < Duration::from_secs(10));
+            let expected = if slow == "list" {
+                "mcp list\n"
+            } else {
+                "mcp list\nmcp add aida -- aida mcp-serve\n"
+            };
+            assert_eq!(std::fs::read_to_string(log).unwrap(), expected);
+        }
+    }
+}
+
 /// Workflow scaffolding shared by all `aida init` modes — builds skills,
 /// commands, hooks, MCP integration, etc. Called by both centralized and
 /// distributed init paths after their respective storage setup is complete.
@@ -2103,28 +2171,15 @@ fn complete_init_scaffolding(
         // trace:TASK-3965 | ai:claude
         && crate::version_probe_available("codex")
     {
-        // Check if already configured
-        let mcp_list = std::process::Command::new("codex")
-            .args(["mcp", "list"])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-            .unwrap_or_default();
-
-        if !mcp_list.contains("aida") {
-            match std::process::Command::new("codex")
-                .args(["mcp", "add", "aida", "--", "aida", "mcp-serve"])
-                .output()
-            {
-                Ok(o) if o.status.success() => {
-                    println!(
-                        "{} Codex CLI MCP server configured",
-                        crate::glyph(crate::glyphs::Glyph::Check).green()
-                    );
-                }
-                _ => {
-                    // Silently skip — codex mcp add may fail for various reasons
-                }
-            }
+        if register_codex_mcp(
+            std::process::Command::new("codex"),
+            std::process::Command::new("codex"),
+            crate::bounded_process::VERSION_PROBE_TIMEOUT,
+        ) {
+            println!(
+                "{} Codex CLI MCP server configured",
+                crate::glyph(crate::glyphs::Glyph::Check).green()
+            );
         }
     }
 

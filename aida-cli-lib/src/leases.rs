@@ -359,6 +359,25 @@ pub(crate) fn read_exact_lease_snapshot(
     Ok(Some((lease, raw)))
 }
 
+// trace:BUG-2715 | ai:codex
+fn read_lease_text(path: &std::path::Path, limit: u64, flags: i32) -> std::io::Result<String> {
+    use std::{io::Read, os::unix::fs::OpenOptionsExt};
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(flags | libc::O_NONBLOCK)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("lease is not a regular file"));
+    }
+    let mut raw = String::new();
+    file.take(limit.saturating_add(1))
+        .read_to_string(&mut raw)?;
+    if raw.len() as u64 > limit {
+        return Err(std::io::Error::other("oversized lease"));
+    }
+    Ok(raw)
+}
+
 /// The lease's last sign of life: the later of `started_at` and its lease
 /// file's mtime (heartbeats, role changes and lease rewrites bump it — the
 /// same freshness clock `auto_release_decision_for_lease` uses). The file is
@@ -816,7 +835,7 @@ pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
             {
                 continue;
             }
-            if let Ok(content) = std::fs::read_to_string(&p) {
+            if let Ok(content) = read_lease_text(&p, u64::MAX, 0) {
                 if let Ok(lease) = toml::from_str::<SessionLease>(&content) {
                     out.push(lease);
                 }
@@ -1456,14 +1475,37 @@ pub(crate) fn lease_holder_record(
 ) -> Option<aida_core::proc_identity::HolderRecord> {
     use aida_core::proc_identity::HolderRecord;
     let raw = l.holder_record.as_ref()?;
-    Some(
-        aida_core::proc_identity::recorded_holder(
-            raw,
-            l.active_pid,
-            l.active_pid_start_time.as_deref(),
-            l.pid_namespace,
-        )
-        .unwrap_or_else(HolderRecord::refused),
+    Some(bound_lease_holder(l, raw).unwrap_or_else(HolderRecord::refused))
+}
+
+// trace:BUG-2715 | ai:codex
+pub(crate) fn bound_lease_holder(
+    l: &SessionLease,
+    raw: &str,
+) -> Result<aida_core::proc_identity::HolderRecord, aida_core::proc_identity::HolderRefusal> {
+    use aida_core::proc_identity::{HolderRecord, HolderRefusal};
+    let invalid =
+        || HolderRefusal::EvidenceUnavailable("invalid or oversized holder record".into());
+    if raw.len() > 64 * 1024 {
+        return Err(invalid());
+    }
+    let original: HolderRecord = serde_json::from_str(raw).map_err(|_| invalid())?;
+    if original.refusal().is_some() {
+        let envelope: serde_json::Value = serde_json::from_str(raw).map_err(|_| invalid())?;
+        if envelope["version"] != 1
+            || envelope["node_id"] != ""
+            || envelope.get("identity") != Some(&serde_json::Value::Null)
+            || uuid::Uuid::parse_str(original.generation()).is_err()
+        {
+            return Err(invalid());
+        }
+        return Ok(original);
+    }
+    aida_core::proc_identity::recorded_holder(
+        raw,
+        l.active_pid,
+        l.active_pid_start_time.as_deref(),
+        l.pid_namespace,
     )
 }
 
@@ -2286,6 +2328,52 @@ pub(crate) fn read_lease_file_for_gate(
     }
 }
 
+/// Every session candidate can own the requested branch until its evidence is read.
+pub(crate) fn list_clone_reclaim_leases(
+    project_root: &std::path::Path,
+) -> Result<Vec<SessionLease>, String> {
+    // Read each original once, before filtering by branch or accepting a lock-only entry.
+    // trace:BUG-2715 | ai:codex
+    let dir = leases_dir(project_root);
+    let diagnostic = |path: &std::path::Path, why: &dyn std::fmt::Display| {
+        format!(
+            "unknown lease ownership at {}: {why}; inspect with `stat -- {}`",
+            path.display(),
+            crate::session_end::shell_single_quote(&path.to_string_lossy())
+        )
+    };
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(diagnostic(&dir, &e)),
+    };
+    let mut leases = Vec::new();
+    for entry in entries {
+        let path = entry.map_err(|e| diagnostic(&dir, &e))?.path();
+        let filename = path.file_name().unwrap().to_string_lossy();
+        if !filename.ends_with(".toml") || is_lease_companion(&filename) {
+            continue;
+        }
+        let raw = read_lease_text(&path, 1024 * 1024, libc::O_NOFOLLOW)
+            .map_err(|e| diagnostic(&path, &e))?;
+        match toml::from_str::<SessionLease>(&raw) {
+            Ok(lease)
+                if path.file_stem().and_then(|stem| stem.to_str()) == Some(lease.id.as_str())
+                    || (lease.tree_kind != crate::seat_clone::TreeKind::Clone
+                        && path == crate::mcp_claim::mcp_claim_path(&dir, &lease.scope)) =>
+            {
+                leases.push(lease)
+            }
+            Ok(_) => return Err(diagnostic(&path, &"lease identity mismatch")),
+            Err(_)
+                if filename.starts_with(crate::worktree_lock::LOCK_ONLY_PREFIX)
+                    && crate::worktree_lock::parse_lock_only_entry(&raw).is_ok() => {}
+            Err(e) => return Err(diagnostic(&path, &e)),
+        }
+    }
+    Ok(leases)
+}
+
 /// Lease listing for the requeue gate. Reads only real lease files (see
 /// [`is_session_lease_file`]). An unreadable lease directory is an error; a
 /// missing one is a definite "no leases". A lease that stays unparseable after
@@ -2347,13 +2435,13 @@ fn list_leases_strict_inner(
         // trace:TASK-2813 | ai:claude
         if any_unparseable_is_unknown
             && name.starts_with(crate::worktree_lock::LOCK_ONLY_PREFIX)
-            && std::fs::read_to_string(&p)
+            && read_lease_text(&p, u64::MAX, 0)
                 .is_ok_and(|body| crate::worktree_lock::parse_lock_only_entry(&body).is_ok())
         {
             continue;
         }
         let label = p.display().to_string();
-        match read_lease_file_for_gate(&label, || std::fs::read_to_string(&p), spec_ids) {
+        match read_lease_file_for_gate(&label, || read_lease_text(&p, u64::MAX, 0), spec_ids) {
             LeaseFileRead::Lease(lease) => out.push((p.clone(), *lease)),
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
