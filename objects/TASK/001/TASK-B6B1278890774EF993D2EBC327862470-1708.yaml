@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:31:32.408963561Z
-modified_at: 2026-12-01T09:09:41.664242689Z
+modified_at: 2026-12-01T09:16:58.957837886Z
 req_type: Task
 tags:
 - carried-from:TASK-3618
@@ -38,6 +38,27 @@ comments:
   modified_at: 2026-12-01T08:50:46.207985781Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230e4-a2e3-7fa2-be70-7bea6d2a08f5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d6f617ba4d1b231da28495e67a4e13b964b6f222. Reviewed `git diff origin/main...HEAD`, the integration-base diff, `git diff HEAD`, and the untracked-file inventory. The TASK-3695 patch is in the native working tree. Hosted CI evidence for that patch is pending host publication.
+
+    - AC1: [evidence: behavioral-test] PASS. Four and five leading spaces before `# x` produce no heading. `aida-core/src/review_engine.rs:4492`.
+    - AC2: [evidence: behavioral-test] PASS. Each indentation width from zero through three produces a heading. `aida-core/src/review_engine.rs:4489`.
+    - AC3: [evidence: behavioral-test] PASS. A later heading is found after indented code and a blank separator. `aida-core/src/review_engine.rs:4495`.
+    - Fence compatibility: [evidence: behavioral-test] PASS. The existing marker, length, and suffix cases in `snippetless_doc_finding_tracks_opening_fence` passed. `aida-core/src/review_engine.rs:4462`.
+
+    The launcher ran 48 `review_engine::tests::` tests, all passing. `check-ratchets.py --only-set` matched 292 tests. The workspace formatting check and `git diff --check` passed.
+
+    Deep pass: The existing caller preserves original text and translates the returned index to a one-based line. The heading prefix counts ASCII spaces, with tab, mixed tab-space, and Unicode space exclusions exercised. The regression covers no eligible heading, one eligible heading, and an ineligible candidate followed by an eligible one. The ratchet entry exactly matches the plain Rust test name and module filter. The patch changes Markdown anchor selection only and introduces no authority path.
+
+    Open follow-up: Existing fence recognition strips indentation before identifying fence markers. A marker in an indented code block may consume a later valid heading. Filed draft finding TASK-73022632d35647cca3858b18ac0723e3-098 for that separate behavior. No fix was needed after review for the heading prefix change.
+  created_at: 2026-12-01T09:16:58.957837886Z
+  modified_at: 2026-12-01T09:16:58.957837886Z
+  session_id: 01a230dd450f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-db71-7953-8fe6-ffcf8944cd49
   author: joe
