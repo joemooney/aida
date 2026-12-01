@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-01T00:24:53.107177461Z
+modified_at: 2026-12-01T00:38:21.062547765Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -408,6 +408,22 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-01T00:22:36.889895941Z
   modified_at: 2026-12-01T00:22:36.889895941Z
+- id: 01a22f09-d3a8-7421-9d78-4676afc301c5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0157a05f2e0ea7cf454ae08c15dea992ffe82bed and the Round 4 native worktree diff against that head. Reviewed the PR merge-base diff, working-tree changes, and untracked inventory before declaring host publication.
+
+    AC1: [evidence: behavioral-test] The production standalone launcher now owns both stamps. The first writes a generation and the second can qualify a bootless stamp only with an exact retained Child capture and definite reap. The Zombie case in task_3367_standalone_fast_exit_keeps_only_the_verified_worker_stamp releases the child before the first stamp, checks the persisted coordinates, and exercises the host pending-commit path.
+    AC2: [evidence: behavioral-test] The same regression checks exact preservation and missing-holder refusal, then changes only the boot and only the generation in otherwise valid stamps. The refusal assertions require IdentityChanged and use a commit callback that panics if called.
+    AC3: [evidence: manual-inspection] sweep_probe_refs only reads loose-ref mtime when both the timestamp and PID are absent. The existing leaked_probe_refs test covers the retention and deletion decisions.
+
+    Probes: Compared the writer, bound lease decoder, and publication consumer for exact start, namespace, PID, and boot agreement. Checked the missing, malformed, different-generation, and different-boot paths and the empty/multiple-ref sweep behavior. The retained-child qualification preserves EvidenceUnavailable for cooperative admission. First-stamp write failure stops the launch, and absent exact capture or reap cannot qualify a bootless stamp. No existing guard or negative test was removed or ignored.
+    Validation to date: formatting, git diff --check, ratchet-set manifest (282 tests), and the Python ownership liveness ratchet (2 tests) passed. Launcher Cargo and FAST gate jobs are still pending. Exact-head CI will follow the host commit.
+  created_at: 2026-12-01T00:38:21.062547765Z
+  modified_at: 2026-12-01T00:38:21.062547765Z
+  session_id: 01a22efd33e4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
