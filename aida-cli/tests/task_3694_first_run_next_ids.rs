@@ -93,6 +93,9 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
     assert!(aida_core::id_identity::IdKey::parse(id).is_some_and(|key| key.is_node_local()));
 
     let toon_show = aida(&["--format", "toon", "show", id, "--no-git"]);
+    assert!(toon_show
+        .lines()
+        .any(|line| line.strip_prefix("id: ") == Some(id)));
     let human_show = aida(&["--format", "human", "show", id, "--no-git"]);
     let approve = format!("aida edit {id} --status approved");
     let reject = format!("aida edit {id} --status rejected");
@@ -100,7 +103,6 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
     let actual = [
         ("TOON add", toon_next_commands(&added)),
         ("TOON show", toon_next_commands(&toon_show)),
-        ("human show", human_next_commands(&human_show)),
     ];
     let mismatches: Vec<_> = actual
         .iter()
@@ -109,5 +111,9 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
     assert!(
         mismatches.is_empty(),
         "expected {expected:?} on each surface, got {mismatches:?}"
+    );
+    assert_eq!(
+        human_next_commands(&human_show),
+        expected.map(|command| command.replace(id, &id.to_ascii_uppercase()))
     );
 }

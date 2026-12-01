@@ -603,9 +603,10 @@ fn node_alias_spec_scope_commands_act_on_the_canonical_id() {
     f.ok(&["node", "alias", "set", "HOME"]);
 
     // `aida add` confirms with the display form; --canonical-ids keeps it raw.
-    let added = f.ok(&["add", "--title", "second story", "--type", "story"]);
+    let added = f.ok(&["add", "--title=second", "--type=story", "--format=human"]);
     assert!(added.starts_with("Added: STORY-HOME-002 - "), "{added}");
     let raw = f.ok(&[
+        "--format=human",
         "--canonical-ids",
         "add",
         "--title",
