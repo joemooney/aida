@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a232ad-5086-7b62-8ba5-09e8059388c7
+  position: -1647000
+  added_by: role:implementer
+  note: '#5056 conflicts after #5027'
+  added_at: 2026-12-01T20:16:11.470512721Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
   position: -1646000
   added_by: role:implementer
