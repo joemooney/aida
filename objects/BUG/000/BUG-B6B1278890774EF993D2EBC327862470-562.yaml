@@ -8,12 +8,12 @@ description: |-
   Acceptance criteria:
   - AC1: every file operation beneath a confined directory is performed relative to the pinned directory fd (openat/renameat/mkdirat with O_NOFOLLOW; no path re-resolution), so moving the directory cannot redirect it outside the repository; on non-Linux, use the same dirfd APIs or refuse.
   - AC2: a race test moves the already-open directory OUTSIDE the repository between pin and use; the caller's write/read/rename stays confined (or is refused) and nothing appears outside the checkout.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-11-30T23:35:59.584883411Z
+modified_at: 2026-12-01T00:22:54.878226009Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -137,6 +137,11 @@ comments:
   created_at: 2026-11-30T23:35:59.769390467Z
   modified_at: 2026-11-30T23:35:59.769390467Z
   session_id: 01a22ecebf96
+- id: 01a22efb-aa9e-7a23-a7e9-63d6470dae9b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original head tree. BUG-2802 AC1 FAIL: descriptor-relative lookup and the in-checkout identity test are present, but the November 30 advisor ruling requires a fresh boundary check at each operation and post-mutation verification. AC2 PARTIAL: the traced moved-directory test checks helper-entry refusal and an unchanged outside tree, but misses actual content reads and report publication after a move. FAST CI passed at the exact head. This verdict is based on source review and existing CI evidence.. No triage reason was given.'
+  created_at: 2026-12-01T00:22:54.878221052Z
+  modified_at: 2026-12-01T00:22:54.878221052Z
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
@@ -230,6 +235,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a22efb-aa9e-7a23-a7e9-63ca51f46cfb
+  author: joe
+  timestamp: 2026-12-01T00:22:54.878203822Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 01603f9e2aaf9def56523809adf93a8d61aee03b
@@ -244,11 +256,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-11-30T22:28:42.871035175Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Reviewed the complete pinned landing diff against main c0249497a19212ca68554e94e79a7ef670cd7d54 and verified that the landing tree matches the original head tree. BUG-2802 AC1 FAIL: descriptor-relative lookup and the in-checkout identity test are present, but the November 30 advisor ruling requires a fresh boundary check at each operation and post-mutation verification. AC2 PARTIAL: the traced moved-directory test checks helper-entry refusal and an unchanged outside tree, but misses actual content reads and report publication after a move. FAST CI passed at the exact head. This verdict is based on source review and existing CI evidence.'
-  recovery_hint: address the review findings, move BUG-2802 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-30T23:35:59.584883411Z
