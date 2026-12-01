@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
 
   Onboarding regression for agent-run inits (non-TTY, the path docs/getting-started.md has an agent take). The default now leaves the scaffolding uncommitted and also stops seeding the human_only 'Commit AIDA scaffolding' task (init_cmd.rs:2454 `!scaffolding_committed && commit_requested`). The only reminder is one stdout hint. BUG-445 (init_cmd.rs:2478-2486) records why that matters: an `aida queue work` worktree branched from main lacks .gitignore, .claude and .aida/config.toml, so lane work there runs without hooks or skills, and a bare `git add .` can commit cache or session symlinks. Follow-up: keep a durable reminder that does not take the user's first ID (a doctor/status check or first_run hint), or have queue work warn when the primary holds uncommitted AIDA scaffolding.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T11:37:05.149768259Z
+modified_at: 2026-12-01T11:38:12.009031381Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -426,6 +426,13 @@ comments:
   modified_at: 2026-12-01T11:37:04.992106756Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23165-e8a9-7bf3-a872-fc8fa13fa253
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3578 / TASK-b6b1278890774ef993d2ebc327862470-1621 — request changes. The generated worksheet has no formal Acceptance or Verify block. The criteria below come from the approval comment and the subsequent advisor briefs. Reviewed all three files in the integration merge-base diff at 167df7a08eb5a5eac64e6e7d9c633df87568a3d2. The head is two commits behind integration tip 3e6bfe644ed0dc8d8f9cd37850465c452bc0625d. Neither base commit changes the finding paths or the relevant Git behavior.. Triage reason: #5029 CR: clean git env (final fix-up)'
+  created_at: 2026-12-01T11:38:12.009025060Z
+  modified_at: 2026-12-01T11:38:12.009025060Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
@@ -549,6 +556,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23165-e8a9-7bf3-a872-fc7c7a9c70ec
+  author: joe
+  timestamp: 2026-12-01T11:38:12.009013070Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 2c764ec06581bdf3bc0bc1f9cbad815646a0f5f0
@@ -558,24 +574,3 @@ filed_at:
   aida_build_sha: f0ad200d8c6
   vendor: claude
   session: 01a2206d9751
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3578 / TASK-b6b1278890774ef993d2ebc327862470-1621 — request changes. The generated worksheet has no formal Acceptance or Verify block. The criteria below come from the approval comment and the subsequent advisor briefs. Reviewed all three files in the integration merge-base diff at 167df7a08eb5a5eac64e6e7d9c633df87568a3d2. The head is two commits behind integration tip 3e6bfe644ed0dc8d8f9cd37850465c452bc0625d. Neither base commit changes the finding paths or the relevant Git behavior.
-
-    Durable warning after non-TTY init, no spec ID used, setup guide and affected paths shown, and no staging or commit command — verified by the read-only focused and full doctor routes and the assertions in cargo test -p aida-cli --test task_3956_init_first_id non_tty_init_scaffold_reminder_clears_after_commit.
-    Hook wiring and scripts appear while pending and the report clears after the scaffold is committed — verified by the hooks-enabled fixture and committed-tree assertions in the same regression.
-    Deleted or replaced scaffold paths appear once as differs from HEAD — verified by the removed skill example and staged settings deletion with a replacement in the same regression.
-    Control characters and backticks in displayed paths are escaped — verified by the decoded JSON action assertions for newline, ESC and backtick in the same regression.
-    The generated CLAUDE.md import is detected without flagging project prose — verified by the scanner's shared CLAUDE_AIDA_IMPORT constant and the import-pending, committed-import and prose-only assertions in the same regression.
-    The named Git repository and index variables, including GIT_COMMON_DIR, are removed from both probes, and a linked-worktree invocation still sees the primary checkout's dirty state — verified by source inspection and the implementer's reported pass for cargo test -p aida-cli --test task_3956_init_first_id init_scaffold_check_ignores_git_overrides_from_a_linked_worktree on the published patch. GIT_OBJECT_DIRECTORY and GIT_ALTERNATE_OBJECT_DIRECTORIES removal is verified by source inspection.
-    The scan stays bound to the primary checkout under inherited Git repository selection — unverified. Runtime Git configuration can still redirect the working tree, as described in finding 1.
-    Local skills README — not-applicable-because the advisor made inclusion conditional on the shipped-path source already yielding it, and that source excludes it.
-    Prefix-based ownership, settings.json hooks-only comparison, consolidating the shared scaffold inventory and preserving other doctor findings after an inspection error — not-applicable-because the advisor explicitly deferred them.
-
-    Exact-head hosted FAST gates, compilation, Build (ubuntu-latest), and merge-hold-gate passed. FAST skipped the full runtime shards. No local test or build commands were run. The review claim attempt was refused by the read-only filesystem. This is the standalone verdict draft.
-  recovery_hint: address the review findings, move TASK-3578 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T11:35:45.246665591Z
