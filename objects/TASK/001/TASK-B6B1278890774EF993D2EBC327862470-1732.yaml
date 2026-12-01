@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-01T08:33:46.332770035Z
+modified_at: 2026-12-01T08:39:27.215211426Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -37,6 +37,26 @@ comments:
   modified_at: 2026-12-01T08:28:12.544897412Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230c2-44f0-7d21-8952-c6700f8c75cf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2abf7ce209a6d889879f0109090f7cce72e0e75f. The merge-base diff against origin/main was empty. I reviewed the native working-tree diff and the untracked test module.
+
+    PASS for the pickup brief.
+    - AC1: [evidence: behavioral-test] Oversized project values clamp to 512 MiB per packing thread and two threads. aida-core/src/git_ops/store_gc_tests.rs:10 covers 100,000 MiB and 64 threads.
+    - AC2: [evidence: behavioral-test] A lower project setting of 256 MiB and one thread survives unchanged. aida-core/src/git_ops/store_gc_tests.rs:12.
+    - AC3: [evidence: behavioral-test] Overrides above the host ceilings and overrides above a smaller project setting both keep the effective project ceiling. Valid lower overrides remain usable. aida-core/src/git_ops/store_gc_tests.rs:13.
+    - AC4: [evidence: configuration-validation] Both worktree keys are inventoried as bounded policy in scripts/config-trust.toml:680. The config-trust inventory test passed in the 51-test aida-ci-guards run.
+    - AC5: [evidence: documentation-inspection] docs/cli/10-storage.md:36 documents the ceilings, the per-thread unit and precedence. The compaction guard at aida-cli-lib/src/store_cmd.rs:121 still checks lane capacity and the memory floor before repack. Opportunistic GC checks both at aida-cli-lib/src/store_cmd.rs:112.
+
+    Deep pass covered key names, MiB-to-byte conversion, absent and malformed settings, TOML comments and separators, independent window/thread values, whitespace, zero, overflow and Git fallback behavior. Project and process values can only lower the compiled ceilings in aida-core/src/git_ops.rs:5870. Git settings can only lower them again at aida-core/src/git_ops.rs:5886. Both GC modes go through that path. Existing tests and admission checks were preserved.
+
+    The first fast gate caught an invalid ratchet manifest entry. I moved the regression into a dedicated test module and registered it with module scope. The final targeted run executed four passing tests, the eight manifest tests passed, and the source manifest matched 284 tests. Hosted CI evidence awaits the native host publication. The window budget limits Git delta search per thread. Git can allocate additional memory elsewhere during repack.
+  created_at: 2026-12-01T08:39:27.215211426Z
+  modified_at: 2026-12-01T08:39:27.215211426Z
+  session_id: 01a230bc5c20
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
   author: joe
