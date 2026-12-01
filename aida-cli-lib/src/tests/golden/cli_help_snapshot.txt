@@ -22986,6 +22986,10 @@ Advanced:
       --no-codegraph
           Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
 
+      --follow-up
+          Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check
+          whether confirmed bugs also appear in sibling modified files
+
       --json
           Emit machine-readable JSON output
 
@@ -56551,6 +56555,11 @@ Working on aida itself
         "name": "fail-on",
         "takes_value": true,
         "help": "Exit with an error when any finding is at or above this severity"
+      },
+      {
+        "name": "follow-up",
+        "takes_value": false,
+        "help": "Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check whether confirmed bugs also appear in sibling modified files"
       },
       {
         "name": "format",

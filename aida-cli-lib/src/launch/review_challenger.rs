@@ -22,12 +22,16 @@ Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True i
 (2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue; \
 however, when this change introduces a new security/auth mode, configuration switch, or \
 production code path that silently fails open or bypasses authentication/authorization when \
-a setting is omitted or at its default, treat that as introduced by this change rather than \
-pre-existing), \
+a setting is omitted or at its default, or makes unchanged code newly reachable/wrong, treat \
+that as introduced by this change rather than pre-existing), \
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
 syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
 'what-if' edge-case requests for additional prose rules). \
+For `high` or `critical` findings, refute ONLY when you can cite concrete counter-evidence from \
+the code shown (a guard, unreachable path, or type/contract invariant); do NOT refute a `high` \
+or `critical` finding merely because a referenced caller, callee, or layer lives in another \
+file/batch not shown here or based on unverified external runtime/spec assumptions. \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
 finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";

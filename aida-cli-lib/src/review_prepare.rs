@@ -224,6 +224,13 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub no_codegraph: bool,
 
+    /// Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2
+    /// to check whether confirmed bugs also appear in sibling modified files.
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub follow_up: bool,
+
     /// Emit machine-readable JSON output.
     #[clap(long)]
     #[clap(help_heading = "Advanced")]
@@ -674,15 +681,31 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                 root: &project_root,
                 target_rev: rev,
                 excludes: &excludes,
+                content_cache: &content_cache,
             });
-        let (found, ledger, refuted, unchallenged, metrics) = review_batches(
+        let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches(
             &call,
-            challenge_pass,
+            challenge_pass.clone(),
             lookup_env,
             &batches,
             prompt,
             &inventory,
         )?;
+        let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
+        if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
+            run_sibling_followup_pass(
+                &call,
+                challenge_pass,
+                lookup_env,
+                &inventory,
+                &patches,
+                &content_cache,
+                &mut found,
+                &mut refuted,
+                &mut unchallenged,
+                &mut metrics,
+            );
+        }
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
             let rows: Vec<_> = found
@@ -2032,6 +2055,7 @@ struct Pass0LookupEnv<'a> {
     root: &'a Path,
     target_rev: &'a str,
     excludes: &'a [(&'a str, CompiledGlob)],
+    content_cache: &'a BTreeMap<String, String>,
 }
 
 /// Bounded JSON request emitted by the confined Pass-0 lookup call.
@@ -2983,19 +3007,117 @@ fn collect_batch_cross_file_conventions(
 }
 
 /// Deterministic post-Finder host lookup for Pass-2 Challenger: extracts distinctive
-/// backticked patterns/identifiers or relative paths mentioned in Pass-1's candidate
-/// findings and fetches up to 10 KiB of screened cross-file consumer/fallback snippets
-/// not already present in `context`.
+/// backticked patterns/identifiers, non-backticked high-severity symbols, relative paths,
+/// and cross-batch modified sibling files referenced in Pass-1's candidate findings so
+/// Challenger can verify cross-batch claims instead of dismissing unseen layers.
 // trace:STORY-3120 | ai:antigravity
 fn collect_challenger_evidence_for_findings(
     root: &Path,
     target_rev: &str,
     batch_files: &[String],
     excludes: &[(&str, CompiledGlob)],
+    content_cache: &BTreeMap<String, String>,
     rows: &[RawReviewFinding],
     existing_context: &str,
 ) -> String {
-    const MAX_BYTES: usize = 8_192;
+    const MAX_BYTES: usize = 10_240;
+    const MAX_CACHE_SIBLINGS: usize = 2;
+    const MAX_CACHE_FILE_BYTES: usize = 4_096;
+    const STOP_WORDS: &[&str] = &[
+        "about", "after", "before", "because", "between", "batch", "change", "check", "class",
+        "could", "default", "error", "existing", "field", "first", "function", "guard", "handle",
+        "index", "input", "issue", "method", "module", "other", "output", "request", "response",
+        "result", "return", "should", "state", "struct", "their", "there", "using", "value",
+        "where", "which", "while", "without", "would",
+    ];
+
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let mut sections: Vec<String> = Vec::new();
+    let mut total_bytes: usize = 0;
+
+    // 1. Cross-batch modified sibling files from `content_cache` whose file stem appears
+    //    as a word in a candidate finding's message (e.g. "encryption layer" -> `encryption.rs`).
+    let mut message_words: BTreeSet<String> = BTreeSet::new();
+    for row in rows {
+        for word in row
+            .message
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        {
+            let lower = word.to_ascii_lowercase();
+            if lower.len() >= 5 && !STOP_WORDS.contains(&lower.as_str()) {
+                message_words.insert(lower);
+            }
+        }
+    }
+    if !message_words.is_empty() && !content_cache.is_empty() {
+        let mut matched_paths: Vec<(bool, String)> = Vec::new();
+        for path in content_cache.keys() {
+            if batch_set.contains(path.as_str())
+                || is_test_like_path(path)
+                || existing_context.contains(&format!("### Imported Reference File `{path}`"))
+                || existing_context.contains(&format!("### Target File Context: `{path}`"))
+                || aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
+                    .is_some()
+            {
+                continue;
+            }
+            let stem = Path::new(path)
+                .file_stem()
+                .and_then(OsStr::to_str)
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if stem.len() >= 5
+                && !STOP_WORDS.contains(&stem.as_str())
+                && message_words.contains(&stem)
+            {
+                let same_prefix = batch_files.iter().any(|b| {
+                    let b_top = b.split('/').next().unwrap_or("");
+                    let p_top = path.split('/').next().unwrap_or("");
+                    !b_top.is_empty() && b_top == p_top
+                });
+                matched_paths.push((!same_prefix, path.clone()));
+            }
+        }
+        matched_paths.sort();
+        for (_, path) in matched_paths.into_iter().take(MAX_CACHE_SIBLINGS) {
+            let Some(body) = content_cache.get(&path) else {
+                continue;
+            };
+            if body.trim().is_empty() {
+                continue;
+            }
+            let snippet = if body.len() <= MAX_CACHE_FILE_BYTES {
+                body.clone()
+            } else {
+                let half = MAX_CACHE_FILE_BYTES / 2;
+                let mut head_end = half;
+                while head_end > 0 && !body.is_char_boundary(head_end) {
+                    head_end -= 1;
+                }
+                let mut tail_start = body.len().saturating_sub(half);
+                while tail_start < body.len() && !body.is_char_boundary(tail_start) {
+                    tail_start += 1;
+                }
+                format!(
+                    "{}\n// ... (middle truncated) ...\n{}",
+                    &body[..head_end],
+                    &body[tail_start..]
+                )
+            };
+            let block = format!(
+                "### Cross-Batch Modified File {}\n{}\n",
+                code_span(&path),
+                fenced(&snippet)
+            );
+            if total_bytes + block.len() <= MAX_BYTES {
+                total_bytes += block.len();
+                sections.push(block);
+            }
+        }
+    }
+
+    // 2. Backticked paths, query suffixes (`*.svg?raw`), and distinctive symbols (plus
+    //    unbackticked CamelCase/snake_case symbols on `high`/`critical` findings).
     let mut lookup_files = Vec::new();
     let mut lookup_grep = Vec::new();
     let mut seen_files = BTreeSet::new();
@@ -3040,36 +3162,61 @@ fn collect_challenger_evidence_for_findings(
                 lookup_grep.push(token.to_owned());
             }
         }
+        if matches!(
+            row.severity.to_ascii_lowercase().as_str(),
+            "high" | "critical"
+        ) {
+            for word in text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                if word.len() >= 10
+                    && word.len() <= 48
+                    && (word.contains('_')
+                        || (word.as_bytes()[0].is_ascii_alphabetic()
+                            && word.bytes().skip(1).any(|b| b.is_ascii_uppercase())))
+                    && is_valid_lookup_grep(word).is_some()
+                    && !existing_context.contains(&format!("### Grep Match `{word}`"))
+                    && seen_greps.insert(word.to_owned())
+                {
+                    lookup_grep.push(word.to_owned());
+                }
+            }
+        }
     }
 
-    if lookup_files.is_empty() && lookup_grep.is_empty() {
-        return String::new();
-    }
-    let req = Pass0LookupRequest {
-        lookup_files,
-        lookup_grep,
-    };
-    let fetched = fulfill_pass0_lookup_request(root, target_rev, batch_files, excludes, &req);
-    if fetched.is_empty() {
-        return String::new();
-    }
-    let body = fetched
-        .split_once("\n\n")
-        .map(|(_, rest)| rest)
-        .unwrap_or(&fetched);
-    let capped = if body.len() <= MAX_BYTES {
-        body.to_owned()
-    } else {
-        let mut end = MAX_BYTES;
-        while end > 0 && !body.is_char_boundary(end) {
-            end -= 1;
+    if !lookup_files.is_empty() || !lookup_grep.is_empty() {
+        let req = Pass0LookupRequest {
+            lookup_files,
+            lookup_grep,
+        };
+        let fetched = fulfill_pass0_lookup_request(root, target_rev, batch_files, excludes, &req);
+        if !fetched.is_empty() {
+            let body = fetched
+                .split_once("\n\n")
+                .map(|(_, rest)| rest)
+                .unwrap_or(&fetched);
+            let remaining = MAX_BYTES.saturating_sub(total_bytes);
+            if remaining >= 256 {
+                let capped = if body.len() <= remaining {
+                    body.to_owned()
+                } else {
+                    let mut end = remaining;
+                    while end > 0 && !body.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    format!("{}\n... (truncated)\n", &body[..end])
+                };
+                sections.push(capped);
+            }
         }
-        format!("{}\n... (truncated)\n", &body[..end])
-    };
+    }
+
+    if sections.is_empty() {
+        return String::new();
+    }
+    let body = sections.join("\n");
     format!(
         "\n## Host-Fetched Cross-File Verification Evidence (Read-Only)\n\
-         Verify whether these screened consumer/fallback snippets outside this batch confirm \
-         or refute the candidate findings above:\n\n{capped}"
+         Verify whether these screened cross-batch files and consumer/fallback snippets confirm \
+         or refute the candidate findings above:\n\n{body}"
     )
 }
 
@@ -3277,6 +3424,7 @@ fn review_batches(
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
+                    const MAX_CHALLENGER_FINDINGS_PER_CALL: usize = 8;
                     let chall_context = match lookup.filter(|_| batch.chunk.is_none()) {
                         Some(lookup_env) => {
                             let evidence = collect_challenger_evidence_for_findings(
@@ -3284,6 +3432,7 @@ fn review_batches(
                                 lookup_env.target_rev,
                                 &batch.files,
                                 lookup_env.excludes,
+                                lookup_env.content_cache,
                                 &rows,
                                 context,
                             );
@@ -3295,8 +3444,11 @@ fn review_batches(
                         }
                         None => std::borrow::Cow::Borrowed(context),
                     };
-                    let chall_prompt = challenger::challenge_prompt(&rows, &chall_context)?;
-                    pending_challenges.push((i, rows, chall_prompt));
+                    for sub_rows in rows.chunks(MAX_CHALLENGER_FINDINGS_PER_CALL) {
+                        let sub_vec = sub_rows.to_vec();
+                        let chall_prompt = challenger::challenge_prompt(&sub_vec, &chall_context)?;
+                        pending_challenges.push((i, sub_vec, chall_prompt));
+                    }
                 }
                 _ => {
                     found.extend(rows);
@@ -3365,8 +3517,8 @@ fn review_batches(
 
                 let rest: Vec<(usize, Vec<RawReviewFinding>, String)> =
                     remaining_challenges.collect();
-                if !rest.is_empty() {
-                    for (_, _, chall_prompt) in &rest {
+                for rest_chunk in rest.chunks(MAX_CONCURRENT_BATCHES) {
+                    for (_, _, chall_prompt) in rest_chunk {
                         metrics.challenger_prompt_bytes += chall_prompt.len();
                     }
                     let chall_start = std::time::Instant::now();
@@ -3374,10 +3526,13 @@ fn review_batches(
                         Vec<RawReviewFinding>,
                         Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), usize)>,
                     )> = std::thread::scope(|s| {
-                        let handles: Vec<_> = rest
-                            .into_iter()
+                        let handles: Vec<_> = rest_chunk
+                            .iter()
                             .map(|(i, rows, chall_prompt)| {
-                                s.spawn(move || run_one_challenge(i, rows, &chall_prompt))
+                                let i = *i;
+                                let rows = rows.clone();
+                                let chall_prompt = chall_prompt.as_str();
+                                s.spawn(move || run_one_challenge(i, rows, chall_prompt))
                             })
                             .collect();
                         handles
@@ -3412,6 +3567,410 @@ fn review_batches(
         }
     }
     Ok((found, ledger, refuted, unchallenged, metrics))
+}
+
+/// A bounded sibling-defect propagation prompt targeting modified sibling files in the
+/// same directory or sharing a basename with a file that already had confirmed defects.
+// trace:STORY-3120 | ai:antigravity
+struct SiblingFollowUpTask {
+    target_files: Vec<String>,
+    context: String,
+}
+
+/// Build up to 4 bounded sibling-defect propagation tasks from confirmed Pass-1/Pass-2
+/// findings. Targets modified non-test code files in the same directory or sharing a
+/// basename (e.g. `Program.cs` across sibling projects) with a confirmed finding's file.
+// trace:STORY-3120 | ai:antigravity
+fn build_sibling_followup_tasks(
+    inventory: &ClassifiedInventory,
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    confirmed: &[RawReviewFinding],
+) -> Vec<SiblingFollowUpTask> {
+    const MAX_TASKS: usize = 4;
+    const MAX_TARGET_FILES_PER_TASK: usize = 3;
+    const MAX_CONTEXT_BYTES: usize = 24_576;
+    const MAX_FILE_BODY_BYTES: usize = 6_144;
+
+    let reviewable_code: Vec<&str> = inventory
+        .reviewable_files
+        .iter()
+        .map(|f| f.path.as_str())
+        .filter(|p| {
+            !is_test_like_path(p)
+                && patches.contains_key(*p)
+                && batch_needs_pass0_lookup(&[(*p).to_owned()])
+        })
+        .collect();
+    if reviewable_code.len() < 2 {
+        return Vec::new();
+    }
+
+    // Group confirmed medium/high/critical findings by parent directory and by basename.
+    let mut by_dir: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
+    let mut by_name: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
+    for f in confirmed {
+        if !matches!(
+            f.severity.to_ascii_lowercase().as_str(),
+            "critical" | "high" | "medium"
+        ) || is_test_like_path(&f.path)
+        {
+            continue;
+        }
+        let dir = Path::new(&f.path)
+            .parent()
+            .and_then(Path::to_str)
+            .unwrap_or("")
+            .to_owned();
+        if !dir.is_empty() {
+            by_dir.entry(dir).or_default().push(f);
+        }
+        if let Some(name) = Path::new(&f.path).file_name().and_then(OsStr::to_str) {
+            by_name.entry(name.to_owned()).or_default().push(f);
+        }
+    }
+
+    // Map each candidate target sibling file to the confirmed findings from *other* files
+    // in the same directory or sharing the same basename.
+    let mut target_clues: BTreeMap<String, Vec<&RawReviewFinding>> = BTreeMap::new();
+    for &path in &reviewable_code {
+        let dir = Path::new(path)
+            .parent()
+            .and_then(Path::to_str)
+            .unwrap_or("");
+        let name = Path::new(path)
+            .file_name()
+            .and_then(OsStr::to_str)
+            .unwrap_or("");
+        let mut clues: Vec<&RawReviewFinding> = Vec::new();
+        if let Some(list) = by_dir.get(dir) {
+            clues.extend(list.iter().copied().filter(|f| f.path != path));
+        }
+        if let Some(list) = by_name.get(name) {
+            for &f in list {
+                if f.path != path && !clues.iter().any(|c| std::ptr::eq(*c, f)) {
+                    clues.push(f);
+                }
+            }
+        }
+        if !clues.is_empty() {
+            target_clues.insert(path.to_owned(), clues);
+        }
+    }
+    if target_clues.is_empty() {
+        return Vec::new();
+    }
+
+    // Group target sibling files by parent directory into bounded follow-up tasks.
+    let mut grouped_targets: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for path in target_clues.keys() {
+        let dir = Path::new(path)
+            .parent()
+            .and_then(Path::to_str)
+            .unwrap_or("")
+            .to_owned();
+        grouped_targets.entry(dir).or_default().push(path.clone());
+    }
+
+    // Prioritize directory groups that carry confirmed `critical`/`high` sibling clues
+    // first (instead of alphabetical directory order) so high-risk sibling defects are
+    // never crowded out by `MAX_TASKS`.
+    let sev_rank = |s: &str| -> u8 {
+        match s.to_ascii_lowercase().as_str() {
+            "critical" => 0,
+            "high" => 1,
+            _ => 2,
+        }
+    };
+    let mut ranked_groups: Vec<(u8, std::cmp::Reverse<usize>, String, Vec<String>)> =
+        grouped_targets
+            .into_iter()
+            .map(|(dir, files)| {
+                let mut best = 2u8;
+                let mut high_count = 0usize;
+                for fpath in &files {
+                    if let Some(clues) = target_clues.get(fpath) {
+                        for c in clues {
+                            let r = sev_rank(&c.severity);
+                            if r < best {
+                                best = r;
+                            }
+                            if r <= 1 {
+                                high_count += 1;
+                            }
+                        }
+                    }
+                }
+                (best, std::cmp::Reverse(high_count), dir, files)
+            })
+            .collect();
+    ranked_groups.sort();
+
+    let mut tasks = Vec::new();
+    for (_, _, _, files) in ranked_groups {
+        for slice in files.chunks(MAX_TARGET_FILES_PER_TASK) {
+            if tasks.len() >= MAX_TASKS {
+                return tasks;
+            }
+            let mut ctx = String::from(
+                "## Sibling-Defect Propagation Follow-Up Pass\n\
+                 The defects below were ALREADY confirmed in sibling files of this same change. \
+                 Inspect ONLY the target sibling file(s) listed below to determine whether any of \
+                 these exact defect patterns (or a closely parallel missing guard, broken retry, \
+                 fail-open default, or state-handling bug) ALSO occur in the target file(s). \
+                 Do NOT repeat findings already reported for the target file(s); return an empty \
+                 `findings` array if the target file(s) are free of these defects.\n\n\
+                 ### Already-Confirmed Sibling Defects (Reference Only)\n",
+            );
+            let mut seen_clue = BTreeSet::new();
+            for tpath in slice {
+                if let Some(clues) = target_clues.get(tpath) {
+                    for f in clues.iter().take(6) {
+                        let key = (&f.path, &f.message);
+                        if seen_clue.insert(key) {
+                            let summary: String = f.message.chars().take(240).collect();
+                            ctx.push_str(&format!(
+                                "- [{}] {}: {}\n",
+                                f.severity,
+                                code_span(&f.path),
+                                summary
+                            ));
+                        }
+                    }
+                }
+            }
+            // List existing confirmed findings on the target files themselves so Finder doesn't duplicate them.
+            let existing_on_targets: Vec<&RawReviewFinding> = confirmed
+                .iter()
+                .filter(|f| slice.iter().any(|t| t == &f.path))
+                .collect();
+            if !existing_on_targets.is_empty() {
+                ctx.push_str("\n### Already Reported on Target File(s) (Do Not Repeat)\n");
+                for f in existing_on_targets.iter().take(12) {
+                    let summary: String = f.message.chars().take(180).collect();
+                    ctx.push_str(&format!(
+                        "- [{}] {}: {}\n",
+                        f.severity,
+                        code_span(&f.path),
+                        summary
+                    ));
+                }
+            }
+            ctx.push_str("\n### Target Sibling File(s) to Check\n\n");
+            let mut added_any = false;
+            for tpath in slice {
+                if ctx.len() >= MAX_CONTEXT_BYTES {
+                    break;
+                }
+                let Some(patch) = patches.get(tpath) else {
+                    continue;
+                };
+                let remaining = MAX_CONTEXT_BYTES.saturating_sub(ctx.len());
+                if remaining < 512 {
+                    break;
+                }
+                let patch_slice = if patch.len() <= remaining / 2 {
+                    patch.as_str()
+                } else {
+                    let mut end = remaining / 2;
+                    while end > 0 && !patch.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    &patch[..end]
+                };
+                ctx.push_str(&format!(
+                    "### File: {}\n{}\n",
+                    code_span(tpath),
+                    fenced(patch_slice)
+                ));
+                if let Some(body) = content_cache.get(tpath) {
+                    let body_budget = MAX_FILE_BODY_BYTES.min(
+                        MAX_CONTEXT_BYTES
+                            .saturating_sub(ctx.len())
+                            .saturating_sub(128),
+                    );
+                    if body_budget >= 256 && !body.is_empty() {
+                        let snippet = if body.len() <= body_budget {
+                            body.as_str()
+                        } else {
+                            let mut end = body_budget;
+                            while end > 0 && !body.is_char_boundary(end) {
+                                end -= 1;
+                            }
+                            &body[..end]
+                        };
+                        ctx.push_str(&format!(
+                            "### Target File Context: {}\n{}\n",
+                            code_span(tpath),
+                            fenced(snippet)
+                        ));
+                    }
+                }
+                added_any = true;
+            }
+            if added_any {
+                tasks.push(SiblingFollowUpTask {
+                    target_files: slice.to_vec(),
+                    context: ctx,
+                });
+            }
+        }
+    }
+    tasks
+}
+
+/// Optional, fail-safe confined sibling-defect propagation pass: checks modified sibling
+/// files for defect patterns already confirmed elsewhere in the PR, then verifies any new
+/// candidates through Pass-2 Challenger before appending to `found`.
+// trace:STORY-3120 | ai:antigravity
+#[allow(clippy::too_many_arguments)]
+fn run_sibling_followup_pass(
+    call: &RunnerCall<'_>,
+    challenge: Option<(&RunnerCall<'_>, Option<String>)>,
+    lookup: Option<Pass0LookupEnv<'_>>,
+    inventory: &ClassifiedInventory,
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    found: &mut Vec<RawReviewFinding>,
+    refuted: &mut Vec<RefutedFinding>,
+    unchallenged: &mut Unchallenged,
+    metrics: &mut RunnerExecutionMetrics,
+) {
+    const MAX_CONCURRENT_FOLLOWUPS: usize = 4;
+    let tasks = build_sibling_followup_tasks(inventory, patches, content_cache, found);
+    if tasks.is_empty() {
+        return;
+    }
+
+    let finder_start = std::time::Instant::now();
+    let raw_outputs: Vec<Option<(usize, String, usize)>> = std::thread::scope(|s| {
+        let handles: Vec<_> = tasks
+            .iter()
+            .enumerate()
+            .take(MAX_CONCURRENT_FOLLOWUPS)
+            .map(|(idx, task)| {
+                s.spawn(move || {
+                    let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
+                    let prompt_bytes = full_prompt.len();
+                    let out = run_with_transient_retry(call, &full_prompt).ok()?;
+                    Some((idx, out, prompt_bytes))
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().ok().flatten())
+            .collect()
+    });
+    metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
+
+    let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
+    for item in raw_outputs.into_iter().flatten() {
+        let (idx, out, prompt_bytes) = item;
+        metrics.finder_prompt_bytes += prompt_bytes;
+        metrics.finder_response_bytes += out.len();
+        let Ok((rows, _)) = aida_core::review_engine::parse_runner_findings_json(&out) else {
+            continue;
+        };
+        let task = &tasks[idx];
+        let mut novel: Vec<RawReviewFinding> = Vec::new();
+        for row in rows {
+            if !task.target_files.contains(&row.path) {
+                continue;
+            }
+            if ensure_in_inventory(inventory, std::slice::from_ref(&row)).is_err() {
+                continue;
+            }
+            let already_present = found.iter().any(|prev| {
+                prev.path == row.path
+                    && prev.message.to_ascii_lowercase() == row.message.to_ascii_lowercase()
+            });
+            if !already_present {
+                novel.push(row);
+            }
+        }
+        if novel.is_empty() {
+            continue;
+        }
+        match challenge {
+            Some((pass, None)) if unchallenged.cause.is_none() => {
+                let chall_context = match lookup {
+                    Some(lookup_env) => {
+                        let evidence = collect_challenger_evidence_for_findings(
+                            lookup_env.root,
+                            lookup_env.target_rev,
+                            &task.target_files,
+                            lookup_env.excludes,
+                            lookup_env.content_cache,
+                            &novel,
+                            &task.context,
+                        );
+                        if evidence.is_empty() {
+                            std::borrow::Cow::Borrowed(task.context.as_str())
+                        } else {
+                            std::borrow::Cow::Owned(format!("{}{evidence}", task.context))
+                        }
+                    }
+                    None => std::borrow::Cow::Borrowed(task.context.as_str()),
+                };
+                if let Ok(chall_prompt) = challenger::challenge_prompt(&novel, &chall_context) {
+                    let _ = pass;
+                    pending_challenges.push((idx, novel, chall_prompt));
+                }
+            }
+            Some(_) => {
+                unchallenged.rows.extend(novel);
+            }
+            None => {
+                found.extend(novel);
+            }
+        }
+    }
+
+    if let (Some((pass, None)), false) = (challenge, pending_challenges.is_empty()) {
+        for (_, _, chall_prompt) in &pending_challenges {
+            metrics.challenger_prompt_bytes += chall_prompt.len();
+        }
+        let chall_start = std::time::Instant::now();
+        let results: Vec<(
+            Vec<RawReviewFinding>,
+            Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), usize)>,
+        )> = std::thread::scope(|s| {
+            let handles: Vec<_> = pending_challenges
+                .into_iter()
+                .map(|(_, rows, chall_prompt)| {
+                    s.spawn(move || {
+                        let res = run_with_transient_retry(pass, &chall_prompt).and_then(|out| {
+                            let resp_bytes = out.len();
+                            let applied = challenger::apply_verdicts(rows.clone(), &out)
+                                .context("runner output rejected")?;
+                            Ok((applied, resp_bytes))
+                        });
+                        (rows, res)
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| {
+                    h.join().unwrap_or_else(|_| {
+                        (
+                            Vec::new(),
+                            Err(anyhow::anyhow!("follow-up challenge thread panicked")),
+                        )
+                    })
+                })
+                .collect()
+        });
+        metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
+        for (_, res) in results {
+            if let Ok(((kept, dropped), resp_bytes)) = res {
+                metrics.challenger_response_bytes += resp_bytes;
+                refuted.extend(dropped);
+                found.extend(kept);
+            }
+        }
+    }
 }
 
 /// Findings, the coverage ledger, refuted findings, unchallenged ones, and runner metrics.
@@ -5950,6 +6509,7 @@ mod tests {
             &[],
             &[],
             &[],
+            None,
             None,
             None,
             None,
@@ -10686,18 +11246,99 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             resolved_span: None,
             anchor_status: None,
         };
+        let mut sibling_cache = BTreeMap::new();
+        sibling_cache.insert(
+            "crates/cred/src/layer/encryption.rs".into(),
+            "pub fn with_keys() { /* rejects empty key_id */ }\n".into(),
+        );
         let evidence = collect_challenger_evidence_for_findings(
             root,
             &head,
-            &["webpack.config.mjs".into()],
+            &["webpack.config.mjs".into(), "crates/cred/src/crypto.rs".into()],
             &[],
-            &[finding],
+            &sibling_cache,
+            &[
+                finding,
+                RawReviewFinding {
+                    path: "crates/cred/src/crypto.rs".into(),
+                    severity: "high".into(),
+                    category: "bug".into(),
+                    message: "Legacy envelopes deserialize empty key ID, which the encryption layer rejects.".into(),
+                    existing_code: None,
+                    start_line: None,
+                    end_line: None,
+                    suggestion_code: None,
+                    resolved_span: None,
+                    anchor_status: None,
+                },
+            ],
             "",
         );
         assert!(
-            evidence.contains("fallback decodes data URLs safely"),
+            evidence.contains("fallback decodes data URLs safely")
+                && evidence.contains("crates/cred/src/layer/encryption.rs")
+                && evidence.contains("rejects empty key_id"),
             "{evidence}"
         );
+
+        let inv = ClassifiedInventory {
+            reviewable_files: vec![
+                aida_core::review_engine::ReviewableFile {
+                    path: "app/Jobs/CompileJob.php".into(),
+                    old_path: None,
+                    kind: aida_core::review_engine::FileChangeKind::Added,
+                    additions: 10,
+                    deletions: 0,
+                    estimated_tokens: 100,
+                    playbook_id: "general".into(),
+                    has_trace_comment: false,
+                },
+                aida_core::review_engine::ReviewableFile {
+                    path: "app/Jobs/ExecuteStepJob.php".into(),
+                    old_path: None,
+                    kind: aida_core::review_engine::FileChangeKind::Added,
+                    additions: 10,
+                    deletions: 0,
+                    estimated_tokens: 100,
+                    playbook_id: "general".into(),
+                    has_trace_comment: false,
+                },
+            ],
+            excluded_files: Vec::new(),
+            unreviewed_files: Vec::new(),
+            inventory_sha256: String::new(),
+        };
+        let mut job_patches = BTreeMap::new();
+        job_patches.insert("app/Jobs/CompileJob.php".into(), "+// compile\n".into());
+        job_patches.insert("app/Jobs/ExecuteStepJob.php".into(), "+// step\n".into());
+        let mut job_cache = BTreeMap::new();
+        job_cache.insert(
+            "app/Jobs/ExecuteStepJob.php".into(),
+            "class ExecuteStepJob { /* saves FAILED before rethrow */ }\n".into(),
+        );
+        let followup = build_sibling_followup_tasks(
+            &inv,
+            &job_patches,
+            &job_cache,
+            &[RawReviewFinding {
+                path: "app/Jobs/CompileJob.php".into(),
+                severity: "medium".into(),
+                category: "bug".into(),
+                message: "Saves FAILED before rethrow, breaking retries.".into(),
+                existing_code: None,
+                start_line: None,
+                end_line: None,
+                suggestion_code: None,
+                resolved_span: None,
+                anchor_status: None,
+            }],
+        );
+        assert_eq!(followup.len(), 1);
+        assert_eq!(
+            followup[0].target_files,
+            vec!["app/Jobs/ExecuteStepJob.php"]
+        );
+        assert!(followup[0].context.contains("Saves FAILED before rethrow"));
 
         let mut cs_cache = BTreeMap::new();
         cs_cache.insert(

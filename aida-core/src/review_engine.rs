@@ -260,6 +260,10 @@ pub struct ProjectReviewRulesConfig {
     /// Optional default A/B arm label from `.aida/review-rules.toml`.
     #[serde(default)]
     pub ab_arm: Option<String>,
+    /// Optional sibling-defect propagation follow-up pass toggle from `.aida/review-rules.toml`.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub follow_up_pass: Option<bool>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
