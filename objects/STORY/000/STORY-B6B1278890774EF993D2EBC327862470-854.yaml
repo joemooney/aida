@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), `aida ship` / lane publication REFUSES when the diff (this round, or the PR total vs base) exceeds the cap declared in the lane's brief, unless an advisor waiver for that spec + head is recorded. The refusal names both counts, the cap and how to record a waiver; the work stays retained in the seat (no loss).
   - AC2: an advisor can record a waiver (e.g. `aida ship --waive-cap` gated to the advisor role, or a recorded ruling the gate reads), and a recorded waiver lets the same publish proceed; tests for refuse → waive → publish and for knob-off = unchanged.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:26.635246676Z
-modified_at: 2026-12-01T23:13:04.139494285Z
+modified_at: 2026-12-01T23:17:49.023137517Z
 req_type: Story
 comments:
 - id: 01a233e2-8341-79c3-bf73-94e586934a47
@@ -41,6 +41,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a233e6-6d5f-7af1-a5f5-c6acdd492bfa
+  author: aida-session-start
+  timestamp: 2026-12-01T23:17:49.023136740Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
