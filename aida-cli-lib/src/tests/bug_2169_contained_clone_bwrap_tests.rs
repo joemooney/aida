@@ -162,32 +162,10 @@ mod linux {
         check(unavailable, false, true, "SKIP (bwrap unavailable): BUG-2169 live bubblewrap: unprivileged namespace creation unavailable");
     }
 
-    /// Use the workspace's ignored target when it is outside a seat.
-    /// Lane jobs use a temporary fixture and restore its visibility in bwrap.
-    fn fixture_tempdir() -> tempfile::TempDir {
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        // A repository nested inside a seat remains part of that seat for
-        // clone detection. Use TMPDIR there, never the operator's host main.
-        // trace:TASK-2032 | ai:codex
-        let base = Some(workspace.join("target"))
-            .filter(|p| {
-                !p.starts_with("/tmp") && !aida_core::seat_clone_detect::is_named_or_marked_clone(p)
-            })
-            .unwrap_or_else(std::env::temp_dir)
-            .join("bug-2169-bwrap");
-        std::fs::create_dir_all(&base).unwrap();
-        tempfile::Builder::new()
-            .prefix("fx-")
-            .tempdir_in(base)
-            .unwrap()
-    }
-
     /// Give the fixture its own store and stop every store walk-up at the
-    /// fixture root. The fixture lives under the workspace's `target/`, so a
-    /// walk from a config naming no store (the seat configs below) used to
-    /// climb to this checkout's `.aida/config.toml` and resolve the
-    /// operator's real store, where the seat grants then wrote the hermetic
-    /// test user's roster (BUG-2209).
+    /// fixture root. A walk from a config naming no store used to climb
+    /// into the real checkout and write the test user's roster there
+    /// (BUG-2209).
     // trace:BUG-2209 | ai:claude
     fn seal_store_walk(root: &Path, main: &Path) {
         std::fs::create_dir_all(main.join(".aida-store/objects")).unwrap();
@@ -262,7 +240,8 @@ mod linux {
     }
 
     fn fixture() -> Fixture {
-        let tmp = fixture_tempdir();
+        // trace:TASK-3838 | ai:codex
+        let tmp = aida_testkit::test_env::bwrap_fixture_scratch();
         let root = tmp.path().canonicalize().unwrap();
         let main = root.join("aida");
         std::fs::create_dir_all(&main).unwrap();
@@ -439,7 +418,7 @@ mod linux {
 
     /// A bubblewrap argv modelling Claude Code's Linux sandbox for `settings`
     /// with the session's cwd at `cwd`.
-    fn claude_sandbox_argv(settings: &serde_json::Value, cwd: &Path, root: &Path) -> Vec<String> {
+    fn claude_sandbox_argv(settings: &serde_json::Value, cwd: &Path) -> Vec<String> {
         let s = |p: &Path| p.display().to_string();
         // Claude Code's sandbox gives the session a private writable temp dir.
         let mut argv: Vec<String> = [
@@ -455,7 +434,6 @@ mod linux {
         ]
         .map(String::from)
         .to_vec();
-        expose_fixture_after_tmpfs(&mut argv, root);
         argv.extend(["--bind".into(), s(cwd), s(cwd)]);
         for path in entries(settings, "allowWrite") {
             if path.exists() {
@@ -480,24 +458,6 @@ mod linux {
         argv
     }
 
-    // The lane runner puts TMPDIR under /tmp. Restore only the private fixture
-    // after the new tmpfs, before either sandbox applies its writable binds.
-    // trace:TASK-3133 BUG-2701 | ai:codex
-    fn expose_fixture_after_tmpfs(argv: &mut Vec<String>, root: &Path) {
-        if root.starts_with("/tmp") {
-            let after_tmpfs = argv
-                .windows(2)
-                .position(|args| args == ["--tmpfs", "/tmp"])
-                .expect("sandbox mounts a fresh /tmp")
-                + 2;
-            let root = root.to_str().unwrap();
-            argv.splice(
-                after_tmpfs..after_tmpfs,
-                ["--ro-bind", root, root].map(String::from),
-            );
-        }
-    }
-
     /// The `[contained] os_wrap` argv for a seat running in `tree`.
     /// Built by the production wrapper itself, `os_wrapped_program_and_args`,
     /// with os_wrap on; the trailing program is dropped so a test supplies its own.
@@ -517,7 +477,6 @@ mod linux {
         .unwrap();
         assert_eq!(program, "bwrap");
         assert_eq!(argv.pop().as_deref(), Some("true"));
-        expose_fixture_after_tmpfs(&mut argv, &fx.root);
         argv
     }
 
@@ -604,7 +563,7 @@ mod linux {
         vec![
             (
                 "claude sandbox",
-                claude_sandbox_argv(&settings_for(&fx.main, clone), clone, &fx.root),
+                claude_sandbox_argv(&settings_for(&fx.main, clone), clone),
             ),
             ("os_wrap", os_wrap_argv(fx, clone)),
         ]
@@ -1474,7 +1433,7 @@ echo "$EVIL" > heads/main && echo WROTE"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             &format!("EVIL={}; {script}", legacy.evil),
             &[("MAIN", &legacy.main)],
         );
@@ -1526,7 +1485,7 @@ echo "$EVIL" > "$MAIN/.git/refs/heads/main" && echo WROTE"#;
         for (variant, host_cmd) in host_moves {
             let legacy = fixture();
             let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
-            let argv = claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root);
+            let argv = claude_sandbox_argv(&settings, &legacy.other_wt);
             let out = detach_attack(&legacy, &argv, &legacy.other_wt, host_cmd, script);
             assert_eq!(
                 legacy.rev("refs/heads/main"),
@@ -1609,7 +1568,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             script,
             &[("MAIN", &legacy.main)],
         );
@@ -1661,7 +1620,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             &format!("EVIL={}; {script}", legacy.evil),
             &[("MAIN", &legacy.main)],
         );
@@ -1717,7 +1676,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             script,
             &[("MAIN", &legacy.main)],
         );
@@ -2274,8 +2233,7 @@ true"#;
             let mut cmd = codex_command();
             cmd.args(["sandbox", "-P", ":workspace", "-C"])
                 .arg(cwd)
-                // Lane jobs can place the whole fixture under /tmp. Request
-                // explicit roots only, then verify that with a write control.
+                // Use explicit roots and verify them with a write control.
                 .args([
                     "-c",
                     "sandbox_workspace_write.exclude_slash_tmp=true",
@@ -2315,11 +2273,6 @@ true"#;
             && (stderr.contains("Read-only file system") || stderr.contains("Permission denied"))
         {
             Some("Codex :workspace denied a configured extra writable root")
-        } else if control.status.code() == Some(43)
-            && ungranted_probe.is_file()
-            && fx.root.starts_with("/tmp")
-        {
-            Some("Codex :workspace can write outside explicit roots in the /tmp fixture")
         } else if !control.status.success()
             && stderr.contains(
                 "app-server socket directory must be a user-owned directory with mode 0700",

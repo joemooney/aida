@@ -26,13 +26,78 @@
 // trace:TASK-3784 | ai:codex
 
 use std::ffi::{OsStr, OsString};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 /// Set by the live-bwrap CI gate: a test that cannot get bwrap fails rather
 /// than skipping.
 pub const REQUIRE_BWRAP_LIVE_ENV: &str = "AIDA_REQUIRE_BWRAP_LIVE";
+
+// trace:TASK-3838 | ai:codex
+const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
+
+/// Allocate scratch outside the build cache and bubblewrap's private /tmp.
+pub fn bwrap_fixture_scratch() -> tempfile::TempDir {
+    use anyhow::Context;
+
+    bwrap_fixture_cargo_targets()
+        .and_then(|targets| create_bwrap_fixture_scratch(Path::new("/var/tmp"), &targets))
+        .context("nested bwrap fixtures require writable /var/tmp outside /tmp and Cargo's target (no fallback, including under CI=true)")
+        .unwrap_or_else(|err| panic!("{err:#}"))
+}
+
+fn bwrap_fixture_cargo_targets() -> anyhow::Result<Vec<PathBuf>> {
+    use anyhow::Context;
+
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let env = aida_core::exec_context::Environment::capture();
+    let mut targets = Vec::new();
+    // Cargo can start from the workspace while libtest runs from a member.
+    let configured = env.get("CARGO_TARGET_DIR").map(PathBuf::from);
+    for target in [workspace.join("target")].into_iter().chain(
+        configured
+            .into_iter()
+            .flat_map(|path| [workspace.join(&path), path]),
+    ) {
+        match target.canonicalize() {
+            Ok(path) => targets.push(path),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err).with_context(|| format!("resolve {}", target.display())),
+        }
+    }
+    Ok(targets)
+}
+
+fn create_bwrap_fixture_scratch(
+    parent: &Path,
+    cargo_targets: &[PathBuf],
+) -> anyhow::Result<tempfile::TempDir> {
+    use anyhow::{ensure, Context};
+
+    let parent = parent
+        .canonicalize()
+        .with_context(|| format!("resolve {}", parent.display()))?;
+    let tmp = Path::new("/tmp").canonicalize().context("resolve /tmp")?;
+    ensure!(!parent.starts_with(tmp), "scratch is under /tmp");
+    if let Some(target) = cargo_targets
+        .iter()
+        .find(|target| parent.starts_with(target))
+    {
+        anyhow::bail!(
+            "{} is inside Cargo target {}",
+            parent.display(),
+            target.display()
+        );
+    }
+    tempfile::Builder::new()
+        .prefix(BWRAP_FIXTURE_PREFIX)
+        .tempdir_in(&parent)
+        .with_context(|| format!("create fixture scratch in {}", parent.display()))
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod bwrap_scratch_tests;
 
 /// PATH readers in production code do not take ENV_LOCK. Run a PATH-changing
 /// test as one exact test in its own process, before constructing any fixture.

@@ -2,6 +2,16 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-testkit",
+      "target": ["--lib"],
+      "scope": "filter",
+      "filter": "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
