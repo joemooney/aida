@@ -3875,6 +3875,7 @@ mod story_1663_rebase_ship_tests {
             base_ref: "main".into(),
             head_ref: branch.into(),
             head_sha: sha.into(),
+            diff_base_sha: None,
             is_draft: false,
             is_cross_repository: false,
             head_repo: None,

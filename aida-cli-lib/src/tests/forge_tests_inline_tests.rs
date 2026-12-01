@@ -2085,6 +2085,39 @@ fn glab_mr_metadata_rejects_garbage() {
     assert!(parse_glab_mr_metadata("[1, 2]").is_err());
 }
 
+// trace:STORY-3120 | ai:codex
+#[test]
+fn glab_mr_metadata_retains_only_a_valid_head_paired_diff_base() {
+    let head = "a".repeat(40);
+    let base = "b".repeat(40);
+    let mut meta = serde_json::json!({"state":"merged", "sha":head, "diff_refs":{"head_sha":head,"base_sha":base}});
+    assert_eq!(
+        parse_glab_mr_metadata(&meta.to_string())
+            .unwrap()
+            .diff_base_sha
+            .as_deref(),
+        Some(base.as_str())
+    );
+    meta["diff_refs"]["head_sha"] = "c".repeat(40).into();
+    assert!(parse_glab_mr_metadata(&meta.to_string())
+        .unwrap_err()
+        .to_string()
+        .contains("do not match"));
+    meta["diff_refs"]["head_sha"] = head.into();
+    for invalid in [serde_json::json!("not-a-sha"), serde_json::json!(42)] {
+        meta["diff_refs"]["base_sha"] = invalid;
+        assert!(parse_glab_mr_metadata(&meta.to_string())
+            .unwrap_err()
+            .to_string()
+            .contains("invalid GitLab diff base"));
+    }
+    meta["diff_refs"] = serde_json::Value::Null;
+    assert!(parse_glab_mr_metadata(&meta.to_string())
+        .unwrap()
+        .diff_base_sha
+        .is_none());
+}
+
 #[test]
 fn glab_mr_commit_headlines_maps_titles() {
     let titles = parse_glab_mr_commit_headlines(

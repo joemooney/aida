@@ -1294,7 +1294,24 @@ fn resolve_comparison_endpoints(
     if let Some(pr_n) = args.pr {
         let reader = pr_forge(project_root)?;
         let meta = reader.change_metadata(pr_n, &mut crate::network_retry::NoopSink)?;
-        let (head, mb) = pr_comparison(project_root, &meta.base_ref, &meta.head_sha)?;
+        let label = if reader.kind() == crate::forge::ForgeKind::GitLab {
+            format!("MR {pr_n}")
+        } else {
+            format!("PR {pr_n}")
+        };
+        anyhow::ensure!(
+            reader.kind() != crate::forge::ForgeKind::GitLab
+                || meta.state != crate::forge::ChangeState::Merged
+                || meta.diff_base_sha.is_some(),
+            "Cannot prepare {label}: GitLab did not provide its original diff base. A merged MR cannot be reviewed against today's target branch. No review was started."
+        );
+        let (head, mb) = pr_comparison(
+            project_root,
+            &meta.base_ref,
+            &meta.head_sha,
+            meta.diff_base_sha.as_deref(),
+        )
+        .with_context(|| format!("Cannot prepare {label}. No review was started"))?;
         return Ok(("range".into(), Some(meta.base_ref), Some(head), Some(mb)));
     }
 
@@ -1338,20 +1355,52 @@ fn post_review_comment(
 }
 
 // trace:TASK-3862 | ai:codex
-fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)> {
+fn pr_comparison(
+    root: &Path,
+    base: &str,
+    head: &str,
+    diff_base: Option<&str>,
+) -> Result<(String, String)> {
     anyhow::ensure!(
         crate::forge::is_full_commit_sha(head),
         "invalid forge head SHA"
     );
-    let base_ref = format!("refs/remotes/origin/{base}");
-    git_text(root, &["check-ref-format", &base_ref])?;
-    let resolved = git_rev_parse(root, &format!("{head}^{{commit}}"))?;
+    let resolved = review_commit(root, head, "head")?;
     anyhow::ensure!(
         resolved.eq_ignore_ascii_case(head),
         "forge head SHA mismatch"
     );
-    let mb = git_merge_base(root, &base_ref, &resolved)?;
+    let mb = if let Some(base) = diff_base {
+        let original = review_commit(root, base, "original diff base")?;
+        let mb = git_merge_base(root, &original, &resolved)?;
+        anyhow::ensure!(
+            mb.eq_ignore_ascii_case(&original),
+            "forge-recorded diff base is not an ancestor of the review head"
+        );
+        original
+    } else {
+        let base_ref = format!("refs/remotes/origin/{base}");
+        git_text(root, &["check-ref-format", &base_ref])?;
+        git_merge_base(root, &base_ref, &resolved)
+            .context("Cannot compare with the local target branch. Run `git fetch origin`, then retry review preparation")?
+    };
     Ok((resolved, mb))
+}
+
+// Full SHA validation keeps the suggested fetch command safe to paste.
+// trace:STORY-3120 | ai:codex
+fn review_commit(root: &Path, sha: &str, role: &str) -> Result<String> {
+    anyhow::ensure!(
+        crate::forge::is_full_commit_sha(sha),
+        "invalid forge {role} SHA"
+    );
+    let resolved = git_rev_parse(root, &format!("{sha}^{{commit}}"))
+        .with_context(|| format!("The {role} commit {sha} is not available locally as a commit. AIDA retrieved the change metadata but needs this revision to calculate its diff. From this checkout, fetch it and retry: `git fetch origin {sha}`"))?;
+    anyhow::ensure!(
+        resolved.eq_ignore_ascii_case(sha),
+        "forge {role} SHA does not name a commit directly"
+    );
+    Ok(resolved)
 }
 
 /// Per-batch runner deadline for `--run-review`.
@@ -4840,7 +4889,11 @@ mod tests {
         };
         let (_, _, selected, mb) = resolve_comparison_endpoints(root, &pr).unwrap();
         assert_eq!((selected, mb), (Some(head.clone()), Some(base)));
-        assert!(pr_comparison(root, "base", &"f".repeat(40)).is_err());
+        let missing = "f".repeat(40);
+        let error = pr_comparison(root, "base", &missing, None).unwrap_err();
+        assert!(error
+            .to_string()
+            .contains(&format!("git fetch origin {missing}")));
         git_text(
             root,
             &[
@@ -4886,6 +4939,98 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
             .unwrap_err()
             .to_string()
             .contains("parent unavailable"));
+    }
+
+    // trace:STORY-3120 | ai:codex
+    #[test]
+    fn merged_mr_keeps_original_diff_and_missing_revisions_name_safe_fetch_commands() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let base = crate::test_git::commit_fixture(root);
+        std::fs::write(root.join("changed.sh"), "echo changed\n").unwrap();
+        git_text(root, &["add", "changed.sh"]).unwrap();
+        let head = crate::test_git::commit_fixture(root);
+        // Today's target contains the MR head: the old comparison was empty.
+        git_text(root, &["update-ref", "refs/remotes/origin/develop", &head]).unwrap();
+        git_text(
+            root,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://gitlab.com/fixture/repo.git",
+            ],
+        )
+        .unwrap();
+        let glab = root.join("glab");
+        let publish = |head: &str, base: Option<&str>| {
+            let mut meta = serde_json::json!({"state":"merged", "source_branch":"topic", "target_branch":"develop", "sha":head});
+            if let Some(base) = base {
+                meta["diff_refs"] = serde_json::json!({"head_sha":head,"base_sha":base});
+            }
+            crate::test_exec::write_executable(
+                &glab,
+                &format!("#!/bin/sh\nprintf '%s\\n' '{meta}'\n"),
+            );
+        };
+        publish(&head, Some(&base));
+        let _env = crate::test_env::EnvVarsGuard::set(&[(
+            "AIDA_TEST_GLAB_BINARY",
+            glab.to_str().unwrap(),
+        )]);
+        let args = ReviewPrepareArgs {
+            pr: Some(42),
+            ..Default::default()
+        };
+        let (_, _, selected, comparison) = resolve_comparison_endpoints(root, &args).unwrap();
+        assert_eq!(selected.as_deref(), Some(head.as_str()));
+        assert_eq!(comparison.as_deref(), Some(base.as_str()));
+        let range = format!("{base}..{head}");
+        assert!(git_text(root, &["diff", "--name-only", &range])
+            .unwrap()
+            .contains("changed.sh"));
+        // The historical comparison also works without the target branch ref.
+        assert_eq!(
+            pr_comparison(root, "deleted-target", &head, Some(&base))
+                .unwrap()
+                .1,
+            base
+        );
+
+        publish(&head, None);
+        let error = resolve_comparison_endpoints(root, &args)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("original diff base") && error.contains("No review was started"));
+        let missing = "f".repeat(40);
+        for (head, base, role) in [
+            (missing.as_str(), base.as_str(), "head commit"),
+            (head.as_str(), missing.as_str(), "original diff base commit"),
+        ] {
+            publish(head, Some(base));
+            let error = format!(
+                "{:#}",
+                resolve_comparison_endpoints(root, &args).unwrap_err()
+            );
+            assert!(
+                error.contains("Cannot prepare MR 42") && error.contains("No review was started")
+            );
+            assert!(
+                error.contains(role) && error.contains(&format!("git fetch origin {missing}")),
+                "{error}"
+            );
+        }
+        std::fs::write(root.join("future.sh"), "echo future\n").unwrap();
+        git_text(root, &["add", "future.sh"]).unwrap();
+        let future = crate::test_git::commit_fixture(root);
+        assert!(pr_comparison(root, "develop", &head, Some(&future))
+            .unwrap_err()
+            .to_string()
+            .contains("not an ancestor"));
+        assert!(pr_comparison(root, "develop", &head, Some("--malicious"))
+            .unwrap_err()
+            .to_string()
+            .contains("invalid forge"));
     }
 
     // trace:STORY-3120 | ai:claude
@@ -6254,7 +6399,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
         write("a.rs", "new\n");
         git_text(root, &["add", "-A"]).unwrap();
         let head = crate::test_git::commit_fixture(root);
-        let (reviewed, mb) = pr_comparison(root, "target", &head).unwrap();
+        let (reviewed, mb) = pr_comparison(root, "target", &head, None).unwrap();
         assert_eq!(mb, base);
         let trusted = trusted_review_base(
             root,

@@ -1605,6 +1605,7 @@ impl crate::forge::Forge for NetForge {
             base_ref: base,
             head_ref: head,
             head_sha: tip,
+            diff_base_sha: None,
             is_draft: false,
             is_cross_repository: false,
             head_repo: None,

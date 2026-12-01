@@ -3392,6 +3392,7 @@ fn fixture_rework_metadata(
         base_ref: base.into(),
         head_ref: branch.into(),
         head_sha: String::new(),
+        diff_base_sha: None,
         is_draft: false,
         is_cross_repository: false,
         head_repo: None,

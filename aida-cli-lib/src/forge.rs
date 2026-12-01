@@ -573,6 +573,10 @@ pub struct ChangeMetadata {
     pub head_ref: String,
     /// Current head SHA (gh `headRefOid` / GitLab `sha`).
     pub head_sha: String,
+    /// Forge-recorded diff base, independent of today's target branch.
+    /// GitLab exposes this as diff_refs.base_sha; absent on legacy/GitHub reads.
+    // trace:STORY-3120 | ai:codex
+    pub diff_base_sha: Option<String>,
     pub is_draft: bool,
     /// From a fork (gh `isCrossRepository`; GitLab: `source_project_id` ≠
     /// `target_project_id`).
@@ -5660,6 +5664,7 @@ fn parse_gh_change_metadata(json: &serde_json::Value) -> ChangeMetadata {
         base_ref: s("baseRefName"),
         head_ref: s("headRefName"),
         head_sha: s("headRefOid"),
+        diff_base_sha: None,
         is_draft: json
             .get("isDraft")
             .and_then(|v| v.as_bool())
@@ -5730,6 +5735,22 @@ fn parse_glab_mr_metadata(body: &str) -> Result<ChangeMetadata> {
         (Some(src), Some(dst)) => src != dst,
         _ => false,
     };
+    // Do not pair a historical base with a different, newly updated head.
+    // trace:STORY-3120 | ai:codex
+    let diff_base_sha = match v.pointer("/diff_refs/base_sha") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(base)) => {
+            anyhow::ensure!(is_full_commit_sha(base), "invalid GitLab diff base SHA");
+            anyhow::ensure!(
+                v.pointer("/diff_refs/head_sha")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|sha| sha.eq_ignore_ascii_case(&head_sha)),
+                "GitLab diff refs do not match the current MR head"
+            );
+            Some(base.clone())
+        }
+        Some(_) => anyhow::bail!("invalid GitLab diff base SHA"),
+    };
     Ok(ChangeMetadata {
         state,
         title: s("title"),
@@ -5746,6 +5767,7 @@ fn parse_glab_mr_metadata(body: &str) -> Result<ChangeMetadata> {
         base_ref: s("target_branch"),
         head_ref: s("source_branch"),
         head_sha,
+        diff_base_sha,
         is_draft,
         is_cross_repository,
         head_repo: None,
@@ -6914,6 +6936,7 @@ pub(crate) mod fake {
                 base_ref: self.metadata_base.clone(),
                 head_ref: self.metadata_branch.clone(),
                 head_sha: self.metadata_head.clone(),
+                diff_base_sha: None,
                 is_draft: self.is_draft,
                 is_cross_repository: false,
                 head_repo: None,

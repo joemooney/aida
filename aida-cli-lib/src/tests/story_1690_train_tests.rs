@@ -1091,6 +1091,7 @@ fn meta() -> crate::forge::ChangeMetadata {
         base_ref: "main".into(),
         head_ref: "feature".into(),
         head_sha: "a".repeat(40),
+        diff_base_sha: None,
         is_draft: false,
         is_cross_repository: false,
         head_repo: None,

@@ -221,7 +221,8 @@
         "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
         "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
-        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
+        "merged_mr_keeps_original_diff_and_missing_revisions_name_safe_fetch_commands"
       ],
       "scope": "module"
     },
@@ -265,7 +266,25 @@
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
-        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
+        "corporate_review_transports_only_selected_credential_and_withholds_failed_diagnostics",
+        "diagnostic_retention_is_bounded_independently_of_total_work",
+        "codex_large_prompt_echo_is_not_a_findings_overflow_but_stream_budgets_still_refuse"
+      ],
+      "scope": "module"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "launch::review_codex_auth::tests::",
+      "source": "aida-cli-lib/src/launch/review_codex_auth.rs",
+      "tests": [
+        "env_key_uses_private_reduced_config_without_helpers_or_other_providers",
+        "command_auth_requires_explicit_environment_selection_and_is_never_executed",
+        "absent_invalid_and_unsafe_configurations_refuse_without_secret_diagnostics",
+        "openai_auth_remains_required_and_cannot_be_overridden"
       ],
       "scope": "module"
     },

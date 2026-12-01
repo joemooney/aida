@@ -4,6 +4,7 @@
 //! directory with a cleared environment, reads the prompt on stdin, and is killed
 //! with its process group at the deadline or when its output exceeds the caps.
 
+use super::review_codex_auth::{self, TOKEN_ENV};
 use super::review_tuning::{ReviewTuning, BASE_EFFORTS};
 use crate::vendors::review_runner::{
     AuthRequired, ConfinedAuth, ReviewVendor, CODEX_SIGN_IN_PROBE,
@@ -123,6 +124,34 @@ impl RunnerCall<'_> {
             .find(|p| p.is_absolute() && p.is_file())
     }
 
+    // trace:STORY-3120 | ai:codex
+    pub(super) fn auth_source(&self, auth: &ConfinedAuth) -> Result<PathBuf> {
+        let label = self.label();
+        let home = aida_core::home::home_in(&|key| self.var(key).map(PathBuf::from))
+            .filter(|h| h.is_absolute() && h.parent().is_some())
+            .context("the confined review runner needs an absolute HOME")?;
+        let source = auth
+            .dir_env
+            .and_then(|key| self.var(key))
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join(auth.dir));
+        ensure!(
+            source.is_absolute()
+                && !source
+                    .components()
+                    .any(|c| c == std::path::Component::ParentDir),
+            "the confined {label} review runner needs an absolute {} directory without `..`",
+            auth.dir_env.unwrap_or(auth.dir)
+        );
+        let checkout = self.checkout.canonicalize()?;
+        for path in std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)))
+        {
+            ensure!(!resolved(&path).starts_with(&checkout),
+                "the review runner auth source lies inside the checkout under review; it must be outside the repository");
+        }
+        Ok(source)
+    }
+
     /// The bubblewrap command that runs `program` with an empty tmpfs HOME
     /// holding only the vendor's own auth files, an empty cwd, the network,
     /// and `CONFINED_SYSTEM`: no repo, no dotfiles, no other files under
@@ -133,6 +162,7 @@ impl RunnerCall<'_> {
         auth: Option<&ConfinedAuth>,
         program: &Path,
         executable: &Path,
+        config_override: Option<&Path>,
     ) -> Result<Command> {
         let label = self.label();
         let bwrap = self.find_on_path("bwrap").with_context(|| {
@@ -168,34 +198,20 @@ impl RunnerCall<'_> {
         .arg(&home)
         .args(["--dir", CONFINED_CWD, "--chdir", CONFINED_CWD]);
         if let Some(auth) = auth {
-            let source = match auth.dir_env.and_then(|key| self.var(key)) {
-                Some(dir) => PathBuf::from(dir),
-                None => home.join(auth.dir),
-            };
             // The auth source is the operator's own vendor config ($CODEX_HOME or
             // ~/<dir>), never a repo-controlled path: a checkout-resident one
             // (directly, or through a symlinked file) is refused, so the change
             // under review cannot supply the vendor's config.toml.
             // trace:BUG-2783 | ai:claude
-            // No `..`: under a missing ancestor it would escape `resolved`.
-            let plain = !(source.components()).any(|c| c == std::path::Component::ParentDir);
-            ensure!(
-                source.is_absolute() && plain,
-                "the confined {label} review runner needs an absolute {} directory without `..`",
-                auth.dir_env.unwrap_or(auth.dir)
-            );
-            let sources =
-                std::iter::once(source.clone()).chain(auth.files.iter().map(|f| source.join(f)));
-            for path in sources {
-                ensure!(
-                    !resolved(&path).starts_with(&checkout),
-                    "the {label} review runner's auth source {} lies inside the checkout under \
-                 review; it must be your own vendor config outside the repository",
-                    path.display()
-                );
-            }
+            let source = self.auth_source(auth)?;
             let target = home.join(auth.dir);
             for file in auth.files {
+                if let Some(config) = config_override {
+                    if *file == "config.toml" {
+                        cmd.arg("--ro-bind").arg(config).arg(target.join(file));
+                    }
+                    continue;
+                }
                 cmd.arg("--ro-bind-try")
                     .arg(source.join(file))
                     .arg(target.join(file));
@@ -221,7 +237,10 @@ impl RunnerCall<'_> {
         let codex = self
             .vendor()
             .is_some_and(|v| v.program == CODEX_SIGN_IN_PROBE.program);
-        if !codex || self.var("OPENAI_API_KEY").is_some() {
+        if !codex {
+            return Ok(());
+        }
+        if review_codex_auth::prepare(self)?.is_some() || self.var("OPENAI_API_KEY").is_some() {
             return Ok(());
         }
         let probe = RunnerCall {
@@ -283,7 +302,7 @@ impl RunnerCall<'_> {
                 "the sandbox check needs a system-owned probe outside writable directories"
             );
         }
-        let mut cmd = self.confined(None, &probe, path)?;
+        let mut cmd = self.confined(None, &probe, path, None)?;
         cmd.env_clear()
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -345,9 +364,15 @@ impl RunnerCall<'_> {
     pub(crate) fn run(&self, prompt: &str) -> Result<String> {
         let program = self.program()?;
         let vendor = self.vendor();
+        let provider_auth = review_codex_auth::prepare(self)?;
         let workdir = tempfile::tempdir()?;
         let mut cmd = match vendor.and_then(|agent| agent.confined_auth.as_ref()) {
-            Some(auth) => self.confined(Some(auth), &program, &program)?,
+            Some(auth) => self.confined(
+                Some(auth),
+                &program,
+                &program,
+                provider_auth.as_ref().map(|a| a.config.path()),
+            )?,
             None => Command::new(&program),
         };
         cmd.env_clear().current_dir(workdir.path());
@@ -364,13 +389,20 @@ impl RunnerCall<'_> {
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let auth = vendor.map_or(&[][..], |agent| agent.auth);
+        let auth = if provider_auth.is_some() {
+            &[][..]
+        } else {
+            vendor.map_or(&[][..], |agent| agent.auth)
+        };
         for (key, value) in self.parent_env {
             let k = &*key.to_string_lossy();
             let route = PROXY_ENV.iter().any(|p| p.eq_ignore_ascii_case(k));
             if BASE_ENV.contains(&k) || route || k.starts_with("LC_") || auth.contains(&k) {
                 cmd.env(key, value);
             }
+        }
+        if let Some(auth) = &provider_auth {
+            cmd.env(TOKEN_ENV, &auth.value);
         }
         if let Some(agent) = vendor {
             for (k, v) in agent.fixed_env {
@@ -410,23 +442,32 @@ impl RunnerCall<'_> {
             child.stdout.as_ref().map(|p| p.as_raw_fd()),
             child.stderr.as_ref().map(|p| p.as_raw_fd()),
         ]);
-        let tripped = Arc::new(AtomicBool::new(false));
-        let capped = |stream: Option<Box<dyn Read + Send>>, cap: usize| {
-            let (tripped, stream) = (Arc::clone(&tripped), stream.context("runner pipe")?);
+        let out_tripped = Arc::new(AtomicBool::new(false));
+        let err_tripped = Arc::new(AtomicBool::new(false));
+        let stderr_budget = vendor
+            .and_then(|v| v.stderr_budget)
+            .unwrap_or(self.stderr_cap)
+            .max(self.stderr_cap);
+        let capped = |stream: Option<Box<dyn Read + Send>>,
+                      retained: usize,
+                      budget: usize,
+                      tripped: &Arc<AtomicBool>| {
+            let (tripped, stream) = (Arc::clone(tripped), stream.context("runner pipe")?);
             Ok::<_, anyhow::Error>(std::thread::spawn(move || {
-                let mut buf = Vec::new();
-                let _ = stream.take(cap as u64 + 1).read_to_end(&mut buf);
-                tripped.fetch_or(buf.len() > cap, SeqCst);
-                buf
+                collect_bounded_output(stream, retained, budget, &tripped)
             }))
         };
         let out = capped(
             child.stdout.take().map(|s| Box::new(s) as _),
             self.stdout_cap,
+            self.stdout_cap,
+            &out_tripped,
         )?;
         let err = capped(
             child.stderr.take().map(|s| Box::new(s) as _),
             self.stderr_cap,
+            stderr_budget,
+            &err_tripped,
         )?;
         let (mut stdin, body) = (child.stdin.take().context("stdin")?, prompt.to_owned());
         let writer = std::thread::spawn(move || {
@@ -455,7 +496,7 @@ impl RunnerCall<'_> {
             if rc != 0 || unsafe { info.si_pid() } != 0 {
                 break true;
             }
-            if tripped.load(SeqCst) || Instant::now() >= deadline {
+            if out_tripped.load(SeqCst) || err_tripped.load(SeqCst) || Instant::now() >= deadline {
                 break false;
             }
             std::thread::sleep(Duration::from_millis(20));
@@ -501,16 +542,34 @@ impl RunnerCall<'_> {
         let wrote = writer
             .join()
             .map_err(|_| anyhow!("stdin writer panicked"))?;
-        let stdout = out.join().map_err(|_| anyhow!("stdout reader panicked"))?;
-        let stderr = err.join().map_err(|_| anyhow!("stderr reader panicked"))?;
+        let (stdout, _) = out
+            .join()
+            .map_err(|_| anyhow!("stdout reader panicked"))?
+            .context("review runner stdout read failed")?;
+        let (stderr, stderr_bytes) = err
+            .join()
+            .map_err(|_| anyhow!("stderr reader panicked"))?
+            .context("review runner stderr read failed")?;
         let (out_cap, err_cap) = (self.stdout_cap, self.stderr_cap);
         ensure!(
-            !tripped.load(SeqCst),
-            "review runner output exceeded its cap ({out_cap} bytes stdout, {err_cap} stderr)"
+            !out_tripped.load(SeqCst),
+            "review runner stdout exceeded its cap ({out_cap} bytes)"
         );
+        ensure!(
+            !err_tripped.load(SeqCst),
+            "review runner stderr exceeded its cap ({stderr_budget} bytes total; retaining at most {err_cap} bytes)"
+        );
+        if stderr_bytes > err_cap {
+            eprintln!("{} {} pass: consumed {stderr_bytes} bytes of stderr diagnostics; retained only {err_cap} bytes", self.label(), self.pass);
+        }
         if !finished {
             return Err(DeadlineExceeded(self.deadline.as_secs()).into());
         }
+        // Custom-provider diagnostics may echo its token. Do not propagate them
+        // or recommend personal OpenAI login for a corporate authentication error.
+        // trace:STORY-3120 | ai:codex
+        ensure!(provider_auth.is_none() || status.success(),
+            "Codex custom-provider review failed ({status}); check provider credentials and connectivity on the host (runner diagnostics withheld)");
         // trace:STORY-3202 | ai:claude
         // A signed-out claude says so on stdout, with stderr empty; stdout is
         // read only then, so review text cannot pass for a sign-in failure.
@@ -534,6 +593,41 @@ impl RunnerCall<'_> {
         );
         wrote.context("review runner did not read the whole prompt")?;
         String::from_utf8(stdout).context("review runner output is not UTF-8")
+    }
+}
+
+// Retain only a bounded tail while separately bounding all bytes consumed.
+// Stdout uses equal budgets, so successful findings remain complete.
+// trace:STORY-3120 | ai:codex
+fn collect_bounded_output(
+    stream: Box<dyn Read + Send>,
+    retained: usize,
+    budget: usize,
+    tripped: &AtomicBool,
+) -> std::io::Result<(Vec<u8>, usize)> {
+    let mut stream = stream.take(budget.saturating_add(1) as u64);
+    let mut buf = Vec::new();
+    let mut bytes = [0; 8192];
+    let mut total = 0usize;
+    loop {
+        let n = match stream.read(&mut bytes) {
+            Ok(0) => return Ok((buf, total)),
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        total = total.saturating_add(n);
+        if total > budget {
+            tripped.store(true, SeqCst);
+            return Ok((buf, total));
+        }
+        let chunk = &bytes[n.saturating_sub(retained)..n];
+        let discard = buf
+            .len()
+            .saturating_add(chunk.len())
+            .saturating_sub(retained);
+        buf.drain(..discard);
+        buf.extend_from_slice(chunk);
     }
 }
 
@@ -1373,6 +1467,105 @@ mod tests {
         assert!(argv.ends_with("codex\nlogin\nstatus\n"), "{argv}");
     }
 
+    // trace:STORY-3120 | ai:codex
+    fn corporate_config(home: &Path) {
+        std::fs::create_dir_all(home.join(".codex")).unwrap();
+        std::fs::write(home.join(".codex/config.toml"),
+            "model = 'test-model'\nmodel_provider = 'enterprise'\n\
+            [model_providers.enterprise]\nname = 'Enterprise'\nbase_url = 'https://example.invalid/v1'\n\
+            wire_api = 'responses'\nrequires_openai_auth = false\n\
+            [model_providers.enterprise.auth]\ncommand = 'bash'\nargs = ['-c', 'source ~/.codex/env.sh']\n").unwrap();
+    }
+
+    #[test]
+    fn corporate_review_transports_only_selected_credential_and_withholds_failed_diagnostics() {
+        let (bin, checkout, home) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        corporate_config(home.path());
+        passthrough_bwrap(bin.path());
+        let executable = script(bin.path(), CODEX_SIGN_IN_PROBE.program,
+            "#!/bin/sh\ncat >/dev/null\n[ \"$AIDA_REVIEW_CODEX_PROVIDER_TOKEN\" = test-secret ] || exit 91\n\
+            [ -z \"${CORPORATE_TOKEN+x}${OPENAI_API_KEY+x}${GH_TOKEN+x}\" ] || exit 92\necho reviewed\n");
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[
+            ("PATH", &path),
+            ("HOME", home.path().to_str().unwrap()),
+            (review_codex_auth::AUTH_ENV, "CORPORATE_TOKEN"),
+            ("CORPORATE_TOKEN", "test-secret"),
+            ("OPENAI_API_KEY", "unrelated-secret"),
+            ("GH_TOKEN", "forge-secret"),
+        ]);
+        let runner = RunnerCall {
+            agent: vendor(CODEX_SIGN_IN_PROBE.program),
+            ..call(checkout.path(), &env)
+        };
+        runner.sign_in_check(Duration::from_secs(1)).unwrap();
+        assert_eq!(runner.run("review prompt").unwrap(), "reviewed\n");
+        let argv = std::fs::read_to_string(bin.path().join("bwrap.argv")).unwrap();
+        assert!(argv.contains("--ro-bind\n") && argv.contains(".codex/config.toml"));
+        assert!(
+            !argv.contains("auth.json")
+                && !argv.contains("env.sh")
+                && !argv.contains("test-secret")
+        );
+        script(bin.path(), CODEX_SIGN_IN_PROBE.program,
+            "#!/bin/sh\ncat >/dev/null\necho \"$AIDA_REVIEW_CODEX_PROVIDER_TOKEN 401 unauthorized\" >&2\nexit 1\n");
+        let error = runner.run("review prompt").unwrap_err().to_string();
+        assert!(
+            error.contains("diagnostics withheld")
+                && !error.contains("test-secret")
+                && !error.contains("codex login")
+        );
+        assert!(executable.exists());
+        assert!(!runner.may_post());
+    }
+
+    #[test]
+    #[ignore = "requires working bubblewrap and Linux user namespaces"]
+    fn corporate_review_real_bwrap_preserves_host_file_denials() {
+        let (bin, checkout, home) = (
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+            tempfile::tempdir().unwrap(),
+        );
+        corporate_config(home.path());
+        std::fs::write(home.path().join(".codex/env.sh"), "host-secret").unwrap();
+        std::fs::write(checkout.path().join("host-secret"), "host-secret").unwrap();
+        let body = format!(
+            "#!/bin/sh\ncat >/dev/null\n\
+            [ \"$AIDA_REVIEW_CODEX_PROVIDER_TOKEN\" = test-secret ] || exit 91\n\
+            [ -z \"${{CORPORATE_TOKEN+x}}${{GH_TOKEN+x}}\" ] || exit 92\n\
+            [ \"$PWD\" = /review ] || exit 93\n\
+            [ -f \"$HOME/.codex/config.toml\" ] || exit 94\n\
+            [ ! -e \"$HOME/.codex/env.sh\" ] || exit 95\n\
+            [ ! -e '{}/host-secret' ] || exit 96\n\
+            [ ! -w \"$HOME/.codex/config.toml\" ] || exit 97\necho confined\n",
+            checkout.path().display()
+        );
+        script(bin.path(), CODEX_SIGN_IN_PROBE.program, &body);
+        let path = format!(
+            "{}:{}:/usr/bin:/bin",
+            bin.path().display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let env = vars(&[
+            ("PATH", &path),
+            ("HOME", home.path().to_str().unwrap()),
+            (review_codex_auth::AUTH_ENV, "CORPORATE_TOKEN"),
+            ("CORPORATE_TOKEN", "test-secret"),
+            ("GH_TOKEN", "forge-secret"),
+        ]);
+        let runner = RunnerCall {
+            agent: vendor(CODEX_SIGN_IN_PROBE.program),
+            ..call(checkout.path(), &env)
+        };
+        runner.sandbox_check(Duration::from_secs(10)).unwrap();
+        assert_eq!(runner.run("review prompt").unwrap(), "confined\n");
+    }
+
     #[test]
     fn s3a_runner_deadline_and_output_caps_fail_closed() {
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -1403,6 +1596,76 @@ mod tests {
         assert!(run("#!/bin/sh\necho boom >&2\nexit 3\n", "p", 20, full).contains("boom"));
         let deaf = run("#!/bin/sh\necho '{}'\n", &"x".repeat(1 << 20), 20, full);
         assert!(deaf.contains("whole prompt"), "{deaf}");
+    }
+
+    // trace:STORY-3120 | ai:codex
+    #[test]
+    fn diagnostic_retention_is_bounded_independently_of_total_work() {
+        let tripped = AtomicBool::new(false);
+        let (bytes, total) = collect_bounded_output(
+            Box::new(std::io::Cursor::new(b"0123456789")),
+            3,
+            10,
+            &tripped,
+        )
+        .unwrap();
+        assert_eq!(bytes, b"789");
+        assert_eq!(total, 10);
+        assert!(!tripped.load(SeqCst));
+        let (bytes, total) =
+            collect_bounded_output(Box::new(std::io::Cursor::new(b"data")), 4, 4, &tripped)
+                .unwrap();
+        assert_eq!(bytes, b"data");
+        assert_eq!(total, 4);
+        assert!(!tripped.load(SeqCst));
+        let (_, total) =
+            collect_bounded_output(Box::new(std::io::Cursor::new(b"overflow")), 3, 4, &tripped)
+                .unwrap();
+        assert_eq!(total, 5);
+        assert!(tripped.load(SeqCst));
+    }
+
+    #[test]
+    fn codex_large_prompt_echo_is_not_a_findings_overflow_but_stream_budgets_still_refuse() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        let runner = RunnerCall {
+            agent: vendor(CODEX_SIGN_IN_PROBE.program),
+            ..call(checkout.path(), &env)
+        };
+        script(
+            bin.path(),
+            CODEX_SIGN_IN_PROBE.program,
+            "#!/bin/sh\ncat >&2\nprintf '{\"findings\":[],\"coverage\":[]}\\n'\n",
+        );
+        let prompt = "x".repeat(200 * 1024);
+        assert_eq!(
+            runner.run(&prompt).unwrap(),
+            "{\"findings\":[],\"coverage\":[]}\n"
+        );
+        script(
+            bin.path(),
+            CODEX_SIGN_IN_PROBE.program,
+            "#!/bin/sh\ncat >/dev/null\nhead -c 9437184 /dev/zero >&2\nsleep 30\n",
+        );
+        let error = runner.run("p").unwrap_err().to_string();
+        assert!(
+            error.contains("stderr exceeded") && error.contains("8388608"),
+            "{error}"
+        );
+        script(
+            bin.path(),
+            CODEX_SIGN_IN_PROBE.program,
+            "#!/bin/sh\ncat >/dev/null\nhead -c 5000000 /dev/zero\nsleep 30\n",
+        );
+        let error = runner.run("p").unwrap_err().to_string();
+        assert!(
+            error.contains("stdout exceeded") && error.contains("4194304"),
+            "{error}"
+        );
+        assert_eq!(CODEX_SIGN_IN_PROBE.stderr_budget, None);
     }
 
     /// A runner that reads stdin to EOF and then waits on an answer gets EOF at

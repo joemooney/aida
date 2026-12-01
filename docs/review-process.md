@@ -307,6 +307,16 @@ The optional CLI ledger check accounts for each reviewable file as reviewed or s
 
 `aida review prepare --pr <N> --run-review` (or `--from <REF> --run-review`) sends each batch to a review agent, then anchors its findings to exact lines. It needs a range: `--pr` or `--from`. Workspace, commit and scan modes are refused. `.aida/review-rules.toml` and the project's `[agents]` reviewer seat are read from the merge base, never from the change under review, so a change cannot loosen its own review. Your global `~/.aida/agents.toml` also applies to the seat.
 
+For GitLab MRs, preparation uses the recorded `diff_refs.base_sha` paired with
+the current MR head, including after merge. Comparing a merged head with today's
+target branch can erase the MR's original changes from the computed range. A
+merged MR without a recorded diff base refuses preparation. GitHub and legacy
+open-MR reads retain local merge-base comparison. Required commits must already
+be fetched: missing revisions name the head or original base and show an exact
+`git fetch origin <SHA>` command. A normal pull need not recover an original
+merged head after its source branch is deleted. No agent starts on these refusals.
+<!-- trace:STORY-3120 | ai:codex -->
+
 The finder agent is chosen in this order:
 
 1. `--agent claude`, `--agent codex` or `--agent agy`. agy runs only when you name it here: it is never the default and never the automatic challenger until its tool confinement is verified.
@@ -319,6 +329,40 @@ The command first prints the agent it picked, for example `Reviewing with Claude
 Codex and agy run inside a bubblewrap sandbox. Before any batch, the review checks that the sandbox can start; a missing `bwrap` refuses with an install hint, and a sandbox that cannot start (for example, unprivileged user namespaces turned off) refuses with a message pointing at `aida doctor --fix-sandbox`. The check never skips the sandbox. A challenger whose sandbox cannot start is unavailable, so the finder's findings stay unchallenged (exit 4).
 
 A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
+
+Final stdout is capped at 4 MiB per runner call. Codex `exec` diagnostics on
+stderr have a separate 8 MiB total work budget, while AIDA retains only the
+last 64 KiB in memory. This accommodates progress and echoed batch context
+without treating those diagnostics as findings. Other vendors and custom
+runners retain the ordinary 64 KiB total stderr limit. Either overflow stops
+the runner and names the stream and its limit; overflow is never a partial pass.
+<!-- trace:STORY-3120 | ai:codex -->
+
+#### Corporate Codex providers
+
+For a custom provider with `requires_openai_auth = false`, the review runner
+does not require personal OpenAI login. A provider configured with `env_key`
+uses that credential from the invoking operator's environment. For a provider
+using command-backed authentication, explicitly select an already-exported
+credential instead of running its helper inside the review:
+
+```bash
+AIDA_REVIEW_CODEX_AUTH_ENV=PROVIDER_API_TOKEN aida review prepare \
+  --run-review --agent codex --from <base> --to <head>
+```
+
+This selector comes only from the operator environment, not project review
+rules. AIDA reads a bounded, non-symlink, operator-owned `config.toml` from the
+operator's `CODEX_HOME` (or `~/.codex`), refusing group/other-writable files and
+sources inside the reviewed checkout. It creates a private reduced provider
+configuration, passes only the selected token under an AIDA-owned variable,
+and mounts that configuration read-only. It does not run auth commands, mount
+`env.sh`, forward the whole environment, or expose other providers or sign-in
+files. The host Codex configuration is unchanged. Missing credentials refuse;
+provider failures withhold runner diagnostics that might quote the token.
+OpenAI-authenticated providers retain their normal sign-in check. Custom-provider
+reviews still require bubblewrap and still refuse `--post-comment`.
+<!-- trace:STORY-3120 | ai:codex -->
 
 ### Reasoning effort (`--effort`, `--challenger-effort`)
 

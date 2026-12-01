@@ -27,6 +27,10 @@ pub(crate) struct ReviewVendor {
     /// so the CLI ends its turn before the group kill.
     // trace:STORY-3202 | ai:claude
     pub print_timeout: Option<&'static str>,
+    /// Total diagnostic bytes allowed on stderr, independently of retained
+    /// diagnostic memory. None preserves the caller's ordinary stderr cap.
+    // trace:STORY-3120 | ai:codex
+    pub stderr_budget: Option<usize>,
     /// Lowercase stderr fragments meaning "not signed in for headless use".
     pub auth_failure: &'static [&'static str],
     /// A live, signed-in run has verified this vendor's print-mode tool
@@ -216,6 +220,7 @@ const CLAUDE: ReviewVendor = ReviewVendor {
     effort_as_config: false,
     effort_flag: Some("--effort"),
     print_timeout: None,
+    stderr_budget: None,
     // Claude prints this on stdout. trace:TASK-3958 | ai:claude
     auth_failure: &["not logged in", "invalid api key"],
     confinement_verified: true,
@@ -245,6 +250,9 @@ const CODEX: ReviewVendor = ReviewVendor {
     effort_as_config: true,
     effort_flag: None,
     print_timeout: None,
+    // Exec echoes prompts/progress to stderr; a token-bounded batch plus file
+    // context can already exceed 64 KiB before the final findings are emitted.
+    stderr_budget: Some(8 * 1024 * 1024),
     // A rejected or unrefreshable token: inside bubblewrap its auth.json is a
     // read-only bind, so a refresh that must rewrite it fails. trace:BUG-2783 | ai:claude
     auth_failure: &[
@@ -295,6 +303,7 @@ pub(crate) const AGY: ReviewVendor = ReviewVendor {
     effort_as_config: false,
     effort_flag: Some("--effort"),
     print_timeout: Some("--print-timeout"),
+    stderr_budget: None,
     auth_failure: &[
         "authentication failed",
         "authentication required",
@@ -336,6 +345,7 @@ pub(crate) const OPENCODE: ReviewVendor = ReviewVendor {
     effort_as_config: false,
     effort_flag: None,
     print_timeout: None,
+    stderr_budget: None,
     auth_failure: &["authentication failed", "unauthorized", "api key"],
     confinement_verified: false,
     no_read: false,
@@ -392,6 +402,7 @@ pub(crate) const PI: ReviewVendor = ReviewVendor {
     effort_as_config: false,
     effort_flag: Some("--thinking"),
     print_timeout: None,
+    stderr_budget: None,
     auth_failure: &["authentication failed", "unauthorized", "api key"],
     confinement_verified: false,
     no_read: false,
@@ -425,6 +436,7 @@ pub(crate) const AGY_AUTH_PROBE: ReviewVendor = ReviewVendor {
 /// review, so it checks the same auth files the review would see.
 // trace:TASK-3955 | ai:claude
 pub(crate) const CODEX_SIGN_IN_PROBE: ReviewVendor = ReviewVendor {
+    stderr_budget: None,
     argv: &["login", "status"],
     auth_failure: &["not logged in"],
     ..CODEX

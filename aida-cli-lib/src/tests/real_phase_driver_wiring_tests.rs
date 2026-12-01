@@ -30,6 +30,7 @@ fn phase2_metadata(head_ref: &str, head_sha: &str) -> crate::forge::ChangeMetada
         base_ref: "main".to_string(),
         head_ref: head_ref.to_string(),
         head_sha: head_sha.to_string(),
+        diff_base_sha: None,
         is_draft: false,
         is_cross_repository: false,
         head_repo: None,
