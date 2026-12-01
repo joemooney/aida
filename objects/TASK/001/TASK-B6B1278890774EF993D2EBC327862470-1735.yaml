@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.128367679Z
-modified_at: 2026-12-01T18:37:36.227732590Z
+modified_at: 2026-12-01T18:44:15.318855621Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -35,6 +35,21 @@ comments:
   modified_at: 2026-12-01T18:33:13.668293557Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a232eb-fe02-7d51-80a5-1630abb6c071
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 436bef678ba98a12502e95a58df48429db8ddb5c plus the native working-tree patch. The origin/main merge-base diff contains inherited integration changes. HEAD matches origin/integration, and the task diff contains one file and no untracked additions.
+
+    AC1: [evidence: documentation-inspection] PASS. The comment at aida-cli-lib/src/init_cmd.rs:2103–2107 says init skips scaffolding the ledger and the scan appends dated entries. The path and operation agree with aida-core/templates/skills/aida-ecosystem-scan.md:44 and aida-core/templates/commands/aida-ecosystem-scan.md:16–20. The task diff adds four comment lines and removes two, within the ten-line budget.
+
+    Adversarial pass. Checked exact path spelling and case across both templates and the Rust comment, including whether the command delegates to the append workflow. The comment assumes no file format, entry count, or existing ledger, and makes no promise to create one. A byte comparison of all non-comment lines found no executable changes. No authority paths or tests changed in the task diff. No actionable findings or review fixes. Missing-ledger creation and header guidance remain outside the approved comment-only brief.
+
+    Validation. Launcher job j20261201T183750437-2-0 passed all 48 make check-ci-fast gates, including cargo fmt --all -- --check. File-level rustfmt and git diff HEAD --check also passed. Host publication follows native-seat exit.
+  created_at: 2026-12-01T18:44:15.318855621Z
+  modified_at: 2026-12-01T18:44:15.318855621Z
+  session_id: 01a232e50b89
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22905-cfa6-7022-b8a3-4a93c3cd7d35
   author: joe
