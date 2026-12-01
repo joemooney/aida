@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
-  position: -1587000
+  position: -1588000
   added_by: role:implementer
-  note: '#5029 CR: clean git env (final fix-up)'
-  added_at: 2026-12-01T11:38:48.261532372Z
+  added_at: 2026-12-01T11:39:30.702800280Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
