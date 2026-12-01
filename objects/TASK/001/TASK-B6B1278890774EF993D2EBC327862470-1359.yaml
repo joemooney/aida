@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T06:25:21.837777294Z
+modified_at: 2026-12-01T06:32:21.976073373Z
 req_type: Task
 tags:
 - small
@@ -26,6 +26,22 @@ comments:
   modified_at: 2026-12-01T06:25:21.837777294Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2304e-42b7-7462-9e38-e4a4ec2ccae9
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 23:32):
+    # TASK-3875 AC1 ONLY (MAIN; advisor-123 23:40 approved; drain; the slice note is on the spec). Lane: CODEX. NEW branch from main. ≤200 changed lines. Commit trailer: (Refs TASK-3875). Refs only, because AC2 stays open.
+    DO, in aida-cli-lib/src/land_stalls.rs (the throughput-guard watcher, NOT the merge path), with one test each:
+    1. Coverage and phase timings survive a listing-deadline exhaustion (~1552).
+    2. The red-detail cache prunes ONLY entries invalidated by confirmed inventory/observations (~1289), not everything on a partial view.
+    3. A partial pass still reconciles routing memory for the PRs it DID cover (~1887).
+    DO NOT do AC2 (scheduled-pass resume, land.rs:851 overlap retry, the default-branch GitHub fallback); it stays on the spec.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); store-writers rows if writers change; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T06:32:21.976073373Z
+  modified_at: 2026-12-01T06:32:21.976073373Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
