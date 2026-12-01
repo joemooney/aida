@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T12:15:12.478134958Z
+modified_at: 2026-12-01T12:16:19.753560340Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -237,6 +237,23 @@ comments:
   content: 'ADVISOR RULING (advisor-123, 05:18): the #4907 r2 CR @0dc20ad7 stands on all 4. Round 3 (CLAUDE lane: keyring/containment content that codex''s filter may refuse; strict; ≤120 lines). (F1) Register the new live regression in the structural test selection, the same list CI''s containment shard runs, and prove it is selected. (F2) The Rust regression uses a real non-empty grant, so the cleanup path is actually exercised. (F3) After closing the cancel pipe, wait for the key owner with a BOUNDED timeout. On expiry, kill it and report rather than block forever on a wedged owner. (F4) A forced stop must run the broker''s bwrap cleanup. Signal the broker so its cleanup handler runs (or run the cleanup from the launcher) instead of killing only the Python broker. Test that the forced stop leaves no keyring or bwrap residue. No other changes.'
   created_at: 2026-12-01T12:15:03.615527054Z
   modified_at: 2026-12-01T12:15:03.615527054Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23188-b305-7d52-a690-7b80a5bdabd7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4907):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0dc20ad792ff
+    Recorded: 2026-12-01T12:01:04.435818890+00:00
+    Findings:
+    1. The new live containment regression is absent from the structural test selection. aida-cli-lib/src/containment/tests/launch_tests.rs:113 adds bug_2794_launch_drop_stops_supervisor_before_and_after_exec to a mixed module, but scripts/ratchet-set.json has no matching selection. Both test_selection_is_a_checked_cover and test_new_unlisted_test_in_a_real_mixed_module_fails_the_cover fail on that symbol in FAST gates and FAST compile. Add the required selection or documented inventory disposition and restore both jobs. Evidence https://github.com/joemooney/aida/actions/runs/46570589185/job/142380506864 and https://github.com/joemooney/aida/actions/runs/46570589185/job/142380506849
+    2. BUG-2794 AC1, aida-cli-lib/src/containment/tests/launch_tests.rs:113–150 and tests/test_store_mutation.py:75–112. The production Rust test uses an empty grant and observes only no vendor output before acceptance and owner reaping after exec. Restoring the old SIGKILL-and-wait Drop behavior still satisfies both assertions. The Python quota fixture calls supervise_keyring_worker with its own pipe and a synthetic worker, bypassing PreparedLaunch and ContainedChild::drop, so it cannot catch that mutation. Drive a real granted launch through both receipt refusal and post-exec Drop and observe the production owner's ring and copied-key invalidation via independent witnesses, with the source grant surviving.
+    3. aida-cli-lib/src/launch/contained.rs:2352–2366. Closing the cancellation pipe is followed by an unconditional wait on the key owner. A stopped or wedged owner never services EOF. Startup refusal can then exceed the receipt deadline, and contained result-linger and reviewer-completion stops can hold the lane indefinitely before service or registry cleanup. The previous path could SIGKILL a stopped helper. Bound the cooperative cleanup interval and define escalation and an observable cleanup failure for a nonresponsive owner. Cover that path with a watchdog.
+    4. aida-cli-lib/src/containment/contained_host.py:713–718,798. Forced stop kills and reaps only the Python broker, bypassing its finally block that kills and reaps bwrap. If cancellation lands after bwrap spawns and before its monitor installs its parent-death signal, bwrap can miss the death and outlive the launched lane owner. This window matters on launcher death and early startup cancellation. The contained reviewer and linger paths also formerly attempted descendant termination. Keep an explicit bwrap lifetime guarantee across startup and cancellation, and assert actual wrapper shutdown in the regression. Bubblewrap installs its signal after clone and privilege drop. https://github.com/containers/bubblewrap/blob/main/bubblewrap.c#L2945-L2967
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T12:16:12.037977910Z
+  modified_at: 2026-12-01T12:16:12.037977910Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
