@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T02:03:04.537933243Z
+modified_at: 2026-12-01T03:06:47.410696165Z
 req_type: Story
 tags:
 - containment
@@ -1424,6 +1424,17 @@ comments:
     Next: final independent review at 9385b624423.
   created_at: 2026-12-01T02:03:04.537933243Z
   modified_at: 2026-12-01T02:03:04.537933243Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a22f92-180d-7380-b0cc-2dfe45876999
+  author: joe
+  content: |-
+    INTEGRATION: #4936 (S4b r10) CLOSED per the advisor's 17:20 ruling (no r11). The final independent review at 9385b624423 (ledger PR-4936 seq 15, 2026-12-01T03:06Z) is REQUEST-CHANGES with 2 blocking findings:
+    1. [security-authority-bypass] The first-run scaffold stages the whole .codex dir (init_cmd.rs:330/:1718) after the pre-commit posture repair writes .codex/config.toml.bak. The root `.codex/*.bak` ignore does not cover a TRACKED backup and can be overridden by a nested .codex/.gitignore, so the old config bytes can be committed and pushed. Fix: enforce exclusion at the scaffold commit boundary, or keep the backup outside the staging scope. Regression for tracked and re-included backups, asserting the backup bytes are absent from the commit.
+    2. [unmet AC] The mirror-setup failure (init_bootstrap.rs:579-586) recommends a bare `aida remote mirror ...`, returned before finish_remote's cd hint. It must be anchored to the absolute project dir.
+    Branch salvaged: salvage/story-2838-s4b-r10 @ 9385b624423. The advisor files the STRICT story (posture-backup confinement + selection-scoped machine posture). S4c deferrals are unchanged.
+  created_at: 2026-12-01T03:06:47.410696165Z
+  modified_at: 2026-12-01T03:06:47.410696165Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
 history:
