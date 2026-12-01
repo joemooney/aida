@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T03:15:41.397219155Z
+modified_at: 2026-12-01T03:46:40.301600271Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -214,6 +214,20 @@ comments:
   modified_at: 2026-12-01T03:15:41.240313201Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22fb6-8c97-7210-8d6b-02278e1890c8
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 20:46):
+    # TASK-3976 r2 on #4906 (advisor-123 20:17 ruling; gate; DRIVE; strict). Lane: CODEX. MAIN, EXISTING branch of #4906 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the (TASK-3976) trailer. Address ONLY these three items.
+    A (AC1): the phase-4 queue-drain merge and the burndown wave check supervision using only the stored execution mode, so an explicit Drain passes a protected path (phase_driver_trait.rs ~3008-3028, the Caller::Drain path at ~2955, and the burndown wave check). Use the same EFFECTIVE-mode protected-path fallback as the other paths. Add a test per path.
+    B (AC1): direct ship's explicit-drain decision must load path policy at the protected RETARGET BASE. pr_cmd/mod.rs ~1029-1042 reads the change against origin/<retarget_base>, but pr_service.rs ~195-201 loads policy via local origin/HEAD. Add a test where origin/HEAD names the old default.
+    C (AC1/AC3): pr_train.rs ~2866-2878. With unreadable policy, `pr train --check` on an explicit-drain PR must still screen the built-in protected paths and name the path and its supervision in the refusal, not return a config-only error. Add a test.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for what you touch, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T03:46:40.301600271Z
+  modified_at: 2026-12-01T03:46:40.301600271Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
