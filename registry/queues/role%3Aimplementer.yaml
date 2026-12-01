@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
+  position: -1611000
+  added_by: role:implementer
+  note: '#5021 ejected for drift (train #5044)'
+  added_at: 2026-12-01T14:48:57.276035570Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
   position: -1610000
   added_by: role:implementer
@@ -77,13 +84,6 @@
   position: -1593000
   added_by: role:implementer
   added_at: 2026-12-01T12:17:21.461329829Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2284d-0fdd-7790-a328-9bf8f93d5eff
-  position: -1591000
-  added_by: role:implementer
-  note: 'fix-first CR #5021 @7a823a56 (story_105 red)'
-  added_at: 2026-12-01T11:51:23.119797050Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
