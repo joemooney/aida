@@ -27,20 +27,13 @@ pub(crate) struct DiagnosticProcessIdentity {
 }
 
 impl DiagnosticProcessIdentity {
-    pub fn capture(proc_pid: Option<u32>, inner_pid: u32) -> Self {
+    pub fn capture(proc_pid: Option<u32>) -> Self {
         let procfs = Path::new("/proc");
-        let pid_start_time = proc_pid.and_then(|pid| {
-            // The sidecar PID is expressed in the writer's own namespace.
-            let status = std::fs::read_to_string(procfs.join(format!("{pid}/status"))).ok()?;
-            if nspids(&status)?.last().copied() != Some(inner_pid) {
-                return None;
-            }
-            match read_stat(procfs, pid).ok()? {
-                StatRead::Found {
-                    state, start_ticks, ..
-                } if !is_exited(state) => Some(start_ticks),
-                _ => None,
-            }
+        let pid_start_time = proc_pid.and_then(|pid| match read_stat(procfs, pid).ok()? {
+            StatRead::Found {
+                state, start_ticks, ..
+            } if !is_exited(state) => Some(start_ticks),
+            _ => None,
         });
         Self {
             pid_start_time,

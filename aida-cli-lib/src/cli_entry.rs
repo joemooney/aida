@@ -479,6 +479,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         std::process::exit(code);
     }
     let mut cli = crate::command_registry::parse_from(after_alias_rewrites.clone());
+    aida_core::db::set_store_writer_operation(cli.command.name(), cli.command.subcommand_name());
     // Use the canonical parsed command, including aliases and global flags,
     // before any format, authority, storage or add validation can refuse.
     // trace:BUG-2505 | ai:codex

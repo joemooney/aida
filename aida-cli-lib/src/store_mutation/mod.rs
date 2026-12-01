@@ -760,7 +760,7 @@ fn mediated_host_routes_owned_comment_and_revalidates_authority_before_replay() 
             "{diagnostic}"
         );
         assert!(
-            diagnostic.contains("command=") && diagnostic.contains("aida_cli"),
+            diagnostic.contains("starttime=") && diagnostic.contains("operation unknown"),
             "{diagnostic}"
         );
         drop(hold);

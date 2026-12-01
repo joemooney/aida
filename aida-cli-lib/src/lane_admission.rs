@@ -663,7 +663,7 @@ mod tests {
 
     // trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC2 | ai:codex
     #[test]
-    fn bug_2740_store_timeout_names_the_other_process_and_its_arguments() {
+    fn bug_2740_store_timeout_names_the_other_process_without_a_writer_record() {
         use std::io::{BufRead, BufReader};
         use std::process::{Command, Stdio};
         if crate::test_env::run_path_isolated_test() {
@@ -693,7 +693,9 @@ mod tests {
             "{diagnostic}"
         );
         assert!(
-            diagnostic.contains("python3") && !diagnostic.contains("private-test"),
+            diagnostic.contains("starttime=")
+                && diagnostic.contains("operation unknown")
+                && !diagnostic.contains("private-test"),
             "{diagnostic}"
         );
         drop(holder.stdin.take());
@@ -704,61 +706,9 @@ mod tests {
             "{message}"
         );
         assert!(
-            message.contains("python3") && !message.contains("private-test"),
-            "{message}"
-        );
-    }
-
-    // trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC2 | ai:codex
-    #[test]
-    fn bug_2740_store_timeout_names_aida_operation_after_global_options() {
-        use std::io::{BufRead, BufReader};
-        use std::process::{Command, Stdio};
-        if crate::test_env::run_path_isolated_test() {
-            return;
-        }
-        let _timeout = crate::test_env::EnvVarGuard::set("AIDA_STORE_LOCK_TIMEOUT_SECS", "0");
-        let store = tempfile::tempdir().unwrap();
-        let path = aida_core::db::store_write_lock_path(store.path());
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        // Install AIDA's argv in procfs without starting a store sync or
-        // requiring a separate binary build for this library test.
-        let mut holder = Command::new("python3")
-            .args([
-                "-c",
-                r#"
-import ctypes, fcntl, sys
-fields = open('/proc/self/stat').read().rsplit(')', 1)[1].split()
-start, end = map(int, fields[48 - 3:50 - 3])
-argv = b'aida\0--format\0json\0db\0sync\0--pull\0'
-assert len(argv) + 2 <= end - start
-argv = b'/' + b'x' * (end - start - len(argv) - 2) + b'/' + argv
-ctypes.memmove(start, argv, len(argv))
-with open(sys.argv[1], 'w') as lock:
-    fcntl.flock(lock, fcntl.LOCK_EX)
-    print('ready', flush=True)
-    sys.stdin.read()
-"#,
-            ])
-            .arg(path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut ready = String::new();
-        BufReader::new(holder.stdout.take().unwrap())
-            .read_line(&mut ready)
-            .unwrap();
-        assert_eq!(ready.trim(), "ready");
-        let error = aida_core::db::with_store_write_lock(store.path(), || Ok(())).unwrap_err();
-        drop(holder.stdin.take());
-        assert!(holder.wait().unwrap().success());
-        let message = error.to_string();
-        assert!(
-            message.contains(&format!(
-                "holder pid={} command=aida db sync --pull)",
-                holder.id()
-            )) && !message.contains("json"),
+            message.contains("starttime=")
+                && message.contains("operation unknown")
+                && !message.contains("private-test"),
             "{message}"
         );
     }
