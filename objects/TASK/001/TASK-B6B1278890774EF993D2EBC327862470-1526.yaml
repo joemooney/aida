@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T02:11:00.918707034Z
+modified_at: 2026-12-01T02:12:12.893731969Z
 req_type: Task
 tags:
 - admission
@@ -397,6 +397,20 @@ comments:
   modified_at: 2026-12-01T02:11:00.736701276Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22f60-0efd-78d2-b951-9e21eb40ebc6
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-123 19:14, relayed by product-17):
+    # TASK-3920 S1a r3 on #4768 (advisor-123 19:14 ruling on the r2 CR @df772809). Lane: CODEX. MAIN, EXISTING branch of #4768 (rework it in place; the branch you are on is that PR's branch, not a reason to stop). Keep the PR's existing (Refs TASK-3920) trailer. Stay scoped to these three items.
+    (a) AC2 (pr_train_journal.rs ~569-578, ~639-662, ~683-687): a v1 parked record counts as EFFECTIVE only when its token is non-empty (UUID), its step is not Open (a Ci checkpoint), AND its car/member heads are non-empty. Everything else is ignored (no withholding) and not mutated. Add one test per refused shape: empty token, step Open, no member heads.
+    (b) Add a fixture with a coherent, live, unexpired record whose version is NOT 1. Assert a read-only probe ignores it without mutating it, so removing the version predicate from the final filter fails a test.
+    (c) Trim the PRODUCTION lines honestly toward 300 changed lines, but never by dropping AC coverage. Test lines past the cap are WAIVED this round, so do not split the slice.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run the pr_train_journal tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and push to #4768. COMMIT and PUSH before the final gate.
+  created_at: 2026-12-01T02:12:12.893731969Z
+  modified_at: 2026-12-01T02:12:12.893731969Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
