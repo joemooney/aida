@@ -1,0 +1,31 @@
+id: 01a233cd-12aa-77a2-9b40-a54ed2eb2c79
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2052
+title: 'Review follow-up: Deferred follow-up — the writer inventory drops the sidecar write routes from CLI mailbox '
+description: |-
+  From TASK-4017
+  Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
+
+  Deferred follow-up — the writer inventory drops the sidecar write routes from CLI mailbox send, CLI statusline, and MCP send_message even though these entry points still write sidecars through mailbox.rs:1224 and :1274. The scheduler operation also needs its new publication edge represented. Preserve the real reachable sidecar sinks in scripts/store-writers.toml with a traceable publisher seam.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T22:50:07.402138069Z
+modified_at: 2026-12-01T22:50:07.402138069Z
+req_type: Task
+tags:
+- carried-from:TASK-4017
+- finding-hash:f11c1da1
+- from-review:TASK-4017
+relationships:
+- rel_type: References
+  target_id: 01a23286-f296-7781-ac62-70cab2bc5a10
+  created_at: 2026-12-01T22:50:32.913868255Z
+filed_at:
+  code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
+  branch: pr-5055
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362f
+  vendor: claude
+  session: 01a233c8ec31
