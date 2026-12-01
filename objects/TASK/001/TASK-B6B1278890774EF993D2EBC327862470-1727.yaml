@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T08:37:33.267186925Z
+modified_at: 2026-12-01T09:13:23.192856395Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -36,6 +36,26 @@ comments:
   modified_at: 2026-12-01T08:29:14.100226468Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230e1-5638-7f42-8912-d288919bd3c2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2abf7ce209a6d889879f0109090f7cce72e0e75f. The origin/main merge-base diff was empty. I reviewed the native working diff against HEAD, SHA-256 fb58968e71bf26e9c15c0125de5293d122a0088d9672a9021260ee5dd259a336, and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The regression resolves a PATH fixture and prepares a watcher command, then checks that the log does not exist. See aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:159 and aida-cli-lib/src/bounded_process.rs:259.
+    - AC2: [evidence: behavioral-test] PASS. Two overlapping scopes launch the same fixture and produce exactly one row per thread label. See aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:164.
+    - AC3: [evidence: behavioral-test] PASS. The fixture exercises ordinary nested drop, out-of-order outer drop, and return to the cli default. See aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs:179 and aida-cli-lib/src/forge_calls.rs:35.
+
+    Deep pass: Checked exact executable matching and the renamed override, the existing timestamp and label record format, one row per successful launch across repeated network attempts, and zero rows for resolution or command preparation. Scope removal keys on guard identity, including duplicate labels. Bounded timeout, spawn-error and authority handling retained their existing decisions. The advisor fixtures still exercise the refused worker-entrypoint path before checking its caller label. Fixed missing attribution on the two retried GitHub reads and used the shared ExecContext environment capture after the source guard found a direct ambient read.
+
+    Residual risks: This is an invocation count. A single invocation can make several requests or serve a cached request, and legacy direct callers outside the attributed paths can produce no row. The full diff has 137 insertions and 49 deletions, over the 150-line limit when both are counted.
+
+    Validation: Final launcher forge_call run passed 12 tests. The shared guard suite passed 51 tests, FAST passed 48 gates, and the format check, ratchet-set inventory (287 tests), and git diff --check passed. The launcher flagged a stale seed overlay while reporting a successful executed-test result.
+  created_at: 2026-12-01T09:13:23.192856395Z
+  modified_at: 2026-12-01T09:13:23.192856395Z
+  session_id: 01a230bfc2dc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
