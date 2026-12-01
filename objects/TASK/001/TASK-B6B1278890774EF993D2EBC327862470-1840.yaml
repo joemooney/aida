@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T17:56:04.122473270Z
+modified_at: 2026-12-01T17:56:39.778359518Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -301,6 +301,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 11:05): MERGE-ONLY round on #5033 (codex, same branch): `git merge origin/main` only (no rebase), keep r4''s single-transition invariant; STOP and report if a conflict touches completion logic. Review at the merged head.'
   created_at: 2026-12-01T17:56:03.974368812Z
   modified_at: 2026-12-01T17:56:03.974368812Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a232c0-6623-7331-814c-20daf26b03bb
+  author: joe
+  content: '#5033 conflicts after landing'
+  created_at: 2026-12-01T17:56:39.587483722Z
+  modified_at: 2026-12-01T17:56:39.587483722Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
