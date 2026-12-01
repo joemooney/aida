@@ -552,9 +552,7 @@ fn run_db(
 ) -> anyhow::Result<crate::cmdkit::Flow> {
     // trace:TASK-3428 | ai:codex
     use crate::db_block::{handle_block_command, handle_db_check_collisions};
-    use crate::db_reconcile::{
-        auto_bump_enabled, handle_db_reconcile_status, print_auto_bump_summary,
-    };
+    use crate::db_reconcile::handle_db_reconcile_status;
     use crate::output_format::output_format_is_json;
     use crate::rel_cards::load_dispenser;
     use crate::role::enforce_team_gate;
@@ -760,58 +758,16 @@ fn run_db(
                         );
                             }
 
-                            // STORY-86: also scan the code repo's default
-                            // branch for any spec-referencing commits that
-                            // arrived (possibly via a separate `git pull`)
-                            // and bump matching Done specs. `db sync --pull`
-                            // is decoupled from `git pull`, so we don't know
-                            // a pre_sha here — fall back to HEAD~50. The
-                            // `status == Done` guard inside the helper keeps
-                            // this idempotent. trace:STORY-86 | ai:claude
-                            // BUG-2565: skip the wide rescan when neither HEAD moved
-                            // since the last one completed. trace:BUG-2565 | ai:claude
-                            if auto_bump_enabled() {
-                                if let Some(project_root) = store_path.parent().filter(|root| {
-                                    !crate::store_pull_coalesce::reconcile_is_current(
-                                        root, store_path,
-                                    )
-                                }) {
-                                    let storage = Storage::new(store_path);
-                                    let before = crate::store_pull_coalesce::reconcile_key(
-                                        project_root,
-                                        store_path,
-                                    );
-                                    let range = crate::store_pull_coalesce::pull_scan_range(
-                                        project_root,
-                                        before.as_ref(),
-                                        None,
-                                    );
-                                    match crate::db_reconcile::scan_pull_range(
-                                        project_root,
-                                        store_path,
-                                        &range,
-                                        &storage,
-                                        true,
-                                    ) {
-                                        Ok((flips, scanned)) => {
-                                            print_auto_bump_summary(&flips);
-                                            if scanned {
-                                                crate::store_pull_coalesce::record_reconcile_if_unchanged(
-                                                    project_root,
-                                                    store_path,
-                                                    before,
-                                                );
-                                            }
-                                        }
-                                        Err(e) => {
-                                            eprintln!(
-                                                "  {} auto-bump failed: {}",
-                                                "Warning:".yellow().bold(),
-                                                e
-                                            );
-                                        }
-                                    }
-                                }
+                            // Share the durable completion frontier with `aida pull`.
+                            // trace:BUG-2589 | ai:codex
+                            if let Some(project_root) = store_path.parent() {
+                                crate::store_push_pull::run_pull_reconcile(
+                                    project_root,
+                                    store_path,
+                                    None,
+                                    false,
+                                    true,
+                                );
                             }
                         }
 

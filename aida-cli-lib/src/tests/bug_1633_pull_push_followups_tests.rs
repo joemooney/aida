@@ -232,9 +232,11 @@ fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
 
     // Store hub missing → store leg fails, reconcile is deferred.
     assert!(handle_pull_command(&store_path, false, false, true, true, false).is_err());
-    let saved = std::fs::read_to_string(state_file(&proj, PENDING_RECONCILE_BASE_STATE))
-        .expect("scan start persisted after the store failure");
-    assert_eq!(saved.trim(), pre_pull);
+    let base_file = state_file(&proj, PENDING_RECONCILE_BASE_STATE);
+    assert_eq!(
+        pending_range(&base_file),
+        crate::db_reconcile::PullScanRange::Since(pre_pull.clone())
+    );
     let req_status = |p: &Path| {
         Storage::new(p)
             .load()
@@ -257,10 +259,11 @@ fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
         "the retry must scan from the persisted start, not only the last 50 commits"
     );
     assert_eq!(
-        std::fs::read_to_string(state_file(&proj, PENDING_RECONCILE_BASE_STATE))
-            .unwrap()
-            .trim(),
-        pre_pull,
+        pending_range(&base_file),
+        crate::db_reconcile::PullScanRange::SinceAndRecent {
+            base: pre_pull,
+            tip: git(&proj, &["rev-parse", "HEAD"]),
+        },
         "the status flip changed the scanned inputs"
     );
     handle_pull_command(&store_path, false, false, true, true, false)
@@ -293,8 +296,8 @@ fn bug_1633_pull_reconcile_base_survives_a_feature_branch_pull() {
     assert!(handle_pull_command(&store_path, false, false, true, true, false).is_err());
     let base_file = state_file(&proj, PENDING_RECONCILE_BASE_STATE);
     assert_eq!(
-        std::fs::read_to_string(&base_file).unwrap().trim(),
-        pre_pull
+        pending_range(&base_file),
+        crate::db_reconcile::PullScanRange::Since(pre_pull.clone())
     );
 
     // Store fixed; a successful pull on a feature branch does not scan.
@@ -324,8 +327,11 @@ fn bug_1633_pull_reconcile_base_survives_a_feature_branch_pull() {
     handle_pull_command(&store_path, false, false, true, true, false).expect("main pull");
     assert!(matches!(status(&store_path), RequirementStatus::Completed));
     assert_eq!(
-        std::fs::read_to_string(&base_file).unwrap().trim(),
-        pre_pull
+        pending_range(&base_file),
+        crate::db_reconcile::PullScanRange::SinceAndRecent {
+            base: pre_pull,
+            tip: git(&proj, &["rev-parse", "HEAD"]),
+        },
     );
     handle_pull_command(&store_path, false, false, true, true, false)
         .expect("checkpoint settled inputs");
@@ -827,4 +833,153 @@ fn push_dry_run_scope_flags_keep_only_the_named_leg() {
     assert_eq!(labels(false, false), vec!["code", "store"]);
     assert_eq!(labels(true, false), vec!["code"]);
     assert_eq!(labels(false, true), vec!["store"]);
+}
+
+fn pending_range(path: &Path) -> crate::db_reconcile::PullScanRange {
+    crate::store_push_pull::pending_reconcile(path)
+        .unwrap()
+        .unwrap()
+        .range
+}
+
+fn db_sync_pull(store: &Path) {
+    let backend = aida_core::CachedGitBackend::open(
+        store,
+        &store.parent().unwrap().join(".aida/test-cache.sqlite3"),
+    )
+    .unwrap();
+    let matches = (crate::db_cmd::DB.command)()
+        .try_get_matches_from(["db", "sync", "--pull"])
+        .unwrap();
+    let ctx = crate::cmdkit::DispatchCtx {
+        globals: None,
+        store: Some(crate::cmdkit::StoreCtx::Git {
+            store_path: store,
+            backend: &backend,
+        }),
+    };
+    let crate::cmdkit::Handler::Store(run) = crate::db_cmd::DB.run else {
+        panic!("store handler")
+    };
+    run(&matches, &ctx).unwrap();
+}
+
+fn fixture_with_outstanding_landing(
+    tmp: &Path,
+    spec_id: &str,
+) -> (PathBuf, PathBuf, PathBuf, String) {
+    let (proj, code, hub) = push_project(tmp);
+    let store = proj.join(".aida-store");
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    backend
+        .save(&aida_core::RequirementsStore {
+            requirements: vec![spec(spec_id, "Done")],
+            ..Default::default()
+        })
+        .unwrap();
+    git(&store, &["push", "-q", "origin", "aida-store"]);
+    crate::store_pull_coalesce::record_reconcile(&proj, &store);
+    let base = git(&proj, &["rev-parse", "HEAD"]);
+    land_remote_commits(tmp, &code, spec_id, 55);
+    // A manual fast-forward leaves these landings unpaid by the watermark.
+    git(&proj, &["pull", "--ff-only", "origin", "main"]);
+    (proj, code, hub, base)
+}
+
+fn spec_status(store: &Path, id: &str) -> RequirementStatus {
+    Storage::new(store)
+        .load()
+        .unwrap()
+        .get_requirement_by_spec_id(id)
+        .unwrap()
+        .status
+        .clone()
+}
+
+fn refuse_next_status_write() {
+    crate::leases::inject_status_write_race(|store| {
+        let tip = git(store, &["rev-parse", "HEAD"]);
+        git(store, &["update-ref", "--no-deref", "HEAD", &tip]);
+    });
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_pull_covers_explicit_base_and_older_frontier_after_store_move() {
+    let tmp = tempfile::tempdir().unwrap();
+    let id = "BUG-9815";
+    let (proj, code, hub, _) = fixture_with_outstanding_landing(tmp.path(), id);
+    advance_remote(tmp.path(), &code, "code");
+    advance_remote(tmp.path(), &hub, "store");
+    let store = proj.join(".aida-store");
+    handle_pull_command(&store, false, false, true, true, false).unwrap();
+    assert_eq!(spec_status(&store, id), RequirementStatus::Completed);
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_failed_expanded_scan_resumes_through_both_pull_commands() {
+    for retry_with_sync in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let id = "BUG-9816";
+        let (proj, code, hub, base) = fixture_with_outstanding_landing(tmp.path(), id);
+        advance_remote(tmp.path(), &code, "code");
+        let store = proj.join(".aida-store");
+        refuse_next_status_write();
+        handle_pull_command(&store, true, false, true, true, false).unwrap();
+        assert_eq!(spec_status(&store, id), RequirementStatus::Done);
+        assert_eq!(
+            pending_range(&state_file(&proj, PENDING_RECONCILE_BASE_STATE)),
+            crate::db_reconcile::PullScanRange::Since(base)
+        );
+        git(&store, &["symbolic-ref", "HEAD", "refs/heads/aida-store"]);
+        // Lose the optimization marker, then change the store inputs.
+        // Recovery must depend on the attempted range itself.
+        std::fs::remove_file(state_file(
+            &proj,
+            crate::store_pull_coalesce::RECONCILE_WATERMARK_STATE,
+        ))
+        .unwrap();
+        advance_remote(tmp.path(), &hub, "store");
+        if retry_with_sync {
+            db_sync_pull(&store);
+        } else {
+            handle_pull_command(&store, false, false, true, true, false).unwrap();
+        }
+        assert_eq!(spec_status(&store, id), RequirementStatus::Completed);
+    }
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_failed_status_write_retains_released_held_landing() {
+    use crate::db_reconcile::{held_completions_path, load_held_completions, HeldCompletion};
+    let tmp = tempfile::tempdir().unwrap();
+    let id = "BUG-9817";
+    let (proj, _, _, base) = fixture_with_outstanding_landing(tmp.path(), id);
+    let store = proj.join(".aida-store");
+    let sha = git(&proj, &["rev-parse", "HEAD~55"]);
+    assert_ne!(sha, base);
+    // Both the watermark and the recent scan are now past the held commit.
+    let held = HeldCompletion {
+        spec_id: id.into(),
+        sha,
+        open_pr: Some(17),
+        requires_done: Some(false),
+    };
+    let path = held_completions_path(&proj);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, serde_json::to_vec(&[&held]).unwrap()).unwrap();
+    crate::store_pull_coalesce::record_reconcile(&proj, &store);
+    commit(&store, "holder-settled.txt");
+    git(&store, &["push", "-q", "origin", "aida-store"]);
+    refuse_next_status_write();
+    handle_pull_command(&store, false, false, true, true, false).unwrap();
+    assert_eq!(spec_status(&store, id), RequirementStatus::Done);
+    assert_eq!(load_held_completions(&proj).unwrap(), vec![held]);
+
+    git(&store, &["symbolic-ref", "HEAD", "refs/heads/aida-store"]);
+    handle_pull_command(&store, false, false, true, true, false).unwrap();
+    assert_eq!(spec_status(&store, id), RequirementStatus::Completed);
+    assert!(load_held_completions(&proj).unwrap().is_empty());
 }

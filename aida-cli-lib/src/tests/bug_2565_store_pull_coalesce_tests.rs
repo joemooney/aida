@@ -101,7 +101,7 @@ fn noop_pull_skips_reconcile_with_large_gate_ledger() {
     commit(&store, "objects/a.yaml");
     assert!(!reconcile_is_current(&root, &store));
     assert_eq!(
-        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        selected_range(&root, &store, None),
         crate::db_reconcile::PullScanRange::Recent,
         "a store-only pull at a fixed code tip must use the bounded window"
     );
@@ -1273,6 +1273,20 @@ fn bug_2609_db_sync_refreshes_cache_after_pull() {
     );
 }
 
+fn selected_range(
+    root: &Path,
+    store: &Path,
+    explicit: Option<&str>,
+) -> crate::db_reconcile::PullScanRange {
+    pull_scan_range(
+        root,
+        &git(root, &["rev-parse", "HEAD"]),
+        reconcile_key(root, store).as_ref(),
+        explicit,
+        None,
+    )
+}
+
 // trace:BUG-2589 | ai:codex
 #[test]
 fn completion_marker_resumes_only_from_completed_ancestral_scan() {
@@ -1282,10 +1296,7 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
     // A process that exits after observing inputs has published no checkpoint.
     assert!(!reconcile_is_current(&root, &store));
     use crate::db_reconcile::PullScanRange;
-    assert_eq!(
-        pull_scan_range(&root, Some(&key), None),
-        PullScanRange::Recent
-    );
+    assert_eq!(selected_range(&root, &store, None), PullScanRange::Recent);
     // Prevent atomic publication after the scan. Its successor sees exactly
     // the persistent state that a crash before rename would leave behind.
     let marker =
@@ -1294,31 +1305,36 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
     let runs = reconcile_runs();
     crate::store_push_pull::run_deferred_code_reconcile(&root, &store, Some(&base), true, true);
     assert_eq!(
-        crate::store_push_pull::load_pending_reconcile_base(&root).as_deref(),
-        Some(base.as_str())
+        crate::store_push_pull::pending_reconcile(
+            &crate::store_push_pull::reconcile_state_path(
+                &root,
+                crate::store_push_pull::PENDING_RECONCILE_BASE_STATE,
+            )
+            .unwrap(),
+        )
+        .unwrap()
+        .unwrap()
+        .range,
+        PullScanRange::Full
     );
     std::fs::remove_dir(marker).unwrap();
     assert!(!reconcile_is_current(&root, &store));
     crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
     assert_eq!(reconcile_runs(), runs + 2);
     std::fs::write(store.join("pending"), "changed eligibility").unwrap();
-    let changed = reconcile_key(&root, &store);
-    assert_eq!(
-        pull_scan_range(&root, changed.as_ref(), None),
-        PullScanRange::Recent
-    );
+    assert_eq!(selected_range(&root, &store, None), PullScanRange::Recent);
     assert!(!record_reconcile_if_unchanged(
         &root,
         &store,
         Some(key.clone())
     ));
     assert_eq!(
-        pull_scan_range(&root, changed.as_ref(), Some(&base)),
+        selected_range(&root, &store, Some(&base)),
         PullScanRange::Recent
     );
     commit(&root, "new-landing");
     assert_eq!(
-        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        selected_range(&root, &store, None),
         PullScanRange::SinceAndRecent {
             base,
             tip: git(&root, &["rev-parse", "HEAD"]),
@@ -1326,19 +1342,15 @@ fn completion_marker_resumes_only_from_completed_ancestral_scan() {
     );
     let tip = git(&root, &["rev-parse", "HEAD"]);
     assert_eq!(
-        pull_scan_range(
-            &root,
-            reconcile_key(&root, &store).as_ref(),
-            Some(tip.trim())
-        ),
-        PullScanRange::Since(tip)
+        selected_range(&root, &store, Some(&tip)),
+        PullScanRange::SinceAndRecent {
+            base: git(&root, &["rev-parse", "HEAD^"]),
+            tip,
+        }
     );
     git(&root, &["checkout", "--orphan", "rewritten"]);
     commit(&root, "replacement");
-    assert_eq!(
-        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
-        PullScanRange::Full
-    );
+    assert_eq!(selected_range(&root, &store, None), PullScanRange::Full);
 }
 
 // trace:BUG-2589 | ai:codex
@@ -1370,7 +1382,7 @@ fn local_ledger_append_forces_scan_with_fixed_heads() {
     );
     assert_eq!(heads(), before);
     assert_eq!(
-        pull_scan_range(&root, reconcile_key(&root, &store).as_ref(), None),
+        selected_range(&root, &store, None),
         crate::db_reconcile::PullScanRange::Recent
     );
     crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
@@ -1380,5 +1392,79 @@ fn local_ledger_append_forces_scan_with_fixed_heads() {
     std::os::unix::fs::symlink(store.join("objects/.keep"), counter).unwrap();
     let other = GateSpec::with_key("BUG-2590", None);
     assert!(ledger::store::append_unbound(&root, &other, verdict.as_object().unwrap()).is_err());
+    assert!(!reconcile_is_current(&root, &store));
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_refused_verdict_walk_cannot_checkpoint() {
+    let (_tmp, root, store) = project();
+    let ledger = root.join(".aida/gate-ledger");
+    std::fs::create_dir_all(&ledger).unwrap();
+    // The metadata fingerprint accepts a regular file, but checked discovery
+    // refuses change ledgers without the binding completeness marker.
+    let unbound = ledger.join("PR-7.jsonl");
+    std::fs::write(&unbound, "").unwrap();
+    assert!(reconcile_key(&root, &store).is_some());
+    assert!(waiting_reconcile_key(&root, &store).is_some());
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    assert!(!reconcile_is_current(&root, &store));
+    assert!(!waiting_reconcile_is_current(&root, &store));
+
+    std::fs::remove_file(unbound).unwrap();
+    let verdict = root.join(".aida/review-verdicts/PR-7.json");
+    std::fs::create_dir_all(verdict.parent().unwrap()).unwrap();
+    std::fs::write(&verdict, "invalid verdict file").unwrap();
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    assert!(!reconcile_is_current(&root, &store));
+    assert!(!waiting_reconcile_is_current(&root, &store));
+
+    std::fs::remove_file(verdict).unwrap();
+    crate::store_push_pull::run_deferred_code_reconcile(&root, &store, None, true, true);
+    assert!(reconcile_is_current(&root, &store));
+    assert!(waiting_reconcile_is_current(&root, &store));
+}
+
+// trace:BUG-2589 | ai:codex
+#[test]
+fn bug_2589_newer_attempt_waits_for_older_publication() {
+    use crate::store_push_pull::{
+        pending_reconcile, prepare_reconcile, reconcile_state_path, PENDING_RECONCILE_BASE_STATE,
+    };
+    let (_tmp, root, store) = project();
+    let base = git(&root, &["rev-parse", "HEAD"]);
+    let first = prepare_reconcile(&root, &store, Some(&base))
+        .unwrap()
+        .unwrap();
+    let path = reconcile_state_path(&root, PENDING_RECONCILE_BASE_STATE).unwrap();
+    commit(&root, "newer-code");
+    let tip = git(&root, &["rev-parse", "HEAD"]);
+
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path.with_extension("lock"))
+        .unwrap();
+    assert_eq!(
+        fs2::FileExt::try_lock_exclusive(&lock).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock,
+        "another pull cannot publish a new attempt while the old scan owns the lock"
+    );
+    let worker = std::thread::spawn({
+        let (root, store, base) = (root.clone(), store.clone(), base.clone());
+        move || {
+            let second = prepare_reconcile(&root, &store, Some(&base))
+                .unwrap()
+                .unwrap();
+            second.publish(&root, &store, false, None).unwrap();
+        }
+    });
+    first.publish(&root, &store, true, None).unwrap();
+    worker.join().unwrap();
+    let pending = pending_reconcile(&path).unwrap().unwrap();
+    assert_eq!(pending.tip, tip);
+    assert_eq!(
+        pending.range,
+        crate::db_reconcile::PullScanRange::Since(base)
+    );
     assert!(!reconcile_is_current(&root, &store));
 }

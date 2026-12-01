@@ -5198,7 +5198,7 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
         auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
     assert!(!has_flip(&flips, "BUG-9401"), "held while PR #1980 is open");
     assert_eq!(
-        crate::db_reconcile::load_held_completions(&project_root),
+        crate::db_reconcile::load_held_completions(&project_root).unwrap(),
         vec![crate::db_reconcile::HeldCompletion {
             spec_id: "BUG-9401".into(),
             sha: merge_sha.clone(),
@@ -5224,7 +5224,9 @@ fn held_merge_completes_on_a_later_pull_after_the_holder_closes() {
             .status,
         RequirementStatus::Completed
     );
-    assert!(crate::db_reconcile::load_held_completions(&project_root).is_empty());
+    assert!(crate::db_reconcile::load_held_completions(&project_root)
+        .unwrap()
+        .is_empty());
 }
 
 /// TASK-1618: the slice-subject exclusion applies to rebased slice commits

@@ -2963,14 +2963,7 @@ pub(crate) fn handle_pull_command(
                         // pulled — running them here acted on a stale local
                         // store and regressed remotely-Completed specs.
                         // trace:BUG-1625 | ai:claude
-                        // BUG-1633: a prior pull whose store leg failed saved
-                        // its scan start — resume from it so the commits that
-                        // pull brought in are still scanned, however many.
-                        // trace:BUG-1633 | ai:claude
-                        deferred_reconcile = Some(
-                            load_pending_reconcile_base(&project_root)
-                                .or_else(|| scan_pre.map(str::to_string)),
-                        );
+                        deferred_reconcile = Some(scan_pre.map(str::to_owned));
                         // STORY-248: stacked-branch cascade. Walks
                         // `.aida/stacks.json`; for each entry whose parent
                         // branch is no longer reachable locally + on origin
@@ -3195,15 +3188,10 @@ pub(crate) fn handle_pull_command(
     // BUG-1633: persist the scan start so the retry covers every commit this
     // pull brought in, not just the last 50. trace:BUG-1633 | ai:claude
     if let Some(scan_pre) = deferred_reconcile.take() {
-        let resume = match scan_pre.as_deref() {
-            Some(base) => {
-                write_reconcile_state(&project_root, PENDING_RECONCILE_BASE_STATE, base);
-                "the scan start is saved, so the retry covers every commit this pull brought in"
-                    .to_string()
-            }
-            None => {
-                "if more than 50 commits landed, also run `aida db reconcile-status`".to_string()
-            }
+        let resume = match prepare_reconcile(&project_root, store_path, scan_pre.as_deref()) {
+            Ok(Some(_)) => "the attempted range is saved".to_string(),
+            Ok(None) => "run `aida db reconcile-status` if older commits need replay".to_string(),
+            Err(e) => format!("could not save the attempted range: {e:#}"),
         };
         eprintln!(
             "  {} Done→Completed auto-bump and plan-followup filing skipped — the \
@@ -3269,9 +3257,8 @@ pub(crate) fn handle_pull_command(
     }
 }
 
-/// BUG-1633: per-worktree git-path file holding the auto-bump scan start of a
-/// pull whose store leg failed, so the retry scans exactly what that pull
-/// brought in instead of falling back to the last 50 commits.
+/// Per-worktree git-path file holding the pending completion scan and its
+/// pinned code tip. Older builds wrote a bare scan-start SHA at this path.
 ///
 /// Both BUG-1633 state files live in the worktree's own git dir
 /// (`.git/` for the main checkout, `.git/worktrees/<name>/` for a linked
@@ -3410,39 +3397,231 @@ pub(crate) fn clear_reconcile_state(project_root: &std::path::Path, name: &str) 
     }
 }
 
-/// BUG-1633: the scan start a previous pull persisted when its store leg
-/// failed — only while it is still an ancestor of HEAD (a rewritten history
-/// makes it meaningless, and the normal range takes over).
-// trace:BUG-1633 | ai:claude
-pub(crate) fn load_pending_reconcile_base(project_root: &std::path::Path) -> Option<String> {
-    let base = read_reconcile_state_lines(project_root, PENDING_RECONCILE_BASE_STATE)
-        .into_iter()
-        .next()?;
-    if base.starts_with('-') {
-        return None;
-    }
-    let is_ancestor = aida_core::git_ops::host_git_command(project_root)
-        .args(["merge-base", "--is-ancestor", &base, "HEAD"])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    is_ancestor.then_some(base)
+// The lock covers selection, the scan and publication across both pull entry
+// points. Their store write locks are released before acquiring it.
+// trace:BUG-2589 | ai:codex
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct PendingReconcile {
+    pub(crate) tip: String,
+    pub(crate) range: crate::db_reconcile::PullScanRange,
 }
 
-/// BUG-1625: the store-touching half of `aida pull`'s code leg — the
-/// merge-driven auto-bump (reconcile, closure steps, plan-followup extraction)
-/// and the opt-in archive sweep. `handle_pull_command` calls this only AFTER
-/// the store leg has pulled (or was legitimately skipped: `--code-only`, no
-/// orphan worktree, no store `origin`), so every automated status transition
-/// reads and writes the freshly pulled canonical store instead of a stale local
-/// snapshot. Best-effort: failures warn and never change pull's exit code.
-///
-/// BUG-1633: `extract_followups = false` (a `--code-only` pull against a store
-/// with a remote) flips specs but records them in [`PENDING_FOLLOWUPS_STATE`]
-/// instead of filing their plan followups; the next reconcile that runs
-/// against a synced store files them. A run whose auto-bump actually scanned
-/// also clears the persisted scan start ([`PENDING_RECONCILE_BASE_STATE`]).
+pub(crate) struct ReconcileAttempt {
+    pending: PendingReconcile,
+    inputs: Option<(String, String)>,
+    path: std::path::PathBuf,
+    _lock: std::fs::File,
+}
+
+pub(crate) fn pending_reconcile(
+    path: &std::path::Path,
+) -> anyhow::Result<Option<PendingReconcile>> {
+    let body = match std::fs::read_to_string(path) {
+        Ok(body) => body,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    let is_sha = |s: &str| matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit());
+    if is_sha(body.trim()) {
+        return Ok(Some(PendingReconcile {
+            tip: String::new(),
+            range: crate::db_reconcile::PullScanRange::Since(body.trim().to_owned()),
+        }));
+    }
+    let pending: PendingReconcile = serde_json::from_str(&body)?;
+    use crate::db_reconcile::PullScanRange::{Since, SinceAndRecent};
+    anyhow::ensure!(is_sha(&pending.tip), "invalid pending reconcile tip");
+    match &pending.range {
+        Since(base) => anyhow::ensure!(is_sha(base), "invalid pending reconcile base"),
+        SinceAndRecent { base, tip } => anyhow::ensure!(
+            is_sha(base) && *tip == pending.tip,
+            "invalid pending reconcile range"
+        ),
+        _ => {}
+    }
+    Ok(Some(pending))
+}
+
+pub(crate) fn prepare_reconcile(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    scan_pre: Option<&str>,
+) -> anyhow::Result<Option<ReconcileAttempt>> {
+    use crate::store_pull_coalesce as coalesce;
+    let path = reconcile_state_path(project_root, PENDING_RECONCILE_BASE_STATE)
+        .ok_or_else(|| anyhow::anyhow!("could not resolve pending reconcile path"))?;
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path.with_extension("lock"))?;
+    fs2::FileExt::lock_exclusive(&lock)?;
+    if !crate::db_reconcile::scan_head_is_default_branch(project_root) {
+        return Ok(None);
+    }
+    let previous = pending_reconcile(&path)?;
+    if previous.is_none()
+        && scan_pre.is_none()
+        && coalesce::reconcile_is_current(project_root, store_path)
+    {
+        return Ok(None);
+    }
+    let inputs = coalesce::reconcile_key(project_root, store_path);
+    let tip = match &inputs {
+        Some((tip, _)) => tip.clone(),
+        None => aida_core::git_ops::head_sha(project_root)?,
+    };
+    let range = coalesce::pull_scan_range(
+        project_root,
+        &tip,
+        inputs.as_ref(),
+        scan_pre,
+        previous.as_ref(),
+    );
+    let pending = PendingReconcile { tip, range };
+    write_durable_reconcile_state(&path, &serde_json::to_vec(&pending)?)?;
+    Ok(Some(ReconcileAttempt {
+        pending,
+        inputs,
+        path,
+        _lock: lock,
+    }))
+}
+
+/// Keep the old record intact until the replacement's contents are durable.
+// trace:BUG-2589 | ai:codex
+pub(crate) fn write_durable_reconcile_state(
+    path: &std::path::Path,
+    bytes: &[u8],
+) -> anyhow::Result<()> {
+    use std::io::Write;
+    let dir = path.parent().expect("reconcile state directory");
+    let mut temp = tempfile::NamedTempFile::new_in(dir)?;
+    temp.write_all(bytes)?;
+    temp.as_file().sync_all()?;
+    temp.persist(path)?;
+    std::fs::File::open(dir)?.sync_all()?;
+    Ok(())
+}
+
+impl ReconcileAttempt {
+    // The owned, durable attempt remains in place unless the pinned scan was
+    // complete, its dispositions were persisted, and the same inputs still
+    // support publication. Hold the lock through retirement.
+    pub(crate) fn publish(
+        self,
+        project_root: &std::path::Path,
+        store_path: &std::path::Path,
+        complete: bool,
+        waiting_inputs: Option<(String, String)>,
+    ) -> anyhow::Result<()> {
+        use crate::store_pull_coalesce as coalesce;
+        if !complete || !crate::db_reconcile::scan_head_is_default_branch(project_root) {
+            return Ok(());
+        }
+        if let Some(inputs) = waiting_inputs.filter(|(tip, _)| tip == &self.pending.tip) {
+            coalesce::record_waiting_reconcile(project_root, store_path, Some(inputs));
+        }
+        if coalesce::record_reconcile_if_unchanged(project_root, store_path, self.inputs) {
+            let marker = self
+                .path
+                .with_file_name(coalesce::RECONCILE_WATERMARK_STATE);
+            std::fs::File::open(marker)?.sync_all()?;
+            let dir = std::fs::File::open(self.path.parent().expect("git state directory"))?;
+            dir.sync_all()?;
+            std::fs::remove_file(&self.path)?;
+            dir.sync_all()?;
+        }
+        Ok(())
+    }
+}
+
+/// Shared code-derived reconcile after the store pull, or against local state
+/// when the store leg was legitimately skipped. Best-effort for both callers.
 // trace:BUG-1625 trace:BUG-1633 | ai:claude
+// trace:BUG-2589 | ai:codex
+pub(crate) fn run_pull_reconcile(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    scan_pre: Option<&str>,
+    quiet: bool,
+    extract_followups: bool,
+) -> bool {
+    let result = (|| -> anyhow::Result<bool> {
+        let _phase = PullPhase::start("completion scan");
+        if !auto_bump_enabled() {
+            if scan_pre.is_some() {
+                prepare_reconcile(project_root, store_path, scan_pre)?;
+            }
+            return Ok(false);
+        }
+        let storage = Storage::new(store_path);
+        let attempt = prepare_reconcile(project_root, store_path, scan_pre)?;
+        if extract_followups {
+            drain_pending_followups(project_root, &storage);
+        }
+        let Some(attempt) = attempt else {
+            return Ok(false);
+        };
+
+        #[cfg(test)]
+        crate::store_pull_coalesce::note_reconcile_run();
+        let (waiting_complete, waiting_inputs) =
+            crate::db_reconcile::sweep_waiting_verdicts(project_root, store_path);
+        let (flips, complete) = crate::db_reconcile::scan_pull_range(
+            project_root,
+            store_path,
+            (
+                &attempt.pending.range,
+                &attempt.pending.tip,
+                Some(waiting_complete),
+            ),
+            &storage,
+            extract_followups,
+        )?;
+        if !extract_followups && !flips.is_empty() {
+            let mut ids = Vec::new();
+            update_pending_followups(project_root, |pending| {
+                for flip in &flips {
+                    if !pending.contains(&flip.spec_id) {
+                        pending.push(flip.spec_id.clone());
+                    }
+                }
+                ids = pending.clone();
+            });
+            if !quiet {
+                eprintln!(
+                    "  {} plan-followup filing deferred for {} — the next full pull files them.",
+                    "Note:".dimmed(),
+                    ids.join(", ")
+                );
+            }
+        }
+        attempt.publish(project_root, store_path, complete, waiting_inputs)?;
+        if std::env::var("AIDA_DEBUG_AUTOBUMP").is_ok_and(|v| v != "0" && !v.is_empty()) {
+            eprintln!(
+                "  [autobump-debug] auto_bump_done_to_completed → {} flip(s): {:?}",
+                flips.len(),
+                flips.iter().map(|f| &f.spec_id).collect::<Vec<_>>()
+            );
+        }
+        if !quiet {
+            print_auto_bump_summary(&flips);
+        }
+        Ok(!flips.is_empty())
+    })();
+    match result {
+        Ok(flipped) => flipped,
+        Err(e) => {
+            eprintln!(
+                "  {} auto-bump needs retry: {e:#}",
+                "Warning:".yellow().bold()
+            );
+            false
+        }
+    }
+}
+
 pub(crate) fn run_deferred_code_reconcile(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
@@ -3450,120 +3629,14 @@ pub(crate) fn run_deferred_code_reconcile(
     quiet: bool,
     extract_followups: bool,
 ) {
-    let dbg_autobump = std::env::var("AIDA_DEBUG_AUTOBUMP")
-        .map(|v| v != "0" && !v.is_empty())
-        .unwrap_or(false);
-    let completion_phase = PullPhase::start("completion scan");
-    let storage = Storage::new(store_path);
-    // BUG-1633: file the followups a prior `--code-only` pull deferred, now
-    // that the store is synced. Idempotent via the followups marker.
-    // trace:BUG-1633 | ai:claude
-    if extract_followups {
-        drain_pending_followups(project_root, &storage);
-    }
-    // Persist the resume point before the scan can mutate its inputs or exit.
-    let mut checkpointed = false;
-    if let Some(base) = scan_pre {
-        write_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE, base);
-    }
-    // BUG-2565: a wide rescan (no scan base) against the same code and store
-    // inputs as the last completed reconcile would only repeat it — every
-    // waiting-review and stranded-review forge lookup included.
-    // trace:BUG-2565 | ai:claude
-    let already_reconciled = scan_pre.is_none()
-        && crate::store_pull_coalesce::reconcile_is_current(project_root, store_path);
-    if already_reconciled && dbg_autobump {
-        eprintln!(
-            "  [autobump-debug] skipped: code HEAD and effective store inputs unchanged since the last reconcile"
-        );
-    }
-    // trace:STORY-86 | ai:claude
-    if auto_bump_enabled() && !already_reconciled {
-        #[cfg(test)]
-        crate::store_pull_coalesce::note_reconcile_run();
-        let reconcile_inputs = crate::store_pull_coalesce::reconcile_key(project_root, store_path);
-        let range = crate::store_pull_coalesce::pull_scan_range(
-            project_root,
-            reconcile_inputs.as_ref(),
-            scan_pre,
-        );
-        match crate::db_reconcile::scan_pull_range(
-            project_root,
-            store_path,
-            &range,
-            &storage,
-            extract_followups,
-        ) {
-            Ok((flips, did_scan)) => {
-                if did_scan {
-                    checkpointed = crate::store_pull_coalesce::record_reconcile_if_unchanged(
-                        project_root,
-                        store_path,
-                        reconcile_inputs,
-                    );
-                }
-                // BUG-1633: defer followup filing for these flips to the next
-                // reconcile against a synced store. trace:BUG-1633 | ai:claude
-                if !extract_followups && !flips.is_empty() {
-                    let mut ids = Vec::new();
-                    update_pending_followups(project_root, |pending| {
-                        for f in &flips {
-                            if !pending.contains(&f.spec_id) {
-                                pending.push(f.spec_id.clone());
-                            }
-                        }
-                        ids = pending.clone();
-                    });
-                    if !quiet {
-                        eprintln!(
-                            "  {} plan-followup filing deferred for {} — `--code-only` did not \
-                             sync the store, so it could be stale. The next full `aida pull` \
-                             files them.",
-                            "Note:".dimmed(),
-                            ids.join(", ")
-                        );
-                    }
-                }
-                if dbg_autobump {
-                    eprintln!(
-                        "  [autobump-debug] auto_bump_done_to_completed → {} flip(s): {:?}",
-                        flips.len(),
-                        flips.iter().map(|f| f.spec_id.clone()).collect::<Vec<_>>()
-                    );
-                }
-                if !quiet {
-                    print_auto_bump_summary(&flips);
-                }
-                // STORY-700: the first-run payoff — a spec the user filed just
-                // auto-completed via the merge. Suppressed in --quiet runs.
-                // trace:STORY-700 | ai:claude
-                if !quiet && !flips.is_empty() {
-                    first_run::after_spec_completed(project_root);
-                }
-            }
-            Err(e) => {
-                eprintln!(
-                    "  {} auto-bump failed: {} (specs stay at Done; \
-                     re-run `aida pull` after fixing)",
-                    "Warning:".yellow().bold(),
-                    e
-                );
-            }
-        }
-    }
-    // BUG-1633: drop the persisted start point only once a scan actually
-    // covered it. Kept when the auto-bump errored, is disabled, or returned
-    // without scanning (HEAD off the default branch, `git log` failed), so a
-    // later pull on the default branch still resumes from it.
-    // trace:BUG-1633 | ai:claude
-    if checkpointed {
-        clear_reconcile_state(project_root, PENDING_RECONCILE_BASE_STATE);
+    if run_pull_reconcile(project_root, store_path, scan_pre, quiet, extract_followups) && !quiet {
+        // trace:STORY-700 | ai:claude
+        first_run::after_spec_completed(project_root);
     }
     // STORY-441: opt-in auto-archive sweep after the auto-bump settles. Reads
     // `[archive] auto_after_days` from `.aida/config.toml`; absent → no-op.
     // AIDA_AUTO_ARCHIVE=0 disables it. Best-effort: errors are warnings.
     // trace:STORY-441 | ai:claude
-    drop(completion_phase);
     // Do not open/refresh a cache for an archive sweep that is disabled.
     // trace:BUG-2589 | ai:codex
     if crate::auto_archive_enabled() && crate::read_archive_auto_after_days(project_root).is_some()

@@ -595,17 +595,16 @@ pub(crate) fn held_completions_path(project_root: &std::path::Path) -> std::path
     project_root.join(".aida").join("held-completions.json")
 }
 
-/// The retry list; a missing or unreadable file is an empty list.
 // trace:TASK-1951 trace:TASK-1765 | ai:claude
-pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Vec<HeldCompletion> {
-    std::fs::read(held_completions_path(project_root))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Result<Vec<HeldCompletion>> {
+    match std::fs::read(held_completions_path(project_root)) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e.into()),
+    }
 }
 
-/// Replace the retry list with what this pull still holds. Best-effort: a
-/// failed write only loses the retry, never a completion.
+/// Replace the retry list with what this scan still holds.
 // trace:TASK-1951 trace:TASK-1765 | ai:claude
 fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) -> Result<()> {
     let path = held_completions_path(project_root);
@@ -620,7 +619,7 @@ fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        aida_core::fs_atomic::write_atomic(&path, &body)?;
+        crate::store_push_pull::write_durable_reconcile_state(&path, &body)?;
     }
     Ok(())
 }
@@ -2300,11 +2299,17 @@ pub(crate) fn auto_bump_done_to_completed_with(
     let range = pre_sha.map_or(PullScanRange::Recent, |base| {
         PullScanRange::Since(base.to_owned())
     });
-    scan_pull_range(project_root, store_path, &range, storage, extract_followups)
+    scan_pull_range(
+        project_root,
+        store_path,
+        (&range, "HEAD", None),
+        storage,
+        extract_followups,
+    )
 }
 
 // trace:BUG-2589 | ai:codex
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum PullScanRange {
     Recent,
     Full,
@@ -2315,14 +2320,14 @@ pub(crate) enum PullScanRange {
 pub(crate) fn scan_pull_range(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
-    range: &PullScanRange,
+    (range, tip, waiting_complete): (&PullScanRange, &str, Option<bool>),
     storage: &Storage,
     extract_followups: bool,
 ) -> Result<(Vec<AutoBumpFlip>, bool)> {
     scan_and_share(
         project_root,
         store_path,
-        ScanCommits::Head(range),
+        ScanCommits::Head(range, tip, waiting_complete),
         storage,
         extract_followups,
     )
@@ -2333,7 +2338,7 @@ pub(crate) fn scan_pull_range(
 #[derive(Clone, Copy)]
 enum ScanCommits<'a> {
     /// Pull side: a history range with HEAD on the default branch.
-    Head(&'a PullScanRange),
+    Head(&'a PullScanRange, &'a str, Option<bool>),
     /// Landing side: exactly the commits the landing put on the default branch.
     Landed(&'a [String]),
 }
@@ -2399,7 +2404,7 @@ fn scan_and_share(
 /// Step 1 of the pull-side scan: HEAD must be the default branch (origin/HEAD,
 /// else `main`/`master`). No remote means no merges to react to.
 // trace:STORY-86 | ai:claude
-fn scan_head_is_default_branch(project_root: &std::path::Path) -> bool {
+pub(crate) fn scan_head_is_default_branch(project_root: &std::path::Path) -> bool {
     let default_branch: Option<String> = std::process::Command::new("git")
         .arg("-C")
         .arg(project_root)
@@ -2426,6 +2431,29 @@ fn is_full_hex_sha(sha: &str) -> bool {
     matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// Refs-only merges can close waits even when no specs are eligible for
+/// completion. Return the observed inputs for the caller's checkpoint.
+pub(crate) fn sweep_waiting_verdicts(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+) -> (bool, Option<(String, String)>) {
+    use crate::store_pull_coalesce as coalesce;
+    if coalesce::waiting_reconcile_is_current(project_root, store_path) {
+        crate::store_push_pull::PullPhase::count(
+            "completion waiting-verdict reconciliations skipped",
+            1,
+        );
+        return (true, None);
+    }
+    #[cfg(test)]
+    coalesce::note_waiting_reconcile_run();
+    let _phase =
+        crate::store_push_pull::PullPhase::start("completion waiting-verdict reconciliation");
+    let inputs = coalesce::waiting_reconcile_key(project_root, store_path);
+    let complete = crate::review_waiting::reconcile_waiting_verdicts(project_root, None);
+    (complete, inputs)
+}
+
 // trace:STORY-86 trace:BUG-1633 | ai:claude
 fn auto_bump_scan(
     project_root: &std::path::Path,
@@ -2439,7 +2467,7 @@ fn auto_bump_scan(
     // A landing names commits it proved are on the default branch, so HEAD is
     // moot; only full hex object names reach `git log`. trace:STORY-3006 | ai:claude
     match commits {
-        ScanCommits::Head(_) => {
+        ScanCommits::Head(..) => {
             if !scan_head_is_default_branch(project_root) {
                 return Ok((Vec::new(), false));
             }
@@ -2451,31 +2479,20 @@ fn auto_bump_scan(
         }
     }
 
-    // A Refs-only merge never enters the completion flips below. Close its
-    // waiting review even when there are no specs eligible for completion.
-    // trace:BUG-2525 | ai:codex
-    // trace:BUG-2593 | ai:codex
-    let mut waiting_complete = true;
-    if !crate::store_pull_coalesce::waiting_reconcile_is_current(project_root, store_path) {
-        #[cfg(test)]
-        crate::store_pull_coalesce::note_waiting_reconcile_run();
-        let waiting_phase =
-            crate::store_push_pull::PullPhase::start("completion waiting-verdict reconciliation");
-        let waiting_inputs =
-            crate::store_pull_coalesce::waiting_reconcile_key(project_root, store_path);
-        waiting_complete = crate::review_waiting::reconcile_waiting_verdicts(project_root, None);
-        drop(waiting_phase);
-        crate::store_pull_coalesce::record_waiting_reconcile(
-            project_root,
-            store_path,
-            waiting_inputs.filter(|_| waiting_complete),
-        );
-    } else {
-        crate::store_push_pull::PullPhase::count(
-            "completion waiting-verdict reconciliations skipped",
-            1,
-        );
-    }
+    let waiting_complete = match commits {
+        ScanCommits::Head(_, _, Some(complete)) => complete,
+        _ => {
+            let (complete, inputs) = sweep_waiting_verdicts(project_root, store_path);
+            if let Some(inputs) = inputs.filter(|_| complete) {
+                crate::store_pull_coalesce::record_waiting_reconcile(
+                    project_root,
+                    store_path,
+                    Some(inputs),
+                );
+            }
+            complete
+        }
+    };
 
     // BUG-568: this scan only walks the LOCAL repo's default branch. If the
     // store is shared across multiple repos, a spec landed in a sibling repo
@@ -2507,10 +2524,12 @@ fn auto_bump_scan(
             revisions.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
             (revisions, None)
         }
-        ScanCommits::Head(PullScanRange::Since(pre)) => (vec![format!("{}..HEAD", pre)], None),
-        ScanCommits::Head(PullScanRange::Full) => (vec!["HEAD".to_owned()], None),
-        ScanCommits::Head(PullScanRange::Recent) => (recent("HEAD"), None),
-        ScanCommits::Head(PullScanRange::SinceAndRecent { base, tip }) => {
+        ScanCommits::Head(PullScanRange::Since(pre), tip, _) => {
+            (vec![format!("{pre}..{tip}")], None)
+        }
+        ScanCommits::Head(PullScanRange::Full, tip, _) => (vec![tip.to_owned()], None),
+        ScanCommits::Head(PullScanRange::Recent, tip, _) => (recent(tip), None),
+        ScanCommits::Head(PullScanRange::SinceAndRecent { base, .. }, tip, _) => {
             (vec![format!("{base}..{tip}")], Some(recent(tip)))
         }
     };
@@ -2780,7 +2799,7 @@ fn auto_bump_scan(
     let orphaned_finding_pending = has_orphaned_failure_finding(&store);
     // TASK-1765 (1): merges an open PR held back on an earlier pull.
     // trace:TASK-1951 trace:TASK-1765 | ai:claude
-    let held_completions = load_held_completions(project_root);
+    let held_completions = load_held_completions(project_root)?;
 
     if candidates.is_empty()
         && refs_landed.is_empty()
@@ -3015,8 +3034,6 @@ fn auto_bump_scan(
         }
         None => {}
     }
-    save_held_completions(project_root, &still_held)?;
-
     // BUG-1551: BlockedBy gates closure, not just pickup. A spec whose code
     // merged while a BlockedBy predecessor is still unresolved stays at Done
     // with a note recording the merge, instead of silently completing past
@@ -3047,6 +3064,7 @@ fn auto_bump_scan(
         && closure_holds.is_empty());
 
     if !has_flip_work && !orphaned_finding_pending {
+        save_held_completions(project_root, &still_held)?;
         return Ok((Vec::new(), recovery_complete));
     }
 
@@ -3185,7 +3203,20 @@ fn auto_bump_scan(
     // Filter the report to only specs we actually still flipped after
     // the inside-the-atomic-window re-check. Cheapest correct answer:
     // re-load and intersect. In the common case the lists are equal.
-    let after = storage.load().unwrap_or_else(|_| store.clone());
+    let after = storage.load()?;
+    // Keep the old retry evidence until the released flips are durable.
+    // If a live write guard refused a flip, retain its old landing as well.
+    // trace:BUG-2589 | ai:codex
+    for held in held_completions {
+        if flips.iter().any(|flip| flip.spec_id == held.spec_id)
+            && after
+                .get_requirement_by_spec_id(&held.spec_id)
+                .is_some_and(|r| auto_bump_eligible_status(&r.status))
+        {
+            still_held.push(held);
+        }
+    }
+    save_held_completions(project_root, &still_held)?;
     let confirmed: Vec<AutoBumpFlip> = flips
         .into_iter()
         .filter(|flip| {

@@ -590,7 +590,7 @@
     "aida-cli-lib/src/store_push_pull.rs:handle_pull_command:var:9390c2ac2727dfb0e830": 1,
     "aida-cli-lib/src/store_push_pull.rs:mailbox_autosync_enabled:var:7122123cf1498c3277fd": 1,
     "aida-cli-lib/src/store_push_pull.rs:push_notice_suppressed_by_env:var:6a2f390818b454cc7d35": 1,
-    "aida-cli-lib/src/store_push_pull.rs:run_deferred_code_reconcile:var:9390c2ac2727dfb0e830": 1,
+    "aida-cli-lib/src/store_push_pull.rs:run_pull_reconcile:var:9390c2ac2727dfb0e830": 1,
     "aida-cli-lib/src/store_push_pull.rs:run_push:var:816988c044316688021b": 1,
     "aida-cli-lib/src/store_sync.rs:add_remote_sync_disabled:var:5206e905cac733d6c349": 1,
     "aida-cli-lib/src/store_sync.rs:aida_quiet:var:5a699eb15898e44ba614": 1,

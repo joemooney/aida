@@ -1760,7 +1760,7 @@ pub(crate) fn verdict_history(
 /// nothing (not even a dangling link) is there; an unreadable or
 /// unparseable file is an error, never absence.
 // trace:STORY-2691 | ai:codex
-fn checked_legacy_verdict_body(path: &Path) -> std::io::Result<Option<String>> {
+pub(crate) fn checked_legacy_verdict_body(path: &Path) -> std::io::Result<Option<String>> {
     match read_verdict_body(path) {
         Ok(body) if parse_recorded_verdict(&body).is_none() => Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -1901,6 +1901,21 @@ fn choose_local_current(
     if file_body.is_none() && std::fs::symlink_metadata(&path).is_ok() {
         return None;
     }
+    let event = crate::gate::ledger::project::newest_review_event(start, key);
+    let store = event
+        .as_ref()
+        .and_then(|_| crate::gate::ledger::store_root(start).ok());
+    project_local_current(path, file_body, event, store.as_deref())
+}
+
+// Project the same source selection from already-read ledger evidence.
+// trace:BUG-2589 | ai:codex
+pub(crate) fn project_local_current(
+    path: PathBuf,
+    file_body: Option<String>,
+    event: Option<crate::gate::ledger::GateEvent>,
+    store: Option<&Path>,
+) -> Option<CurrentVerdict> {
     let parsed = file_body.as_deref().map(parse_recorded_verdict);
     let from_file = |body: String| CurrentVerdict {
         body,
@@ -1913,16 +1928,16 @@ fn choose_local_current(
     let parsed = parsed.flatten();
     // Order the source round against the file before applying its exact closure.
     // trace:BUG-2525 | ai:codex
-    let ledger = crate::gate::ledger::project::newest_review_event(start, key)
+    let ledger = event
         .filter(|event| ledger_supersedes(&path, parsed.as_ref(), event))
         .and_then(|event| {
             let body = serde_json::to_string(event.verdict_record()?).ok()?;
-            let store = crate::gate::ledger::store_root(start).ok()?;
+            let store = store?;
             Some(CurrentVerdict {
                 body,
                 written_at: ledger_order_time(&event).map(std::time::SystemTime::from),
                 source: VerdictSource::Ledger {
-                    file: crate::gate::ledger::project::event_file(&store, &event),
+                    file: crate::gate::ledger::project::event_file(store, &event),
                     seq: event.seq,
                 },
             })

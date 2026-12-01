@@ -1190,12 +1190,15 @@ fn spec_change(root: &Path, spec_ids: &[&str]) -> Result<Option<ChangeKey>> {
 // Enumerating committed names grants no trust; current() verifies every receipt.
 // trace:BUG-2525 | ai:codex
 pub(crate) fn recorded_change_keys(root: &Path) -> Vec<String> {
-    let Ok(Some((store, tip))) = store_view(root) else {
-        return Vec::new();
+    checked_recorded_change_keys(root).unwrap_or_default()
+}
+
+// trace:BUG-2589 | ai:codex
+pub(crate) fn checked_recorded_change_keys(root: &Path) -> Result<Vec<String>> {
+    let Some((store, tip)) = store_view(root)? else {
+        return Ok(Vec::new());
     };
-    let Ok(paths) = list(&store, &tip, CHANGES) else {
-        return Vec::new();
-    };
+    let paths = list(&store, &tip, CHANGES)?;
     let mut keys: Vec<String> = paths
         .iter()
         .filter_map(|path| {
@@ -1205,12 +1208,12 @@ pub(crate) fn recorded_change_keys(root: &Path) -> Vec<String> {
         .collect();
     keys.sort();
     keys.dedup();
-    keys
+    Ok(keys)
 }
 
 /// Change ids select their own change (spec ids are then coverage the
 /// approval must hold). Spec-only ids route through [`spec_change`].
-fn current_for(
+pub(crate) fn current_for(
     root: &Path,
     ids: &[&str],
     expected_head: Option<&str>,

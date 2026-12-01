@@ -501,7 +501,7 @@ pub(crate) fn reconcile_key(project_root: &Path, store_path: &Path) -> Option<(S
         &crate::db_reconcile::held_completions_path(project_root),
         &mut digest,
     )?;
-    Some((code, format!("v7-{tree}-{:x}", digest.finalize())))
+    Some((code, format!("v8-{tree}-{:x}", digest.finalize())))
 }
 
 /// Reuse the committed tree for a clean checkout. For pending changes, stage
@@ -603,7 +603,7 @@ pub(crate) fn waiting_reconcile_key(
     fingerprint_verdict_inputs(project_root, &mut digest)?;
     // Signed publications can be pending without advancing the store HEAD.
     fingerprint_local_tree(&store_path.join("reviews"), &mut digest)?;
-    Some((code, format!("waiting-v2-{:x}", digest.finalize())))
+    Some((code, format!("waiting-v3-{:x}", digest.finalize())))
 }
 
 pub(crate) fn waiting_reconcile_is_current(project_root: &Path, store_path: &Path) -> bool {
@@ -710,61 +710,92 @@ pub(crate) fn parse_watermark(body: &str) -> Option<(String, String, u64)> {
     Some((code, store, at))
 }
 
-/// Resume from a completed scan when only code moved. A store or verdict
-/// change may make an older landing eligible again.
+/// Cover the outstanding completed frontier as well as the explicit pull
+/// base. Changed inputs also require the ordinary bounded recent window.
 // trace:BUG-2589 | ai:codex
 pub(crate) fn pull_scan_range(
     project_root: &Path,
+    tip: &str,
     inputs: Option<&(String, String)>,
     explicit: Option<&str>,
+    pending: Option<&crate::store_push_pull::PendingReconcile>,
 ) -> crate::db_reconcile::PullScanRange {
     use crate::db_reconcile::PullScanRange::{Full, Recent, Since, SinceAndRecent};
-    let fallback = explicit.map_or(Recent, |base| Since(base.to_owned()));
-    let Some((code, store)) = inputs else {
-        return fallback;
-    };
-    let lines =
-        crate::store_push_pull::read_reconcile_state_lines(project_root, RECONCILE_WATERMARK_STATE);
-    let Some((old, old_store, _)) = lines.first().and_then(|line| parse_watermark(line)) else {
-        return fallback;
-    };
-    if old.len() != code.len() || !old.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return fallback;
-    }
-    if old == *code {
-        // Keep an outstanding pull range, but a base at the tip contributes
-        // no commits when only the store or local verdicts changed.
-        return if old_store != *store && explicit == Some(code.as_str()) {
-            Recent
-        } else {
-            fallback
-        };
-    }
-    let ancestor = |base: &str, tip: &str| {
-        aida_core::git_ops::host_git_command(project_root)
-            .args(["merge-base", "--is-ancestor", base, tip])
-            .status()
-            .is_ok_and(|s| s.success())
-    };
-    if !ancestor(&old, code) {
+    let Some(path) =
+        crate::store_push_pull::reconcile_state_path(project_root, RECONCILE_WATERMARK_STATE)
+    else {
         return Full;
+    };
+    let watermark = match std::fs::read_to_string(path) {
+        Ok(line) => match parse_watermark(&line) {
+            Some(entry)
+                if entry.0.len() == tip.len() && entry.0.bytes().all(|b| b.is_ascii_hexdigit()) =>
+            {
+                Some(entry)
+            }
+            _ => return Full,
+        },
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(_) => return Full,
+    };
+    let ancestor = |base: &str, head: &str| {
+        base == head
+            || aida_core::git_ops::host_git_command(project_root)
+                .args(["merge-base", "--is-ancestor", base, head])
+                .status()
+                .is_ok_and(|s| s.success())
+    };
+    let mut recent = explicit.is_none() && watermark.as_ref().is_none_or(|(old, _, _)| old == tip);
+    let mut bases = Vec::new();
+    if let Some((old, old_store, _)) = &watermark {
+        if old != tip {
+            bases.push(old.as_str());
+        }
+        recent |= inputs.is_none_or(|(_, store)| store != old_store);
     }
-    if old_store != *store {
-        // With no pending range, retain the ordinary recent window for older
-        // landings alongside every commit the fast-forward introduced.
-        return match explicit {
-            Some(_) => fallback,
-            None => SinceAndRecent {
-                base: old,
-                tip: code.clone(),
-            },
+    if let Some(base) = explicit {
+        bases.push(base);
+    }
+    if let Some(pending) = pending {
+        match &pending.range {
+            Full => return Full,
+            Since(base) => {
+                if !pending.tip.is_empty() && !ancestor(&pending.tip, tip) {
+                    return Full;
+                }
+                bases.push(base);
+            }
+            Recent | SinceAndRecent { .. } if pending.tip != tip => {
+                // The old recent window may no longer lie inside the new
+                // one, including on a merge. Replay instead of dropping it.
+                return Full;
+            }
+            Recent => recent = true,
+            SinceAndRecent { base, .. } => {
+                bases.push(base);
+                recent = true;
+            }
+        }
+    }
+    let mut oldest: Option<&str> = None;
+    for base in bases {
+        if !ancestor(base, tip) {
+            return Full;
+        }
+        oldest = match oldest {
+            None => Some(base),
+            Some(old) if ancestor(base, old) => Some(base),
+            Some(old) if ancestor(old, base) => Some(old),
+            Some(_) => return Full,
         };
     }
-    match explicit {
-        None => Since(old),
-        Some(base) if ancestor(base, &old) => fallback,
-        Some(base) if ancestor(&old, base) => Since(old),
-        Some(_) => Full,
+    match oldest {
+        Some(base) if recent && base != tip => SinceAndRecent {
+            base: base.to_owned(),
+            tip: tip.to_owned(),
+        },
+        Some(base) if !recent => Since(base.to_owned()),
+        _ => Recent,
     }
 }
 

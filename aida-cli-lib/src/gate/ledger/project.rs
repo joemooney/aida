@@ -271,12 +271,18 @@ fn verdict_events(root: &Path, key: &str) -> Vec<GateEvent> {
                 .any(|b| b.verdict_record() == u.verdict_record())
         })
         .collect();
-    // trace:TASK-2964 | ai:codex
-    // Merge independent ledgers by their next event's host time, retaining
-    // append order within each ledger even when the host clock rolls back.
-    // A global timestamp sort would make a spec lookup disagree with its PR.
+    merge_spec_verdict_events(bound.into_iter().chain(unbound), key)
+}
+
+// Merge independent ledgers by their next event's host time, retaining
+// append order within each ledger even when the host clock rolls back.
+// trace:TASK-2964 | ai:codex
+pub(crate) fn merge_spec_verdict_events(
+    events: impl IntoIterator<Item = GateEvent>,
+    key: &str,
+) -> Vec<GateEvent> {
     let mut streams: Vec<std::collections::VecDeque<GateEvent>> = Vec::new();
-    for event in bound.into_iter().chain(unbound) {
+    for event in events {
         if let Some(stream) = streams.iter_mut().find(|stream| {
             stream
                 .front()
