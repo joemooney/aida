@@ -160,17 +160,23 @@ pub(crate) fn challenger_call<'a>(
         tuning: Default::default(),
     };
     call.tuning = resolve_challenger(call.vendor(), finder.parent_env, effort_flag, base)?;
-    // Single-vendor opposition fallback: when Finder and Challenger share the same vendor
-    // and no explicit challenger effort was configured, automatically step up Challenger
-    // reasoning effort by one tier (`low` -> `medium` -> `high` -> `xhigh`, capped at `xhigh`).
+    // Challenger effort fallback when no explicit flag/env/config/seat effort was set:
+    // - Same-vendor opposition steps up one tier (`low` -> `medium` -> `high` -> `xhigh`).
+    // - Cross-vendor opposition defaults to `high` (when supported by the challenger vendor)
+    //   so adversarial verification always runs with deep reachability reasoning.
     // trace:STORY-3120 | ai:antigravity
     let same_vendor = match (finder.vendor(), call.vendor()) {
         (Some(f), Some(c)) => f.program == c.program,
         _ => false,
     };
-    if same_vendor && call.tuning.effort().is_none() {
-        let stepped = step_up_challenger_effort(call.vendor(), finder.tuning.effort());
-        call.tuning.set_effort_if_none(stepped);
+    if call.tuning.effort().is_none() {
+        let default_effort = if same_vendor {
+            step_up_challenger_effort(call.vendor(), finder.tuning.effort())
+        } else {
+            call.vendor()
+                .and_then(|v| v.efforts.iter().copied().find(|&e| e == "high"))
+        };
+        call.tuning.set_effort_if_none(default_effort);
     }
     let summary = AdversarialSummary {
         challenger_agent: agent.map(|v| v.program.to_owned()),
@@ -787,5 +793,23 @@ mod tests {
             );
             assert_eq!(challenger.tuning.effort(), Some(expected_challenger_effort));
         }
+
+        // Cross-vendor challenger defaults to `high` when unset, while honoring explicit overrides.
+        let claude_vendor = review_vendor("claude").ok();
+        let f_codex = finder("codex", checkout.path(), &env);
+        let (cross_default, cross_summary) =
+            challenger_call(&f_codex, &BTreeSet::new(), claude_vendor, None, &base).unwrap();
+        assert_eq!(cross_default.tuning.effort(), Some("high"));
+        assert_eq!(cross_summary.challenger_effort.as_deref(), Some("high"));
+
+        let (cross_explicit, _) = challenger_call(
+            &f_codex,
+            &BTreeSet::new(),
+            claude_vendor,
+            Some("low"),
+            &base,
+        )
+        .unwrap();
+        assert_eq!(cross_explicit.tuning.effort(), Some("low"));
     }
 }

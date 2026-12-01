@@ -5,7 +5,7 @@
 //! and snippet-anchored line positioning.
 
 use crate::launch::review_challenger::{self as challenger, AdversarialSummary, RefutedFinding};
-use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
+use crate::launch::review_runner::{DeadlineExceeded, RunnerCall, STDERR_CAP, STDOUT_CAP};
 use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
     TrustedBase,
@@ -161,9 +161,9 @@ pub struct ReviewPrepareArgs {
     #[clap(help_heading = "Advanced")]
     pub model: Option<String>,
 
-    /// Reasoning effort for the --adversarial challenger. When omitted in
-    /// single-vendor mode, AIDA automatically steps up Challenger effort by one
-    /// tier (low -> medium -> high -> xhigh).
+    /// Reasoning effort for the --adversarial challenger. When omitted,
+    /// cross-vendor mode defaults to `high` and same-vendor mode automatically
+    /// steps up Challenger effort by one tier (low -> medium -> high -> xhigh).
     #[clap(long, value_name = "LEVEL", requires = "adversarial")]
     #[clap(help_heading = "Advanced")]
     pub challenger_effort: Option<String>,
@@ -1694,6 +1694,33 @@ fn batch_prompt_enriched(
     if batch.chunk.is_some() {
         return Ok(prompt);
     }
+    // Include a compact PR-wide manifest of other modified files so multi-batch
+    // reviewers do not emit false "missing test/doc/companion update" claims for
+    // files that are reviewed in sibling batches.
+    // trace:STORY-3120 | ai:antigravity
+    let other_files: Vec<&str> = content_cache
+        .keys()
+        .map(String::as_str)
+        .filter(|path| !batch.files.iter().any(|b| b == path))
+        .collect();
+    if !other_files.is_empty() {
+        const MAX_OTHER_FILES_LISTED: usize = 60;
+        prompt.push_str(
+            "## Other Files Modified in This Change (Reference Only)\n\
+             These files are reviewed in other batches. Do not cite findings in them, and do not \
+             claim tests, docs, or companion updates are missing solely because they appear here:\n",
+        );
+        for path in other_files.iter().take(MAX_OTHER_FILES_LISTED) {
+            prompt.push_str(&format!("- {}\n", code_span(path)));
+        }
+        if other_files.len() > MAX_OTHER_FILES_LISTED {
+            prompt.push_str(&format!(
+                "- ... and {} more modified files\n",
+                other_files.len() - MAX_OTHER_FILES_LISTED
+            ));
+        }
+        prompt.push('\n');
+    }
     if let Some(cg) = codegraph_context {
         let cg_md = format_codegraph_batch_context_markdown(cg, Some(&batch.files));
         if !cg_md.is_empty() {
@@ -1911,6 +1938,56 @@ struct RunnerExecutionMetrics {
     challenger_response_bytes: usize,
 }
 
+/// Returns true only for transient non-zero runner exits (e.g. brief upstream
+/// 5xx or CLI crash) that are safe to retry once. Never retries deterministic
+/// auth, quota/rate-limit, deadline, output-cap, spawn, or parse refusals.
+// trace:STORY-3120 | ai:antigravity
+fn is_transient_runner_error(err: &anyhow::Error) -> bool {
+    if err.downcast_ref::<AuthRequired>().is_some()
+        || err.downcast_ref::<QuotaExceeded>().is_some()
+        || err.downcast_ref::<DeadlineExceeded>().is_some()
+    {
+        return false;
+    }
+    let lower = format!("{err:#}").to_ascii_lowercase();
+    if !lower.contains("review runner failed (") {
+        return false;
+    }
+    const NON_TRANSIENT: &[&str] = &[
+        "rate limit",
+        "rate_limit",
+        "429",
+        "quota",
+        "not logged in",
+        "invalid api key",
+        "unauthorized",
+        "authentication",
+        "usage limit",
+        "too many requests",
+        "diagnostics withheld",
+    ];
+    !NON_TRANSIENT.iter().any(|marker| lower.contains(marker))
+}
+
+/// Run a single batch pass with at most one short-backoff retry on transient
+/// non-zero runner exits.
+// trace:STORY-3120 | ai:antigravity
+fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<String> {
+    match call.run(prompt) {
+        Ok(out) => Ok(out),
+        Err(err) if is_transient_runner_error(&err) => {
+            let delay = if cfg!(test) {
+                std::time::Duration::from_millis(25)
+            } else {
+                std::time::Duration::from_millis(1500)
+            };
+            std::thread::sleep(delay);
+            call.run(prompt)
+        }
+        Err(err) => Err(err),
+    }
+}
+
 /// Run each batch prompt; any runner error, unparsable output, finding outside
 /// the inventory or its batch, or ledger row outside its batch refuses the
 /// whole run. The
@@ -1924,7 +2001,9 @@ struct RunnerExecutionMetrics {
 ///
 /// Finder passes execute in bounded parallel chunks of up to 4 concurrent
 /// batches (`std::thread::scope`) inside the S3a deadline/caps, joining in
-/// deterministic batch order before Challenger verification.
+/// deterministic batch order before Challenger verification. Challenger passes
+/// probe the first pending batch sequentially (preserving fail-fast when the
+/// challenger is unavailable) and execute subsequent batches concurrently up to 4.
 // trace:STORY-3120 | ai:claude
 fn review_batches(
     call: &RunnerCall<'_>,
@@ -1941,6 +2020,7 @@ fn review_batches(
         ..Default::default()
     };
     let mut metrics = RunnerExecutionMetrics::default();
+    let mut challenger_verified = false;
 
     let mut remaining = BTreeMap::new();
     for batch in batches.iter().filter(|b| b.chunk.is_some()) {
@@ -1970,8 +2050,7 @@ fn review_batches(
                         };
                         let full_prompt = format!("{PROMPT_HEAD}{context}");
                         let prompt_bytes = full_prompt.len();
-                        let out = call
-                            .run(&full_prompt)
+                        let out = run_with_transient_retry(call, &full_prompt)
                             .map_err(|e| fail(call, "review batch", e))?;
                         Ok((out, prompt_bytes))
                     })
@@ -1986,6 +2065,8 @@ fn review_batches(
                 .collect()
         });
         metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
+
+        let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
 
         for (&(i, batch, context), finder_res) in chunk.iter().zip(finder_outputs) {
             let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
@@ -2039,44 +2120,18 @@ fn review_batches(
                     entry.path
                 );
             }
-            let rows = match challenge {
+            match challenge {
                 Some(_) if unchallenged.cause.is_some() => {
                     unchallenged.rows.extend(rows);
-                    Vec::new()
                 }
-                Some(pass) if !rows.is_empty() => {
-                    // Never report an adversarial pass the challenger did not
-                    // make: keep the finder's rows, unchallenged, with the
-                    // cause. trace:STORY-3120 | ai:claude
+                Some(_) if !rows.is_empty() => {
                     let chall_prompt = challenger::challenge_prompt(&rows, context)?;
-                    metrics.challenger_prompt_bytes += chall_prompt.len();
-                    let chall_start = std::time::Instant::now();
-                    let verdicts = pass
-                        .run(&chall_prompt)
-                        .and_then(|out| {
-                            metrics.challenger_response_bytes += out.len();
-                            challenger::apply_verdicts(rows.clone(), &out)
-                                .context("runner output rejected")
-                        })
-                        .map_err(|e| fail(pass, "challenge batch", e));
-                    metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
-                    match verdicts {
-                        Ok((kept, dropped)) => {
-                            refuted.extend(dropped);
-                            kept
-                        }
-                        Err(err) => {
-                            // Bounded: the cause can carry the agent's stderr.
-                            let cause = format!("{err:#}").chars().take(2000).collect();
-                            unchallenged.cause = Some(cause);
-                            unchallenged.rows.extend(rows);
-                            Vec::new()
-                        }
-                    }
+                    pending_challenges.push((i, rows, chall_prompt));
                 }
-                _ => rows,
-            };
-            found.extend(rows);
+                _ => {
+                    found.extend(rows);
+                }
+            }
             let reviewed = |e: &FileCoverageEntry| e.status == FileCoverageStatus::Reviewed;
             if batch.chunk.is_some() {
                 let count = remaining.get_mut(&batch.files[0]).expect("planned chunk");
@@ -2091,6 +2146,99 @@ fn review_batches(
             ledger
                 .files
                 .extend(files.files.into_iter().filter(reviewed));
+        }
+
+        if let Some(pass) = challenge {
+            if !pending_challenges.is_empty() {
+                let run_one_challenge =
+                    |i: usize, rows: Vec<RawReviewFinding>, chall_prompt: &str| {
+                        let fail = |e: anyhow::Error| {
+                            runner_failure(pass, &format!("challenge batch {}", i + 1), e)
+                        };
+                        let res = run_with_transient_retry(pass, chall_prompt)
+                            .and_then(|out| {
+                                let resp_bytes = out.len();
+                                let applied = challenger::apply_verdicts(rows.clone(), &out)
+                                    .context("runner output rejected")?;
+                                Ok((applied, resp_bytes))
+                            })
+                            .map_err(fail);
+                        (rows, res)
+                    };
+
+                let mut remaining_challenges = pending_challenges.into_iter();
+                if !challenger_verified {
+                    if let Some((i, rows, chall_prompt)) = remaining_challenges.next() {
+                        metrics.challenger_prompt_bytes += chall_prompt.len();
+                        let chall_start = std::time::Instant::now();
+                        let (orig_rows, res) = run_one_challenge(i, rows, &chall_prompt);
+                        metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
+                        match res {
+                            Ok(((kept, dropped), resp_bytes)) => {
+                                challenger_verified = true;
+                                metrics.challenger_response_bytes += resp_bytes;
+                                refuted.extend(dropped);
+                                found.extend(kept);
+                            }
+                            Err(err) => {
+                                let cause = format!("{err:#}").chars().take(2000).collect();
+                                unchallenged.cause = Some(cause);
+                                unchallenged.rows.extend(orig_rows);
+                                for (_, rest_rows, _) in remaining_challenges {
+                                    unchallenged.rows.extend(rest_rows);
+                                }
+                                continue;
+                            }
+                        }
+                    }
+                }
+
+                let rest: Vec<(usize, Vec<RawReviewFinding>, String)> =
+                    remaining_challenges.collect();
+                if !rest.is_empty() {
+                    for (_, _, chall_prompt) in &rest {
+                        metrics.challenger_prompt_bytes += chall_prompt.len();
+                    }
+                    let chall_start = std::time::Instant::now();
+                    let chall_results: Vec<(
+                        Vec<RawReviewFinding>,
+                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), usize)>,
+                    )> = std::thread::scope(|s| {
+                        let handles: Vec<_> = rest
+                            .into_iter()
+                            .map(|(i, rows, chall_prompt)| {
+                                s.spawn(move || run_one_challenge(i, rows, &chall_prompt))
+                            })
+                            .collect();
+                        handles
+                            .into_iter()
+                            .map(|h| {
+                                h.join().unwrap_or_else(|_| {
+                                    (
+                                        Vec::new(),
+                                        Err(anyhow::anyhow!("challenge batch thread panicked")),
+                                    )
+                                })
+                            })
+                            .collect()
+                    });
+                    metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
+                    for (orig_rows, res) in chall_results {
+                        match res {
+                            Ok(((kept, dropped), resp_bytes)) => {
+                                metrics.challenger_response_bytes += resp_bytes;
+                                refuted.extend(dropped);
+                                found.extend(kept);
+                            }
+                            Err(err) => {
+                                let cause = format!("{err:#}").chars().take(2000).collect();
+                                unchallenged.cause.get_or_insert(cause);
+                                unchallenged.rows.extend(orig_rows);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     Ok((found, ledger, refuted, unchallenged, metrics))
@@ -9069,5 +9217,111 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         assert_eq!(eps.len(), 1);
         assert_eq!(eps[0].0, "packages/app/tests/index.ts");
         assert!(eps[0].1.contains("existing.test"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_transient_retry_classifier_and_other_files_manifest() {
+        let transient = anyhow::anyhow!(
+            "review runner failed (exit status: 1); stderr: upstream 502 bad gateway"
+        );
+        assert!(is_transient_runner_error(&transient));
+
+        let rate_limited =
+            anyhow::anyhow!("review runner failed (exit status: 1); stderr: rate limit exceeded");
+        assert!(!is_transient_runner_error(&rate_limited));
+
+        let deadline: anyhow::Error = DeadlineExceeded(60).into();
+        assert!(!is_transient_runner_error(&deadline));
+
+        let auth: anyhow::Error = AuthRequired {
+            vendor: "codex",
+            stderr: "not logged in".into(),
+            sign_in: "codex login",
+            confined: true,
+        }
+        .into();
+        assert!(!is_transient_runner_error(&auth));
+
+        // Flaky custom runner that fails once with a transient exit 1 then succeeds.
+        let temp = tempfile::tempdir().unwrap();
+        let checkout = temp.path().join("repo");
+        std::fs::create_dir_all(&checkout).unwrap();
+        let marker = temp.path().join("flaky.attempts");
+        let runner = temp.path().join("flaky-runner");
+        crate::test_exec::write_executable(
+            &runner,
+            &format!(
+                "#!/bin/sh\ncat >/dev/null\nif [ ! -f '{0}' ]; then\n  echo 1 > '{0}'\n  echo 'temporary 503 error' >&2\n  exit 1\nfi\necho ok-on-retry\n",
+                marker.display()
+            ),
+        );
+        let env = vec![(
+            std::ffi::OsString::from("AIDA_REVIEW_RUNNER_CMD"),
+            runner.as_os_str().to_owned(),
+        )];
+        let call = RunnerCall {
+            agent: None,
+            checkout: &checkout,
+            parent_env: &env,
+            pass: "challenger",
+            deadline: std::time::Duration::from_secs(10),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        assert_eq!(
+            run_with_transient_retry(&call, "ping").unwrap(),
+            "ok-on-retry\n"
+        );
+        assert!(marker.exists());
+
+        // Multi-batch prompt includes other modified files; single-file prompt omits the section.
+        let batch = ReviewBatch {
+            batch_index: 1,
+            label: "batch-1".into(),
+            files: vec!["src/a.rs".into()],
+            playbook_ids: vec![],
+            estimated_tokens: 10,
+            chunk: None,
+        };
+        let mut cache = BTreeMap::new();
+        cache.insert("src/a.rs".into(), "fn a() {}\n".into());
+        let single = batch_prompt_enriched(
+            &checkout,
+            "scan",
+            "",
+            None,
+            &batch,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+            &cache,
+            None,
+        )
+        .unwrap();
+        assert!(!single.contains("Other Files Modified in This Change"));
+
+        cache.insert("tests/a_test.rs".into(), "fn t() {}\n".into());
+        let multi = batch_prompt_enriched(
+            &checkout,
+            "scan",
+            "",
+            None,
+            &batch,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &[],
+            &[],
+            &[],
+            &cache,
+            None,
+        )
+        .unwrap();
+        assert!(multi.contains("## Other Files Modified in This Change (Reference Only)"));
+        assert!(multi.contains("- `tests/a_test.rs`"));
+        assert!(!multi.contains("- `src/a.rs`"));
     }
 }
