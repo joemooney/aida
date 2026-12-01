@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-01T14:49:55.120805679Z
+modified_at: 2026-12-01T15:11:12.704284974Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -157,6 +157,13 @@ comments:
   created_at: 2026-12-01T14:50:03.310001771Z
   modified_at: 2026-12-01T14:50:03.310001771Z
   session_id: 01a23210b528
+- id: 01a23228-2a6e-7ae0-bd96-bfffa643a532
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 08:16): r3 (codex, drive, ≤80 lines); completion-veto logic. (1) The legacy inline form (''Acceptance:'' line, then ''AC1. ...'' and ''- [ ] ...'' items) goes through the SAME pulldown-cmark helper, with no second parser; test it. (2) Merge-time completion re-checks criteria on the LANDED tree, so an unchecked criterion added after publication still vetoes; test it. (3) ONE shared task-item parser for both veto and reporting (a tab after the hyphen is treated identically in both); test it. No other changes.'
+  created_at: 2026-12-01T15:10:22.830254753Z
+  modified_at: 2026-12-01T15:10:22.830254753Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
