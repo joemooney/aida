@@ -690,6 +690,12 @@ pub(crate) struct HostStatus {
     warnings: Vec<String>,
 }
 
+impl HostStatus {
+    pub(crate) fn over_capacity(&self) -> bool {
+        self.occupied > self.capacity.cap
+    }
+}
+
 /// Observes existing slot state only: no directories, locks or receipts created,
 /// and no dead reservations removed. A busy writer is an unknown observation.
 pub(crate) fn host_status(project_root: &Path) -> Result<HostStatus> {

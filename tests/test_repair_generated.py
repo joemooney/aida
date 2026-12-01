@@ -115,12 +115,23 @@ class RepairGenerationTests(unittest.TestCase):
 
             # trace:BUG-2756 | ai:codex — publication preserves the resolved
             # snapshot even if cargo partially overwrote it before failing.
-            cargo.write_text(f"#!/bin/sh\necho partial > {path}\nprintf failed >&2\nexit 23\n")
+            # trace:TASK-3887 | ai:codex
+            cargo.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                f"Path({path!r}).write_text('partial')\n"
+                "print('discarded-start', 'x' * 20000, file=sys.stderr)\n"
+                "print('error[E0308]: mismatched types', file=sys.stderr)\n"
+                "sys.exit(23)\n")
             git('add', '.')
             result = self.run_driver(root, base, 'publish', env)
             self.assertEqual(result.returncode, 75, result.stderr)
             self.assertTrue(result.stderr.splitlines()[-1].startswith('snapshot regeneration failed: '))
             self.assertIn('exit status 23', result.stderr)
+            self.assertIn('error[E0308]: mismatched types', result.stderr.splitlines()[-1])
+            self.assertNotIn('discarded-start', result.stderr)
+            self.assertLess(len(result.stderr), 5000)
             self.assertIn('; CI will verify', result.stderr)
             self.assertEqual(golden.read_text(), 'rendered help\n')
             git('commit', '-qm', 'resolved merge')
@@ -128,6 +139,39 @@ class RepairGenerationTests(unittest.TestCase):
             git('init', '--bare', str(remote))
             git('push', str(remote), 'HEAD:refs/heads/repair')
             self.assertEqual(git('--git-dir', str(remote), 'rev-parse', 'repair^2').stdout.strip(), base)
+
+    # trace:TASK-3887 | ai:codex
+    def test_publish_snapshot_timeout_reports_diagnostic_and_restores_golden(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'repo'
+            root.mkdir()
+            git, _ = self.fixture(root)
+            git('merge', '--abort')
+            golden = root / driver.CLI_HELP_GOLDEN
+            golden.parent.mkdir(parents=True)
+            golden.write_text('resolved help\n')
+            git('add', driver.CLI_HELP_GOLDEN)
+            git('commit', '-qm', 'fixture golden')
+            cargo = root.parent / 'cargo'
+            cargo.write_text(
+                '#!/usr/bin/env python3\n'
+                'import subprocess, sys, time\n'
+                'from pathlib import Path\n'
+                f'Path({driver.CLI_HELP_GOLDEN!r}).write_text("partial")\n'
+                # Keep the stderr pipe open in a descendant until cleanup.
+                'subprocess.Popen(["sleep", "30"], start_new_session=True)\n'
+                'print("diagnostic before timeout", file=sys.stderr, flush=True)\n'
+                'time.sleep(30)\n')
+            cargo.chmod(0o755)
+            result = subprocess.run(
+                ('python3', str(DRIVER), 'HEAD', 'publish', '[]', '2'),
+                cwd=root, env={'PATH': f'{cargo.parent}{os.pathsep}{os.defpath}'},
+                capture_output=True, text=True, timeout=8)
+            self.assertEqual(result.returncode, 75, result.stderr)
+            warning = result.stderr.splitlines()[-1]
+            self.assertIn('timed out', warning)
+            self.assertIn('diagnostic before timeout', warning)
+            self.assertEqual(golden.read_text(), 'resolved help\n')
 
     def test_restore_and_regenerate_conflicted_ledger_retains_merge(self):
         with tempfile.TemporaryDirectory() as tmp:

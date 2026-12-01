@@ -89,8 +89,8 @@ Before creating specs in a fresh clone of an [existing AIDA project](../README.m
 ## 3. Record your first spec
 
 <!-- trace:TASK-3960 | ai:claude -->
-<!-- The bash blocks between the doc-test markers run in a fresh repository in
-     tests/test_getting_started_commands.py. Keep them working as written. -->
+<!-- tests/test_getting_started_commands.py runs the marked bash blocks in a fresh repository. Keep them working as written. -->
+<!-- trace:TASK-3609 | ai:codex -->
 <!-- doc-test:first-run begin -->
 
 A spec records one piece of intended behaviour and how you will know it is done. Your agent normally writes specs for you, but you can add one yourself:
@@ -129,7 +129,7 @@ aida review prepare --from main --specs <ID>
 
 <!-- doc-test:first-run end -->
 
-To have an agent review the batches, add `--run-review`: `aida review prepare --run-review --from main`. It uses Claude Code by default (`--agent codex` selects the Codex CLI), so that agent's CLI must be installed, on your `PATH` and signed in.
+To have an agent review the batches, add `--run-review`: `aida review prepare --run-review --from main`. It uses Claude Code by default (`--agent codex` selects the Codex CLI), so that agent's CLI must be installed, on your `PATH` and signed in. The Codex CLI runs inside a bubblewrap sandbox, so `bwrap` must be installed and your system must allow unprivileged user namespaces; when it does not, the review refuses before it starts, and `aida doctor --fix-sandbox` shows the steps.
 
 ## 5. Start with a conversation
 

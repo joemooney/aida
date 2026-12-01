@@ -8,7 +8,7 @@
 //! 1. every member passes the member gate — open, not a draft (TASK-1378), on
 //!    the default branch, no merge hold, an attested approval covering its
 //!    head (with the TASK-1960 carry-over), the verdict corpus clear;
-//! 2. [`build`] stacks one squash commit per member on main, written with the
+//! 2. [`build_with`] stacks one squash commit per member on main, written with the
 //!    subject `aida pr ship` would write, and proves each commit's patch-id
 //!    equals the member's approved diff — the attestation carry-over proof. A
 //!    member that conflicts, or whose diff changes when stacked, is dropped
@@ -355,6 +355,11 @@ pub(crate) fn car_message(m: &Member) -> String {
     }
 }
 
+#[cfg(test)]
+pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
+    build_with(repo, base, members, None)
+}
+
 /// Build a train on `base` from `members`, in order, in `repo`'s object store
 /// (no worktree is touched). For each member: the member's own diff is
 /// `merge-base(base, head)..head`; its car is git's merge of that diff onto
@@ -362,12 +367,8 @@ pub(crate) fn car_message(m: &Member) -> String {
 /// must equal the member's. A conflict, an empty diff, criss-cross history or
 /// a patch-id that changes when stacked drops the member with its reason.
 // trace:STORY-1690 | ai:claude
-pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
-    build_with(repo, base, members, None)
-}
-
-/// [`build`], where a member that stacking ejects may still land through
-/// `ledger`'s row merge (E2). trace:TASK-3966 | ai:claude
+/// A configured ledger can recover a strict ejection through its E2 row merge.
+// trace:TASK-3966 | ai:claude
 pub(crate) fn build_with(
     repo: &Path,
     base: &str,
@@ -379,14 +380,7 @@ pub(crate) fn build_with(
     let mut cars = Vec::new();
     let mut dropped = Vec::new();
     for m in members {
-        let car = match (add_car(repo, &base, &tip, m), ledger) {
-            (Err(why), Some(entry)) => add_ledger_car(repo, &base, &tip, m, entry).map_err(|e2| {
-                e2.map_or(why.clone(), |e2| {
-                    format!("{why} (store-writers row merge: {e2})")
-                })
-            }),
-            (car, _) => car,
-        };
+        let car = add_car_with_ledger(repo, &base, &tip, m, ledger);
         match car {
             Ok(car) => {
                 tip = car.commit.clone();
@@ -481,6 +475,24 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         patch_id: got,
         row_merged: Vec::new(),
     })
+}
+
+// trace:TASK-3653 | ai:codex
+fn add_car_with_ledger(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> std::result::Result<Car, String> {
+    match (add_car(repo, base, tip, m), ledger) {
+        (Err(why), Some(entry)) => add_ledger_car(repo, base, tip, m, entry).map_err(|e2| {
+            e2.map_or(why.clone(), |e2| {
+                format!("{why} (store-writers row merge: {e2})")
+            })
+        }),
+        (car, _) => car,
+    }
 }
 
 /// E2: the car of a member that stacking ejected, when its only overlap is
@@ -1774,6 +1786,8 @@ pub(crate) struct LocalRails<'a> {
     pub main: String,
     pub check: Box<dyn FnMut(&Path) -> std::result::Result<(), String> + 'a>,
     pub history: Vec<String>,
+    pub ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    pub initial_plan: Option<Built>,
 }
 
 impl LocalRails<'_> {
@@ -1808,7 +1822,11 @@ impl Rails for LocalRails<'_> {
         Ok(self.main.clone())
     }
     fn build(&mut self, base: &str, members: &[Member]) -> Result<Built> {
-        build(&self.repo, base, members)
+        // The first wave is the printed plan, including its commit timestamps.
+        if let Some(plan) = self.initial_plan.take() {
+            return Ok(plan);
+        }
+        build_with(&self.repo, base, members, self.ledger)
     }
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
         trains.iter().map(|t| self.check_rev(&t.tip)).collect()
@@ -2934,8 +2952,13 @@ impl MemberChecks for LiveChecks<'_> {
     }
     // trace:STORY-2809 | ai:claude
     fn request_full_tier(&mut self, pr: u64) -> Option<std::result::Result<bool, String>> {
-        self.request_full
-            .then(|| crate::full_tier::request_full_ci(self.project_root, pr))
+        self.request_full.then(|| {
+            crate::full_tier::request_full_ci(
+                self.project_root,
+                pr,
+                crate::full_tier::FORGE_TIMEOUT,
+            )
+        })
     }
 }
 
@@ -5673,6 +5696,11 @@ fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<
     Ok(())
 }
 
+// Unit tests exercise the actual deadline through the CLI handler.
+// trace:BUG-2796 | ai:codex
+const POST_LANDING_PULL_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(if cfg!(test) { 6 } else { 600 });
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5721,7 +5749,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         }
     }
     // trace:STORY-2857 | ai:codex
-    let _admission = if opts.dry_run {
+    let admission = if opts.dry_run {
         None
     } else {
         // A manual train waits a bounded time for the auto-train to yield.
@@ -5920,7 +5948,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         );
     }
     // trace:STORY-2857 | ai:codex
-    let _journal_lock = if opts.dry_run || members.is_empty() {
+    let journal_lock = if opts.dry_run || members.is_empty() {
         None
     } else {
         Some(journal::lock(&journal_dir)?)
@@ -5930,7 +5958,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Cars another merge hand holds stay off this train (STORY-2905).
     let mut claim_ejected: Vec<Ejected> = Vec::new();
     let mut outcome = if opts.dry_run {
-        let built = build(&main_worktree, &main, &members)?;
+        // trace:TASK-3653 | ai:codex
+        let ledger = regen::ledger_gate(&project_root);
+        let built = build_with(&main_worktree, &main, &members, ledger)?;
         println!(
             "\nplan: {} car(s) on {} → train tip {}",
             built.cars.len(),
@@ -5957,6 +5987,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         let mut rails = LocalRails {
             repo: main_worktree.clone(),
             main,
+            ledger,
+            initial_plan: Some(built),
             check: Box::new(shell_check(cmd)),
             history: Vec::new(),
         };
@@ -6013,6 +6045,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             }
         }
     }
+    drop(member_reviews);
+    drop(admission);
+    drop(journal_lock);
     outcome.ejected.extend(review_ejected);
     outcome.ejected.extend(claim_ejected);
     outcome.landed.extend(recovered.landed);
@@ -6038,12 +6073,10 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         complete_landed_specs(&main_worktree, &outcome.landed);
     }
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
-        let status = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe())
-            .arg("pull")
-            .current_dir(&main_worktree)
-            .status();
-        if !matches!(status, Ok(s) if s.success()) {
-            eprintln!("  warning: `aida pull` after the train did not finish; run it by hand");
+        let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
+        pull.arg("pull").current_dir(&main_worktree);
+        if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
+            eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
     }
     if let Some(error) = &outcome.error {

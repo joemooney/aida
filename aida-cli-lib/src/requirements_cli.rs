@@ -3209,8 +3209,9 @@ fn run_add(
                                 store_path, &reason,
                             ) {
                                 eprintln!(
-                                    "{} Issuing a node-local ID: {reason}.",
+                                    "{} {}",
                                     crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
+                                    id_downgrade_notice(&reason),
                                 );
                             }
                         }
@@ -3942,6 +3943,7 @@ fn run_add(
                         if let Some(sid) = last.spec_id.as_deref() {
                             if agent_output_mode() {
                                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
+                                // Scripts consume the canonical ID from the TOON next block.
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
                                     &aida_core::id_identity::render_id(sid),
@@ -3951,9 +3953,12 @@ fn run_add(
                                 }
                             } else if is_faq {
                                 // trace:STORY-1642 | ai:claude — no trace breadcrumb.
-                                if let Some(block) = crate::help_next::render_human(
-                                    &crate::help_next::spec_next(&last.status.to_string(), sid),
-                                ) {
+                                if let Some(block) =
+                                    crate::help_next::render_human(&crate::help_next::spec_next(
+                                        &last.status.to_string(),
+                                        &last.friendly_id(),
+                                    ))
+                                {
                                     println!("{block}");
                                 }
                             } else {
@@ -3962,7 +3967,8 @@ fn run_add(
                                     crate::help_next::render_human_add_footer(
                                         &last.status.to_string(),
                                         // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-                                        &aida_core::id_identity::render_id(sid)
+                                        &last.friendly_id(),
+                                        &aida_core::id_identity::render_id(sid),
                                     )
                                 );
                             }
@@ -7936,7 +7942,7 @@ fn run_show(
                             let mut next = crate::help_next::show_spec_next(
                                 &effective_status_str,
                                 &stored_status_str,
-                                &req.display_id(),
+                                &req.friendly_id(),
                             );
                             crate::help_next::push_serialize_cluster(
                                 &mut next,
@@ -10267,6 +10273,19 @@ pub(crate) static SEARCH: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg 
     run: crate::cmdkit::Handler::Store(run_search),
 };
 
+/// The once-per-session `aida add` line that says why this clone issues a
+/// long, clone-local ID. A clone with no upstream is the normal single-user
+/// project, so it gets one plain sentence instead of the allocation reason;
+/// every other reason names a misconfiguration and is shown as is.
+// trace:TASK-3671 | ai:claude
+pub(crate) fn id_downgrade_notice(reason: &str) -> String {
+    if reason == aida_core::allocation_lineage::Unusable::NoUpstream.to_string() {
+        "Long IDs keep specs made in different copies of the project distinct.".to_string()
+    } else {
+        format!("Issuing a node-local ID: {reason}.")
+    }
+}
+
 /// The one line a refused delegated add prints about the agreed ID its
 /// block dispensed: returned to the block, burned (a concurrent add
 /// advanced `next` past it, so it can never be issued), or not returned
@@ -10295,6 +10314,10 @@ mod task_1981_add_tests;
 #[cfg(test)]
 #[path = "tests/bug_2420_release_note_tests.rs"]
 mod bug_2420_release_note_tests;
+
+#[cfg(test)]
+#[path = "tests/task_3671_first_run_id_tests.rs"]
+mod task_3671_first_run_id_tests;
 
 #[cfg(test)]
 #[path = "tests/story_105_agreed_first_tests.rs"]

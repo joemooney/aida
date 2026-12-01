@@ -10,6 +10,28 @@ RUNNER = Path(__file__).resolve().parents[1] / "scripts/discover-python-tests.py
 
 
 class Discovery(unittest.TestCase):
+    # trace:TASK-3896 | ai:codex
+    def test_known_failure_requires_linked_followup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workflow = root / ".github/workflows/ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text("jobs: {build: {steps: []}}")
+            (root / "tests").mkdir()
+            (root / "tests/test_broken.py").write_text("raise AssertionError()")
+            for issue in ("TASK-3896", ""):
+                with self.subTest(issue=issue):
+                    program = (
+                        "import runpy, sys; main = runpy.run_path(sys.argv[1])['main']; "
+                        "main.__globals__['KNOWN_FAILING']['test_broken.py'] = "
+                        "('2026-11-29', sys.argv[2]); sys.exit(main())"
+                    )
+                    result = subprocess.run([sys.executable, "-c", program, RUNNER, issue],
+                                            cwd=root, capture_output=True, text=True, timeout=15)
+                    self.assertEqual(result.returncode, int(not issue), result.stderr)
+                    self.assertIn(f"test_broken.py: known failure 2026-11-29 ({issue})", result.stdout)
+                    self.assertEqual("missing follow-up spec ID" in result.stderr, not issue)
+
     def test_new_suites_must_run_and_uncollected_files_refuse(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
