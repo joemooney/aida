@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T00:48:25.068661574Z
+modified_at: 2026-12-01T00:48:32.039098017Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -306,6 +306,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor finalizes the sweep-stalled review; both findings are blocking for a fast-idle-pull slice.. No triage reason was given.'
   created_at: 2026-12-01T00:48:25.068654546Z
   modified_at: 2026-12-01T00:48:25.068654546Z
+- id: 01a22f13-1d87-7d62-9e58-43e7ec6f87eb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2589):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0f3b2c9b5687
+    Recorded: 2026-12-01T00:45:01.127830289+00:00
+    Findings:
+    1. ADVISOR: blocking (contradicts this slice purpose, fast idle pull): store_pull_coalesce.rs pull_scan_range returns Full (git log over all main commits) whenever the store/verdict fingerprint changed at a fixed code tip; with ~11 nodes the store moves on most pulls, so an idle pull still runs the full completion scan. Scope the rescan to what changed: a store-only change at a fixed code tip rescans only specs whose store records changed (or a bounded Recent window), never Full.
+    2. ADVISOR: blocking (regression vs base): with the code tip fast-forwarded AND store inputs changed and no explicit base, the range is Since(old checkpoint) where base used Recent(50), so a store-only change that makes an older landing eligible is missed. Keep at least the base Recent(50) coverage in that case (union of Since(checkpoint) and Recent(50)), with a test.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T00:48:31.623017684Z
+  modified_at: 2026-12-01T00:48:31.623017684Z
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
