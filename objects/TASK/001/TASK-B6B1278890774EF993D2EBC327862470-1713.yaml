@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T15:33:24.974485258Z
-modified_at: 2026-12-01T16:04:38.651202998Z
+modified_at: 2026-12-01T16:12:20.777986213Z
 req_type: Task
 tags:
 - carried-from:STORY-3283
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-01T16:04:38.651196691Z
   modified_at: 2026-12-01T16:04:38.651196691Z
   session_id: 01a232473f3e
+- id: 01a23261-5aac-74c1-897c-2c4db66c6b64
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-01 09:16): SUPERSEDED by TASK-3977 AC3 (#4914, ede25439d1). That change deliberately makes .md --write targets preserve Markdown under global --format json, with tests, so the behaviour this task wanted pinned (JSON written to out.md) is no longer intended. The lane''s punt was valid.'
+  created_at: 2026-12-01T16:12:20.777986213Z
+  modified_at: 2026-12-01T16:12:20.777986213Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22878-671b-78b3-bb9b-18d2ae2918ac
   author: joe
