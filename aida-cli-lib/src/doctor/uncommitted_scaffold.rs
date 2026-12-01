@@ -1,0 +1,86 @@
+// trace:TASK-3578 | ai:codex
+use crate::DoctorFinding;
+use aida_core::git_ops::host_fetch_git_command;
+use aida_core::work_binding::shell_quote;
+use anyhow::{ensure, Context, Result};
+use std::{path::Path, process::Output};
+
+pub(crate) const CATEGORY: &str = "uncommitted-scaffold";
+pub(super) fn scan(root: &Path) -> Result<Vec<DoctorFinding>> {
+    #[rustfmt::skip]
+    let status = git(root, &[
+        "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--",
+        ".gitignore", crate::config_commit::CONFIG_REL_PATH, ".claude/AIDA.md", ".claude/skills/.aida-delivered",
+        ":(glob).claude/skills/aida-*", ":(exclude,glob).claude/skills/*.local.md",
+        ":(glob).claude/skills/aida-*/SKILL.md", ":(glob).claude/commands/aida-*.md",
+        ":(glob).claude/hooks/aida-*.sh",
+    ], false)?;
+    let mut paths = Vec::new();
+    let mut untracked = Vec::new();
+    for entry in std::str::from_utf8(&status.stdout)?.split_terminator('\0') {
+        let (state, path) = entry
+            .split_at_checked(3)
+            .context("invalid git status entry")?;
+        if path == ".gitignore" && !gitignore_changed(root, state == "?? ")? {
+            continue;
+        }
+        let path = shell_quote(path);
+        if state == "?? " {
+            untracked.push(path.clone());
+        }
+        paths.push(path);
+    }
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut command = String::new();
+    if !untracked.is_empty() {
+        command = format!("git --literal-pathspecs add -- {} && ", untracked.join(" "));
+    }
+    Ok(vec![DoctorFinding {
+        category: CATEGORY.into(),
+        id: "primary-checkout".into(),
+        summary: "The primary checkout has uncommitted AIDA scaffolding".into(),
+        action: format!(
+            "From the primary checkout, review with `git status`, then run `{command}git --literal-pathspecs commit --only -m 'chore: scaffold AIDA' -- {}`",
+            paths.join(" ")
+        ),
+        safe_heal: false,
+    }])
+}
+
+fn gitignore_changed(root: &Path, untracked: bool) -> Result<bool> {
+    // Match init's ignore rules, plus the header used with custom store paths.
+    const RULES: &str = concat!(
+        r"^(/?\.aida(/\*|-store/?)|!/?\.aida/(config\.toml|project\.toml|aliases\.toml|discipline/(\*\*)?)",
+        r"|# AIDA distributed store \(orphan branch worktree\)|/?CLAUDE\.local\.md",
+        r"|/?\.claude/(rules/aida-specs/|settings\.local\.json)|/?docs/plans/_draft/",
+        r"|/?\.agents/hooks(\.json|/))[[:space:]]*$",
+    );
+    let changed = |option, paths: &[&str]| -> Result<bool> {
+        let mut args = vec!["diff", option, "--quiet", "--no-ext-diff", "--no-textconv"];
+        args.extend(["--text", "-G", RULES, "--"]);
+        args.extend_from_slice(paths);
+        Ok(!git(root, &args, true)?.status.success())
+    };
+    if untracked {
+        return Ok(root.join(".gitignore").symlink_metadata()?.is_file()
+            && changed("--no-index", &["/dev/null", ".gitignore"])?);
+    }
+    // Compare both sides of the index, even if the working copy matches HEAD.
+    Ok(changed("--patch", &[".gitignore"])? || changed("--cached", &[".gitignore"])?)
+}
+
+fn git(root: &Path, args: &[&str], allow_diff: bool) -> Result<Output> {
+    let output = host_fetch_git_command(root)
+        .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
+        .args(args)
+        .output()?;
+    ensure!(
+        output.status.success()
+            || (allow_diff && output.status.code() == Some(1) && output.stderr.is_empty()),
+        "Could not inspect AIDA scaffolding: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(output)
+}

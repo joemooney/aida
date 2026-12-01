@@ -2,6 +2,18 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli",
+      "target": ["--test", "task_3956_init_first_id"],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"

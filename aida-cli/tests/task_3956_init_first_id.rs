@@ -126,3 +126,38 @@ fn block_allocating_init_promises_no_id_it_cannot_predict() {
         "{out}"
     );
 }
+
+// trace:TASK-3578 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn non_tty_init_scaffold_reminder_clears_after_commit() {
+    let (_tmp, repo, home) = fresh_project(false);
+    let run = |args: &[&str]| {
+        let out = aida(&repo, &home)
+            .env_remove("AIDA_INIT_COMMIT_SCAFFOLD")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        out.stdout
+    };
+    let init = run(&["init", "--no-hooks", "--no-roles"]);
+    assert!(String::from_utf8_lossy(&init).contains("They are not committed"));
+    let check = || {
+        let stdout = run(&["doctor", "check", "uncommitted-scaffold", "--json"]);
+        serde_json::from_slice::<serde_json::Value>(&stdout).unwrap()
+    };
+    let report = check();
+    let action = report["findings"][0]["action"].as_str().unwrap();
+    for expected in [".gitignore", ".aida/config.toml", ".claude/"] {
+        assert!(action.contains(expected), "{action}");
+    }
+    let (_, command) = action.split_once("then run `").unwrap();
+    let commit = Command::new("sh")
+        .current_dir(&repo)
+        .args(["-c", command.strip_suffix('`').unwrap()])
+        .output()
+        .unwrap();
+    assert!(commit.status.success(), "{commit:?}");
+    assert_eq!(check()["findings"], serde_json::json!([]));
+}
