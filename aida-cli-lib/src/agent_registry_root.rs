@@ -527,6 +527,7 @@ impl LeftoverOwners {
     /// Live when a live or dormant lease, or a live agent process, holds the
     /// owner's checkout; Unknown when the owner is unattributed, a matching
     /// lease is unjudgeable or the view is incomplete; otherwise Dead.
+    // trace:TASK-3574 | ai:codex
     pub(crate) fn judge(&self, owner: &leftovers::Owner) -> leftovers::OwnerLiveness {
         use aida_core::liveness::LeaseState;
         use leftovers::{Owner, OwnerLiveness};
@@ -535,14 +536,16 @@ impl LeftoverOwners {
             Owner::Worktree(_) => None,
             Owner::Unattributed => return OwnerLiveness::Unknown,
         };
-        let named = |path: &std::path::Path| match owner {
-            Owner::Worktree(name) => path.file_name().is_some_and(|n| n == name.as_str()),
+        let points_to_admin = |path: &std::path::Path| match owner {
+            Owner::Worktree(admin) => worktree_admin_path(path).as_deref() == Some(admin.as_path()),
             _ => false,
         };
         // A lease names its worktree root; a process may sit below it.
-        let leased = |path: &std::path::Path| root.as_deref() == Some(path) || named(path);
+        let leased =
+            |path: &std::path::Path| root.as_deref() == Some(path) || points_to_admin(path);
         let held_by = |path: &std::path::Path| {
-            root.as_deref().is_some_and(|r| path.starts_with(r)) || path.ancestors().any(named)
+            root.as_deref().is_some_and(|r| path.starts_with(r))
+                || path.ancestors().any(points_to_admin)
         };
         let mut unknown = !self.complete;
         for (worktree, state) in &self.leases {
@@ -564,6 +567,31 @@ impl LeftoverOwners {
             OwnerLiveness::Dead
         }
     }
+}
+
+/// The checkout's forward pointer still identifies the admin path after Git prunes it.
+// trace:TASK-3574 | ai:codex
+#[cfg(unix)]
+fn worktree_admin_path(checkout: &std::path::Path) -> Option<std::path::PathBuf> {
+    let git_file = checkout.join(".git").canonicalize().ok()?;
+    let pointer = aida_core::seat_clone_detect::read_regular_file(&git_file)?;
+    let target = pointer
+        .strip_prefix("gitdir: ")?
+        .trim_end_matches(['\r', '\n']);
+    let target = std::path::Path::new(target);
+    let admin = target.file_name()?;
+    let worktrees = checkout.join(target.parent()?);
+    let worktrees = match worktrees.canonicalize() {
+        Ok(path) => path,
+        // Git can prune the worktrees directory too. Resolve its parent then.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => worktrees
+            .parent()?
+            .canonicalize()
+            .ok()?
+            .join(worktrees.file_name()?),
+        Err(_) => return None,
+    };
+    Some(worktrees.join(admin))
 }
 
 #[cfg(unix)]

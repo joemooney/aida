@@ -475,6 +475,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path",
+      "source": "aida-cli-lib/src/tests/task_3574_gc_admin_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "agent_gc_judges_leftover_owners_by_collision_suffixed_admin_path"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [

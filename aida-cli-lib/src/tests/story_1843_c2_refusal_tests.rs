@@ -735,9 +735,13 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
     use crate::agent_registry_root::{gc_leftover_lines, LeftoverOwners};
     use aida_core::liveness::LeaseState;
     use aida_core::mailbox_lifecycle::leftovers::{HeldLeftover, Leftovers, Owner, OwnerLiveness};
+    let repo = repo();
+    let live = worktree(repo.path(), "live");
+    let admins = repo.path().canonicalize().unwrap().join(".git/worktrees");
+    let live_checkout = Owner::Checkout(live.clone());
     let owners = LeftoverOwners {
         leases: vec![
-            ("/w/live".into(), LeaseState::Live),
+            (live, LeaseState::Live),
             ("/w/dormant".into(), LeaseState::Dormant),
             ("/w/foreign".into(), LeaseState::Unknown),
             ("/w/stale".into(), LeaseState::Stale),
@@ -746,11 +750,11 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
         complete: true,
     };
     let checkout = |p: &str| Owner::Checkout(p.into());
-    assert_eq!(owners.judge(&checkout("/w/live")), OwnerLiveness::Live);
+    assert_eq!(owners.judge(&live_checkout), OwnerLiveness::Live);
     assert_eq!(owners.judge(&checkout("/w/dormant")), OwnerLiveness::Live);
     assert_eq!(owners.judge(&checkout("/w/busy")), OwnerLiveness::Live);
     assert_eq!(
-        owners.judge(&Owner::Worktree("live".into())),
+        owners.judge(&Owner::Worktree(admins.join("wt-live"))),
         OwnerLiveness::Live
     );
     assert_eq!(
@@ -760,7 +764,7 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
     assert_eq!(owners.judge(&Owner::Unattributed), OwnerLiveness::Unknown);
     assert_eq!(owners.judge(&checkout("/w/stale")), OwnerLiveness::Dead);
     assert_eq!(
-        owners.judge(&Owner::Worktree("gone".into())),
+        owners.judge(&Owner::Worktree(admins.join("gone"))),
         OwnerLiveness::Dead
     );
     let blind = LeftoverOwners {
@@ -768,7 +772,7 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
         ..owners
     };
     assert_eq!(blind.judge(&checkout("/w/stale")), OwnerLiveness::Unknown);
-    assert_eq!(blind.judge(&checkout("/w/live")), OwnerLiveness::Live);
+    assert_eq!(blind.judge(&live_checkout), OwnerLiveness::Live);
 
     let report = Leftovers {
         held: vec![
@@ -793,6 +797,10 @@ fn agent_gc_judges_leftover_owners_fail_safe() {
         "{lines:?}"
     );
 }
+
+#[cfg(unix)]
+#[path = "task_3574_gc_admin_tests.rs"]
+mod task_3574_gc_admin_tests;
 
 fn end_removing(id: &str, force: bool) -> anyhow::Result<()> {
     crate::session_end::session_end(

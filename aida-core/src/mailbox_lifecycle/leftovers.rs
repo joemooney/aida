@@ -82,8 +82,8 @@ pub enum OwnerLiveness {
 pub enum Owner {
     /// A checkout root (main checkout, linked worktree or seat clone).
     Checkout(PathBuf),
-    /// A linked worktree known only by its admin name (its admin entry is gone).
-    Worktree(String),
+    /// A linked worktree known only by its admin directory path.
+    Worktree(PathBuf),
     /// Nothing attributes it to one checkout.
     Unattributed,
 }
@@ -215,8 +215,9 @@ pub(crate) fn scan_scoped_at(
 
 /// The checkout an era marker's admin name stands for: the main checkout, a
 /// seat clone's root, or a linked worktree read from its admin `gitdir`; a
-/// pruned linked worktree is known only by name.
+/// pruned linked worktree is known only by its admin directory path.
 // trace:BUG-2770 | ai:claude
+// trace:TASK-3574 | ai:codex
 fn marker_owner(common: &Path, admin: &str) -> Owner {
     if admin.is_empty() {
         return common
@@ -226,12 +227,13 @@ fn marker_owner(common: &Path, admin: &str) -> Owner {
     if let Some(root) = admin.strip_prefix("seat-clone:") {
         return Owner::Checkout(PathBuf::from(root));
     }
-    let gitdir = std::fs::read_to_string(super::admin_dir(common, admin).join("gitdir"));
+    let admin_dir = super::admin_dir(common, admin);
+    let gitdir = std::fs::read_to_string(admin_dir.join("gitdir"));
     match gitdir.ok().as_deref().map(str::trim).map(Path::new) {
         Some(dot_git) if dot_git.is_absolute() => dot_git
             .parent()
             .map_or(Owner::Unattributed, |c| Owner::Checkout(c.to_path_buf())),
-        _ => Owner::Worktree(admin.to_string()),
+        _ => Owner::Worktree(admin_dir),
     }
 }
 

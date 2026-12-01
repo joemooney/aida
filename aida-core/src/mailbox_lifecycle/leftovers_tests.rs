@@ -549,9 +549,13 @@ fn a_live_owner_keeps_its_leftovers() {
     tomb_like(&tomb, &[]);
     let live = pruned_marker(&root, "lane-live");
     let dead = pruned_marker(&root, "lane-dead");
+    let live_admin = root
+        .canonicalize()
+        .unwrap()
+        .join(".git/worktrees/lane-live");
     let judge = |owner: &Owner| match owner {
         Owner::Checkout(c) if *c == root => OwnerLiveness::Live,
-        Owner::Worktree(name) if name == "lane-live" => OwnerLiveness::Live,
+        Owner::Worktree(admin) if *admin == live_admin => OwnerLiveness::Live,
         _ => OwnerLiveness::Dead,
     };
     let scope = Scope {
