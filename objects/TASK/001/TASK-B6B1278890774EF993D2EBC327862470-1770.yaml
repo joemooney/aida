@@ -1,5 +1,6 @@
 id: 01a22b2f-062b-7910-b688-e342b5f93ecb
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1770
+agreed_id: TASK-3991
 title: 'Review follow-up: aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1153–1154 — The test calls watch_host'
 description: |-
   From TASK-3903
@@ -117,6 +118,12 @@ history:
   timestamp: 2026-12-01T05:20:52.167136738Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+  changes: []
+- id: 01a2304a-3462-7d43-9396-6226f45e62ba
+  author: joe
+  timestamp: 2026-12-01T06:28:19.170459004Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
   changes: []
 execution_mode: drain
 filed_at:

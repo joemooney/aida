@@ -1,5 +1,6 @@
 id: 01a22f69-fc5e-7850-ba1c-f30ca98b95ee
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1862
+agreed_id: TASK-3995
 title: 'Review follow-up: queue_cmd/work.rs:5550–5552 and :5582–5587, with aida-cli-lib/src/lane_admission.rs:297–30'
 description: |-
   From BUG-2740
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-12-01T02:23:24.766356517Z
+history:
+- id: 01a2304b-9d07-7c12-a75b-970d6318f18b
+  author: joe
+  timestamp: 2026-12-01T06:29:51.495183018Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
   branch: pr-4951

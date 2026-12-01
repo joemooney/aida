@@ -1,5 +1,6 @@
 id: 01a22aed-0105-71a2-9f2b-ae8b6ba1cc82
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1765
+agreed_id: TASK-3998
 title: 'Review follow-up: Once an episode receipt matches, landing_drought.rs:764-770 downgrades every landable PR r'
 description: |-
   From STORY-3131
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T05:28:45.713338463Z
+history:
+- id: 01a2304c-ab81-7b00-8668-011e2cff2cf4
+  author: joe
+  timestamp: 2026-12-01T06:31:00.737055195Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
   branch: pr-4931

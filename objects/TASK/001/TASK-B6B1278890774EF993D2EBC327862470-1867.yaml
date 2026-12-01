@@ -1,5 +1,6 @@
 id: 01a22f93-f742-7f63-8ade-b2c57e364632
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1867
+agreed_id: TASK-3992
 title: 'Review follow-up: Deferred follow-up for PR #4991. Update the PR description to replace its superseded state'
 description: |-
   From BUG-2802
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a22c2d-4a4a-7ae0-b023-cdbeb0f6b125
   created_at: 2026-12-01T03:09:39.654627094Z
+history:
+- id: 01a2304a-9322-78b3-8c50-69275eb84223
+  author: joe
+  timestamp: 2026-12-01T06:28:43.426866164Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e
   branch: pr-4991
