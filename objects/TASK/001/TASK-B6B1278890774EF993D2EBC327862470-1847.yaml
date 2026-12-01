@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   docs/showcase/app.js:29 — The new unconditional showcaseTheme read aborts app.js before it registers the navigation click, Escape and aria-expanded handlers if theme.js fails to load. A cached pre-change page can also request the new unversioned app.js without ever requesting theme.js. Isolate theme initialization from navigation so the menu controls still initialize in that case.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:33:15.614026290Z
-modified_at: 2026-12-01T03:50:49.895721580Z
+modified_at: 2026-12-01T03:59:15.314203650Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -45,6 +45,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a22fc1-bb72-7c30-8d1f-45b64a005d37
+  author: aida-session-start
+  timestamp: 2026-12-01T03:59:15.314200381Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
