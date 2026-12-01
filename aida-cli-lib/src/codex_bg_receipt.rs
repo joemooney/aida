@@ -692,7 +692,9 @@ fn read_receipt_at(path: &Path, project_root: &Path, key: &str) -> ReceiptRead {
             _ => false,
         },
         (Some(w), Some(s)) => {
-            receipt.phase != Phase::Prepared && w.start_tick().is_some() && s.start_tick().is_some()
+            receipt.phase != Phase::Prepared
+                && w.start_tick().is_some()
+                && supervisor_tick(&receipt.owner, s).is_some()
         }
         _ => false,
     };
@@ -752,18 +754,13 @@ pub(crate) fn list_receipts(dir: &Path, project_root: &Path) -> Vec<(String, Rec
     out
 }
 
-/// Why `scope` is not free: an attempt that still holds it, or an unknown
-/// receipt that might. `None` when no receipt stands in the way.
-pub(crate) fn scope_blocker(dir: &Path, project_root: &Path, scope: &ScopeKey) -> Option<String> {
-    scope_blocker_except(dir, project_root, scope, None)
-}
-
-/// [`scope_blocker`] that ignores attempt `except` (the caller's own).
+/// Why `scope` is not free, ignoring attempt `except` (the caller's own).
 fn scope_blocker_except(
     dir: &Path,
     project_root: &Path,
     scope: &ScopeKey,
     except: Option<&str>,
+    proc_root: &Path,
 ) -> Option<String> {
     for (attempt, read) in list_receipts(dir, project_root) {
         if except == Some(attempt.as_str()) {
@@ -786,10 +783,7 @@ fn scope_blocker_except(
                 // every scope only while something may still run for it.
                 let blocks = match unknown_receipt_scope(dir, &attempt) {
                     Some(owned) => owned == *scope,
-                    None => {
-                        attempt_occupancy(dir, &attempt, Path::new("/proc"), false)
-                            != Occupancy::Clear
-                    }
+                    None => attempt_occupancy(dir, &attempt, proc_root, false) != Occupancy::Clear,
                 };
                 if blocks {
                     return Some(format!(
@@ -828,6 +822,14 @@ fn dispatcher_tick(owner: &Owner, recorded: Option<&ProcId>) -> Option<u64> {
     }
 }
 
+// trace:BUG-2748 | ai:codex
+fn supervisor_tick(owner: &Owner, recorded: &ProcId) -> Option<u64> {
+    if matches!(owner, Owner::Supervisor(p) if p != recorded) {
+        return None;
+    }
+    recorded.start_tick()
+}
+
 /// Whether a FRESH scan proves nothing runs for an unknown attempt: no
 /// process names it, and none occupies the worker group, supervisor session
 /// or worktree its receipt names (read leniently). Unreadable means NO.
@@ -851,7 +853,7 @@ fn attempt_occupancy(dir: &Path, attempt: &str, proc_root: &Path, recovery: bool
     };
     let ticks = (
         fields.worker.start_tick(),
-        fields.supervisor.start_tick(),
+        supervisor_tick(&fields.owner, &fields.supervisor),
         dispatcher_tick(&fields.owner, Some(&fields.dispatcher)),
     );
     let (Some(worker), Some(supervisor), Some(dispatcher)) = ticks else {
@@ -889,9 +891,20 @@ pub(crate) fn admit(
     receipt: &LaunchReceipt,
     also_free: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
+    admit_in(dir, receipt, Path::new("/proc"), also_free)
+}
+
+fn admit_in(
+    dir: &Path,
+    receipt: &LaunchReceipt,
+    proc_root: &Path,
+    also_free: impl FnOnce() -> Result<()>,
+) -> Result<()> {
     with_admission_lock(dir, || {
         prune_terminal_receipts(dir, &receipt.project_root, chrono::Utc::now());
-        if let Some(blocker) = scope_blocker(dir, &receipt.project_root, &receipt.scope) {
+        if let Some(blocker) =
+            scope_blocker_except(dir, &receipt.project_root, &receipt.scope, None, proc_root)
+        {
             anyhow::bail!("refusing a second detached driver: {blocker}");
         }
         also_free()?;
@@ -997,9 +1010,13 @@ pub(crate) fn with_scope_entry<T>(
     };
     let scope = ScopeKey::new(role, spec);
     with_admission_lock(&dir, || {
-        if let Some(blocker) =
-            scope_blocker_except(&dir, project_root, &scope, own_attempt().as_deref())
-        {
+        if let Some(blocker) = scope_blocker_except(
+            &dir,
+            project_root,
+            &scope,
+            own_attempt().as_deref(),
+            Path::new("/proc"),
+        ) {
             anyhow::bail!("refusing to enter `{}`: {blocker}", scope.spec);
         }
         enter()
@@ -1019,6 +1036,7 @@ pub(crate) fn scope_entry_blocker(project_root: &Path, role: &str, spec: &str) -
             project_root,
             &scope,
             own_attempt().as_deref(),
+            Path::new("/proc"),
         ))
     }) {
         Ok(blocker) => blocker,

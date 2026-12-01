@@ -143,7 +143,7 @@ fn story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held() {
         }
         assert!(recover_launch_at(&dir, root, &r.attempt, &Default::default()).is_err());
         assert!(retire_unknown(&dir, root, &r.attempt, root).is_err());
-        assert!(scope_blocker(&dir, root, &r.scope).is_some());
+        assert!(scope_entry_blocker(root, "implementer", "TASK-1").is_some());
         prune_terminal_receipts(&dir, root, chrono::Utc::now() + TERMINAL_RETENTION);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), bytes);
     };
@@ -174,6 +174,103 @@ fn story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held() {
     r.owner = Owner::Supervisor(me());
     r.dispatcher = None;
     retained(serde_json::to_value(&r).unwrap(), "dispatcher");
+}
+
+// trace:BUG-2748 | ai:codex
+#[test]
+fn story_2254_bg_conflicting_supervisor_identities_refuse_both_readers() {
+    let f = fixture();
+    let root = f.project.path();
+    let dir = runtime_dir(root).unwrap();
+    let mut r = receipt_for(&f, "implementer", "TASK-1");
+    let supervisor = ProcId {
+        pid: 43,
+        start: "linux-starttime:10".into(),
+    };
+    r.phase = Phase::SupervisorOwned;
+    r.owner = Owner::Supervisor(supervisor.clone());
+    r.supervisor = Some(supervisor.clone());
+    r.worker = Some(me());
+    clear_proc(root);
+    write_receipt(&dir, &r).unwrap();
+    assert!(matches!(
+        read_receipt(&dir, root, &r.attempt),
+        ReceiptRead::Known(_)
+    ));
+    assert_eq!(
+        attempt_occupancy(&dir, &r.attempt, root, true),
+        Occupancy::Clear
+    );
+
+    for other in [
+        ProcId {
+            pid: 44,
+            ..supervisor.clone()
+        },
+        ProcId {
+            start: "linux-starttime:11".into(),
+            ..supervisor.clone()
+        },
+    ] {
+        r.supervisor = Some(other);
+        write_receipt(&dir, &r).unwrap();
+        assert!(matches!(
+            read_receipt(&dir, root, &r.attempt),
+            ReceiptRead::Unknown(why) if why.contains("attribution")
+        ));
+        let err = retire_unknown(&dir, root, &r.attempt, root).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("Unknown(\"incomplete receipt attribution\")"),
+            "{err}"
+        );
+        assert!(receipt_path(&dir, &r.attempt).unwrap().exists());
+    }
+}
+
+// trace:BUG-2748 | ai:codex
+#[test]
+fn story_2254_bg_unscoped_attributed_receipt_admits_only_on_clear_scan() {
+    let f = fixture();
+    let root = f.project.path();
+    let dir = runtime_dir(root).unwrap();
+    let mut old = receipt_for(&f, "implementer", "TASK-1");
+    let supervisor = ProcId {
+        pid: 2147483646,
+        start: "linux-starttime:10".into(),
+    };
+    old.phase = Phase::SupervisorOwned;
+    old.owner = Owner::Supervisor(supervisor.clone());
+    old.supervisor = Some(supervisor);
+    old.worker = Some(ProcId {
+        pid: 2147483647,
+        start: "linux-starttime:11".into(),
+    });
+    let mut raw = serde_json::to_value(&old).unwrap();
+    raw.as_object_mut().unwrap().remove("scope").unwrap();
+    let old_path = receipt_path(&dir, &old.attempt).unwrap();
+    std::fs::write(&old_path, raw.to_string()).unwrap();
+
+    let proc_root = tempfile::tempdir().unwrap();
+    let proc_root = proc_root.path();
+    let candidate = receipt_for(&f, "implementer", "TASK-1");
+    let candidate_path = receipt_path(&dir, &candidate.attempt).unwrap();
+    let refuse = || {
+        let err = admit_in(&dir, &candidate, proc_root, || Ok(())).unwrap_err();
+        assert!(err.to_string().contains(&old.attempt), "{err}");
+        assert!(!candidate_path.exists());
+    };
+    // An empty process listing is Unknown. A member of the worker group is Occupied.
+    refuse();
+    let worker = proc_root.join("2147483647");
+    std::fs::create_dir(&worker).unwrap();
+    let stat_path = worker.join("stat");
+    std::fs::write(&stat_path, "2147483647 (worker) S 1 2147483647 2147483646").unwrap();
+    refuse();
+    std::fs::remove_dir_all(worker).unwrap();
+    clear_proc(proc_root);
+    admit_in(&dir, &candidate, proc_root, || Ok(())).unwrap();
+    assert!(candidate_path.exists() && old_path.exists());
 }
 
 /// A corrupt receipt never frees the scope it names, and one whose scope
