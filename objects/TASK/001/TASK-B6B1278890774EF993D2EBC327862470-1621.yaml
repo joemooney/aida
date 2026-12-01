@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T05:05:28.024512303Z
+modified_at: 2026-12-01T05:23:12.329528657Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -180,6 +180,13 @@ comments:
   created_at: 2026-12-01T05:05:28.024509164Z
   modified_at: 2026-12-01T05:05:28.024509164Z
   session_id: 01a22fdcfbc2
+- id: 01a2300e-96c3-76d2-bea0-7eb5a485f47d
+  author: joe
+  content: 'ADVISOR RULING (advisor-123, 22:26): the #4996 r2 CR @bfd80e9f stands on its one finding. Round 3 (codex, same integration-based branch, ≤60 lines). Derive the checked skill paths from the SAME source the scaffolder writes from (scaffolding/mod.rs ~2129-2152, the shipped skill file list) rather than a hand-written pathspec. If that isn''t feasible in a small diff, use a recursive pathspec under the shipped skill dirs (`.claude/skills/aida-*/**`). Add a test with a nested init-written file (for example aida-pr/examples/pr-description-template.md) left uncommitted: it warns. No other changes.'
+  created_at: 2026-12-01T05:23:12.195197732Z
+  modified_at: 2026-12-01T05:23:12.195197732Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
