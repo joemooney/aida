@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
 
   aida-cli-lib/src/maintenance_schedule.rs:857–861,1691–1699. A skipped watch remains visible in schedule list, but schedule done reports that no such job exists. The removal also allows the lookup to fall through to a different same-named task where one exists. Defer a follow-up to preserve lookup identity while explicitly reporting the host skip and leaving its cadence untouched.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T10:24:46.219889645Z
+modified_at: 2026-12-01T13:51:46.633786145Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -217,6 +217,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a231e0-3303-7740-9fe6-e74041ca29e2
+  author: aida-auto-bump
+  timestamp: 2026-12-01T13:51:46.435813232Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a231e0-33c9-72b1-a335-30be53e0e516
+  timestamp: 2026-12-01T13:51:46.633776812Z
+  agent: aida
+  commit_sha: af6c72575267f4ce45133fca78662adeabba2a86
+  summary: TASK-3737 — PASS for the claimed completion criteria. The generated worksheet had no formal Acceptance or Verify section. I used the requirement description and both authoritative briefs in the spec comments to enumerate the criteria. - Report the designated host when schedule done targets a host-skipped watch — verified by hosted exact-head CI running `cargo test -p aida-cli-lib --lib -- schedule_done_preserves_host_skipped_watch_identity`, which asserts the exact skip error. - Preserve both shared cadence and local schedule state on a host skip — verified by the same exact-head CI test, which compares both files byte for byte for every case. - Preserve lookup identity when a later configured job or built-in route has the same name — verified by the duplicate registry and lane-liveness-advisor cases in the same CI test. - Resolve a configured host-skipped mandate-renewal watch before the synthetic acknowledgement — verified by the mandate-renewal collision case in the same CI test. - Preserve the synthetic-only acknowledgement as a no-op — verified by the landed source branch for an absent registry match and the retained `cargo test -p aida-cli-lib --lib -- schedule_done_accepts_synthetic_mandate_renewal_job` regression, reported passing in the implementer’s round-two validation. Reviewed all four paths in the pinned main-to-landed diff. The schedule source and fixtures are byte-identical to the original PR head. The base advanced one commit in scripts/ratchet-set.json. The landed manifest preserves every base entry, including the new review-report test, and adds the schedule regression. None of the findings depends on that base change. GitHub run 46626075748 passed FAST build and gates at the exact PR head, including the focused regression. The merge-hold gate was pending. Approval carries three deferred findings about due-job reporting and acknowledgement.
+  punted:
+  - 'punted: TASK-3737 — FAIL. The generated worksheet specifies review against the title and description. The acceptance walk also uses the authoritative brief on TASK-3737. - Report an explicit host skip for a listed host-skipped watch — unverified. Source inspection shows a counterexample when the configured name is mandate-renewal. The other names in cargo test -p aida-cli-lib schedule_done_preserves_host_skipped_watch_identity have an exact diagnostic assertion. - Leave skipped-watch cadence untouched — verified by the early return before shared ledger and local state writes and by the synthetic acknowledgement''s return before those writes. The regression checks byte-for-byte preservation of both files for its three fixtures. - Preserve the listed job''s identity when a same-name fallback exists — unverified. The regression covers a later configured entry and the lane-liveness-advisor route. The unconditional mandate-renewal acknowledgement still intercepts a valid watch of that name. Reviewed all four files in the landed diff at tree 910299f5dd42254ddb58234dc5d36e1797b58adf against protected base ac1fd34e49197f4656b17e4e116ebe8ad042b9ee. The PR head is one commit behind. The overlapping scripts/ratchet-set.json changes preserve both new base entries and the TASK-3737 entry. The finding is independent of that base change. Existing FAST CI succeeded at ac243070988f85bd5667ee9d1ed93673c068f8db. FAST verified the ratchet manifest from source. The implementer reported the targeted Rust regression passed. This review ran no local tests or builds.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
@@ -226,3 +242,7 @@ filed_at:
   aida_build_sha: 01603f9e2aa
   vendor: claude
   session: 01a22c37afad
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-01T13:51:46.435805230Z
+  completion_sha: af6c72575267f4ce45133fca78662adeabba2a86
