@@ -866,6 +866,15 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
     assert_eq!(tick(true, &[4, 5]), 1, "route only the newcomer");
     assert_eq!(tick(true, &[5]), 0);
     assert_eq!(tick(true, &[4, 5]), 0, "a returning PR was already alerted");
+    let lock = crate::pr_train::hold_run_lock_for_test(&root.join(".aida/train")).unwrap();
+    let before = probes.load(std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(
+        tick(true, &[5]),
+        0,
+        "a supervised PR stays suppressed while another train runs"
+    );
+    assert_eq!(probes.load(std::sync::atomic::Ordering::SeqCst), before);
+    drop(lock);
     let receipt = root.join(".aida/landing-drought.json");
     for foreign in ["{", r#"{"foreign":true}"#] {
         std::fs::write(&receipt, foreign).unwrap();

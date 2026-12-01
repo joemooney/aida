@@ -1282,6 +1282,7 @@ where
     let store = store_root(project_root);
     let ledgers = schedule_ledger::load_all(&store);
     let mut staged_ledgers = ledgers.clone();
+    let mut pending_event_cursors = Vec::new();
     let mut touched = false;
     let mut lines = Vec::new();
 
@@ -1401,12 +1402,14 @@ where
                 }
             }
             if let (Some(ts), Some(kind)) = (newest, kind_hit) {
-                state
-                    .tasks
-                    .entry(task.name.clone())
-                    .or_default()
-                    .last_seen_event_ts = Some(ts);
-                touched = true;
+                let report_id = due_failure.as_ref().and_then(|failure| {
+                    let (_, id) = failure.error.as_deref()?.rsplit_once(DROUGHT_REPORT_REF)?;
+                    (id == failure.trip_id
+                        && task.kind == JobKind::Seat
+                        && task.applies_to_seat("advisor"))
+                    .then(|| id.to_owned())
+                });
+                pending_event_cursors.push((task.name.clone(), ts, report_id));
                 triggers.push(Trigger::Event(kind));
                 // The matched event is retained until `schedule done`; this is
                 // the actual pickup artifact, not a pointer to mutable latest.
@@ -1504,6 +1507,17 @@ where
         eprintln!(
             "warning: schedule ledgers were not written: {err}; local run state was retained"
         );
+    } else {
+        for (job, ts, report_id) in pending_event_cursors {
+            if let Some(id) = report_id {
+                if let Err(error) = acknowledge_drought_report(project_root, &id) {
+                    eprintln!("warning: drought acknowledgement failed: {error:#}");
+                    continue;
+                }
+            }
+            state.tasks.entry(job).or_default().last_seen_event_ts = Some(ts);
+            touched = true;
+        }
     }
     if touched {
         state.last_tick_at = Some(now);
@@ -4077,6 +4091,7 @@ fn command_timeout(command: &ScheduledCommand) -> std::time::Duration {
 /// Hard ceiling on one landing-drought run. trace:STORY-3131 | ai:claude
 pub(crate) const LANDING_DROUGHT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 const LANDING_DROUGHT_OUTPUT_CAP: usize = 8 * 1024 * 1024;
+const DROUGHT_REPORT_REF: &str = "; .aida/schedule.log report=";
 
 fn run_aida_command(project_root: &Path, command: &ScheduledCommand) -> Result<TaskOutcome> {
     let mut cmd = ProcessCommand::new(crate::aida_exe_path());
@@ -4270,7 +4285,7 @@ fn record_outcome_local(
                                 let error = routed_failure_error(outcome.status, &outcome.stderr);
                                 match report_id {
                                     Some(id) if logged => {
-                                        format!("{error}; .aida/schedule.log report={id}")
+                                        format!("{error}{DROUGHT_REPORT_REF}{id}")
                                     }
                                     Some(_) => format!("{error}; diagnosis log write failed"),
                                     None => error,
@@ -4292,22 +4307,35 @@ fn record_outcome_local(
         if drought {
             if let Err(error) = recorded {
                 eprintln!("warning: {error}");
-            } else if logged {
-                #[derive(serde::Deserialize)]
-                struct Report {
-                    handoff: Option<crate::landing_drought::Handoff>,
-                }
-                if let Some(handoff) = serde_json::from_str::<Report>(&outcome.stdout)
-                    .ok()
-                    .and_then(|report| report.handoff)
-                {
-                    if let Err(error) = crate::landing_drought::acknowledge(project_root, handoff) {
-                        eprintln!("warning: drought acknowledgement failed: {error}");
-                    }
-                }
             }
         }
     }
+}
+
+// The event points to the exact retained report delivered in the seat ledger.
+// trace:STORY-3131 | ai:codex
+fn acknowledge_drought_report(project_root: &Path, id: &str) -> Result<()> {
+    use std::io::{BufRead, BufReader};
+
+    #[derive(serde::Deserialize)]
+    struct Report {
+        handoff: Option<crate::landing_drought::Handoff>,
+    }
+    let prefix = format!("report={id} ");
+    let log = std::fs::File::open(log_path(project_root))?;
+    for line in BufReader::new(log).lines() {
+        let line = line?;
+        if let Some(body) = line.strip_prefix(&prefix) {
+            if let Some(handoff) = serde_json::from_str::<Report>(body)
+                .ok()
+                .and_then(|report| report.handoff)
+            {
+                crate::landing_drought::acknowledge(project_root, handoff)?;
+            }
+            return Ok(());
+        }
+    }
+    anyhow::bail!("schedule report {id} is missing")
 }
 
 /// Keep the watch error and its final cause together in the advisor's trip.

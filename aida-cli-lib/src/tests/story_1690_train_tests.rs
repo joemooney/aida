@@ -7554,23 +7554,19 @@ fn landing_drought_dry_run_coverage() {
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC2 | ai:codex
 #[test]
-fn landing_drought_refuses_labels_from_a_different_head() {
+fn landing_drought_fetches_only_the_observed_head_and_refuses_mismatched_labels() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
     let root = repo();
     let r = root.path();
-    git(
-        r,
-        &[
-            "remote",
-            "add",
-            "origin",
-            "https://github.com/test/train.git",
-        ],
-    );
+    let remote = repo();
+    let expected = pr_branch(remote.path(), "approved", |r| {
+        set_line(r, "f.txt", 1, "approved")
+    });
+    let origin = "https://github.com/test/train.git";
+    git(r, &["remote", "add", "origin", origin]);
     let bin = tempfile::tempdir().unwrap();
-    let expected = "a".repeat(40);
     let path = format!(
         "{}:{}",
         bin.path().display(),
@@ -7602,7 +7598,10 @@ fn landing_drought_refuses_labels_from_a_different_head() {
         let row = serde_json::json!({
             "url": "https://github.com/test/train/pull/41",
             "state": "OPEN",
+            "baseRefName": "main",
+            "headRefName": "approved",
             "headRefOid": observed,
+            "reviewDecision": "APPROVED",
             "labels": []
         });
         crate::test_exec::write_executable(
@@ -7611,7 +7610,20 @@ fn landing_drought_refuses_labels_from_a_different_head() {
         );
         match error {
             Some(error) => assert!(checks.labels(41).unwrap_err().contains(error)),
-            None => assert!(checks.labels(41).unwrap().is_some()),
+            None => {
+                assert!(checks.labels(41).unwrap().is_some());
+                let meta = checks.metadata(41).unwrap();
+                assert!(meta.head_sha.eq_ignore_ascii_case(&expected));
+                assert!(rev_parse(r, &expected).is_err());
+                let refs = git(r, &["show-ref"]);
+                let remote_url = remote.path().to_str().unwrap();
+                git(r, &["remote", "set-url", "origin", remote_url]);
+                checks.fetch_head(&meta.head_ref).unwrap();
+                git(r, &["remote", "set-url", "origin", origin]);
+                assert_eq!(rev_parse(r, &expected).unwrap(), expected);
+                assert_eq!(git(r, &["show-ref"]), refs);
+                assert!(!r.join(".git/FETCH_HEAD").exists());
+            }
         }
     }
 }

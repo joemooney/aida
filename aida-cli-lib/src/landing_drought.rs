@@ -776,9 +776,11 @@ fn scan_listing(
     let mut drought = drought_finding(&ready, &policy, now, Some(landed), lock.as_ref(), &base);
     if let Some(finding) = drought
         .as_mut()
-        .filter(|f| f.category == CATEGORY && route_alerts && policy.action == Action::Investigate)
+        .filter(|_| route_alerts && policy.action == Action::Investigate)
     {
-        let escalated = (now - landed).num_minutes() >= policy.escalation_minutes;
+        let aggregate_alert = finding.category == CATEGORY;
+        let escalated =
+            aggregate_alert && (now - landed).num_minutes() >= policy.escalation_minutes;
         let receipt = train_root.join(".aida/landing-drought.json");
         let old: Option<Episode> = aida_core::seat_clone_detect::read_regular_file(&receipt)
             .and_then(|body| serde_json::from_str(&body).ok());
@@ -803,7 +805,7 @@ fn scan_listing(
                 row.category = INFO_CATEGORY.into();
             }
         }
-        if old.as_ref() != Some(&episode) {
+        if (aggregate_alert || !episode.alerted.is_empty()) && old.as_ref() != Some(&episode) {
             if old.is_none() && receipt.exists() {
                 finding.summary.push_str(&format!(
                     " (replaced invalid receipt {})",

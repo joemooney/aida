@@ -2701,9 +2701,27 @@ impl MemberChecks for LiveChecks<'_> {
     }
     fn fetch_head(&mut self, head_ref: &str) -> std::result::Result<(), String> {
         if let Some(head) = self.diagnostic_head() {
-            return rev_parse(self.main_worktree, &format!("{head}^{{commit}}"))
-                .map(|_| ())
-                .map_err(|_| format!("observed head {head} unavailable locally"));
+            verify_diagnostic_head(&head, &head)?;
+            if rev_parse(self.main_worktree, &head).is_err() {
+                origin_git(
+                    self.main_worktree,
+                    &[
+                        "fetch",
+                        "--quiet",
+                        "--no-tags",
+                        "--no-write-fetch-head",
+                        "--no-auto-maintenance",
+                        "--no-prune",
+                        "--no-recurse-submodules",
+                        "--refmap=",
+                        "origin",
+                        &head,
+                    ],
+                )
+                .and_then(|_| rev_parse(self.main_worktree, &head))
+                .map_err(|e| format!("head not fetched: observed commit {head} ({e:#})"))?;
+            }
+            return Ok(());
         }
         origin_git(
             self.main_worktree,

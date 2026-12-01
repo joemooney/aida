@@ -547,10 +547,7 @@ pub(crate) fn write_batch_cas_opts(
         }
         return Ok(writes.len());
     }
-    if let Err(err) = git_ops::ensure_store_write_safe(store_root) {
-        eprintln!("  schedule ledgers not written this tick: {err}");
-        return Ok(0);
-    }
+    git_ops::ensure_store_write_safe(store_root)?;
     let branch = git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
     let local_only = !push || !git_ops::has_remote(store_root, "origin");
 

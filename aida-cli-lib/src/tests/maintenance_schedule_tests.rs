@@ -4164,17 +4164,40 @@ exit 1"#,
     );
     std::fs::remove_dir(events_path).unwrap();
     tick(14);
-    bug_1655_route(
-        root,
-        vec![seat_task(
-            "landing-drought-route",
-            &["advisor"],
-            None,
-            &["CronJobFailed:landing-drought"],
-        )],
-        &events::read_all(root),
-    );
-    let error = schedule_ledger::load(&store_root(root), "landing-drought-route")
+    assert!(!receipt.exists());
+    let job = "landing-drought-route";
+    let store = store_root(root);
+    let path = schedule_ledger::ledger_path(&store, job);
+    let cursor = || load_state(root).unwrap().tasks[job].last_seen_event_ts;
+    let route = |hour, events: &[Event]| {
+        tick_core(
+            root,
+            config(vec![seat_task(
+                job,
+                &["advisor"],
+                None,
+                &["CronJobFailed:landing-drought"],
+            )]),
+            &mut load_state(root).unwrap(),
+            at(hour),
+            false,
+            |_, _| unreachable!("seat routes do not execute"),
+            |_| Snapshot::default(),
+            events,
+        )
+        .unwrap();
+    };
+    route(11, &[]);
+    let events = events::read_all(root);
+    std::fs::create_dir_all(&path).unwrap();
+    route(15, &events);
+    assert!(schedule_ledger::load(&store, job).is_none());
+    assert_eq!(cursor(), Some(at(11)));
+    assert!(!receipt.exists());
+    std::fs::remove_dir(&path).unwrap();
+    route(16, &events);
+    assert_eq!(cursor(), Some(events.last().unwrap().ts));
+    let error = schedule_ledger::load(&store, job)
         .and_then(|ledger| ledger.due_failure)
         .and_then(|failure| failure.error)
         .expect("the advisor receives the retained report reference");
