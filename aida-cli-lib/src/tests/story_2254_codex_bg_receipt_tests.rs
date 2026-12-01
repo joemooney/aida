@@ -121,6 +121,8 @@ fn clear_proc(root: &Path) {
     std::fs::write(zombie.join("stat"), "42 (unrelated) Z 1 1 1").unwrap();
 }
 
+include!("task_3712_prepared_receipt_recovery_tests.rs");
+
 // trace:BUG-2748 | ai:codex
 #[test]
 fn story_2254_bg_incomplete_prepared_and_recovered_attempts_stay_held() {
