@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T08:26:22.207243291Z
+modified_at: 2026-12-01T09:29:19.755337240Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -153,6 +153,13 @@ comments:
   created_at: 2026-12-01T08:26:22.207239693Z
   modified_at: 2026-12-01T08:26:22.207239693Z
   session_id: 01a23096d5ee
+- id: 01a230f0-cb84-7950-9ce7-41ffdd9e526e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T09:30:16.836284756Z
+  modified_at: 2026-12-01T09:30:16.836284756Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
@@ -220,6 +227,15 @@ history:
   timestamp: 2026-12-01T08:25:18.768868790Z
   session_id: 01a23096d5ee
   changes: []
+- id: 01a230f0-cb84-7950-9ce7-41e44d835148
+  author: aida-orchestrator
+  timestamp: 2026-12-01T09:30:16.836279925Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
@@ -229,3 +245,11 @@ filed_at:
   aida_build_sha: d78ba1402f3
   vendor: claude
   session: 01a22849f8ff
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 02:34) over the 08:45Z approval at 94405b31. FULL CI (contracts) is RED and deterministic: tests/test_bug2017_bootstrap.py:68 raises StopIteration because the ID captured from `aida add` output no longer equals the stored spec_id after the TOON friendly_id change. This is a real regression from this PR. Round 2 (codex, same branch, ≤40 lines): the printed ID must stay usable as an exact lookup. Either keep the canonical stored spec_id where machine-parsed output emits it and use friendly_id only for display, or make the contract test compare through the same documented normalization, whichever honours TASK-3694''s contract (copy-paste next commands work). Prefer fixing the output over loosening the test. Run the contracts job locally.'
+  recovery_hint: address the review findings, move TASK-3694 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T09:29:19.755337240Z
