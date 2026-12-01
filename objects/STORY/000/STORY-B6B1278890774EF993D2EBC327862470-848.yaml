@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T15:17:01.238583784Z
+modified_at: 2026-12-01T15:26:53.872874657Z
 req_type: Story
 relationships:
 - rel_type:
@@ -98,15 +98,15 @@ comments:
   author: dirtlab
   content: |
     ## Implementer self-review
-    Reviewed HEAD: d07d32b04e64d508440395c382fab89da2582b08; inspected `origin/main...HEAD`, `git diff HEAD`, and the untracked scheduler regression.
+    Reviewed HEAD: d07d32b04e64d508440395c382fab89da2582b08; inspected the merge-base diff, the uncommitted rework, and the new scheduler regression.
 
-    - AC1 [evidence: behavioral-test]. `aida-cli-lib/src/maintenance_schedule.rs:1524` persists the pending route ledger before mail, then persists the sent marker before saving the event cursor. `aida-cli-lib/src/tests/maintenance_schedule_mail_tests.rs:13` exercises a blocked mailbox, cursor retry, wildcard plus advisor, two schedulers, operator rendering, and a replay after mailbox removal. The regression passed in the first scheduler run. That run exposed a tick-output regression in `ledger_failure_does_not_lose_local_run_suppression`; the warning is back on stderr and the module rerun is queued.
-    - AC2 [evidence: behavioral-test]. `aida-cli-lib/src/maintenance_schedule.rs:4436` projects doctor findings to human summaries and bounds UTF-8 text. The regression verifies an 8,190-byte Unicode report in the failure trip and schedule log.
-    - Deep pass. Compared route and mail keys, checked missing/invalid mailbox paths and UTF-8 truncation, walked zero/single/multiple event inputs, and checked the ledger failure and concurrency boundaries. The scheduler still uses its registry and the existing local mailbox writer. The wildcard route takes precedence over explicit routes; for explicit-only routes the first target takes the single message. Dedupe markers accumulate per trip. AC3 and stale post-ack cursor behavior were deferred by the brief.
-    - Validation. The 51 CI guards and the 288-test source ratchet passed. The first fast gate identified a mixed-source test registration; moving the new test to its own file passed the ratchet unit tests. The fast gate rerun is queued. PR #5042 fast CI passed at published head `24f6b9b5e612bb5d8a5541a2e15a078c89dd8071`. The native worktree edits have no published CI result.
-    - Remaining. The effective merge diff is 288 changed lines including the new test, exceeding the 150-line brief. AIDA refused the In Progress transition because the spec needed advisor authority.
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/maintenance_schedule.rs:1524` writes the pending route ledger before mail, then writes the sent marker before saving the event cursor. `aida-cli-lib/src/tests/maintenance_schedule_mail_tests.rs:13` covers mailbox failure and retry, wildcard plus advisor, two schedulers, rendered operator mail, and replay after mailbox removal.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/maintenance_schedule.rs:4436` extracts human summaries and bounds the UTF-8 report. The same regression checks an 8,190-byte Unicode report retained in the failure trip and schedule log.
+    - Deep pass: compared route and mail keys and legacy YAML defaults, checked UTF-8 boundaries and invalid mailbox paths, and walked zero/single/multiple events and scheduler overlap. The blocked-mail test proves cursor retention on failure. Fixed warning placement to preserve the existing tick result and registered the new test without changing existing test selection.
+    - Validation: 86 scheduler tests and 51 CI guard tests passed. Formatting, the 288-test source ratchet, store-writer inventory, and `make check-ci-fast` passed. PR #5042 fast CI passed at published head `24f6b9b5e612bb5d8a5541a2e15a078c89dd8071`. That CI does not cover the uncommitted rework.
+    - Residuals: wildcard takes precedence. If multiple distinct explicit targets match without a wildcard, the first target gets the single message. Dedupe markers accumulate per trip. AC3 and the post-ack cursor fix are deferred. The effective diff is 288 changed lines including the new test, above the 150-line brief. AIDA refused the In Progress transition for lack of advisor authority. Publication was not declared.
   created_at: 2026-12-01T15:17:01.238583784Z
-  modified_at: 2026-12-01T15:17:01.238583784Z
+  modified_at: 2026-12-01T15:26:53.872874585Z
   session_id: 01a2321d4d87
   harness_version: codex-cli 0.167.0
 history:
@@ -159,6 +159,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23237-5034-7e70-bb74-4728ce5520ed
+  author: dirtlab
+  timestamp: 2026-12-01T15:26:55.540580920Z
+  session_id: 01a2321d4d87
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee

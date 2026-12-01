@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T15:09:57.620059023Z
+modified_at: 2026-12-01T15:24:33.072042275Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -358,6 +358,24 @@ comments:
   modified_at: 2026-12-01T14:51:45.495599048Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23235-25fa-7e41-9a10-6013c7019209
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ca28b047ec73aaa51de6412c9d0e4101094cceb4
+
+    AC1: [evidence: behavioral-test] The no-upstream CLI fixture at aida-cli/tests/task_3694_first_run_next_ids.rs:60 passed. It compares the TOON add and show IDs with the next commands and executes the emitted rejection command. All four STORY-105 tests passed, including the root and delegated agreed/local output cases at aida-cli/tests/story_105_agreed_and_local_ids.rs:331 and :530.
+
+    I reviewed origin/main...HEAD, the working tree and untracked paths. The merge imports main without changing the round-three renderer or fixtures. The deep pass checked stored and rendered ID consistency, case and padding, local-only versus agreed/local records, and alias resolution and JSON fields. The selected tests exercised both reported regressions. The ratchet manifest preserves the union of the parents' test selections. No fixes were needed and the worktree is clean.
+
+    Validation passed: cargo fmt --all -- --check, scripts/check-ratchets.py --only-set (288 tests in source), story_105_agreed_and_local_ids (4), task_3694_first_run_next_ids (1), aida-ci-guards --lib (51), and make check-ci-fast.
+
+    The existing PR title carries (TASK-3694). At handoff PR #5021 still points at 0ebeb6c987. The native launcher owns publication of the existing merge commit. Fresh independent review and hosted CI are pending for the published merge head.
+  created_at: 2026-12-01T15:24:33.072042275Z
+  modified_at: 2026-12-01T15:24:33.072042275Z
+  session_id: 01a232275318
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
