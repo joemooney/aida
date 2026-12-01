@@ -1,0 +1,26 @@
+id: 01a233dd-20cd-78b2-a702-5c3306055688
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2062
+agreed_id: TASK-4024
+title: 'BUG-2810 S2: a typed PublishDeferred outcome through the drive parent and fast gate (one consistent tip; self-publish unchanged)'
+description: |
+  BUG-2810 slice S2 (after S1; advisor-123 17:28). AC2: when seat inspection is exhausted, the lane ends in an explicit, typed 'publish deferred' state.
+
+  ## Acceptance
+  - AC1: a typed PublishDeferred outcome carried through the drive parent's handoff (phase_driver_trait) and the fast gate: no stale fail marker; the reported tip and the retry command use the SAME commit (the host-recorded lease branch); the lease stays usable.
+  - AC2: self-publishing lanes' branch reconciliation (lane_fast_gate exit_branch) is unchanged and never prints publish-deferred text; tests for a deferred drive handoff and for the self-publishing path.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T23:07:39.597870138Z
+modified_at: 2026-12-01T23:07:39.597870138Z
+req_type: Task
+filed_at:
+  code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 81ae99c362f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
