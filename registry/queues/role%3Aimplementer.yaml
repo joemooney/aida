@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: -1674000
+  added_by: role:implementer
+  note: '#5039 conflicts after p74'
+  added_at: 2026-12-01T23:26:40.314614507Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22814-bc39-7781-90de-faaf820c2c7c
   position: -1673000
   added_by: role:implementer
@@ -44,13 +51,6 @@
   added_by: role:implementer
   note: 'r2 CR #5062 @3657609d'
   added_at: 2026-12-01T22:31:47.950253516Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
-  position: -1666000
-  added_by: role:implementer
-  note: 'fix-first: #5039 lib-0 red'
-  added_at: 2026-12-01T22:28:58.153010144Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23286-f296-7781-ac62-70cab2bc5a10
