@@ -1,0 +1,32 @@
+id: 01a2338f-d50c-7fc3-9c8b-19b40cb16fed
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-584
+title: 'Review PR-5066: [AI:codex] fix(leases): honor MCP claim field in pickup refusals (TASK-3680)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2336f`) for branch `task-b6b1278890774ef993d2ebc327862470-1720`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5066>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1720` → `main`
+
+  ## Covers
+
+  - TASK-3680
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5066` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T21:43:13.932499469Z
+modified_at: 2026-12-01T21:43:13.932499469Z
+req_type: Story
+filed_at:
+  code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed1
+  session: 01a2336feda8
