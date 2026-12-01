@@ -1405,44 +1405,6 @@ pub(crate) fn train_gh_stdout(repo: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
 }
 
-// trace:BUG-2807 | ai:codex
-pub(crate) fn final_train_runs_at(
-    repo: &Path,
-    head: &str,
-    change: &ChangeRef,
-) -> Result<tier_runs::TierSelection> {
-    let forge = GitHubForge::new(repo);
-    tier_runs::latest_runs_at(head, change.id, &change.base, |path| {
-        let endpoint = format!("repos/{{owner}}/{{repo}}/{path}");
-        let out = forge
-            .gh(&["api", &endpoint])
-            .map_err(|e| crate::pr_train::TrainCiUnavailable(format!("{endpoint}: {e:#}")))?;
-        if !out.status.success() {
-            let stderr = String::from_utf8_lossy(&out.stderr);
-            let why = format!("{endpoint}: {}", stderr.trim());
-            if train_merge_transient(&stderr) {
-                return Err(crate::pr_train::TrainCiUnavailable(why).into());
-            }
-            anyhow::bail!(why);
-        }
-        Ok(out.stdout)
-    })
-}
-
-const TRAIN_MERGE_TRANSIENT: [&str; 3] = [
-    "(HTTP 5",
-    "unexpected end of JSON input",
-    "invalid character '",
-];
-
-fn train_merge_transient(stderr: &str) -> bool {
-    // external-prose-classifier: forge::train_merge_transient
-    crate::forge_observed::stderr_is_transient(stderr)
-        || TRAIN_MERGE_TRANSIENT
-            .iter()
-            .any(|needle| stderr.contains(needle))
-}
-
 /// Read the train owner/body for abandoned-owner cleanup; not a generic gh runner.
 // trace:STORY-2401 | ai:codex
 pub(crate) fn observe_train_body(root: &Path, id: u64) -> Observed<String> {
@@ -2208,9 +2170,8 @@ pub(crate) fn github_required_checks(root: &Path, change: &ChangeRef) -> Result<
     // An earlier successful checkpoint cannot cover this nested call.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("GitHub required checks")?;
-    let out = Command::new("gh")
-        .current_dir(root)
-        .args([
+    let out = GitHubForge::new(root)
+        .gh(&[
             "pr",
             "checks",
             &change.id.to_string(),
@@ -2218,7 +2179,7 @@ pub(crate) fn github_required_checks(root: &Path, change: &ChangeRef) -> Result<
             "--json",
             "name,bucket,workflow,link",
         ])
-        .output_retrying_etxtbsy()?;
+        .context("reading required checks")?;
     required_checks_from_output(
         out.status.success(),
         &String::from_utf8_lossy(&out.stdout),
@@ -2243,7 +2204,7 @@ pub(crate) fn required_checks_from_output(
             stderr
                 .to_ascii_lowercase()
                 .contains("no required checks reported"),
-            "train required-check read failed"
+            "train required-check read failed: {stderr}"
         );
         return Ok(Vec::new());
     }
@@ -2317,14 +2278,7 @@ impl GitHubForge {
             )?;
         }
         let args: Vec<String> = github_merge_argv(c.id, opts);
-        let mut cfg = crate::network_retry::RetryConfig::load(&self.project_root);
-        // gh reports server failures as "(HTTP 5xx)". trace:BUG-2807 | ai:codex
-        if train.is_some() {
-            cfg.max_attempts = 3;
-            cfg.base_delay = cfg.base_delay.min(std::time::Duration::from_secs(1));
-            cfg.transient_patterns
-                .extend(TRAIN_MERGE_TRANSIENT.map(str::to_owned));
-        }
+        let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let project_root = self.project_root.clone();
         // Retry sleeps are neither local gate work nor GitHub transport time.
         // trace:BUG-2584 | ai:codex
@@ -2349,7 +2303,7 @@ impl GitHubForge {
                     }
                     context
                         .enforce(self, &self.project_root, c, opts)
-                        .map_err(std::io::Error::other)?;
+                        .map_err(|e| std::io::Error::other(e.context("final train proof")))?;
                 }
                 // The caller's per-attempt guard (the merge boundary's landing
                 // recheck), before every attempt. trace:STORY-2903 | ai:claude
@@ -2364,7 +2318,7 @@ impl GitHubForge {
                 let _phase = train
                     .as_ref()
                     .map(|_| crate::pr_train::timing::phase("forge merge call"));
-                cmd.output_retrying_etxtbsy()
+                crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy)
             },
         )
         .context("could not invoke `gh pr merge`")?;
@@ -6210,8 +6164,9 @@ fn commit_ci_api_read(
         .args(["api", "-X", "GET", endpoint])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
+    let commit_ci_api_timeout = crate::forge_lookup::remaining_call_budget(COMMIT_CI_API_TIMEOUT)?;
     let out =
-        crate::command_output_with_timeout(command, COMMIT_CI_API_TIMEOUT).with_context(|| {
+        crate::command_output_with_timeout(command, commit_ci_api_timeout).with_context(|| {
             format!(
                 "`{} api {endpoint}` timed out or failed to spawn",
                 cli.display()

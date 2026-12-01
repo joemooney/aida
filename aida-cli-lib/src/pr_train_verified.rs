@@ -23,7 +23,6 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     refresh: Box<dyn FnMut() -> Result<(Value, Bodies)> + 'a>,
     /// BUG-2433: a final gate passed, so a forge merge call was issued.
     reached_forge: bool,
-    ci_unavailable: bool,
     /// STORY-2905: what each car's merge authority is re-judged from before
     /// every attempt: the cars (PR and spec ids), the landing policy and
     /// floor authority at the proof, and the base the stacked proof is on.
@@ -54,9 +53,7 @@ impl VerifiedTrainMerge<'_> {
         // each attempt (STORY-2905 S1t-b), first to fail fast, and again
         // below after the last refresh and wait. trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
-        let (evidence, mapped) = (self.refresh)().inspect_err(|e| {
-            self.ci_unavailable = e.is::<TrainCiUnavailable>();
-        })?;
+        let (evidence, mapped) = (self.refresh)()?;
         anyhow::ensure!(
             evidence == self.evidence && mapped == self.mapped,
             "train proof or original source review evidence changed; rebuild and retest"
@@ -202,9 +199,6 @@ pub(super) fn merge(
     match merged {
         Ok(_) => Ok(()),
         Err(e) if context.reached_forge => Err(e.context(ForgeMergeCallFailed)),
-        // Carry suspension across the forge transport's IO error wrapper.
-        // trace:BUG-2807 | ai:codex
-        Err(e) if context.ci_unavailable => Err(TrainCiUnavailable(format!("{e:#}")).into()),
         Err(e) => Err(e),
     }
 }
@@ -260,7 +254,6 @@ fn verified<'a>(
         mapped,
         refresh: Box::new(|| collect(live, change, train, lease, "recheck")),
         reached_forge: false,
-        ci_unavailable: false,
         cars,
         landing,
         base_ref,
@@ -361,19 +354,18 @@ fn collect(
     // wait passed. Every proof refresh must settle the exact commit too.
     // trace:BUG-2528 | ai:codex
     let clock = ExactTipCiClock::default();
-    // Share the exact-tip wait budget with the Actions retries. trace:BUG-2807 | ai:codex
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(TRAIN_CI_START_SECS);
     wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
-        TRAIN_CI_START_SECS,
+        180,
         || {
             live.dispatch_check()?;
             let checks = live.forge.commit_checks(&ci_key.head_sha)?;
-            let selection =
-                crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-                    crate::forge::final_train_runs_at(&live.project_root, &ci_key.head_sha, change)
-                })?;
+            let selection = if live.forge.kind() == crate::forge::ForgeKind::GitHub {
+                train_runs_at(&live.project_root, &ci_key.head_sha, change)?
+            } else {
+                Default::default()
+            };
             Ok((checks, selection))
         },
         || clock.elapsed(),
@@ -858,7 +850,7 @@ impl ExactTipCiClock {
 
     fn sleep(&self) {
         #[cfg(not(test))]
-        std::thread::sleep(std::time::Duration::from_secs(TRAIN_CI_POLL_SECS));
+        crate::forge_confirmation::backoff();
         #[cfg(test)]
         self.seconds.set(self.seconds.get() + TRAIN_CI_POLL_SECS);
     }
@@ -878,26 +870,8 @@ fn wait_exact_tip_ci(
     mut elapsed: impl FnMut() -> u64,
     mut sleep: impl FnMut(),
 ) -> Result<()> {
-    let mut failed_reads = 0;
     loop {
-        // A broken Actions response leaves the tested head resumable. A settled
-        // gate refusal still returns immediately. trace:BUG-2807 | ai:codex
-        let (checks, selection) = match snapshot() {
-            Err(e) if e.is::<TrainCiUnavailable>() || e.is::<serde_json::Error>() => {
-                failed_reads += 1;
-                if failed_reads >= TRAIN_CI_READ_ATTEMPTS
-                    || elapsed().saturating_add(TRAIN_CI_POLL_SECS) >= limit_secs
-                {
-                    return Err(TrainCiUnavailable(format!(
-                        "final train CI unavailable; resume from journal with the same PRs: {e:#}"
-                    ))
-                    .into());
-                }
-                sleep();
-                continue;
-            }
-            other => other?,
-        };
+        let (checks, selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
         match selection.judge_commit_checks(checks, required)? {
             crate::forge::CommitCi::Green => return Ok(()),

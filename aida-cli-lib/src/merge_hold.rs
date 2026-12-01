@@ -1497,6 +1497,9 @@ fn run_forge_cli_stdout(
     let out =
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output_retrying_etxtbsy)
             .map_err(|e| format!("could not run {cli}: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("{cli}: {}", String::from_utf8_lossy(&out.stderr)));
+    }
     Ok((
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).to_string(),

@@ -1567,7 +1567,7 @@ fn train_infrastructure_failure(
 
 // trace:BUG-2423 | ai:codex
 #[derive(Debug)]
-pub(crate) struct TrainCiUnavailable(pub(crate) String);
+struct TrainCiUnavailable(String);
 impl std::fmt::Display for TrainCiUnavailable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
@@ -4626,7 +4626,35 @@ impl TrainForge for LiveTrainForge<'_> {
         train: &Built,
         lease: &dyn std::any::Any,
     ) -> Result<()> {
-        verified::merge(self, change, train, lease)
+        // trace:BUG-2807 | ai:codex
+        let previous = crate::network_retry::SINGLE_ATTEMPT.replace(true);
+        let budget = std::time::Duration::from_secs(TRAIN_CI_START_SECS);
+        let result = crate::forge_lookup::with_forge_lookup_deadline(budget, || loop {
+            let result = verified::merge(self, change, train, lease);
+            let Err(error) = result else { return result };
+            let issued = is_forge_merge_call_error(&error);
+            let confirm = || self.merged_despite_error(change, train);
+            let verdict = issued.then(confirm).unwrap_or_default();
+            if verdict == MergeErrorVerdict::Landed {
+                return Ok(());
+            }
+            let detail = format!("{error:#}");
+            let unavailable = error.is::<TrainCiUnavailable>()
+                || crate::forge_lookup::remaining_call_budget(budget).is_err();
+            if verdict != MergeErrorVerdict::NotLanded || unavailable {
+                return Err(TrainCiUnavailable(format!("resume from journal: {detail}")).into());
+            }
+            let settled_ci = detail.contains("train exact-tip required CI is not green");
+            if settled_ci
+                || !error.chain().any(|cause| cause.is::<serde_json::Error>())
+                    && !crate::forge_observed::stderr_is_transient(&detail)
+            {
+                return Err(anyhow::anyhow!(detail));
+            }
+            crate::forge_confirmation::backoff();
+        });
+        crate::network_retry::SINGLE_ATTEMPT.set(previous);
+        result
     }
 
     // trace:STORY-2401 | ai:codex

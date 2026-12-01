@@ -153,7 +153,7 @@ pub(crate) fn stderr_is_transient(stderr: &str) -> bool {
     // (and HTTP 429) describes an unavailable read, not a settled refusal.
     // trace:STORY-2401 | ai:codex
     static HTTP_TRANSIENT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(?i)\bHTTP(?:/\d(?:\.\d)?)?\s+(?:5\d\d|429)\b").unwrap()
+        regex::Regex::new(r"(?i)\b(?:HTTP(?:/\d(?:\.\d)?)?(?:\s+error)?|status code)[\s:]+(?:5\d\d|429)\b|invalid JSON|unexpected end of JSON|invalid character .* (?:looking|after|in string)|could not parse forge response|cannot read train required checks|incomplete Actions|missing Actions (?:total_count|workflow_runs|jobs)|Actions (?:count|runs) changed|listing is incomplete").unwrap()
     });
     // external-prose-classifier: forge_observed::stderr_is_transient
     let lower = stderr.to_ascii_lowercase();

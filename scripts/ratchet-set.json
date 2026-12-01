@@ -1,16 +1,20 @@
 {
   "version": 1,
   "groups": [
+    { "package": "aida-cli-lib", "target": ["--lib"], "scope": "filter", "filter": "bug2807_final_step",
+      "source": "aida-cli-lib/src/tests/bug2807_train_tests.rs", "tests": ["bug2807_final_step"] },
     {
-      "package": "aida-cli-lib",
+      "package": "aida-testkit",
       "target": [
         "--lib"
       ],
-      "filter": "bug2807_final_train_ci_retries_or_keeps_the_green_train",
-      "scope": "module",
-      "source": "aida-cli-lib/src/tests/bug2807_train_tests.rs",
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
       "tests": [
-        "bug2807_final_train_ci_retries_or_keeps_the_green_train"
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
       ]
     },
     {
@@ -492,18 +496,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "schedule_done_preserves_host_skipped_watch_identity",
-      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "schedule_done_preserves_host_skipped_watch_identity"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -542,17 +534,15 @@
       ]
     },
     {
-      "package": "aida-testkit",
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
       "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
       "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
+        "schedule_done_preserves_host_skipped_watch_identity"
       ]
     }
   ],
