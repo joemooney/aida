@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T01:15:29.859809671Z
+modified_at: 2026-12-01T01:51:19.800190050Z
 req_type: Story
 tags:
 - containment
@@ -1395,6 +1395,12 @@ comments:
   created_at: 2026-12-01T01:15:29.859805012Z
   modified_at: 2026-12-01T01:15:29.859805012Z
   session_id: 01a22ef6c8d0
+- id: 01a22f4c-9cf8-7280-ac0f-2a1aaf3111d2
+  author: joe
+  content: 'SEAT HANDOFF (integration-30, 18:50; terminal crash). #4936 S4b r10 FINAL: the lane ENDED, head 9385b624423, FAST green. The integration PRE-CHECK is NOT yet done. Flags for the pre-check: r10 touches scripts/store-writers.toml (1 line, forbidden by the brief; possibly a required re-key) and launch_defaults.rs; verify production lines are net-negative. Then the advisor dispatches the FINAL review; any new fail-open → close + STRICT story (no r11). Full handoff: ~/ai/aida/.aida/tmp/handoff-integration-30-2026-11-30-1850.md'
+  created_at: 2026-12-01T01:51:19.800190050Z
+  modified_at: 2026-12-01T01:51:19.800190050Z
+  session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
