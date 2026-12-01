@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b31168f981eaeefa701728510f32b911e8dd31a0
 
   tests/test_showcase_build.py:326 — The fixture fabricates all three buttons, runs scripts in a hard-coded order, and skips about.html's new head script in its inline-page branch. The test still passes if a tested page loses its System button or About loses its pre-paint initializer. Build the fixture from the actual page controls and execute or assert the relevant head script order, including About.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T16:34:20.124357375Z
-modified_at: 2026-11-30T16:34:20.124357375Z
+modified_at: 2026-12-01T08:13:09.266291059Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -29,6 +29,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a230aa-2f12-7203-b0cc-97d143b7a7f1
+  author: joe
+  timestamp: 2026-12-01T08:13:09.266288079Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: b31168f981eaeefa701728510f32b911e8dd31a0
   branch: pr-4973
