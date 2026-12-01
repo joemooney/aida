@@ -7,8 +7,13 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T13:04:33.919514224Z
-modified_at: 2026-12-01T05:43:54.586219703Z
+modified_at: 2026-12-01T16:00:14.235308274Z
 req_type: Bug
+relationships:
+- rel_type: References
+  target_id: 01a22f93-31bf-7fc0-9a41-db73a6441f05
+  created_at: 2026-12-01T15:59:42.989713078Z
+  created_by: joe
 comments:
 - id: 01a23021-ea27-79b2-8222-20562f33d224
   author: joe
@@ -17,6 +22,13 @@ comments:
   modified_at: 2026-12-01T05:43:54.586219703Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+history:
+- id: 01a23256-79d2-7430-80cb-ed06d4402db6
+  author: joe
+  timestamp: 2026-12-01T16:00:57.810717164Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: eb128a27e2
