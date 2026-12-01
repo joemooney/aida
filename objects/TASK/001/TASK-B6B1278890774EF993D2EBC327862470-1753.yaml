@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:36:20.656319153Z
-modified_at: 2026-12-01T16:03:12.035266261Z
+modified_at: 2026-12-01T16:18:35.746918683Z
 req_type: Task
 tags:
 - carried-from:TASK-3623
@@ -37,6 +37,22 @@ comments:
   modified_at: 2026-12-01T15:33:43.589068132Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23266-a0d1-7603-9193-77bb50415a53
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 357140ea530fd6eccb9fe93f6f45263526f92774, plus native worktree diff SHA-256 8c80ec1467755f380dadf8e5227eabb9d28585200412863be62bd17d630a3df5.
+
+    AC1: [evidence: behavioral-test] Review telemetry uses the shared effective rank for confirmed buckets at aida-cli-lib/src/review_prepare.rs:3557 and computes the score from those buckets at :3634. The evaluator at aida-core/src/review_engine.rs:1986 treats an unknown label as critical.
+    AC2: [evidence: behavioral-test] telemetry_counts_effective_severity_of_promoted_doc_findings at aida-cli-lib/src/review_prepare.rs:4271 passed. Two documentation rows with error and unrecognized severities fold into two low code primaries. The result has two confirmed code rows, one high, one critical, zero medium or low, and a weighted score of 15. The test is registered in scripts/ratchet-set.json:175.
+
+    Reviewed git diff origin/main...HEAD and git diff HEAD and checked for untracked additions. Cross-reference and format probes confirmed that folding, SARIF, and now telemetry use the same case, whitespace, and unknown-label policy. Checked empty input and one or multiple confirmed rows by inspection. Only the confirmed slice contributes to buckets. The test exercises two independently folded rows. The task diff adds a telemetry consumer and exposes the existing evaluator, with no authority path or test removal introduced. No actionable task defect or additional fix emerged.
+
+    Validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set (301 listed tests), one targeted telemetry regression, 51 aida-ci-guards library tests, and make check-ci-fast (48 gates). Exact publication-head CI evidence is pending host publication.
+  created_at: 2026-12-01T16:18:35.746918683Z
+  modified_at: 2026-12-01T16:18:35.746918683Z
+  session_id: 01a232575e1e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-3272-7490-94f8-22c4053b0cc3
   author: joe
