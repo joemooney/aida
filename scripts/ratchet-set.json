@@ -16,8 +16,7 @@
       ]
     },
     {
-      "package": "aida-cli-lib", "target": ["--lib"],
-      "scope": "filter", "filter": "task_4017_route_mail_",
+      "package": "aida-cli-lib", "target": ["--lib"], "scope": "filter", "filter": "task_4017_route_mail_",
       "source": "aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs",
       "tests": ["task_4017_route_mail_retries_once_and_isolates_cursors"]
     },

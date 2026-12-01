@@ -1237,8 +1237,7 @@ fn watch_host_requires_agreement_and_a_known_node() {
 
 #[path = "maintenance_schedule_done_tests.rs"]
 mod done_tests;
-#[path = "maintenance_schedule_route_mail_tests.rs"]
-mod route_mail_tests;
+include!("maintenance_schedule_route_mail_tests.rs");
 
 fn git(root: &Path, args: &[&str]) {
     assert!(crate::test_git::git_command()

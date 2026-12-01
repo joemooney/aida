@@ -930,7 +930,7 @@ pub(crate) fn register_self_as_reviewer(root: &Path) -> ResolvedAudience {
     audience
 }
 
-fn d1_env() -> crate::test_env::EnvVarsGuard {
+pub(crate) fn d1_env() -> crate::test_env::EnvVarsGuard {
     crate::test_env::EnvVarsGuard::apply(&[
         ("AIDA_SESSION_ROLE", Some("reviewer")),
         ("AIDA_HANDLE", None),

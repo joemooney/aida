@@ -153,10 +153,6 @@ pub(crate) struct JobLedger {
     pub due_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_failure: Option<RoutedFailure>,
-    /// Pending envelopes by stable ID; null marks a completed delivery.
-    // trace:TASK-4017 | ai:codex
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub trip_mail: BTreeMap<String, Option<aida_core::mailbox::Message>>,
     /// Condition jobs: the current / most recent episode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub episode: Option<Episode>,
@@ -514,11 +510,6 @@ pub(crate) fn reapply_delta(
     if excess > 0 {
         out.failure_trips.drain(..excess);
     }
-    for (id, pending) in &next.trip_mail {
-        if pending.is_none() || !out.trip_mail.contains_key(id) {
-            out.trip_mail.insert(id.clone(), pending.clone());
-        }
-    }
     out
 }
 
@@ -556,7 +547,10 @@ pub(crate) fn write_batch_cas_opts(
         }
         return Ok(writes.len());
     }
-    git_ops::ensure_store_write_safe(store_root)?;
+    if let Err(err) = git_ops::ensure_store_write_safe(store_root) {
+        eprintln!("  schedule ledgers not written this tick: {err}");
+        return Ok(0);
+    }
     let branch = git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
     let local_only = !push || !git_ops::has_remote(store_root, "origin");
 
@@ -655,7 +649,6 @@ mod tests {
             due_since: None,
             due_reason: None,
             due_failure: None,
-            trip_mail: BTreeMap::new(),
             episode: Some(Episode {
                 fired_at: Some(at(0, 0)),
                 cleared_at: Some(at(0, 30)),

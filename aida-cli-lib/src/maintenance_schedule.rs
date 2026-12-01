@@ -56,7 +56,6 @@ use crate::cli::MaintenanceScheduleCommand;
 use crate::events::{self, Event, EventKind};
 use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
-use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
 
 const DEFAULT_MIN_GAP: &str = "60s";
 
@@ -1132,7 +1131,6 @@ fn run_tick(
     // backstop. Hook ticks stay network-free; explicit/timer ticks inspect the
     // bounded forge list even when no user schedule registry exists.
     let Some(config) = load_registry(project_root)? else {
-        deliver_trip_mail(project_root, !hook)?;
         return Ok(TickRun {
             lines: if hook {
                 Vec::new()
@@ -1169,7 +1167,7 @@ fn run_tick(
     };
     let needs_events = config.tasks.iter().any(|t| t.enabled && !t.on.is_empty());
     let events = if needs_events {
-        events::read_all(project_root)
+        events::read_all_with_archive(project_root)
     } else {
         Vec::new()
     };
@@ -1377,25 +1375,10 @@ where
                 if cursor.is_some_and(|c| ev.ts <= c) {
                     continue;
                 }
-                if let EventKind::CronJobFailed {
-                    job,
-                    trip_id: Some(id),
-                    error,
-                    ..
-                } = &ev.kind
-                {
-                    for seat in task
-                        .seats
-                        .iter()
-                        .filter(|s| task.kind == JobKind::Seat && !s.is_empty() && *s != "*")
-                    {
-                        let seat = crate::canonical_role_name(&seat.to_ascii_lowercase());
-                        let msg = trip_message(id, job, error, seat, ev.ts.timestamp_millis());
-                        let route = staged_ledgers
-                            .entry(task.name.clone())
-                            .or_insert_with(|| JobLedger::new(&task.name));
-                        route.trip_mail.entry(msg.id.clone()).or_insert(Some(msg));
-                    }
+                if let Err(err) = deliver_route_mail(project_root, &store, task, ev) {
+                    lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
+                    newest = None;
+                    break;
                 }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
@@ -1520,15 +1503,9 @@ where
             JobKind::FiresTask => {}
         }
     }
-    let pending_mail = staged_ledgers
-        .values()
-        .any(|job| job.trip_mail.values().any(Option::is_some));
     if let Err(err) =
         schedule_ledger::write_batch_cas_opts(&store, &ledgers, &staged_ledgers, !hook)
     {
-        if pending_mail {
-            return Err(err.context("persisting scheduled route mail before advancing cursors"));
-        }
         eprintln!(
             "warning: schedule ledgers were not written: {err}; local run state was retained"
         );
@@ -1537,61 +1514,66 @@ where
         state.last_tick_at = Some(now);
         save_state(project_root, state)?;
     }
-    if pending_mail {
-        deliver_trip_mail(project_root, !hook)?;
-    }
     Ok(lines)
 }
 
 // trace:TASK-4017 | ai:codex
-fn trip_message(trip: &str, job: &str, error: &str, seat: String, timestamp: i64) -> Message {
+fn deliver_route_mail(root: &Path, store: &Path, task: &Task, ev: &Event) -> Result<()> {
+    use crate::mailbox_resolver::{delivery_sidecar, RecipientDirectory};
+    use aida_core::mailbox::{write_local_message_using, Message, Recipient};
+    use aida_core::mailbox_delivery::{DeliverySidecar, DELIVERIES_DIR};
+    use aida_core::mailbox_identity::read_bounded_regular;
     use sha2::{Digest, Sha256};
-    let key = format!("{}:{trip}{seat}", trip.len());
-    let id = format!("schedule-{:x}", Sha256::digest(key));
-    Message {
-        thread_id: id.clone(),
-        id,
-        from: "schedule".into(),
-        to: Recipient::Agent(seat),
-        timestamp,
-        in_reply_to: None,
-        body: format!("{job} failed (trip {trip})\n\n{error}"),
-        subject: None,
-        urgent: false,
-        intent: Intent::Fyi,
-        retracted: false,
-        deleted: false,
-        archived: false,
-        from_source: SenderSource::Explicit,
-        from_role: None,
-        from_seat: None,
-        relayed_from: None,
-    }
-}
-
-fn deliver_trip_mail(project_root: &Path, push: bool) -> Result<()> {
-    let store = store_root(project_root);
-    let base = schedule_ledger::load_all(&store);
-    let mut next = base.clone();
-    let home = crate::mailbox_store::mailbox_home(project_root);
-    for pending in next.values_mut().flat_map(|job| job.trip_mail.values_mut()) {
-        let Some(msg) = pending else { continue };
-        let name = format!("{}.json", crate::mailbox_store::sanitize_id(&msg.id));
-        let local = crate::mailbox_store::mailbox_dir(home.root()).join(&name);
-        let canonical = crate::mailbox_store::canonical_dir(&store).join(name);
-        // The mailbox's stable ID survives a process exit before marking sent.
-        let result = if local.is_file() || canonical.is_file() {
-            Ok(())
+    use std::io::{ErrorKind, Write};
+    let (trip, job, error) = match &ev.kind {
+        EventKind::CronJobFailed {
+            trip_id: Some(id),
+            job,
+            error,
+            ..
+        } if task.kind == JobKind::Seat => (id, job, error),
+        _ => return Ok(()),
+    };
+    let home = crate::mailbox_store::mailbox_home(root);
+    let body: String = format!("{job}: {error}").chars().take(4096).collect();
+    for seat in task.seats.iter().filter(|s| !s.is_empty() && *s != "*") {
+        let seat = crate::canonical_role_name(&seat.trim().to_lowercase());
+        let key = serde_json::to_vec(&(&task.name, trip, &seat))?;
+        let id = format!("schedule-{:x}", Sha256::digest(key));
+        let mut msg: Message = serde_json::from_value(serde_json::json!({
+            "id": id, "thread_id": id, "from": "schedule", "to": Recipient::Agent(seat.clone()),
+            "timestamp": ev.ts.timestamp_millis(), "body": body, "from_source": "explicit"
+        }))?;
+        let sidecar = if seat.starts_with("seat:") {
+            let recipient =
+                RecipientDirectory::load(home.root(), store)?.resolve_send(&seat, true)?;
+            msg.to = Recipient::Agent(recipient.address.clone());
+            delivery_sidecar(&recipient, &id, msg.timestamp, false)?.0
         } else {
-            crate::mailbox_store::write_message(home.root(), msg)
+            None
         };
-        match result {
-            Ok(()) => *pending = None,
-            Err(err) => eprintln!("warning: schedule mail {} pending: {err}", msg.id),
+        let existing = |path: &Path| {
+            read_bounded_regular(path).is_some_and(|raw| {
+                if path.parent().is_some_and(|p| p.ends_with(DELIVERIES_DIR)) {
+                    return DeliverySidecar::parse(raw.as_bytes(), &id).is_ok();
+                }
+                serde_json::from_str::<Message>(&raw)
+                    .is_ok_and(|old| old.id == id && old.to == msg.to && old.from == msg.from)
+            })
+        };
+        if existing(&crate::mailbox_store::canonical_dir(store).join(format!("{id}.json"))) {
+            continue;
         }
-    }
-    if next != base {
-        schedule_ledger::write_batch_cas_opts(&store, &base, &next, push)?;
+        write_local_message_using(home.root(), &msg, sidecar.as_ref(), |path, bytes| {
+            let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+            temp.write_all(bytes)?;
+            temp.as_file().sync_all()?;
+            match temp.persist_noclobber(path) {
+                Err(e) if e.error.kind() == ErrorKind::AlreadyExists && existing(path) => Ok(()),
+                result => result.map(|_| ()).map_err(|e| e.error),
+            }?;
+            std::fs::File::open(path.parent().unwrap())?.sync_all()
+        })?;
     }
     Ok(())
 }
