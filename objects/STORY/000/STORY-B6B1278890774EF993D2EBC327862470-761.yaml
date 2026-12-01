@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-01T00:51:50.671626922Z
+modified_at: 2026-12-01T01:07:05.278062256Z
 req_type: Story
 tags:
 - containment
@@ -1376,6 +1376,17 @@ comments:
     Residual risks: the 6 bug_home_149 interrupt/trap tests fail inside the lane sandbox. They exercise the shell wrapper's signal handling, which this diff does not touch. The stale native consent, the store, GitLab and mirror retry legs, --commit failure publication and the minimal-to-full docs are deferred to S4c per the brief.
   created_at: 2026-12-01T00:51:50.671626922Z
   modified_at: 2026-12-01T00:51:50.671626922Z
+  session_id: 01a22ef6c8d0
+  harness_version: 2.1.319 (Claude Code)
+- id: 01a22f24-1bbe-7211-aebf-5e35253c01e9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review (addendum)
+    Reviewed HEAD: 9385b62442 (#4936 r10 final). make check-ci-fast passes at this head (lane job exit 0). Targeted aida-cli-lib tests for every touched test pass, and aida-ci-guards --lib passes (51 tests).
+
+    Deviation from the brief, flagged for the reviewer: scripts/store-writers.toml has a ONE-ROW change. Brief item 1a requires the backup to be owner-only from creation. Both the suggested OpenOptions+mode and aida_core::write_atomic_mode are tracked sinks, so the Store writer inventory ratchet refused the change. The regenerated inventory swaps the existing 'config_cmd.rs|backup_file|write_atomic' row for 'config_cmd.rs|backup_file|write_atomic_mode': same item, same blocked disposition and no new writer site. Avoiding the row change would have needed a sink name the scanner regex misses, which would evade the ratchet, so I did not take that route. The ratchet also flagged a test-side git push, so the git_push_in exercise was dropped from the new test; git-maintenance-baseline.txt is unchanged.
+  created_at: 2026-12-01T01:07:05.278062256Z
+  modified_at: 2026-12-01T01:07:05.278062256Z
   session_id: 01a22ef6c8d0
   harness_version: 2.1.319 (Claude Code)
 history:
