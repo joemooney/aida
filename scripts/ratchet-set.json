@@ -185,6 +185,8 @@
         "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
         "task3670_unstartable_sandbox_refuses_before_any_batch",
         "bug2793_packs_whole_hunks_then_splits_large_hunks",
+        "task3774_over_cap_patch_preserves_separate_hunks",
+        "task3774_workspace_splits_over_cap_untracked_file",
         "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
         "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac1_write_error_after_partial_write_reports_confinement",

@@ -5353,6 +5353,80 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         assert!(split_review_patch(&ticks, "a", 12000).is_none());
     }
 
+    // trace:TASK-3774 | ai:codex
+    #[test]
+    fn task3774_over_cap_patch_preserves_separate_hunks() {
+        let first = format!(" context\n-old\n+{}\n+first end\n", "a".repeat(210));
+        let second = format!(
+            "-old\n+{}\n+second end\n\\ No newline at end of file\n",
+            "b".repeat(210)
+        );
+        let patch = format!(
+            "diff --git a/file.rs b/file.rs\n@@ -4,2 +4,3 @@\n{first}@@ -30 +31,2 @@\n{second}"
+        );
+        let cap = 128;
+        assert!(estimate_file_tokens(patch.len(), 4, 2) > cap);
+        let windows = split_review_patch(&patch, "file.rs", cap).unwrap();
+        assert_eq!(windows.len(), 2);
+        for (window, (lines, body)) in windows.iter().zip([(4..=6, first), (31..=32, second)]) {
+            assert_eq!((window.start, window.end), (*lines.start(), *lines.end()));
+            assert_eq!(window.target_lines, lines.collect::<Vec<_>>());
+            assert_eq!(window.body, body);
+            assert!(window.tokens <= cap);
+        }
+    }
+
+    // trace:TASK-3774 | ai:codex
+    #[test]
+    fn task3774_workspace_splits_over_cap_untracked_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic(root, None);
+        git_text(root, &["init", "-q"]).unwrap();
+        crate::test_git::commit_fixture(root);
+        let path = "untracked.rs";
+        let content = format!(
+            "// {}\n// {}\n// {}\n",
+            "a".repeat(20_000),
+            "b".repeat(20_000),
+            "c".repeat(20_000)
+        );
+        assert!(estimate_file_tokens(content.len(), 3, 0) > DEFAULT_BATCH_TOKEN_BUDGET);
+        std::fs::write(root.join(path), content).unwrap();
+        handle_review_prepare(
+            &ReviewPrepareArgs {
+                path: vec![path.into()],
+                no_codegraph: true,
+                json: true,
+                write: Some("workspace.json".into()),
+                ..Default::default()
+            },
+            &Storage::new(root.join("requirements.yaml")),
+        )
+        .unwrap();
+
+        let bundle: ReviewPreparationBundle =
+            serde_json::from_slice(&std::fs::read(root.join("workspace.json")).unwrap()).unwrap();
+        assert_eq!(bundle.mode, "workspace");
+        assert!(bundle.inventory.unreviewed_files.is_empty());
+        let [file] = bundle.inventory.reviewable_files.as_slice() else {
+            panic!("expected one reviewable file: {:?}", bundle.inventory);
+        };
+        assert_eq!(
+            (file.path.as_str(), file.kind, file.additions),
+            (path, FileChangeKind::Untracked, 3)
+        );
+        assert_eq!(bundle.batches.len(), 2);
+        for (batch, label) in bundle.batches.iter().zip([
+            "untracked.rs: target lines 1-2",
+            "untracked.rs: target lines 3-3",
+        ]) {
+            assert_eq!(batch.label, label);
+            assert_eq!(batch.files, [path]);
+            assert!(batch.estimated_tokens <= DEFAULT_BATCH_TOKEN_BUDGET);
+        }
+    }
+
     /// A plain listing (no --run-review) whose only changed files cannot be
     /// reviewed exits 6 naming them, never 0; one that still has a file to
     /// batch exits 0. SARIF percent-encodes the path as findings' locations
