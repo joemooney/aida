@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T07:55:35.454892926Z
+modified_at: 2026-12-01T08:13:04.392667342Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -113,6 +113,29 @@ comments:
   modified_at: 2026-12-01T07:34:42.571755770Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a230aa-1e4e-7dd2-936b-0fe5e04b96a8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ab3753c926282123fb08cd97154094a4bb9d1a99. Reviewed the merge-base diff from origin/main and the pending native-seat diff. The checkout has no untracked additions.
+
+    AC2: [evidence: behavioral-test] PASS. aida-cli/tests/task_3694_first_run_next_ids.rs:59 runs TOON add, then TOON and human show with the ID extracted from Added:. Its exact-command comparison at line 109 passed in the no-upstream fixture (j20261201T075637253-2-0, 1 test). The fix uses friendly_id at aida-cli-lib/src/requirements_cli.rs:3948 and reuses the TOON id field's friendly value at line 7243. The test is registered in scripts/ratchet-set.json:301.
+
+    Deep-pass probes
+    1. Cross-reference consistency. TOON add and show use the human show's formatter. The regression compares the entire command, including the ID's case and padding.
+    2. Format edge cases. The existing formatter applies configured ID width and node labels. The output adapters keep the existing TOON table and human Next formats.
+    3. Multiplicity. Only the ID argument changes. Missing and extra draft transitions fail the fixture's two-command comparison, and the lifecycle command selection stays in the existing helper.
+    4. Adversarial input. Reviewed mixed-case node hex, padded numbers, and a node alias. The formatter and canonical-IDs override stay shared with the visible ID path. The automated fixture exercises the first-run unaliased path.
+    5. Authority. The pending diff changes display arguments and the ratchet manifest. It adds no storage, parsing, gate or authority path.
+
+    Validation: cargo fmt --all -- --check and git diff --check passed. check-ratchets.py --only-set matched 284 tests. TASK-3671 first-run tests passed 3/3 (j20261201T075643875-2-0), and aida-ci-guards passed 51/51 (j20261201T075650219-2-0).
+    make check-ci-fast passed 48 gates (j20261201T075650232-2-0).
+
+    The pending diff has 21 changed lines. The combined diff from origin/main has 134 changed lines because the required 113-line regression was already committed in the supplied branch and was preserved verbatim. Hosted CI will run after host publication.
+  created_at: 2026-12-01T08:13:04.392667342Z
+  modified_at: 2026-12-01T08:13:04.392667342Z
+  session_id: 01a23096d5ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
