@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-01T10:19:19.652451667Z
+modified_at: 2026-12-01T11:41:12.580973944Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -174,6 +174,12 @@ comments:
   modified_at: 2026-12-01T10:28:44.464287608Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23168-ab00-7102-9b4a-995fd576dac5
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-01T11:41:12.832681566Z
+  modified_at: 2026-12-01T11:41:12.832681566Z
+  session_id: 01a2316306bf
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
@@ -231,6 +237,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23168-ab00-7102-9b4a-99448eca432a
+  author: aida-orchestrator
+  timestamp: 2026-12-01T11:41:12.832680238Z
+  session_id: 01a2316306bf
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -240,3 +254,27 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3701 (origin TASK-b6b1278890774ef993d2ebc327862470-1733) — partial. The generated worksheet has no numbered Acceptance or Verify section. The following criteria come from the task description and the authoritative R2 brief.
+
+    TASK-3701 / BUG-2686 AC3, skip GC below the configurable floor — verified by the existing memory precheck at store_cmd.rs:109–119 and the implementer-reported regression `cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack`, which checks that neither GC command runs.
+    TASK-3701 / BUG-2686 AC3, leave a durable debug record for each in-scope low-memory skip — unverified. The ordinary controlled cases work, but root selection and failure handling leave cases in which the owning project has no findable record.
+    TASK-3701 R2, select the sync owner's project or workspace root without relying on a .aida directory beside the store — unverified. The project-with-sibling-store case is covered. A workspace-root invocation can select an enclosing Git checkout instead.
+    TASK-3701 R2, use store-local diagnostics when the owning event stream is unavailable and surface terminal write failure — unverified. The explicit-store fixture covers the fallback, but the fallback directory is resolved independently from an unverified Git pointer and error reporting can corrupt machine output.
+    TASK-3701 R2, provide a findable low-memory record for explicit `--file <store-dir> db sync` — verified by source dispatch and the explicit-store leg in the implementer-reported `cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync_records_debug_event`.
+    TASK-3701 R2, cover both the sibling-store workspace layout and explicit-store sync in a regression — verified by the two cases in `cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync_records_debug_event`. Neither case exercises a sync invoked from the workspace root.
+    TASK-3701 R2, keep low-memory sync stderr quiet and preserve the existing test — verified by the emission path and the implementer-reported `cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack`; machine stdout has a separate failure-path finding.
+    TASK-3701 R2, remove the event writer's dependency on /proc/self/fd — verified by the directory-relative openat at events.rs:1252. The existing Linux host-memory probe still reads /proc/meminfo.
+    TASK-3701 R2, retain excluded gate, lease, admission, store-lock, receipt, verdict, grant, seat-write, trust and confinement code — verified by the full 13-file diff. Maintenance remains after the store-writer lock.
+    TASK-3701 R2, remain within the 60 changed-line rework budget — unverified. The R2 commit has 115 insertions and 27 deletions.
+    TASK-3701 R2, bound event retention without a drain — not-applicable-because the advisor explicitly deferred the prior P3.
+    BUG-2686 acceptance 1, 2, 4 and 5 — informational for this follow-up. The worksheet links TASK-3701 for completion and its description targets only the sync logging part of AC3. BUG-2686 is already Completed.
+
+    Reviewed ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e against integration merge base d2ef12f31b6d6b85c3ed347db5795fb57e4cb115. Integration has since advanced two commits. The overlapping scripts/ratchet-set.json gained a separate review-engine case on base. None of the findings depends on the newer base. The event is classified as non-waking and local-only, and the writer inventory and focused test ratchet are present. Exact-head FAST source gates and compilation passed, the FULL shards were skipped, and merge-hold-gate was pending. Targeted execution is reported by the implementer for the R2 patch. I did not run local tests or builds.
+  recovery_hint: address the review findings, move TASK-3701 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-01T11:41:12.580973944Z
