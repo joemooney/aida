@@ -1,0 +1,31 @@
+id: 01a22f93-f742-7f63-8ade-b2c57e364632
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1867
+title: 'Review follow-up: Deferred follow-up for PR #4991. Update the PR description to replace its superseded state'
+description: |-
+  From BUG-2802
+  Reviewed sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e
+
+  Deferred follow-up for PR #4991. Update the PR description to replace its superseded statement that operations follow a directory moved outside the checkout and its retired test name. Cite the current move-refusal tests and distinguish their guarantee from the documented residual check-to-use window.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T03:09:15.970615549Z
+modified_at: 2026-12-01T03:09:15.970615549Z
+req_type: Task
+tags:
+- carried-from:BUG-2802
+- finding-hash:30795192
+- from-review:BUG-2802
+relationships:
+- rel_type: References
+  target_id: 01a22c2d-4a4a-7ae0-b023-cdbeb0f6b125
+  created_at: 2026-12-01T03:09:39.654627094Z
+filed_at:
+  code_sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e
+  branch: pr-4991
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a19
+  vendor: claude
+  session: 01a22f911c79
