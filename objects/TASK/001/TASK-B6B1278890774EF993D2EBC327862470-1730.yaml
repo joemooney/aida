@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-01T18:51:53.509098665Z
+modified_at: 2026-12-01T19:13:12.840862214Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -406,6 +406,33 @@ comments:
   modified_at: 2026-12-01T18:39:16.560153851Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23306-7ed8-7b31-bde2-f74bbaba39d5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a8784dadb0082ddd7ba4cce2c54405685f0febb8
+
+    AC1: [evidence: behavioral-test] PASS. The merge preserves the r3 TOON add renderer at aida-cli-lib/src/requirements_cli.rs:3628. All four STORY-105 tests passed, including the exact stored agreed/local pair at aida-cli/tests/story_105_agreed_and_local_ids.rs:335 and the delegated allocation and lookup case at :531.
+
+    AC2: [evidence: behavioral-test] PASS. The no-upstream CLI test at aida-cli/tests/task_3694_first_run_next_ids.rs:60 verified the stored ID in TOON add and show, matched both commands verbatim, checked the human show commands, and executed the emitted reject command. All five human/canonical node-alias tests also passed.
+
+    Reviewed origin/main...HEAD, git diff HEAD, and untracked paths. The PR parent is ca28b047ec and the main parent is 4b3dcc1de5, the v0.17.0 release tip. Every one-sided file matches its contributing parent byte for byte. The only overlapping file, scripts/ratchet-set.json, contains the union of the parents' registrations. No ID-output conflict surfaced and no edits were needed in the native seat.
+
+    Deep pass
+    1. Cross-references. TOON add uses the same primary stored ID for confirmation and the next commands. TOON show uses the same display ID for its scalar and next commands.
+    2. Formats. The fixtures check exact casing and padding for the TOON paths and explicitly select the human formatter in the alias tests.
+    3. Multiplicity. The fixtures exercise one local ID, a distinct agreed/local pair, both draft transitions, and local-only allocation when a delegated block is unavailable.
+    4. Adversarial inputs. Checked stored lowercase node hex, human uppercase rendering, alias and canonical lookups, and the absence of an upstream in the first-run fixture.
+    5. Authority. The merge introduces no PR-specific changes to authority, sandboxing, gates, seats, or test exclusions.
+
+    Validation passed. Formatting and both whitespace diff checks, ratchet source check (296 tests), targeted CLI run (10 tests, j20261201T190220726-2-0), CI guards (51 tests, j20261201T190332309-2-0), and make check-ci-fast (48 gates, j20261201T190335478-2-0).
+
+    Native publication declaration recorded with the existing PR title and completing TASK-3694 trailer. At handoff the remote PR branch still points at ca28b047ec. The host needs to publish a8784dadb0, obtain fresh independent approval and green full CI for that exact head, then train PR #5021 immediately upon eligibility.
+  created_at: 2026-12-01T19:13:12.840862214Z
+  modified_at: 2026-12-01T19:13:12.840862214Z
+  session_id: 01a232f29744
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
