@@ -17,6 +17,7 @@ pub(crate) enum Kind {
     Punted,
     Held,
     FailedAfterStart,
+    PublishDeferred,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -406,12 +407,15 @@ impl Attempt {
     }
 
     pub(crate) fn finish_result(&self, result: &Result<()>) -> Result<()> {
+        let deferred = result
+            .as_ref()
+            .is_err_and(|error| error.is::<crate::ship_from_seat::PublishDeferred>());
         // The child has stopped, including publication-error exits. Preserve
         // its branch before callers can tear down the seat.
         // trace:BUG-2549 | ai:codex
         {
             let r = self.receipt.borrow();
-            if r.started {
+            if r.started && !deferred {
                 if let Some(branch) = &r.branch {
                     let main = self
                         .path
@@ -439,12 +443,16 @@ impl Attempt {
             .map(|e| format!("{e:#}"))
             .unwrap_or_else(|| "no terminal lane outcome recorded".into());
         self.finish(
-            if started {
+            if deferred {
+                Kind::PublishDeferred
+            } else if started {
                 Kind::FailedAfterStart
             } else {
                 Kind::RefusedBeforeStart
             },
-            if started {
+            if deferred {
+                "publish-deferred"
+            } else if started {
                 "lane-failed"
             } else if result
                 .as_ref()
@@ -461,7 +469,12 @@ impl Attempt {
             None,
             true,
         )?;
-        emit_line(&self.with_retained_seats(self.line()?));
+        let line = self.line()?;
+        emit_line(&if deferred {
+            line
+        } else {
+            self.with_retained_seats(line)
+        });
         Ok(())
     }
 

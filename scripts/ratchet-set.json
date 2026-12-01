@@ -2,6 +2,14 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "task_2053_bwrap_bug_2810",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/bug_2810_seat_inspection_tests.rs",
+      "tests": ["task_2053_bwrap_bug_2810_publication_and_session_end_retry"]
+    },
+    {
       "package": "aida-cli",
       "target": [
         "--test",

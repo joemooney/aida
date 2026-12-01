@@ -1168,13 +1168,15 @@ pub(crate) fn session_end_with_discard_unpushed(
         // BUG-051: a branch head that is an ancestor of origin's copy of the
         // branch is pushed (the probe fetches that copy into main when needed).
         // trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
-        match crate::seat_clone::probe_counting_origin(
-            &project_root,
-            &target.worktree_path,
-            Some(&target.branch),
-            &shipped,
-            None,
-        ) {
+        match crate::seat_clone::retry_inspection(|deadline| {
+            crate::seat_clone::probe_counting_origin(
+                &project_root,
+                &target.worktree_path,
+                Some(&target.branch),
+                &shipped,
+                deadline,
+            )
+        }) {
             crate::seat_clone::Probe::Known(facts) => Some(facts),
             crate::seat_clone::Probe::Unknown(why) if force && discard_unpushed => {
                 eprintln!(

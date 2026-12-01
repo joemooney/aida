@@ -760,7 +760,7 @@ pub(crate) fn publish_queue_exit_recorded(
             &main,
             spec,
             || post_exit_commit_reported(&main, tree, spec, lane, clean_exit),
-            || crate::seat_clone::probe(&main, tree),
+            || inspect_for_publication(&main, tree),
             publish,
             || {
                 if skip_unchanged_notice(clean_exit, no_change)? {
@@ -889,6 +889,36 @@ fn bug_2488_failed_unchanged_exit_retains_advisor_notice() {
     assert!(!skip_unchanged_notice(true, || Ok(false)).unwrap());
 }
 
+// trace:BUG-2810 | ai:codex
+#[derive(Debug)]
+pub(crate) struct PublishDeferred(String);
+
+impl std::fmt::Display for PublishDeferred {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for PublishDeferred {}
+
+pub(crate) fn inspect_for_publication(
+    main: &Path,
+    tree: &Path,
+) -> Result<crate::seat_clone::Probe> {
+    let probe = crate::seat_clone::retry_inspection(|end| {
+        crate::seat_clone::probe_until(main, tree, &[], end)
+    });
+    if let crate::seat_clone::Probe::Unknown(why) = probe {
+        let head = crate::seat_clone::inspection_head(main, tree);
+        let repo = crate::shell_quote(&main.to_string_lossy());
+        let seat = crate::shell_quote(&tree.to_string_lossy());
+        return Err(PublishDeferred(format!(
+            "publish deferred: seat {seat}, commit {} ({why}). Retry: cd {repo} && aida ship --from-seat {seat}",
+            head.as_deref().unwrap_or("at seat HEAD (SHA unavailable)")
+        )).into());
+    }
+    Ok(probe)
+}
+
 // These effects are injected at the publication boundary so tests exercise
 // the same veto, probe and dispatch as all three lane exit paths.
 // trace:STORY-2475 | ai:codex
@@ -896,7 +926,7 @@ pub(crate) fn publish_queue_exit_with(
     main: &Path,
     spec: &str,
     commit: impl FnOnce() -> PostExitCommit,
-    probe: impl FnOnce() -> crate::seat_clone::Probe,
+    probe: impl FnOnce() -> Result<crate::seat_clone::Probe>,
     publish: impl Fn() -> Result<()>,
     notify: impl FnOnce() -> Result<()>,
 ) -> Result<QueueExitOutcome> {
@@ -906,7 +936,7 @@ pub(crate) fn publish_queue_exit_with(
     }
     let no_change = std::cell::Cell::new(false);
     finish_queue_exit(commit(), &publish, || {
-        match probe() {
+        match probe()? {
             crate::seat_clone::Probe::Known(facts) if facts.unpushed > 0 => return publish(),
             crate::seat_clone::Probe::Unknown(why)
             | crate::seat_clone::Probe::HasSubmodules(why) => {
@@ -1404,7 +1434,7 @@ mod queue_exit_tests {
                             tmp.path(),
                             "TASK-3608",
                             || PostExitCommit::Clean,
-                            || Probe::Known(ProbeFacts::default()),
+                            || Ok(Probe::Known(ProbeFacts::default())),
                             || panic!("no bundle for clean no-change"),
                             || Ok(()),
                         )
@@ -1435,10 +1465,10 @@ mod queue_exit_tests {
                 "TASK-3608",
                 || PostExitCommit::Clean,
                 || {
-                    Probe::Known(ProbeFacts {
+                    Ok(Probe::Known(ProbeFacts {
                         dirty: vec!["? pending".into()],
                         ..Default::default()
-                    })
+                    }))
                 },
                 || panic!("dirty probe must refuse"),
                 || panic!("dirty must not notify"),
@@ -1466,10 +1496,10 @@ mod queue_exit_tests {
                 "STORY-2475",
                 || PostExitCommit::Clean,
                 || {
-                    Probe::Known(ProbeFacts {
+                    Ok(Probe::Known(ProbeFacts {
                         unpushed,
                         ..Default::default()
-                    })
+                    }))
                 },
                 || {
                     published.set(published.get() + 1);
@@ -1500,7 +1530,7 @@ mod queue_exit_tests {
                 tmp.path(),
                 "STORY-2475",
                 || PostExitCommit::Clean,
-                || probe,
+                || Ok(probe),
                 || panic!("unknown must not publish"),
                 || panic!("unknown must not claim no changes"),
             )
@@ -1511,10 +1541,10 @@ mod queue_exit_tests {
             tmp.path(),
             "STORY-2475",
             || PostExitCommit::Clean,
-            || Probe::Known(ProbeFacts {
+            || Ok(Probe::Known(ProbeFacts {
                 unpushed: 1,
                 ..Default::default()
-            }),
+            })),
             || anyhow::bail!("push refused"),
             || panic!("failed publication is not no changes")
         )

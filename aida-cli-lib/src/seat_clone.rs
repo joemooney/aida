@@ -1173,14 +1173,14 @@ const SALVAGE_OUTPUT_CAP: u64 = 64 * 1024 * 1024;
 /// only as an allowlisted value, `reftable`; anything else is left out,
 /// which can only make the probe fail and the host keep the clone.
 // trace:TASK-2053 | ai:claude
-fn probe_repo_config(main: &Path, clone: &Path) -> String {
+fn probe_repo_config(main: &Path, clone: &Path, deadline: Option<std::time::Instant>) -> String {
     let mut cmd = git(main);
     cmd.args(["rev-parse", "--show-object-format"]);
     let mut extensions = Vec::new();
-    if run(cmd, "read the object format").is_ok_and(|format| format == "sha256") {
+    if run_bounded(cmd, "", deadline).is_some_and(|format| format.trim() == "sha256") {
         extensions.push("\tobjectformat = sha256\n");
     }
-    if clone_ref_storage(main, clone).as_deref() == Some("reftable") {
+    if clone_ref_storage(main, clone, deadline).as_deref() == Some("reftable") {
         extensions.push("\trefstorage = reftable\n");
     }
     if extensions.is_empty() {
@@ -1197,7 +1197,11 @@ fn probe_repo_config(main: &Path, clone: &Path) -> String {
 /// through a symlink) and parsed by `git config --file` on a host-side copy,
 /// which follows no include.
 // trace:TASK-2053 | ai:claude
-fn clone_ref_storage(main: &Path, clone: &Path) -> Option<String> {
+fn clone_ref_storage(
+    main: &Path,
+    clone: &Path,
+    deadline: Option<std::time::Instant>,
+) -> Option<String> {
     let body = aida_core::seat_clone_detect::read_regular_file(&clone.join(".git").join("config"))?;
     let copy = tempfile::NamedTempFile::new().ok()?;
     std::fs::write(copy.path(), body).ok()?;
@@ -1205,9 +1209,7 @@ fn clone_ref_storage(main: &Path, clone: &Path) -> Option<String> {
     cmd.args(["config", "--file"])
         .arg(copy.path())
         .args(["--get", "extensions.refstorage"]);
-    run(cmd, "read the clone's ref storage")
-        .ok()
-        .map(|value| value.to_ascii_lowercase())
+    run_bounded(cmd, "", deadline).map(|value| value.trim().to_ascii_lowercase())
 }
 
 /// The bwrap argv that runs a program against `clone` for the host: no
@@ -1536,7 +1538,7 @@ fn run_sandboxed_as(
     let repo_config = tempfile::NamedTempFile::new()
         .and_then(|mut file| {
             use std::io::Write;
-            file.write_all(probe_repo_config(main, clone).as_bytes())?;
+            file.write_all(probe_repo_config(main, clone, deadline).as_bytes())?;
             Ok(file)
         })
         .map_err(|error| failed(format!("could not write the probe's git config: {error}")))?;
@@ -2126,6 +2128,40 @@ fn ship_cleanup_deadline(
     }
     eprintln!("  inspecting seat clone {} (bounded scan)", clone.display());
     ship_cleanup_cap(deadline)
+}
+
+// Retry inconclusive read-only inspections. Automated ship cleanup keeps its
+// tighter deadline. trace:BUG-2810 | ai:codex
+pub(crate) fn retry_inspection(mut read: impl FnMut(Option<std::time::Instant>) -> Probe) -> Probe {
+    use std::time::{Duration, Instant};
+    let seconds = aida_core::exec_context::Environment::capture()
+        .var("AIDA_SEAT_INSPECTION_ATTEMPT_SECS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .filter(|seconds| (1..=120).contains(seconds))
+        .unwrap_or(120);
+    let cleanup = ship_cleanup_cap(None);
+    for attempt in 1..=3 {
+        let end = Instant::now() + Duration::from_secs(seconds);
+        let result = read(Some(cleanup.map_or(end, |limit| limit.min(end))));
+        let delay = Duration::from_secs(attempt);
+        if !matches!(result, Probe::Unknown(_))
+            || attempt == 3
+            || cleanup.is_some_and(|limit| Instant::now() + delay >= limit)
+        {
+            return result;
+        }
+        std::thread::sleep(delay);
+    }
+    unreachable!()
+}
+
+pub(crate) fn inspection_head(main: &Path, clone: &Path) -> Option<String> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let args = ["rev-parse", "--verify", "HEAD^{commit}"].map(std::ffi::OsStr::new);
+    let out = run_sandboxed_until(clone, main, "git", &args, 128, Some(deadline)).ok()?;
+    let oid = std::str::from_utf8(&out).ok()?.trim();
+    is_full_oid(oid).then(|| oid.to_owned())
 }
 
 // One deadline covers all four sandbox calls and the host git that checks the
@@ -3853,7 +3889,7 @@ fn regenerate_repair_outputs(
         OsStr::new(&pack_outputs),
     ];
     let config = tempfile::NamedTempFile::new()?;
-    std::fs::write(config.path(), probe_repo_config(main, tree))?;
+    std::fs::write(config.path(), probe_repo_config(main, tree, None))?;
     let mut sandbox = commit_sandbox_args(
         tree,
         main,
@@ -6222,7 +6258,7 @@ fn pending_merge_parent(
 fn snapshot_repair_tree(main: &Path, clone: &Path, tree: &str, dest: &Path) -> Result<()> {
     use std::io::Write;
     let mut config = tempfile::NamedTempFile::new()?;
-    config.write_all(probe_repo_config(main, clone).as_bytes())?;
+    config.write_all(probe_repo_config(main, clone, None).as_bytes())?;
     let mut args = probe_sandbox_args(
         clone,
         main,

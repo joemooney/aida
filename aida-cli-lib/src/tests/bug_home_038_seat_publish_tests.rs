@@ -4788,7 +4788,7 @@ fn bug_2488_other_branch_work_refuses_no_change_publication() {
         &fx.main,
         "BUG-2488",
         || crate::ship_from_seat::PostExitCommit::Clean,
-        || crate::seat_clone::probe(&fx.main, &tree),
+        || Ok(crate::seat_clone::probe(&fx.main, &tree)),
         || crate::ship_from_seat::require_lease_branch_work(&fx.main, &tree),
         || panic!("unpushed branch work must reach publication refusal"),
     )

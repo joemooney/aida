@@ -186,7 +186,7 @@ impl Reservation {
     // trace:STORY-2640 | ai:codex
     pub(crate) fn reconcile_branch(&mut self, tree: &Path) -> Result<String> {
         let branch = if crate::seat_clone::host_recorded_clone(&self.main, tree).is_some() {
-            match crate::seat_clone::probe(&self.main, tree) {
+            match crate::ship_from_seat::inspect_for_publication(&self.main, tree)? {
                 crate::seat_clone::Probe::Known(facts) => {
                     facts.branch.context("fast gate seat is detached")?
                 }
@@ -466,11 +466,13 @@ fn release_locked(main: &Path, branch: &str) -> Result<()> {
 /// Publication errors remain errors, with their gate evidence intact.
 // trace:STORY-2640 | ai:codex
 pub(crate) fn publication_result<T>(main: &Path, branch: &str, result: Result<T>) -> Result<T> {
-    if result.is_err() {
+    if let Err(error) = &result {
         if let Err(error) = release(main, branch) {
             eprintln!("fast gate publication cleanup: {error:#}");
         }
-        eprintln!("{}", result_line(main, branch, "publication failed:"));
+        if !error.is::<crate::ship_from_seat::PublishDeferred>() {
+            eprintln!("{}", result_line(main, branch, "publication failed:"));
+        }
     }
     result
 }
@@ -552,7 +554,7 @@ fn commit(main: &Path, tree: &Path, spec: &str, lease: &str, clean: bool) -> Res
 /// the ordinary sanitized host reader, which refuses private clones.
 fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
     if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
-        match crate::seat_clone::probe(main, tree) {
+        match crate::ship_from_seat::inspect_for_publication(main, tree)? {
             crate::seat_clone::Probe::Known(facts) => {
                 anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
                 facts.head.context("fast gate seat has no head")
@@ -660,7 +662,10 @@ pub(crate) fn native(
 ) -> Result<bool> {
     let result = match native_inner(main, tree, spec, lease, branch, clean, &mut repair) {
         Ok(ready) => Ok(ready),
-        Err(error) if error.is::<NativeCommitError>() => {
+        Err(error)
+            if error.is::<NativeCommitError>()
+                || error.is::<crate::ship_from_seat::PublishDeferred>() =>
+        {
             publication_result(main, branch, Err(error))
         }
         Err(error) => native_error(main, branch, lease, &error, || snapshot(main, tree, branch)),

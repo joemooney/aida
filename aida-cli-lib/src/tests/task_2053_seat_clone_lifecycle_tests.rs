@@ -3574,3 +3574,6 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(!summary.contains("git "), "{summary}");
     }
 }
+
+#[path = "bug_2810_seat_inspection_tests.rs"]
+mod bug_2810_seat_inspection_tests;

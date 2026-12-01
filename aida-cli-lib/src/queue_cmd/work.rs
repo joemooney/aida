@@ -8586,6 +8586,7 @@ pub(crate) fn refuse_unpresentable_contained_reviewer(contained: bool) -> Result
 pub(crate) fn pickup_failure_offers_manual_continuation(err: &anyhow::Error) -> bool {
     err.downcast_ref::<crate::standalone_implementer::StandaloneImplementerExit>()
         .is_none()
+        && !err.is::<crate::ship_from_seat::PublishDeferred>()
         && err.downcast_ref::<NoReviewVerdict>().is_none()
         && err.downcast_ref::<ReviewerVendorExit>().is_none()
 }
