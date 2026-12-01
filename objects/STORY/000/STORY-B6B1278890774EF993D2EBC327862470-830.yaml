@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-01T03:33:34.885993202Z
+modified_at: 2026-12-01T04:32:33.682462819Z
 req_type: Story
 tags:
 - landing
@@ -870,6 +870,21 @@ comments:
   modified_at: 2026-12-01T03:33:34.715524780Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a22fe0-95a2-72d1-bb80-943b11ebfe26
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 21:32):
+    # STORY-3131 round on #4931 (advisor-123 20:34 ruling on the CR @0792bc13; all 3 findings stand). Lane: CODEX. MAIN, EXISTING branch of #4931 (story-3131-episodes-and-diagnosis; rework it in place; it is NOT a reason to stop). Keep the PR's existing trailer. ≤200 changed lines. Address ONLY these three items.
+    1 (AC2/AC3): report delivery before acknowledgement. Write the advisor's due_failure ledger record FIRST (~line 1502). Advance and save last_seen_event_ts (~line 1408) ONLY after that write succeeds; record_outcome_local (~4304) must not mark the episode acknowledged before delivery. Test: a failed ledger write leaves the cursor unchanged, and the next tick re-delivers.
+    2 (AC1): acknowledgement suppression holds for the WHOLE drought episode, including while a different train holds a healthy Busy lock (drought_finding ~437; suppression ~777-805). Test: a reported supervised PR waiting at the same head and base tip, with another train running, does not re-alert.
+    3 (AC2): the pinned train probe fetches the approved same-repository tip before the Head gate (LiveChecks::fetch_head ~2702-2706 under AIDA_DROUGHT_EXPECTED_HEAD), OR reports "head not fetched" as an explicit typed refusal, never a silent stop at the Head gate. Test it.
+    PR BODY: for each finding, state whether it predates the approved 8a9bff04 or came from the merge resolution.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the watchdog tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T04:32:33.682462819Z
+  modified_at: 2026-12-01T04:32:33.682462819Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
