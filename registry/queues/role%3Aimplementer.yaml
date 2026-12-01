@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
+  position: -1563000
+  added_by: role:implementer
+  note: 'r3 CR on #4996 @ff51f80'
+  added_at: 2026-12-01T06:33:46.557139473Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22922-7f74-77c3-b80a-5bec9765df05
   position: -1562000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: 'r3 STOP: verified-train bypass; sketch signed'
   added_at: 2026-12-01T05:30:48.054223394Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
-  position: -1560000
-  added_by: role:implementer
-  note: 'r2 CR on #4996 @bfd80e9f'
-  added_at: 2026-12-01T05:24:34.598505799Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a21272-0001-7041-9d91-e0fef9f67516
