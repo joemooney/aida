@@ -1,0 +1,26 @@
+id: 01a23288-d791-7460-8355-e2283a28c5ce
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-1984
+agreed_id: TASK-4018
+title: 'STORY-3321 S2: route mail renders any job output within the 9 KiB cap, emits MailReceived, and prunes delivered trips'
+description: |
+  STORY-3321 slice S2 (after S1; advisor-123 09:51). The route mail is readable and integrates with the rest of the mailbox.
+
+  ## Acceptance
+  - AC1: rendering. The route body renders any registered job's output, not only a Doctor envelope: worktree gc --fail-on-findings items and string findings render too. The 9 KiB cap applies to the whole body, including a bounded final stderr line (a single long error line can't consume the budget).
+  - AC2: mailbox integration and hygiene. New route deliveries emit the same MailReceived event as a normal mailbox send (suppressed on replay), and trip_mail entries are pruned once a trip is delivered and its job is marked done, so recurring failures don't grow the route YAML indefinitely.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T16:55:58.609393655Z
+modified_at: 2026-12-01T16:55:58.609393655Z
+req_type: Task
+filed_at:
+  code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: bbabdfe2f2f
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
