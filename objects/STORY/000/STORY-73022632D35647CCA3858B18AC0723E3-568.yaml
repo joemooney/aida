@@ -1,0 +1,34 @@
+id: 01a231d4-3dc8-7972-bc93-70d14e411b73
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-568
+title: 'Review PR-5040: [AI:codex] fix(queue): reclaim published work from exited private seats (Refs BUG-2805)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a231b2`) for branch `bug-b6b1278890774ef993d2ebc327862470-565`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5040>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-565` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2805
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5040` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T13:38:42.760387690Z
+modified_at: 2026-12-01T13:38:42.760387690Z
+req_type: Story
+filed_at:
+  code_sha: 91739a206631be16eef34899d5be1f0a23c15082
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 91739a2066
+  session: 01a231b2e184
