@@ -379,9 +379,10 @@ pub(crate) fn apply_draft_landed_flip(
     r: &mut aida_core::Requirement,
     sha: &str,
     now: chrono::DateTime<chrono::Utc>,
-) {
-    let prior_status = r.status.clone();
-    r.set_status_from_str("Done");
+) -> bool {
+    let Some(prior_status) = completion::mark_from_git(r, RequirementStatus::Done) else {
+        return false;
+    };
     // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
     aida_core::conflict::record_status_transition(
         r,
@@ -399,6 +400,7 @@ pub(crate) fn apply_draft_landed_flip(
             short
         ),
     ));
+    true
 }
 
 /// BUG-1506: write the `Draft → Done` flip for each `(spec_id, sha)` pair
@@ -437,17 +439,17 @@ pub(crate) fn apply_draft_to_done_bumps(
             // Plain lookup: a checked one on a bare GitBackend reloads the whole
             // store per spec. Trailer ids were vetted by trailer_spec_or_skip.
             // trace:TASK-1468 | ai:claude
-            let Some(mut r) = backend.get_requirement_by_spec_id(spec_id)? else {
+            let Some(r) = backend.get_requirement_by_spec_id(spec_id)? else {
                 continue;
             };
-            if !matches!(r.status, RequirementStatus::Draft)
-                || auto_bump_evidence_is_stale(project_root, &r, sha)
-            {
-                continue;
-            }
-            apply_draft_landed_flip(&mut r, sha, now);
-            backend.update_requirement(&r)?;
-            confirmed.push((spec_id.clone(), sha.clone()));
+            backend.update_spec_atomically(&r, |r| {
+                if r.status == RequirementStatus::Draft
+                    && !auto_bump_evidence_is_stale(project_root, r, sha)
+                    && apply_draft_landed_flip(r, sha, now)
+                {
+                    confirmed.push((spec_id.clone(), sha.clone()));
+                }
+            })?;
         }
         return Ok(confirmed);
     }
@@ -1374,7 +1376,7 @@ pub(crate) fn complete_flip_under_lock(
     let Some(parent) = locked.get_requirement_by_spec_id(&flip.spec_id) else {
         return false;
     };
-    if crate::publication_completion::has_completion_blocker(locked, parent) {
+    if crate::publication_completion::slice_plan_outstanding(locked, parent) {
         return false;
     }
     let id = parent.id;
@@ -1410,13 +1412,16 @@ pub(crate) fn apply_auto_bump_flip(
     if auto_bump_evidence_is_stale(project_root, r, &flip.sha) {
         return false;
     }
+    let Some(prior_status) = completion::mark_from_git(r, RequirementStatus::Completed) else {
+        return false;
+    };
     // BUG-477: record the merge-driven bump in the per-spec history the same
     // way the manual `aida edit --status` path does.
     // trace:STORY-1418 | ai:claude
     // Surface suspicious round completion while preserving ordinary merge-driven
     // In Progress completion. Open PRs are separately withheld before this seam.
     // trace:BUG-2635 | ai:codex
-    if r.status == RequirementStatus::InProgress {
+    if prior_status == RequirementStatus::InProgress {
         let warning = format!(
             "Auto-completion warning: {} was In Progress when merge {} completed it; verify that no active round remains.",
             flip.spec_id, flip.sha
@@ -1427,7 +1432,6 @@ pub(crate) fn apply_auto_bump_flip(
             warning,
         ));
     }
-    let prior_status = completion::mark_completed(r);
     // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
     aida_core::conflict::record_status_transition(
         r,
@@ -1768,8 +1772,9 @@ pub(crate) fn apply_closure_hold(
     }
     let mut changed = false;
     if !matches!(r.status, RequirementStatus::Done) {
-        let prior = r.status.clone();
-        r.set_status_from_str("Done");
+        let Some(prior) = completion::mark_from_git(r, RequirementStatus::Done) else {
+            return false;
+        };
         // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
         aida_core::conflict::record_status_transition(
             r,
@@ -1898,7 +1903,9 @@ pub(crate) fn apply_stale_review_flip(
         return false;
     }
     // trace:STORY-1418 | ai:claude
-    let prior = completion::mark_completed(r);
+    let Some(prior) = completion::mark_from_git(r, RequirementStatus::Completed) else {
+        return false;
+    };
     // BUG-477: record the flip-to-Completed in the per-spec history too.
     // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
     aida_core::conflict::record_status_transition(r, aida_core::conflict::AUTO_BUMP_AUTHOR, &prior);
@@ -2106,7 +2113,9 @@ pub(crate) fn apply_stranded_review_pr_resolution(
     match resolution.outcome {
         StrandedReviewPrOutcome::Merged => {
             // trace:STORY-1418 | ai:claude
-            completion::mark_completed(r);
+            if completion::mark_from_git(r, RequirementStatus::Completed).is_none() {
+                return false;
+            }
             r.failure_reason = None;
             let info = r
                 .implementation_info
@@ -3058,11 +3067,10 @@ fn auto_bump_scan(
             // Plain lookup: a checked one on a bare GitBackend reloads the whole
             // store per spec. These ids come from the loaded store's own rows.
             // trace:TASK-1468 | ai:claude
-            let Some(mut r) = backend.get_requirement_by_spec_id(spec_id)? else {
-                continue;
-            };
-            if apply_stale_review_flip(&mut r, sha, *pr_n, now, project_root) {
-                backend.update_requirement(&r)?;
+            if let Some(r) = backend.get_requirement_by_spec_id(spec_id)? {
+                backend.update_spec_atomically(&r, |r| {
+                    apply_stale_review_flip(r, sha, *pr_n, now, project_root);
+                })?;
             }
         }
         // TASK-1296 / BUG-1543: review stories stranded Draft/Approved/InProgress
@@ -3072,11 +3080,10 @@ fn auto_bump_scan(
             // Plain lookup: a checked one on a bare GitBackend reloads the whole
             // store per spec. These ids come from the loaded store's own rows.
             // trace:TASK-1468 | ai:claude
-            let Some(mut r) = backend.get_requirement_by_spec_id(&resolution.spec_id)? else {
-                continue;
-            };
-            if apply_stranded_review_pr_resolution(&mut r, resolution, now) {
-                backend.update_requirement(&r)?;
+            if let Some(r) = backend.get_requirement_by_spec_id(&resolution.spec_id)? {
+                backend.update_spec_atomically(&r, |r| {
+                    apply_stranded_review_pr_resolution(r, resolution, now);
+                })?;
             }
         }
     } else if has_flip_work {
@@ -4348,7 +4355,10 @@ pub(crate) fn handle_db_reconcile_status(
                 // in the per-spec history, matching the manual edit path's
                 // status field_change shape. trace:BUG-477
                 // trace:STORY-1418 | ai:claude
-                let prior_status = completion::mark_completed(r);
+                let Some(prior_status) = completion::mark_from_git(r, RequirementStatus::Completed)
+                else {
+                    continue;
+                };
                 // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
                 aida_core::conflict::record_status_transition(
                     r,
@@ -4396,7 +4406,9 @@ pub(crate) fn handle_db_reconcile_status(
             }
             if let Some(r) = target.map(|index| &mut s.requirements[index]) {
                 // trace:STORY-1418 | ai:claude
-                let prior = completion::mark_completed(r);
+                let Some(prior) = completion::mark_from_git(r, RequirementStatus::Completed) else {
+                    continue;
+                };
                 // BUG-477: record the reconcile stale-review flip-to-Completed
                 // in the per-spec history too, mirroring the manual edit
                 // path's status field_change shape. trace:BUG-477
@@ -4641,6 +4653,9 @@ fn plan_reconcile_seam(
                 return SeamVerdict::Changed(
                     "its ID now resolves to a different requirement".to_string(),
                 );
+            }
+            if completion::has_unchecked_acceptance(current) {
+                return SeamVerdict::Changed("it has unchecked acceptance criteria".to_string());
             }
             let status_ok = match item.kind {
                 SeamKind::Hold | SeamKind::Flip => auto_bump_eligible_status(&current.status),

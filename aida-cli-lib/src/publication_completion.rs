@@ -51,7 +51,7 @@ pub(crate) fn slice_plan_outstanding(store: &RequirementsStore, req: &Requiremen
 
 // trace:TASK-3743 | ai:codex
 pub(crate) fn has_completion_blocker(store: &RequirementsStore, req: &Requirement) -> bool {
-    slice_plan_outstanding(store, req) || crate::criteria::acceptance_criteria(&req.description).1
+    slice_plan_outstanding(store, req) || crate::completion::has_unchecked_acceptance(req)
 }
 
 /// True when `child` was filed from a plan's `## Followups` section (it

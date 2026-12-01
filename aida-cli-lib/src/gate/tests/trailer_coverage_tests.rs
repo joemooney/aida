@@ -231,6 +231,22 @@ fn the_squash_subject_drops_the_refused_trailer_and_names_the_claim() {
         trailer.notes.iter().any(|n| n.contains("TASK-1-114")),
         "{trailer:?}"
     );
+    let mut store = aida_core::DatabaseBackend::load(&backend).unwrap();
+    store
+        .get_requirement_by_spec_id_mut(NODE_138)
+        .unwrap()
+        .description = "## Acceptance\n- [ ] Required".into();
+    aida_core::DatabaseBackend::save(&backend, &store).unwrap();
+    let title = format!("fix: x ({NODE_138}) ({NODE_138})");
+    let pr = crate::pr_cmd::PrShipMetadata {
+        title: title.clone(),
+        ..pr
+    };
+    let (subject, trailer) =
+        crate::pr_cmd::derive_pr_ship_squash_subject_from_message(root, &pr, BRANCH, &title, false)
+            .unwrap();
+    assert!(trailer.ids.is_empty());
+    assert!(crate::trailer_coverage::commit_completion_ids(&subject.unwrap()).is_empty());
 }
 
 /// A git project whose root holds one commit and a store with the incident

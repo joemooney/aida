@@ -279,17 +279,25 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
     let (mut headed, mut inline) = (Vec::new(), Vec::new());
     let mut section = None;
     let mut list_depth = 0;
+    let mut saw_list = false;
     let mut unchecked = false;
     while let Some((event, range)) = events.next() {
         match event {
             Event::Start(tag @ (Tag::BlockQuote(_) | Tag::CodeBlock(_))) => {
+                if list_depth == 0 && saw_list {
+                    section = None;
+                }
                 events
                     .by_ref()
                     .find(|(event, span)| *span == range && *event == Event::End(tag.to_end()));
             }
-            Event::Start(Tag::List(_)) => list_depth += 1,
+            Event::Start(Tag::List(_)) => {
+                saw_list |= list_depth == 0;
+                list_depth += 1;
+            }
             Event::End(TagEnd::List(_)) => list_depth -= 1,
             Event::Start(Tag::Heading { .. }) if list_depth == 0 => {
+                saw_list = false;
                 let mut title = String::new();
                 for (event, _) in events.by_ref() {
                     match event {
@@ -306,11 +314,12 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                 let paragraph = &description[range];
                 let mut lines = paragraph.lines();
                 let destination = match section {
-                    Some(false) => &mut headed,
-                    Some(true) if explicit_acceptance_prefix(paragraph.trim_start()).is_some() => {
+                    Some(false) if !saw_list => &mut headed,
+                    Some(true) if !saw_list && bullet_text(paragraph.trim_start()).is_some() => {
                         &mut inline
                     }
                     _ if lines.any(is_inline_acceptance_marker) => {
+                        saw_list = false;
                         section = Some(true);
                         &mut inline
                     }
@@ -320,9 +329,10 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                     }
                 };
                 destination.extend(
-                    lines.map(str::trim).filter_map(|text| {
-                        explicit_acceptance_prefix(text).map(|_| text.to_owned())
-                    }),
+                    lines
+                        .map(str::trim)
+                        .filter_map(bullet_text)
+                        .map(str::to_owned),
                 );
             }
             Event::Start(Tag::Item) if section.is_some() => {
@@ -359,6 +369,7 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                     headed.extend(rows);
                 }
             }
+            Event::Start(_) | Event::Rule if list_depth == 0 && saw_list => section = None,
             _ => {}
         }
     }
@@ -1541,16 +1552,15 @@ mod tests {
     #[test]
     fn acceptance_sections_join_continuations_and_stop_at_fences_or_prose() {
         // trace:BUG-1219 | ai:codex
-        let desc = "Acceptance criteria:\n- first line\n  continued line\n\nprose after section\n- not included";
+        let desc = "## Acceptance\n- first line\n  continued line\n\nImplementation notes:\n\n- [ ] example";
         let criteria = parse_acceptance_criteria("BUG-1", desc);
         assert_eq!(criteria.len(), 1);
         assert_eq!(criteria[0].text, "first line continued line");
 
         let desc = "## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence";
         let criteria = parse_acceptance_criteria("BUG-1", desc);
-        assert_eq!(criteria.len(), 2);
+        assert_eq!(criteria.len(), 1);
         assert_eq!(criteria[0].text, "before fence");
-        assert_eq!(criteria[1].text, "after fence");
     }
 
     #[test]

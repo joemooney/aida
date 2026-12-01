@@ -58,6 +58,24 @@ pub(crate) fn mark_completed(req: &mut Requirement) -> RequirementStatus {
     prior
 }
 
+// trace:TASK-3743 | ai:codex
+pub(crate) fn has_unchecked_acceptance(req: &Requirement) -> bool {
+    crate::criteria::acceptance_criteria(&req.description).1
+}
+
+pub(crate) fn mark_from_git(
+    req: &mut Requirement,
+    status: RequirementStatus,
+) -> Option<RequirementStatus> {
+    (!has_unchecked_acceptance(req)).then(|| match status {
+        RequirementStatus::Completed => mark_completed(req),
+        _ => {
+            req.custom_status = None;
+            std::mem::replace(&mut req.status, status)
+        }
+    })
+}
+
 /// Move `req` into Completed, persist it with `persist`, and emit the durable
 /// ship record when this was a real transition (prior status not Completed).
 ///

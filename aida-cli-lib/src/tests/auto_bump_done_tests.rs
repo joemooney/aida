@@ -2188,10 +2188,19 @@ fn reconcile_status_replays_missed_bump() {
         &["commit", "-m", &format!("feat: x ({})", spec_id)],
     );
 
-    let r = handle_db_reconcile_status(&store_path, None, None, false);
-    assert!(r.is_ok(), "reconcile-status failed: {:?}", r.err());
-
     let storage = Storage::new(store_path.clone());
+    let mut store = storage.load().unwrap();
+    let req = store.get_requirement_by_spec_id_mut(&spec_id).unwrap();
+    req.description = "## Acceptance\n- [ ] Required".into();
+    storage.save(&store).unwrap();
+    handle_db_reconcile_status(&store_path, None, None, false).unwrap();
+    let mut store = storage.load().unwrap();
+    let req = store.get_requirement_by_spec_id_mut(&spec_id).unwrap();
+    assert_eq!(req.status, RequirementStatus::Done);
+    req.description = "## Acceptance\n- [x] Required".into();
+    storage.save(&store).unwrap();
+    handle_db_reconcile_status(&store_path, None, None, false).unwrap();
+
     let after = storage.load().unwrap();
     let req = after.get_requirement_by_spec_id(&spec_id).unwrap();
     assert!(

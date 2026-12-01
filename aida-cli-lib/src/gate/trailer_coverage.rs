@@ -261,7 +261,7 @@ pub(crate) fn admits(
     };
     let refusal = coverage.and_then(|c| c.refusal(store, id)).or_else(|| {
         // trace:TASK-3743 | ai:codex
-        let unchecked = crate::criteria::acceptance_criteria(&req.description).1;
+        let unchecked = crate::completion::has_unchecked_acceptance(req);
         unchecked.then(|| format!("{id}: unchecked acceptance criteria"))
     });
     match refusal {

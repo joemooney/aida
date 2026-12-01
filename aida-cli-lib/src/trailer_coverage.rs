@@ -98,7 +98,7 @@ pub(crate) fn rewrite_body_trailers(
 
 /// `line` rewritten (see [`rewrite_body_trailers`]), or `None` when none of
 /// its trailers is uncovered.
-fn rewrite_trailer_line(
+pub(crate) fn rewrite_trailer_line(
     line: &str,
     uncovered: &mut impl FnMut(&str) -> Option<()>,
 ) -> Option<String> {

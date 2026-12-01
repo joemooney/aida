@@ -44,6 +44,7 @@ fn task_3743_acceptance_controls_publication() {
     let legacy = "Acceptance:\n\nAC1. Existing criterion\n\n- [ ] Remaining criterion\n";
     let tab = "## Acceptance\n-\t[ ] Real criterion\n";
     let expected = ["AC1. Existing criterion", "Remaining criterion"];
+    assert_eq!(acceptance_criteria("Acceptance:\n2) Second outcome").0, ["Second outcome"]);
     assert_eq!(acceptance_criteria(legacy).0, expected);
     assert_eq!(acceptance_criteria(tab).0, ["Real criterion"]);
     for (description, completes) in [
