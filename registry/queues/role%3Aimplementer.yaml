@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
+  position: -1594000
+  added_by: role:implementer
+  note: 'r3 CR #4768 @4a5f3949'
+  added_at: 2026-12-01T12:54:07.840272074Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22781-f583-7422-b6b8-2959e1a22dc1
   position: -1593000
   added_by: role:implementer
@@ -128,13 +135,6 @@
   added_by: role:implementer
   note: 'r3 fan-out CR on #4923 @dc26baee'
   added_at: 2026-12-01T02:28:05.907438307Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
-  position: -1547000
-  added_by: role:implementer
-  note: 'r2 CR on #4768 @df772809'
-  added_at: 2026-12-01T02:11:02.510297523Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20df2-c61b-7940-9251-afb2b90e7879
