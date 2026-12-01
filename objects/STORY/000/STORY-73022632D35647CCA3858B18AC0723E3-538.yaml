@@ -1,0 +1,32 @@
+id: 01a22f82-49a9-7051-a71c-5a293e68be64
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-538
+title: 'Review PR-4996: [AI:codex] fix(doctor): report uncommitted init scaffolding (TASK-3578)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22f61`) for branch `task-b6b1278890774ef993d2ebc327862470-1621`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4996>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1621` → `integration`
+
+  ## Covers
+
+  - TASK-3578
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4996` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T02:49:57.417936272Z
+modified_at: 2026-12-01T02:49:57.417936272Z
+req_type: Story
+filed_at:
+  code_sha: 4692264736e52b86718a6f27c85d0724e30d206f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: c0249497a1
+  session: 01a22f61b863
