@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T18:48:35.987146315Z
+modified_at: 2026-12-01T18:48:54.059359149Z
 req_type: Bug
 tags:
 - strict
@@ -184,6 +184,24 @@ comments:
   modified_at: 2026-12-01T18:48:35.804821392Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a232f0-975b-7333-b862-0cfa13cf5afc
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 11:48):
+    # BUG-2807 r2 on #5047 (MAIN; advisor-123 12:02 ruling on the CR @b658827f; DRIVE; STRICT train code). Lane: CODEX. EXISTING branch of #5047 (rework it in place; it is NOT a reason to stop). Keep the (BUG-2807) trailer. HARD ≤120 changed lines vs main for the WHOLE PR (r1 was 200; F6). Delete r1's per-call retry patching as you replace it.
+    ENFORCE AT THE STEP, NOT PER CALL. r1 patched gh calls one by one, and the review found five more unprotected calls (F1-F5).
+    AC (core): ONE wrapper around the WHOLE final-proof + merge step of the train (pr_train_verified.rs ~311-372 and ~886, forge.rs ~2322/~2334/~6236, forge_tier_runs.rs ~89-108: required-check discovery, Actions runs, train metadata, the pinned-label reads, and gh pr merge).
+    - Inside it, classify every forge error. TRANSIENT = any HTTP 5xx in ANY casing/format (e.g. "gh: HTTP 500", "(HTTP 502)"), truncated/malformed JSON, a syntactically valid but internally INCONSISTENT reply (e.g. total_count 1 with an empty workflow_runs), or a timeout. DEFINITIVE = not mergeable, a required check red, an auth/permission refusal.
+    - TRANSIENT → bounded retry with backoff under ONE overall deadline for the whole step (not a fresh clock per call). If exhausted, the train is SUSPENDED RESUMABLE: members not ejected, the green CI result kept, a clear resumable error. Never closed.
+    - DEFINITIVE → no retry.
+    - SAFETY RULE (advisor-added): after a transient error ON THE MERGE CALL ITSELF, RE-READ the PR/merge state before retrying. If the PR is already merged, treat it as LANDED; never a blind second merge.
+    TESTS (fake forge): (a) HTTP 500 on merge + PR not merged → retried → merges; (b) HTTP 500 on merge + PR already merged → landed, no second merge call; (c) a partial Actions reply (total_count 1, empty array) → retried; (d) a truncated metadata read once, then fine → proceeds; (e) transient errors past the deadline → train suspended resumable, not closed; (f) a red required check → no retry.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for pr_train_verified + forge, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results AND `git diff --shortstat origin/main...HEAD` (must be ≤120 changed lines), then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T18:48:54.059359149Z
+  modified_at: 2026-12-01T18:48:54.059359149Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
