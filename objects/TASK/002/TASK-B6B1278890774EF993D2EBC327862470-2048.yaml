@@ -1,0 +1,31 @@
+id: 01a23379-9bf4-7e40-815e-983dc8a66544
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2048
+title: 'Review follow-up: scripts/ratchet-set.json:6 reflows the adjacent existing lease-refusal group’s target arra'
+description: |-
+  From TASK-3712
+  Reviewed sha: bc121175f984b978a97f5259c44dd3bf2a12b29e
+
+  scripts/ratchet-set.json:6 reflows the adjacent existing lease-refusal group’s target array during the merge. This unrelated edit puts the integrated diff two changed lines over the brief’s 60-line cap. Preserve the integration branch’s one-line target array when combining ratchet entries in future merges.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-01T21:18:57.524394548Z
+modified_at: 2026-12-01T21:18:57.524394548Z
+req_type: Task
+tags:
+- carried-from:TASK-3712
+- finding-hash:80f098d4
+- from-review:TASK-3712
+relationships:
+- rel_type: References
+  target_id: 01a229e9-d84c-7e20-ae98-fe0c184d08cf
+  created_at: 2026-12-01T21:18:57.524454495Z
+filed_at:
+  code_sha: bc121175f984b978a97f5259c44dd3bf2a12b29e
+  branch: pr-5063
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0a32e7aed18
+  vendor: claude
+  session: 01a233773153
