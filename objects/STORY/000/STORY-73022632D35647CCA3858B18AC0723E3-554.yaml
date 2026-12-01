@@ -1,0 +1,32 @@
+id: 01a230b5-1806-7521-b1fe-0b24e36c1532
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-554
+title: 'Review PR-5021: [AI:codex] fix(cli): align TOON next commands with displayed IDs (TASK-3694)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23096`) for branch `task-3694-toon-friendly-id`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5021>
+  - Branch: `task-3694-toon-friendly-id` → `main`
+
+  ## Covers
+
+  - TASK-3694
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5021` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-01T08:25:04.262054101Z
+modified_at: 2026-12-01T08:25:04.262054101Z
+req_type: Story
+filed_at:
+  code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
+  branch: main
+  dirty: false
+  aida_version: 0.16.0
+  aida_build_sha: 2abf7ce209
+  session: 01a23096d5ee
