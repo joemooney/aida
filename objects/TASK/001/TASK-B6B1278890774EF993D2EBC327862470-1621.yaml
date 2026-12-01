@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T04:37:31.930150635Z
-modified_at: 2026-12-01T11:38:46.333832293Z
+modified_at: 2026-12-01T11:39:58.683014946Z
 req_type: Task
 tags:
 - carried-from:TASK-3952
@@ -448,6 +448,21 @@ comments:
   modified_at: 2026-12-01T11:38:45.379725168Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23167-f36c-71f1-80f9-3ef87fd5e818
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 04:39):
+    # TASK-3578 FINAL fix-up on #5029 (INTEGRATION track; advisor-123 04:51 ruling on the #5029 CR @167df7a0; the LAST round on TASK-3578; anything further goes to TASK-3999). Lane: CODEX. EXISTING branch task-3578-git-common-dir-scrub (the branch of #5029; rework it in place; it is NOT a reason to stop). If it conflicts with origin/integration, `git merge origin/integration` (a merge commit; never rebase). Keep the (TASK-3578) trailer. ≤20 changed lines.
+    DO (one invariant, no more per-variable scrubbing): before the doctor scaffold probes run git (aida-cli-lib/src/doctor/uncommitted_scaffold.rs ~86-96, and the shared helper it uses), REMOVE EVERY environment key that starts with `GIT_` (a clean git env; this covers GIT_WORK_TREE, GIT_DIR, GIT_INDEX_FILE, GIT_COMMON_DIR, GIT_OBJECT_DIRECTORY, GIT_LITERAL_PATHSPECS, GIT_CONFIG_COUNT/KEY/VALUE, GIT_CONFIG_PARAMETERS, …), and pass the repo explicitly with `git -C <root>`.
+    TESTS: (a) GIT_CONFIG_COUNT=1 with GIT_CONFIG_KEY_0=core.worktree pointing elsewhere: the probe still reads THIS repo's scaffold state; (b) GIT_CONFIG_PARAMETERS setting core.worktree: same; (c) GIT_LITERAL_PATHSPECS=1: pending shipped-skill files are still found. Keep the existing tests passing.
+    STRICT-PATH STOP: if your change would touch any gate, lease, admission, store-lock, receipt/verdict, grant/keyring, seat-write, trust or confinement code, STOP and report instead of editing it.
+    NOTE: on integration, ship --from-seat currently refuses with "trailer reference(s) … do not resolve" (a known bug). If so, end with your commit in place; the integration seat publishes it by hand. Do not amend.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for the doctor tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-01T11:39:58.683014946Z
+  modified_at: 2026-12-01T11:39:58.683014946Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22077-11ed-76d1-add3-845d27de5036
   author: joe
