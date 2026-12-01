@@ -1694,7 +1694,10 @@ fn done_as(
         println!("✓ {job} acknowledged — it clears once the operator runs `aida mandate renew`");
         return Ok(());
     }
-    let config = load_registry(project_root)?;
+    // Resolve the listed job before applying its host skip, so it still
+    // takes precedence over a later entry or a built-in route of the same name.
+    // trace:TASK-3737 | ai:codex
+    let config = load_display_registry(project_root)?;
     let store = store_root(project_root);
     let task = config
         .as_ref()
@@ -1704,6 +1707,9 @@ fn done_as(
     let Some(found) = task.as_ref() else {
         anyhow::bail!("no scheduled job named '{job}' (see `aida schedule list`)");
     };
+    if let Some(reason) = &found.watch_skip {
+        anyhow::bail!("{job}: {reason}");
+    }
     if crate::mail_backlog::is_operator_job(&found.seats) {
         let seat = match seat {
             Ok(seat) => seat,
