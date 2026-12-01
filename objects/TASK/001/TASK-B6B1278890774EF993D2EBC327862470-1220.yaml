@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-01T10:12:39.221376619Z
+modified_at: 2026-12-01T13:00:05.861059788Z
 req_type: Task
 tags:
 - containment
@@ -196,6 +196,13 @@ comments:
   created_at: 2026-12-01T10:12:39.221371301Z
   modified_at: 2026-12-01T10:12:39.221371301Z
   session_id: 01a230f1ff49
+- id: 01a231b0-e2e5-7393-973c-b170fe4c22e2
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 06:05): fan-out on TEST INFRA, so NARROW. r3 = LAST (codex, ≤60 lines): (1) reject /dev/shm and any tmpfs-shared parent as a scratch parent; (2) resolve a relative CARGO_TARGET_DIR against the workspace root before the outside-target check. Deferred as one comment on TASK-3838: host-exported env visibility inside the sandbox for the override/CI guard, and operator path spelling.'
+  created_at: 2026-12-01T13:00:05.733024454Z
+  modified_at: 2026-12-01T13:00:05.733024454Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
