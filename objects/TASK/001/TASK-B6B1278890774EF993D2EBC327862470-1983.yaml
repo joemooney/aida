@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T19:11:20.620813298Z
+modified_at: 2026-12-01T19:11:48.514124255Z
 req_type: Task
 relationships:
 - rel_type:
@@ -121,6 +121,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full pinned landing diff for original head dc2b21ea2201be40fa387d09a1e52d5647a9d1db against main 4b3dcc1de525f612a5df238096f2dfae0f02c4ca. The head is one release commit behind; none of the findings depends on code changed by that commit. GitHub FAST source and compile checks passed at the exact head. The implementer reported a passing maintenance run with the same Rust changes. No local tests were run.. Triage reason: r1 CR #5055 @dc2b21ea (7 blockers; outbox design)'
   created_at: 2026-12-01T19:11:20.620809626Z
   modified_at: 2026-12-01T19:11:20.620809626Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23305-3279-7bb0-a114-517591813d7c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4017):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: dc2b21ea2201
+    Recorded: 2026-12-01T19:02:45.052425521+00:00
+    Findings:
+    1. TASK-4017 AC1 — a named seat can lose the alarm after a successful write. maintenance_schedule.rs:1392 and :1586 turn the configured address into Recipient::Agent and write it without deliveries. For an explicit seat:<name> address, mailbox_logical.rs:2309 and :2369 require an owned delivery sidecar and hide sidecar-less mail from the holder's normal inbox. The scheduler still marks it sent. Preserve the named-seat delivery contract, including binding or queuing through the normal mailbox path, and test receipt through the real logical inbox. Use recipient normalization that preserves the configured identity.
+    2. TASK-4017 AC1/AC2 — a store sync can discard pending alarms or sent markers. resolve_schedule_ledger_conflict at git_ops.rs:3203 keeps one entire YAML file based on run timestamps. If two clones update the same route while one still holds an undelivered trip, the losing revision can contain the only queued body even though its cursor already moved. Taking the other side can also discard a sent marker. Merge trip_mail by ID at the Git conflict boundary, with sent winning for the same ID, and exercise the conflicting-store case. The implementer already filed TASK-73022632D35647CCA3858B18AC0723E3-100 for this failure.
+    3. TASK-4017 AC1/AC2 — an older scheduler can erase the only queued body or sent marker during an ordinary ledger write. The new field at schedule_ledger.rs:159 is ignored by the previous JobLedger deserializer, and save at :270 serializes the previous typed record wholesale. An older binary running schedule done on that route can therefore remove trip_mail after the new scheduler persisted its cursor. Preserve pending state across the supported writer rollout or give the outbox a storage boundary that older writers do not rewrite. Cover an old-format writer round trip.
+    4. TASK-4017 AC2 — a single route's enqueue failure prevents unrelated cursors from being saved. The batch at maintenance_schedule.rs:1527 can fail on one route file, for example a directory at its ledger filename. The presence of any pending envelope takes the early return at :1530 before the project-wide state save at :1538. Existing pending mail also waits behind this batch. Track which route enqueues persisted and advance unaffected job cursors independently. Test a route-ledger write failure with a separate matching event on another job.
+    5. TASK-4017 AC2 — a pathname alone is accepted as proof of delivery. maintenance_schedule.rs:1583 clears the pending record for any regular file at either candidate path, including an unreadable or corrupt mailbox record that the inbox reader skips. Require valid evidence for the same message ID and envelope, including legitimate archive/delete states, before clearing it. Test that an invalid file at the stable ID leaves a retryable delivery.
+    6. TASK-4017 AC2 — checking for an existing message and then using the replace-on-rename writer is racy at maintenance_schedule.rs:1583–1586. Tick locks are per checkout (:4514), while verified seat clones can share the primary mailbox. Two workers with the same pending envelope can both pass the absence check; the later write can replace a message already archived or deleted between writes. Use an atomic create-if-absent publication or a shared per-ID lock and cover concurrent retries that preserve the recipient's message state.
+    7. TASK-4017 AC1 — distinct valid route names can overwrite each other's outbox before mail is sent. The registry accepts both a name such as ops/route and ops_route, while schedule_ledger.rs:216–234 maps both to the same YAML filename. The batch can report success, advance both cursors, then reload only one route's envelope for delivery. Give accepted routes distinct ledger identities or reject path collisions before any cursor moves, with a two-route regression.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-01T19:11:48.345352400Z
+  modified_at: 2026-12-01T19:11:48.345352400Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
