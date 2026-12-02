@@ -5,12 +5,12 @@ description: |-
   Reproduced with installed AIDA 0.16.0, build bbabdfe2f2, in an independent temporary Git repository with one committed text file. Run `aida review prepare --commit HEAD --format json --write out.md`. Exit 0, and `out.md` contains valid JSON with `mode: commit`. The same command without `--format json` writes Markdown beginning `# AIDA Deterministic Review Preparation`. Explicit `--json` also writes JSON.
 
   `aida-cli-lib/src/cli_entry.rs:535` calls the capability gate. `aida-cli-lib/src/output_policy.rs:101` synthesizes `--json` for a global JSON request. `aida-cli-lib/src/review_prepare.rs:851` then passes that boolean as `explicit_json` to `write_json_report`; its helper-level test at line 4292 supplies the booleans directly and misses the dispatch path. TASK-4016 is docs-only and requires verification before documenting this behavior. Implement the precedence fix as a separate code change and cover the actual CLI route with an end-to-end regression test.
-status: Approved
+status: InProgress
 priority: Medium
-owner: dirtlab
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:47:04.736226158Z
-modified_at: 2026-12-02T16:53:40.631846098Z
+modified_at: 2026-12-02T20:24:21.934630790Z
 req_type: Task
 tags:
 - from-advisor:TASK-4016
@@ -47,6 +47,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2386d-fcae-7ec0-90b6-2aa68209fc8b
+  author: aida-session-start
+  timestamp: 2026-12-02T20:24:21.934627141Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
