@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f70371417be226cefc5568eaaaba9666d6e0b850
 
   aida-cli-lib/src/init_cmd.rs:2045-2047 says the ecosystem-scan skill 'only reads the ledger if a project has one'. The skill (aida-core/templates/skills/aida-ecosystem-scan.md:44) and command (aida-core/templates/commands/aida-ecosystem-scan.md:20) actually tell the agent to append to docs/competitive-analysis/ecosystem-watch.md, and with the template deleted they give no create-if-missing step or header. Follow-up: give the skill a create-if-missing step with a minimal header that does not mention scripts/release.sh, and make the init comment match.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:51:34.128367679Z
-modified_at: 2026-12-01T23:19:23.808646237Z
+modified_at: 2026-12-02T01:45:56.112985404Z
 req_type: Task
 tags:
 - carried-from:TASK-3669
@@ -67,6 +67,11 @@ comments:
   created_at: 2026-12-01T19:02:44.197716817Z
   modified_at: 2026-12-01T19:02:44.197716817Z
   session_id: 01a232e50b89
+- id: 01a2346e-0847-7dd0-b6e0-5f6ed177667a
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3704 was In Progress when merge 35db1c5e022789a9a3d9b779c7e19709e63c8cff completed it; verify that no active round remains.'
+  created_at: 2026-12-02T01:45:56.039913726Z
+  modified_at: 2026-12-02T01:45:56.039913726Z
 history:
 - id: 01a22905-cfa6-7022-b8a3-4a93c3cd7d35
   author: joe
@@ -102,6 +107,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2346e-0847-7dd0-b6e0-5f7ba0a337e3
+  author: aida-auto-bump
+  timestamp: 2026-12-02T01:45:56.039926834Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2346e-0890-71a3-a3cb-2e0c2e3b8a1c
+  timestamp: 2026-12-02T01:45:56.112981893Z
+  agent: aida
+  commit_sha: 35db1c5e022789a9a3d9b779c7e19709e63c8cff
+  summary: Reviewed all five files in the generated worksheet's pinned landing diff from main at 9ce49341eeb1a44f2b4efa80d25a322813c34b1c to tree 0a84681635da88300290f4dd4291f996631c6e61. The published head has the same tree. FAST CI and merge-hold-gate passed on the original PR head. The FAST compile job ran all four lease refusal tests, the fence regression, and all three relocated scratch tests. No actionable defects found. TASK-b6b1278890774ef993d2ebc327862470-1985.AC1 — verified by the shared indentation guard before both fence transitions and the passing FAST CI case selected by cargo test -p aida-core --lib snippetless_doc_finding_limits_fence_indentation. TASK-b6b1278890774ef993d2ebc327862470-1985.AC2 — verified by the same CI test's assertions for zero, three, and four leading spaces on opening and closing delimiters for both backticks and tildes. The two supplied untraced criteria have test coverage in the diff via this spec-traced regression. TASK-3678 AC1 — verified by the formatter and MCP schema and handler inspection. MCP claims get release_task with the embedded lease ID, and ordinary sessions still get aida session end. TASK-3678 AC2 — verified by FAST CI running cargo test -p aida-cli-lib --lib bug_2698_lease_refusal_tests. The dedicated claim test checks the absence of session-end advice and the ordinary-session test checks its exact action line. TASK-3704 comment correction — verified by comparing init_cmd.rs with the ecosystem-scan skill and command templates, which direct agents to append dated entries at the stated path. The authoritative brief sets comment-only scope. TASK-3704 ledger creation and header guidance — not-applicable-because the recorded authoritative brief limits this task to correcting the comment. TASK-3705 comment reflow — verified by source inspection against the protected base. The revised discipline-pack paragraph preserves its wording and the surrounding Rust logic.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: f70371417be226cefc5568eaaaba9666d6e0b850
@@ -111,3 +130,7 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228dadd38
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T01:45:56.039923340Z
+  completion_sha: 35db1c5e022789a9a3d9b779c7e19709e63c8cff
