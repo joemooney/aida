@@ -502,7 +502,7 @@ the check evaluates the same coverage rules in memory and reports the reason
 for any refusal. `--json`
 prints `{base, eligible, prs: [{pr, eligible, head, gate, reason, remedy,
 evidence}]}`. The exit status is 0 only when every PR is eligible. A read that
-fails counts as not eligible (`evidence: unavailable`). `--all-open` uses an
+fails counts as ineligible (`evidence: unavailable`, or `evidence: unknown` when mandate admission cannot read the human-gate config). `--all-open` uses an
 explicit 1,000-PR listing limit and refuses results at that limit, failed
 listings, or malformed rows with a nonzero exit instead of reporting eligibility.
 A confirmed empty list remains successful. `--timeout SECS` (default 45) sets

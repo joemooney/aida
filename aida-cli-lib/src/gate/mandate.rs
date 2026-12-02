@@ -2099,6 +2099,8 @@ pub(crate) fn require_mandate_human() -> Result<()> {
 #[cfg(test)]
 #[path = "tests/story_1698_mandate_tests.rs"]
 mod story_1698_mandate_tests;
+#[cfg(test)]
+pub(crate) use story_1698_mandate_tests::with_unreadable_mandate_config; // trace:TASK-3871 | ai:codex
 
 #[cfg(test)]
 #[path = "tests/story_b6b_166_mandate_renew_tests.rs"]

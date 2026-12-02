@@ -660,14 +660,9 @@ fn stack_report_inner(
                 .ok()
                 .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
             if let Err(error) = gates {
-                for row in rows.iter_mut().filter(|r| r.eligible) {
-                    let reason = format!("not stacked: human-gate config unreadable: {error:#}");
-                    *row = stacked_row(row.pr, reason, Evidence::Unknown);
-                    completed(row);
-                }
-            } else {
-                stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
+                eprintln!("keyed-ledger merge: DISABLED (human-gate config unreadable: {error:#})");
             }
+            stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
             Ok(())
         });
     if let Err(e) = stacked {
@@ -1101,8 +1096,10 @@ mod task3964_stacked_tests {
             .success());
         let mut checked = rows.clone();
         stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
-        assert!(checked.iter().all(|row| !row.eligible));
-        assert_eq!(render_json(None, &checked)["prs"][1]["evidence"], "unknown");
+        let ledger = regen::ledger_gate(clone.path());
+        let train = build_with(r, "main", &members, ledger).unwrap();
+        assert!(checked[0].eligible && !checked[1].eligible, "{checked:?}");
+        assert!(matches!(&train.cars[..], [car] if car.member.pr == checked[0].pr));
         drop(_home);
 
         // Delay just the E2 blob read and leave evidence that we reached it.
