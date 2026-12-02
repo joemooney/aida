@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:10:29.829889577Z
+modified_at: 2026-12-02T09:21:52.106495582Z
 req_type: Task
 tags:
 - review-debt
@@ -28,6 +28,11 @@ relationships:
 - rel_type: Supersedes
   target_id: 01a2104f-aea8-7fe1-bf96-3fe2f7fa6eca
   created_at: 2026-11-25T07:34:45.296350604Z
+  created_by: joe
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2360d-bc83-7201-8a77-df2612a2cff9
+  created_at: 2026-12-02T09:21:28.026503373Z
   created_by: joe
 comments:
 - id: 01a235f6-2aee-7dc3-bb9f-28dc79af2b85
@@ -81,6 +86,12 @@ history:
   timestamp: 2026-12-02T08:32:31.418046170Z
   session_id: 01a235e11c4b
   harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2360f-d8e7-7f72-89bd-917c15669c0b
+  author: joe
+  timestamp: 2026-12-02T09:22:17.959027890Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
   changes: []
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
