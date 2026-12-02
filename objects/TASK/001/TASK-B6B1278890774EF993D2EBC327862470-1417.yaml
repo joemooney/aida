@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T10:53:38.625236222Z
+modified_at: 2026-12-02T10:58:10.954639226Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -308,6 +308,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a23667-a18a-7553-a7ba-55f59192052a
+  author: aida-session-start
+  timestamp: 2026-12-02T10:58:10.954637678Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
