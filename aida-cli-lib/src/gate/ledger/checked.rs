@@ -614,11 +614,9 @@ fn require_complete(root: &Path, ledger: &File, ledger_path: &Path) -> Result<bo
 }
 
 // trace:TASK-3683 | ai:codex
-pub(super) fn bindings_certified(root: &Path) -> bool {
-    let Ok(Some((ledger, _))) = ledger_dirs(root) else {
-        return false;
-    };
-    require_complete(root, &ledger, &super::ledger_dir(root)).unwrap_or(false)
+pub(super) fn spec_change_keys(root: &Path, spec: &str) -> Option<Vec<String>> {
+    let mut discovery = discover(root).ok()?.filter(|discovery| discovery.marked)?;
+    discovery.spec_changes(spec, &mut Budget::default()).ok()
 }
 
 /// One change ledger read for this discovery.

@@ -171,7 +171,7 @@ fn spec_changes(root: &Path, spec: &str) -> Option<Vec<ChangeKey>> {
     Some(changes)
 }
 
-/// [`spec_changes`] as keys, read from `start`: every change a review of
+/// Checked candidate keys, read from `start`: every change a review of
 /// `spec` can sit on (its bindings, its index hint and, on evidence of a lost
 /// binding, a full read). `None` if certification or discovery fails.
 ///
@@ -184,10 +184,7 @@ pub(crate) fn spec_change_keys(start: &Path, spec: &str) -> Option<Vec<String>> 
     let root = store_root(start).ok()?;
     let spec = spec_key(spec)?;
     // trace:TASK-3683 | ai:codex
-    if !super::checked::bindings_certified(&root) {
-        return None;
-    }
-    spec_changes(&root, &spec).map(|changes| changes.iter().map(|c| c.as_key()).collect())
+    super::checked::spec_change_keys(&root, &spec)
 }
 
 /// Add `change` to `spec`'s index entry.
