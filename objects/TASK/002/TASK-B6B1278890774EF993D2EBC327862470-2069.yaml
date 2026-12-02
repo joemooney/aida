@@ -1,0 +1,26 @@
+id: 01a23456-2dab-75a0-b505-4456a6453ff2
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2069
+agreed_id: TASK-4028
+title: 'STORY-3329 S2: the auto-train admits approved full-green main PRs before promotions (knob)'
+description: |
+  STORY-3329 slice S2 (after S1; advisor-123 20:24). Priority ordering.
+
+  ## Acceptance
+  - AC1: behind the same knob, when both are eligible the auto-train admits APPROVED, full-green main-track PRs before promotion PRs.
+  - AC2: --check / the log state the ordering reason; tests for main-PR-first admission and knob off → unchanged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T01:19:52.747931330Z
+modified_at: 2026-12-02T01:19:52.747931330Z
+req_type: Task
+filed_at:
+  code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce49341eeb
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
