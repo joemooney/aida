@@ -1021,6 +1021,8 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
     )
 }
 
+include!("task_4023_seat_probe_retry_tests.rs");
+
 /// Review round 2, item 1: untracked names that git would quote (non-ASCII,
 /// a double quote, a backslash, a newline) are salvaged with their content, and an
 /// untracked file that cannot be read fails the salvage, which keeps the clone.

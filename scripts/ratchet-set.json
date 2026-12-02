@@ -3,6 +3,14 @@
   "groups": [
     {
       "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "filter": "task_2053_bwrap_task_4023_seat_probe_retries",
+      "source": "aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs",
+      "scope": "filter",
+      "tests": ["task_2053_bwrap_task_4023_seat_probe_retries"]
+    },
+    {
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],

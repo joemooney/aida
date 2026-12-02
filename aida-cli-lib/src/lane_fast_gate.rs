@@ -190,7 +190,10 @@ impl Reservation {
                 crate::seat_clone::Probe::Known(facts) => {
                     facts.branch.context("fast gate seat is detached")?
                 }
-                _ => anyhow::bail!("cannot resolve fast gate seat branch"),
+                crate::seat_clone::Probe::Unknown(why)
+                | crate::seat_clone::Probe::HasSubmodules(why) => {
+                    anyhow::bail!("cannot resolve fast gate seat branch: {why}")
+                }
             }
         } else {
             aida_core::git_ops::attached_branch(tree)?
@@ -557,7 +560,10 @@ fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
                 anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
                 facts.head.context("fast gate seat has no head")
             }
-            _ => anyhow::bail!("cannot bind fast gate to the seat head"),
+            crate::seat_clone::Probe::Unknown(why)
+            | crate::seat_clone::Probe::HasSubmodules(why) => {
+                anyhow::bail!("cannot bind fast gate to the seat head: {why}")
+            }
         }
     } else {
         let state = crate::headless_background::SeatState::read(tree, branch);
