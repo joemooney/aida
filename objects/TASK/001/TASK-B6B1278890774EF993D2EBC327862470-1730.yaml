@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 83791e2d96bb1413980eecdba0a6a073a6841600
 
   Deferred follow-up: AC2 evidence is a unit test of help_next composition (task_3671_first_run_id_tests.rs) that calls friendly_id() directly; no test drives `aida add`/`aida show` end-to-end to compare the printed Added: ID with the emitted next commands (agent-mode TOON path in run_add at requirements_cli.rs:3948 and run_show sites at 7244/7945 are unexercised). Add a CLI-level test in a no-upstream fixture.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-02T02:22:30.324226394Z
+modified_at: 2026-12-02T04:00:21.101158740Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -593,6 +593,11 @@ comments:
   created_at: 2026-12-02T02:22:30.324222307Z
   modified_at: 2026-12-02T02:22:30.324222307Z
   session_id: 01a234774509
+- id: 01a234e9-181c-7b01-a51e-2043bfaedd58
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3694 was In Progress when merge cbd0adea54f54e2f2dc6821e3051f1e5ca09074e completed it; verify that no active round remains.'
+  created_at: 2026-12-02T04:00:21.020860013Z
+  modified_at: 2026-12-02T04:00:21.020860013Z
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
@@ -815,6 +820,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a234e9-181c-7b01-a51e-205c5b3561d9
+  author: aida-auto-bump
+  timestamp: 2026-12-02T04:00:21.020868657Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a234e9-186d-7e21-9472-478391f5a27d
+  timestamp: 2026-12-02T04:00:21.101153873Z
+  agent: aida
+  commit_sha: cbd0adea54f54e2f2dc6821e3051f1e5ca09074e
+  summary: TASK-3694 passes the delta review. The ratchet conflict resolution retains every pinned-base test group and registers the previously approved no-upstream CLI regression exactly once. The fixture checks that TOON add and show emit next commands using the displayed ID and runs the emitted reject command. GitHub FAST CI and the merge-hold gate passed at the exact PR head. No actionable findings.
+  punted:
+  - 'punted: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 02:34) over the 08:45Z approval at 94405b31. FULL CI (contracts) is RED and deterministic: tests/test_bug2017_bootstrap.py:68 raises StopIteration because the ID captured from `aida add` output no longer equals the stored spec_id after the TOON friendly_id change. This is a real regression from this PR. Round 2 (codex, same branch, ≤40 lines): the printed ID must stay usable as an exact lookup. Either keep the canonical stored spec_id where machine-parsed output emits it and use friendly_id only for display, or make the contract test compare through the same documented normalization, whichever honours TASK-3694''s contract (copy-paste next commands work). Prefer fixing the output over loosening the test. Run the contracts job locally.'
+  - 'punted: ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 04:52) over the approval at 7a823a56. FULL CI (cli-0) is RED and deterministic: aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (line 331) and ::story_105_non_root_add_dispenses_from_a_delegated_block (line 526). This is the same ID-format family as r2: the TOON add/show ID change breaks agreed/local-ID assertions. Round 3 (codex, same branch, ≤40 lines): keep the story_105 contract and do not loosen its tests. The TOON surfaces must print exactly the ID form story_105 asserts (agreed vs local) while copy-paste next commands still resolve. Before pushing, run the FULL aida-cli test set that touches ID output (story_105, test_bug2017_bootstrap, task_3694_first_run_next_ids), not only the new test.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 83791e2d96bb1413980eecdba0a6a073a6841600
@@ -826,4 +848,6 @@ filed_at:
   session: 01a22849f8ff
 implementation_info:
   implemented: false
+  completed_at: 2026-12-02T04:00:21.020865221Z
+  completion_sha: cbd0adea54f54e2f2dc6821e3051f1e5ca09074e
   reopened_at_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
