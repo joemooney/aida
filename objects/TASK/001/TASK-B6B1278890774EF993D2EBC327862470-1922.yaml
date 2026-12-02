@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
 
   aida-cli-lib/src/events.rs:1294–1298 adds plain text to stdout when both log writes fail. The same helper runs from maybe_sync_pull (store_sync.rs:1765–1775), which list --sync --json and search --sync --json invoke before rendering JSON (requirements_cli.rs:4783 and 10037). The added prefix makes a successful read unparsable. Surface write failure through a channel compatible with the caller's output contract and cover dual-destination failure with machine output.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:40:45.891101501Z
-modified_at: 2026-12-01T11:40:45.891101501Z
+modified_at: 2026-12-02T21:20:59.895901551Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -21,6 +21,17 @@ relationships:
 - rel_type: References
   target_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
   created_at: 2026-12-01T11:40:45.891181960Z
+history:
+- id: 01a238a1-d5f7-7430-a407-2865d39d0343
+  author: joe
+  timestamp: 2026-12-02T21:20:59.895891784Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
   branch: pr-5026
