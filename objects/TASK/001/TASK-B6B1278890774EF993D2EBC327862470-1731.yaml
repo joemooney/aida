@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
 
   Message nit: QuotaExceeded's Display already names --challenger-agent for a challenger pass, and runner_failure (review_prepare.rs:1235) then appends '; or pick another with --challenger-agent', so the hint repeats. When no other confinement-verified vendor exists, Display renders 'pick another agent with , or retry'. Drop the duplicate suffix for QuotaExceeded and handle the empty list.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-11-30T17:28:11.658815309Z
+modified_at: 2026-12-02T16:52:23.112540299Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -41,6 +41,13 @@ comments:
   content: 'PARKED (advisor aida-d3 2026-11-30 10:40; recorded by product-15): the 10:16 p67 lane punted correctly, because the fix needs aida-cli-lib/src/review_prepare.rs (~:1557, the duplicate --challenger-agent hint), which is reserved while BUG-2801/BUG-2802 are in flight. Re-lane on MAIN after BUG-2801 and BUG-2802 land. The brief must FIRST verify the QuotaExceeded diagnostic still exists on main: the lane reported it absent from the checkout. If it is gone, the AC targets removed code, so mark this task rejected with that reason rather than inventing work.'
   created_at: 2026-11-30T17:34:55.506888658Z
   modified_at: 2026-11-30T17:34:55.506888658Z
+- id: 01a237ab-e9c8-7003-8dce-0bed2c8b58de
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The pickup brief requires stopping if the fix needs review_prepare.rs. TASK-3697 explicitly requires suppressing the duplicate challenger hint in runner_failure at aida-cli-lib/src/review_prepare.rs:1557, which this brief reserves for another lane. The QuotaExceeded diagnostic is also absent from this checkout. Coordinate with the lane that owns review_prepare.rs and provide a base containing the quota diagnostic before resuming.. No triage reason was given.'
+  created_at: 2026-12-02T16:52:23.112530327Z
+  modified_at: 2026-12-02T16:52:23.112530327Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a228a3-cc73-7871-8d10-e33b3f7fa0f1
   author: joe
@@ -82,6 +89,15 @@ history:
   author: joe
   timestamp: 2026-11-30T17:34:58.583666412Z
   changes: []
+- id: 01a237ab-e9c8-7003-8dce-0bdf38598c16
+  author: joe
+  timestamp: 2026-12-02T16:52:23.112510761Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
@@ -91,8 +107,3 @@ filed_at:
   aida_build_sha: 85335f6782d
   vendor: claude
   session: 01a2288592c4
-attention_reason:
-  category: blocked-dependency
-  detail: The pickup brief requires stopping if the fix needs review_prepare.rs. TASK-3697 explicitly requires suppressing the duplicate challenger hint in runner_failure at aida-cli-lib/src/review_prepare.rs:1557, which this brief reserves for another lane. The QuotaExceeded diagnostic is also absent from this checkout. Coordinate with the lane that owns review_prepare.rs and provide a base containing the quota diagnostic before resuming.
-  raised_by: implementer
-  raised_at: 2026-11-30T17:27:09.279936886Z
