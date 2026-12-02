@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:52.653610293Z
-modified_at: 2026-12-01T20:06:43.589196747Z
+modified_at: 2026-12-02T05:46:21.346888993Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -437,6 +437,13 @@ comments:
   created_at: 2026-12-01T18:32:22.358047600Z
   modified_at: 2026-12-01T18:32:22.358047600Z
   session_id: 01a232d847f0
+- id: 01a2354a-8abb-7c71-bc51-08e482b4b942
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-HOME-1906: Review follow-up: A contended attribution log can suspend subprocess deadlines and cleanup. bounded_process. From TASK-3682 Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4  A contended attribution log can suspend subprocess deadlines and cleanup. bounded_process.rs:259 records immediately after spawn and before pipe draining or the timeout clock at :317. forge_calls.rs:102 acquires the log lock with blocking lock_exclusive. A stalled writer can therefore leave an already launched child outside timeout and signal handling, and a scoped forge-read deadline can pass while the runner is blocked. The tail reader at forge.rs:6082 and emergency runner at :7731 have the same blocking call before supervising their children. Keep rotation serialized while bounding or skipping telemetry on contention so the child supervision contract still holds. Cover a held log lock with a bounded child regression. \n--- TASK-HOME-1907: Review follow-up: The shared process runner infers GitHub identity from a basename or the ambient test overr From TASK-3682 Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4  The shared process runner infers GitHub identity from a basename or the ambient test override (forge_calls.rs:54–61). This tags any unrelated command whose file name is gh, and tags an unrelated executable when its path matches AIDA_TEST_GH_BINARY even if this call was constructed for a different tool. Every non-gh use of the generic runner also copies the entire ambient environment to make that check. Pass explicit GitHub context from the forge adapter or use a forge-specific launch boundary, with coverage that GitLab and non-forge children produce no GitHub rows. \n--- TASK-HOME-1908: Review follow-up: The original implementation commit fe30d33c4ae5990c260efec4fd6fe15a33b61b5d exceeds the au From TASK-3682 Reviewed sha: b5ed795a13dfc1e89cf2f1c00c48fbd81298d0d4  The original implementation commit fe30d33c4ae5990c260efec4fd6fe15a33b61b5d exceeds the authoritative brief's 150-changed-line limit. Its Git shortstat is 137 insertions and 49 deletions, including 173 total changed Rust lines, before the later merge-only update. Consolidate the launch instrumentation to meet the stated scope or obtain an explicit revision of the limit. "
+  created_at: 2026-12-02T05:46:21.346888993Z
+  modified_at: 2026-12-02T05:46:21.346888993Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-0ea1-70d1-9aa7-cd6ed07a39d4
   author: joe
