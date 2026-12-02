@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T20:42:00.608134760Z
-modified_at: 2026-11-30T02:09:28.009610597Z
+modified_at: 2026-12-02T05:10:10.148908629Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -116,6 +116,13 @@ comments:
   created_at: 2026-11-29T22:57:08.301480668Z
   modified_at: 2026-11-29T22:57:08.301480668Z
   session_id: 01a22943766c
+- id: 01a23529-6c58-73d2-9e08-a275bbeb0275
+  author: joe
+  content: 'Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-HOME-1746: Review follow-up: pr_train.rs:6043 and :6085 run a plain `aida pull` with inherited stdin in a new backgroun From BUG-2796 Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7  pr_train.rs:6043 and :6085 run a plain `aida pull` with inherited stdin in a new background process group and capture prompt output until the child exits. On a job-controlled terminal, the normal pull can enter the stacked-branch prompt (`store_push_pull.rs:3674`). Its terminal read receives SIGTTIN and stops the child, while the user cannot see the prompt. The train then waits for the 600-second timeout. Use a noninteractive pull (null stdin, without auto-consenting to rebases) or preserve a foreground prompt path. '
+  created_at: 2026-12-02T05:10:10.148908629Z
+  modified_at: 2026-12-02T05:10:10.148908629Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22911-9095-71a2-a557-a1dca92d5b75
   author: aida-session-start
