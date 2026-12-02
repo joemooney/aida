@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-02T01:51:59.827301861Z
+modified_at: 2026-12-02T02:10:26.367462034Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -153,6 +153,12 @@ comments:
   modified_at: 2026-12-02T01:51:59.827301861Z
   session_id: 01a2345c391d
   harness_version: codex-cli 0.167.0
+- id: 01a23484-77bf-7af3-9b02-a1f02f854819
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3683-spec-change-keys-fence` at head `ae9f5053e5c234029eabdb9b1977654625953b39`.'
+  created_at: 2026-12-02T02:10:26.367455173Z
+  modified_at: 2026-12-02T02:10:26.367455173Z
+  session_id: 01a2345c391d
 history:
 - id: 01a22876-5de7-7e12-aeb7-560758459ea4
   author: joe
