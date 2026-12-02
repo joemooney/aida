@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:09:08.235550011Z
+modified_at: 2026-12-02T13:13:54.109089604Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -41,6 +41,14 @@ comments:
     Implementer self-review validation update. The train suite executed 338 passing tests, including the hold-label and open-PR discovery timeout fixtures. The CI guard exposed the missing debug-variable disposition. Registering it as invocation-local cleared all 53 guard tests. The fast gate then flagged the direct ambient read. It now uses the existing Environment snapshot, and the ExecContext ratchet passed all 19 tests. The final diff is 78 changed lines (+74/-4) across four files. Formatting, the 328-test ratchet inventory, and diff whitespace checks passed. The full fast-gate retry and the focused behavior rerun are in flight.
   created_at: 2026-12-02T13:09:08.235550011Z
   modified_at: 2026-12-02T13:09:08.235550011Z
+  session_id: 01a236cb9d65
+  harness_version: codex-cli 0.167.0
+- id: 01a236e3-e4e4-7550-a7fe-152d3cdb7c57
+  author: dirtlab
+  content: |
+    The final-source make check-ci-fast retry passed all 48 gates. The additional focused stall-fixture rerun on the final source is compiling in lane job j20261202T130745147-2-0. The earlier 338-test train run executed and passed both timeout assertions before the environment-read refactor.
+  created_at: 2026-12-02T13:13:54.109089604Z
+  modified_at: 2026-12-02T13:13:54.109089604Z
   session_id: 01a236cb9d65
   harness_version: codex-cli 0.167.0
 history:
