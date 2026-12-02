@@ -9,16 +9,16 @@ note: 'advisor-123 04:58: aida show p99 breach coincides with iMac disk saturati
 due_since: 2026-12-01T12:16:56.456326527Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-02T01:53:02.741077809Z
+  trip_id: performance-guard@2026-12-02T08:05:00.018438233Z
   performance:
   - command: show
     budget_ms: 2000
-    over_budget: 54
-    denominator: 529
-    proportion_millipercent: 10208
+    over_budget: 58
+    denominator: 659
+    proportion_millipercent: 8801
     tolerated_millipercent: 10000
     window_hours: 24
-    worst_ms: 163134
+    worst_ms: 36428
     excluded_samples: 0
     lineage_scoped: true
     ceiling_ms: 5000
