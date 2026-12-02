@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-02T00:47:25.398311310Z
+modified_at: 2026-12-02T00:48:34.019327877Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -67,6 +67,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:49) TASK-4025 amended design, ONE relaunch (≤150, hard stop; another punt parks STORY-3327 for Joe). When aida queue rework SPEC --line-cap N QUEUES the round, it records the PR''s CURRENT HEAD SHA next to the cap in the store (for a fresh lane: the branch''s creation base, main or integration at launch). ship --from-seat''s round diff = seat HEAD vs that recorded queued-head. That is durable, bound to the round, and independent of clone pins and receipts. Knob default OFF; refuse over-cap with retention; no waivers or PR-total yet (those are S2).'
   created_at: 2026-12-02T00:47:25.398311310Z
   modified_at: 2026-12-02T00:47:25.398311310Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23439-8277-7dc0-9c65-81db8d61b6e6
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:49) TASK-4025 amended design, ONE relaunch (≤150, hard stop; another punt parks STORY-3327 for Joe). When aida queue rework SPEC --line-cap N QUEUES the round, it records the PR''s CURRENT HEAD SHA next to the cap in the store (for a fresh lane: the branch''s creation base, main or integration at launch). ship --from-seat''s round diff = seat HEAD vs that recorded queued-head. That is durable, bound to the round, and independent of clone pins and receipts. Knob default OFF; refuse over-cap with retention; no waivers or PR-total yet (those are S2).'
+  created_at: 2026-12-02T00:48:33.911314439Z
+  modified_at: 2026-12-02T00:48:33.911314439Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
