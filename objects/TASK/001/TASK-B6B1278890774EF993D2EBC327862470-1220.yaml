@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T14:46:20.497422843Z
+modified_at: 2026-12-02T14:58:30.056456372Z
 req_type: Task
 tags:
 - containment
@@ -364,6 +364,23 @@ comments:
   content: Reference merge `dbe14599f883bf1118aac50af6a8cd79cdb79534` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-02T14:36:04.798568200Z
   modified_at: 2026-12-02T14:36:04.798568200Z
+- id: 01a23743-a86e-7a01-808e-68055149e2c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 698a9268b93a37628a146542b8bc76eeca985963. Reviewed the merge-base diff from origin/main and the native worktree diff (14206e74a0eb6d05d1ffecc2bbbe3228e62b64ea). The integration follow-up changes 38 lines (+29/-9) in two testkit files. There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The existing BUG-2169 and BUG-2383 callers share the scratch allocator. The missing fallback now resolves the nearest existing ancestor before the device, filesystem, and target checks (aida-testkit/src/test_env.rs:141, :158). The device test verifies a missing child of a symlink into /dev/shm receives the resolved-path refusal (aida-testkit/src/test_env/bwrap_scratch_tests.rs:56). The /dev/pts assertion runs only if mountinfo lists a distinct non-tmpfs mount (line 60).
+    - AC2: [evidence: behavioral-test] The CI target refusal remains covered by the symlinked target fixture (aida-testkit/src/test_env/bwrap_scratch_tests.rs:27). The relative-target assertion now runs against a temporary workspace, so it does not depend on writable sources or fixture allocation on that filesystem (line 73).
+    - AC3: [evidence: behavioral-test] The CI-refusal regression checks the target is empty before planting a synthetic leftover; teardown detects that fixture identity and removes the original (aida-testkit/src/test_env/bwrap_scratch_tests.rs:29–41).
+
+    Probes covered absolute and relative paths, missing and existing components, traversal components, symlink aliases, mount-field matching, and absent or multiple mount rows. Unresolved parent traversal and errors other than NotFound refuse before mkdir. The fallback still relies on stable test fixture paths between resolution and creation. No authority changes. During self-review I tightened the mount predicate to exclude tmpfs and reran the final targeted tests.
+
+    Validation: cargo fmt --all -- --check and git diff --check passed. The ratchet manifest matches 328 tests. The launcher completed cargo check --profile agent --workspace --tests, aida-testkit test_env (18 passed), and aida-ci-guards lib tests (53 passed). The separate fast gate is running as lane job j20261202T145505100-2-0.
+  created_at: 2026-12-02T14:58:30.056456372Z
+  modified_at: 2026-12-02T14:58:30.056456372Z
+  session_id: 01a2373843de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe

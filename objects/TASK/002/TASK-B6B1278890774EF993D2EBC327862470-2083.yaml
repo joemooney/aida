@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T14:23:22.451201221Z
+modified_at: 2026-12-02T14:49:10.498724336Z
 req_type: Task
 tags:
 - strict
@@ -235,6 +235,22 @@ comments:
   modified_at: 2026-12-02T14:15:00.608427177Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2373b-1ecb-7b70-a108-d926c45a16df
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: f6b08f7db87d, merge base e8033d657259, plus the 40-line native lane patch. The host will commit the patch.
+
+    R3 AC1 [evidence: behavioral-test] The held-member pre-land regression in aida-cli-lib/src/tests/story_2824_train_check_tests.rs:106 passed. The unreadable operator config and simulated forge metadata failure reach the recording adapter and then observe_member_gate. The train retains PR #42 with zero lands or ejections. Changing TraceEvidenceUnreadable to Refused caused the same test to fail with PR #42 in ejected. The original classification was restored.
+    R3 AC2 [evidence: behavioral-test] The same regression checks the mandate-ship GateHeld record for the config and trace refusal reasons. Inspection at aida-cli-lib/src/pr_train.rs:2927 confirms the mandate drive refusal row is emitted before classification too.
+
+    Adversarial probes covered alternate refusal causes and order, forge metadata failure ahead of store discovery, repeated reads of a held member and the no-mandate case. The adapter classifies typed variants without parsing text. The authority path still uses the existing mandate, grant and hold checks. An unreadable observation suspends landing and settled refusals still reach ejection. The patch leaves the prior evidence collector and the read-only adapter in place.
+
+    Validation passed: cargo fmt --all -- --check, check-ratchets.py --only-set (348 tests), cargo check --workspace --tests (agent profile), 53 aida-ci-guards tests, and all 48 make check-ci-fast gates. The broader filtered train and mandate test job j20261202T144845751-2-0 was running when this note was written. Remote CI awaits host publication.
+  created_at: 2026-12-02T14:49:10.498724336Z
+  modified_at: 2026-12-02T14:49:10.498724336Z
+  session_id: 01a237231fb0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
