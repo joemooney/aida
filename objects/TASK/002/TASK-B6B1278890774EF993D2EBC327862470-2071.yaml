@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a per-project setting (e.g. `[review] deferred_findings = "spec" | "comment"`; DEFAULT = "spec", today's behaviour; a documented key + config-trust entry). With "comment", findings_gate records each deferred finding as a COMMENT on the source spec (with the finding hash, so the existing dedup still works) instead of creating a new 'Review follow-up' draft spec.
   - AC2: set it to "comment" in THIS project's .aida/config.toml. Tests: "spec" → today's behaviour (a draft created); "comment" → a comment on the source, no new spec, dedup by finding hash still suppresses repeats.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T04:33:25.648933936Z
+modified_at: 2026-12-02T05:05:42.329922181Z
 req_type: Task
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
@@ -25,6 +25,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a23524-edb9-7e81-b15a-364aa6cdb808
+  author: aida-session-start
+  timestamp: 2026-12-02T05:05:42.329920708Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
