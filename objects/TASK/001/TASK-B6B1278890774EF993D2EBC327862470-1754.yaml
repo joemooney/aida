@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T16:48:41.884413262Z
+modified_at: 2026-12-02T17:08:30.648395633Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -454,6 +454,13 @@ comments:
   created_at: 2026-12-02T16:48:41.884406204Z
   modified_at: 2026-12-02T16:48:41.884406204Z
   session_id: 01a23789ba2e
+- id: 01a237ba-acb5-7730-9254-77a7bb8f09d2
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 10:11) TASK-3978 S1 r2 (codex, ≤25 lines, integration). In finish_attempt, a NoChange exit ALWAYS sends the no-work alert first, THEN propagates any receipt-write error: the first receipt write''s ''?'' must not return before alert_no_work. Mutation-proven test: a failing first receipt write still sends exactly one alert and still returns the error. Scope: S1 AC1 only; ignore older findings.'
+  created_at: 2026-12-02T17:08:30.517777143Z
+  modified_at: 2026-12-02T17:08:30.517777143Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
