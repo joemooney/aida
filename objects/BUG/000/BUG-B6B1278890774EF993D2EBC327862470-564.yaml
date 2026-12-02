@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T04:32:56.191066848Z
+modified_at: 2026-12-02T04:49:44.776436422Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -794,6 +794,22 @@ comments:
   modified_at: 2026-12-02T04:32:56.191066848Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23516-5360-79d0-b4b6-ddc6ebfe4291
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 69a30cf4b77159a0977d0ff50c0d902313a5e151 (PR #5039). This is the advisor-authorized merge-only round. Compared origin/main...HEAD, both merge parents, and the clean worktree including untracked files. The only path touched by both parents was scripts/ratchet-set.json. Its groups match the exact union, and the 319-test manifest check, formatting check, and 53 CI guard tests passed. Every path touched by only one parent matches that parent, including all F3 publication code and fixtures and all TASK-3694 CLI changes. No logic conflict or additional edit.
+
+    AC1: [evidence: behavioral-test] The existing fixture at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:10 exercises main and integration launches, inherited history, rework, and invalid side-branch trailers. F3's two dry-run modes use a forge dependency that panics if reached (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:551). The carried moving-destination and missing rework-pin cases remain residual limits of the unchanged F3 implementation under the binding merge-only ruling.
+    AC2: [evidence: behavioral-test] The same fixture publishes an uppercase, zero-padded origin ID while the store has the lowercase origin ID.
+    AC3: [evidence: behavioral-test] The fixture checks both unresolved and rejected SHA/ID diagnostics in one refusal and verifies that neither the pushed tip nor quarantine refs change on refusal.
+    AC4: [evidence: behavioral-test] The integration fixture publishes with an unresolved origin-form trailer in the inherited history.
+
+    Probes covered ID and ref consistency, Git range and manifest formats, both destination modes and multiple invalid trailers, stale tracking refs, and publication authority. The merge preserves the host lease and launch pin checks, PR-head guard, and failure-before-push paths. The inherited-range risks described above predate the merge. The targeted runtime tests and fast gate were in progress when this comment was recorded. The checkout is ready for the host to publish this exact merge SHA once validation settles. The independent review and train follow host publication.
+  created_at: 2026-12-02T04:49:44.776436422Z
+  modified_at: 2026-12-02T04:49:44.776436422Z
+  session_id: 01a2350d7a6a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
