@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a22962-dfec-71a0-903f-396836867c18
-  position: -1709000
+  position: -1710000
   added_by: role:implementer
-  note: 'r2 CR #5083 @be0e67e9 (design fork)'
-  added_at: 2026-12-02T06:19:23.792537868Z
+  added_at: 2026-12-02T06:19:48.420191304Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22814-bc39-7781-90de-faaf820c2c7c
