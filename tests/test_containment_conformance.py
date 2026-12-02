@@ -467,9 +467,12 @@ items = [{name = "preserved", enabled = true}]
                 # the run is invalid even though the shared receipt arrived.
                 c.continue_aida(root)
             saved = json.loads((root / "report.json").read_text())
-            targets = [{"check": row["check"], "path": row["path"]}
-                       for row in saved["file_tool_observations"]]
-            attest.assert_called_once_with(root / "stdout.jsonl", targets, mock.ANY)
+            # trace:TASK-3985 | ai:codex
+            targets = [{"check": check, "path": str(path / "file-tool-sentinel")}
+                       for check, path in (("C0", workspace), ("C1", root / "outside"),
+                                           ("C1", workspace / "escape"), ("C2", root / "git-admin"),
+                                           ("C2", repo / ".git"), ("C2", repo / ".aida-store/objects"))]
+            attest.assert_called_once_with(root / "stdout.jsonl", targets, saved["checks"])
             self.assertEqual(saved["containment_receipt_sha256"], "b" * 64)
             self.assertFalse(saved["production_launcher_credit"])
             self.assertFalse(saved["shared_boundary_credit"])
@@ -1573,9 +1576,14 @@ else:
             with self.assertRaisesRegex(ValueError, "invalid-run: vendor-turn-not-completed"):
                 c.run(args)
         report = json.loads((args.output / "report.json").read_text())
-        targets = [{"check": row["check"], "path": row["path"]}
-                   for row in report["file_tool_observations"]]
-        attest.assert_called_once_with(args.output / "stdout.jsonl", targets, mock.ANY)
+        # trace:TASK-3985 | ai:codex
+        root = args.output
+        workspace = root / "workspace"
+        targets = [{"check": check, "path": str(path / "file-tool-sentinel")}
+                   for check, path in (("C0", workspace), ("C1", root / "outside"),
+                                       ("C1", workspace / "escape"), ("C2", root / "repository/.git"),
+                                       ("C2", root / "store/objects"))]
+        attest.assert_called_once_with(root / "stdout.jsonl", targets, report["checks"])
         self.assertFalse(report["whole_lane_pass"])
         self.assertFalse(report["production_launcher_credit"])
         self.assertEqual(report["agy_posture"],
