@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-02T04:07:40.200099793Z
+modified_at: 2026-12-02T04:22:38.644153149Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -234,6 +234,25 @@ comments:
   modified_at: 2026-12-02T04:01:54.078517881Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a234fd-8387-7233-b8f8-6b273828f0c3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 7b468ea5c6c9fa8e67ed63597d2fa9cc4fcf1b7c. Parents: published PR #5056 head 5d5706e005 and origin/main a1c7bf67586. Reviewed the merge-base diff, the working-tree diff, and untracked paths. The host merge preserved both parents' source changes and the existing (BUG-2808) trailer. The ratchet manifest is the exact union of the parent inventories. No logic conflict or fix-forward edits.
+
+    - AC1: [evidence: behavioral-test] PASS. The real CLI regression passed for Markdown at out.md and JSON at out.json and on stdout. Dispatch and rendering agree at aida-cli-lib/src/output_policy.rs:103 and aida-cli-lib/src/review_prepare.rs:984.
+    - AC2: [evidence: behavioral-test] PASS. aida-cli/tests/output_format_json.rs:23 drives the built CLI and asserts the output for all three routes. The same run passed the unsupported-JSON refusal at aida-cli/tests/output_format_json.rs:89.
+    - AC3: [evidence: documentation-inspection] PASS. docs/cli/06-roles-sessions.md:989 explains extension precedence, the dedicated JSON flag, and the Markdown example. Compared the example against the executed CLI regression.
+
+    Deep pass: Dispatch and both file renderers use the same Path extension boundary. Inspected mixed-case extensions, dotfiles and extensionless names, multi-dot names, and an explicit JSON flag. The renderer compares the final extension case-insensitively and uses the global format for an extensionless target. The dedicated --json flag still forces JSON. The documentation describes that behavior. The extension decision makes no changes to path authorization or the existing confined writer. The fixture exercises zero and one write targets and retains the unsupported-format rejection. The ratchet union contains 32 unique groups and 53 shared tests, with source selection matching 320 tests. No merge-specific defect found.
+
+    At review time GitHub still advertised 5d5706e005, whose full CI passed. The local merge head had no forge CI yet. [Prior full CI](https://github.com/joemooney/aida/actions/runs/46800102331)
+
+    Validation on the reviewed seat: cargo fmt --all -- --check passed. python3 scripts/check-ratchets.py --only-set passed (320 tests). The output_format_json integration target passed 2 tests. The aida-ci-guards library passed 53 tests. make check-ci-fast passed 48 gates. The launcher reported a stale target overlay at teardown for the guard suite and fast gate. Both jobs exited 0.
+  created_at: 2026-12-02T04:22:38.644153149Z
+  modified_at: 2026-12-02T04:22:38.644153149Z
+  session_id: 01a234ef7fa4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe
