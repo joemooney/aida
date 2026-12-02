@@ -6590,7 +6590,8 @@ fn admit_change_fixture(reprobe_rework: bool) {
         q(&root.join(".aida/admission-owner"))
     );
     crate::test_exec::write_executable(&bin.join("git"), &format!(
-        "#!/bin/sh\n{claimed}if [ \"$1 $2 $3\" = 'remote get-url origin' ]; then echo https://github.com/owner/repo.git; exit 0; fi\nif [ \"$1\" = fetch ]; then echo \"fetch claim=$c\" >> {log}; shift 5; exec {git} fetch --no-write-fetch-head --no-tags -- {hub} \"$@\"; fi\nexec {git} \"$@\"\n",
+        "#!/bin/sh\n{claimed}if [ \"$1 $2 $3\" = 'remote get-url origin' ]; then echo https://github.com/owner/repo.git; exit 0; fi\nif [ \"$1\" = fetch ]; then echo \"fetch claim=$c\" >> {log}; shift 5; exec {git} fetch --no-write-fetch-head --no-tags -- {hub} \"$@\"; fi\n\
+         case \"$1 $2\" in 'merge-base refs/aida/review-watch/'*|'diff --no-renames') echo \"$1\" >> {log};; esac\nexec {git} \"$@\"\n",
         log = q(&log), hub = q(&hub), git = q(&real_git)));
     crate::test_exec::write_executable(&bin.join("gh"), &format!(
         "#!/bin/sh\n{claimed}echo \"gh $1 $2 $3 claim=$c\" >> {log}\n[ \"$1 $2\" = 'pr update-branch' ]\n",
@@ -6634,7 +6635,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
         release: None,
         launch_reservation: None,
     };
-    let fresh = forge::Change {
+    let mut fresh = forge::Change {
         id: 1,
         head: head.clone(),
         head_branch: Some("feature".into()),
@@ -6643,13 +6644,18 @@ fn admit_change_fixture(reprobe_rework: bool) {
         ..change(1, 1, false)
     };
     if reprobe_rework {
-        use crate::gate::review_freshness as freshness;
+        use crate::gate::{
+            ledger::{self, ChangeKey, EventBody},
+            review_freshness as freshness,
+        };
         env.unset_key(crate::gate::seat_authority::GRANT_ENV);
         let ancestor = git_run(&root, &["rev-parse", "main"]);
         std::fs::write(root.join("own.rs"), "conflicting base edit").unwrap();
         git_run(&root, &["commit", "-qam", "conflicting base"]);
         let old = git_run(&root, &["rev-parse", "main"]);
         git_run(&root, &["push", "origin", "main"]);
+        assert_eq!(repo.probe(&root, &mut fresh).unwrap(), old);
+        assert_eq!(fresh.conflict, Some(true));
         freshness::record(
             &root,
             fresh.id,
@@ -6661,10 +6667,8 @@ fn admit_change_fixture(reprobe_rework: bool) {
         .unwrap();
         let rewind = format!("+{ancestor}:refs/heads/main");
         git_run(&root, &["push", hub.to_str().unwrap(), &rewind]);
-        let mut probed = fresh.clone();
-        let base = repo.probe(&root, &mut probed).unwrap();
-        assert_eq!((base, probed.behind), (ancestor, Some(0)));
-        let refused = watch_change(
+        std::fs::write(&log, "").unwrap();
+        let result = admit_change(
             &root,
             &repo,
             &store,
@@ -6673,10 +6677,25 @@ fn admit_change_fixture(reprobe_rework: bool) {
             &update::AuthorLiveness::default(),
             fresh,
             None,
+            None,
+        );
+        let events = ledger::checked::read_change_events(
+            &ledger::store_root(&root).unwrap(),
+            ChangeKey::pr(1),
+            &mut ledger::checked::Budget::default(),
         )
-        .expect_err("fixture has no reviewer grant");
+        .unwrap();
+        assert!(events.iter().any(|event| {
+            event.head.as_deref() == Some(head.as_str())
+                && matches!(&event.body, EventBody::FreshnessDecision { decision, proof, .. }
+                    if decision == freshness::REWORK_CLEARED && proof["base"].as_str() == Some(ancestor.as_str()))
+        }), "admission must clear the receipt against the rewound base {ancestor}");
+        let refused = result.expect_err("fixture has no reviewer grant");
         assert!(refused.to_string().contains("no valid parent seat grant"));
         assert_eq!(freshness::rework_receipt(&root, 1, &head).unwrap(), None);
+        // Receipt re-probe, then ordinary probe. Neither needs merge-base or diff.
+        let calls = std::fs::read_to_string(&log).unwrap();
+        assert_eq!(calls, "fetch claim=free\nfetch claim=free\n");
         return;
     }
     // PR-2: a stale head already notified, whose author has no live session.
