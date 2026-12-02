@@ -660,9 +660,14 @@ fn stack_report_inner(
                 .ok()
                 .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
             if let Err(error) = gates {
-                eprintln!("keyed-ledger merge: DISABLED (human-gate config unreadable: {error:#})");
+                for row in rows.iter_mut().filter(|r| r.eligible) {
+                    let reason = format!("not stacked: human-gate config unreadable: {error:#}");
+                    *row = stacked_row(row.pr, reason, Evidence::Unknown);
+                    completed(row);
+                }
+            } else {
+                stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
             }
-            stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
             Ok(())
         });
     if let Err(e) = stacked {
@@ -1023,7 +1028,7 @@ mod task3964_stacked_tests {
         // Keep the clone's origin/main stale while the remote changes policy.
         let clone = tempfile::tempdir().unwrap();
         git(r, &["clone", "-q", ".", clone.path().to_str().unwrap()]);
-        let home = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
         let _home =
             crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
         git(r, &["checkout", "-q", "main"]);
@@ -1096,10 +1101,17 @@ mod task3964_stacked_tests {
             .success());
         let mut checked = rows.clone();
         stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
-        let ledger = regen::ledger_gate(clone.path());
-        let train = build_with(r, "main", &members, ledger).unwrap();
-        assert!(checked[0].eligible && !checked[1].eligible, "{checked:?}");
-        assert!(matches!(&train.cars[..], [car] if car.member.pr == checked[0].pr));
+        let rendered = render_json(None, &checked);
+        let rendered_rows = rendered["prs"].as_array().unwrap();
+        assert_eq!(rendered_rows.len(), 2);
+        for row in rendered_rows {
+            assert_eq!(row["eligible"], false, "{row}");
+            assert_eq!(row["evidence"], "unknown", "{row}");
+            assert!(row["reason"]
+                .as_str()
+                .unwrap()
+                .contains("human-gate config unreadable"));
+        }
         drop(_home);
 
         // Delay just the E2 blob read and leave evidence that we reached it.
