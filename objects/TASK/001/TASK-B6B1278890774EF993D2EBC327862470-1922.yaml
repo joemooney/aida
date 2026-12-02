@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:40:45.891101501Z
-modified_at: 2026-12-02T21:59:26.857273136Z
+modified_at: 2026-12-02T21:59:49.079065173Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -39,6 +39,13 @@ comments:
   content: 'Lane exit evidence: retained branch `fix-1922-sync-stdout-json` at head `778c150ff8d4aa9a7946b30b97c0718cab97cd2f`.'
   created_at: 2026-12-02T21:59:26.857267979Z
   modified_at: 2026-12-02T21:59:26.857267979Z
+  session_id: 01a238afc104
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a238c5-6057-7e80-8b2a-8ff567f53fb9
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `fix-1922-sync-stdout-json` at head `778c150ff8d4aa9a7946b30b97c0718cab97cd2f`.'
+  created_at: 2026-12-02T21:59:49.079060274Z
+  modified_at: 2026-12-02T21:59:49.079060274Z
   session_id: 01a238afc104
   harness_version: 2.1.333 (Claude Code)
 history:
