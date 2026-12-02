@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T20:41:39.669506636Z
-modified_at: 2026-11-28T01:01:29.979749001Z
+modified_at: 2026-12-02T04:30:09.417531154Z
 req_type: Bug
 tags:
 - admission
@@ -201,6 +201,13 @@ comments:
   content: 'DEFERRED FINDING (recorded from TASK-3455): --once mode: PassClaim::decide calls hold_admission(root, claim, once=true). Because the claim is now dropped during each change''s forge reads, a land/ship arriving mid-pass makes hold_admission''s ensure!(!once) return an error for every later change. [Joe sign-off 2026-11-27 17:58, STORY-3118 AC3; applied by product-15]'
   created_at: 2026-11-28T01:01:17.430088303Z
   modified_at: 2026-11-28T01:01:17.430088303Z
+- id: 01a23505-037d-7db0-83f8-9854ffcbf127
+  author: joe
+  content: "Folded deferred finding (from TASK-3459, folded 2026-12-01 per advisor-123 / Joe open-count emergency; TASK-3459 rejected as folded): Review follow-up: aida-cli-lib/src/review_watch.rs admit_change: besides forge reads, the forge WRITES that \nFrom BUG-2765\nReviewed sha: 5f2421b51c8220f2ba2035bb3bf7140b1e493b03\n\naida-cli-lib/src/review_watch.rs admit_change: besides forge reads, the forge WRITES that precede PassClaim::decide now run without the admission claim: stale_follow_up -> update::forge_update (`gh pr update-branch`), review_launch::route_rework, and the readiness report(). Before this PR the whole pass ran under the shared claim, so a land/ship holding Exclusive admission excluded them. pr-head.protect=true (pr_head_guard::check) still refuses approved or train-pinned heads, so the ship case is mitigated, but it is check-then-act, and after decide() yields mid-pass the remaining changes still get update-branch/rework routing while the land runs. The PassClaim doc comment ('Forge reads ... run without it') understates this. Follow-up: short-circuit the rest of the pass once decide() reports a yield, or take the claim around forge mutations."
+  created_at: 2026-12-02T04:30:09.417531154Z
+  modified_at: 2026-12-02T04:30:09.417531154Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a21471-e81f-7ab0-955e-3d5904886e04
   author: joe
