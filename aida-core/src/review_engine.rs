@@ -1756,10 +1756,14 @@ fn is_markdown_doc_path(path: &str) -> bool {
 // trace:TASK-3618 | ai:claude
 // trace:TASK-3689 | ai:codex
 // trace:TASK-3695 | ai:codex
+// trace:TASK-4019 | ai:codex
 fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
     let mut open_fence = None;
     for (idx, line) in lines.iter().enumerate() {
-        let t = line.trim_start();
+        let t = line.trim_start_matches(' ');
+        if line.len() - t.len() > 3 {
+            continue;
+        }
         if t.starts_with("```") || t.starts_with("~~~") {
             let marker = t.as_bytes()[0];
             let length = t.bytes().take_while(|&byte| byte == marker).count();
@@ -1780,10 +1784,6 @@ fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
             continue;
         }
         if open_fence.is_some() {
-            continue;
-        }
-        let t = line.trim_start_matches(' ');
-        if line.len() - t.len() > 3 {
             continue;
         }
         let hashes = t.chars().take_while(|c| *c == '#').count();
@@ -4540,6 +4540,25 @@ fn beta() {
         );
     }
 
+    // trace:TASK-4019 | ai:codex
+    #[test]
+    fn snippetless_doc_finding_limits_fence_indentation() {
+        for marker in ["```", "~~~"] {
+            for (indent, is_fence) in [("", true), ("   ", true), ("    ", false), (" \t", false)] {
+                let delimiter = format!("{indent}{marker}");
+                assert_eq!(
+                    first_markdown_heading(&[&delimiter, "# Inside", marker, "# Outside"]),
+                    Some(if is_fence { 3 } else { 1 }),
+                    "opening {delimiter:?}"
+                );
+                assert_eq!(
+                    first_markdown_heading(&[marker, &delimiter, "# After"]),
+                    if is_fence { Some(2) } else { None },
+                    "closing {delimiter:?}"
+                );
+            }
+        }
+    }
     // trace:TASK-3695 | ai:codex
     #[test]
     fn first_markdown_heading_requires_zero_to_three_leading_spaces() {

@@ -18,6 +18,7 @@
 //!
 //! trace:BUG-1612 | ai:claude
 
+use crate::proc_identity::DiagnosticProcessIdentity;
 use anyhow::{Context, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -84,6 +85,7 @@ impl Drop for StoreWriteGuard {
         });
         if let Some(file) = self.file.take() {
             use fs2::FileExt;
+            let _ = std::fs::remove_file(holder_path(&self.key));
             let _ = FileExt::unlock(&file);
             drop(file);
             // Canonical permits dropped inside the transaction release now,
@@ -132,6 +134,135 @@ fn ensure_lock_excluded(root: &Path) {
     if crate::git_ops::ensure_store_lock_excluded(root).is_ok() {
         done.push(key);
     }
+}
+
+/// Diagnostic only. Match the open file's device and inode, skipping queued
+/// waiters. A holder can exit or be invisible in this PID namespace.
+// trace:BUG-2740 | ai:codex
+fn holder_description(root: &Path, file: &File) -> String {
+    describe_observed_holder(root, file, || std::fs::read_to_string("/proc/locks").ok())
+}
+
+fn describe_observed_holder(
+    root: &Path,
+    file: &File,
+    mut locks: impl FnMut() -> Option<String>,
+) -> String {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(meta) = file.metadata() else {
+        return "holder unavailable; operation unknown".into();
+    };
+    let mut scan = || {
+        crate::file_lock::scan_lock_rows(|| {
+            Some(crate::file_lock::flock_holders(
+                &locks()?,
+                meta.dev(),
+                meta.ino(),
+            ))
+        })
+    };
+    let pids = scan();
+    if pids.is_empty() {
+        return "holder unavailable; operation unknown".into();
+    }
+    let before: Vec<_> = pids
+        .into_iter()
+        .map(|pid| (pid, DiagnosticProcessIdentity::capture(Some(pid))))
+        .collect();
+    let record = recorded_holder(root);
+    let current = scan();
+    before
+        .into_iter()
+        .map(|(pid, identity)| {
+            let Some(start) = identity.pid_start_time.filter(|_| {
+                current.contains(&pid) && identity == DiagnosticProcessIdentity::capture(Some(pid))
+            }) else {
+                return format!("holder pid={pid}: holder changed; operation unknown");
+            };
+            let operation = record
+                .as_ref()
+                .filter(|r| r.pid == pid && identity.matches(&r.identity))
+                .and_then(|r| r.operation.as_deref())
+                .map_or_else(
+                    || "operation unknown".into(),
+                    |op| format!("operation={op}"),
+                );
+            format!("holder pid={pid} starttime={start}; {operation}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct HolderRecord {
+    pid: u32,
+    operation: Option<String>,
+    #[serde(flatten)]
+    identity: DiagnosticProcessIdentity,
+}
+
+static WRITER_OPERATION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Supply the invoking writer's parsed command label (no argument values).
+// trace:BUG-2740.AC2 | ai:codex
+pub fn set_store_writer_operation(command: &str, subcommand: Option<&str>) {
+    let _ = WRITER_OPERATION.set(match subcommand {
+        Some(subcommand) => format!("aida {command} {subcommand}"),
+        None => format!("aida {command}"),
+    });
+}
+
+// A killed writer can leave a record. Never use it for admission or reclamation.
+fn holder_path(root: &Path) -> PathBuf {
+    root.join(".aida/store-writer-info.lock")
+}
+
+fn record_holder(root: &Path) -> std::io::Result<()> {
+    let proc_pid = std::fs::read_link("/proc/self")
+        .ok()
+        .and_then(|path| path.to_str()?.parse::<u32>().ok());
+    persist_holder(
+        root,
+        &HolderRecord {
+            pid: proc_pid.unwrap_or_else(std::process::id),
+            operation: WRITER_OPERATION.get().cloned(),
+            identity: DiagnosticProcessIdentity::capture(proc_pid),
+        },
+    )
+}
+
+fn persist_holder(root: &Path, record: &HolderRecord) -> std::io::Result<()> {
+    let mut staged = tempfile::Builder::new()
+        .suffix(".lock")
+        .tempfile_in(root.join(".aida"))?;
+    serde_json::to_writer(&mut staged, record)?;
+    staged.persist(holder_path(root))?;
+    Ok(())
+}
+
+fn recorded_holder(root: &Path) -> Option<HolderRecord> {
+    use std::io::Read;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    let read = || -> std::io::Result<HolderRecord> {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(holder_path(root))?;
+        let meta = file.metadata()?;
+        if !meta.is_file() || meta.nlink() != 1 || meta.len() > 512 {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let record: HolderRecord = serde_json::from_reader(file.take(513))?;
+        if record.operation.as_ref().is_some_and(|operation| {
+            operation.is_empty()
+                || operation.len() > 256
+                || !operation.bytes().all(|c| c.is_ascii_graphic() || c == b' ')
+        }) {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(record)
+    };
+    read().ok()
 }
 
 /// Acquire the store write lock for the git store rooted at `root`.
@@ -228,23 +359,27 @@ fn acquire_until(
                 if start.elapsed() >= limit {
                     // trace:TASK-3223 | ai:codex — bounded service admission
                     if budget.is_some() {
-                        anyhow::bail!("Busy");
+                        return Err(
+                            anyhow::anyhow!(holder_description(root, &file)).context("Busy")
+                        );
                     }
                     // On a saturated disk the holder is waiting on the device,
                     // not stuck: say so. trace:BUG-HOME-041 | ai:claude
                     if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
                         anyhow::bail!(
-                            "Timed out after {}s waiting for the store write lock {}: {}.",
+                            "Timed out after {}s waiting for the store write lock {} ({}): {}.",
                             limit.as_secs(),
                             path.display(),
+                            holder_description(root, &file),
                             disk.describe()
                         );
                     }
                     anyhow::bail!(
-                        "Timed out after {}s waiting for the store write lock {}. \
+                        "Timed out after {}s waiting for the store write lock {} ({}). \
                          Another AIDA command is writing the store; retry when it finishes.",
                         limit.as_secs(),
-                        path.display()
+                        path.display(),
+                        holder_description(root, &file)
                     );
                 }
                 // trace:BUG-HOME-041 | ai:claude
@@ -264,10 +399,11 @@ fn acquire_until(
                     ) {
                         anyhow::bail!(
                             "Gave up waiting for the store write lock {} at the {}s fail-fast \
-                             deadline: {}. Retry when IO pressure drops.",
+                             deadline: {} ({}). Retry when IO pressure drops.",
                             path.display(),
                             crate::io_pressure::FAIL_FAST_LOCK_BUDGET.as_secs(),
-                            blocked.describe()
+                            blocked.describe(),
+                            holder_description(root, &file)
                         );
                     }
                 }
@@ -282,6 +418,7 @@ fn acquire_until(
         }
     }
 
+    let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));
     let guard = StoreWriteGuard {
         key,
@@ -697,4 +834,52 @@ mod tests {
         })
         .unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+// trace:BUG-2740.AC2 | ai:codex
+fn bug_2740_reused_pid_and_holder_change() {
+    use std::os::unix::fs::MetadataExt;
+    let root = tempfile::tempdir().unwrap();
+    let guard = acquire(root.path()).unwrap();
+    let file = guard.file.as_ref().unwrap();
+    let meta = file.metadata().unwrap();
+    let mut record = recorded_holder(root.path()).unwrap();
+    let pid = record.pid;
+    let start = record.identity.pid_start_time.unwrap();
+    let device = format!(
+        "{:x}:{:x}:{}",
+        libc::major(meta.dev()),
+        libc::minor(meta.dev()),
+        meta.ino()
+    );
+    let row = format!("1: FLOCK ADVISORY WRITE {pid} {device} 0 EOF");
+    let describe = || describe_observed_holder(root.path(), file, || Some(row.clone()));
+
+    record.operation = Some("aida add".into());
+    persist_holder(root.path(), &record).unwrap();
+    assert_eq!(
+        describe(),
+        format!("holder pid={pid} starttime={start}; operation=aida add")
+    );
+    record.identity.pid_start_time = Some(start + 1);
+    persist_holder(root.path(), &record).unwrap();
+    assert_eq!(
+        describe(),
+        format!("holder pid={pid} starttime={start}; operation unknown")
+    );
+
+    record.identity.pid_start_time = Some(start);
+    persist_holder(root.path(), &record).unwrap();
+    let replacement = format!("1: FLOCK ADVISORY WRITE {} {device} 0 EOF", pid + 1);
+    let mut scans = [String::new(), row, replacement].into_iter();
+    assert_eq!(
+        describe_observed_holder(root.path(), file, || scans.next()),
+        format!("holder pid={pid}: holder changed; operation unknown"),
+    );
+    let description = describe_observed_holder(root.path(), file, || Some(String::new()));
+    assert_eq!(description, "holder unavailable; operation unknown");
+    drop(guard);
+    assert!(!holder_path(root.path()).exists());
 }
