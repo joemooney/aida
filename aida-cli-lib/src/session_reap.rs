@@ -898,9 +898,18 @@ pub(crate) fn gather_merge_facts_pinned(
 /// and the process-liveness probe. Nothing is mutated here.
 // trace:TASK-1177 | ai:claude
 pub(crate) fn scan_reapable(project_root: &std::path::Path) -> ReapReport {
+    // trace:TASK-3902 | ai:codex
+    scan_reapable_with_events(project_root, false)
+}
+
+fn scan_reapable_with_events(
+    project_root: &std::path::Path,
+    emit_detected_events: bool,
+) -> ReapReport {
     let mut report = scan_reapable_leases(project_root);
     let summaries = requirement_summaries(project_root);
-    report.unshipped_work = collect_unshipped_work_items(project_root, &summaries, false, true);
+    report.unshipped_work =
+        collect_unshipped_work_items(project_root, &summaries, false, emit_detected_events);
     report
 }
 
@@ -2184,7 +2193,7 @@ pub(crate) fn run_session_reap(opts: ReapOptions) -> Result<()> {
     if !opts.dry_run {
         let _ = agent_registry::gc_dead_agents(&project_root, false, None);
     }
-    let mut report = scan_reapable(&project_root);
+    let mut report = scan_reapable_with_events(&project_root, !opts.dry_run);
 
     if report.reapable.is_empty()
         && report.skipped.is_empty()

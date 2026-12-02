@@ -338,6 +338,8 @@ fn primary_checkout() -> (tempfile::TempDir, PathBuf) {
     (tmp, root)
 }
 
+include!("task_3902_session_hygiene_tests.rs");
+
 /// Every file under the checkout except the lease dir, with its bytes.
 fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     fn walk(dir: &Path, root: &Path, out: &mut BTreeMap<PathBuf, Vec<u8>>) {
