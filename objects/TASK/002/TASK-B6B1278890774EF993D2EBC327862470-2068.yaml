@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T01:39:47.173565592Z
+modified_at: 2026-12-02T01:44:01.628530871Z
 req_type: Task
 tags:
 - strict
@@ -39,6 +39,19 @@ comments:
   modified_at: 2026-12-02T01:34:55.000789355Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2346c-4ba9-7431-b5fd-f781fba9cb19
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 413f156f4eaf98a9800c0f3ce25581fa2661b00e. The merge-base diff was empty. Reviewed the native working diff and the untracked promotion module.
+    - AC1: [evidence: behavioral-test] PARTIAL. The draft routes hold/release and checks a validated advisor or integrator grant in pr_train_promotion.rs:46. advisor_loop_train.rs:165 and pr_train.rs:5922 skip held candidates before fresh admission. Required automated coverage for on/off, hold/release, and role refusal is missing.
+    - AC2: [evidence: behavioral-test] PARTIAL. pr_train_promotion.rs:33 formats the principal and time for the log and pr_train_check.rs:463 builds the report row. Required automated coverage is missing.
+    - Deep pass: (1) readers share the numeric PR path and reason formatter. (2) JSON parse errors propagate, but the worktree read can observe an uncommitted release after a failed commit. (3) held entries are skipped independently before the pre-scan refusal cache. (4) corrupt records refuse, but a dangling record link can look absent. (5) hold and release share the validated-grant check under the store lock, while policy and record handling still need refusal coverage. Existing test behavior was not weakened. These findings remain open.
+    - 149 changed lines include the untracked module. The task was punted at the 150-line stop before the required tests, writer inventory, and formatting. git diff --check HEAD passed for tracked files. Draft retained uncommitted for triage.
+  created_at: 2026-12-02T01:44:01.628530871Z
+  modified_at: 2026-12-02T01:44:01.628530871Z
+  session_id: 01a234682197
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -71,6 +84,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23468-e009-7ba1-b42c-f583a31f9004
+  author: dirtlab
+  timestamp: 2026-12-02T01:40:18.057574412Z
+  session_id: 01a234682197
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2346c-00d7-7e10-9841-e1b8eba4e764
+  author: dirtlab
+  timestamp: 2026-12-02T01:43:43.063282728Z
+  session_id: 01a234682197
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -81,3 +109,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Hard stop from pickup brief: the retained draft totals 149 changed lines including the new module, before required behavioral tests, ratchet registration, store-writer inventory and formatting. Self-review also found that the draft reads the working copy of the hold record, allowing a failed release commit to affect admission. Finishing the checked store-backed admission and required tests would exceed the 150-line limit. Draft retained uncommitted; do not publish.'
+  raised_by: implementer
+  raised_at: 2026-12-02T01:43:42.451631338Z
