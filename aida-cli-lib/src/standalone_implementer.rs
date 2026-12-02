@@ -1265,7 +1265,7 @@ pub(crate) fn classify_seat_no_change(
 }
 
 // trace:TASK-3978 | ai:codex
-fn finish_attempt(
+pub(crate) fn finish_attempt(
     attempt: &crate::lane_result::Attempt,
     main: &Path,
     outcome: &Outcome,
