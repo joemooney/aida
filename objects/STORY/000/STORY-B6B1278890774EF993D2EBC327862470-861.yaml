@@ -1,0 +1,36 @@
+id: 01a2367c-fd31-7903-b030-818a63efacca
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-861
+agreed_id: STORY-3334
+title: 'Review PR-5100: [AI:claude] chore(integration): containment review-debt record and read-only mandate admission evidence [promotion 78] (TASK-3897 TASK-3871)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-78`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5100>
+  - Branch: `promote/integration-78` → `main`
+
+  ## Covers
+
+  - TASK-3897
+  - TASK-3871
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5100` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T11:21:30.673792506Z
+modified_at: 2026-12-02T11:21:30.673792506Z
+req_type: Story
+filed_at:
+  code_sha: df7092f5d622be2bef73a7dd1b6105f6e7f46e45
+  branch: promote/integration-78
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bf0573f6468
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
