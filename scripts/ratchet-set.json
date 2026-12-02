@@ -611,6 +611,7 @@
       "story_2326_profile_and_grant_issuance_have_one_owner"
     ],
     "aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs": [
+      "drain_exits_flush_forge_calls",
       "story_2401_no_new_raw_gh_reads_outside_forge",
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
