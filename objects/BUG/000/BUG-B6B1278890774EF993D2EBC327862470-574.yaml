@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:51:30.203864804Z
+modified_at: 2026-12-02T21:51:35.585681898Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -175,6 +175,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #5113 S1 r2 hit the binding 80-line cap at 92 hand-written changed lines with work retained. Finding 8 conflicts with fitting the required retry-safe publication and test inside the cap alongside findings 4–7, 9, and 13. Request a larger cap or a narrower slice. Existing tests still need to be adapted and safety mutations proved. Do not publish this work.. Triage reason: r2 delivered untested; finish before review'
   created_at: 2026-12-02T21:51:30.203861279Z
   modified_at: 2026-12-02T21:51:30.203861279Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a238be-40f6-7d41-a2ad-e59da93f8d5d
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 14:52) BUG-2814 S1 r2 is NOT READY for review (it isn''t counted as a review round): untested, no mutation proofs, and a completing trailer. FINISH r2 on the same branch (codex, ≤40 lines, TESTS ONLY, no production change unless a test exposes a bug): (a) a test that a lease on an ALLOW-LISTED or CURRENT host is refused; (b) a test that a FRESH-heartbeat lease is refused; (c) mutation proof for both (remove each guard → its test fails), pasted in the PR body; (d) run ONE targeted cargo test for the new tests. Product re-titles the PR to ''(Refs BUG-2814)''. Then one strict review; a CR → park.'
+  created_at: 2026-12-02T21:51:35.585681898Z
+  modified_at: 2026-12-02T21:51:35.585681898Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
