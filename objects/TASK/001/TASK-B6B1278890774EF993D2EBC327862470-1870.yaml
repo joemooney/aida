@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 31678d840d4f24c17c2b7528243d97e328337cc3
 
   Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does not make Git pathnames display-safe, and `doctor/report.rs:513` prints the action directly to the terminal. A matching pathname with terminal controls, a newline or a backtick can corrupt the display or the command boundary. Render such paths safely and avoid emitting a pasteable command for a path that cannot be represented safely in that output mode.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T03:26:07.723406385Z
-modified_at: 2026-12-02T07:19:56.731891705Z
+modified_at: 2026-12-02T07:20:47.774704749Z
 req_type: Task
 tags:
 - carried-from:TASK-3578
@@ -37,6 +37,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a235a0-9b9e-7881-846b-d33bdd818317
+  author: joe
+  timestamp: 2026-12-02T07:20:47.774695339Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 31678d840d4f24c17c2b7528243d97e328337cc3
   branch: pr-4996
