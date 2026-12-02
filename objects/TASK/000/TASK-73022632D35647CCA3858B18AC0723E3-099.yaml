@@ -5,12 +5,12 @@ description: |-
   Reproduced with installed AIDA 0.16.0, build bbabdfe2f2, in an independent temporary Git repository with one committed text file. Run `aida review prepare --commit HEAD --format json --write out.md`. Exit 0, and `out.md` contains valid JSON with `mode: commit`. The same command without `--format json` writes Markdown beginning `# AIDA Deterministic Review Preparation`. Explicit `--json` also writes JSON.
 
   `aida-cli-lib/src/cli_entry.rs:535` calls the capability gate. `aida-cli-lib/src/output_policy.rs:101` synthesizes `--json` for a global JSON request. `aida-cli-lib/src/review_prepare.rs:851` then passes that boolean as `explicit_json` to `write_json_report`; its helper-level test at line 4292 supplies the booleans directly and misses the dispatch path. TASK-4016 is docs-only and requires verification before documenting this behavior. Implement the precedence fix as a separate code change and cover the actual CLI route with an end-to-end regression test.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:47:04.736226158Z
-modified_at: 2026-12-02T20:24:21.934630790Z
+modified_at: 2026-12-02T20:28:41.192342897Z
 req_type: Task
 tags:
 - from-advisor:TASK-4016
@@ -31,6 +31,42 @@ comments:
   modified_at: 2026-12-02T16:53:40.631846098Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23870-d5c9-72f1-8305-cdc1f08f17d8
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 778c150ff8d4aa9a7946b30b97c0718cab97cd2f.
+
+    closed: already fixed by BUG-2808 (#5056, 0e6b3cd2d13). Git confirms 0e6b3cd2d13 is an ancestor of HEAD. The existing end-to-end regression in aida-cli/tests/output_format_json.rs:23–40 exercises the exact argument order with out.md, out.json, and stdout. It is registered in scripts/ratchet-set.json:14.
+
+    Manual reproduction in an independent temporary repository with one committed file, using installed AIDA 0.17.0 (e8033d65725), an ancestor of HEAD. Each review prepare invocation exited 0.
+
+    ```console
+    $ aida_bin=$(command -v aida)
+    $ fixture=$(mktemp -d)
+    $ mkdir "$fixture/home" "$fixture/repo"
+    $ cd "$fixture/repo"
+    $ export HOME="$fixture/home" GIT_CONFIG_NOSYSTEM=1 AIDA_TELEMETRY=0
+    $ git init -q -b main
+    $ printf 'hello\n' > hello.txt
+    $ git add hello.txt
+    $ git -c user.name=Fixture -c user.email=fixture@example.test commit -qm initial
+    $ "$aida_bin" review prepare --commit HEAD --format json --write out.md
+    $ head -n 1 out.md
+    # AIDA Deterministic Review Preparation
+    $ "$aida_bin" review prepare --commit HEAD --write default.md
+    $ head -n 1 default.md
+    # AIDA Deterministic Review Preparation
+    $ "$aida_bin" review prepare --commit HEAD --format json --write out.json
+    $ python3 -c 'import json; print("out.json mode =", json.load(open("out.json"))["mode"])'
+    out.json mode = commit
+    ```
+
+    Reviewed git diff origin/main...HEAD and checked git diff HEAD and untracked additions. The branch's existing delta contains explanatory comments and CLI documentation. Cross-reference and format probes agree with dispatch and rendering: a space-containing uppercase .MD target wrote Markdown, an extensionless target inherited global JSON, and explicit --json produced JSON in a .md target. The registered test covers no target and independent explicit targets. There are no authority-path changes in this diff. No actionable finding or task source change. Line count: 0 added, 0 removed.
+  created_at: 2026-12-02T20:26:37.814195002Z
+  modified_at: 2026-12-02T20:26:37.814195002Z
+  session_id: 01a2386d563e
 history:
 - id: 01a23281-8490-7ea0-b4d2-97041a29b1ef
   author: dirtlab
@@ -56,6 +92,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23871-f168-7e92-a724-35e68988adb9
+  author: joe
+  timestamp: 2026-12-02T20:28:41.192335706Z
+  session_id: 01a2386d563e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -63,3 +107,6 @@ filed_at:
   vendor: codex
   session: 01a2327e81d2
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T20:27:55.757664535Z
