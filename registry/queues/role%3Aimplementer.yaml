@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22816-b58b-7401-a973-6f18e7bafb3d
+  position: -1680000
+  added_by: role:implementer
+  note: 'r1 strict CR #5076 @bec761ac (fail-open)'
+  added_at: 2026-12-02T01:24:08.267373280Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2280b-5858-7bb1-8593-bbe423e86c68
   position: -1679000
   added_by: role:implementer
