@@ -3586,24 +3586,48 @@ mod tests {
         // trace:BUG-2814 | ai:codex
         let args = ["REMOTE.".into(), "retire work host".into()];
         let before = git::head_sha(&store).unwrap();
-        release_host(&store, &args, false, false).unwrap();
+        release_host(&store, &args, false, None).unwrap();
         assert_eq!(git::head_sha(&store).unwrap(), before);
         assert_eq!(read_claim(&path), Some(holder.clone()));
-        let local = [sysinfo::System::host_name().unwrap(), args[1].clone()];
-        assert!(release_host(&store, &local, true, true).is_err());
+        let local = sysinfo::System::host_name().unwrap();
+        let local_args = [local.clone(), args[1].clone()];
+        let mut local_holder = holder.clone();
+        local_holder.host = local.clone();
+        local_holder.scope = "BUG-3".into();
+        let local_path = claim_path(&store, &local_holder.scope);
+        std::fs::write(&local_path, toml::to_string(&local_holder).unwrap()).unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "expired lease on current host").unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        let error = release_host(&store, &local_args, true, None).unwrap_err();
+        assert_eq!(error.to_string(), "current host: use session end");
+        assert_eq!(read_claim(&local_path), Some(local_holder));
+
+        let allowed = toml::Value::try_from([local, holder.host.clone()]).unwrap();
+        let error = release_host(&store, &args, true, Some(&allowed)).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "REMOTE is protected by agents.pickup_hosts"
+        );
+        assert_eq!(read_claim(&path), Some(holder.clone()));
+
         let fresh = claim_path(&store, "BUG-2");
         holder.scope = "BUG-2".into();
         holder.heartbeat_at = Utc::now().to_rfc3339();
         std::fs::write(&fresh, toml::to_string(&holder).unwrap()).unwrap();
         git::add(&store, &[LEASES_SUBDIR]).unwrap();
         git::commit(&store, "fresh heartbeat on same host").unwrap();
-        assert!(release_host(&store, &args, true, false).is_err());
-        assert!(path.exists() && fresh.exists());
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        let error = release_host(&store, &args, true, None).unwrap_err();
+        assert_eq!(error.to_string(), "fresh heartbeat on REMOTE for \"BUG-2\"");
+        assert_eq!(read_claim(&fresh), Some(holder.clone()));
+        assert!(path.exists());
         holder.heartbeat_at = "2000-01-01T00:00:00Z".into();
         std::fs::write(&fresh, toml::to_string(&holder).unwrap()).unwrap();
         git::add(&store, &[LEASES_SUBDIR]).unwrap();
         git::commit(&store, "heartbeat expired").unwrap();
-        release_host(&store, &args, true, false).unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        release_host(&store, &args, true, None).unwrap();
         assert!(!path.exists() && !fresh.exists());
         let remote = git::remote_branch_head_sha(&store, "origin", &branch);
         assert_eq!(remote, Some(git::head_sha(&store).unwrap()));
