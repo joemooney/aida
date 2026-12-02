@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
+  position: -1748000
+  added_by: role:implementer
+  note: 'r1 CR #5104 @e837d6a1'
+  added_at: 2026-12-02T13:54:26.700546682Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20526-09b7-77d1-a6cc-b125462b05f7
   position: -1747000
   added_by: role:implementer
@@ -22,12 +29,6 @@
   added_by: role:implementer
   note: re-set the ≤50 ruling on the queue item
   added_at: 2026-12-02T13:16:33.665912410Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
-  position: -1741000
-  added_by: role:implementer
-  added_at: 2026-12-02T12:45:05.636772393Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2119f-e6ab-7673-9bf0-51628576799f
