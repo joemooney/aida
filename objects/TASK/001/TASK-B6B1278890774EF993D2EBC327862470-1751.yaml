@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T08:19:42.172311603Z
+modified_at: 2026-12-02T08:41:18.142706196Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -220,6 +220,23 @@ comments:
   modified_at: 2026-12-02T08:14:58.929489408Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a235ea-5537-72f2-a7cf-06cc4dd693cf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: af91325d21a6df4ff7f52f4973bb3be91702dc2b and the 24 changed lines in its native worktree. Reviewed the merge-base diff and the worktree diff. PR #5083's published head at review time was a4403c739c64.
+
+    AC1: [evidence: behavioral-test] PASS. Agent add prints the stored identifier in Added and in its next operands (aida-cli-lib/src/requirements_cli.rs:3634,3966). The unchanged tests/test_bug2017_bootstrap.py:68 exact-match contract passed against the built lane binary, including restart and MCP writes. aida-cli/tests/task_3694_first_run_next_ids.rs:105,109 independently checks the confirmation against the generated commands and JSON spec_id.
+
+    AC2: [evidence: behavioral-test] PASS. Show keeps friendly presentation and canonical next operands. The round-three node_alias_set_resolve_display_and_rename test passed (aida-cli/tests/story_078_node_aliases.rs:266). It exercises changed sequence width, a literal ID colliding with the alias, and the generated reject command. The agreed/local integration suite passed, including the dual-ID confirmation.
+
+    Deep-pass probes checked case and padding, separation of IDs from title text, zero and multiple next rows, and alias/literal collisions. Found the bootstrap parser takes the last ID in add stdout, so the fix applies the stored spelling in both the confirmation and the next block. This change touches no authorization paths.
+
+    Local checks passed: requirements_cli 60 tests, CLI integration 10 tests, aida-ci-guards 53 tests, cargo fmt --all -- --check, ratchet manifest 322 tests, and make check-ci-fast 48 gates. The runner reported a stale target seed after executing the tests. Full CI and independent review for the new commit await host publication.
+  created_at: 2026-12-02T08:41:18.142706196Z
+  modified_at: 2026-12-02T08:41:18.142706196Z
+  session_id: 01a235d601e5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
