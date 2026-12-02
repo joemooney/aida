@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:51:24.316768263Z
+modified_at: 2026-12-02T11:52:21.217497611Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -309,6 +309,13 @@ comments:
   modified_at: 2026-12-02T11:51:24.155397744Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23699-39e1-7622-8714-ee17fd8fc945
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3902 AC1 is partial. TASK-3382 passes for tracking-ref preservation and marker suppression in hygiene previews and maintenance counts. The hourly applied hygiene path reaches the shared emitter, and the regression runs hygiene twice and asserts one UnshippedWorkDetected event. TASK-3383 is partial: the guide and reap summary were corrected, but the shipped CLI help still describes a universal merge requirement and promises open PRs are never touched. FAST gates, FAST compile, and Build (ubuntu-latest) passed on the reviewed SHA. The FAST run skipped full test shards. Review used source and existing evidence without local tests. The head is seven commits behind integration. The base edits to the guide and ratchet manifest do not affect these findings.. Triage reason: r3 CR #5094 @a7aa7a8a'
+  created_at: 2026-12-02T11:52:21.217496419Z
+  modified_at: 2026-12-02T11:52:21.217496419Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
@@ -397,6 +404,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23699-39e1-7622-8714-ee0c032a0fb6
+  author: joe
+  timestamp: 2026-12-02T11:52:21.217473463Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
@@ -404,11 +420,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-3902 AC1 is partial. TASK-3382 passes for tracking-ref preservation and marker suppression in hygiene previews and maintenance counts. The hourly applied hygiene path reaches the shared emitter, and the regression runs hygiene twice and asserts one UnshippedWorkDetected event. TASK-3383 is partial: the guide and reap summary were corrected, but the shipped CLI help still describes a universal merge requirement and promises open PRs are never touched. FAST gates, FAST compile, and Build (ubuntu-latest) passed on the reviewed SHA. The FAST run skipped full test shards. Review used source and existing evidence without local tests. The head is seven commits behind integration. The base edits to the guide and ratchet manifest do not affect these findings.'
-  recovery_hint: address the review findings, move TASK-3902 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T11:51:07.406930351Z
