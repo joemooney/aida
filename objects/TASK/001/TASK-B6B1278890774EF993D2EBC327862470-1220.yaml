@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:42:05.205400225Z
+modified_at: 2026-12-02T15:42:32.460248016Z
 req_type: Task
 tags:
 - containment
@@ -438,6 +438,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL (completion). Reviewed both changed files against the generated TASK-3838 worksheet and the supplied untraced-criteria list. The PR and commit use a completing trailer, and the worksheet lists no deferrals.. Triage reason: follow-up CR #5108 @5135d340 (4 blocking)'
   created_at: 2026-12-02T15:42:05.205398621Z
   modified_at: 2026-12-02T15:42:05.205398621Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2376b-f766-7363-ac71-7e19a6c8dbc3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3838):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5135d340103a
+    Recorded: 2026-12-02T15:39:51.860023517+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-1220.AC1/AC2 | aida-testkit/src/test_env.rs:132,160,191. Missing Cargo targets retain their lexical paths, while this patch resolves a missing fallback through its existing ancestors. With CI=true, a writable non-tmpfs directory, an alias pointing to it, and both the configured target and only fallback spelled alias/missing, the target list keeps alias/missing but the fallback becomes real/missing. The prefix check now misses a path the old code refused, then creates the fixture under the configured target. Normalize both sides consistently before checking and add a regression that checks the diagnostic and that the missing target stays absent.
+    2. TASK-b6b1278890774ef993d2ebc327862470-1220.AC2 | aida-testkit/src/test_env/bwrap_scratch_tests.rs:73. The temp-workspace conversion removes the direct create_bwrap_fixture_scratch(Some(true)) refusal and target-empty assertions for the relative CARGO_TARGET_DIR case. The remaining assertion only checks target path resolution. The other test goes through the selector with an already absolute target. Restore the direct CI refusal and no-write assertions using the temp workspace and the relative target resolved by bwrap_fixture_cargo_targets. Run with cargo test -p aida-testkit --lib task_3838_.
+    3. TASK-b6b1278890774ef993d2ebc327862470-1220.AC3 | aida-testkit/src/test_env.rs:99-106 and aida-testkit/src/test_env/bwrap_scratch_tests.rs:30-41. The teardown probes only each target's immediate child with the fixture basename. A fixture directory with that same identity below target/subdir survives and the guard reports success. The existing synthetic test plants only an immediate child, and its empty-target check comes before teardown. Extend the affected fixtures' same-process scan to cover nested leftovers under both applicable target roots and add a planted nested leftover regression. Retain the existing cleanup check for the original fixture.
+    4. aida-testkit/src/test_env/bwrap_scratch_tests.rs:56-59. The new symlink regression requires /dev/shm to exist, although the selector can run on Linux without that mount or directory. If /dev/shm is absent, the alias is dangling and the assertion fails with an unrelated error. The fixed child name missing also does not guarantee ENOENT on a shared host, so the regression can pass without exercising the new fallback. Use a verified absent unique child and an existing masked ancestor, or make the prerequisite explicit with a deterministic regression for missing-parent resolution.
+    5. aida-testkit/src/test_env/bwrap_scratch_tests.rs:54-55,60-69. The /dev/pts guard accepts any non-tmpfs mountinfo row at that path, including a hidden devpts mount covered by a tmpfs overmount. The allocator checks the visible filesystem and returns tmpfs in that layout, causing the assertion to fail despite the intended skip. The adjacent /dev assertion also assumes tmpfs even though the allocator correctly emits masks /dev for a visible non-tmpfs /dev. Base both assertions on the effective filesystem at the path and keep the /dev/pts distinct-mount check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T15:42:32.294505333Z
+  modified_at: 2026-12-02T15:42:32.294505333Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
