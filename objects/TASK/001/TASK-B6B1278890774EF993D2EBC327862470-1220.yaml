@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:14:40.868166074Z
+modified_at: 2026-12-02T15:14:56.404062772Z
 req_type: Task
 tags:
 - containment
@@ -386,6 +386,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3838-symlink-parent` at head `5135d340103abb7c83c0cf077c2f13b2db3d48b4`.'
   created_at: 2026-12-02T15:14:40.868161011Z
   modified_at: 2026-12-02T15:14:40.868161011Z
+  session_id: 01a2373843de
+- id: 01a23752-b314-7cc0-8a89-35532f75a0f4
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3838-symlink-parent` at head `5135d340103abb7c83c0cf077c2f13b2db3d48b4`.'
+  created_at: 2026-12-02T15:14:56.404056125Z
+  modified_at: 2026-12-02T15:14:56.404056125Z
   session_id: 01a2373843de
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
