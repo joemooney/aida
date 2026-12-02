@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a per-project setting (e.g. `[review] deferred_findings = "spec" | "comment"`; DEFAULT = "spec", today's behaviour; a documented key + config-trust entry). With "comment", findings_gate records each deferred finding as a COMMENT on the source spec (with the finding hash, so the existing dedup still works) instead of creating a new 'Review follow-up' draft spec.
   - AC2: set it to "comment" in THIS project's .aida/config.toml. Tests: "spec" → today's behaviour (a draft created); "comment" → a comment on the source, no new spec, dedup by finding hash still suppresses repeats.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T05:28:44.109104177Z
+modified_at: 2026-12-02T05:35:38.786196444Z
 req_type: Task
 comments:
 - id: 01a2353a-0903-7d31-9e59-95eb779bf937
@@ -33,6 +33,12 @@ comments:
   modified_at: 2026-12-02T05:28:44.109104177Z
   session_id: 01a235248e55
   harness_version: codex-cli 0.167.0
+- id: 01a23540-5722-7ff2-bfed-0231bb040868
+  author: aida-publication-done
+  content: Implementer push 874ad64ca5b5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-02T05:35:38.786195872Z
+  modified_at: 2026-12-02T05:35:38.786195872Z
+  session_id: 01a235248e55
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe
@@ -56,6 +62,14 @@ history:
   session_id: 01a235248e55
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23540-5722-7ff2-bfed-022985f486f5
+  author: aida-publication-done
+  timestamp: 2026-12-02T05:35:38.786193988Z
+  session_id: 01a235248e55
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
