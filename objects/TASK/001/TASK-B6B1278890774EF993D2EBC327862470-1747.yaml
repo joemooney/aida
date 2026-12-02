@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T03:38:58.530960376Z
+modified_at: 2026-12-02T03:47:52.518924520Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -150,6 +150,13 @@ comments:
   created_at: 2026-12-02T03:38:58.790326394Z
   modified_at: 2026-12-02T03:38:58.790326394Z
   session_id: 01a234d2d4ec
+- id: 01a234de-10af-74b3-bc04-810ae9030c2b
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:50) TASK-3717 r3 (codex, STRICT, ≤20 lines). Set PR_SET_CHILD_SUBREAPER BEFORE spawning the pull, not inside the interrupt handler (pr_train_journal.rs ~154-165, 191-204), so a same-group helper orphaned while the pull leader still runs is reaped and waited for. Add a test with an orphaned grandchild that is gone (ESRCH, no zombie) after SIGINT.'
+  created_at: 2026-12-02T03:47:52.518924520Z
+  modified_at: 2026-12-02T03:47:52.518924520Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
