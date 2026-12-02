@@ -150,6 +150,13 @@ comments:
   modified_at: 2026-12-02T09:53:05.796747853Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2362c-f39f-7b21-a0f3-5206e3106699
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:55) SUPERSEDES the 01:45 ruling. SPLIT. TASK-3871 r3 (codex, STRICT, ≤40 lines, integration): REVERT the D1 ALIGN change, restoring r1''s conservative --check behaviour on an unreadable gate config (every eligible row ineligible, evidence=unknown, with the reason; a conservative false negative, never fail-open). KEEP: (a) collect_mandate_cover refusing and (c) GateConfigUnreadable → Transient on the real admission paths; r2''s discriminating B1 (member admission chain) and B2 (FIFO/pipe is_file) tests; the doc line. Drop the --check/train agreement test (it belongs with D1). D1 (aligning --check with the train, plus a shared base ref for the gate policy read) moves to its OWN new spec.'
+  created_at: 2026-12-02T09:54:05.343974335Z
+  modified_at: 2026-12-02T09:54:05.343974335Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
