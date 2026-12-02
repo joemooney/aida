@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T02:33:43.625773595Z
+modified_at: 2026-12-02T02:35:07.542659472Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -84,6 +84,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:36) TASK-3688 r2 (codex, test-only, ≤30 lines, integration). The no-scan test must also guard DIRECTORY discovery, not just ledger payload bytes: make the gate-ledger/by-spec tree unreadable or absent so any verdict_keys enumeration before the track refusal ERRORS, or add a counting hook on ledger dir enumeration and assert zero. Mutation proof: moving verdict_keys before the refusal must fail the test. Pulled from p76; rides p77.'
   created_at: 2026-12-02T02:33:43.625773595Z
   modified_at: 2026-12-02T02:33:43.625773595Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2349b-10a0-7f80-aa51-ad8b52d1a612
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:36) TASK-3688 r2 (codex, test-only, ≤30 lines, integration). The no-scan test must also guard DIRECTORY discovery, not just ledger payload bytes: make the gate-ledger/by-spec tree unreadable or absent so any verdict_keys enumeration before the track refusal ERRORS, or add a counting hook on ledger dir enumeration and assert zero. Mutation proof: moving verdict_keys before the refusal must fail the test. Pulled from p76; rides p77.'
+  created_at: 2026-12-02T02:35:07.296258672Z
+  modified_at: 2026-12-02T02:35:07.296258672Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
