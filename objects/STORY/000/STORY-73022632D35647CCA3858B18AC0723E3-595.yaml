@@ -1,0 +1,32 @@
+id: 01a23540-a5e1-7500-93b1-e24602cc6f78
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-595
+title: 'Review PR-5084: [AI:codex] feat(review): record deferred findings on source specs (TASK-4029)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23524`) for branch `task-b6b1278890774ef993d2ebc327862470-2071`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5084>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-2071` → `main`
+
+  ## Covers
+
+  - TASK-4029
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5084` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T05:35:58.945961893Z
+modified_at: 2026-12-02T05:35:58.945961893Z
+req_type: Story
+filed_at:
+  code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a1c7bf6758
+  session: 01a235248e55
