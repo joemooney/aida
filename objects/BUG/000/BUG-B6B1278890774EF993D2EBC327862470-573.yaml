@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:59:18.937203450Z
+modified_at: 2026-12-02T14:00:33.820828997Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -141,6 +141,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 06:59) SUPERSEDES 06:53. BUG-2813 r2 as product launched it (≤40): (B1) the culprit-ledger read becomes its own named step, so a deadline crossed during it is reported as that step, plus a test; (D2) timing records are collected in memory and written after the final expiry check. D1 (wording for never-started rows) is deferred. The iMac timing run is NOT part of the lane: the advisor/product runs it after #5104 lands.'
   created_at: 2026-12-02T13:59:18.937203450Z
   modified_at: 2026-12-02T13:59:18.937203450Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2370e-9a9f-7a42-bea2-21bdb9e7b96e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:03) SUPERSEDES 06:59 and 06:53. BUG-2813 r2 = the RELAUNCHED brief (≤40): (B1) attribute the timeout to the step running at expiry (the culprit-ledger read is its own named step) + a test; (D1) never-started PRs report ''not checked'' with per-row assertions; (D2) timing output is written off the budget. The iMac timing run is NOT required of the lane (a dell1 seat-build run is welcome if possible).'
+  created_at: 2026-12-02T14:00:33.695953124Z
+  modified_at: 2026-12-02T14:00:33.695953124Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
