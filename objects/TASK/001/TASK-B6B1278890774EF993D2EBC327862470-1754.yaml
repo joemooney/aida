@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T16:22:20.280172098Z
+modified_at: 2026-12-02T16:37:15.774420335Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -427,6 +427,19 @@ comments:
     The launcher now logs a failed secondary receipt update and still attempts delivery. The probes checked the terminal reason and alert predicate, escaped transcript text and brief paths, duplicate exits, and a mailbox path occupied by a regular file. Delivery remains subject to the existing verified recipient and mailbox admission checks. The existing unenrolled-role test exercises recipient refusal. Formatting, diff checks, ratchet registration and the store-writer inventory passed. Hosted CI awaits host publication.
   created_at: 2026-12-02T16:22:20.280172098Z
   modified_at: 2026-12-02T16:22:20.280172098Z
+  session_id: 01a23789ba2e
+  harness_version: codex-cli 0.167.0
+- id: 01a2379e-13e7-7fc2-979a-18a3be0165a0
+  author: dirtlab
+  content: |
+    ## Implementer self-review validation update
+    Reviewed HEAD: 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7 plus the final 100-line native seat diff.
+
+    AC1: [evidence: behavioral-test] The final targeted run passed 16 tests. The lane-result tests cover a single alert to the dispatch seat after classification, the spec and brief path, quote and unavailable fallback, duplicate settlement, mailbox write refusal leaving the exit outcome intact, and inbox delivery when a secondary receipt update fails. The vendor tests cover terminal output from both supported transcript formats for this slice.
+
+    The first fast gate required registration of the whole lane-result test module. The revised registration passed the source ratchets and make check-ci-fast. Workspace test compilation and 53 CI guard tests also passed. The recorded native publication declaration is a Refs partial slice for the integration track. Hosted CI follows publication.
+  created_at: 2026-12-02T16:37:15.774420335Z
+  modified_at: 2026-12-02T16:37:15.774420335Z
   session_id: 01a23789ba2e
   harness_version: codex-cli 0.167.0
 history:
