@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
+  position: -1695000
+  added_by: role:implementer
+  note: 'r2 CR #5072 @efbc66bb'
+  added_at: 2026-12-02T03:40:46.631259105Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
   position: -1694000
   added_by: role:implementer
@@ -75,13 +82,6 @@
   added_by: role:implementer
   note: 'punt: per-round base design'
   added_at: 2026-12-02T00:49:39.382961667Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
-  position: -1676000
-  added_by: role:implementer
-  note: 'r1 CR #5072 @2672c95c'
-  added_at: 2026-12-02T00:35:16.112966131Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a233d3-c66b-7963-b2b2-de851cd2c81d
