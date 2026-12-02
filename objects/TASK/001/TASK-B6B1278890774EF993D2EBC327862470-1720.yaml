@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T03:29:04.572186451Z
+modified_at: 2026-12-02T03:49:54.032009545Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -307,6 +307,13 @@ comments:
   created_at: 2026-12-02T03:29:04.572183341Z
   modified_at: 2026-12-02T03:29:04.572183341Z
   session_id: 01a234b5da09
+- id: 01a234df-879b-7421-8bf2-38ebe7056351
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T03:49:54.203829170Z
+  modified_at: 2026-12-02T03:49:54.203829170Z
+  session_id: 01a234dd014f
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
@@ -439,6 +446,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a234df-879b-7421-8bf2-38dff1e049f0
+  author: aida-orchestrator
+  timestamp: 2026-12-02T03:49:54.203823224Z
+  session_id: 01a234dd014f
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
@@ -451,3 +467,18 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 540d5666b2b68813b3ad8e9ed1e33923550705df
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3680 (completing scope), request changes. Reviewed the entire landed diff for tree 850e07639982b358e895d65f448f41afa0b71af4 against protected base 540d5666b2b68813b3ad8e9ed1e33923550705df and attested the original head aa068095bbf9ee8eca4d62716f986553073ad8f2.
+    AC1 (use the persisted boolean with filename fallback for an absent field) — verified by landed source inspection at leases.rs:382–395 for the approved bounded diagnostic. Explicit true and false take precedence, and only an absent field uses the filename. The separate required prefix-only regression is missing.
+    AC2 (inventory the consumers and limit the change to corrected classification, with no change to destructive behavior) — unverified. The updated PR description inventories queue pickup and phase-1 admission, and source inspection confirms the original selection, lock-only handling, and lifecycle implementations are preserved. The formatter newly directs operators to session teardown when it cannot establish the kind, including for an oversized known-format MCP claim that received MCP release guidance on the protected base.
+    Round 2 snapshot and no-reopen regression — verified by source inspection of the successful read-to-formatter flow and the replacement test with an inotify positive control.
+    Round 3 oversized unrelated lease and lock-only regression — verified by source inspection of the unchanged scan limits, post-branch diagnostic bound, and canonical-resume test.
+    Required prefixed lease without mcp_claim regression — unverified. The merged fixture writes an explicit true field.
+    Exact-head GitHub FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed. FAST skipped runtime shards. No local tests were run.
+  recovery_hint: address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T03:49:54.032009545Z
