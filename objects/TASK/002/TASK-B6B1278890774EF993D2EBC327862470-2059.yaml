@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 874411fc0198250564423ce9433d70a7f2a99cc8
 
   aida-cli-lib/src/cli_entry.rs:482 and aida-core/src/db/store_lock.rs:208–232,842–883. The positive operation assertion injects a synthetic "aida add" record and the external-holder and mediated tests expect operation unknown. All pass if the production CLI registration is removed. Add a contention fixture that holds the store lock through a real AIDA command with a global flag and checks that the timeout identifies its registered operation without argument values.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T22:53:39.609364297Z
-modified_at: 2026-12-01T22:53:39.609364297Z
+modified_at: 2026-12-02T05:01:59.129012220Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-12-01T22:54:03.966927592Z
+history:
+- id: 01a23521-85d8-7a50-9d0b-b380ee14fd93
+  author: joe
+  timestamp: 2026-12-02T05:01:59.129008497Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 874411fc0198250564423ce9433d70a7f2a99cc8
   branch: pr-4951
