@@ -71,6 +71,8 @@ pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
 type AppendJob = Box<dyn FnOnce() + Send>;
 static PENDING: AtomicU64 = AtomicU64::new(0);
 static DROPPED: AtomicU64 = AtomicU64::new(0);
+#[cfg(test)]
+static EXIT_FLUSH_STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 static APPENDS: std::sync::LazyLock<std::sync::mpsc::SyncSender<AppendJob>> =
     std::sync::LazyLock::new(|| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<AppendJob>(256);
@@ -99,6 +101,8 @@ pub(crate) fn record() {
 
 pub(crate) fn flush_on_exit() {
     use std::time::{Duration, Instant};
+    #[cfg(test)]
+    EXIT_FLUSH_STARTED.get_or_init(|| ());
     let deadline = Instant::now() + Duration::from_millis(50);
     while PENDING.load(Ordering::Relaxed) != 0 && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(1).min(deadline - Instant::now()));
@@ -118,6 +122,11 @@ pub(crate) fn flush_for_tests() {
 }
 
 pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> {
+    // Keep the subprocess fixture's record pending until its exit flush starts.
+    #[cfg(test)]
+    if caller == "resume-exit-test" {
+        EXIT_FLUSH_STARTED.wait();
+    }
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
