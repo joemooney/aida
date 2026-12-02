@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:25:43.963681475Z
-modified_at: 2026-12-01T04:06:33.023363909Z
+modified_at: 2026-12-02T05:02:14.229459910Z
 req_type: Bug
 tags:
 - launch
@@ -550,6 +550,13 @@ comments:
   created_at: 2026-12-01T02:32:00.093359315Z
   modified_at: 2026-12-01T02:32:00.093359315Z
   session_id: 01a22f545b26
+- id: 01a23522-2716-7193-bb04-f55600c73b7f
+  author: joe
+  content: 'Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-HOME-1756: Review follow-up: Refusal guidance names an operator path that does not exist for launch receipts: launch_st From BUG-2748 Reviewed sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d  Refusal guidance names an operator path that does not exist for launch receipts: launch_status_at (agent_codex_background.rs:2069), recover_launch_at (:2192) and scope_blocker_except (codex_bg_receipt.rs:796) say ''incomplete attribution requires restoration or attested release'', but no attested-release command exists for detached-launch receipts (TASK-3895 is still Approved and covers repair reservations). Legacy receipts without the new required `dispatcher` key, including terminal ones kept for up to 14 days, now read UNKNOWN and hold their scopes. Retire refuses them, and so does pruning. The only route left is hand-editing or removing the receipt file. The advisor ruled this breaking change acceptable (single user); the follow-up should name the real release command once TASK-3895 or an equivalent lands, or ship a one-time cleanup. '
+  created_at: 2026-12-02T05:02:14.229459910Z
+  modified_at: 2026-12-02T05:02:14.229459910Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a20df3-505b-72d1-b2c3-b05949512cef
   author: joe
