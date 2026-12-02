@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 31678d840d4f24c17c2b7528243d97e328337cc3
 
   Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does not make Git pathnames display-safe, and `doctor/report.rs:513` prints the action directly to the terminal. A matching pathname with terminal controls, a newline or a backtick can corrupt the display or the command boundary. Render such paths safely and avoid emitting a pasteable command for a path that cannot be represented safely in that output mode.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T03:26:07.723406385Z
-modified_at: 2026-12-02T07:34:04.814161409Z
+modified_at: 2026-12-02T07:35:22.595936905Z
 req_type: Task
 tags:
 - carried-from:TASK-3578
@@ -53,6 +53,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a235ad-f962-7782-88bf-b8874fd9f02c
+  author: dirtlab
+  timestamp: 2026-12-02T07:35:23.746721245Z
+  session_id: 01a235ac83a7
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 31678d840d4f24c17c2b7528243d97e328337cc3
@@ -62,3 +71,8 @@ filed_at:
   aida_build_sha: c0249497a19
   vendor: claude
   session: 01a22f9d4aef
+attention_reason:
+  category: other
+  detail: The candidate diff is 42 changed lines (38 insertions, 4 deletions), exceeding the pickup brief’s hard 40-line cap. Stopped with edits retained. Rustfmt requested a change, the ratchet manifest passed, and the focused lane test had been submitted without a result.
+  raised_by: implementer
+  raised_at: 2026-12-02T07:35:22.595936905Z
