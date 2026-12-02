@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
 
   aida-cli-lib/src/review_watch.rs:1740–1745, :2167–2169, and :3729–3743. The short held-attempt pass reason splits only on semicolons or opening parentheses. A persisted multiline refusal now sends raw continuation lines into pass summaries and makes them appear as separate output rows. Keep the multiline receipt and format a single-line reason at the summary boundary.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:21:15.086494222Z
-modified_at: 2026-12-02T01:51:18.743487198Z
+modified_at: 2026-12-02T02:32:04.226594673Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -74,6 +74,12 @@ comments:
   created_at: 2026-12-02T00:30:21.371226543Z
   modified_at: 2026-12-02T00:30:21.371226543Z
   session_id: 01a2340b1e7a
+- id: 01a23498-47d6-7452-a2c1-a9842f46d468
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T02:32:04.822364280Z
+  modified_at: 2026-12-02T02:32:04.822364280Z
+  session_id: 01a23494377f
 history:
 - id: 01a23027-e7a3-71b1-8e30-53b4a5806331
   author: joe
@@ -113,6 +119,14 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23498-47d6-7452-a2c1-a97e2117580c
+  author: aida-orchestrator
+  timestamp: 2026-12-02T02:32:04.822357945Z
+  session_id: 01a23494377f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
@@ -122,3 +136,22 @@ filed_at:
   aida_build_sha: 6e61a7e8c2c
   vendor: claude
   session: 01a22cd11569
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.
+
+    TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.
+    TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.
+    TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.
+    TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.
+    BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.
+    BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.
+    TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.
+
+    The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.
+  recovery_hint: address the review findings, move TASK-3720 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T02:32:04.226594673Z
