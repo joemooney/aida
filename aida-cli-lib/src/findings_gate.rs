@@ -2174,7 +2174,7 @@ pub(crate) fn emit_verdict_findings<'a>(
                 }
             }
         } else {
-            None
+            store.resolve_unambiguous_index(spec_id.trim()).ok().flatten()
         };
         // Retain legacy per-source hashes, but use paired keys on sweeps so
         // hashes from different source specs cannot form false matches.
@@ -2232,7 +2232,7 @@ pub(crate) fn emit_verdict_findings<'a>(
         // Tier-policy follow-ups are recorded on or linked to their source.
         // Selection and hash deduplication remain under the same writer lock.
         // trace:TASK-3814 | ai:codex
-        if let Some(index) = parent {
+        if let Some(index) = parent.filter(|_| tier_policy || comment) {
             let source = &mut store.requirements[index];
             if comment {
                 for (text, hash_tag) in to_file {

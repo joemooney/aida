@@ -225,6 +225,7 @@ pub(crate) fn record_verdict_at(
         .ok_or_else(|| std::io::Error::other("review has no canonical verdict key"))?;
     if crate::gate::kernel_deps::review_blocking::enabled(&root)
         .map_err(|e| std::io::Error::other(format!("{e:#}")))?
+        || crate::gate::kernel_deps::review_blocking::findings_delivery(&root).1
     {
         if let Some(verdict) = parsed.as_ref().filter(|v| !v.kind.approves()) {
             let metadata = record
@@ -444,7 +445,7 @@ pub(crate) fn record_collected_verdict(
             &serde_json::Value::Object(body.clone()).to_string(),
         )
         .and_then(|mut v| {
-            if tier_policy && !v.kind.approves() {
+            if (tier_policy || comment) && !v.kind.approves() {
                 let metadata = body.get("finding_dispositions").and_then(|v| v.as_array());
                 v.findings = v
                     .findings
