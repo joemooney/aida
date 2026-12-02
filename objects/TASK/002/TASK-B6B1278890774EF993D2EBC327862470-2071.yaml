@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T05:59:18.556553301Z
+modified_at: 2026-12-02T06:04:14.502265097Z
 req_type: Task
 relationships:
 - rel_type:
@@ -57,6 +57,13 @@ comments:
   created_at: 2026-12-02T05:59:18.784915511Z
   modified_at: 2026-12-02T05:59:18.784915511Z
   session_id: 01a23550eccd
+- id: 01a2355b-1d92-7030-b470-9ae5ff01afd6
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 23:06) r2 ENDORSED as product launched it (≤70): B1 comment mode is honoured even without blocking_tiers, plus the AC1 regression test; B2 a fresh finding goes through collection first and dedup applies on replay; D1 one pinned config read. D2 (prompt wording) is out of scope.'
+  created_at: 2026-12-02T06:04:14.502265097Z
+  modified_at: 2026-12-02T06:04:14.502265097Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe
