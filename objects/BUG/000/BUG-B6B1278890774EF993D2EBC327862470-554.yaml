@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:09:33.022677757Z
-modified_at: 2026-11-30T11:42:15.717215751Z
+modified_at: 2026-12-02T04:38:06.985349765Z
 req_type: Bug
 relationships:
 - rel_type: Child
@@ -323,6 +323,18 @@ comments:
   content: 'DEFERRED, S3 (advisor aida-d3 2026-11-30 02:42; recorded by product-15; conditional on the final sweep of #4940 @1095660d): S3 = (a) path identity: scope filtering uses the percent-encoded display form as file identity (review_prepare.rs path_matches_any_scope; the --path identity for non-UTF-8 names); (b) rename-aware sizing: numstat runs --no-renames, so a large file renamed with a one-line edit is charged its full line count; (c) the encoded-path collision check in collect_git_diff_entries must run over the FINAL entry set, tracked AND untracked workspace entries. Next BUG-2793 slice after S2 (#4940) lands.'
   created_at: 2026-11-30T09:40:55.537358585Z
   modified_at: 2026-11-30T09:40:55.537358585Z
+- id: 01a2350c-17f7-7070-934a-054e26221874
+  author: joe
+  content: |-
+    Folded deferred finding (from TASK-3713, folded 2026-12-01 per advisor-123 / Joe open-count emergency; TASK-3713 rejected as folded): Review follow-up: aida-cli-lib/src/review_prepare.rs:338–340, 2002–2012, 2030–2037. Percent-encoded path dis
+    From BUG-2793
+    Reviewed sha: e4c3bef568f6d61febfd119c10e558452b7eb723
+
+    aida-cli-lib/src/review_prepare.rs:338–340, 2002–2012, 2030–2037. Percent-encoded path display is used as file identity before --path filtering. A binary with an invalid byte under a valid UTF-8 directory such as café/ is stored under caf%C3%A9/, so --path café drops it and can report a clean pass for its neighboring files. The collision check also runs before workspace-only entries are appended. Keep raw identity and scope matching separate from display/SARIF URI formatting, and cover scoped mixed changes and tracked/untracked display-name collisions.
+  created_at: 2026-12-02T04:38:06.985349765Z
+  modified_at: 2026-12-02T04:38:06.985349765Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22736-c006-7901-928b-e960e6eed35e
   author: joe
