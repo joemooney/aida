@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor-123 04:58: review-watch capped/stalled reworked PRs; 13 heads dispatched by hand from 03:33 (feeder on legacy deputy 2); stale reviewer worktrees removed. Morning list 0c.'
+due_since: 2026-12-02T05:00:28.171958267Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-02T04:42:47.278703876Z
+  job: stalled-reviews
+  error: 'exit 1: '
