@@ -36,8 +36,7 @@ syntax errors in embedded code or YAML/shell blocks, or direct factual contradic
 For `high` or `critical` findings, refute ONLY when you can cite concrete counter-evidence from \
 the code shown (a guard, unreachable path, or type/contract invariant); do NOT refute a `high` \
 or `critical` finding merely because a referenced caller, callee, or layer lives in another \
-file/batch not shown here, or by assuming an unshown compiler, SDK, or framework version \
-automatically generates a missing declaration, visibility shim, or runtime guard, or by citing \
+file/batch not shown here, based on unverified external runtime/spec assumptions, or by citing \
 CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP handlers, or \
 reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
