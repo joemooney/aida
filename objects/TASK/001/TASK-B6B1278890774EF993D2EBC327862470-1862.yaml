@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
 
   queue_cmd/work.rs:5550–5552 and :5582–5587, with aida-cli-lib/src/lane_admission.rs:297–301 and :505. Pickup reserves a host-wide socket before the blocking pre-pickup sync, but the release timer starts only at standalone launch. If enough syncs stall, they can occupy all cold-start capacity indefinitely and block healthy pickups across projects even though no agent is starting. Bound reservation time during setup and fail or re-admit outside the store writer lock before spawning when a reservation expires. Cover a stalled setup with an independent pickup.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T02:23:24.766299856Z
-modified_at: 2026-12-01T02:23:24.766299856Z
+modified_at: 2026-12-02T04:49:41.788220158Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23516-459c-7b42-ba50-79900e6d7dcd
+  author: joe
+  timestamp: 2026-12-02T04:49:41.788216712Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
   branch: pr-4951
