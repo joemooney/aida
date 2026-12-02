@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
 
   CodeGraph exclusions are applied after the callee limit and are absent from file-level fan-in (lines 3230–3240, 3262–3288 and 3402–3446). Earlier excluded callees can exhaust all five SQL slots and suppress later eligible context. The same report can count excluded caller files in fan-in and its hub badge while omitting them from symbol-level callers. Apply the policy consistently before counting and before taking a capped, deduplicated sample.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T09:52:30.082908727Z
-modified_at: 2026-11-30T09:52:30.082908727Z
+modified_at: 2026-12-02T06:52:10.747374291Z
 req_type: Task
 tags:
 - carried-from:TASK-3869
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23586-687b-7061-8183-42ff4d54194e
+  author: joe
+  timestamp: 2026-12-02T06:52:10.747371125Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
   branch: pr-4766
