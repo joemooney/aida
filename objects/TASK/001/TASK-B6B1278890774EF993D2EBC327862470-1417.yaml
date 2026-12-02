@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T10:58:10.954639226Z
+modified_at: 2026-12-02T11:13:10.716995702Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -235,6 +235,22 @@ comments:
   modified_at: 2026-12-02T10:53:38.625236222Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23675-5e59-7450-a558-bf3314ddecbd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8da321dfceab59c717563ed8f374664de8903b93, plus the native working-tree patch of 25 changed lines. Reviewed the origin/main merge-base diff, the integration-specific changes and untracked additions. The host will create the round-three commit.
+
+    AC1: [evidence: behavioral-test] PASS for the advisor's round-three ruling. The hourly registration at aida-cli-lib/src/maintenance_schedule.rs:3629 runs the command whose applied path calls the shared collector at aida-cli-lib/src/session_hygiene.rs:409 and aida-cli-lib/src/session_reap.rs:916. The fixture at aida-cli-lib/src/tests/task_3902_session_hygiene_tests.rs:26–43 checks that dry-run and the maintenance snapshot leave the marker absent, that dry-run leaves a pre-existing empty marker directory alone, and that the applied command records one UnshippedWorkDetected event across two runs. The event-disable setting is pinned under the fixture's environment guard.
+
+    Deep pass checked shared branch attribution, marker naming and event encoding, and zero, first and repeated detection behavior. The scheduled path uses the existing marker writer and grants no new reap authority. D1 and D2 remain deferred by the advisor.
+
+    Targeted launcher run: 117 passed, including both TASK-3902 tests. One existing test, dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted, failed when mail retention could not inspect a writer executable and retained the review worktree. CI guards: 53 passed. The source-only ratchet manifest matched 329 tests. Workspace formatting and all 48 make check-ci-fast gates passed. Forge CI for the host's new commit is pending publication.
+  created_at: 2026-12-02T11:13:10.716995702Z
+  modified_at: 2026-12-02T11:13:10.716995702Z
+  session_id: 01a2366759f1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
