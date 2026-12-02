@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:21:14.640884854Z
+modified_at: 2026-12-02T15:22:10.493176914Z
 req_type: Task
 tags:
 - containment
@@ -398,6 +398,13 @@ comments:
   created_at: 2026-12-02T15:14:56.404056125Z
   modified_at: 2026-12-02T15:14:56.404056125Z
   session_id: 01a2373843de
+- id: 01a23759-b239-7321-8447-7ddd1d71edcb
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-02 08:24) for the #5108 reviewer: the follow-up DROPPED the assertion that create_bwrap_fixture_scratch refuses a parent inside a (relative) Cargo target and creates nothing there. task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers covers select_bwrap_scratch with an absolute target only. Unless the create_* path + relative-target refusal is covered elsewhere, treat the missing assertion as BLOCKING (restore it using the temp workspace).'
+  created_at: 2026-12-02T15:22:10.493176914Z
+  modified_at: 2026-12-02T15:22:10.493176914Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
