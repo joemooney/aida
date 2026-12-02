@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T02:26:17.051022638Z
+modified_at: 2026-12-02T02:27:13.822874985Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -87,6 +87,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:28) TASK-3717 r2 (codex, STRICT, ≤30 lines). (F1) After escalating to SIGKILL, wait until the WHOLE process group is gone (kill(-pgid, 0) returns ESRCH), bounded by a deadline, not just the direct child (pr_train_journal.rs ~160, ~186-189). (F2) In the SIGINT-with-descendant test, assert the group is gone (ESRCH) with NO zombie accepted; the graceful-branch assertion stays.'
   created_at: 2026-12-02T02:26:17.051022638Z
   modified_at: 2026-12-02T02:26:17.051022638Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23493-d699-7f42-9b83-912e799f0d0d
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:28) TASK-3717 r2 (codex, STRICT, ≤30 lines). (F1) After escalating to SIGKILL, wait until the WHOLE process group is gone (kill(-pgid, 0) returns ESRCH), bounded by a deadline, not just the direct child (pr_train_journal.rs ~160, ~186-189). (F2) In the SIGINT-with-descendant test, assert the group is gone (ESRCH) with NO zombie accepted; the graceful-branch assertion stays.'
+  created_at: 2026-12-02T02:27:13.689190925Z
+  modified_at: 2026-12-02T02:27:13.689190925Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
