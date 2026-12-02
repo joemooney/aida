@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
 
   aida-cli-lib/src/queue_cmd/work.rs:5532–5536 and :5693–5701. The early disk refusal is carried through the pre-pickup pull and branch reconciliation and is then applied without measuring disk again. If space recovers while those steps run, pickup still exits with a stale disk deferral and annotates the queue. This early return also precedes the post-pull duplicate-claim check at :6489–6507, so a pull that shows the spec was claimed can be mislabeled as a disk deferral. Revalidate the refusal and current eligibility before annotating queued work.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T13:11:21.156938437Z
-modified_at: 2026-11-30T13:11:21.156938437Z
+modified_at: 2026-12-02T04:52:00.632116915Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-11-30T13:11:21.156997472Z
+history:
+- id: 01a23518-63f8-7090-9fb7-de62bd1bdd65
+  author: joe
+  timestamp: 2026-12-02T04:52:00.632106052Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
   branch: pr-4951
