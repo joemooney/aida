@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-02T03:42:52.569049827Z
+modified_at: 2026-12-02T03:43:49.917522035Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -190,6 +190,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3683 (TASK-b6b1278890774ef993d2ebc327862470-1725) — PARTIAL. The generated worksheet has no formal Acceptance or Verify section. These criteria come from the requirement description and the advisor''s follow-up.. Triage reason: r2 CR #5076 @ae9f5053 (test-only)'
   created_at: 2026-12-02T03:42:52.569044124Z
   modified_at: 2026-12-02T03:42:52.569044124Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234d9-84d9-7511-9c31-35d322591388
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3683):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ae9f5053e5c2
+    Recorded: 2026-12-02T03:39:06.452960589+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs:39 — The malformed-directory regression bypasses the production rework scan. After asserting None, it independently enumerates verdict keys and reads each newest event, so it would still pass if queue_cmd/work.rs:3335-3342 treated None as an empty candidate set and discarded PR-1. The advisor specifically asked for the regression to prove that the rework scan retains the surviving binding. Put the fixture in the CLI rework test module and assert that the production rework candidate scan retains PR-1 without an explicit open-change override. Use the review resolver where the result exposes this behavior, or exercise the production candidate partition directly.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T03:43:20.281882369Z
+  modified_at: 2026-12-02T03:43:20.281882369Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
