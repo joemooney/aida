@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T08:33:43.384955588Z
+modified_at: 2026-12-02T09:11:13.089320612Z
 req_type: Task
 tags:
 - small
@@ -112,6 +112,27 @@ comments:
   modified_at: 2026-12-02T08:33:43.384955588Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23605-b600-77a1-bab7-60c301adcec5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eb8113b2e394ca4d2f46673105c3e95d584be6a3. Reviewed the merge-base diff from origin/main and the native working tree. The r2 diff has 60 changed lines and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The snapshot test at aida-cli-lib/src/gate/tests/bug_2195_store_snapshot_tests.rs:198 checks that the Git index bytes stay identical. The held-member case at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:4294 uses the real collector and LiveChecks, then evaluates the member row at aida-cli-lib/src/tests/story_1690_train_tests.rs:1582. It checks ineligibility and Unknown evidence. Changing the live mapping to Refused produced Read instead of Unknown.
+    - AC2: [evidence: behavioral-test] PASS. The history test at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:3739 covers a writerless named FIFO under a watchdog and a pipe with a valid but bogus index. Removing the post-open is_file check produced Some([]) instead of Some(["TASK-1-101"]).
+    - D1: [evidence: behavioral-test] PASS. aida-cli-lib/src/pr_train_check.rs:1096 compares the report with the live train builder. With an unreadable config, both keep the first car and eject the conflicting second car. The report issues its disablement reason on stderr at line 663.
+    - D2: [evidence: documentation-inspection] PASS. docs/cli/04-git-lifecycle.md:505 describes the unknown evidence value for unreadable mandate configuration.
+
+    The deep pass checked error classification and JSON spelling, config and index parsing, empty and multiple candidate stacks, special files, and authority boundaries. An unreadable config still refuses mandate coverage, and the live observation mapping retains Transient for GateConfigUnreadable. The ordinary stack fallback disables the keyed-ledger recovery path. Both mutations were restored and the strengthened cases pass.
+
+    Validation on the restored tree passed for 106 targeted tests and 53 guard tests. Formatting, whitespace checks, and the ratchet manifest check passed. The manifest still selects 327 tests because the new cases extend existing tests. Hosted CI evidence for the r2 commit becomes available after native host publication.
+
+    The first fast gate flagged the procfs fixture. Scoped the valid-index pipe case to Linux while retaining the writerless named FIFO case. The standalone portability check and both affected regression tests passed after the fix.
+  created_at: 2026-12-02T09:11:13.089320612Z
+  modified_at: 2026-12-02T09:11:13.089320612Z
+  session_id: 01a235ea659b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
