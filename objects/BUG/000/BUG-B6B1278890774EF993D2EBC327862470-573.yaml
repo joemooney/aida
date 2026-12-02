@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:53:15.956337135Z
+modified_at: 2026-12-02T13:53:58.262918508Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -99,6 +99,22 @@ comments:
   modified_at: 2026-12-02T13:53:15.956337135Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23708-9142-7db0-b3b4-60f3706cef55
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5104):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e837d6a170e2
+    Recorded: 2026-12-02T13:50:42.299475873+00:00
+    Findings:
+    1. BUG-2813 AC2, aida-cli-lib/src/pr_train_check.rs:155–175, 500–507 and aida-cli-lib/src/pr_train.rs:2138–2150 on the pinned landing tree. After the typed gate passes, check_one synchronously reads and parses the culprit ledger. If that read starts within budget and finishes after the deadline, gate_at_check_deadline still treats the last typed gate as open. A single-PR check reports spec-policy (or merge-hold for a released member), and the debug timing charges the culprit read to that gate. Close the typed gate timing at its return and track culprit-hold separately. Add a regression that crosses the deadline in the culprit read after the typed gate finishes.
+    2. aida-cli-lib/src/pr_train_check.rs:201–225, 540–545 on the pinned landing tree. Every unstacked NotChecked row inherits the same phase, including PRs whose checks never began. The labels-stall fixture at lines 589–642 already exercises this. PR 41 consumes the remaining budget in hold-labels, PR 42 skips its member check, and the whole-report substring assertion accepts hold-labels on both rows. Attach the step to the in-flight PR and identify that PR or say the check had not begun on later rows. Assert each row's reason.
+    3. aida-cli-lib/src/pr_train_check.rs:428–442, 480–507 on the pinned landing tree. The opt-in stderr writes run inside the timed member closure before check_all's final expiry check. With a slow stderr reader, a completed member refusal can be replaced by NotChecked solely because timing output burns the remaining budget. The phase can then name a gate that had already finished, since the timing lookup treats the final gate as open. Collect timing records in memory and emit them after the report has settled its deadline-sensitive decisions.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T13:53:58.082113889Z
+  modified_at: 2026-12-02T13:53:58.082113889Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
