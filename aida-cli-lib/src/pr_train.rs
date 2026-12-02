@@ -2085,6 +2085,7 @@ pub(crate) enum Gate {
     SpecPolicy,
     /// An active mandate decides whether this PR is covered.
     Mandate,
+    CulpritHold,
 }
 
 thread_local! { static LAST_GATE: std::cell::Cell<Gate> = const { std::cell::Cell::new(Gate::PrState) }; }

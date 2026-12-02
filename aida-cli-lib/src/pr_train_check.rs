@@ -85,6 +85,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Message => "commit-message",
         Gate::SpecPolicy => "spec-policy",
         Gate::Mandate => "mandate",
+        Gate::CulpritHold => "culprit-hold",
     }
 }
 
@@ -121,6 +122,7 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Mandate => {
             format!("address the reported mandate refusal, then rerun `aida pr train --check {pr}`")
         }
+        Gate::CulpritHold => format!("push a new head, or name it: `aida pr train {pr}`"),
     }
 }
 
@@ -152,16 +154,16 @@ pub(crate) fn check_one(
         Ok(Some(reason)) => return refused(pr, Gate::Riding, reason, Evidence::Read),
         Err(why) => return refused(pr, Gate::Riding, why, Evidence::Unavailable),
     }
-    match typed_gate_member_with(checks, base, pr) {
+    match typed_gate_member_with(checks, base, pr).inspect(|_| at_gate(Gate::CulpritHold)) {
         // A red train's culprit at an unchanged head. trace:BUG-2767 | ai:claude
         Ok(member) => match culprit::hold(checks.marker_root(), pr, &member.head) {
             Some(why) => Row {
                 pr,
                 eligible: false,
                 head: None,
-                gate: Some("culprit-hold"),
+                gate: Some(gate_token(Gate::CulpritHold)),
                 reason: Some(why),
-                remedy: Some(format!("push a new head, or name it: `aida pr train {pr}`")),
+                remedy: Some(remedy(Gate::CulpritHold, pr)),
                 evidence: Evidence::Read,
             },
             None => Row {
@@ -430,9 +432,10 @@ fn collect_before_deadline(
         .is_ok_and(|value| value == "1");
     let phase = std::cell::Cell::new("worktree discovery");
     let started = std::cell::Cell::new(Instant::now());
+    let records = std::cell::RefCell::new(Vec::new());
     let log = |name: &str, elapsed: Duration| {
         if timings {
-            eprintln!("train check: {name} {}ms", elapsed.as_millis());
+            records.borrow_mut().push((name.to_owned(), elapsed));
         }
     };
     let enter = |name| {
@@ -523,8 +526,12 @@ fn collect_before_deadline(
     if result.is_err() {
         log(phase.get(), started.get().elapsed());
     }
+    let discovery_expired = result.is_err() && expired();
+    for (name, elapsed) in records.into_inner() {
+        eprintln!("train check: {name} {}ms", elapsed.as_millis());
+    }
     let mut rows = match result {
-        Err(error) if expired() => {
+        Err(error) if discovery_expired => {
             let ids = candidates.with_context(|| {
                 format!("train check timed out during {}: {error:#}", phase.get())
             })?;

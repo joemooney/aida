@@ -7,6 +7,7 @@ use super::*;
 use crate::pr_train::check::{
     check_all, check_one, gate_token, remedy, render_json, render_text, Evidence, Row,
 };
+use std::time::{Duration, Instant};
 
 fn checked(c: &mut FakeChecks) -> Row {
     c.read_only = true;
@@ -44,6 +45,27 @@ fn a_member_the_train_admits_is_eligible_at_its_head() {
         gate_member_with(&mut train, "main", 41).unwrap().head,
         row.head.unwrap()
     );
+}
+
+#[test]
+fn culprit_ledger_read_owns_the_deadline() {
+    let mut checks = FakeChecks::new();
+    std::fs::create_dir(checks.root.path().join(".aida")).unwrap();
+    let fifo = checks.root.path().join(".aida/train-culprits.json");
+    let name = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
+    // SAFETY: the path is in this test's private directory.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let writer = std::thread::spawn(move || {
+        std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+        std::fs::write(fifo, b"{}").unwrap();
+    });
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        assert!(checked(&mut checks).eligible && Instant::now() >= deadline);
+        let step = gate_at_check_deadline().map(gate_token);
+        assert_eq!(step, Some("culprit-hold"));
+    });
+    writer.join().unwrap();
 }
 
 // Acceptance 1: a refused PR names the first gate that stopped it, with the
