@@ -15,9 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T20:44:55.433933336Z
+modified_at: 2026-12-02T21:04:59.661042950Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:007acb9c
+- deferred-comment:finding-hash:6f2d923e
+- deferred-comment:finding-hash:7b984860
 - strict
 relationships:
 - rel_type:
@@ -60,6 +63,45 @@ comments:
   created_at: 2026-12-02T20:44:55.433933336Z
   modified_at: 2026-12-02T20:44:55.433933336Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23892-6c43-7293-a0c7-67d396bf4d70
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6f2d923e
+
+    from-review:BUG-2814
+    Reviewed sha: ea2ab745c5f7379a0d846537e19c0176321952f3
+
+    aida-cli-lib/src/coordination.rs:1802–1814 stops rollback on the first restoration error, leaving any later removed claims absent from the local registry without the intended release commit. Make an unsuccessful batch recoverable for every removed claim and preserve both the original failure and any restoration errors.
+  created_at: 2026-12-02T21:04:09.795266193Z
+  modified_at: 2026-12-02T21:04:09.795266193Z
+  session_id: 01a2388b25ee
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23892-cdc3-7ce2-b0f0-0b9911876034
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b984860
+
+    from-review:BUG-2814
+    Reviewed sha: ea2ab745c5f7379a0d846537e19c0176321952f3
+
+    aida-cli-lib/src/coordination.rs:1779–1791 checks heartbeat freshness before filtering reviewer and process-backed claims. A fresh ineligible claim on the target host can abort the release of eligible expired implementer leases even though the command never intends to delete the ineligible claim. Classify claim type before applying freshness policy and test a mixed-type batch.
+  created_at: 2026-12-02T21:04:34.755308014Z
+  modified_at: 2026-12-02T21:04:34.755308014Z
+  session_id: 01a2388b25ee
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23893-2f0d-7da2-9531-218a952df902
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:007acb9c
+
+    from-review:BUG-2814
+    Reviewed sha: ea2ab745c5f7379a0d846537e19c0176321952f3
+
+    aida-cli-lib/src/coordination.rs:1769–1772 treats a missing lease directory as an error, although Git omits empty directories and coordination's implementer_claims treats a missing directory as zero claims. A clean store with no leases, including one just after the last release, should give an explicit zero-candidate result while redirect and read errors still fail closed.
+  created_at: 2026-12-02T21:04:59.661039505Z
+  modified_at: 2026-12-02T21:04:59.661039505Z
+  session_id: 01a2388b25ee
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
