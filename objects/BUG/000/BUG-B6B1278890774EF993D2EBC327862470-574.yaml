@@ -10,12 +10,12 @@ description: |
   - AC2: set it to imac + dell1 in THIS project.
   - AC3: an operator path to release a lease held by a disallowed host (e.g. `aida session end <lease> --force` from an allowed host succeeds with a recorded reason), so blocked specs can be reclaimed.
   - Tests: an allowed host picks up; a disallowed host is refused; the default allows any host.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:21:20.413171535Z
+modified_at: 2026-12-02T21:22:30.293776487Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -227,6 +227,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a238a3-bd5c-7c43-8cde-450c51f8c8e8
+  author: joe
+  timestamp: 2026-12-02T21:23:04.668018470Z
+  session_id: 01a2389ff3a2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
@@ -237,3 +245,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'PR #5113 S1 r2 hit the binding 80-line cap at 92 hand-written changed lines with work retained. Finding 8 conflicts with fitting the required retry-safe publication and test inside the cap alongside findings 4–7, 9, and 13. Request a larger cap or a narrower slice. Existing tests still need to be adapted and safety mutations proved. Do not publish this work.'
+  raised_by: implementer
+  raised_at: 2026-12-02T21:22:30.293776487Z
