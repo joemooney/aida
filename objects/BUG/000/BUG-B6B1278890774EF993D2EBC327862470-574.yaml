@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:08:05.630381228Z
+modified_at: 2026-12-02T21:08:33.559831123Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -115,6 +115,32 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR #5113 at ea2ab745c5f7379a0d846537e19c0176321952f3 (protected base e8033d657259ec9b74865045e6b2df10e36cfe2c). Full pinned diff reviewed. The generated worksheet treats BUG-2814 as completing. The implementer and advisor describe an AC3-only slice, but the reviewed commit and PR title use a completion trailer and the worksheet has no slice deferrals.. It was punted on: other: The tested AC3 patch plus the required generated CLI help snapshot is 180 changed lines (161 additions, 19 deletions), above the hard 150-line cap. Format, ratchet manifest, make check-ci-fast, 89 targeted tests, and 10 test_home helper tests passed. The native worktree retains the edits for triage.. Triage reason: r1 strict CR #5113 @ea2ab745 (13 findings)'
   created_at: 2026-12-02T21:08:05.630377384Z
   modified_at: 2026-12-02T21:08:05.630377384Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23896-71e3-7fd3-8e4a-9769ae9e0bcd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2814):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ea2ab745c5f7
+    Recorded: 2026-12-02T21:03:36.674384471+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-574.AC1 — The commit and PR title grant completion credit, but the pinned diff adds no pickup_hosts setting, trust inventory entry, documentation or refusal in queue work, session start or other pickup entry points. The supplied untraced list also identifies AC1, and the diff adds no test for it. Deliver the criterion or republish the partial change as Refs-only with declared scope.
+    2. BUG-b6b1278890774ef993d2ebc327862470-574.AC2 — The completion-eligible diff does not configure imac and dell1 in .aida/config.toml, and the diff adds no check for the configured pair cited in the supplied untraced list. Deliver the configuration or publish the partial scope without completion credit.
+    3. BUG-b6b1278890774ef993d2ebc327862470-574.Tests — The supplied untraced list names allowed pickup, denied pickup and unrestricted default. The changed coordination test covers release and reacquisition only. Add coverage for those three pickup behaviors before claiming completion.
+    4. BUG-b6b1278890774ef993d2ebc327862470-574.AC3 — aida-cli-lib/src/coordination.rs:1753–1786 accepts any nonlocal target and checks neither the invoking host's authorization under pickup_hosts nor whether the target is disallowed. An operator can delete a stale implementer lease on an allowed peer. The advisor's strict S1 checklist requires refusing an allow-listed target. Use trusted policy for caller and target eligibility and cover the allowed peer and refused caller cases.
+    5. BUG-b6b1278890774ef993d2ebc327862470-574.AC3 — aida-cli-lib/src/coordination.rs:1782–1786 explicitly lets --force release a fresh foreign implementer claim, contrary to the strict S1 requirement to refuse a fresh heartbeat. The error also omits the target and blocking scope. Make freshness non-overridable for this path, identify the lease in the refusal, update help and assert that --yes --force preserves both fresh and stale claims in a mixed batch.
+    6. aida-cli-lib/src/coordination.rs:1793–1797 prints the raw HOST argument on stdout in successful preview. The session end shell wrapper at aida-cli-lib/src/dev_cmd.rs:1681–1736 interprets standalone control markers in successful stdout as shell code. HOST accepts embedded newlines, so preview can put untrusted text into that channel. Validate hostname syntax, send this display output outside the eval channel and add a wrapper regression that verifies it stays inert.
+    7. BUG-b6b1278890774ef993d2ebc327862470-574.AC3 — aida-cli-lib/src/coordination.rs:1800–1808 durably records the reason, but the only actor information is generic Git author/committer metadata. The command does not bind that metadata to the actual AIDA operator and does not record an attributable actor event. Persist the resolved operator identity with the affected scopes and reason, and assert the audit record in the test.
+    8. BUG-b6b1278890774ef993d2ebc327862470-574.AC3 — aida-cli-lib/src/coordination.rs:1821–1826 leaves the delete commit at local HEAD on push rejection or error. On a transient failure, retrying the command can find its own locally deleted claims, report zero and return success without publishing the release, leaving other clones blocked. Reconcile publication explicitly, or conditionally roll back and re-evaluate the exact claims after refresh, and test a failed push followed by retry.
+    9. aida-cli-lib/src/coordination.rs:1821 and :1763–1765 probe and rebase before establishing that the path is the root of an attached Git store. An existing legacy .aida-store directory without its own .git can inherit the enclosing code repository and origin, so an operator's apply can rebase code before the lease scan. Verify the independent store root and shared remote before any Git mutation, as acquire_claim_bound already does.
+    10. aida-cli-lib/src/coordination.rs:1802–1814 stops rollback on the first restoration error, leaving any later removed claims absent from the local registry without the intended release commit. Make an unsuccessful batch recoverable for every removed claim and preserve both the original failure and any restoration errors.
+    11. aida-cli-lib/src/coordination.rs:1779–1791 checks heartbeat freshness before filtering reviewer and process-backed claims. A fresh ineligible claim on the target host can abort the release of eligible expired implementer leases even though the command never intends to delete the ineligible claim. Classify claim type before applying freshness policy and test a mixed-type batch.
+    12. aida-cli-lib/src/coordination.rs:1769–1772 treats a missing lease directory as an error, although Git omits empty directories and coordination's implementer_claims treats a missing directory as zero claims. A clean store with no leases, including one just after the last release, should give an explicit zero-candidate result while redirect and read errors still fail closed.
+    13. aida-cli-lib/src/agent_launch.rs:274–284 puts the direct-human gate on the command path, but the new test calls release_host directly and never exercises that guard or the new CLI argument rules. Add command-level coverage for apply refusal without a direct operator, preview as the default even with --force, and conflicting teardown flags refusing before mutation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T21:08:33.379641379Z
+  modified_at: 2026-12-02T21:08:33.379641379Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
