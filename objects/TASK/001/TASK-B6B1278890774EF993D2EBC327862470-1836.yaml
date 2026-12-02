@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:21:15.086494222Z
-modified_at: 2026-12-01T23:58:47.365184792Z
+modified_at: 2026-12-02T00:16:59.761713999Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -37,6 +37,21 @@ comments:
   modified_at: 2026-12-01T23:38:35.884327818Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2341c-9da9-7c00-a8e8-4ec1160516be
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e707e6630cc0c44e4a1a1024e1f02da88c2b95e4. Reviewed the committed merge-base diff, the native working-tree diff, and the new regression fixture.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs:3 verifies that the pass report keeps the complete multiline refusal, and the rendered pass contains one row with the first line of the reason. The final targeted run executed one test and passed.
+
+    The pass log and human-readable status both use aida-cli-lib/src/advisor_loop_service.rs:3981. The formatter splits at CR or LF and preserves the count and order for empty, single, and multiple entries. The change acts after report construction and leaves admission and receipt persistence outside the formatting path. The FAST gate initially rejected the qualified ratchet filter. Moving the regression to a dedicated source fixture and using its bare test name resolved the failure.
+
+    The final FAST gate passed, including formatting and the source check for all 319 ratchet selections. The shared guard run passed all 52 tests. Forge CI for the host-published head is pending publication.
+  created_at: 2026-12-02T00:16:59.761713999Z
+  modified_at: 2026-12-02T00:16:59.761713999Z
+  session_id: 01a2340b1e7a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23027-e7a3-71b1-8e30-53b4a5806331
   author: joe
