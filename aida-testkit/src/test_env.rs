@@ -173,6 +173,8 @@ fn create_bwrap_fixture_scratch(
             fallback_ci.is_some() && parent.starts_with("/tmp") && parent == std::env::temp_dir();
         ensure!(fs_type != libc::TMPFS_MAGIC || restored, "tmpfs parent");
     }
+    // Fresh /dev also hides non-tmpfs mounts such as /dev/pts.
+    ensure!(!parent.starts_with("/dev"), "nested bubblewrap masks /dev");
     if let Some(target) = cargo_targets
         .iter()
         .find(|target| fallback_ci != Some(false) && parent.starts_with(target))
