@@ -52,6 +52,12 @@ comments:
   created_at: 2026-12-02T00:16:45.420770926Z
   modified_at: 2026-12-02T00:16:45.420770926Z
   session_id: 01a23412fb73
+- id: 01a2341c-a50d-7ac2-b00d-db0585e3644f
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3714-dispatcher-fixture-real-cli` at head `e707e6630cc0c44e4a1a1024e1f02da88c2b95e4`.'
+  created_at: 2026-12-02T00:17:02.221493133Z
+  modified_at: 2026-12-02T00:17:02.221493133Z
+  session_id: 01a23412fb73
 - id: 01a23422-58fd-78a3-9d46-2bb3d4ba5436
   author: joe
   content: 'ADVISOR (advisor-123, 2026-12-01 18:55): DEFERRED until TASK-3883 lands. The structured JSON fixture this test needs is in TASK-3883 commit 797e44b0add, which is on neither main nor integration (only origin/task-3883-p65 and salvage/task-3883-r3). The lane''s no-change outcome was correct. Re-launch once TASK-3883 is on main.'
