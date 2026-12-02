@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T05:59:59.879435427Z
+modified_at: 2026-12-02T06:00:28.821158360Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -403,6 +403,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3680 (completing scope) — request changes. Used the generated worksheet and inspected the full five-file diff for landed tree 0e9add5727d8761e408739cf6a335a0ea9dbe6b0 on protected base a1c7bf67586e98c9fdef76df7b9820e05d58f798. Attesting original head f733bdb0bd23a591e657d406e8d3a563d61425aa.. Triage reason: CR #5066 @f733bdb0'
   created_at: 2026-12-02T05:59:59.879430239Z
   modified_at: 2026-12-02T05:59:59.879430239Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23557-12e2-78d1-9a94-3b3e1b5abdbc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3680):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f733bdb0bd23
+    Recorded: 2026-12-02T05:56:37.612045567+00:00
+    Findings:
+    1. TASK-3680 legacy-fallback recovery criterion, aida-cli-lib/src/leases.rs:386–393 and aida-cli-lib/src/queue_cmd/work.rs:1045–1051. A prefixed lease with no mcp_claim is labeled MCP claim and told to run MCP release_task. LightLease defaults the absent field to false (aida-mcp/src/mcp.rs:643–644), so release_task rejects that exact lease and tells the operator to run aida session end instead (aida-mcp/src/mcp.rs:4012–4021). The new assertion at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:95–96 locks in the unusable hint. Preserve the legacy label, carry whether it came from the filename or an explicit true field, and give the fallback case inspection-only guidance. Update the fixture to assert that guidance for the legacy lease and keep release_task guidance for explicit claims. Leave MCP deletion authority and session-end behavior unchanged.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T06:00:28.642002452Z
+  modified_at: 2026-12-02T06:00:28.642002452Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
