@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
 
   TASK-3696, aida-core/src/review_engine.rs:1719–1726. An earlier standalone identifier in a comment wins over the declaration, so the exported span points to the comment (for example, a line reading // bar is called below before fn bar()). Prefer code occurrences when the file type can be recognized. See TASK-HOME-1947.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T19:57:14.731532039Z
-modified_at: 2026-12-01T19:57:14.731532039Z
+modified_at: 2026-12-02T06:21:07.989272699Z
 req_type: Task
 tags:
 - carried-from:TASK-3695
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
   created_at: 2026-12-01T19:57:14.731570896Z
+history:
+- id: 01a23569-fc15-7aa3-a733-00938368657e
+  author: joe
+  timestamp: 2026-12-02T06:21:07.989263390Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046
