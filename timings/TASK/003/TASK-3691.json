@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3691",
+  "publishes": [
+    {
+      "at": "2026-12-02T11:27:17.186657791Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T01:01:58.227148035Z",
+      "spec": "TASK-3691",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5075,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "28afa152e43fe1c3f25a1dd87d34e0fd77ba34fe"
+      }
+    },
+    {
+      "ts": "2026-12-02T01:02:03.101417704Z",
+      "spec": "TASK-3691",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3691 — FAIL. The generated worksheet has no formal Acceptance or Verify section. The following criteria come from the requirement description and authoritative brief.\nAC1. Real admit_change re-probes the routed receipt through Repository::overlap when the remote base moves — unverified. The fixture reaches real admission and observes receipt retirement, but the assertions cannot distinguish the receipt re-probe from a stub plus the ordinary admission probe.\nAC2. At behind == 0, overlap returns the real fetched tip and takes the early return — unverified. The direct probe assertion checks the rewound hub SHA and zero behind. The early return itself is indistinguishable from fall-through.\nTest-only scope and 60-line limit — verified by the full pinned diff, which changes exactly 60 lines across the fixture, traced test entry and ratchet manifest.\nRatchet registration — verified by the unique filter and source path in scripts/ratchet-set.json, the matching included test, and the green FAST source gates.\nCI at the pinned SHA: FAST source gates, workspace/test compilation and merge-hold check passed. FAST ratchet execution was pending. The implementer reported passing focused tests and CI guards. No local tests were run during this review. The findings are based on what the assertions can distinguish even when the tests pass.\nThe integration base advanced during review. Its ratchet-manifest change adds a separate test entry. Both findings hold at the pinned head independently of the base changes.",
+        "recovery_hint": "address the review findings, move TASK-3691 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T01:08:19.268370798Z",
+      "spec": "TASK-3691",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T02:15:07.052020464Z",
+      "spec": "TASK-3691",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5075,
+        "verdict": "APPROVED",
+        "reviewed_sha": "643b1d4ce6e4e17463d3f1ae78e516e32978bd66"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:21:18.619115225Z",
+      "spec": "TASK-3691",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5089,
+        "verdict": "APPROVED",
+        "reviewed_sha": "475d3d16277627375fd4ae10c6b7925addcbc9bf"
+      }
+    },
+    {
+      "ts": "2026-12-02T11:19:04.627656987Z",
+      "spec": "TASK-3691",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5089
+      }
+    },
+    {
+      "ts": "2026-12-02T11:27:16.900723517Z",
+      "spec": "TASK-3691",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ad32e5fbb42666808a00fe919ce47c9472ffde53",
+        "pr": 5089,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
