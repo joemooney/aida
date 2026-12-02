@@ -11,12 +11,12 @@ description: |
   ## Acceptance
   - AC1: reproduce and identify which step of `pr train --check <one PR>` consumes the budget (log per-step timings under a debug flag).
   - AC2: a single-PR --check completes within its default budget on an idle host, or reports WHICH step timed out (never only 'the time budget ran out').
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T12:39:15.196798756Z
+modified_at: 2026-12-02T12:47:39.933153424Z
 req_type: Bug
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
@@ -28,6 +28,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a236cb-dd9d-70f2-9fc6-ff743c017445
+  author: aida-session-start
+  timestamp: 2026-12-02T12:47:39.933152738Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0
