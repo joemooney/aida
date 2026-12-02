@@ -262,6 +262,25 @@ fn node_alias_set_resolve_display_and_rename() {
 
     // Persistence: the stored object never carries a label.
     assert_eq!(fs::read_to_string(&object_path).unwrap(), object_before);
+
+    // trace:TASK-3729 | ai:codex — change display width after minting the ID.
+    let config = f.root.join(".aida/config.toml");
+    let settings = fs::read_to_string(&config).unwrap();
+    fs::write(config, settings + "\n[ids]\nnode_seq_width = 5\n").unwrap();
+    let padded = format!("BUG-{node}-00001").to_ascii_uppercase();
+    for (args, id) in [
+        (&["BUG-DESK-001"][..], "BUG-DESK-00001"),
+        (&["BUG-DESK-001", "--canonical-ids"][..], padded.as_str()),
+    ] {
+        let json = f.show_json(args);
+        assert_eq!(json["display_id"], id);
+        let steps = json["next"].as_array().unwrap();
+        let targets: Vec<_> = steps
+            .iter()
+            .map(|step| step["cmd"].as_str().unwrap().split_whitespace().nth(2))
+            .collect();
+        assert_eq!(targets, [Some(id); 2]);
+    }
 }
 
 /// A running `aida mcp-serve`, driven one JSON-RPC request at a time.

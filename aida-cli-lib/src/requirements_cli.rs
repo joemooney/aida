@@ -2730,6 +2730,10 @@ pub(crate) fn add_args_for_dispatch(matches: &clap::ArgMatches) -> anyhow::Resul
     Ok(args)
 }
 
+fn primary_display_id(req: &Requirement) -> String {
+    req.friendly_id().to_ascii_uppercase()
+}
+
 fn run_add(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -3626,7 +3630,8 @@ fn run_add(
                         // trace:TASK-3694 | ai:codex
                         let agent_output = agent_output_mode();
                         // trace:TASK-3729 | ai:codex
-                        let lookup_id = last.display_id().to_ascii_uppercase();
+                        let lookup_id = primary_display_id(last);
+                        let canonical = last.display_id();
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
@@ -3634,7 +3639,7 @@ fn run_add(
                             if agent_output {
                                 match last.spec_id.as_deref() {
                                     Some(local)
-                                        if !aida_core::id_identity::same_id(&lookup_id, local) =>
+                                        if !aida_core::id_identity::same_id(&canonical, local) =>
                                     {
                                         format!("{lookup_id} ({local})")
                                     }
@@ -6828,9 +6833,10 @@ fn run_show(
                                 // `spec_id` stays canonical; `display_id` carries
                                 // the friendly node label when one applies.
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
+                                let shown_id = primary_display_id(&req);
                                 object.insert(
                                     "display_id".to_string(),
-                                    serde_json::Value::String(req.friendly_id()),
+                                    serde_json::Value::String(shown_id.clone()),
                                 );
                                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
                                 // — `spec_id` renders at the `[ids]` width (unchanged
@@ -6955,7 +6961,7 @@ fn run_show(
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id().to_ascii_uppercase(),
+                                    &shown_id,
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
@@ -6989,11 +6995,10 @@ fn run_show(
                             if agent_output_mode() && !*card {
                                 let mut lines: Vec<String> = Vec::new();
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
-                                let friendly = req.friendly_id();
                                 // trace:TASK-3729 | ai:codex
-                                let shown_id = req.display_id().to_ascii_uppercase();
+                                let shown_id = primary_display_id(&req);
                                 lines.push(crate::toon::scalar("id", &shown_id));
-                                if !friendly.eq_ignore_ascii_case(&req.display_id()) {
+                                if !shown_id.eq_ignore_ascii_case(&req.display_id()) {
                                     lines.push(crate::toon::scalar(
                                         "canonical_id",
                                         &req.display_id(),
