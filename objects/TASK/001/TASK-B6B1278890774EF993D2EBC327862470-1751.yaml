@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T06:18:49.806612492Z
+modified_at: 2026-12-02T06:19:20.944643721Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -135,6 +135,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3729 worksheet, completing scope. The worksheet has no formal Acceptance or Verify section. These criteria come from the authoritative brief and round-two clarification in the spec comments.. Triage reason: r2 CR #5083 @be0e67e9 (design fork)'
   created_at: 2026-12-02T06:18:49.806610787Z
   modified_at: 2026-12-02T06:18:49.806610787Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23568-5906-7122-9e16-8e588741e643
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3729):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: be0e67e9cd92
+    Recorded: 2026-12-02T06:14:55.592206052+00:00
+    Findings:
+    1. TASK-3729 AC2. The generated Next commands can act on a different requirement when a friendly label is also a literal ID. In aida-cli-lib/src/requirements_cli.rs:6964 and :7267, JSON and TOON now use the result of primary_display_id as the command operand. Open the Aliased requirement by its canonical ID in the existing story078_literal_id_wins_over_node_label_on_every_resolver setup (aida-core/src/db/cached_git_backend.rs:2473). Its friendly ID is BUG-ZQ-001, but the literal-first read and write resolvers resolve that exact argument to the separate Literal requirement, as the existing test asserts. Copying the new suggested aida edit BUG-ZQ-001 --status rejected therefore targets Literal. Previously show suggested the canonical ID of Aliased. Alias set and rename check for collisions at binding time, but display does not validate the active alias against later literal IDs and GitBackend numeric admission does not reserve aliases. Make the shared displayed/command ID fall back to the width-rendered canonical ID if a literal shadows the alias, and add a CLI regression that exercises the suggested command against both requirements. Apply the same check to TOON add, which now uses the same alias formatter for its operand.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T06:19:20.710709850Z
+  modified_at: 2026-12-02T06:19:20.710709850Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
