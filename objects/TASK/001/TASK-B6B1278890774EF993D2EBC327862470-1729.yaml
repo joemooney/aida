@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.245457097Z
-modified_at: 2026-12-01T12:42:15.791674327Z
+modified_at: 2026-12-02T05:48:30.874423394Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -86,6 +86,13 @@ comments:
   created_at: 2026-12-01T09:30:30.341481501Z
   modified_at: 2026-12-01T09:30:30.341481501Z
   session_id: 01a230db80d4
+- id: 01a2354c-85d9-7e23-9c63-4694cf841573
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-HOME-1897: Review follow-up: TASK-3578: worktree_gc.rs:1100–1105 parses newline-delimited worktree output into a lossy  From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: worktree_gc.rs:1100–1105 parses newline-delimited worktree output into a lossy UTF-8 PathBuf. A primary checkout whose directory name contains a newline is truncated, and one with non-UTF-8 bytes is rewritten, so the new check may fail or scan the wrong directory. Use NUL-delimited porcelain and preserve the returned path bytes. Git documentation: https://git-scm.com/docs/git-worktree \n--- TASK-HOME-1898: Review follow-up: TASK-3578: uncommitted_scaffold.rs:12–21 passes :(glob) and :(literal) pathspecs into Git  From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: uncommitted_scaffold.rs:12–21 passes :(glob) and :(literal) pathspecs into Git while inheriting GIT_LITERAL_PATHSPECS. With literal pathspecs enabled in the calling environment those arguments are literal filenames, so a pending shipped skill or hook can disappear from the warning. Pin pathspec interpretation for the diagnostic and exercise a shipped nested file under the override. Git documentation: https://git-scm.com/docs/git \n--- TASK-HOME-1899: Review follow-up: TASK-3578: The CLAUDE.md pickaxe check at uncommitted_scaffold.rs:27–30 and 70–83 sees add From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: The CLAUDE.md pickaxe check at uncommitted_scaffold.rs:27–30 and 70–83 sees added or removed import lines. A new or edited CLAUDE.md that lacks the import, with no matching line on either side, stays quiet. Compare the managed import state directly and exercise the absent-import case. \n--- TASK-HOME-1900: Review follow-up: TASK-3578: The hand-maintained path list at uncommitted_scaffold.rs:11–20 and the Markdown From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: The hand-maintained path list at uncommitted_scaffold.rs:11–20 and the Markdown-only template filter at scaffolding/mod.rs:528 omit generated paths, including .claude/skills/local/README.md and shipped non-Markdown skill helpers. Source the check from one scaffolder-owned inventory and verify it against actual init outputs. \n--- TASK-HOME-1901: Review follow-up: TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only c From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only changes trigger an AIDA warning even when the AIDA hooks match HEAD. Compare the managed hook entries inside the shared file. \n--- TASK-HOME-1902: Review follow-up: TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenam From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenames as scaffold. User-authored files with that prefix appear in the warning. Restrict ownership to shipped or otherwise verified managed paths. \n--- TASK-HOME-1903: Review follow-up: TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname,  From TASK-3685 Reviewed sha: c95edf30483629626b325541a2e2ed812caf0b7f  TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname, and doctor_cmd.rs:803 propagates the scan error before the full report is rendered. Keep a failed scaffold scan visible as a diagnostic while preserving other doctor findings, and handle Git path bytes safely. "
+  created_at: 2026-12-02T05:48:30.874423394Z
+  modified_at: 2026-12-02T05:48:30.874423394Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22876-f510-7d80-9aaa-5ed52cdc64b0
   author: joe
