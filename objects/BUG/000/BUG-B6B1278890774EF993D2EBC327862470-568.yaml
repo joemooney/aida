@@ -9,12 +9,12 @@ description: |
   - AC1: an explicit --write target with a non-.json extension wins over the global --format through the real CLI dispatch path: `--format json --write out.md` writes Markdown, and `--format json --write out.json` (or no --write) still writes JSON.
   - AC2: an END-TO-END test drives the real CLI entry point (not the inner writer) for both cases above.
   - AC3: the --write CLI reference (docs/cli/) states the rule (an explicit file extension wins over --format) with a one-line example.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-02T04:34:47.645741860Z
+modified_at: 2026-12-02T06:30:50.019189425Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -259,6 +259,13 @@ comments:
   created_at: 2026-12-02T04:34:47.645738327Z
   modified_at: 2026-12-02T04:34:47.645738327Z
   session_id: 01a234ef7fa4
+- id: 01a23572-dd1b-7783-8276-d1b21eccb582
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2808 was In Progress when merge 604b07444a2a27329d958a84b66e68f7435b3e27 completed it; verify that no active round remains.'
+  created_at: 2026-12-02T06:30:49.883553396Z
+  modified_at: 2026-12-02T06:30:49.883553396Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe
@@ -387,6 +394,22 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23572-dd1b-7783-8276-d1c910dd489a
+  author: aida-auto-bump
+  timestamp: 2026-12-02T06:30:49.883568345Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a23572-dda3-7d20-8b12-6fd12f94963a
+  timestamp: 2026-12-02T06:30:50.019183890Z
+  agent: aida
+  commit_sha: 604b07444a2a27329d958a84b66e68f7435b3e27
+  summary: Reviewed the complete resolution delta from approved head 5d5706e0054046f2b834b2d701c1a74aeefeaac5 against protected base a1c7bf67586e98c9fdef76df7b9820e05d58f798. All edits resolve conflicts in scripts/ratchet-set.json. Comparing parsed manifests confirms the landed tree retains every group from both parents exactly once and preserves the shared modules. Exact-head FAST CI passed. The fast compile job log confirms that the format, TASK-3838, and TASK-3694 groups ran and passed. No actionable defects in the delta. BUG-b6b1278890774ef993d2ebc327862470-568.AC1 verified by passing exact-head FAST CI test `cargo test --profile dev -p aida-cli --test output_format_json -- bug_2808_review_prepare_write_format`. It checks Markdown for out.md and parses JSON for out.json and stdout under --format json. BUG-b6b1278890774ef993d2ebc327862470-568.AC2 verified by aida-cli/tests/output_format_json.rs:12 and :23. The passing regression spawns CARGO_BIN_EXE_aida and exercises all three cases through CLI dispatch. BUG-b6b1278890774ef993d2ebc327862470-568.AC3 verified by docs/cli/06-roles-sessions.md:989. The reference states that an explicit file extension takes precedence over --format and gives a one-line out.md example.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
@@ -399,4 +422,6 @@ filed_at:
   harness_version: 2.1.333 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-02T06:30:49.883558077Z
+  completion_sha: 604b07444a2a27329d958a84b66e68f7435b3e27
   reopened_at_sha: 3e32e4e34f87388c38de9b9e0d36554977a26e9c
