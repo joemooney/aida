@@ -608,6 +608,19 @@
         "bug_2698_refusal_uses_singular_for_one_lease",
         "task_3678_claim_refusal_suggests_only_mcp_release"
       ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3694_first_run_next_ids"
+      ],
+      "filter": "first_run_next_commands_use_the_added_id_verbatim",
+      "source": "aida-cli/tests/task_3694_first_run_next_ids.rs",
+      "tests": [
+        "first_run_next_commands_use_the_added_id_verbatim"
+      ],
+      "scope": "filter"
     }
   ],
   "shared_modules": {
