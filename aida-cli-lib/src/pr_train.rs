@@ -2299,6 +2299,7 @@ pub(crate) fn member_spec_policy_refusal(
 pub(crate) enum MemberGateError {
     Refused(String),
     Unavailable(String),
+    GateConfigUnreadable(String),
 }
 impl From<&str> for MemberGateError {
     fn from(why: &str) -> Self {
@@ -2315,12 +2316,13 @@ impl MemberGateError {
         match self {
             Self::Refused(why) => Self::Refused(f(why)),
             Self::Unavailable(why) => Self::Unavailable(f(why)),
+            Self::GateConfigUnreadable(why) => Self::GateConfigUnreadable(f(why)),
         }
     }
 
     fn reason(self) -> String {
         match self {
-            Self::Refused(why) | Self::Unavailable(why) => why,
+            Self::Refused(why) | Self::Unavailable(why) | Self::GateConfigUnreadable(why) => why,
         }
     }
 }
@@ -2859,6 +2861,7 @@ impl MemberChecks for LiveChecks<'_> {
                 use crate::gate::mandate::MandateRefusal::*;
                 let message = refusal.message(pr);
                 let error = match &refusal {
+                    GateConfigUnreadable(_) => MemberGateError::GateConfigUnreadable(message),
                     TraceEvidenceUnreadable(_)
                     | LabelsUnreadable(_)
                     | LedgerUnreadable(_)
@@ -4202,7 +4205,7 @@ impl TrainForge for LiveTrainForge<'_> {
         ) {
             Ok(member) => Observed::Known(Ok(member)),
             Err(MemberGateError::Refused(why)) => Observed::Known(Err(why)),
-            Err(MemberGateError::Unavailable(why)) => Observed::Transient(why),
+            Err(error) => Observed::Transient(error.reason()),
         }
     }
     fn confirmation_backoff(&self) -> std::time::Duration {

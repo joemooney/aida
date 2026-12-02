@@ -3736,6 +3736,16 @@ fn bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally() {
     std::fs::write(&index, b"{ not json").unwrap();
     bug_2554_assert_index_equals_full_walk(root, &bug_2554_ids(60));
     assert_eq!(take().first(), Some(&Refresh::Rebuild));
+    std::fs::remove_file(&index).unwrap();
+    let mut fifo = std::process::Command::new("mkfifo");
+    assert!(fifo.arg(&index).status().unwrap().success());
+    let (tx, rx) = std::sync::mpsc::channel();
+    let path = root.to_owned();
+    std::thread::spawn(move || {
+        tx.send(store_history_alias_map(&path, &["TASK-201".into()], false))
+    });
+    let result = rx.recv_timeout(std::time::Duration::from_secs(5));
+    assert_eq!(result.unwrap().unwrap()["TASK-201"], ["TASK-1-101"]);
     // It is never tracked: the store's own status stays clean.
     assert!(git_stdout(root, &["status", "--porcelain"])
         .trim()
