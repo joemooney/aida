@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-11-25T07:34:45.296414142Z
+modified_at: 2026-12-02T08:31:50.606015290Z
 req_type: Task
 tags:
 - review-debt
@@ -38,6 +38,13 @@ history:
   author: joe
   timestamp: 2026-11-25T07:34:47.200038353Z
   changes: []
+- id: 01a235e1-a74e-7bc0-af95-e9a5d61e4922
+  author: aida-session-start
+  timestamp: 2026-12-02T08:31:50.606012891Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
