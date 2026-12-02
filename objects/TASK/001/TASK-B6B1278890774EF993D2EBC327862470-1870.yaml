@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T03:26:07.723406385Z
-modified_at: 2026-12-01T03:26:07.723406385Z
+modified_at: 2026-12-02T07:19:56.731891705Z
 req_type: Task
 tags:
 - carried-from:TASK-3578
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
   created_at: 2026-12-01T03:26:33.951692100Z
+comments:
+- id: 01a235a0-32f3-7472-9eee-7c581ba7a995
+  author: joe
+  content: 'ADVISOR triage 2026-12-02: KEEP as a real (low-severity) terminal-injection bug. Paths with control characters must be escaped for display (not shell-quoted) before doctor/report.rs prints the action. ≤40 lines + a test with a control-char path.'
+  created_at: 2026-12-02T07:19:56.731891705Z
+  modified_at: 2026-12-02T07:19:56.731891705Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2303b-942b-7ba1-9544-9bc98cc6d86c
   author: joe
