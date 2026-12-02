@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4029",
+  "publishes": [
+    {
+      "at": "2026-12-02T10:33:38.457311628Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T05:04:22.442998534Z",
+      "spec": "TASK-4029",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "37 changes are open and the limit is 10; TASK-4029 is started anyway (--over-wip)",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-02T10:33:38.199476172Z",
+      "spec": "TASK-4029",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "231c3d252d48668b725b367c8ac92947d7c70650",
+        "pr": 5084,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
