@@ -13,8 +13,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:28:51.564330233Z
-modified_at: 2026-12-02T11:06:26.556418599Z
+modified_at: 2026-12-02T11:31:44.921299079Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0407d7ea
 relationships:
 - rel_type:
     custom: implemented-by
@@ -86,6 +88,19 @@ comments:
   created_at: 2026-12-02T11:06:26.556412114Z
   modified_at: 2026-12-02T11:06:26.556412114Z
   session_id: 01a236530398
+- id: 01a23686-5c99-7ec2-b90d-5e71bd441091
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0407d7ea
+
+    from-review:BUG-2812
+    Reviewed sha: 7f840e8dc08a68390edd8d898b7a53dfdc7b852d
+
+    aida-cli-lib/src/forge_calls.rs:128–132. The new timeout/disconnect path writes the diagnostic with eprintln! on the exiting thread. A failed stderr write can panic and replace the CLI's original outcome, and a full blocking stderr pipe can hold up exit after the five-second worker deadline. Make diagnostic delivery best effort and keep the exit path bounded even when stderr is unavailable or backpressured.
+  created_at: 2026-12-02T11:31:44.921291534Z
+  modified_at: 2026-12-02T11:31:44.921291534Z
+  session_id: 01a236830cbf
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23617-1ba5-7433-a8c2-37e24be4dee4
   author: joe
