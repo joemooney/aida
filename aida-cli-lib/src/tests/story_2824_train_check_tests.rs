@@ -615,6 +615,10 @@ esac
         let (base, rows) = run(stall, false, timeout).unwrap();
         assert_eq!(base.as_deref(), expected_base, "{stall}");
         all_unchecked(stall, &rows);
+        // trace:BUG-2813 | ai:codex
+        if stall == "labels" {
+            assert!(render_text(base.as_deref(), &rows).contains("ran out during hold-labels"));
+        }
         if timeout.is_zero() {
             assert!(!r.join("child-base").exists());
             let json = render_json(base.as_deref(), &rows);
@@ -644,7 +648,7 @@ esac
     let err = run("all-open", true, Duration::from_secs(1)).unwrap_err();
     assert!(
         err.to_string()
-            .contains("before open PR discovery completed"),
+            .contains("timed out during open PR discovery"),
         "{err:#}"
     );
 
