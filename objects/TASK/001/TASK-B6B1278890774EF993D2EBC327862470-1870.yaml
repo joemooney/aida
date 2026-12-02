@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 31678d840d4f24c17c2b7528243d97e328337cc3
 
   Lines 27 and 45 put raw path characters into the human-facing action. Shell quoting does not make Git pathnames display-safe, and `doctor/report.rs:513` prints the action directly to the terminal. A matching pathname with terminal controls, a newline or a backtick can corrupt the display or the command boundary. Render such paths safely and avoid emitting a pasteable command for a path that cannot be represented safely in that output mode.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T03:26:07.723406385Z
-modified_at: 2026-12-02T08:37:38.490810655Z
+modified_at: 2026-12-02T08:50:22.198823716Z
 req_type: Task
 tags:
 - carried-from:TASK-3578
@@ -83,6 +83,12 @@ comments:
   modified_at: 2026-12-02T08:37:38.490810655Z
   session_id: 01a235da4e27
   harness_version: codex-cli 0.167.0
+- id: 01a235f2-9d76-70a0-9b3d-214c1992f581
+  author: aida-publication-done
+  content: Implementer push f56101bd9f7c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-02T08:50:22.198823087Z
+  modified_at: 2026-12-02T08:50:22.198823087Z
+  session_id: 01a235da4e27
 history:
 - id: 01a2303b-942b-7ba1-9544-9bc98cc6d86c
   author: joe
@@ -140,6 +146,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a235f2-9d76-70a0-9b3d-2139b13f052f
+  author: aida-publication-done
+  timestamp: 2026-12-02T08:50:22.198821160Z
+  session_id: 01a235da4e27
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 31678d840d4f24c17c2b7528243d97e328337cc3
