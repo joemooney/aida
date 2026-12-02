@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T15:16:15.712271354Z
+modified_at: 2026-12-02T15:49:49.726938477Z
 req_type: Task
 tags:
 - strict
@@ -279,6 +279,24 @@ comments:
   modified_at: 2026-12-02T15:11:57.476414165Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23772-a671-75e0-9ed7-a92ffc25bda1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1d3de455c94040cb235c36c14291254e50c30158. Reviewed the origin/main merge-base diff and the native worktree diff 07726b5357f0be56c145ed62d8d3093b0fd497c8. Round 4 changes 20 lines across three files (12 added, 8 removed).
+
+    - No named spec: [evidence: behavioral-test] The fixture at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:4298 supplies a forge subject with no named spec and a readable config. The recording adapter supplies the actual refusal, and the pre-land regression at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:147 drives observe_member_gate to ejection. Restoring SpecsUnresolved in the transient arm failed at line 149 with one live train where zero were expected. The tested diff was restored byte for byte.
+    - Unreadable evidence: [evidence: behavioral-test] The same regression keeps the member on the train when the pinned trace read refuses, when forge metadata is unavailable, and when the config is unreadable with either clean or dirty store evidence. Gate-held event assertions check the recorded diagnostics.
+    - Changed paths, reporting, and preview: [evidence: manual-inspection] aida-cli-lib/src/pr_train.rs:2944 routes both unresolved variants to Refused and all five unreadable variants to Unavailable after the BUG-2214 event and drive calls. The read-only mapping at line 2880 retains its original outcomes.
+
+    The strict pass traced refusal types through the shared observer and confirmed that only repeatable settled refusals enter the ejection path. The fixture includes an empty named set, a directory in place of the operator config, and a head mismatch on the pinned trace read. Trace-derived IDs cannot supply named-spec credit, and the patch adds no authority path. The regression uses a scripted train and local Git fixtures. Independent STRICT review of the published integration head remains pending.
+
+    Validation passed for cargo fmt, git diff --check, the 348-test source ratchet manifest, workspace test compilation, all 338 train tests, all 53 CI guard tests, and make check-ci-fast. This is the round 4 integration slice with a Refs trailer.
+  created_at: 2026-12-02T15:49:49.726938477Z
+  modified_at: 2026-12-02T15:49:49.726938477Z
+  session_id: 01a237539608
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
