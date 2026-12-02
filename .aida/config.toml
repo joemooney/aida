@@ -587,6 +587,8 @@ block_primary_commits = true
 blocking_tiers = ["p1", "data-loss", "security-authority-bypass", "unmet-claimed-ac"]
 # trace:TASK-4014 | ai:codex
 calibrate_findings = true
+# trace:TASK-4029 | ai:codex
+deferred_findings = "comment"
 # trace:TASK-3808 | ai:codex
 max_rounds = 4
 # trace:TASK-3815 | ai:codex
