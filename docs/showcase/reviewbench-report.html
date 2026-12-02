@@ -1923,7 +1923,7 @@
           <h3 class="card-title">1. In Plain Terms: Why Does AIDA Rank So High on ReviewBench?</h3>
           <p class="card-subtitle">SOLVING THE TRADITIONAL PRECISION-VS-RECALL TRADE-OFF THROUGH SEPARATED FINDER / CHALLENGER SEATS &amp; STRUCTURAL CONTEXT</p>
         </div>
-        <span class="badge badge-elite">100.0% Grounded Precision · 83.3% High-Severity Recall</span>
+        <span class="badge badge-elite">100.0% Grounded Precision · 85.7%–100% High-Severity Recall</span>
       </div>
       <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;line-height:1.65;">
         Look at the published leaderboard above and a clear pattern emerges: most AI code reviewers are trapped in a single-pass compromise.
@@ -1996,9 +1996,9 @@
           <span class="badge badge-info">The Missing Dimension: Intent</span>
         </div>
         <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;line-height:1.65;">
-          Because those 4 external open-source repositories (<code>gh-copilot-review</code>, <code>aafactory-prototype</code>, <code>TechDebtMCP</code>, and <code>chronicle</code>)
+          Because those 6 external open-source repositories (<code>gh-copilot-review</code>, <code>aafactory-prototype</code>, <code>TechDebtMCP</code>, <code>chronicle</code>, <code>FreeRTOS-Kernel</code>, and <code>gitea-plugin</code>)
           do not use AIDA, every run in this report operated with <strong><code>linked_specs: []</code> (zero requirement specifications)</strong>.
-          In other words, AIDA achieved a <strong>90.9% High-Severity F1</strong> with its primary superpower turned off:
+          In other words, AIDA achieved <strong>92.3%–100.0% High-Severity F1</strong> on the 6-language slice with its primary superpower turned off:
         </p>
         <ul style="font-size:13px;color:var(--ink-secondary);line-height:1.65;padding-left:18px;margin-bottom:0;">
           <li>
@@ -2024,34 +2024,68 @@
           <span class="badge badge-warn">Audit &amp; Reproducibility</span>
         </div>
         <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;line-height:1.65;">
-          Whenever a tool scores 90.9% F1 / 100% Precision on a benchmark slice, a skeptical engineer should immediately ask:
-          <em>“Did you tune the prompts to memorize those 4 PRs?”</em> Five auditable facts prove we did not:
+          Whenever a tool scores 92%–100% F1 / 100% Precision on a benchmark slice, a skeptical engineer should immediately ask:
+          <em>“Did you tune the prompts to memorize those PRs?”</em> Five auditable facts prove we did not:
         </p>
         <ol style="font-size:13px;color:var(--ink-secondary);line-height:1.65;padding-left:18px;margin-bottom:0;">
           <li>
             <strong>Zero Benchmark or Repo Content in Code or Playbooks:</strong> Run <code>git grep</code> across <code>aida-core/src/review_engine.rs</code> and
-            <code>aida-cli-lib/src/review_prepare.rs</code>—none of the 4 repositories, their domain logic (Copilot reviews, TinyDB avatar chat, MCP regex flags, or macOS screen capture),
+            <code>aida-cli-lib/src/review_prepare.rs</code>—none of the benchmark repositories, their domain logic,
             or ReviewBench golden files appear anywhere in AIDA’s prompts, playbooks, or source code.
           </li>
           <li>
-            <strong>General Structural Fixes Only (v1 → v2 → v3):</strong> Every change between v1, v2, and v3 was a general-purpose systems improvement that applies to <em>all</em> repositories:
+            <strong>General Structural Fixes Only (v1 → v2 → v3 → v4):</strong> Every change between versions was a general-purpose systems improvement that applies to <em>all</em> repositories:
             (a) including full target-file contents (&le;32 KB) alongside diff hunks, (b) clarifying that exacerbating an unvalidated parameter in a touched function is change-relevant,
-            and (c) querying <code>.codegraph/codegraph.db</code> for AST callers/callees.
+            and (c) querying <code>.codegraph/codegraph.db</code> for AST callers/callees and package manifests.
           </li>
           <li>
             <strong>Blind Zero-Shot Runs in Clean Mirror Checkouts:</strong> Each PR was reviewed at its exact historical base..head SHA in an isolated checkout with no access to
-            <code>/home/joe/ai/ReviewBench/golden/*.json</code>.
+            ReviewBench’s <code>golden/*.json</code> annotations.
           </li>
           <li>
             <strong>9 Valid Novel Defects (<code>U_TP</code>) Outside the Golden Set:</strong> A benchmark-memorizing agent can only echo items inside the golden JSON.
             AIDA surfaced 9 real, code-verified defects that ReviewBench’s original pool missed (such as <code>!stats.isFile()</code> `/dev/zero` bypass and the cross-file <code>validate_custom_pattern</code> missing <code>flags</code> schema bug).
           </li>
           <li>
-            <strong>Explicit Sample-Size Caveat (4-PR Slice vs. 219-PR Full Corpus):</strong> Every leaderboard table above explicitly labels AIDA’s rows as a
-            <strong>4-PR Multi-Language Test Slice (26 files, 66 golden annotations)</strong> rather than claiming a 3-round, 219-PR official leaderboard submission.
+            <strong>Explicit Sample-Size Caveat (6-PR Slice vs. 219-PR Full Corpus):</strong> Every leaderboard table above explicitly labels AIDA’s rows as a
+            <strong>6-PR Multi-Language Test Slice (29 files, 91 golden annotations)</strong> rather than claiming a 3-round, 219-PR official leaderboard submission.
           </li>
         </ol>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:28px;border-left:4px solid var(--emerald);">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">4. Why This Matters Even Beyond Raw Rank: Strictly Confined Zero-Tool Review</h3>
+          <p class="card-subtitle">COMPETING FOR THE TOP OF REVIEWBENCH WITHOUT LIVE SHELL, FILESYSTEM, OR NETWORK TOOLS</p>
+        </div>
+        <span class="badge badge-elite">Zero Live Tools · Zero Exfiltration Path</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;line-height:1.65;">
+        Most entries near the top of the ReviewBench leaderboard are <strong>unconfined coding agents</strong>: they hand the LLM live bash, grep, file-read, or web tools inside the checked-out repository so it can roam the filesystem freely during review. That gives unconfined agents a huge recall advantage on arbitrary cross-repo hunts—at a steep security cost when reviewing untrusted PRs, forks, or regulated codebases.
+      </p>
+      <div class="grid-2" style="margin-bottom:0;gap:18px;">
+        <div style="background:var(--bg-panel);padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--crimson);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--crimson);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">Unconfined Live-Tool Reviewers (Industry Norm)</div>
+          <ul style="font-size:13px;color:var(--ink-secondary);margin:0;padding-left:18px;line-height:1.6;">
+            <li><strong>Prompt-injection blast radius:</strong> A hostile diff, comment, or test fixture can instruct an agent with live file/shell tools to read <code>.env</code>, <code>~/.ssh</code>, cloud credentials, or auth tokens and leak them into a review comment or network request.</li>
+            <li><strong>Untrusted repo config:</strong> Agents that load prompts, tools, or MCP servers from the PR branch under review let the change weaken or hijack its own reviewer.</li>
+            <li><strong>Non-deterministic exploration:</strong> Free-roaming agent loops vary wildly in latency, token spend, and which files actually get read.</li>
+          </ul>
+        </div>
+        <div style="background:var(--bg-panel);padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--emerald);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">AIDA’s Strictly Confined Architecture</div>
+          <ul style="font-size:13px;color:var(--ink-secondary);margin:0;padding-left:18px;line-height:1.6;">
+            <li><strong>Zero live tools for review models:</strong> Finder, Challenger, and Follow-up passes run inside an OS sandbox with no shell, no arbitrary filesystem reads, and no outbound exfiltration tools—so a prompt-injected diff cannot read or leak host secrets.</li>
+            <li><strong>Host-brokered, screened context only:</strong> Every cross-file snippet (imports, manifests, CodeGraph AST callers/callees, same-package helpers) is fetched deterministically in Rust from <strong>git-tracked blobs at the pinned revision</strong> and screened against credential/secret path exclusions before reaching the LLM.</li>
+            <li><strong>Trusted-base policy + safe publishing:</strong> Review rules and tuning come strictly from the trusted base branch (never the PR head), and <code>--post-comment</code> refuses any runner whose confinement is not verified.</li>
+          </ul>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--ink-secondary);margin:14px 0 0;line-height:1.6;">
+        <strong>The practical takeaway:</strong> AIDA is competing for the ReviewBench podium while intentionally enforcing an enterprise security boundary that unconfined agents skip. Even when an unconfined agent edges ahead on raw recall by running arbitrary shell commands across a repo, teams cannot safely run it unattended on untrusted pull requests—whereas AIDA delivers top-tier precision and security guarantees simultaneously.
+      </p>
     </div>
 
     <div class="card" style="margin-top:28px;border-left:4px solid var(--emerald);">
