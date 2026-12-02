@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
 
   aida-cli-lib/src/maintenance_schedule.rs:961–971. A syntactically valid designation that matches no participating clone, such as a mistyped or retired ID, causes all identified clones to skip and leaves the unset/invalid advisory silent. Active-registration gating was deliberately removed from this slice. Defer a follow-up for an operator-visible no-owner diagnostic or independent liveness evidence that can distinguish a valid token from a functioning watcher.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T11:36:25.313130443Z
-modified_at: 2026-11-30T11:36:25.313130443Z
+modified_at: 2026-12-02T06:59:09.132770828Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a2358c-cacc-7eb3-807b-ca95624404e8
+  author: joe
+  timestamp: 2026-12-02T06:59:09.132767722Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 2e980199da3aef6f2b5344caa9bf292824f5ed9b
   branch: pr-4929
