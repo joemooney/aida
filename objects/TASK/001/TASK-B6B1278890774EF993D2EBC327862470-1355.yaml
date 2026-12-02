@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T09:23:49.440285181Z
+modified_at: 2026-12-02T09:35:28.116307580Z
 req_type: Task
 tags:
 - small
@@ -137,6 +137,12 @@ comments:
   modified_at: 2026-12-02T09:23:49.440285093Z
   session_id: 01a235ea659b
   harness_version: codex-cli 0.167.0
+- id: 01a2361b-e774-7432-b418-ea6af5887c85
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3871-train-check-hygiene` at head `f8ce5d69b3f4f5218fb9431faabc55f77ef6074b`.'
+  created_at: 2026-12-02T09:35:28.116303791Z
+  modified_at: 2026-12-02T09:35:28.116303791Z
+  session_id: 01a235ea659b
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
