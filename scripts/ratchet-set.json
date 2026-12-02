@@ -3,7 +3,9 @@
   "groups": [
     {
       "package": "aida-cli-lib",
-      "target": ["--lib"],
+      "target": [
+        "--lib"
+      ],
       "filter": "task_3683_candidate_keys_",
       "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
       "scope": "filter",
@@ -121,10 +123,10 @@
         "snippetless_issue_reference_cannot_match_a_longer_number",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
         "snippetless_doc_finding_tracks_opening_fence",
+        "snippetless_doc_finding_limits_fence_indentation",
         "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
-        "consolidate_keeps_higher_severity_primary_regardless_of_order",
-        "snippetless_doc_finding_limits_fence_indentation"
+        "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
     },
     {
@@ -582,11 +584,15 @@
     },
     {
       "package": "aida-cli-lib",
-      "target": ["--lib"],
+      "target": [
+        "--lib"
+      ],
       "scope": "filter",
       "filter": "task3720_multiline_hold_renders_one_pass_row",
       "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
-      "tests": ["task3720_multiline_hold_renders_one_pass_row"]
+      "tests": [
+        "task3720_multiline_hold_renders_one_pass_row"
+      ]
     },
     {
       "package": "aida-testkit",
@@ -640,6 +646,18 @@
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
+      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task3691_review_watch_admit_change_reprobes_moved_base"
+      ]
     }
   ],
   "shared_modules": {
@@ -671,6 +689,7 @@
       "story_2326_profile_and_grant_issuance_have_one_owner"
     ],
     "aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs": [
+      "drain_exits_flush_forge_calls",
       "story_2401_no_new_raw_gh_reads_outside_forge",
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
