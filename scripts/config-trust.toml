@@ -997,6 +997,7 @@ command = "command"
 smoke_check = "command" # accepted alternate section spelling
 
 [keys.trusted.agents]
+pickup_hosts = "policy" # BUG-2814: host lease release eligibility
 confirm_bypass = "policy" # can only tighten; malformed means "on"
 "*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 

@@ -419,7 +419,7 @@ pub enum SessionCommand {
         #[clap(value_parser = crate::spec_arg::spec_id)]
         id: Option<String>,
 
-        /// Preview foreign implementer lease releases. Apply with --yes at a terminal. Use --force to override fresh heartbeats.
+        /// Preview stale foreign implementer lease releases. Apply with --yes at a terminal.
         // trace:BUG-2814 | ai:codex
         #[clap(long, num_args = 2, value_names = ["HOST", "REASON"], conflicts_with_all = ["id", "spec", "branch", "purge_cc", "wait_ci", "watch_ci", "skip_ci", "return_to_pool", "remove", "include_in_use", "discard_unpushed"])]
         release_host: Option<Vec<String>>,

@@ -1745,24 +1745,64 @@ pub(crate) fn release_stale_foreign_claim(
 }
 
 // trace:BUG-2814 | ai:codex
-pub(crate) fn release_host(store: &Path, args: &[String], yes: bool, force: bool) -> Result<()> {
+pub(crate) fn release_host(
+    store: &Path,
+    args: &[String],
+    yes: bool,
+    allowed: Option<&toml::Value>,
+) -> Result<()> {
     use aida_core::git_ops as git;
     let [host, reason] = args else {
         anyhow::bail!("host and reason required")
     };
     let local = sysinfo::System::host_name().context("cannot identify current host")?;
-    let host = host.trim().trim_end_matches('.');
-    let matches = |name: &str| name.trim_end_matches('.').eq_ignore_ascii_case(host);
-    anyhow::ensure!(!host.is_empty(), "hostname required");
+    let host = host.strip_suffix('.').unwrap_or(host);
+    let same_host = |a: &str, b: &str| {
+        a.trim_end_matches('.')
+            .eq_ignore_ascii_case(b.trim_end_matches('.'))
+    };
+    anyhow::ensure!(
+        host.len() <= 253
+            && host.split('.').all(|label| {
+                let bytes = label.as_bytes();
+                bytes.len() <= 63
+                    && bytes.first().is_some_and(u8::is_ascii_alphanumeric)
+                    && bytes.last().is_some_and(u8::is_ascii_alphanumeric)
+                    && bytes
+                        .iter()
+                        .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+            }),
+        "invalid hostname"
+    );
     anyhow::ensure!(!reason.trim().is_empty(), "reason required");
     anyhow::ensure!(!local.is_empty(), "unknown current host");
-    let is_local = matches(&local) || matches(&hostname());
+    let is_local = same_host(&local, host) || same_host(&hostname(), host);
     anyhow::ensure!(!is_local, "current host: use session end");
+    if let Some(value) = allowed {
+        let hosts: Vec<String> = value.clone().try_into()?;
+        anyhow::ensure!(
+            hosts.iter().any(|h| same_host(h, &local)),
+            "{local} is excluded by agents.pickup_hosts"
+        );
+        anyhow::ensure!(
+            !hosts.iter().any(|h| same_host(h, host)),
+            "{host} is protected by agents.pickup_hosts"
+        );
+    }
+    anyhow::ensure!(
+        store.join(".git").try_exists()? && git::has_remote(store, "origin"),
+        "shared Git store required"
+    );
     let release = |branch: &str| -> Result<Option<String>> {
         if yes {
             let dirty = git::has_changes_checked(store)?;
             anyhow::ensure!(!dirty, "store checkout must be clean");
             git::pull_rebase(store, "origin", branch)?;
+            anyhow::ensure!(
+                git::remote_branch_head_sha_checked(store, "origin", branch)?
+                    == Some(git::head_sha(store)?),
+                "store differs from origin after refresh; reconcile unpublished store commits"
+            );
         }
         let now = Utc::now();
         let mut claims = Vec::new();
@@ -1776,14 +1816,14 @@ pub(crate) fn release_host(store: &Path, args: &[String], yes: bool, force: bool
             }
             let raw = aida_core::seat_clone_detect::read_regular_file_result(&path)?;
             let claim: Claim = toml::from_str(&raw)?;
-            if !matches(&claim.host) {
+            if !same_host(&claim.host, host) {
                 continue;
             }
             let age = claim
                 .heartbeat_age_secs(now)
                 .context("unreadable lease heartbeat")?;
             let stale = age > claim.ttl_secs;
-            anyhow::ensure!(force || stale, "fresh heartbeat; use --force");
+            anyhow::ensure!(stale, "fresh heartbeat on {host} for {:?}", claim.scope);
             if !claim.review_verb && !claim.process_backed {
                 let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope));
                 anyhow::ensure!(path == store.join(&rel), "claim scope mismatch at {path:?}");
@@ -1791,14 +1831,17 @@ pub(crate) fn release_host(store: &Path, args: &[String], yes: bool, force: bool
             }
         }
         if !yes || claims.is_empty() {
-            println!("Would release {} lease(s) on {host}.", claims.len());
+            eprintln!("Would release {} lease(s) on {host}.", claims.len());
             for (_, scope, _) in &claims {
-                println!("  {scope:?}");
+                eprintln!("  {scope:?}");
             }
             return Ok(None);
         }
         let paths: Vec<_> = claims.iter().map(|(rel, _, _)| rel.as_str()).collect();
-        let message = format!("Release leases on {host:?}\n\nReason: {reason:?}");
+        let actor = crate::kernel::current_user_id(None);
+        let message = format!(
+            "Release leases on {host:?}\n\nActor: {actor:?}\nReason: {reason:?}\nClaims: {paths:?}"
+        );
         let mut removed = 0;
         let result = (|| {
             for path in &paths {
@@ -1820,9 +1863,18 @@ pub(crate) fn release_host(store: &Path, args: &[String], yes: bool, force: bool
     }
     let branch = git::current_branch(store)?;
     if let Some(sha) = aida_core::db::with_store_write_lock(store, || release(&branch))? {
-        println!("Release committed locally as {sha}; syncing store.");
-        let pushed = git::push_exact(store, "origin", &sha, &branch)?;
-        anyhow::ensure!(pushed, "store push rejected");
+        eprintln!("Release committed locally as {sha}; syncing store.");
+        let published = git::push_exact(store, "origin", &sha, &branch).and_then(|pushed| {
+            anyhow::ensure!(pushed, "store push rejected");
+            Ok(())
+        });
+        if let Err(error) = published {
+            let rollback = aida_core::db::with_store_write_lock(store, || {
+                anyhow::ensure!(!git::has_changes_checked(store)?, "store checkout changed");
+                git::rollback_commit_if_head_matches(store, &sha)
+            });
+            return Err(error.context(format!("release {sha} rollback: {rollback:?}")));
+        }
     }
     Ok(())
 }

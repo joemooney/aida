@@ -274,14 +274,19 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
         SessionCommand::End {
             release_host: Some(args),
             yes,
-            force,
             ..
         } => {
             if *yes {
                 crate::gate::seat_authority::require_direct_human()?;
             }
-            let store = crate::find_project_root()?.join(".aida-store");
-            crate::coordination::release_host(&store, args, *yes, *force)
+            let root = crate::find_project_root()?;
+            let body = crate::trusted_config::read_trusted_config_toml(&root)
+                .ok_or_else(|| anyhow::anyhow!("trusted pickup policy unavailable"))?;
+            let config: toml::Value = toml::from_str(&body)?;
+            let allowed = config
+                .get("agents")
+                .and_then(|agents| agents.get("pickup_hosts"));
+            crate::coordination::release_host(&root.join(".aida-store"), args, *yes, allowed)
         }
         SessionCommand::End {
             id,
