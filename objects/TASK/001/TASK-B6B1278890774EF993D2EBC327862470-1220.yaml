@@ -14,10 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:22:10.493176914Z
+modified_at: 2026-12-02T15:40:24.858242910Z
 req_type: Task
 tags:
 - containment
+- deferred-comment:finding-hash:db47e27d
 - dell1
 - from-work-ci
 - tests
@@ -404,6 +405,19 @@ comments:
   created_at: 2026-12-02T15:22:10.493176914Z
   modified_at: 2026-12-02T15:22:10.493176914Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2376a-059a-71a3-9107-7f39d5fbb7dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db47e27d
+
+    from-review:TASK-3838
+    Reviewed sha: 5135d340103abb7c83c0cf077c2f13b2db3d48b4
+
+    aida-testkit/src/test_env/bwrap_scratch_tests.rs:54-55,60-69. The /dev/pts guard accepts any non-tmpfs mountinfo row at that path, including a hidden devpts mount covered by a tmpfs overmount. The allocator checks the visible filesystem and returns tmpfs in that layout, causing the assertion to fail despite the intended skip. The adjacent /dev assertion also assumes tmpfs even though the allocator correctly emits masks /dev for a visible non-tmpfs /dev. Base both assertions on the effective filesystem at the path and keep the /dev/pts distinct-mount check.
+  created_at: 2026-12-02T15:40:24.858239044Z
+  modified_at: 2026-12-02T15:40:24.858239044Z
+  session_id: 01a237665616
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
