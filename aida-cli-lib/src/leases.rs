@@ -384,13 +384,14 @@ fn lease_refusal_kind(name: &str, raw: &str) -> &'static str {
         let raw = (raw.len() <= 1024 * 1024).then_some(raw)?;
         let table = raw.parse::<toml::Table>().ok()?;
         match table.get("mcp_claim") {
-            Some(value) => value.as_bool(),
-            None => Some(name.starts_with("mcp-claim.")),
+            Some(value) => Some((value.as_bool()?, false)),
+            None => Some((name.starts_with("mcp-claim."), true)),
         }
     };
     match kind() {
-        Some(true) => "MCP claim",
-        Some(false) => "session",
+        Some((true, false)) => "MCP claim",
+        Some((true, true)) => "legacy MCP claim",
+        Some((false, _)) => "session",
         None => "unknown kind of",
     }
 }

@@ -1047,9 +1047,12 @@ pub(crate) fn canonical_branch_lease_refusal(
             format!("MCP release_task({args})")
         } else if *kind == "session" {
             format!("aida session end {}", lease.id)
+        } else if *kind == "legacy MCP claim" {
+            "inspect the legacy claim file (classified by filename)".to_string()
         } else {
             "inspect the lease file to determine its kind".to_string()
         };
+        let kind = kind.strip_prefix("legacy ").unwrap_or(kind);
         out.push_str(&format!(
             "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
             id = lease.id,

@@ -93,10 +93,11 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         "unknown kind of lease ffffffffffff (BUG-2698)",
         "next: inspect the lease file",
         "MCP claim lease 111111111111 (BUG-2698)",
-        r#"next: MCP release_task({"lease_id":"111111111111"})"#,
+        "next: inspect the legacy claim file (classified by filename)",
         &format!("file {}", claim.display()),
         "pid unknown",
         r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#,
+        r#"next: MCP release_task({"lease_id":"dddddddddddd"})"#,
         "host dell1",
         "owner test@example.com",
         "role implementer",
@@ -109,7 +110,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
     }
     assert!(!message.contains("cccccccccccc"), "{message}");
     assert_eq!(message.matches("aida session end").count(), 2, "{message}");
-    assert_eq!(message.matches("release_task").count(), 3, "{message}");
+    assert_eq!(message.matches("release_task").count(), 2, "{message}");
 }
 
 #[test]
