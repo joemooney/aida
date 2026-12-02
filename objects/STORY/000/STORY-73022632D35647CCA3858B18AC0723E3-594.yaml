@@ -1,0 +1,32 @@
+id: 01a23504-f8c5-79f0-9bfc-dabac3c0051d
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-594
+title: 'Review PR-5083: [AI:codex] fix(cli): align add and show display IDs (TASK-3729)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a234eb`) for branch `task-b6b1278890774ef993d2ebc327862470-1751`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5083>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1751` → `main`
+
+  ## Covers
+
+  - TASK-3729
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5083` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T04:30:48.005899509Z
+modified_at: 2026-12-02T04:30:48.005899509Z
+req_type: Story
+filed_at:
+  code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a1c7bf6758
+  session: 01a234ebaf1d
