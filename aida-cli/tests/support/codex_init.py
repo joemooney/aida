@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,20 @@ def exercise(root, aida):
     assert "native" != tomllib.loads(config.read_text())["contained"]["vendors"].get("codex")
     git("switch", "-q", "main")
     unpublished_base = git("rev-parse", "main").strip()
+    # trace:TASK-3881 | ai:codex — edit after the policy write, during the commit preflight.
+    real_git = shlex.quote(shutil.which("git"))
+    wrapper = root / "git"
+    wrapper.write_text('#!/bin/sh\ncase " $* " in *" diff --cached --quiet HEAD -- .aida/config.toml "*)\n'
+                       'printf "\\n# concurrent config edit\\n" >> .aida/config.toml\n'
+                       f'esac\nexec {real_git} "$@"\n')
+    wrapper.chmod(0o755)
+    result = terminal(*init)
+    wrapper.unlink()
+    assert "project config changed before the native sandbox commit" in result, result
+    assert "# concurrent config edit" in config.read_text()
+    assert git("rev-parse", "HEAD").strip() == unpublished_base
+    git("restore", "--", path)
+
     result = terminal(*init)
     assert explanation in result, result
     assert tomllib.loads(git("show", f"main:{path}"))["contained"]["vendors"]["codex"] == "native"

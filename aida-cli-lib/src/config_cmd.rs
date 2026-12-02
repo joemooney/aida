@@ -1823,19 +1823,37 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
         clean == Some(true),
         "review and commit .aida/config.toml on {default}, then rerun `aida init --agent {vendor}`"
     );
-    if offer_init_codex_native(root, true, true, || {
+    // trace:TASK-3881 | ai:codex
+    if let Some(expected) = apply_init_native_offer(root, true, true, |original| {
+        let base = aida_core::git_ops::host_git_command(root)
+            .args(["cat-file", "--filters", "HEAD:.aida/config.toml"])
+            .output()?;
+        anyhow::ensure!(
+            base.status.success() && base.stdout == original.as_bytes(),
+            "project config changed before the native sandbox prompt; rerun init"
+        );
         anyhow::ensure!(
             initialized || config_commit::init_refresh_mode() == CommitMode::Auto,
             "finish committing the scaffold, then rerun `aida init --agent {vendor}` on {default}"
         );
         crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false)
     })? {
-        config_commit::finish_config_change(
-            root,
-            clean,
-            CommitMode::Auto,
-            "[AI:aida] chore(init): opt into native sandbox",
+        let relative = config_commit::CONFIG_REL_PATH;
+        let index_clean = aida_core::git_ops::host_git_command(root)
+            .args(["diff", "--cached", "--quiet", "HEAD", "--", relative])
+            .status()?;
+        anyhow::ensure!(
+            index_clean.success() && std::fs::read(root.join(relative))? == expected.as_bytes(),
+            "project config changed before the native sandbox commit; review the edits and rerun init"
         );
+        let subject = "[AI:aida] chore(init): opt into native sandbox";
+        if let Err(error) = aida_core::git_ops::commit_paths(root, subject, &[relative]) {
+            anyhow::bail!(
+                "could not commit {relative}: {error}; {}",
+                config_commit::config_change_hint()
+            );
+        }
+        println!("  committed {relative}: {subject}");
         if aida_core::git_ops::has_remote(root, "origin") {
             let destination = crate::cast_recording::shell_quote(&format!("refs/heads/{default}"));
             println!("  After committing, publish the policy with: git push origin {destination}:{destination}");
@@ -1845,17 +1863,18 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
 }
 
 // trace:BUG-2513 | ai:codex
-pub(crate) fn offer_init_codex_native(
+pub(crate) fn apply_init_native_offer(
     project_root: &std::path::Path,
     selected: bool,
     interactive: bool,
-    consent: impl FnOnce() -> Result<bool>,
-) -> Result<bool> {
+    consent: impl FnOnce(&str) -> Result<bool>,
+) -> Result<Option<String>> {
     if !selected || !interactive {
-        return Ok(false);
+        return Ok(None);
     }
     let path = crate::config_path_for_project(project_root);
-    let mut doc = load_edit_doc(&path)?;
+    let original = std::fs::read_to_string(&path)?;
+    let mut doc = original.parse::<DocumentMut>()?;
     if let Some(contained) = doc.get("contained") {
         anyhow::ensure!(
             contained.is_table(),
@@ -1874,13 +1893,13 @@ pub(crate) fn offer_init_codex_native(
         .and_then(|v| v.get(crate::vendors::native_setup::KEY))
         .is_some()
     {
-        return Ok(false);
+        return Ok(None);
     }
-    if !consent()? {
-        return Ok(false);
+    if !consent(&original)? {
+        return Ok(None);
     }
     anyhow::ensure!(
-        load_edit_doc(&path)?.to_string() == doc.to_string(),
+        std::fs::read_to_string(&path)? == original,
         "project config changed during the native sandbox prompt; rerun init"
     );
     let contained = ensure_root_table(&mut doc, "contained");
@@ -1893,7 +1912,7 @@ pub(crate) fn offer_init_codex_native(
         .insert(crate::vendors::native_setup::KEY, value("native"));
     save_edit_doc(&path, &doc)?;
     eprintln!("  {}", crate::vendors::native_setup::WRITTEN);
-    Ok(true)
+    Ok(Some(doc.to_string()))
 }
 
 /// Offer the contained-posture repair at a terminal. `codex` is whether the
@@ -5603,6 +5622,15 @@ mod bug_533_config_show_tests {
                 .any(|f| f.id == "codex-sandbox-overridden-by-default-flags"),
             "doctor's permission-posture category must report the widening: {doctor:?}"
         );
+    }
+
+    fn offer_init_codex_native(
+        root: &std::path::Path,
+        selected: bool,
+        interactive: bool,
+        consent: impl FnOnce() -> Result<bool>,
+    ) -> Result<bool> {
+        apply_init_native_offer(root, selected, interactive, |_| consent()).map(|out| out.is_some())
     }
 
     // trace:BUG-2513 | ai:codex
