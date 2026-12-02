@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T04:57:22.591559194Z
+modified_at: 2026-12-02T05:15:15.610541426Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -350,6 +350,21 @@ comments:
   modified_at: 2026-12-02T03:52:39.453604390Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2352d-af6b-78b2-a4a1-8432b063ee36
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4782ceb2b3b9884a186b36cc34c4a555bc08146b and the 24-line worktree diff for host publication.
+
+    AC1: [evidence: behavioral-test] The pickup refusal regression at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:63 retains the explicit true fixture and proves that an absent field on a prefixed lease produces MCP claim guidance. The same test checks explicit false and non-boolean metadata alongside multiple blockers.
+    AC2: [evidence: behavioral-test] The same regression checks the inspection hint and known-kind command counts. The oversized explicit claim at aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:896 still refuses with its identity and emits neither release command. The targeted lane run executed six tests and all passed.
+
+    Deep pass: Canonical pickup is the sole production consumer of the scanned kind. It refuses on any matching blocker before choosing diagnostic guidance. The refusal keeps snapshot evidence if the file is replaced. The TOML and prefix matching conventions remain in the classifier. The existing tests cover an unrelated branch, a single blocker, and mixed blockers. This round changes the refusal text only in production. MCP release still requires explicit claim metadata, so legacy-fallback coverage establishes the diagnostic rather than release eligibility. Exact published-head CI is pending host publication.
+  created_at: 2026-12-02T05:15:15.610541426Z
+  modified_at: 2026-12-02T05:15:15.610541426Z
+  session_id: 01a2351d0321
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
