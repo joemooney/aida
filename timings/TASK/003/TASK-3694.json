@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3694",
+  "publishes": [
+    {
+      "at": "2026-12-02T04:00:34.238029457Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T07:20:55.669287257Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T08:45:54.046925005Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "94405b31beeb08fc790b91ade2003fe7467fbdbc"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:29:06.658743589Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "94405b31beeb08fc790b91ade2003fe7467fbdbc"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:30:18.319038193Z",
+      "spec": "TASK-3694",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 02:34) over the 08:45Z approval at 94405b31. FULL CI (contracts) is RED and deterministic: tests/test_bug2017_bootstrap.py:68 raises StopIteration because the ID captured from `aida add` output no longer equals the stored spec_id after the TOON friendly_id change. This is a real regression from this PR. Round 2 (codex, same branch, ≤40 lines): the printed ID must stay usable as an exact lookup. Either keep the canonical stored spec_id where machine-parsed output emits it and use friendly_id only for display, or make the contract test compare through the same documented normalization, whichever honours TASK-3694's contract (copy-paste next commands work). Prefer fixing the output over loosening the test. Run the contracts job locally.",
+        "recovery_hint": "address the review findings, move TASK-3694 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T09:33:38.882079674Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:20:01.557047592Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7a823a564a3ddab31f5741b938c70b19bbbc8b97"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:48:48.399087762Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7a823a564a3ddab31f5741b938c70b19bbbc8b97"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:48:58.898062495Z",
+      "spec": "TASK-3694",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "ADVISOR FIX-FIRST REQUEST-CHANGES (advisor-123, 2026-12-01 04:52) over the approval at 7a823a56. FULL CI (cli-0) is RED and deterministic: aida-cli::story_105_agreed_and_local_ids::story_105_root_writes_agreed_and_local_ids_in_one_object (line 331) and ::story_105_non_root_add_dispenses_from_a_delegated_block (line 526). This is the same ID-format family as r2: the TOON add/show ID change breaks agreed/local-ID assertions. Round 3 (codex, same branch, ≤40 lines): keep the story_105 contract and do not loosen its tests. The TOON surfaces must print exactly the ID form story_105 asserts (agreed vs local) while copy-paste next commands still resolve. Before pushing, run the FULL aida-cli test set that touches ID output (story_105, test_bug2017_bootstrap, task_3694_first_run_next_ids), not only the new test.",
+        "recovery_hint": "address the review findings, move TASK-3694 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:50:53.154590872Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T13:04:52.038612770Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0ebeb6c98718180578638188c70619cbe7a198a2"
+      }
+    },
+    {
+      "ts": "2026-12-01T16:01:29.447983016Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ca28b047ec73aaa51de6412c9d0e4101094cceb4"
+      }
+    },
+    {
+      "ts": "2026-12-01T19:45:39.483682144Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a8784dadb0082ddd7ba4cce2c54405685f0febb8"
+      }
+    },
+    {
+      "ts": "2026-12-01T21:09:08.335316680Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3d9890a79f15c69d7ff0cac8fa9982e52b0050a9"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:42:12.143225123Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e3c0ebf6b786605ab13c26181e4c17e42bac905a"
+      }
+    },
+    {
+      "ts": "2026-12-02T00:10:13.870539274Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "918e223806a6bd920062a9a13ca8981059815a93"
+      }
+    },
+    {
+      "ts": "2026-12-02T02:52:14.270793286Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5021,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c7871d246a7b487705b63dc8e87b5fdebeccf141"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:54:36.471676566Z",
+      "spec": "TASK-3694",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5021
+      }
+    },
+    {
+      "ts": "2026-12-02T04:00:33.986562830Z",
+      "spec": "TASK-3694",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "cbd0adea54f54e2f2dc6821e3051f1e5ca09074e",
+        "pr": 5021,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
