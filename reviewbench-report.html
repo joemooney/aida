@@ -2083,6 +2083,20 @@
           </ul>
         </div>
       </div>
+      <div style="margin-top:16px;padding:15px 18px;background:var(--amber-soft);border:1px solid rgba(180,101,12,0.3);border-left:4px solid var(--amber);">
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--amber);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">
+          FAQ · “WAIT — DOESN’T RUNNING AN UNCONFINED AGENT INSIDE AN EPHEMERAL DOCKER CONTAINER ALREADY SOLVE THIS?”
+        </div>
+        <p style="font-size:13px;color:var(--ink-secondary);margin:0 0 8px;line-height:1.6;">
+          Docker is valuable defense-in-depth—it isolates your host laptop’s <code>~/.ssh</code> and filesystem—<strong>but a container alone does not protect what lives <em>inside</em> the container from an unconfined LLM with live tools</strong>:
+        </p>
+        <ul style="font-size:12.8px;color:var(--ink-secondary);margin:0;padding-left:18px;line-height:1.6;">
+          <li><strong>In-container tokens can still be stolen:</strong> The container still holds the LLM API key/OAuth session and often a <code>GITHUB_TOKEN</code>; a live shell/file tool can inspect <code>env</code> or auth files and leak them straight into the PR review comment.</li>
+          <li><strong>Outbound egress stays open:</strong> Because the container must reach the LLM API, a live shell tool can exfiltrate private repository source code unless you also build and maintain a split-credential egress proxy outside the container (which still cannot stop secrets leaking inside the PR comment itself).</li>
+          <li><strong>Untrusted PR code &amp; rules still run:</strong> Docker does not stop an unconfined agent from executing attacker-controlled tests/build scripts or obeying prompt-injected review rules checked into the PR head branch.</li>
+          <li><strong>Works locally without proxy infrastructure:</strong> AIDA enforces zero-tool confinement, trusted-base policy, and credential-screened git-blob brokering out of the box—both on a developer workstation and inside CI containers.</li>
+        </ul>
+      </div>
       <p style="font-size:13px;color:var(--ink-secondary);margin:14px 0 0;line-height:1.6;">
         <strong>The practical takeaway:</strong> AIDA is competing for the ReviewBench podium while intentionally enforcing an enterprise security boundary that unconfined agents skip. Even when an unconfined agent edges ahead on raw recall by running arbitrary shell commands across a repo, teams cannot safely run it unattended on untrusted pull requests—whereas AIDA delivers top-tier precision and security guarantees simultaneously.
       </p>
