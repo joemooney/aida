@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T01:49:21.014221924Z
+modified_at: 2026-12-02T01:55:22.476927756Z
 req_type: Task
 tags:
 - strict
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-02T01:49:21.014218595Z
   modified_at: 2026-12-02T01:49:21.014218595Z
   session_id: 01a234682197
+- id: 01a23477-3181-70e2-8426-648d17304232
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:03) TASK-4027 ONE relaunch with a raised cap of ≤260 lines (a correct store-backed gate genuinely needs ~250; it fixes tonight''s 5x drift). Reuse the retained draft. FIX: admission reads the COMMITTED store record of the hold (never the working copy), so a failed release commit cannot affect admission. Include the behavioural tests (hold set → auto-train defers the promotion and says why; release → admitted; knob off → unchanged), ratchet registration and the store-writer inventory. Another punt parks it with STORY-3327 for Joe.'
+  created_at: 2026-12-02T01:55:22.476927756Z
+  modified_at: 2026-12-02T01:55:22.476927756Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
