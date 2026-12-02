@@ -1,0 +1,32 @@
+id: 01a235bf-253e-7913-ac23-0c6ef4290190
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-597
+title: 'Review PR-5088: [AI:codex] test(containment): verify AGY file attestation wiring (TASK-3985)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a235ad`) for branch `task-b6b1278890774ef993d2ebc327862470-1755`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5088>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1755` → `main`
+
+  ## Covers
+
+  - TASK-3985
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5088` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T07:54:09.086492073Z
+modified_at: 2026-12-02T07:54:09.086492073Z
+req_type: Story
+filed_at:
+  code_sha: 0e6b3cd2d13a9d84c3f9be587224a530daadee2d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0e6b3cd2d1
+  session: 01a235ada68c
