@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The snapshot `git status` calls in the --check path run with GIT_OPTIONAL_LOCKS=0, so the store index is not rewritten; and a failed human-gate config read renders evidence=unknown, never evidence=read.
   - AC2: The history-index read uses O_NONBLOCK and checks is_file before reading (no blocking fs::read on a FIFO/special file). A test for each item.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T13:23:51.814784437Z
+modified_at: 2026-12-02T13:25:09.470459384Z
 req_type: Task
 tags:
 - small
@@ -264,6 +264,13 @@ comments:
   modified_at: 2026-12-02T13:23:51.814784437Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a236ee-3092-71f0-a312-9b790de443e0
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3871 was In Progress when merge 6ed80ecbf1564222562c44f9edcfa2e72fc433a6 completed it; verify that no active round remains.'
+  created_at: 2026-12-02T13:25:09.394496871Z
+  modified_at: 2026-12-02T13:25:09.394496871Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
@@ -355,6 +362,26 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a236ee-3092-71f0-a312-9b86703ecc8d
+  author: aida-auto-bump
+  timestamp: 2026-12-02T13:25:09.394506936Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a236ee-30de-7592-adbb-70a65390b10b
+  timestamp: 2026-12-02T13:25:09.470455598Z
+  agent: aida
+  commit_sha: 6ed80ecbf1564222562c44f9edcfa2e72fc433a6
+  summary: 'Reviewed all 13 files in the pinned landing diff for PR #5100. The landed tree matches the original PR head df7092f5d622be2bef73a7dd1b6105f6e7f46e45. FAST CI and merge-hold-gate passed at that head. Focused regressions were inspected in source and checked against the recorded #5090 round-3 results for matching changed files. No local tests were run. TASK-b6b1278890774ef993d2ebc327862470-1355.AC1 — verified by the shared snapshot command setting GIT_OPTIONAL_LOCKS=0 and disabling diff.autoRefreshIndex, and the stale-stat regression that compares index bytes before and after the snapshot (cargo test -p aida-cli-lib a_dirty_store_is_a_typed_error_whatever_the_status_config). The held-member regression exercises the real read-only mandate collector and passes its typed error through member admission (cargo test -p aida-cli-lib a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold). The stacked report regression checks rendered JSON for both ineligible rows with evidence=unknown and the unreadable-config reason (cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows). TASK-b6b1278890774ef993d2ebc327862470-1355.AC2 — verified by the O_NONBLOCK open and regular-file check on the opened handle in read_index, and two discriminating cases in cargo test -p aida-cli-lib bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally. The writerless FIFO checks that opening does not block. The pipe carrying a valid but empty index checks that a nonregular handle cannot supply history evidence. The recorded #5090 mutation check confirms that removing is_file changes the alias result. TASK-b6b1278890774ef993d2ebc327862470-1412.AC1 — verified by the explicit closure in docs/internal/testing/containment-conformance.md and the cited implementation and regressions on the pinned tree. Commit 0342dcf6cef is an ancestor of the protected base. TASK-3373 is covered by the vendor-specific Codex and AGY assertions (cargo test -p aida-cli-lib contained_request_on_codex_or_agy_is_refused_and_claude_passes). TASK-3374 is covered by init warning and continuing to role setup on a valid inline table (cargo test -p aida-cli --test bug_2752_codex_init). The advisor''s superseding scope decision assigns ordinary-stack preview parity, the shared policy ref and live pre-land member retention to TASK-4030.'
+  punted:
+  - 'punted: TASK-3871 (TASK-b6b1278890774ef993d2ebc327862470-1355) — FAIL. Reviewed all 10 changed files at eb8113b2e394ca4d2f46673105c3e95d584be6a3 against the integration parent and the generated worksheet. The supplied untraced criteria list names AC1 and AC2. The diff adds partial regressions but neither criterion has complete coverage. TASK-b6b1278890774ef993d2ebc327862470-1355.AC1 — unverified. The source sets GIT_OPTIONAL_LOCKS=0 and diff.autoRefreshIndex=false, with an index byte-preservation assertion in `cargo test -p aida-cli-lib a_dirty_store_is_a_typed_error_whatever_the_status_config`. `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows` covers stacked JSON classification but bypasses live mandate admission. TASK-b6b1278890774ef993d2ebc327862470-1355.AC2 — unverified. Source confirms O_NONBLOCK and an opened-handle is_file check. `cargo test -p aida-cli-lib bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally` covers a FIFO open with no writer and alias fallback, but its result does not verify the regular-file check. Git diff --check passed. Hosted fast gates passed and fast compile was pending at review time. Focused tests were inspected from source under the reviewer policy.'
+  - 'punted: TASK-3871 AC1 PARTIAL. The snapshot passes GIT_OPTIONAL_LOCKS=0 and disables diff.autoRefreshIndex. The held-member path preserves the typed unreadable-config refusal and reports unknown evidence. Stacked rows that depend on the disabled keyed-ledger fallback still report read evidence. AC2 PASS. The history-index reader opens with O_NONBLOCK and checks the opened handle before reading. The fixture checks both a writerless FIFO and a pipe containing a valid but incorrect index. The r2 stack agreement criterion remains partial because the preview and live train can resolve different committed policy inputs. Source review only. Exact-head fast gates passed and fast compile was pending at review time. The one newer integration commit modifies containment documentation only. Neither finding depends on code changed by that commit.'
+  - 'punted: TASK-3871 — request changes. Reviewed all 12 changed files against the integration base at f4a19192656a343873bc9aaea5a0e8a5a45d48d1. The worksheet''s two criteria supplied as untraced have behavioral regressions in the diff. The --check behavior is covered, and the superseding round-3 ruling also requires transient classification on the live admission path, which remains broken. TASK-b6b1278890774ef993d2ebc327862470-1355.AC1 — verified by source inspection of the shared snapshot command and both report error mappings, plus the regressions `cargo test -p aida-cli-lib a_dirty_store_is_a_typed_error_whatever_the_status_config`, `cargo test -p aida-cli-lib a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold`, and `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`. TASK-b6b1278890774ef993d2ebc327862470-1355.AC2 — verified by source inspection of the nonblocking open and opened-handle regular-file check and the writerless FIFO and valid-but-bogus pipe cases in `cargo test -p aida-cli-lib bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally`. Focused tests were inspected without local execution, per reviewer policy. Implementer lane results are reported in the spec comments. At review time the exact-head FAST source gates passed and FAST compilation was pending.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
@@ -363,3 +390,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8dfad228d58
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T13:25:09.394503226Z
+  completion_sha: 6ed80ecbf1564222562c44f9edcfa2e72fc433a6
