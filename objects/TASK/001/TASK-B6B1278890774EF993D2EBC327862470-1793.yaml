@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
 
   Review exclusion globs can suppress AIDA's own SARIF archives (lines 3078–3096). The JSONL ledger is read as internal telemetry, but its archive is read with repository-source exclusion globs. Excluding the telemetry directory now silently removes addressed-rate evidence for perfectly readable reports. Validate the archive beneath its expected archive directory and keep review-source exclusions on the cited source files.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T09:52:29.982284910Z
-modified_at: 2026-11-30T09:52:29.982284910Z
+modified_at: 2026-12-02T06:53:10.069627615Z
 req_type: Task
 tags:
 - carried-from:TASK-3869
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a20d45-c623-7ba1-800e-6896d25abcc3
   created_at: 2026-11-30T09:52:29.982336630Z
+history:
+- id: 01a23587-5035-79d2-8e06-bd913931a5cf
+  author: joe
+  timestamp: 2026-12-02T06:53:10.069616691Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
   branch: pr-4766
