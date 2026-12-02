@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T03:48:49.573245598Z
+modified_at: 2026-12-02T03:49:41.298822423Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -164,6 +164,13 @@ comments:
   modified_at: 2026-12-02T03:48:49.440775890Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234df-5532-71c0-94ed-275e9071312d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 AC1 fails for a same-group helper orphaned before cancellation. AC2 passes source review: the stubborn SIGINT fixture requires ESRCH immediately after the train exits, and the graceful fixture still checks SIGTERM delivery. The pinned landed diff was reviewed. CI was pending at review time, with FAST source gates passing. The verdict rests on source evidence.. Triage reason: r2 strict CR #5080 @50b36ebf'
+  created_at: 2026-12-02T03:49:41.298817739Z
+  modified_at: 2026-12-02T03:49:41.298817739Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -253,6 +260,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a234df-5532-71c0-94ed-274788192d11
+  author: joe
+  timestamp: 2026-12-02T03:49:41.298796899Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -262,11 +278,3 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-3717 AC1 fails for a same-group helper orphaned before cancellation. AC2 passes source review: the stubborn SIGINT fixture requires ESRCH immediately after the train exits, and the graceful fixture still checks SIGTERM delivery. The pinned landed diff was reviewed. CI was pending at review time, with FAST source gates passing. The verdict rests on source evidence.'
-  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T03:38:58.530960376Z
