@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-02T06:31:19.023986746Z
+modified_at: 2026-12-02T06:47:19.014788008Z
 req_type: Task
 relationships:
 - rel_type:
@@ -457,6 +457,22 @@ comments:
   modified_at: 2026-12-02T06:26:43.302295749Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23581-f72d-7c13-bd72-fc1a72b0f277
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 94e9fa835e8ed507ccf2c2f371afb4a2291360aa. Merge-only review of PR #5043 against origin/main at 0e6b3cd2d13a9d84c3f9be587224a530daadee2d under the advisor ruling.
+
+    - AC1 and AC2. The claimed-acceptance and net-safety guidance at aida-core/templates/skills/aida-review.md:1503 and :1510 matches the PR parent byte for byte. The trusted opt-in rendering test passed.
+    - AC3. The previous-head guidance at aida-core/templates/skills/aida-review.md:1522 and its launch implementation match the PR parent. The injected round-three fixture at aida-cli-lib/src/review_launch.rs:567 passed. Its scope is the dispatched, pinned-head launch path.
+    - AC4. The calibration master and trusted setting are preserved. The launch test at aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 passed byte-for-byte prompt and argv comparisons for absent and false settings.
+    - Adversarial probes. Re-merging the parents surfaced only a ratchet-manifest conflict. The resolved manifest contains both sets exactly once (33 groups and 321 discovered tests), and both parent versions agree on its other metadata. Every other path changed by the merge matches its contributing parent byte for byte. No authority checks or refusal tests changed through conflict resolution. HEAD diff and untracked-file checks were clean. No fix-forward needed.
+    - Validation. Formatting, ratchet set discovery, all 3 TASK-4014 tests, all 53 CI guard tests, and all 48 local fast gates passed. The remote PR still pointed to first parent 1c5ca5da9f when checked. Hosted CI and the train decision for the merged SHA depend on native host publication.
+  created_at: 2026-12-02T06:47:19.014788008Z
+  modified_at: 2026-12-02T06:47:19.014788008Z
+  session_id: 01a23573085d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
