@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:08:33.559831123Z
+modified_at: 2026-12-02T21:08:37.078697133Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -141,6 +141,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-02T21:08:33.379641379Z
   modified_at: 2026-12-02T21:08:33.379641379Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23896-e43f-7a60-9d26-6908523ca3ae
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 14:10) BUG-2814 S1 r2 (codex, STRICT, ≤80 hand-written lines, main). The r1 CR @ea2ab745 (13 findings) is binding for its SAFETY findings first: (1) NEVER release a lease whose host is allow-listed or is the current host, with no override; (2) NEVER release a lease with a FRESH heartbeat (an active remote session), with no override flag; (3) the PR title/trailer is ''Refs BUG-2814'', not completing: S1 delivers only AC3''s release path; (4) every other blocking finding about correctness of the release (a durable reason/actor record, dry-run default + --yes, the spec pickable after, no remote worktree/branch deletion) must be fixed. Non-blocking findings go to a BUG-2814 comment as deferrals. Tests for (1) and (2) with mutation proof. A CR → park.'
+  created_at: 2026-12-02T21:08:37.078697133Z
+  modified_at: 2026-12-02T21:08:37.078697133Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
