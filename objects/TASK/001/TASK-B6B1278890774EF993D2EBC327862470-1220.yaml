@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:40:40.794922044Z
+modified_at: 2026-12-02T15:41:07.280570816Z
 req_type: Task
 tags:
 - containment
@@ -425,6 +425,13 @@ comments:
   created_at: 2026-12-02T15:40:41.021831791Z
   modified_at: 2026-12-02T15:40:41.021831791Z
   session_id: 01a237665616
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2376a-aad8-7753-bd40-b9a6d3ae1d4e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:42) TASK-3838 is NON-EASY (containment-class test infra). #5105 is REVERTED from integration (integration seat executes). ONE FINAL round (codex, ≤60 lines, integration, independent review required), built on the follow-up branch with #5105''s changes re-applied: (1) canonicalize Cargo targets AND the fallback parent the SAME way (nearest existing ancestor for both), so no alias spells one dir two ways; (2) restore the direct create_bwrap_fixture_scratch refusal + target-empty assertion (temp workspace); (3) teardown probes RECURSIVELY under every target; (4) the symlink test is self-contained (a temp dir standing in for the device path; a unique missing name). /dev/pts under a tmpfs overmount stays deferred. A CR → PARK for Joe.'
+  created_at: 2026-12-02T15:41:07.160431242Z
+  modified_at: 2026-12-02T15:41:07.160431242Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
