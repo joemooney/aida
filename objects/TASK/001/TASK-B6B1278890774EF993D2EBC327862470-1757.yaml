@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
 
   Test gap: no test proves the positive recovery path for a Prepared receipt. recover_launch_at (agent_codex_background.rs:2259) sets released_before_transfer when it reconciles a verified Prepared attempt, and read_receipt_at (codex_bg_receipt.rs:683-699) accepts a Released terminal receipt with null worker/supervisor only when that flag is set. The tests set the flag by hand (terminal retention test) and cover only the refusal shapes. A regression would fail closed, stranding the reservation rather than freeing it. Add a test that recovers a dead-dispatcher Prepared attempt and asserts the result reads Known, is Exited and no longer blocks its scope.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:45:20.844383753Z
-modified_at: 2026-12-02T02:31:27.875538082Z
+modified_at: 2026-12-02T08:05:49.791559167Z
 req_type: Task
 tags:
 - carried-from:BUG-2748
@@ -119,6 +119,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a235c9-d5f9-7d71-8da3-bcdb1b236126
+  author: aida-auto-bump
+  timestamp: 2026-12-02T08:05:49.689897458Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a235c9-d65f-7511-8e15-852a4b1321ed
+  timestamp: 2026-12-02T08:05:49.791555274Z
+  agent: aida
+  commit_sha: 044277ef6da63b03669cb6cd12dc1134805b96b7
+  summary: TASK-3712 PASS. The ratchet test recovers a Prepared receipt after its dispatcher exits, verifies that the released receipt reads Known and Exited with no worker or supervisor, and confirms that the scope blocker clears. TASK-3720 PASS. The shared pass summary renders each skipped reason's first CR/LF-delimited line and preserves the full text in the persisted pass report. The regression checks both properties. The reviewed head matches the pinned landed tree. FAST CI, including the ratchet set, and merge-hold-gate passed at the reviewed head.
+  punted:
+  - 'punted: Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review. TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass. TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression''s recover_launch_at call and persisted flag assertion. TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression''s persisted reread and final scope assertion. TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified. BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2. BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2. TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row. The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
@@ -128,22 +144,7 @@ filed_at:
   aida_build_sha: bb130424889
   vendor: claude
   session: 01a229e60e31
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.
-
-    TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.
-    TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.
-    TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.
-    TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.
-    BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.
-    BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.
-    TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.
-
-    The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.
-  recovery_hint: address the review findings, move TASK-3712 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T02:31:27.875538082Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T08:05:49.689890255Z
+  completion_sha: 044277ef6da63b03669cb6cd12dc1134805b96b7
