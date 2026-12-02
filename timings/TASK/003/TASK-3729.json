@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3729",
+  "publishes": [
+    {
+      "at": "2026-12-02T11:27:18.672384338Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T04:57:42.645498554Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a11c277ec7868c6ecb27ef3383e716c38f4b70e9"
+      }
+    },
+    {
+      "ts": "2026-12-02T04:57:53.240110899Z",
+      "spec": "TASK-3729",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Reviewed both files in the pinned landed diff against main a1c7bf67586e98c9fdef76df7b9820e05d58f798. The worksheet has no formal acceptance section, so the criteria below come from the TASK-3729 brief.\n- TOON add repeats the primary Added ID in its next commands: verified by the shared lookup_id source path and the implementer's reported passing first-run CLI fixture.\n- TOON show uses the same primary ID as TOON add: verified by the shared shown_id source path and the implementer's reported passing first-run CLI fixture.\n- JSON show reports the same displayed ID used in its next commands and TOON Added: unverified (source demonstrates a mismatch with aliases or changed padding).\n- Display-only change: verified by tracing the diff to the output renderers and fixture assertions.\nGitHub FAST checks passed at the reviewed head. The implementer reported a passing run of cargo test -p aida-cli --test task_3694_first_run_next_ids first_run_next_commands_use_the_added_id_verbatim. That fixture covers a fresh unaliased project. Reviewer ran no local tests. The in-lane review claim was refused by the read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-3729 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:15:01.220537517Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "be0e67e9cd924fd3f66ec1d1189ab61433b0eee5"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:15:47.050071675Z",
+      "spec": "TASK-3729",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3729 worksheet, completing scope. The worksheet has no formal Acceptance or Verify section. These criteria come from the authoritative brief and round-two clarification in the spec comments.\nAC1 — TOON add repeats the primary ID from Added in the Next commands — verified by source inspection of requirements_cli.rs:3633 and :3967 and the exact-match assertions in `cargo test -p aida-cli --test task_3694_first_run_next_ids first_run_next_commands_use_the_added_id_verbatim`. The ordinary local-only case is covered. The new alias operand shares the shadowing problem described in the finding.\nAC2 — JSON and TOON show produce Next commands using the displayed ID of the shown spec — unverified. Both formats reuse the displayed spelling and the ordinary first-run case is covered, but a stored literal matching that spelling takes precedence at command execution, so copying the suggestion can mutate another spec.\nRound-two alias and configured sequence-width regression — verified by source inspection of `cargo test -p aida-cli --test story_078_node_aliases node_alias_set_resolve_display_and_rename` and the implementer’s reported mutation failure and corrected targeted pass. The fixture compares both JSON draft operands for a renamed label and under --canonical-ids after changing width from three to five. It does not exercise a shadowed label.\nFull 3-file diff reviewed against protected main a1c7bf67586e98c9fdef76df7b9820e05d58f798 and landed tree e6013fdb886950dce0a05ebf077dafc76f5b8f2f. Build (ubuntu-latest), FAST gates, and FAST compile passed at be0e67e9cd924fd3f66ec1d1189ab61433b0eee5. Merge-hold-gate was pending clearance. Local tests were not run under the reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-3729 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:18:51.277116831Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T07:14:24.826001331Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a4403c739c64cd8ecfcb977739b5be679075094c"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:12:57.061291297Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a4403c739c64cd8ecfcb977739b5be679075094c"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:13:45.381575783Z",
+      "spec": "TASK-3729",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Fix-first: full CI (contracts) fails in tests/test_bug2017_bootstrap.py:68; the add output ID no longer matches the MCP spec_id. Advisor CR to block auto-train.",
+        "recovery_hint": "address the review findings, move TASK-3729 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T09:04:02.919793025Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a587a55d9c6cc9aa4e869c3e6d7c07fc3e9ad31b"
+      }
+    },
+    {
+      "ts": "2026-12-02T09:04:10.955416773Z",
+      "spec": "TASK-3729",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3729 completing scope. The generated worksheet has no formal acceptance section. The criteria below come from the authoritative brief and the round-three and round-four advisor rulings.\n\nAC1 — Agent add confirmation and Next operands use the same canonical ID, and first-run confirmation matches the stored spec_id: verified by the shared unrendered ID in requirements_cli.rs:3634–3646 and :3963–3969, the exact comparisons in task_3694_first_run_next_ids.rs:91–110, and the unchanged exact-match bootstrap contract in tests/test_bug2017_bootstrap.py:68–69.\nAC2 — JSON and TOON show retain friendly display and emit canonical Next operands that resolve to the same requirement as the displayed ID: unverified. The collision fixture demonstrates different targets for the displayed ID and the operand.\nRound-three collision regression — Following the generated Next command changes the intended requirement when a literal ID shadows its friendly label: verified by the canonical operands and post-edit status checks in story_078_node_aliases.rs:284–300.\n\nReviewed all three files against protected base 10f31e50ee3b92c26cfb208809ff596a76cf16fd and verified the supplied diff matches landed tree db738290451bdbb820b60ff42394258ba21f710d. Evidence is source inspection and existing CI; no local tests were run. Exact-head FAST gates passed and FAST compile was pending at review time.",
+        "recovery_hint": "address the review findings, move TASK-3729 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T09:06:12.112425913Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5083,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a587a55d9c6cc9aa4e869c3e6d7c07fc3e9ad31b"
+      }
+    },
+    {
+      "ts": "2026-12-02T11:18:58.180996651Z",
+      "spec": "TASK-3729",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5083
+      }
+    },
+    {
+      "ts": "2026-12-02T11:27:18.379174057Z",
+      "spec": "TASK-3729",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d06a5cd5adb1e6424cb5346d77b379539eb9ef0d",
+        "pr": 5083,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
