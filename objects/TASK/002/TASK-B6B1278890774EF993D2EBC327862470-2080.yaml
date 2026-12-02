@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
 
   docs/cli/04-git-lifecycle.md:504 — The public JSON contract still says failed reads render evidence=unavailable. Document evidence=unknown for unreadable human-gate config and when it appears so clients can handle the new token.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T08:29:08.771490200Z
-modified_at: 2026-12-02T08:29:08.771490200Z
+modified_at: 2026-12-02T16:51:15.311404157Z
 req_type: Task
 tags:
 - carried-from:TASK-3871
@@ -21,6 +21,17 @@ relationships:
 - rel_type: References
   target_id: 01a20dfa-4e42-7440-8376-6ca479c5ac15
   created_at: 2026-12-02T08:29:32.899018768Z
+history:
+- id: 01a237aa-e0ef-7942-bbff-badb204492d1
+  author: joe
+  timestamp: 2026-12-02T16:51:15.311400826Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
   branch: pr-5090
