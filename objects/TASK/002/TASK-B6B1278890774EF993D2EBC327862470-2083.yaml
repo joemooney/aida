@@ -132,6 +132,13 @@ comments:
   created_at: 2026-12-02T12:44:37.531157932Z
   modified_at: 2026-12-02T12:44:37.531157932Z
   session_id: 01a236b08034
+- id: 01a236d5-e84b-70f1-8ee5-f11dec691d5f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 06:00) TASK-4030 round 1 r2 RELAUNCH from the salvaged draft (dell1 .aida/tmp-briefs/TASK-4030-r2-draft.patch): the cap is ≤50 LINES (supersedes every earlier ≤30). The draft is 50 lines (30 production + 20 test) with both mutations proven: commit, push and run the gates only, no scope change. STRICT, integration.'
+  created_at: 2026-12-02T12:58:13.890163333Z
+  modified_at: 2026-12-02T12:58:13.890163333Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
