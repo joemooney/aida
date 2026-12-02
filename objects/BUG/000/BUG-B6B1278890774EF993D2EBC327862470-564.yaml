@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T05:21:53.922564231Z
+modified_at: 2026-12-02T05:27:24.438324561Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -822,6 +822,13 @@ comments:
   created_at: 2026-12-02T05:21:54.220014826Z
   modified_at: 2026-12-02T05:21:54.220014826Z
   session_id: 01a2352e6b68
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23539-27bb-77d1-91e7-68c26cb9eb0f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 22:30) PARKED for Joe (morning-list item 0y). The final review @69a30cf4 found B1, a narrow fail-open (ancestors of the base tracking tip are dropped from validation after a retarget), and B2 (fail-closed: the exemption is lost when the tracking ref moves). Main is fail-closed, so this is not net-safer. Recommended fix: persist the host-observed rework base (shared with BUG-2811). No further rounds without Joe.'
+  created_at: 2026-12-02T05:27:24.438324561Z
+  modified_at: 2026-12-02T05:27:24.438324561Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
