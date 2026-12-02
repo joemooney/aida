@@ -80,6 +80,13 @@ comments:
   content: PR-5078 at ab298b870030f8a313b1115caf1c378bbea35883 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-02T01:38:49.911094544Z
   modified_at: 2026-12-02T01:38:49.911094544Z
+- id: 01a23489-d28b-7c60-a0c8-94e248587195
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-01 19:22): SUPERSEDED by BUG-2740 (#4951, landed 413f156f4ea). BUG-2740 deliberately captures a PRE-pull disk refusal under cold-start saturation and returns it after sync, which is the safer early refusal. TASK-3719''s post-sync recheck would override that, and the two tests cannot both hold. #5078 is closed unmerged.'
+  created_at: 2026-12-02T02:15:47.000868303Z
+  modified_at: 2026-12-02T02:15:47.000868303Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 - id: 01a2348d-61fb-7580-807d-8056b9afdf5e
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-b6b1278890774ef993d2ebc327862470-1839` at head `ab298b870030f8a313b1115caf1c378bbea35883`.'
