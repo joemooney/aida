@@ -1931,6 +1931,10 @@ fn bug_2600_phase1_admission_records_one_override_per_member() {
 // records a lane result receipt and prints its terminal line.
 // trace:BUG-2607 | ai:claude
 fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
+    headless_pickup_on_branch(storage, None)
+}
+
+fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> anyhow::Result<()> {
     crate::queue_cmd::handle_queue_work(
         storage,
         None,
@@ -1942,7 +1946,7 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
         crate::queue_cmd::QueueWorkRoleInput::direct(Some("implementer")),
         /* no_pull */ true,
         None,
-        None,
+        branch,
         None,
         false,
         None,
@@ -1974,10 +1978,22 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
     )
 }
 
-// trace:TASK-3154 | ai:codex
+// trace:BUG-2740 TASK-3154 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn bug_2684_headless_pickup_returns_disk_refusal_and_records_its_receipt() {
+    check_disk_refusal(false);
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_2740_unqueued_disk_refusal_keeps_the_explicit_row() {
+    check_disk_refusal(true);
+}
+
+#[cfg(target_os = "linux")]
+fn check_disk_refusal(unqueued: bool) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -2011,6 +2027,11 @@ test "$*" = "--ro-bind / / --proc /proc --dev /dev --tmpfs /tmp true"
     let user = crate::test_env::HERMETIC_TEST_USER;
     let scope = "BUG-2451";
     let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, scope);
+    if unqueued {
+        let row = storage.queue_list(user, true).unwrap().remove(0);
+        storage.queue_remove(user, &row.requirement_id).unwrap();
+    }
+    let _host = saturated_host();
     let _disk = crate::machine_readiness::test_lane_available_bytes(0);
     let error = headless_pickup(&storage).unwrap_err();
     let refusal = crate::lane_disk_deferral::refusal(&error)
@@ -2034,6 +2055,216 @@ test "$*" = "--ro-bind / / --proc /proc --dev /dev --tmpfs /tmp true"
     assert_eq!(receipt["reason_code"], "disk-deferred");
 }
 
+#[path = "../../../aida-cli/tests/support/mod.rs"]
+mod binary_support;
+
+fn with_cold_pickup(test: impl FnOnce(&super::tests::Fixture, &crate::Storage)) {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let mut ambient =
+        crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    ambient.unset_key("AIDA_AGENT_MODEL");
+    ambient.set_key(
+        "AIDA_TEST_GH_BINARY",
+        recovery_forge_fixture(&fx.main, &fx.root),
+    );
+    ambient.set_key(crate::orchestrator::PHASE_ENV, "");
+    use binary_support::{fake_claude_with_preflight, SUCCESSFUL_BASH_PREFLIGHT};
+    binary_support::contained_lane_host(&fx.root, &fx.root);
+    let agent = fx.root.join("fixture-agent");
+    let stub = fake_claude_with_preflight(SUCCESSFUL_BASH_PREFLIGHT, "exit 47");
+    crate::test_exec::write_executable(&agent, &stub);
+    ambient.set_key("AIDA_AGENT_CMD", &agent);
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.var("PATH").unwrap();
+    ambient.set_key("PATH", format!("{}:{path}", fx.root.display()));
+    ambient.set_key("AIDA_STORE_LOCK_TIMEOUT_SECS", "2");
+    let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, "BUG-2451");
+    test(&fx, &storage);
+}
+
+fn cold_host(prefix: String, on_wait: impl FnMut() + 'static) {
+    crate::lane_admission::TEST_HOST.set(Some(crate::lane_admission::TestHost {
+        prefix,
+        max_concurrent_cold_starts: 1,
+        min_memory_headroom_gib: 1,
+        memory_gib: std::rc::Rc::new(std::cell::Cell::new(8)),
+        on_wait: Box::new(on_wait),
+    }));
+}
+
+fn saturated_host() -> std::os::unix::net::UnixDatagram {
+    let prefix = crate::lane_admission::TestHost::prefix();
+    let holder = crate::lane_admission::TestHost::hold(&prefix, 0);
+    cold_host(prefix, || {
+        panic!("ineligible pickup waited for a cold-start slot")
+    });
+    holder
+}
+
+// trace:BUG-2740.AC1 | ai:codex
+#[test]
+fn bug_2740_full_host_reports_branch_owner_before_wait() {
+    with_cold_pickup(|fx, storage| {
+        story_2768_snapshot(&fx.main, 0);
+        let _host = saturated_host();
+        let occupied = fx.root.join("occupied");
+        git_ok(
+            &fx.main,
+            &[
+                "worktree",
+                "add",
+                "-b",
+                "occupied",
+                occupied.to_str().unwrap(),
+            ],
+        );
+        let error = headless_pickup_on_branch(storage, Some("occupied")).unwrap_err();
+        let message = format!("{error:#}");
+        assert!(
+            message.contains("held by worktree") && message.contains(occupied.to_str().unwrap()),
+            "{message}"
+        );
+    });
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+fn bug_2740_full_host_preserves_wip_and_cap_refusals() {
+    with_cold_pickup(|fx, storage| {
+        let _host = saturated_host();
+        story_2768_snapshot(&fx.main, 10);
+        let refusal = headless_pickup(storage).unwrap_err();
+        assert!(format!("{refusal:#}").contains("--over-wip"), "{refusal:#}");
+        story_2768_snapshot(&fx.main, 0);
+        let state = crate::test_home::home_dir().unwrap().join(".aida");
+        let slots = state.join("standalone-implementers");
+        std::fs::create_dir_all(&slots).unwrap();
+        std::fs::write(
+            state.join("host.toml"),
+            "[queue]\nstandalone_implementer_cap = 1\n",
+        )
+        .unwrap();
+        let pid = std::os::unix::process::parent_id();
+        std::fs::write(
+            slots.join(format!("{pid}.json")),
+            format!(r#"{{"pid":{pid},"spec":"OTHER"}}"#),
+        )
+        .unwrap();
+        let refusal = headless_pickup(storage).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&refusal), 34, "{refusal:#}");
+        assert!(crate::list_leases(&fx.main).is_empty());
+    });
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+fn bug_2740_writer_completes_during_wait_and_pickup_spawns() {
+    pickup_after_concurrent_write(false);
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+fn bug_2740_claim_refusal_after_wait_returns_slot() {
+    pickup_after_concurrent_write(true);
+}
+
+fn pickup_after_concurrent_write(claim: bool) {
+    use crate::lane_admission::TestHost;
+    with_cold_pickup(|fx, storage| {
+        story_2768_snapshot(&fx.main, 0);
+        let _disk = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
+        let prefix = TestHost::prefix();
+        let mut held = Some(TestHost::hold(&prefix, 0));
+        let path = storage.path().to_owned();
+        let models = fx.main.join(".aida/agents.toml");
+        let original = std::fs::read_to_string(&models).unwrap_or_default();
+        let model_config = move |model: &str| {
+            let mut config: toml::Table = toml::from_str(&original).unwrap();
+            let agents = config
+                .entry("agents")
+                .or_insert_with(|| toml::Value::Table(Default::default()));
+            let vendor = agents
+                .as_table_mut()
+                .unwrap()
+                .entry("claude")
+                .or_insert_with(|| toml::Value::Table(Default::default()));
+            vendor
+                .as_table_mut()
+                .unwrap()
+                .insert("model".into(), model.into());
+            std::fs::write(&models, toml::to_string(&config).unwrap()).unwrap();
+        };
+        model_config("before-wait");
+        cold_host(prefix.clone(), move || {
+            model_config("after-wait");
+            let writer = crate::Storage::new(&path);
+            let write = move || {
+                writer.update_atomically(|store| {
+                    let req = &mut store.requirements[0];
+                    req.tags.insert("concurrent-write".into());
+                    if claim {
+                        req.status = aida_core::RequirementStatus::InProgress;
+                    }
+                })
+            };
+            std::thread::spawn(write).join().unwrap().unwrap();
+            assert!(held.take().is_some());
+        });
+        let error = headless_pickup(storage).unwrap_err();
+        let store = storage.load().unwrap();
+        assert!(store.requirements[0].tags.contains("concurrent-write"));
+        if claim {
+            let reason = format!("{error:#}");
+            assert!(reason.contains("InProgress but no local lease"), "{reason}");
+            assert!(crate::list_leases(&fx.main).is_empty());
+        } else {
+            assert_eq!(
+                aida_core::exec_context::Environment::capture()
+                    .var("AIDA_AGENT_MODEL")
+                    .ok(),
+                Some("after-wait")
+            );
+            assert_eq!(crate::exit_code_for_error(&error), 47, "{error:#}");
+        }
+        drop(TestHost::hold(&prefix, 0));
+    });
+}
+
+// trace:BUG-2740 | ai:codex
+#[test]
+fn bug_2740_killed_waiter_leaves_holder_and_lease_untouched() {
+    let env = aida_core::exec_context::Environment::capture();
+    if let Ok(prefix) = env.var("AIDA_TEST_COLD_WAITER") {
+        let _disk = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
+        cold_host(prefix.into(), || {
+            // SAFETY: raise signals only this isolated test process.
+            assert_eq!(unsafe { libc::raise(libc::SIGKILL) }, 0);
+        });
+        return headless_pickup(&crate::Storage::new(".aida-store")).unwrap();
+    }
+    with_cold_pickup(|fx, _| {
+        let prefix = crate::lane_admission::TestHost::prefix();
+        let holder = crate::lane_admission::TestHost::hold(&prefix, 0);
+        let name = std::thread::current().name().unwrap().to_owned();
+        let result =
+            std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                .args(["--exact", &name, "--nocapture"])
+                .current_dir(&fx.main)
+                .env("AIDA_TEST_COLD_WAITER", &prefix)
+                .status()
+                .unwrap();
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(result.signal(), Some(libc::SIGKILL));
+        assert!(crate::list_leases(&fx.main).is_empty());
+        let address = holder.local_addr().unwrap();
+        let busy = std::os::unix::net::UnixDatagram::bind_addr(&address).unwrap_err();
+        assert_eq!(busy.kind(), std::io::ErrorKind::AddrInUse);
+    });
+}
 // A foreign clone seat leased on `branch`, dirty when asked.
 // trace:BUG-2607 | ai:claude
 fn foreign_clone_on(fx: &super::tests::Fixture, branch: &str, dirty: bool) -> std::path::PathBuf {
