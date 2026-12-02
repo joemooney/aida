@@ -20,6 +20,7 @@
 // trace:BUG-2554 | ai:claude
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 /// Bumped whenever what the index records changes; a skewed index rebuilds.
@@ -182,6 +183,16 @@ fn refresh_guard(path: &Path) -> Result<std::fs::File, String> {
     }
 }
 
+fn read_index(path: &Path) -> Option<HistoryIndex> {
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
+        .ok()
+        .filter(|file| file.metadata().is_ok_and(|metadata| metadata.is_file()))?;
+    serde_json::from_str(&std::io::read_to_string(file).ok()?).ok() // trace:TASK-3871 | ai:codex
+}
+
 impl HistoryIndex {
     /// The index, brought up to date with every ref of the store repository.
     /// `Err` when any git call fails or outlives its deadline (the gate then
@@ -194,9 +205,7 @@ impl HistoryIndex {
         // trace:TASK-3115 | ai:codex
         let _refresh = publish_index.then(|| refresh_guard(&path)).transpose()?;
         let tips = current_tips(store_root)?;
-        let stored = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<HistoryIndex>(&bytes).ok())
+        let stored = read_index(&path)
             .filter(|index| index.version == INDEX_VERSION)
             // Anchors go on git command lines: anything but an object name
             // is a corrupt index (rebuilt), never an option. trace:BUG-2554 | ai:claude
