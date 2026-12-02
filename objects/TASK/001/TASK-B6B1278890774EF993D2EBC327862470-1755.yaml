@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
 
   scripts/containment/conformance.py:1161,1327: the attest_agy_files wiring in continue_aida and run() is only proven by the implementer's read-only replay, not by a test; a removed or misdirected call (e.g. passing writes instead of file targets) would silently lose AC1's PASS without failing CI. Fail-closed, so not a bypass; add a light guard test (e.g. patch attest_agy_files and assert the agy path calls it with the stdout.jsonl path and file targets, and the codex path does not).
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:26:48.488114739Z
-modified_at: 2026-12-02T07:55:31.566467983Z
+modified_at: 2026-12-02T11:03:49.411669847Z
 req_type: Task
 tags:
 - carried-from:TASK-3970
@@ -111,6 +111,19 @@ history:
   timestamp: 2026-12-02T07:54:26.332573682Z
   session_id: 01a235ada68c
   changes: []
+- id: 01a2366c-cb80-7502-b8e9-e89593f7bd13
+  author: aida-auto-bump
+  timestamp: 2026-12-02T11:03:49.376103533Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2366c-cba3-7982-b050-c7221d44be06
+  timestamp: 2026-12-02T11:03:49.411668400Z
+  agent: aida
+  commit_sha: bf0573f6468c741613c46b7ad61c82d8a9404101
+  summary: Completed via merge bf0573f6
 execution_mode: drive
 filed_at:
   code_sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
@@ -120,3 +133,7 @@ filed_at:
   aida_build_sha: bb130424889
   vendor: claude
   session: 01a229d5972c
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T11:03:49.376097218Z
+  completion_sha: bf0573f6468c741613c46b7ad61c82d8a9404101
