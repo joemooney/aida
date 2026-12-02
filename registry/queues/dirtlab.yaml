@@ -784,3 +784,11 @@
   added_at: 2026-12-02T15:11:16.709314521Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a23756-fa50-7910-81cc-625bacab5b29
+  position: 2343000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-02T15:24:50.332523601Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
