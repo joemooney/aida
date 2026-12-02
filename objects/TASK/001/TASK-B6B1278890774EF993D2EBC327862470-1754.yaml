@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T16:11:08.449311360Z
+modified_at: 2026-12-02T16:11:21.360690321Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -397,6 +397,13 @@ comments:
   content: 'off-brief run: stale pickup finding'
   created_at: 2026-12-02T16:10:56.081453519Z
   modified_at: 2026-12-02T16:10:56.081453519Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23786-bbb3-7fb0-a9d3-de79d9a3de4f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 09:10) TASK-3978 S1 = AC1 ONLY: the no-work-produced exit mail. IGNORE the old ''FULL CI lib-0 red: mandate expiry mail recipient changed by shared resolver (story_b6b_166:449)'' finding from the earlier round: it is NOT in scope and must not be worked on. Integration branch task-3978-s1-no-work-mail re-pointed to 3865730c4a5. Follow the brief.'
+  created_at: 2026-12-02T16:11:21.360690321Z
+  modified_at: 2026-12-02T16:11:21.360690321Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
