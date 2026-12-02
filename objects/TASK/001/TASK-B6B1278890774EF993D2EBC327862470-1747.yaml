@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T05:07:17.146322569Z
+modified_at: 2026-12-02T05:09:06.808380873Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -228,6 +228,13 @@ comments:
   modified_at: 2026-12-02T05:07:17.004276911Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23528-0c78-7ce0-93f4-0bc262f0ad13
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope. The generated worksheet refers to the requirement description. The authoritative brief and subsequent advisor rulings specify the following checks.. Triage reason: r3 strict CR #5080 @0880561e'
+  created_at: 2026-12-02T05:09:06.808373391Z
+  modified_at: 2026-12-02T05:09:06.808373391Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -342,6 +349,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23528-0c78-7ce0-93f4-0bb2761360fa
+  author: joe
+  timestamp: 2026-12-02T05:09:06.808365943Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -351,19 +367,3 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope. The generated worksheet refers to the requirement description. The authoritative brief and subsequent advisor rulings specify the following checks.
-    AC1 (on SIGINT/SIGTERM, TERM, short grace, KILL and reap the pull group before exit) — unverified. Both signals use the same escalation path. Leader exit can discard cleanup ownership, and the reap loop can consume its deadline while children are already ready to reap.
-    AC2 (a long-running pull group is gone when the train exits after SIGINT) — verified by source inspection of the stubborn SIGINT branch in `cargo test -p aida-cli-lib train_interrupt_reaps_the_pull_and_stops_its_group`, which checks exit 130 and immediate group ESRCH. The implementer reports a passing targeted run on the publication patch. This branch keeps the leader alive until escalation.
-    Round 2 F1 (bounded whole-group disappearance after KILL) — unverified. Cleanup checks ESRCH but can leave reapable members at the deadline.
-    Round 2 F2 (immediate ESRCH with a descendant, retaining the graceful TERM assertion) — verified by the stubborn SIGINT and graceful SIGINT branches in `cargo test -p aida-cli-lib train_interrupt_reaps_the_pull_and_stops_its_group`.
-    Round 3 pre-spawn subreaper setup — verified by the PULL-locked PR_SET_CHILD_SUBREAPER call before spawn in pr_train_journal.rs:218–229.
-    Round 3 orphaned-grandchild regression — verified by the train-PPid check before SIGINT and immediate ESRCH assertion in `cargo test -p aida-cli-lib train_interrupt_reaps_the_pull_and_stops_its_group`.
-    Reviewed the full landed diff on protected main a1c7bf67586e98c9fdef76df7b9820e05d58f798. The original head is one commit behind. Neither finding depends on code changed by that base commit. Exact-head FAST gates and compilation passed. Hosted test shards were skipped, and no local tests were run.
-  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T05:05:32.711652982Z
