@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T03:44:03.160969156Z
+modified_at: 2026-12-02T03:44:05.102792285Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -717,6 +717,13 @@ comments:
   created_at: 2026-12-02T03:44:03.438083407Z
   modified_at: 2026-12-02T03:44:03.438083407Z
   session_id: 01a234d5c764
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234da-9624-7df2-91bb-bb7aaa52330a
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:47; round cap WAIVED, the final round) BUG-2804 fix round (codex, ≤25 lines). FIX F3 ONLY: --dry-run --no-pr previews must NEVER initialize the forge or do branch/change lookups (local-only, as before), and RESTORE the strict ''forge never reached'' test assertions in place of the permissive fakes. F1 (a seat commit incorporated into the destination after launch drops out of validation) and F2 (a newer host-prepared base + a missing tracking ref → fail-closed refusal) go to BUG-2811. A CR on F3 → park for Joe with the net-safety note.'
+  created_at: 2026-12-02T03:44:05.102792285Z
+  modified_at: 2026-12-02T03:44:05.102792285Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
