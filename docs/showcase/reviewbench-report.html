@@ -224,7 +224,21 @@
     .bar-fill.accent { background: var(--accent); }
     .bar-fill.blue { background: var(--blue); }
 
-    .beta-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .beta-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .fbeta-toolbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 10px 14px; padding: 10px 14px; margin-bottom: 14px;
+      background: var(--bg-panel); border: 1px solid var(--line); border-left: 3px solid var(--emerald);
+    }
+    .fbeta-readout {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--emerald);
+    }
+    tr.fbeta-row { background: var(--emerald-soft); }
+    tr.fbeta-row.fbeta-flash { animation: fbetaFlash 0.65s ease; }
+    @keyframes fbetaFlash {
+      0% { background: rgba(186, 57, 22, 0.26); }
+      100% { background: var(--emerald-soft); }
+    }
     .pr-tabs {
       display: flex; gap: 6px; flex-wrap: wrap;
       background: var(--bg-panel);
@@ -537,11 +551,6 @@
         <div class="section-num">01 / REVIEWBENCH SECTION 7 PERCENTAGE SCORECARD (32 PRs · 12 LANGUAGES)</div>
         <h2>Unified 12-Language Scorecard, CodeGraph Ablation &amp; Engine Refinements</h2>
       </div>
-      <div class="beta-controls" role="group" aria-label="Select F-beta preference">
-        <button class="btn-ghost active" type="button" data-beta="0.5">F0.5 (β=0.5 · Precision-First CI Gate)</button>
-        <button class="btn-ghost" type="button" data-beta="1.0">F1.0 (β=1.0 · Balanced)</button>
-        <button class="btn-ghost" type="button" data-beta="2.0">F2.0 (β=2.0 · Recall-First Audit)</button>
-      </div>
     </div>
 
     <div class="card">
@@ -551,6 +560,15 @@
           <p class="card-subtitle">FORMULAS PER REVIEWBENCH OFFICIAL <code>scripts/eval/scorer.ts</code> (§7.1 GROUNDED, §7.3 SEVERITY-STRATIFIED, §7.4 F_β)</p>
         </div>
         <span class="badge badge-elite" id="active-beta-badge">Active Preference: F0.5 (β = 0.5)</span>
+      </div>
+      <div class="fbeta-toolbar">
+        <div class="beta-controls" role="group" aria-label="Select F-beta preference">
+          <span style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--ink-secondary);font-weight:700;">Live F<sub>β</sub> Switcher (updates highlighted rows below):</span>
+          <button class="btn-ghost active" type="button" data-beta="0.5">F0.5 (β=0.5 · Precision-First CI Gate)</button>
+          <button class="btn-ghost" type="button" data-beta="1.0">F1.0 (β=1.0 · Balanced)</button>
+          <button class="btn-ghost" type="button" data-beta="2.0">F2.0 (β=2.0 · Recall-First Audit)</button>
+        </div>
+        <span class="fbeta-readout" id="fbeta-inline-readout">High-Sev F0.5: 94.4% (+6.2 pts vs #1)</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -621,7 +639,7 @@
               <td><strong>96.5%</strong> (83 / 86 traps avoided)</td>
               <td>—</td>
             </tr>
-            <tr>
+            <tr class="fbeta-row">
               <td><strong id="fbeta-high-label">High-Severity Grounded F0.5 %</strong></td>
               <td class="code-cell">(1+β²)·P·R / (β²·P + R)</td>
               <td><strong id="fbeta-high-32">94.4%</strong></td>
@@ -629,7 +647,7 @@
               <td>—</td>
               <td><span id="fbeta-high-ref">88.2%</span> <span class="badge badge-elite" id="fbeta-high-delta">+6.2 pts vs #1</span></td>
             </tr>
-            <tr>
+            <tr class="fbeta-row">
               <td><strong id="fbeta-grounded-hm-label">High+Medium Grounded F0.5 %</strong></td>
               <td class="code-cell">(1+β²)·P·R / (β²·P + R)</td>
               <td><strong id="fbeta-hm-32">83.2%</strong></td>
@@ -2045,6 +2063,48 @@
       </p>
     </div>
 
+    <div class="card" style="margin-top:28px;border-left:4px solid var(--blue);">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">5. Where Headroom Remains: Concrete Levers to Push Scores Even Higher</h3>
+          <p class="card-subtitle">ROADMAP FROM 87.1% ZERO-TOOL HIGH-SEVERITY F1 TOWARD 90%+ &amp; FULL 219-PR OFFICIAL SUBMISSION</p>
+        </div>
+        <span class="badge badge-info">Architecture Roadmap</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;line-height:1.65;">
+        Achieving <strong>87.1% High-Severity F1 (#1 overall)</strong> under strict zero-tool confinement leaves substantial, well-understood headroom—both inside the zero-tool sandbox and in opt-in trusted enterprise environments:
+      </p>
+      <div class="grid-2" style="margin-bottom:0;gap:16px;">
+        <div style="background:var(--bg-panel);padding:15px 17px;border:1px solid var(--line);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--blue);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">1. Trusted-Environment Read-Only Query Tools (Opt-In)</div>
+          <p style="font-size:12.8px;color:var(--ink-secondary);margin:0;line-height:1.6;">
+            For internal, trusted repositories (not untrusted public forks), granting a narrowly scoped, <strong>read-only, network-disabled</strong> search/file-existence tool (repo-scoped <code>rg</code> / <code>git grep</code> + CodeGraph CLI—still zero shell execution, zero writes, zero egress) directly closes deep cross-repo misses such as stale shell-script paths (<code>agent-orchestrator#1277</code>) and multi-file MSBuild target chains (<code>dotnet/android#11084</code>).
+          </p>
+        </div>
+        <div style="background:var(--bg-panel);padding:15px 17px;border:1px solid var(--line);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--blue);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">2. Multi-Adversary &amp; Conditional Tie-Breaker Judges</div>
+          <p style="font-size:12.8px;color:var(--ink-secondary);margin:0;line-height:1.6;">
+            Today, dual Finders (<code>codex</code> + <code>claude</code>) feed a single Challenger. Adding a <strong>conditional Pass-3 Tie-Breaker Judge</strong> (invoked only when both Finders independently flag the same high-severity defect and the Challenger refutes it) or pairing diverse challenger model families protects High-Severity Recall without sacrificing 100% High-Severity Precision.
+          </p>
+        </div>
+        <div style="background:var(--bg-panel);padding:15px 17px;border:1px solid var(--line);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--blue);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">3. Adaptive Reasoning Effort &amp; Parallel Challenger Chunks</div>
+          <p style="font-size:12.8px;color:var(--ink-secondary);margin:0;line-height:1.6;">
+            Applying higher reasoning effort selectively to high-fan-in security/concurrency files (and lighter effort to boilerplate/tests), combined with parallel Challenger chunk execution, eliminates single-batch 900 s timeouts on 80+ file PRs (such as <code>gonzo#129</code>, where Pass-1 already caught the <code>engine.go:705</code> lock race)—immediately lifting recall toward <strong>79%+</strong> while cutting mega-PR wall-clock time by 2–3×.
+          </p>
+        </div>
+        <div style="background:var(--bg-panel);padding:15px 17px;border:1px solid var(--line);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--blue);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;font-weight:700;">4. Deterministic Static-Analysis Signals (Still Zero-Tool)</div>
+          <p style="font-size:12.8px;color:var(--ink-secondary);margin:0;line-height:1.6;">
+            Brokering read-only static metadata from the host (type-checker/compiler diagnostics, AST dataflow summaries, test-entrypoint registration checks, and framework SDK versions) into the confined prompt expands recall on large polyglot codebases while preserving the full zero-tool security boundary.
+          </p>
+        </div>
+      </div>
+      <p style="font-size:12.8px;color:var(--ink-secondary);margin:14px 0 0;line-height:1.6;">
+        <strong>Clean Holdout for Official Submission:</strong> Roughly <strong>184 ReviewBench PRs remain completely untouched</strong>, reserved so these improvements can be validated on a single, uncontaminated 219-PR official <code>review-bench.ai</code> submission.
+      </p>
+    </div>
+
     <div class="card" style="margin-top:28px;border-left:4px solid var(--emerald);">
       <div class="card-header">
         <div>
@@ -2128,7 +2188,12 @@
       document.getElementById('fbeta-high-31').textContent = `${hi31.toFixed(1)}%`;
       document.getElementById('fbeta-high-ref').textContent = `${hiRef.toFixed(1)}%`;
       const hiDelta = hi32 - hiRef;
-      document.getElementById('fbeta-high-delta').textContent = `${hiDelta >= 0 ? '+' : ''}${hiDelta.toFixed(1)} pts vs #1`;
+      const hiDeltaStr = `${hiDelta >= 0 ? '+' : ''}${hiDelta.toFixed(1)} pts vs #1`;
+      document.getElementById('fbeta-high-delta').textContent = hiDeltaStr;
+      const inlineReadout = document.getElementById('fbeta-inline-readout');
+      if (inlineReadout) {
+        inlineReadout.textContent = `High-Sev ${label}: ${hi32.toFixed(1)}% (${hiDeltaStr})`;
+      }
 
       // High+Medium Grounded: 32-PR (P=96.0, R=54.2), 31-PR Clean (P=95.9, R=57.0), Blind 7-PR (P=92.3, R=54.5), OhMyBug (P=93.5, R=72.6)
       const hm32 = fBeta(96.0, 54.2, beta);
@@ -2142,6 +2207,13 @@
       document.getElementById('fbeta-hm-ref').textContent = `${hmRef.toFixed(1)}%`;
       const hmDelta = hm32 - hmRef;
       document.getElementById('fbeta-hm-delta').textContent = `${hmDelta >= 0 ? '+' : ''}${hmDelta.toFixed(1)} pts vs #1`;
+
+      // Flash the updated F_beta rows so the live change is unmistakable
+      document.querySelectorAll('tr.fbeta-row').forEach(tr => {
+        tr.classList.remove('fbeta-flash');
+        void tr.offsetWidth;
+        tr.classList.add('fbeta-flash');
+      });
       bindGlossaryTooltips();
     });
   });
