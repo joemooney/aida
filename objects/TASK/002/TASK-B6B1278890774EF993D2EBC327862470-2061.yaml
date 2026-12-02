@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-02T00:33:57.921435801Z
+modified_at: 2026-12-02T00:34:49.126635032Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -73,6 +73,24 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:12) TASK-4023 r2 (codex, drive, ≤80 lines). Route EVERY remaining sandboxed seat probe through the ONE shared helper (AC1): commit_pending''s inspect_merge (seat_clone.rs ~5897) and head_has_unpushed_commits (~1774; a timeout must be a refusal or retry, never None). The remote-coverage scan keeps its OWN budget, not the inherited 10 s ship-cleanup cap (F3). The timeout error names WHICH probe failed (F4). The bwrap test shim delays ALL seat probes, not just 3 markers, so every probe is exercised (F5). Add a ratchet or list asserting that no seat probe bypasses the helper.'
   created_at: 2026-12-02T00:33:49.908133398Z
   modified_at: 2026-12-02T00:33:49.908133398Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2342c-ec04-70b1-beca-de7076520396
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5072):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2672c95c2fb3
+    Recorded: 2026-12-02T00:30:09.867046590+00:00
+    Findings:
+    1. TASK-4023 AC1 — `commit_pending` still gives the read-only `inspect_merge` commands a five-second absolute deadline (seat_clone.rs:5897–5911). The first timed-out command consumes the whole deadline, so the retry guard at line 1590 refuses another attempt. This aborts native post-exit publication or `ship --from-seat --commit-pending` on a single slow merge-state read, even for an otherwise clean seat. Give this read-only production path the loaded-host retry budget and cover it with a real timed-out-first-attempt regression.
+    2. TASK-4023 AC1 — `head_has_unpushed_commits` still uses a five-second absolute deadline and drops the timeout into `None` (seat_clone.rs:1774–1790). `SeatState::read` feeds this directly into `lane_salvage::wanted`, which requires `Some(true)` (lane_salvage.rs:35–45). A single slow HEAD reachability probe therefore suppresses the fallback publication of a failed lane's committed work. Give this sandboxed reachability check a budget that permits the retry, while retaining the fail-closed result after attempts are exhausted.
+    3. The remote-coverage scan newly inherits the ship-cleanup cap at seat_clone.rs:1883–1888 and 1954–1977. The post-merge cleanup worker sets that cap to ten seconds before invoking `session end` (pr_cmd/cleanup.rs:43–53). This guard previously had a 30-second shared deadline, so a 10–30 second clone ref-tip or commit-count read can now leave an otherwise clean merged session open, even when the initial clone probe succeeds. Preserve the remote-coverage guard's prior budget in post-ship cleanup, or explicitly provide a bounded continuation that can finish the lease cleanup when the smaller budget is exhausted.
+    4. TASK-4023 AC2 — The terminal timeout prints only the executable name and configured ceiling (seat_clone.rs:1574–1575 and 1622–1625). For example, the pending-work `probe_text` wrapper uses identical context for symbolic-ref, status, and other Git queries (lines 5862–5893), so an exhausted probe appears only as `the sandboxed git command for seat …` without the operation that failed. A deadline-limited attempt also prints the nominal 180-second budget even when it was cut off after five seconds, and a deadline already elapsed before spawn omits the seat entirely. Report the logical probe, seat, and effective deadline or attempt limit on both timeout exits.
+    5. TASK-4023 AC2 — The real Bubblewrap shim delays only `--max-count=1`, `aida-seat-unpushed`, and `aida-remote-missing` (task_4023_seat_probe_retry_tests.rs:21–44). The first remote-count marker suppresses delays at the pre-teardown recheck, and the unpushed marker suppresses delays in teardown after the initial probe. The fixture never forces timeout/recovery for submodule evidence, working-tree status, either ref-tip probe, pending-merge reads, the HEAD salvage probe, or the exact-head fast-gate entry point. It also never exercises the clean queue-exit publication path. Add scoped real-command delay selectors and assertions for those paths, with observed attempt counts and exhausted diagnostics, so bypassing the shared runner at a covered call site fails a test.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T00:34:48.964437797Z
+  modified_at: 2026-12-02T00:34:48.964437797Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
