@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T14:32:40.111383347Z
+modified_at: 2026-12-02T14:33:34.261634Z
 req_type: Task
 tags:
 - containment
@@ -344,6 +344,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:37) TASK-3838 follow-up slice (codex, ≤40 lines, integration; test infra), BEFORE p79. (B1) For a missing fallback parent, canonicalize the NEAREST EXISTING ANCESTOR and re-check the resolved path (/dev, /dev/shm, Cargo targets, tmpfs) so a symlinked alias into /dev cannot pass on its lexical spelling, plus a test with such a symlink. (D1) The relative-target test must not need a writable source checkout (use a tempdir workspace). (D2) The /dev/pts test must not assume a separate non-tmpfs mount: skip with a reason when /dev/pts is not a distinct mount. TASK-3838 stays OUT of p79''s completing group until this lands.'
   created_at: 2026-12-02T14:32:31.684003925Z
   modified_at: 2026-12-02T14:32:31.684003925Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2372c-c9ca-7e62-89ab-5c01cdf0ad40
+  author: joe
+  content: 'post-merge CR #5105 @132a137b'
+  created_at: 2026-12-02T14:33:31.850663237Z
+  modified_at: 2026-12-02T14:33:31.850663237Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
