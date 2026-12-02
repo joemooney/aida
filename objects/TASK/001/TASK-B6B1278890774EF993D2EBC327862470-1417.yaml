@@ -16,11 +16,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:26:14.753300615Z
+modified_at: 2026-12-02T11:50:51.159479946Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
+- deferred-comment:finding-hash:47eb5136
+- deferred-comment:finding-hash:55839ac2
 - deferred-comment:finding-hash:d00c97ba
+- deferred-comment:finding-hash:f67a4661
 - review-debt
 relationships:
 - rel_type: Supersedes
@@ -257,6 +260,42 @@ comments:
   created_at: 2026-12-02T11:26:14.753296188Z
   modified_at: 2026-12-02T11:26:14.753296188Z
   session_id: 01a2366759f1
+- id: 01a23697-1106-77d3-aed0-dee8a098e608
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55839ac2
+
+    from-review:TASK-3902
+    Reviewed sha: a7aa7a8a98f84149a1be70361c54d1720169f6b8
+
+    Deferred follow-up: the hourly hygiene path runs the exhaustive unshipped detector before agent GC, reap, and reclaim (session_hygiene.rs:409–410). The detector passes no deadline (session_reap.rs:916–918 and status_prs.rs:2567–2583), so enough slow per-branch Git or forge probes can spend the scheduler's entire 300-second ceiling before any cleanup starts. Give detection a bounded share of the hygiene budget and preserve progress on cleanup.
+  created_at: 2026-12-02T11:49:59.686238964Z
+  modified_at: 2026-12-02T11:49:59.686238964Z
+  session_id: 01a23692efdb
+- id: 01a23697-768e-70c3-b4f5-94a494147fa2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f67a4661
+
+    from-review:TASK-3902
+    Reviewed sha: a7aa7a8a98f84149a1be70361c54d1720169f6b8
+
+    Deferred follow-up D1 (existing disposition): the read-only origin probe can retain a fully published clone if origin advanced to a descendant whose commit object is missing locally (seat_clone.rs:2605, 2948). Report publication as unverified and corroborate ancestry for applied reap without writing tracking refs during preview.
+  created_at: 2026-12-02T11:50:25.678199421Z
+  modified_at: 2026-12-02T11:50:25.678199421Z
+  session_id: 01a23692efdb
+- id: 01a23697-da17-7e02-a6ad-aa3c867f0681
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47eb5136
+
+    from-review:TASK-3902
+    Reviewed sha: a7aa7a8a98f84149a1be70361c54d1720169f6b8
+
+    Deferred follow-up D2 (existing disposition): origin_oids buffers the remote command's output before applying the 5,000-distinct-OID cap (seat_clone.rs:2686–2702). Bound both streams in bytes and discard incomplete publication evidence.
+  created_at: 2026-12-02T11:50:51.159476114Z
+  modified_at: 2026-12-02T11:50:51.159476114Z
+  session_id: 01a23692efdb
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
