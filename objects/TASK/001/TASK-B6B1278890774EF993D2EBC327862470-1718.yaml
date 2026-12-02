@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T16:03:01.250091336Z
-modified_at: 2026-12-02T04:35:08.459027203Z
+modified_at: 2026-12-02T04:35:12.719528642Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a1d6dd-7174-7c70-8c4b-cac73a6ebfa4
   created_at: 2026-11-29T16:03:20.426175072Z
+comments:
+- id: 01a23509-7d7b-72d3-afec-03db1b8c9ed1
+  author: joe
+  content: 'Rejected as FOLDED into BUG-2566 (source completed; the finding is preserved as a comment there). Reverse with: aida edit TASK-3676 --status draft'
+  created_at: 2026-12-02T04:35:12.719528642Z
+  modified_at: 2026-12-02T04:35:12.719528642Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22874-2f18-7783-b927-0ac9aea38aee
   author: joe
