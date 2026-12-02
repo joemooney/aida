@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
 
   aida-cli-lib/src/queue_cmd/work.rs:5550 and :5591–5596 — An implementer pickup with --rereview can still wait indefinitely on a saturated pool before receiving the existing invalid-role refusal. Move the validation ahead of the wait and retain rereview admission at its current boundary. This is a follow-up under the current review policy.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T14:27:29.674361792Z
-modified_at: 2026-11-30T14:27:29.674361792Z
+modified_at: 2026-12-02T04:52:57.618600342Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-11-30T14:27:52.262955598Z
+history:
+- id: 01a23519-4292-70f1-9211-7f83862de94a
+  author: joe
+  timestamp: 2026-12-02T04:52:57.618597294Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
   branch: pr-4951
