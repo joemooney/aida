@@ -2,6 +2,34 @@
   "version": 1,
   "groups": [
     {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "output_format_json"
+      ],
+      "scope": "filter",
+      "filter": "format",
+      "source": "aida-cli/tests/output_format_json.rs",
+      "tests": [
+        "bug_2808_review_prepare_write_format",
+        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
+      ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
       "package": "aida-core",
       "target": [
         "--lib"
@@ -314,19 +342,6 @@
       "package": "aida-cli",
       "target": [
         "--test",
-        "task_3694_first_run_next_ids"
-      ],
-      "filter": "first_run_next_commands_use_the_added_id_verbatim",
-      "source": "aida-cli/tests/task_3694_first_run_next_ids.rs",
-      "tests": [
-        "first_run_next_commands_use_the_added_id_verbatim"
-      ],
-      "scope": "filter"
-    },
-    {
-      "package": "aida-cli",
-      "target": [
-        "--test",
         "bug_1502_format_json_audit"
       ],
       "filter": "checked_in_audit_",
@@ -551,20 +566,6 @@
       ]
     },
     {
-      "package": "aida-testkit",
-      "target": [
-        "--lib"
-      ],
-      "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
-      "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
-      ]
-    },
-    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
@@ -608,6 +609,43 @@
         "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
         "bug_2698_refusal_uses_singular_for_one_lease",
         "task_3678_claim_refusal_suggests_only_mcp_release"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3694_first_run_next_ids"
+      ],
+      "filter": "first_run_next_commands_use_the_added_id_verbatim",
+      "source": "aida-cli/tests/task_3694_first_run_next_ids.rs",
+      "tests": [
+        "first_run_next_commands_use_the_added_id_verbatim"
+      ],
+      "scope": "filter"
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3712_recover_prepared_receipt_releases_scope",
+      "source": "aida-cli-lib/src/tests/task_3712_prepared_receipt_recovery_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3712_recover_prepared_receipt_releases_scope"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task3720_multiline_hold_renders_one_pass_row",
+      "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
+      "tests": [
+        "task3720_multiline_hold_renders_one_pass_row"
       ]
     }
   ],
