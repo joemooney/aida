@@ -1,0 +1,35 @@
+id: 01a23756-fa50-7910-81cc-625bacab5b29
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-866
+agreed_id: STORY-3339
+title: 'Review PR-5108: [AI:codex] test(containment): resolve missing bwrap scratch parents (TASK-3838)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `task-3838-symlink-parent`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5108>
+  - Branch: `task-3838-symlink-parent` → `integration`
+
+  ## Covers
+
+  - TASK-3838
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5108` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T15:19:36.784804912Z
+modified_at: 2026-12-02T15:19:36.784804912Z
+req_type: Story
+filed_at:
+  code_sha: 698a9268b93a37628a146542b8bc76eeca985963
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
