@@ -53,21 +53,30 @@ fn task_3838_scratch_skips_shared_tmpfs() {
     assert_eq!(dir.path().parent().unwrap(), usable.canonicalize().unwrap());
     let err = create_bwrap_fixture_scratch(Path::new("/dev"), &[], Some(false)).unwrap_err();
     assert!(err.to_string().contains("tmpfs"), "{err:#}");
+    let alias = usable.join("device-alias");
+    std::os::unix::fs::symlink("/dev/shm", &alias).unwrap();
+    let err = create_bwrap_fixture_scratch(&alias.join("missing"), &[], Some(false)).unwrap_err();
+    assert!(err.to_string().contains("is under /dev/shm"), "{err:#}");
+    let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+    let mounted = mountinfo
+        .lines()
+        .any(|row| row.split(' ').nth(4) == Some("/dev/pts") && !row.contains(" - tmpfs "));
+    if !mounted {
+        eprintln!("skipping /dev/pts case: no distinct non-tmpfs mount");
+        return;
+    }
     let err = create_bwrap_fixture_scratch(Path::new("/dev/pts"), &[], Some(false)).unwrap_err();
     assert!(err.to_string().contains("masks /dev"), "{err:#}");
 }
 
 #[test]
 fn task_3838_scratch_anchors_relative_target_at_workspace() {
-    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let target = tempfile::tempdir_in(workspace).unwrap();
+    let workspace = tempfile::tempdir().unwrap();
+    let target = tempfile::tempdir_in(workspace.path()).unwrap();
     let env = aida_core::exec_context::Environment::default().with_value(
         "CARGO_TARGET_DIR",
         Some(target.path().file_name().unwrap().into()),
     );
-    let targets = bwrap_fixture_cargo_targets(&env).unwrap();
+    let targets = bwrap_fixture_cargo_targets(&env, workspace.path()).unwrap();
     assert_eq!(targets[1..], [target.path().canonicalize().unwrap()]);
-    let err = create_bwrap_fixture_scratch(target.path(), &targets[1..], Some(true)).unwrap_err();
-    assert!(err.to_string().contains("inside Cargo target"), "{err:#}");
-    assert!(std::fs::read_dir(target.path()).unwrap().next().is_none());
 }

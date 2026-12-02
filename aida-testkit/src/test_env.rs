@@ -41,7 +41,8 @@ pub const BWRAP_FIXTURE_PREFIX: &str = "aida-bwrap-fixture-";
 /// Use the workspace target as the legacy parent when no override is supplied.
 pub fn bwrap_fixture_scratch(previous: Option<PathBuf>) -> anyhow::Result<BwrapFixtureScratch> {
     let env = aida_core::exec_context::Environment::capture();
-    let targets = bwrap_fixture_cargo_targets(&env)?;
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let targets = bwrap_fixture_cargo_targets(&env, workspace)?;
     let previous = previous.as_deref().unwrap_or(&targets[0]);
     let path = |key: &str| env.get(key).filter(|p| !p.is_empty()).map(Path::new);
     let parents = [
@@ -114,10 +115,10 @@ impl Drop for BwrapFixtureScratch {
 
 fn bwrap_fixture_cargo_targets(
     env: &aida_core::exec_context::Environment,
+    workspace: &Path,
 ) -> anyhow::Result<Vec<PathBuf>> {
     use anyhow::Context;
 
-    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let mut targets = Vec::new();
     // Cargo can start from the workspace while libtest runs from a member.
     let configured = env
@@ -137,6 +138,16 @@ fn bwrap_fixture_cargo_targets(
     Ok(targets)
 }
 
+fn resolve_scratch_parent(path: &Path) -> std::io::Result<PathBuf> {
+    match path.canonicalize() {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            let (parent, name) = path.parent().zip(path.file_name()).ok_or(err)?;
+            Ok(resolve_scratch_parent(parent)?.join(name))
+        }
+        result => result,
+    }
+}
+
 fn create_bwrap_fixture_scratch(
     parent: &Path,
     cargo_targets: &[PathBuf],
@@ -146,7 +157,7 @@ fn create_bwrap_fixture_scratch(
 
     let parent = match parent.canonicalize() {
         Err(err) if fallback_ci.is_some() && err.kind() == std::io::ErrorKind::NotFound => {
-            parent.to_owned()
+            resolve_scratch_parent(&std::path::absolute(parent)?)?
         }
         result => result.with_context(|| format!("resolve {}", parent.display()))?,
     };
