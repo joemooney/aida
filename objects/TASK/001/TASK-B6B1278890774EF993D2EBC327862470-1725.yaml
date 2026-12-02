@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-02T01:20:26.237147098Z
+modified_at: 2026-12-02T01:22:02.607490128Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -101,6 +101,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:28) TASK-3683 r2 (codex, STRICT, ≤40 lines). FAIL CLOSED on ANY strict refusal: spec_change_keys returns None (meaning scan every key, which the only caller at queue_cmd/work.rs ~3322 already does) whenever strict (checked) discovery refuses ANY bindings entry for the spec, not only on a missing marker or fence. Never return a candidate set built from the lossy per-label spec_changes after a strict refusal. Test: valid marker + fence but bindings/<id> replaced by a regular file → None, and the rework scan still finds the real binding.'
   created_at: 2026-12-02T01:20:26.110268614Z
   modified_at: 2026-12-02T01:20:26.110268614Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23457-d2ae-71e0-ac97-cfdfda7b44a8
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:28) TASK-3683 r2 (codex, STRICT, ≤40 lines). FAIL CLOSED on ANY strict refusal: spec_change_keys returns None (meaning scan every key, which the only caller at queue_cmd/work.rs ~3322 already does) whenever strict (checked) discovery refuses ANY bindings entry for the spec, not only on a missing marker or fence. Never return a candidate set built from the lossy per-label spec_changes after a strict refusal. Test: valid marker + fence but bindings/<id> replaced by a regular file → None, and the rework scan still finds the real binding.'
+  created_at: 2026-12-02T01:21:40.526387465Z
+  modified_at: 2026-12-02T01:21:40.526387465Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
