@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:29:06.855858137Z
-modified_at: 2026-12-02T21:49:59.682995498Z
+modified_at: 2026-12-02T22:10:09.024988036Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -51,6 +51,13 @@ comments:
   modified_at: 2026-12-02T21:49:59.682990846Z
   session_id: 01a238afdaf2
   harness_version: 2.1.333 (Claude Code)
+- id: 01a238cf-38c8-75b2-8026-cb91ebfb22bc
+  author: joe
+  content: 'ADVISOR 2026-12-02 15:11: REJECTED, folded into STORY-3131: the target code never landed on main/integration. add tests for Policy::read''s escalation_minutes > drought_minutes check and the default escalation = 2x a non-default drought (landing_drought.rs), IF the re-sliced story keeps that setting.'
+  created_at: 2026-12-02T22:10:09.024988036Z
+  modified_at: 2026-12-02T22:10:09.024988036Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23030-119d-7e22-ac05-f01788c77fb2
   author: joe
