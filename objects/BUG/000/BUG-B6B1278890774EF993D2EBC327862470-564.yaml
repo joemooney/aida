@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T03:47:06.313058425Z
+modified_at: 2026-12-02T03:47:33.445761454Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -737,6 +737,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Full sweep against protected main 540d5666b2b68813b3ad8e9ed1e33923550705df and landed tree 970255bf0559799c6423657cbf56fb003b641f23. The worksheet lists one completing spec, BUG-2804 (origin BUG-b6b1278890774ef993d2ebc327862470-564). GitHub FAST CI passed at the attested head and ran `cargo test --profile dev -p aida-cli-lib --lib -- bug_2804_ship_from_seat` successfully (job 143165661532). Review used source and CI evidence.. Triage reason: CR #5039 @cd3129b5: F3 preview regression'
   created_at: 2026-12-02T03:47:06.313055572Z
   modified_at: 2026-12-02T03:47:06.313055572Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234dd-611b-7f02-a45b-307bbf8a3dfc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2804):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cd3129b58f91
+    Recorded: 2026-12-02T03:43:13.487464906+00:00
+    Findings:
+    1. BUG-2804.AC1 — aida-cli-lib/src/ship_from_seat.rs:2625–2641. The walk applies an unconditional exclusion for everything reachable from the current PR destination’s local tracking ref. A seat-added commit independently incorporated into that branch after launch drops out of validation even though it is in the seat range. This can skip one invalid reference when other seat commits have valid references, or falsely report that no seat commit carries a trailer after all the seat commits become reachable from the destination. The ref is also reread for the reconciled bundle. Bound exclusions to host-proven inherited history for the specific seat, use the same evidence for both checks, and add coverage for a destination moving onto seat-added history.
+    2. BUG-2804.AC1 — aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2641. A host-prepared rework can already contain a newer base commit beyond the launch pin. If its tracking ref is missing or rewritten, or the forge lookup falls back to a different track, the trailer walk loses that inherited history and checks its trailers as if they were seat work. A legitimate rework can then be refused on an unresolved inherited reference. The narrow-fetch regression checks only a launch with no later base merge. Keep the exact base commit from trusted host rework preparation available to publication, and add a test that removes or rewinds the ref after the host merges that base.
+    3. aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2627. Every staged preview now initializes the forge and attempts branch and change lookup, even when --dry-run --no-pr is set. Previously previews stopped after local verification. The change replaces tests that asserted the forge was never reached with permissive fakes. Preserve the local preview path using local launch and rework evidence, and restore an assertion that dry runs do not contact the forge.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T03:47:33.275028291Z
+  modified_at: 2026-12-02T03:47:33.275028291Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
