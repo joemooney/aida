@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T16:15:23.249330862Z
+modified_at: 2026-12-02T16:22:20.280172098Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -416,6 +416,19 @@ comments:
   modified_at: 2026-12-02T16:11:21.360690321Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23790-6ea5-7f71-8e41-ab9c699279ec
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7 plus the native seat working diff. The origin/main merge-base diff is empty and there are no untracked additions. This partial slice covers AC1.
+
+    AC1: [evidence: behavioral-test] The settlement tests in aida-cli-lib/src/lane_result.rs verify one message to the captured dispatching seat with the spec, brief path and terminal quote, reject duplicate settlement, and exercise an unavailable mailbox while preserving the no-work receipt and unavailable quote fallback. The targeted job is running at the time of this review.
+
+    The launcher now logs a failed secondary receipt update and still attempts delivery. The probes checked the terminal reason and alert predicate, escaped transcript text and brief paths, duplicate exits, and a mailbox path occupied by a regular file. Delivery remains subject to the existing verified recipient and mailbox admission checks. The existing unenrolled-role test exercises recipient refusal. Formatting, diff checks, ratchet registration and the store-writer inventory passed. Hosted CI awaits host publication.
+  created_at: 2026-12-02T16:22:20.280172098Z
+  modified_at: 2026-12-02T16:22:20.280172098Z
+  session_id: 01a23789ba2e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
