@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T08:29:51.953363064Z
+modified_at: 2026-12-02T08:30:53.473431443Z
 req_type: Task
 tags:
 - small
@@ -67,6 +67,13 @@ comments:
   modified_at: 2026-12-02T08:29:51.953363064Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a235e0-c71d-7991-8ef4-d8ad6f0dd377
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 01:38) TASK-3871 r2 (codex, STRICT, ≤60 lines, integration). ALIGN --check with the live train: on an unreadable gate config, --check evaluates the ordinary stack exactly as the train does, shows the keyed-ledger merge as DISABLED with the reason, and never marks every row ineligible (a check must not disagree with the real gate). Keep the fail-closed changes on the REAL admission paths ((a) collect_mandate_cover refusing, (c) GateConfigUnreadable → Transient). Fix both test-discrimination findings: AC1''s unreadable-config test drives the member admission chain; AC2''s FIFO test fails without the is_file check (mutation proof). Add a test that --check and the train agree on an unreadable config.'
+  created_at: 2026-12-02T08:30:53.213091739Z
+  modified_at: 2026-12-02T08:30:53.213091739Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
