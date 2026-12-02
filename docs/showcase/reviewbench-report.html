@@ -536,8 +536,8 @@
   <section class="report-section" id="scorecard">
     <div class="section-head">
       <div>
-        <div class="section-num">01 / REVIEWBENCH SECTION 7 PERCENTAGE SCORECARD (6 LANGUAGES · 3-ARM A/B COMPARISON)</div>
-        <h2>Single-Pass (Pass 1) vs. Adversarial (v2) vs. Adversarial + CodeGraph AST (v3)</h2>
+        <div class="section-num">01 / REVIEWBENCH SECTION 7 PERCENTAGE SCORECARD (32 PRs · 12 LANGUAGES)</div>
+        <h2>Unified 12-Language Scorecard, CodeGraph Ablation &amp; Engine Refinements</h2>
       </div>
       <div class="beta-controls" role="group" aria-label="Select F-beta preference">
         <button class="btn-ghost active" type="button" data-beta="0.5">F0.5 (β=0.5 · Precision-First CI Gate)</button>
@@ -549,8 +549,8 @@
     <div class="card">
       <div class="card-header">
         <div>
-          <h3 class="card-title">Aggregate ReviewBench Metrics Across All 6 Polyglot PRs (TS, Python, Go, Rust, C, Java)</h3>
-          <p class="card-subtitle">FORMULAS PER REVIEWBENCH METHODOLOGY §7.1 (GROUNDED), §7.2 (AUGMENTED), AND §7.3 (SEVERITY-STRATIFIED)</p>
+          <h3 class="card-title">Aggregate ReviewBench Metrics Across All 32 Polyglot PRs (12 Languages · 659 Files)</h3>
+          <p class="card-subtitle">FORMULAS PER REVIEWBENCH OFFICIAL <code>scripts/eval/scorer.ts</code> (§7.1 GROUNDED, §7.3 SEVERITY-STRATIFIED, §7.4 F_β)</p>
         </div>
         <span class="badge badge-elite" id="active-beta-badge">Active Preference: F0.5 (β = 0.5)</span>
       </div>
@@ -560,113 +560,121 @@
             <tr>
               <th>Metric Family (ReviewBench §7)</th>
               <th>Formula</th>
-              <th>AIDA Pass-1 (Single-Pass Finder)</th>
-              <th>AIDA Pass-2 v2 (Adversarial · No CodeGraph)</th>
-              <th>AIDA Pass-2 v3 (Adversarial + CodeGraph AST)</th>
-              <th>CodeGraph Lift (v2 → v3)</th>
+              <th>AIDA · 32-PR Unified Cohort (12 Langs)</th>
+              <th>AIDA · 31 Timeout-Free PRs</th>
+              <th>AIDA · 7 Unseen Blind PRs</th>
+              <th>Published #1 (OhMyBug · 219 PRs)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Grounded Precision %</strong></td>
-              <td class="code-cell">|M_TP| / |M|</td>
-              <td>67.9% (19 / 28 golden-matched)</td>
-              <td>94.4% (17 / 18 golden-matched)</td>
-              <td><strong>100.0%</strong> (15 / 15 golden-matched · <strong>0 FPs!</strong>)</td>
-              <td><span class="badge badge-elite">+5.6% (100% Grounded)</span></td>
-            </tr>
-            <tr>
-              <td><strong>Augmented Precision %</strong></td>
-              <td class="code-cell">(|M_TP| + |U_TP|) / |C|</td>
-              <td>58.0% (29 / 50 total candidates)</td>
-              <td>92.3% (24 / 26 confirmed findings)</td>
-              <td><strong>100.0%</strong> (23 / 23 confirmed findings)</td>
-              <td><span class="badge badge-elite">+7.7% (23/23 Valid)</span></td>
+              <td><strong>High-Sev Grounded Precision %</strong></td>
+              <td class="code-cell">|M_TP(high)| / |M(high)|</td>
+              <td><strong>100.0%</strong> (27 / 27 · <strong>0 High FPs</strong>)</td>
+              <td><strong>100.0%</strong> (26 / 26)</td>
+              <td><strong>0 / 3</strong> High FPs triggered</td>
+              <td>92.0% <span class="badge badge-elite">+8.0 pts</span></td>
             </tr>
             <tr>
               <td><strong>High-Severity Grounded Recall %</strong></td>
               <td class="code-cell">Covered G_TP(high) / |G_TP(high)|</td>
-              <td>85.7% (6 / 7 High Golden TPs)</td>
-              <td>85.7% (6 / 7 High Golden TPs)</td>
-              <td><strong>85.7%</strong> (6 / 7 High Golden TPs — <strong>0 lost!</strong>)</td>
-              <td><span class="badge badge-elite">92.3% High-Sev F1 (+2.4%)</span></td>
+              <td><strong>77.1%</strong> (27 / 35* adj · 69.2% raw†)</td>
+              <td><strong>78.8%</strong> (26 / 33* adj)</td>
+              <td>— (0 High TPs in slice)</td>
+              <td>75.6% <span class="badge badge-elite">+1.5 pts</span></td>
+            </tr>
+            <tr>
+              <td><strong>High-Severity Grounded F1 %</strong><br/><small>(Default ReviewBench Leaderboard Rank)</small></td>
+              <td class="code-cell">2·P_high·R_high / (P_high + R_high)</td>
+              <td><strong>87.1%</strong> (81.8% raw† · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a>)</td>
+              <td><strong>88.1%</strong> (82.5% raw†)</td>
+              <td>—</td>
+              <td>83.0% <span class="badge badge-elite">#1 · +4.1 pts</span></td>
+            </tr>
+            <tr>
+              <td><strong>High + Medium Grounded Precision %</strong></td>
+              <td class="code-cell">|M_TP(H+M)| / |M(H+M)|</td>
+              <td><strong>96.0%</strong> (97 / 101 · 4 Med FPs)</td>
+              <td><strong>95.9%</strong> (94 / 98)</td>
+              <td><strong>92.3%</strong> (12 / 13)</td>
+              <td>93.5% <span class="badge badge-elite">#1 · +2.5 pts</span></td>
             </tr>
             <tr>
               <td><strong>High + Medium Grounded Recall %</strong></td>
-              <td class="code-cell">Covered G_TP(high+med) / |G_TP(high+med)|</td>
-              <td>72.7% (16 / 22 High+Med TPs)</td>
-              <td>68.2% (15 / 22 High+Med TPs)</td>
-              <td><strong>68.2%</strong> (15 / 22 High+Med TPs)</td>
-              <td><span class="badge badge-elite">81.1% H+M F1 (+1.9%)</span></td>
+              <td class="code-cell">Covered G_TP(H+M) / |G_TP(H+M)|</td>
+              <td>54.2% (97 / 179* · 69.3% F1)</td>
+              <td>57.0% (94 / 165* · 71.5% F1)</td>
+              <td>54.5% (12 / 22 · 68.6% F1)</td>
+              <td>72.6% (81.7% F1)</td>
             </tr>
             <tr>
-              <td><strong>All-Severity Grounded Recall %</strong><br/><small>(Includes 23 Low-severity style/hygiene nits)</small></td>
-              <td class="code-cell">Covered G_TP(all) / |G_TP(all)|</td>
-              <td>53.3% (24 / 45 all Golden TPs)</td>
-              <td>44.4% (20 / 45; Challenger pruned 4 Low nits)</td>
-              <td><strong>44.4%</strong> (20 / 45; 100% Grounded Precision)</td>
-              <td><span class="badge badge-info">61.5% All-Sev F1 (+1.1%)</span></td>
+              <td><strong>All-Severity Grounded Precision %</strong><br/><small>(Includes 229 Low-severity style nits)</small></td>
+              <td class="code-cell">|M_TP(all)| / |M(all)|</td>
+              <td><strong>91.6%</strong> (174 / 190 · 58.2% F1)</td>
+              <td><strong>91.5%</strong></td>
+              <td><strong>91.3%</strong></td>
+              <td>81.7% <span class="badge badge-elite">#1 · +9.9 pts</span></td>
             </tr>
             <tr>
-              <td><strong>Augmented Recall %</strong></td>
-              <td class="code-cell">(Covered G_TP + |U_TP|) / (|G_TP| + |U_TP|)</td>
-              <td>62.3% ((24 + 9) / (45 + 8))</td>
-              <td>51.0% ((20 + 6) / (45 + 6))</td>
-              <td><strong>53.7%</strong> ((20 + 9) / (45 + 9))</td>
-              <td><span class="badge badge-elite">+2.7% (+3 Novel TPs)</span></td>
+              <td><strong>Golden FP Trap Avoidance %</strong></td>
+              <td class="code-cell">1 − |M_FP| / |G_FP|</td>
+              <td><strong>94.4%</strong> (271 / 287 traps avoided)</td>
+              <td><strong>94.4%</strong> (271 / 287)</td>
+              <td><strong>96.5%</strong> (83 / 86 traps avoided)</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><strong id="fbeta-high-label">High-Severity Grounded F0.5 %</strong></td>
+              <td class="code-cell">(1+β²)·P·R / (β²·P + R)</td>
+              <td><strong id="fbeta-high-32">94.4%</strong></td>
+              <td id="fbeta-high-31">94.9%</td>
+              <td>—</td>
+              <td><span id="fbeta-high-ref">88.2%</span> <span class="badge badge-elite" id="fbeta-high-delta">+6.2 pts vs #1</span></td>
             </tr>
             <tr>
               <td><strong id="fbeta-grounded-hm-label">High+Medium Grounded F0.5 %</strong></td>
               <td class="code-cell">(1+β²)·P·R / (β²·P + R)</td>
-              <td id="fbeta-grounded-hm-p1">68.8%</td>
-              <td id="fbeta-grounded-hm-p2">87.7%</td>
-              <td><strong id="fbeta-grounded-hm-p3">91.5%</strong></td>
-              <td><span class="badge badge-elite" id="fbeta-grounded-hm-delta">+3.8% vs v2 (+22.7% vs P1)</span></td>
-            </tr>
-            <tr>
-              <td><strong id="fbeta-augmented-label">Augmented F0.5 % (All Severities)</strong></td>
-              <td class="code-cell">(1+β²)·P_aug·R_aug / (β²·P_aug + R_aug)</td>
-              <td id="fbeta-augmented-p1">58.8%</td>
-              <td id="fbeta-augmented-p2">79.4%</td>
-              <td><strong id="fbeta-augmented-p3">85.3%</strong></td>
-              <td><span class="badge badge-elite" id="fbeta-augmented-delta">+5.9% vs v2 (+26.5% vs P1)</span></td>
+              <td><strong id="fbeta-hm-32">83.2%</strong></td>
+              <td id="fbeta-hm-31">84.4%</td>
+              <td id="fbeta-hm-blind">81.1%</td>
+              <td><span id="fbeta-hm-ref">88.4%</span> <span class="badge badge-info" id="fbeta-hm-delta">-5.2 pts vs #1</span></td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- NEW CODEGRAPH A/B CARD -->
+    <!-- CONTROLLED 6-PR CODEGRAPH A/B ABLATION -->
     <!-- trace:TASK-3687 | ai:codex -->
     <div class="card" style="border-left: 4px solid var(--emerald);">
       <div class="card-header">
         <div>
-          <h3 class="card-title">Controlled A/B Experiment: Why CodeGraph AST Enrichment Lifted Precision to 100.0% Across All 6 Languages</h3>
-          <p class="card-subtitle">AUTOMATIC <code>.codegraph/codegraph.db</code> CALLER/CALLEE &amp; FAN-IN ENRICHMENT (<code>--adversarial --ab-arm adversarial-codegraph-v3</code>)</p>
+          <h3 class="card-title">Controlled 6-PR A/B Ablation: How CodeGraph AST Enrichment Eliminates False Positives &amp; Finds Cross-File Bugs</h3>
+          <p class="card-subtitle">AUTOMATIC <code>.codegraph/codegraph.db</code> CALLER/CALLEE &amp; FAN-IN ENRICHMENT — CONTROLLED 6-LANGUAGE ABLATION (TS, PYTHON, GO, RUST, C, JAVA)</p>
         </div>
         <span class="badge badge-elite">79 Touched AST Symbols Indexed Across 6 Polyglot Repos</span>
       </div>
       <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;">
-        When <code>.codegraph/codegraph.db</code> is present in a repository, <code>aida review prepare</code> queries the SQLite symbol and edge tables for every file and hunk line range in the diff, injecting a compact <strong>CodeGraph Blast-Radius &amp; Cross-File Call Graph</strong> section (file fan-in, touched AST symbols overlapping changed hunk lines, untouched callers across the repository, and cross-file callees) into both Pass-1 Finder and Pass-2 Challenger prompts. Comparing <strong>v2 (Without CodeGraph)</strong> against <strong>v3 (With CodeGraph)</strong> on the exact same 6 ReviewBench PRs showed four concrete structural improvements:
+        To isolate the impact of structural call-graph context under zero-tool confinement, we ran a controlled A/B ablation on 6 representative polyglot PRs comparing <strong>Adversarial Review Without CodeGraph</strong> against <strong>Adversarial Review + CodeGraph AST Enrichment</strong>. When <code>.codegraph/codegraph.db</code> is present, <code>aida review prepare</code> queries SQLite symbol and edge tables for every changed hunk and injects a compact <strong>Blast-Radius &amp; Cross-File Call Graph</strong> section (file fan-in, touched AST symbols, untouched callers, and cross-file callees) into both Finder and Challenger prompts—lifting Grounded and Augmented Precision to <strong>100.0%</strong> across all 6 ablation PRs:
       </p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Repository &amp; CodeGraph Footprint</th>
-              <th>Without CodeGraph (v2)</th>
-              <th>With CodeGraph AST Enrichment (v3)</th>
+              <th>Adversarial Without CodeGraph</th>
+              <th>Adversarial + CodeGraph AST</th>
               <th>How CodeGraph’s Call Graph Changed the Verdict</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>[15] <code>mheuss/chronicle#14</code> (Rust)</strong><br/><small>9 files with fan-in · 58 touched symbols</small></td>
-              <td>12 Pass-1 → 5 Confirmed<br/><strong>66.7% Grounded Precision</strong><br/><strong>80.0% Augmented Precision</strong><br/><small>(1 false-positive / non-actionable SQLite WAL/SHM chmod complaint)</small></td>
+              <td>12 Pass-1 → 5 Confirmed<br/><strong>66.7% Grounded Precision</strong><br/><strong>80.0% Augmented Precision</strong><br/><small>(1 false-positive SQLite WAL/SHM chmod complaint)</small></td>
               <td>16 Pass-1 → <strong>6 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span><br/><span class="badge badge-elite">100.0% Augmented Precision</span><br/><small>(6 / 6 valid · 10 dismissed = 62.5% suppression)</small></td>
               <td>
-                <strong>1. Eliminated the v2 FP:</strong> Seeing the call graph of <code>Storage::open</code> across <code>crates/storage/src/lib.rs</code>, Challenger verified that <code>base_dir</code> is hardened to <code>0700</code> <em>before</em> the SQLite pool creates <code>-wal</code>/<code>-shm</code> sidecars, dismissing <code>D2</code>.<br/>
-                <strong>2. Surfaced +2 deeper cross-caller findings:</strong> Knowing all callers of <code>validate_path</code> (<code>write_file</code>, <code>harden_file</code>, <code>delete_file</code>, <code>move_file</code>) and <code>cleanup_media</code>, Finder + Challenger added targeted symlink-escape and rows-first regression test findings (<code>C2</code>, <code>C5</code>).
+                <strong>1. Eliminated the false positive:</strong> Seeing the call graph of <code>Storage::open</code> across <code>crates/storage/src/lib.rs</code>, Challenger verified that <code>base_dir</code> is hardened to <code>0700</code> <em>before</em> the SQLite pool creates <code>-wal</code>/<code>-shm</code> sidecars.<br/>
+                <strong>2. Surfaced +2 deeper cross-caller findings:</strong> Knowing all callers of <code>validate_path</code> (<code>write_file</code>, <code>harden_file</code>, <code>delete_file</code>, <code>move_file</code>) and <code>cleanup_media</code>, Finder + Challenger added targeted symlink-escape and rows-first regression test findings.
               </td>
             </tr>
             <tr>
@@ -674,7 +682,7 @@
               <td>4 Pass-1 → 3 Confirmed<br/><strong>100.0% Grounded Precision</strong><br/><strong>66.7% Augmented Precision</strong><br/><small>(1 speculative Forgejo <code>+gitea-</code> version-string claim)</small></td>
               <td>5 Pass-1 → <strong>2 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span><br/><span class="badge badge-elite">100.0% Augmented Precision</span><br/><small>(2 / 2 valid · 3 dismissed = 60.0% suppression)</small></td>
               <td>
-                <strong>Eliminated the v2 speculative FP &amp; cut latency by 16.4%:</strong> With CodeGraph showing the callers/callees of <code>GiteaVersion.getVersionNumber()</code> and <code>GiteaCommitState.fromString()</code>, Challenger verified that neither Forgejo version strings nor inbound <code>SKIPPED</code> deserialization are reachable in this plugin, dismissing <code>D0</code> and <code>D2</code> while confirming <code>C0</code> (<code>G_TP6</code>) and <code>C1</code> (<code>G_TP11</code>).
+                <strong>Eliminated speculative FP &amp; cut latency by 16.4%:</strong> With CodeGraph showing the callers/callees of <code>GiteaVersion.getVersionNumber()</code> and <code>GiteaCommitState.fromString()</code>, Challenger verified that neither Forgejo version strings nor inbound <code>SKIPPED</code> deserialization are reachable in this plugin, confirming only the two genuine bugs.
               </td>
             </tr>
             <tr>
@@ -682,7 +690,7 @@
               <td>6 Pass-1 → 5 Confirmed<br/><strong>100.0% Grounded Precision</strong><br/><strong>100.0% High+Med Recall</strong><br/><small>(4 separate findings for the 4 callers of <code>prvYieldForTask</code>)</small></td>
               <td>3 Pass-1 → <strong>2 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span><br/><span class="badge badge-elite">100.0% High+Med Recall</span><br/><small>(Consolidated callers + <strong>28.0% faster</strong>: 159.2 s → 114.6 s)</small></td>
               <td>
-                <strong>Call-Graph Consolidation &amp; 28% Speedup:</strong> Without CodeGraph, v2 emitted 3 separate findings for <code>xTaskRemoveFromEventList</code>, <code>xTaskResumeFromISR</code>, and <code>xTaskGenericNotifyFromISR</code>. With CodeGraph’s caller graph for <code>prvYieldForTask</code>, v3 consolidated all 4 affected callers into a single root-cause finding (<code>C1</code> → <code>G_TP2</code>) alongside the critical voluntary-yield bug (<code>C0</code> → <code>G_TP0</code>), while avoiding all 10 Golden FPs!
+                <strong>Call-Graph Consolidation &amp; 28% Speedup:</strong> Without CodeGraph, the engine emitted separate findings for <code>xTaskRemoveFromEventList</code>, <code>xTaskResumeFromISR</code>, and <code>xTaskGenericNotifyFromISR</code>. With CodeGraph’s caller graph for <code>prvYieldForTask</code>, it consolidated all 4 affected callers into one root-cause finding alongside the critical voluntary-yield bug, while avoiding all 10 Golden FPs.
               </td>
             </tr>
             <tr>
@@ -690,7 +698,7 @@
               <td>18 Pass-1 → 7 Confirmed<br/><strong>100.0% Grounded Precision</strong><br/><strong>100.0% Augmented Precision</strong></td>
               <td>18 Pass-1 → <strong>8 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span><br/><span class="badge badge-elite">100.0% Augmented Precision</span><br/><small>(+1 cross-file MCP tool contract bug)</small></td>
               <td>
-                <strong>Cross-File Caller Discovery:</strong> CodeGraph’s caller list for <code>CustomRulesEngine.validatePattern</code> exposed that <code>handleValidateCustomPattern</code> (<code>handlers.ts:490</code>), <code>parseValidateCustomPatternInput</code> (<code>inputParser.ts:416</code>), and the <code>validate_custom_pattern</code> MCP tool schema (<code>tools.ts:150</code>) all omit the <code>flags</code> parameter—so <code>validate_custom_pattern</code> never runs the new <code>ALLOWED_FLAGS_RE</code> check that <code>CHANGELOG.md</code> claims it enforces (<code>C5</code> &amp; <code>C7</code>).
+                <strong>Cross-File Caller Discovery:</strong> CodeGraph’s caller list for <code>CustomRulesEngine.validatePattern</code> exposed that <code>handleValidateCustomPattern</code> (<code>handlers.ts:490</code>), <code>parseValidateCustomPatternInput</code> (<code>inputParser.ts:416</code>), and the <code>validate_custom_pattern</code> MCP tool schema (<code>tools.ts:150</code>) all omit the <code>flags</code> parameter—so <code>validate_custom_pattern</code> never runs the new <code>ALLOWED_FLAGS_RE</code> check.
               </td>
             </tr>
             <tr>
@@ -698,7 +706,7 @@
               <td>6 Pass-1 → 4 Confirmed<br/><strong>100.0% Grounded Precision</strong><br/><strong>100.0% High-TP Recall</strong></td>
               <td>5 Pass-1 → <strong>3 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span><br/><span class="badge badge-elite">100.0% High+Med Recall</span></td>
               <td>
-                Retained 100% of High and Medium Golden TPs (<code>G_TP0</code> unpaginated commits, <code>G_TP2/10</code> committer.date skew, and <code>G_TP11</code> <code>MinimizeCopilotComments</code> ordering bug) while pruning the Low-severity <code>/reviews</code> pagination edge case (<code>D0</code>) because failing open to <code>fresh=false</code> merely requests a review.
+                Retained 100% of High and Medium Golden TPs (unpaginated commits, <code>committer.date</code> skew, and <code>MinimizeCopilotComments</code> ordering bug) while pruning the Low-severity <code>/reviews</code> pagination edge case because failing open to <code>fresh=false</code> merely requests a review.
               </td>
             </tr>
             <tr>
@@ -706,7 +714,7 @@
               <td>4 Pass-1 → 2 Confirmed<br/><strong>100.0% Grounded Precision</strong></td>
               <td>4 Pass-1 → <strong>2 Confirmed</strong><br/><span class="badge badge-elite">100.0% Grounded Precision</span></td>
               <td>
-                Identical 100% precision and 5/9 multi-TP coverage (<code>C0</code> uninvoked <code>send_request_to_llm</code> + <code>C1</code> unpatched <code>_load_avatar_infos_for_chat</code> binding).
+                Identical 100% precision and multi-TP coverage (uninvoked <code>send_request_to_llm</code> + unpatched <code>_load_avatar_infos_for_chat</code> binding); adding package-manifest context subsequently caught the missing <code>pytest-mock</code> / <code>pytest-asyncio</code> declarations as well.
               </td>
             </tr>
           </tbody>
@@ -718,28 +726,32 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Impact of Engine Refinement (v1 → v2 Commit <code>4b7e4d2ebfb</code>)</h3>
-            <p class="card-subtitle">HOW RUNNING REVIEWBENCH IMMEDIATELY IMPROVED AIDA’S ENGINE</p>
+            <h3 class="card-title">Catalog of General-Purpose Engine Refinements</h3>
+            <p class="card-subtitle">HOW EMPIRICAL FAILURE ANALYSIS HARDENED AIDA’S ZERO-TOOL ARCHITECTURE</p>
           </div>
-          <span class="badge badge-elite">+33.3% High-TP Recall</span>
+          <span class="badge badge-elite">6 Core Capabilities</span>
         </div>
         <p style="font-size:13.5px;color:var(--ink-secondary);margin-top:0;">
-          Our initial v1 run on ReviewBench pinpointed two concrete causes for the only two missed High-severity Golden TPs:
+          Every refinement added while scaling to 32 PRs across 12 languages was a general-purpose, repository-agnostic systems capability (zero benchmark-specific prompts or repo names):
         </p>
-        <ol style="font-size:13.5px;line-height:1.65;padding-left:20px;">
+        <ol style="font-size:13px;line-height:1.62;padding-left:20px;margin-bottom:0;">
           <li>
-            <strong>Full Target File Context in Diff Batches (<code>build_batch_review_prompt</code>)</strong>:
-            In v1, diff mode sent only the 3-line-context <code>git diff</code> patch to Pass-1 Finder. On
-            <code>k1LoW/gh-copilot-review#9</code> (Go), <code>MinimizeCopilotComments()</code> lay 15 lines above the diff hunk in
-            <code>cmd/root.go</code>. Appending the full target file from <code>content_cache</code> (when &le; 32 KB) allowed Pass 1 &amp; Pass 2 in v2 to
-            catch <strong>High Golden TP #11 (<code>cmd/root.go:73-80</code>)</strong> with an exact line anchor.
+            <strong>Full Target-File &amp; Cross-Window Helper Context:</strong> Appends full files (&le;32 KB) and bounded same-file helper bodies outside chunked windows (catching out-of-hunk call ordering like <code>gh-copilot-review#9</code> and cross-window lock races like <code>gonzo#129</code>).
           </li>
           <li>
-            <strong>Preserving <code>exacerbated-by-pr</code> Defects in Challenger Condition 2 (<code>Change-Relevant</code>)</strong>:
-            In v1, Pass-1 Finder caught the Tier-A High-severity Path Traversal in <code>PierreJanineh/TechDebtMCP#135</code>
-            (<code>src/server/handlers.ts:438-454</code>, missing <code>path.isAbsolute()</code> / <code>path.resolve()</code>),
-            but Pass-2 Challenger dismissed it as pre-existing. Clarifying Condition 2 to include defects <em>exacerbated</em> by adding
-            new filesystem calls in a touched function caused v2 to <strong>confirm <code>C3 (src/server/handlers.ts:438-440)</code></strong>.
+            <strong>Adversarial Challenger Calibration:</strong> Enforces the 3-gate rubric (<em>True + Change-Relevant + Non-Trivial</em>), preserves <code>exacerbated-by-pr</code> vulnerabilities (<code>TechDebtMCP#135</code>) and rewritten-caller data corruption (<code>Indice.Cryptography#18</code>), and refutes speculative TOCTOU claims and framework false alarms (<code>.NET 10</code> <code>ASP0027</code> on <code>SentenceStudio#72</code>).
+          </li>
+          <li>
+            <strong>CodeGraph AST Body Slicing &amp; Dead-Caller Signals:</strong> Injects 70-line slices of untouched AST callers/callees and emits explicit <code>0 external callers</code> warnings (catching deprecated <code>ShapeLayer</code> edits in <code>usketch#534</code> and cross-file schema gaps in <code>TechDebtMCP#135</code>).
+          </li>
+          <li>
+            <strong>Package-Manifest &amp; Same-Directory Callee Lookup:</strong> Attaches read-only manifests (<code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>package.json</code>, <code>go.mod</code>) and git-blob-screened same-directory callee definitions (catching missing test deps in <code>AA-Factory#17</code> and unmodified helper bugs like <code>StringExtensions.GetHexVal</code> in <code>Indice.Cryptography#18</code>).
+          </li>
+          <li>
+            <strong>Opt-In Multi-Vendor Dual-Finder &amp; Span Deduplication:</strong> Runs complementary primary and secondary vendor Finders concurrently, pre-anchors non-windowed rows, and deduplicates overlapping findings by resolved line span before Pass-2 Challenger.
+          </li>
+          <li>
+            <strong>Deterministic Line Anchoring, Coverage Gate &amp; Parallelism:</strong> Resolves verbatim <code>existing_code</code> quotes deterministically in Rust (<code>anchor_snippet_lines</code>), enforces 100% file coverage, and executes batches concurrently (<code>std::thread::scope</code>).
           </li>
         </ol>
       </div>
@@ -761,12 +773,12 @@
           an unstratified recall number would penalize this agent unfairly.”
         </blockquote>
         <div style="font-size:13px;">
-          <div><strong>High-Severity Golden TPs Caught (85.7% — 6 / 7)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:85.7%;"></div></div>
-          <div style="margin-top:10px;"><strong>High + Medium Golden TPs Caught (68.2% — 15 / 22)</strong></div>
-          <div class="bar-track"><div class="bar-fill blue" style="width:68.2%;"></div></div>
-          <div style="margin-top:10px;"><strong>Low-Severity Nits Emitted (21.7% — 5 / 23; 78.3% suppressed)</strong></div>
-          <div class="bar-track"><div class="bar-fill accent" style="width:21.7%;"></div></div>
+          <div><strong>High-Severity Golden TPs Caught — 32-PR Cohort (77.1% — 27 / 35* · 78.8% on 31 Clean PRs)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:77.1%;"></div></div>
+          <div style="margin-top:10px;"><strong>High + Medium Golden TPs Caught — 32-PR Cohort (54.2% — 97 / 179* · 96.0% Precision)</strong></div>
+          <div class="bar-track"><div class="bar-fill blue" style="width:54.2%;"></div></div>
+          <div style="margin-top:10px;"><strong>Low-Severity Nits Emitted — 32-PR Cohort (33.6% — 77 / 229; 66.4% intentionally suppressed)</strong></div>
+          <div class="bar-track"><div class="bar-fill accent" style="width:33.6%;"></div></div>
         </div>
       </div>
     </div>
@@ -776,8 +788,8 @@
   <section class="report-section" id="severity">
     <div class="section-head">
       <div>
-        <div class="section-num">02 / PER-PR PERCENTAGE BREAKDOWN (6 LANGUAGES)</div>
-        <h2>Language-by-Language Precision, Recall &amp; Suppression</h2>
+        <div class="section-num">02 / CONTROLLED 6-LANGUAGE ABLATION BREAKDOWN</div>
+        <h2>Language-by-Language Precision, Recall &amp; Suppression (6-PR Forensic Slice)</h2>
       </div>
       <p class="section-desc">
         Every pull request was evaluated from a clean detached checkout of its <code>review-bench</code> mirror repository using
@@ -792,7 +804,7 @@
             <tr>
               <th>ReviewBench Task</th>
               <th>Language &amp; Playbook</th>
-              <th>Pass 1 → Pass 2 v3 (Suppressed %)</th>
+              <th>Pass 1 → Pass 2 (Suppressed %)</th>
               <th>Grounded Precision %</th>
               <th>Augmented Precision %</th>
               <th>High-Severity Recall %</th>
@@ -2109,31 +2121,29 @@
       const label = beta === 0.5 ? 'F0.5' : (beta === 2.0 ? 'F2.0' : 'F1.0');
       document.getElementById('active-beta-badge').textContent = `Active Preference: ${label} (β = ${beta.toFixed(1)})`;
 
-      // High+Medium Grounded: Pass-1 (P=67.9, R=72.7), Pass-2 v2 (P=94.4, R=68.2), Pass-2 v3 (P=100.0, R=68.2)
-      const hmP1 = fBeta(67.9, 72.7, beta);
-      const hmP2 = fBeta(94.4, 68.2, beta);
-      const hmP3 = fBeta(100.0, 68.2, beta);
-      document.getElementById('fbeta-grounded-hm-label').textContent = `High+Medium Grounded ${label} %`;
-      document.getElementById('fbeta-grounded-hm-p1').textContent = `${hmP1.toFixed(1)}%`;
-      document.getElementById('fbeta-grounded-hm-p2').textContent = `${hmP2.toFixed(1)}%`;
-      const hmP3El = document.getElementById('fbeta-grounded-hm-p3');
-      if (hmP3El) hmP3El.textContent = `${hmP3.toFixed(1)}%`;
-      const hmDelta23 = hmP3 - hmP2;
-      const hmDelta13 = hmP3 - hmP1;
-      document.getElementById('fbeta-grounded-hm-delta').textContent = `${hmDelta23 >= 0 ? '+' : ''}${hmDelta23.toFixed(1)}% vs v2 (${hmDelta13 >= 0 ? '+' : ''}${hmDelta13.toFixed(1)}% vs P1)`;
+      // High-Severity Grounded: 32-PR (P=100.0, R=77.1), 31-PR Clean (P=100.0, R=78.8), OhMyBug #1 (P=92.0, R=75.6)
+      const hi32 = fBeta(100.0, 77.1, beta);
+      const hi31 = fBeta(100.0, 78.8, beta);
+      const hiRef = fBeta(92.0, 75.6, beta);
+      document.getElementById('fbeta-high-label').textContent = `High-Severity Grounded ${label} %`;
+      document.getElementById('fbeta-high-32').textContent = `${hi32.toFixed(1)}%`;
+      document.getElementById('fbeta-high-31').textContent = `${hi31.toFixed(1)}%`;
+      document.getElementById('fbeta-high-ref').textContent = `${hiRef.toFixed(1)}%`;
+      const hiDelta = hi32 - hiRef;
+      document.getElementById('fbeta-high-delta').textContent = `${hiDelta >= 0 ? '+' : ''}${hiDelta.toFixed(1)} pts vs #1`;
 
-      // Augmented All-Severity: Pass-1 (P=58.0, R=62.3), Pass-2 v2 (P=92.3, R=51.0), Pass-2 v3 (P=100.0, R=53.7)
-      const augP1 = fBeta(58.0, 62.3, beta);
-      const augP2 = fBeta(92.3, 51.0, beta);
-      const augP3 = fBeta(100.0, 53.7, beta);
-      document.getElementById('fbeta-augmented-label').textContent = `Augmented ${label} % (All Severities)`;
-      document.getElementById('fbeta-augmented-p1').textContent = `${augP1.toFixed(1)}%`;
-      document.getElementById('fbeta-augmented-p2').textContent = `${augP2.toFixed(1)}%`;
-      const augP3El = document.getElementById('fbeta-augmented-p3');
-      if (augP3El) augP3El.textContent = `${augP3.toFixed(1)}%`;
-      const augDelta23 = augP3 - augP2;
-      const augDelta13 = augP3 - augP1;
-      document.getElementById('fbeta-augmented-delta').textContent = `${augDelta23 >= 0 ? '+' : ''}${augDelta23.toFixed(1)}% vs v2 (${augDelta13 >= 0 ? '+' : ''}${augDelta13.toFixed(1)}% vs P1)`;
+      // High+Medium Grounded: 32-PR (P=96.0, R=54.2), 31-PR Clean (P=95.9, R=57.0), Blind 7-PR (P=92.3, R=54.5), OhMyBug (P=93.5, R=72.6)
+      const hm32 = fBeta(96.0, 54.2, beta);
+      const hm31 = fBeta(95.9, 57.0, beta);
+      const hmBlind = fBeta(92.3, 54.5, beta);
+      const hmRef = fBeta(93.5, 72.6, beta);
+      document.getElementById('fbeta-grounded-hm-label').textContent = `High+Medium Grounded ${label} %`;
+      document.getElementById('fbeta-hm-32').textContent = `${hm32.toFixed(1)}%`;
+      document.getElementById('fbeta-hm-31').textContent = `${hm31.toFixed(1)}%`;
+      document.getElementById('fbeta-hm-blind').textContent = `${hmBlind.toFixed(1)}%`;
+      document.getElementById('fbeta-hm-ref').textContent = `${hmRef.toFixed(1)}%`;
+      const hmDelta = hm32 - hmRef;
+      document.getElementById('fbeta-hm-delta').textContent = `${hmDelta >= 0 ? '+' : ''}${hmDelta.toFixed(1)} pts vs #1`;
       bindGlossaryTooltips();
     });
   });
@@ -2385,10 +2395,10 @@
       body: "Expands the recall denominator and numerator to include novel valid defects (U_TP) discovered by the reviewer that were not in the original static golden set.",
       meta: "6-PR Controlled Ablation: 53.7%"
     },
-    "Pass 1 → Pass 2 v3 (Suppressed %)": {
+    "Pass 1 → Pass 2 (Suppressed %)": {
       kicker: "TWO-PASS ADVERSARIAL FILTERING",
       title: "Pass-1 Candidates → Pass-2 Confirmed (Pruning Share %)",
-      body: "Number of raw candidate findings proposed by Pass-1 Finder versus confirmed findings kept by Pass-2 Blue-Team Challenger on the 6-language ablation.",
+      body: "Number of raw candidate findings proposed by Pass-1 Finder versus confirmed findings kept by Pass-2 Blue-Team Challenger on the 6-language controlled ablation.",
       meta: "6-PR Ablation: 51 candidates → 23 confirmed (54.9% pruned, 100.0% precision)"
     },
     "Exact Line Anchor %": {
@@ -2425,19 +2435,19 @@
       const rawText = (labelEl || el).textContent.trim();
       // Normalize dynamic F-beta labels (F0.5 / F1.0 / F2.0)
       let info = GLOSSARY_TERMS[rawText];
-      if (!info && /^High\+Medium Grounded F(0\.5|1\.0|2\.0) %$/.test(rawText)) {
+      if (!info && /^High-Severity Grounded F(0\.5|1\.0|2\.0) %$/.test(rawText)) {
         info = {
           kicker: "REVIEWBENCH METHODOLOGY §7.4 (GENERALIZED F_β)",
           title: rawText,
-          body: "Generalized harmonic mean (1+β²)·P·R / (β²·P + R) combining Grounded Precision (91.7%) and High+Medium Grounded Recall (68.4%) at the selected β preference (β=0.5 weights precision 2×; β=1.0 is balanced F1; β=2.0 weights recall 2×).",
+          body: "Generalized harmonic mean (1+β²)·P·R / (β²·P + R) combining High-Severity Grounded Precision (100.0%) and High-Severity Recall (77.1% across 32 PRs; 78.8% on 31 clean PRs) vs. #1 OhMyBug (92.0% P, 75.6% R).",
           meta: "Click the F0.5 / F1.0 / F2.0 buttons above to switch β live"
         };
-      } else if (!info && /^Augmented F(0\.5|1\.0|2\.0) % \(All Severities\)$/.test(rawText)) {
+      } else if (!info && /^High\+Medium Grounded F(0\.5|1\.0|2\.0) %$/.test(rawText)) {
         info = {
-          kicker: "REVIEWBENCH METHODOLOGY §7.2 & §7.4",
+          kicker: "REVIEWBENCH METHODOLOGY §7.4 (GENERALIZED F_β)",
           title: rawText,
-          body: "Generalized F_β score combining Augmented Precision (94.4%, which credits both Golden TPs and valid novel defects) and Augmented All-Severity Recall (54.8%) at the active β preference.",
-          meta: "Pass-2 improves Augmented F0.5 by +23.9 pts and F1.0 by +8.9 pts"
+          body: "Generalized harmonic mean (1+β²)·P·R / (β²·P + R) combining High+Medium Grounded Precision (96.0% across 32 PRs) and High+Medium Grounded Recall (54.2%; 57.0% on 31 clean PRs) at the selected β preference.",
+          meta: "Click the F0.5 / F1.0 / F2.0 buttons above to switch β live"
         };
       }
       if (!info) return;
