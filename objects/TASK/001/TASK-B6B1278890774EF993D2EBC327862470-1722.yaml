@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T02:36:07.944244208Z
+modified_at: 2026-12-02T02:36:35.852868993Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -98,6 +98,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.. Triage reason: p76 #5079 CR: test misses dir enumeration'
   created_at: 2026-12-02T02:36:07.944236855Z
   modified_at: 2026-12-02T02:36:07.944236855Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2349c-69dc-7bc1-a1ea-4fc0c189425c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3688):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 033d696edcd1
+    Recorded: 2026-12-02T02:31:19.754332649+00:00
+    Findings:
+    1. TASK-3688 / BUG-2629 AC2 — aida-cli-lib/src/tests/queue_rework_other_track_tests.rs:26–34 only counts ledger payload bytes. A regression that calls verdict_keys before the track refusal would still pass: gate/ledger/project.rs:42–62 enumerates gate-ledger and by-spec entries without touching either byte counter. The current production order is correct, but the test does not protect the claimed no-scan guarantee. Observe ledger directory discovery as well as payload reads, and use directory-only key discovery as a positive control for the new assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T02:36:35.676662089Z
+  modified_at: 2026-12-02T02:36:35.676662089Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
