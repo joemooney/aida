@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-01T23:16:21.505164774Z
+modified_at: 2026-12-02T12:59:49.279212704Z
 req_type: Bug
 tags:
 - strict
@@ -461,6 +461,13 @@ comments:
   created_at: 2026-12-01T23:16:21.505161662Z
   modified_at: 2026-12-01T23:16:21.505161662Z
   session_id: 01a233c32632
+- id: 01a236d7-5f50-7d62-b220-6c0ef573e7b9
+  author: joe
+  content: 'EVIDENCE (advisor 2026-12-02 06:00): TASK-4030 r2 punted on a ≤30 cap from a 05:17 ''queue rework --ruling'' although a 05:19 ''Advisor ruling:'' comment superseded it to ≤50. The pickup prefers the queue-item ruling over a later comment, so superseding by comment alone does NOT work. Work-around: re-queue with the corrected --ruling.'
+  created_at: 2026-12-02T12:59:49.279212704Z
+  modified_at: 2026-12-02T12:59:49.279212704Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
