@@ -193,6 +193,30 @@ comments:
   modified_at: 2026-12-02 13:16:32.496239+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a236ec-755b-7302-af7e-6f078c888875
+  author: dirtlab
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 3ff3d82be6368ef5c82224a41c1afdc3b3e6b180 plus the pending round-2 working-tree patch (SHA-256 7e651013aaf8fb9ade53267364fbb7a7e0e28b2c0e6e75403afcee36f516a6ac). Reviewed origin/main...HEAD and the pending diff. The 50 changed lines match the advisor-approved draft byte for byte. Publication retains Refs TASK-4030 and makes no claim on the parent acceptance scope.
+
+
+    - B1: [evidence: behavioral-test] aida-cli-lib/src/gate/mandate_ship.rs:732 and :858 preserve the config refusal across failed store discovery and snapshot collection. The recording path still attempts sticky exclusion collection when a store is available. The held-member regression repeats the assertion after deleting a tracked, relevant spec in aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:4297.
+
+    - B2: [evidence: behavioral-test] aida-cli-lib/src/pr_train.rs:2344 and :4200 share typed observation with the test in aida-cli-lib/src/tests/story_2824_train_check_tests.rs:106. The regression drives landing and checks zero lands, zero ejections, one retained train and the config diagnostic. Forge and journal dispatch checks are outside the fixture. The advisor brief records both mutation failures on this exact draft.
+
+    - B3: [evidence: manual-inspection] TASK-4030 production traces mark preservation at aida-cli-lib/src/gate/mandate_ship.rs:858 and classification at aida-cli-lib/src/pr_train.rs:2929.
+
+
+    Adversarial probes: the collector, adapter and observer use typed variants throughout, so no case, whitespace or diagnostic parsing controls classification. The existing config parser and spec iteration stay in place. Clean and dirty relevant store states are represented. Absent store discovery and exhausted retries cannot mask the observed config failure or permit a land. Dispatch and journal checks still gate live entry. Retaining a member on missing evidence cannot release its hold or grant merge authority. No test was ignored or weakened in the round-2 patch.
+
+
+    Formatting, diff checks and ratchet selection (348 tests) passed. Targeted runtime tests and the fast gate were still running when this source review was recorded. Hosted CI evidence will attach to the new commit after the native launcher publishes.
+
+    '
+  created_at: 2026-12-02 13:23:14.675800+00:00
+  modified_at: 2026-12-02 13:23:14.675800+00:00
+  session_id: 01a236e6d9b8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
