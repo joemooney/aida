@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T08:20:58.574823417Z
+modified_at: 2026-12-02T08:22:54.134071425Z
 req_type: Task
 relationships:
 - rel_type:
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-02T08:20:58.970946935Z
   modified_at: 2026-12-02T08:20:58.970946935Z
   session_id: 01a235d4004b
+- id: 01a235d9-d68c-7592-a43f-9c66dbcd6754
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 01:27) LAND WITH DEFERRALS (Joe''s 2026-12-01 05:28 net-safety rule). The r3 CR @172a362f has 2 low-impact findings: (1) a delivery-mode switch can duplicate a deferred finding in the legacy sweep; (2) the direct writer selects under one policy snapshot and delivers under another. Worst case for both is a duplicate comment or draft, never a lost or blocked finding, while the change stops the follow-up-draft inflow that grew the open count to 507. DEFERRED (not a lane instruction): use one pinned policy snapshot for select+deliver, and a mode-independent sweep dedup key.'
+  created_at: 2026-12-02T08:22:54.134071425Z
+  modified_at: 2026-12-02T08:22:54.134071425Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe
