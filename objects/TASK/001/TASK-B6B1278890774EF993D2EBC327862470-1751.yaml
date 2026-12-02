@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T04:57:51.472992215Z
+modified_at: 2026-12-02T05:05:19.249193028Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -81,6 +81,13 @@ comments:
   created_at: 2026-12-02T04:57:51.679300470Z
   modified_at: 2026-12-02T04:57:51.679300470Z
   session_id: 01a2351b240c
+- id: 01a23525-1af8-7c81-9b75-bf202fa987f4
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 22:07) r2 ENDORSED as product launched it (≤40, F1 only): one shared display-ID helper used by both JSON show and the ''next'' commands, plus an alias/seq-width test proven by mutation.'
+  created_at: 2026-12-02T05:05:19.249193028Z
+  modified_at: 2026-12-02T05:05:19.249193028Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
