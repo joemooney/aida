@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T15:40:21.057895864Z
+modified_at: 2026-12-02T15:47:38.690697991Z
 req_type: Task
 tags:
 - codex
@@ -171,6 +171,12 @@ comments:
   modified_at: 2026-12-02T15:40:11.529877164Z
   session_id: 01a2375c9e8a
   harness_version: codex-cli 0.167.0
+- id: 01a23770-a442-73b1-835b-5083735dcdf6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3881-init-optin-race` at head `14317b0ca3f95767f9217a74213b5b6218b2d2fd`.'
+  created_at: 2026-12-02T15:47:38.690691638Z
+  modified_at: 2026-12-02T15:47:38.690691638Z
+  session_id: 01a2375c9e8a
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
