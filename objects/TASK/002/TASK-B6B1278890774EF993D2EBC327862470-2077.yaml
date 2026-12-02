@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: a4403c739c64cd8ecfcb977739b5be679075094c
 
   TASK-3729 coverage — The new alias fixture checks the JSON display_id and TOON command text but never asserts the TOON id field with an active alias (aida-cli/tests/story_078_node_aliases.rs:290–296). The first-run TOON add test has no alias (aida-cli/tests/task_3694_first_run_next_ids.rs:82–121), so matching display and command strings there cannot distinguish canonical operands from friendly operands. Extend the active-alias fixture to check the TOON show id and an aliased TOON add confirmation alongside their canonical Next operands. This is a deferred test follow-up.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T07:13:39.668275257Z
-modified_at: 2026-12-02T07:13:39.668275257Z
+modified_at: 2026-12-02T16:52:55.495938865Z
 req_type: Task
 tags:
 - carried-from:TASK-3729
@@ -21,6 +21,17 @@ relationships:
 - rel_type: References
   target_id: 01a22962-dfec-71a0-903f-396836867c18
   created_at: 2026-12-02T07:14:04.674379657Z
+history:
+- id: 01a237ac-6847-7030-89c3-83a37ca72a81
+  author: joe
+  timestamp: 2026-12-02T16:52:55.495934776Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: a4403c739c64cd8ecfcb977739b5be679075094c
   branch: pr-5083
