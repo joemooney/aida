@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T15:11:44.723000645Z
+modified_at: 2026-12-02T15:11:57.476414165Z
 req_type: Task
 tags:
 - strict
@@ -270,6 +270,13 @@ comments:
   content: r3 classifies decided SpecsUnresolved as Transient (train stall)
   created_at: 2026-12-02T15:11:40.777858624Z
   modified_at: 2026-12-02T15:11:40.777858624Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23750-5e2c-71b2-b809-30ee3d64bf42
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:13) TASK-4030 r4, the FINAL round (codex, STRICT, ≤20 lines, integration). Drop SpecsUnresolved and ChangedPathsUnresolved from the recording-branch Unavailable arm, so they stay Refused (eject). SpecsUnresolved is DECIDED (mandate.rs ~1960: no named spec; ~1995: a named spec missing from the store) and ChangedPathsUnresolved is not proven IO-only. Leave the read-only --check mapping unchanged. Test: a member with NO named spec is EJECTED (Refused) while a TraceEvidenceUnreadable member is RETAINED, both through observe_member_gate. A CR → park.'
+  created_at: 2026-12-02T15:11:57.476414165Z
+  modified_at: 2026-12-02T15:11:57.476414165Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
