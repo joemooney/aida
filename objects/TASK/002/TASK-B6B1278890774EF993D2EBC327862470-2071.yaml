@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a per-project setting (e.g. `[review] deferred_findings = "spec" | "comment"`; DEFAULT = "spec", today's behaviour; a documented key + config-trust entry). With "comment", findings_gate records each deferred finding as a COMMENT on the source spec (with the finding hash, so the existing dedup still works) instead of creating a new 'Review follow-up' draft spec.
   - AC2: set it to "comment" in THIS project's .aida/config.toml. Tests: "spec" → today's behaviour (a draft created); "comment" → a comment on the source, no new spec, dedup by finding hash still suppresses repeats.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T08:22:54.134071425Z
+modified_at: 2026-12-02T10:33:23.987921584Z
 req_type: Task
 relationships:
 - rel_type:
@@ -245,6 +245,19 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23650-f0ed-7621-9d95-322e37aa5d51
+  author: aida-auto-bump
+  timestamp: 2026-12-02T10:33:23.949462797Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a23650-f113-7442-a60a-659b361b69e4
+  timestamp: 2026-12-02T10:33:23.987919004Z
+  agent: aida
+  commit_sha: 231c3d252d48668b725b367c8ac92947d7c70650
+  summary: Completed via merge 231c3d25
 execution_mode: drain
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
@@ -255,11 +268,7 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: TASK-4029 AC1 FAIL. Trusted configuration, mixed-review filtering, and same-source comment replay are implemented, but mode changes can duplicate collected findings and the direct writer can select and deliver using different policies. AC2 PASS for the repository setting and the explicit spec/comment fixtures under a stable policy. FAST CI passed on the attested head, with merge-hold-gate pending at review time. Reviewed the landing diff against pinned main 10f31e50ee3b92c26cfb208809ff596a76cf16fd. Neither finding depends on the intervening base commit. No local build or tests run.
-  recovery_hint: address the review findings, move TASK-4029 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T08:20:58.574823417Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T10:33:23.949453863Z
+  completion_sha: 231c3d252d48668b725b367c8ac92947d7c70650
