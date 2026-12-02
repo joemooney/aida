@@ -35,6 +35,13 @@ comments:
   created_at: 2026-12-02T09:48:34.146967063Z
   modified_at: 2026-12-02T09:48:34.146967063Z
   session_id: 01a2361f6c86
+- id: 01a2362f-bcb5-70a2-bb87-9dd4d8e6f595
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:58) RE-APPROVED after a line-cap-only punt (42 vs 40). The lane found a REAL production race: the flush can return after 50 ms with accepted appends still queued, so a quick CLI exit DROPS forge-call records. Relaunch from the salvaged draft at ≤60: the flush waits for the append worker to acknowledge a FIFO marker (bounded, with a clear error on timeout, never a silent drop); the test assertion is unchanged; include the 50-run loaded proof. Title the PR as a fix (data loss), not a test flake.'
+  created_at: 2026-12-02T09:56:43.306914430Z
+  modified_at: 2026-12-02T09:56:43.306914430Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23617-1ba5-7433-a8c2-37e24be4dee4
   author: joe
