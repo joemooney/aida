@@ -10,13 +10,15 @@ description: |
   - AC2: set it to imac + dell1 in THIS project.
   - AC3: an operator path to release a lease held by a disallowed host (e.g. `aida session end <lease> --force` from an allowed host succeeds with a recorded reason), so blocked specs can be reclaimed.
   - Tests: an allowed host picks up; a disallowed host is refused; the default allows any host.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T19:27:34.502856519Z
+modified_at: 2026-12-02T19:29:17.035560487Z
 req_type: Bug
+tags:
+- strict
 comments:
 - id: 01a2383a-66c7-7391-a473-5065ea2730ab
   author: joe
@@ -25,6 +27,26 @@ comments:
   modified_at: 2026-12-02T19:27:34.502856519Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+history:
+- id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
+  author: joe
+  timestamp: 2026-12-02T19:28:51.251935252Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2383b-8eeb-7f40-9dc0-0461e15d8503
+  author: joe
+  timestamp: 2026-12-02T19:29:17.035559758Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: strict
+execution_mode: drive
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
   branch: main
