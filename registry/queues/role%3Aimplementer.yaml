@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a20dfa-4e42-7440-8376-6ca479c5ac15
-  position: -1728000
+  position: -1729000
   added_by: role:implementer
-  note: 'r2 strict CR #5090 @f8ce5d69: split out D1'
-  added_at: 2026-12-02T09:55:07.406322124Z
+  added_at: 2026-12-02T09:57:10.128410111Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2119f-e6ab-7673-9bf0-51628576799f
