@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T14:02:47.685073785Z
+modified_at: 2026-12-02T14:03:27.347444663Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -162,6 +162,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:03) SUPERSEDES 06:59 and 06:53. BUG-2813 r2 = the RELAUNCHED brief (≤40): (B1) attribute the timeout to the step running at expiry (the culprit-ledger read is its own named step) + a test; (D1) never-started PRs report ''not checked'' with per-row assertions; (D2) timing output is written off the budget. The iMac timing run is NOT required of the lane.'
   created_at: 2026-12-02T14:02:47.565385316Z
   modified_at: 2026-12-02T14:02:47.565385316Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23711-4009-7df2-8f77-6e0243213e62
+  author: joe
+  content: match the relaunched r2 brief
+  created_at: 2026-12-02T14:03:27.113057846Z
+  modified_at: 2026-12-02T14:03:27.113057846Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
