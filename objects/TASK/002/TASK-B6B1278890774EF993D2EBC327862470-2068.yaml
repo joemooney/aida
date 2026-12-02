@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T02:15:24.259968968Z
+modified_at: 2026-12-02T02:34:43.117711019Z
 req_type: Task
 tags:
 - strict
@@ -85,6 +85,22 @@ comments:
   modified_at: 2026-12-02T01:58:08.566224210Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2349a-b489-7ed2-a949-ee3f6d4d39d7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 540d5666b2b68813b3ad8e9ed1e33923550705df; origin/main...HEAD was empty in the native lane. Reviewed the working diff and untracked promotion module (13 files, 247 insertions and 13 deletions).
+
+    - AC1: [evidence: behavioral-test] `pr_train::promotion::tests::task_4027_admission_uses_committed_holds` exercises the production admission predicate with a committed hold, another PR number, a release, the disabled path, and staged hold/release attempts whose Git commits fail. The advisor pre-scan and fresh train selection both use that predicate. The test exercises the writer's role filter; grant issuance and a live forge train were outside the fixture.
+    - AC1: [evidence: configuration-validation] `aida-cli-lib/src/landing_policy.rs:177` defaults the knob off. `scripts/config-trust.toml` classifies the key as trusted landing policy. The write path takes the store lock and requires a validated advisor or integrator grant before mutation (`aida-cli-lib/src/pr_train_promotion.rs:69`).
+    - AC2: [evidence: behavioral-test] The same Git fixture asserts the exact auto-train deferral message with PR, holder and timestamp. `aida-cli-lib/src/pr_train_check.rs:467` uses the shared reason for the check row and reports unreadable evidence as unavailable.
+    - Deep-pass probes covered CLI verb and PR-number parsing, TOML boolean and JSON timestamp handling, missing/held/other PRs, and Git read and write failures. The committed-tree reader never consults the worktree or index. After a failed targeted commit the writer attempts to restore both the index and worktree from HEAD. Admission stays pinned to committed Git evidence even if that cleanup fails. A separate Git fixture verified the restore for an existing hold and a newly staged file. Manual admission and journal recovery are outside the new gate.
+    - CI at a published PR head is pending host publication.
+    - Validation: 339 train tests passed, including TASK-4027; 53 CI guard tests passed; 48 fast gates passed; formatting, the 318-test ratchet manifest, store-writer inventory, and diff whitespace checks passed. The launcher flagged a stale seed overlay after the successful Rust test runs. Patch SHA-256 (working diff plus new file): 89888d42363e27d07deacdb4eb06132ec0886e41bd0715e7ade22d87150fd123.
+  created_at: 2026-12-02T02:34:43.117711019Z
+  modified_at: 2026-12-02T02:34:43.117711019Z
+  session_id: 01a23488c154
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
