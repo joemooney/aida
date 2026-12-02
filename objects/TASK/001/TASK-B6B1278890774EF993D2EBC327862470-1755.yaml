@@ -7,17 +7,18 @@ description: |-
   Reviewed sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
 
   scripts/containment/conformance.py:1161,1327: the attest_agy_files wiring in continue_aida and run() is only proven by the implementer's read-only replay, not by a test; a removed or misdirected call (e.g. passing writes instead of file targets) would silently lose AC1's PASS without failing CI. Fail-closed, so not a bypass; add a light guard test (e.g. patch attest_agy_files and assert the agy path calls it with the stdout.jsonl path and file targets, and the codex path does not).
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T00:26:48.488114739Z
-modified_at: 2026-12-02T07:20:49.790032071Z
+modified_at: 2026-12-02T07:22:04.787836084Z
 req_type: Task
 tags:
 - carried-from:TASK-3970
 - finding-hash:1afb1927
 - from-review:TASK-3970
+- strict
 relationships:
 - rel_type: References
   target_id: 01a22598-a18a-7df3-b47d-ad0f3d181bc0
@@ -37,6 +38,25 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a235a1-689f-7bc1-bb8f-54912edf67f6
+  author: joe
+  timestamp: 2026-12-02T07:21:40.255853786Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a235a1-c873-7f32-a44a-25d205e9ef14
+  author: joe
+  timestamp: 2026-12-02T07:22:04.787834665Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: carried-from:TASK-3970, finding-hash:1afb1927, from-review:TASK-3970
+    new_value: carried-from:TASK-3970, finding-hash:1afb1927, from-review:TASK-3970, strict
+execution_mode: drive
 filed_at:
   code_sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
   branch: pr-4905
