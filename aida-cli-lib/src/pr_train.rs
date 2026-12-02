@@ -2946,9 +2946,7 @@ impl MemberChecks for LiveChecks<'_> {
                     | LabelsUnreadable(_)
                     | LedgerUnreadable(_)
                     | GateConfigUnreadable(_)
-                    | HistoryUnreadable { .. }
-                    | SpecsUnresolved
-                    | ChangedPathsUnresolved => MemberGateError::Unavailable(message),
+                    | HistoryUnreadable { .. } => MemberGateError::Unavailable(message),
                     _ => MemberGateError::Refused(message),
                 })
             }

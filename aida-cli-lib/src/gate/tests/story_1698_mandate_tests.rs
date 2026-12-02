@@ -4298,10 +4298,16 @@ fn story_2893_preview_matches_the_ship_cover_and_writes_no_gate_evidence() {
 pub(crate) fn with_unreadable_mandate_config(mut check: impl FnMut(&Path, &str, &str)) {
     let tmp = tempfile::tempdir().unwrap();
     let (_ambient, head) = story_2893_preview_fixture(tmp.path(), false);
+    let subject = crate::ReviewPrSubject {
+        head_ref: "feature".into(),
+        commit_subjects: vec!["change".into()],
+    };
+    crate::with_review_pr_subject(subject, || check(tmp.path(), &head, "resolved to specs"));
     std::fs::create_dir_all(crate::test_home::test_home().join(".aida/config.toml")).unwrap();
     story_2893_subject(|| check(tmp.path(), &head, "gate config unreadable"));
     std::fs::remove_file(tmp.path().join(".aida-store/objects/TASK/000/TASK-1.yaml")).unwrap();
     story_2893_subject(|| check(tmp.path(), &head, "gate config unreadable"));
+    story_2893_subject(|| check(tmp.path(), &"0".repeat(40), "could not be pinned"));
     crate::test_exec::write_executable(&tmp.path().join("gh-stub"), "#!/bin/sh\nexit 1\n");
     story_2893_subject(|| check(tmp.path(), &head, "exclusion evidence"));
 }

@@ -127,14 +127,14 @@ fn pr_train_unreadable_gate_config_retains_held_member_at_preland_recheck() {
             request_full: false,
             released_member: None,
         };
-        c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
+        c.mandate = live.mandate_cover(42, &[], "feature", head);
         let row = check_one(&mut c, "main", 42, Ok(None));
         assert!(!row.eligible && row.evidence != Evidence::Read);
         let config_failed = reason.starts_with("gate config");
         assert_eq!(row.evidence == Evidence::Unknown, config_failed);
         live.read_only = false;
         c.read_only = false;
-        c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
+        c.mandate = live.mandate_cover(42, &[], "feature", head);
         let events = crate::events::read_all(&crate::pr_cmd::pr_ship_hold_root(root));
         assert!(events.iter().any(|event| matches!(
             &event.kind,
@@ -145,9 +145,9 @@ fn pr_train_unreadable_gate_config_retains_held_member_at_preland_recheck() {
         ports.gate_checks = Some(std::mem::replace(&mut c, FakeChecks::new()));
         let mut rails = ForgeRails::new(&mut ports, "task-4030".into());
         let out = drive(&mut rails, fms(&[42])).unwrap();
-        assert!(out.landed.is_empty() && out.ejected.is_empty(), "{out:?}");
-        assert!(out.error.unwrap().contains(reason));
-        assert_eq!(rails.live.len(), 1);
+        assert!(out.landed.is_empty() && out.ejected.len() + rails.live.len() == 1);
+        assert_eq!(rails.live.len(), usize::from(reason != "resolved to specs"));
+        assert!(reason == "resolved to specs" || out.error.unwrap().contains(reason));
         c = ports.gate_checks.take().unwrap();
     });
 }
