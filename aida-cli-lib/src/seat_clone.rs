@@ -1526,6 +1526,8 @@ fn run_commit_sandboxed(
     )
 }
 
+/// All seat reads (dispatch, merge state, reachability, coverage, status, refs,
+/// counts and salvage) route here, including session end, ship and fast gate.
 /// The one sandbox runner: the probe sandbox when `commit_identity` is
 /// `None`, the commit sandbox with that identity otherwise.
 // trace:TASK-2053 trace:TASK-2712 | ai:claude
@@ -1571,11 +1573,10 @@ fn run_sandboxed_as(
             end.saturating_duration_since(Instant::now()).min(budget)
         })
     };
-    if remaining().is_zero() {
-        return Err(failed("the clone scan deadline elapsed".into()));
-    }
-    let run = || {
-        retry_readonly_mount_race(readonly, remaining(), |remaining| {
+    let mut limit = Duration::ZERO;
+    let mut run = || {
+        limit = remaining();
+        retry_readonly_mount_race(readonly, limit, |remaining| {
             let mut cmd = std::process::Command::new("bwrap");
             cmd.args(&sandbox)
                 .arg(program)
@@ -1619,10 +1620,14 @@ fn run_sandboxed_as(
         crate::BoundedCommandOutput::SpawnFailed => Err(failed(
             "bwrap is not available to sandbox the probe".to_string(),
         )),
-        crate::BoundedCommandOutput::TimedOut => Err(failed(format!(
-            "the sandboxed {program} command for seat {} did not finish (attempt budget {budget:?})",
-            clone.display()
-        ))),
+        crate::BoundedCommandOutput::TimedOut => {
+            let operation = args.get(if program == "sh" { 2 } else { 0 });
+            let operation = operation.and_then(|arg| arg.to_str()).unwrap_or(program);
+            let seat = clone.display();
+            Err(failed(format!(
+                "seat {seat} {operation} did not finish (deadline elapsed, limit {limit:?})"
+            )))
+        }
     }
 }
 
@@ -1708,7 +1713,7 @@ git status --porcelain=v1 -z --ignored=no --untracked-files=all --ignore-submodu
         "sh",
         &["-c".as_ref(), script.as_ref()],
         PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        None,
     )
     .map_err(|error| anyhow::anyhow!("{error}"))
 }
@@ -1771,7 +1776,7 @@ pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
 
 /// Read only HEAD reachability for final lane reporting, inside the clone sandbox.
 // trace:BUG-2464 | ai:codex
-pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<bool> {
+pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Result<bool> {
     let out = run_sandboxed_until(
         clone,
         main,
@@ -1784,10 +1789,10 @@ pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<boo
             "--remotes".as_ref(),
         ],
         PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        None,
     )
-    .ok()?;
-    Some(!out.is_empty())
+    .map_err(|why| anyhow::anyhow!("HEAD remote reachability: {why}"))?;
+    Ok(!out.is_empty())
 }
 
 /// Whether the leased branch contains work beyond the host-pinned seat base.
@@ -1884,7 +1889,7 @@ fn remote_missing_commits_via(
     let deadline = host_deadline();
     let scan_end = match remotes {
         "--remotes=origin" => deadline,
-        _ => ship_cleanup_cap(None),
+        _ => None,
     };
     // A remote tip absent from the clone cannot excuse anything there. Git
     // failures (including a broken HEAD) refuse rather than guessing zero.
@@ -5902,7 +5907,7 @@ fn commit_pending_with(
                 program,
                 args,
                 PROBE_OUTPUT_CAP,
-                Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+                None, // Each read gets the shared attempt budget.
             )
             .map_err(|why| anyhow::anyhow!("{why}"))
         })

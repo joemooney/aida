@@ -503,6 +503,8 @@ impl SeatState {
                 // trace:TASK-2938 | ai:codex
                 head_has_unpushed: facts.as_ref().and_then(|_| {
                     crate::seat_clone::head_has_unpushed_commits(&seat.main, &seat.root)
+                        .map_err(|error| eprintln!("{error:#}"))
+                        .ok()
                 }),
             };
         }

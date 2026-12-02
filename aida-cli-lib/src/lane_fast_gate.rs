@@ -553,7 +553,7 @@ fn commit(main: &Path, tree: &Path, spec: &str, lease: &str, clean: bool) -> Res
 
 /// Probe clone Git only through its existing sandbox. Linked worktrees use
 /// the ordinary sanitized host reader, which refuses private clones.
-fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
+pub(crate) fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
     if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
         match crate::seat_clone::probe(main, tree) {
             crate::seat_clone::Probe::Known(facts) => {

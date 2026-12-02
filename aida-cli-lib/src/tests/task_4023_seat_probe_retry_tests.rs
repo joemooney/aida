@@ -14,15 +14,19 @@ fn task_2053_bwrap_task_4023_seat_probe_retries() {
         &fx.root.join("bwrap-shim/bwrap"),
         format!(
             r#"#!/usr/bin/python3
-import os, pathlib, sys
+import hashlib, os, pathlib, sys
 args = sys.argv[1:]
 i = args.index('--') + 1
 root = pathlib.Path({:?})
-for probe in ('--max-count=1', 'aida-seat-unpushed', 'aida-remote-missing'):
-    marker = root / probe
-    if probe in args[i:] and (not marker.exists() or (root / 'always').exists()):
-        marker.touch()
-        args[i:i] = ['sh', '-c', 'sleep 9; exec "$@"', 'delay']
+marker = root / hashlib.sha256(os.fsencode(repr(args[i:]))).hexdigest()
+exhaust = "aida-seat-unpushed" in args[i:] and (root / "always").exists()
+if marker.exists() and not exhaust:
+    marker.unlink()
+elif i < len(args):
+    (root / "always" if exhaust else marker).open("ab").write(b"x")
+    args[i:i] = ['sh', '-c', 'sleep 9; exec "$@"', 'delay']
+if "aida-remote-missing" in args[i:]:
+    (root / "aida-remote-missing").touch()
 os.execv({:?}, [{:?}, *args])
 "#,
             fx.root, real, real,
@@ -30,16 +34,35 @@ os.execv({:?}, [{:?}, *args])
     );
     let _env =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
-    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
+    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(5)));
+    assert!(!head_has_unpushed_commits(&fx.main, &clone).unwrap());
+    let commit = || {
+        let pending = commit_pending(&fx.main, &clone, "feat", "test").unwrap();
+        assert!(pending.is_none());
+        SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
+        crate::ship_from_seat::PostExitCommit::Clean
+    };
+    let outcome = crate::ship_from_seat::publish_queue_exit_with(
+        &fx.main,
+        "TASK-2053",
+        commit,
+        || probe(&fx.main, &clone),
+        || unreachable!(),
+        || Ok(()),
+    )
+    .unwrap();
+    assert_eq!(outcome, crate::ship_from_seat::QueueExitOutcome::NoChange);
+    assert!(!has_pending_merge(&fx.main, &clone).unwrap());
     assert!(!has_commits_beyond_base(&fx.main, &clone).unwrap());
     let mut gate = crate::lane_fast_gate::reserve(&fx.main, "feat").unwrap();
     assert_eq!(gate.reconcile_branch(&clone).unwrap(), "feat");
+    assert!(crate::lane_fast_gate::snapshot(&fx.main, &clone, "feat").is_ok());
     std::fs::write(fx.root.join("always"), "").unwrap();
     let error = gate.reconcile_branch(&clone).unwrap_err().to_string();
     assert!(error.contains("unpushed commit count"), "{error}");
     assert!(error.contains(clone.to_str().unwrap()), "{error}");
+    assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xx");
     std::fs::remove_file(fx.root.join("always")).unwrap();
-    std::fs::remove_file(fx.root.join("aida-seat-unpushed")).unwrap();
     end_session(id, false).unwrap();
     assert!(fx.root.join("aida-remote-missing").exists());
 }
