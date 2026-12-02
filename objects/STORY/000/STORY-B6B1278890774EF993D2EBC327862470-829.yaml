@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-12-01T17:30:05.970854328Z
+modified_at: 2026-12-02T05:16:55.734767085Z
 req_type: Story
 tags:
 - integration
@@ -2136,6 +2136,13 @@ comments:
   content: 'FOLDED from TASK-3644 (SARIF archive name collision within one second) [Draft purge 2026-11-29 (Joe emergency mode 05:00; advisor aida-d3 ruling 05:58; applied by product-15)]: Rare (same inventory, same second); telemetry only.'
   created_at: 2026-11-29T12:39:41.405816523Z
   modified_at: 2026-11-29T12:39:41.405816523Z
+- id: 01a2352f-b8a7-7ca1-b4d2-77b62302864c
+  author: joe
+  content: 'Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-3996: Review follow-up: code-review.html, features.html and engineering-audit.html now read the stored ''aida-theme From STORY-3120 Reviewed sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d  code-review.html, features.html and engineering-audit.html now read the stored ''aida-theme'' preference only in a script at the end of <body> and have no pre-paint <head> script (about.html has one). A visitor whose preference is dark or system-dark sees the light theme flash before the switch applies. Add the same pre-paint head snippet as about.html. '
+  created_at: 2026-12-02T05:16:55.734767085Z
+  modified_at: 2026-12-02T05:16:55.734767085Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
