@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
 
   work.rs:5542–5546 and :5678–5686. An early disk sample is carried through sync and reconciliation into a persisted deferral before the later duplicate-claim check. Space may recover or sync may reveal another owner's claim before the annotation is written. Recheck disk and claim eligibility before persisting the deferral.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:28:37.835706675Z
-modified_at: 2026-12-01T11:28:37.835706675Z
+modified_at: 2026-12-02T04:58:13.200737465Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-12-01T11:28:37.835749141Z
+history:
+- id: 01a2351e-1350-7911-b333-0eb878adb140
+  author: joe
+  timestamp: 2026-12-02T04:58:13.200732983Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
   branch: pr-4951
