@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-11-24T04:13:20.305644475Z
+modified_at: 2026-12-02T19:24:00.157271474Z
 req_type: Task
 tags:
 - diagnostics
@@ -25,6 +25,13 @@ comments:
   content: 'Draft to Approved: advisor-122 disposition 2026-11-23 21:14 (LOW priority, strict lock code, MAIN, drive, <=300 lines). HOLD: launch only after BUG-2740 lands, based on it.'
   created_at: 2026-11-24T04:13:20.305644475Z
   modified_at: 2026-11-24T04:13:20.305644475Z
+- id: 01a23837-24be-7482-ba1e-a5ccebcb2039
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-02 12:25): Joe confirmed in chat that the work machine (host disrad-dvp98b3puw) is NOT meant to do any work. Its lease on this spec is unauthorized. Home seats may --force-claim this spec.'
+  created_at: 2026-12-02T19:24:00.157271474Z
+  modified_at: 2026-12-02T19:24:00.157271474Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
