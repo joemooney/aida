@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-02T02:11:40.059141714Z
+modified_at: 2026-12-02T02:25:41.507418829Z
 req_type: Task
 relationships:
 - rel_type:
@@ -397,6 +397,25 @@ comments:
   modified_at: 2026-12-02T01:45:53.741993565Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23492-70e9-7312-9b77-6cc56a65da05
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f145daeaa247fac351518cd95dbb633387fa9ddd. This is the merge-only update for PR #5043. It combines the published PR head d196bfbe91 with promotion 75 at 540d5666b2, which includes #5062. I reviewed the merge-base diff, checked the working diff against HEAD, and checked for untracked files. Replaying the merge with the repository's JSON union driver produced the exact committed tree c30c198cff9744384597d29ad42f58971c44c404. The ratchet manifest was the sole conflict and its 31 groups contain the exact union of the parent inventories. The PR's code and template paths match the approved 40d9b070c6.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/review_blocking.rs:305 verifies that the rendered guidance requires a concrete failure within the claimed criterion's scope and ties it to changed code.
+    - AC2: [evidence: behavioral-test] The same test checks the regression-or-own-claim rule from aida-core/templates/skills/aida-review.md:1510.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/review_launch.rs:567 exercises dispatcher-supplied round three and a distinct previous head with a same-head WAITING verdict. Direct-launch context, signed-history supersession, ledger event ordering, and legacy GitLab aliases remain outside the advisor's merge-only scope.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 verifies strict launch prompt bytes and headless arguments with the setting absent and explicitly false. aida-cli-lib/src/review_blocking.rs:76 gates the context lookup on the same trusted snapshot as the blocking policy.
+
+    The adversarial pass checked consistency between the configuration key, trust inventory, and template markers. The tests cover inline TOML comments, a quoted boolean lookalike, opposing worktree settings, and invalid blocking classes. Both parent inventories were checked for dropped tests and duplicate entries through the union comparison and the source ratchet. The merge preserves the existing authority checks and test coverage. No merge-specific fix was needed.
+
+    Validation passed: cargo fmt --all -- --check, Git whitespace checks, the 318-test source ratchet, all 3 targeted TASK-4014 tests, all 53 CI guard tests, and all 48 fast gates. The clean worktree retains the merge commit for host publication. Independent review and hosted CI on this exact merge head await that publication.
+  created_at: 2026-12-02T02:25:41.507418829Z
+  modified_at: 2026-12-02T02:25:41.507418829Z
+  session_id: 01a234854fc2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
