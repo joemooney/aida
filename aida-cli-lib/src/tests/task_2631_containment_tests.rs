@@ -530,7 +530,9 @@ fn bug_2752_remote_policy_refuses_until_published() {
     assert!(!error.contains("--vendor claude"), "{error}");
 
     assert!(
-        crate::config_cmd::offer_init_codex_native(root.path(), true, true, || Ok(true)).unwrap()
+        crate::config_cmd::apply_init_native_offer(root.path(), true, true, |_| Ok(true))
+            .unwrap()
+            .is_some()
     );
     git(root.path(), &["commit", "-qam", "local native policy"]);
     // Remote-backed launches trust the published tip. Local writes alone

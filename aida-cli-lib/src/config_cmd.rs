@@ -1853,6 +1853,13 @@ pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool
                 config_commit::config_change_hint()
             );
         }
+        let committed = aida_core::git_ops::host_git_command(root)
+            .args(["show", &format!("HEAD:{relative}")])
+            .output();
+        anyhow::ensure!(
+            committed.is_ok_and(|blob| blob.status.success() && blob.stdout == expected.as_bytes()),
+            "could not verify that committed {relative} matches the native sandbox opt-in; review the commit, correct the config if needed, then rerun `aida init --agent {vendor}`"
+        );
         println!("  committed {relative}: {subject}");
         if aida_core::git_ops::has_remote(root, "origin") {
             let destination = crate::cast_recording::shell_quote(&format!("refs/heads/{default}"));

@@ -88,6 +88,17 @@ def exercise(root, aida):
     assert git("rev-parse", "HEAD").strip() == unpublished_base
     git("restore", "--", path)
 
+    wrapper.write_text('#!/bin/sh\ncase " $* " in *" chore(init): opt into native sandbox -- .aida/config.toml "*)\n'
+                       'printf "\\n# concurrent config edit\\n" >> .aida/config.toml\n'
+                       f'esac\nexec {real_git} "$@"\n')
+    wrapper.chmod(0o755)
+    result = terminal(*init)
+    wrapper.unlink()
+    assert "Native sandbox opt-in skipped: could not verify that committed" in result, result
+    assert 'rerun `aida init --agent codex`' in result, result
+    assert "# concurrent config edit" in git("show", f"HEAD:{path}")
+    git("reset", "--hard", unpublished_base)
+
     result = terminal(*init)
     assert explanation in result, result
     assert tomllib.loads(git("show", f"main:{path}"))["contained"]["vendors"]["codex"] == "native"

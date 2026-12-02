@@ -348,7 +348,7 @@ fn init_interactive_selection_survives_conflicting_saved_settings() {
         assert_eq!(selection, scaffold_selection);
         assert_eq!(selection.codex, chosen == "codex");
         let offered = std::cell::Cell::new(false);
-        config_cmd::offer_init_codex_native(dir.path(), selection.codex, true, || {
+        config_cmd::apply_init_native_offer(dir.path(), selection.codex, true, |_| {
             offered.set(true);
             Ok(false)
         })
