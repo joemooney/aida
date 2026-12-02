@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T03:53:01.932257774Z
+modified_at: 2026-12-02T04:18:15.577933074Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -185,6 +185,22 @@ comments:
   modified_at: 2026-12-02T03:50:07.945294745Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234f9-81d9-79e1-841c-1f6b5aa10231
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 50b36ebf66e58f848b34eefd7280a146521529bf and the native worktree patch (patch ID 25464f941aa11d2d6e695109aa7db9c33c5c7648). Inspected the merge-base diff and pending edits. Hosted CI evidence will bind to the head the launcher publishes.
+
+    AC1: [evidence: behavioral-test] PASS. At aida-cli-lib/src/pr_train_journal.rs:218–229 the train enables subreaping under the pull mutex before spawn. At aida-cli-lib/src/tests/story_1690_train_tests.rs:7463–7467 the orphan's recorded PPid must match the train before SIGINT. The test requires immediate group ESRCH at line 7500. The targeted lane run passed all 203 tests, including train_interrupt_reaps_the_pull_and_stops_its_group and next_train_boards_while_landed_trains_pull_is_running.
+
+    The first sweep found that keeping the flag set caused the next pass in the same process to fail claim admission. The scoped guard clears it on return and the existing next-train test passed on rerun, including its failed and timed-out pull paths. TERM, KILL, the wait, and the absence probe use the same process group. The fixture exercises both a direct helper and a pre-signal orphan. An active supervisor or a failed subreaper setup refuses before spawn. The cleanup retains its same-group boundary and two-second deadline.
+
+    Formatting and the 317-test ratchet manifest check passed. All 53 CI guard tests passed. The first fast gate passed all 48 checks and the final patch's fast gate is running.
+  created_at: 2026-12-02T04:18:15.577933074Z
+  modified_at: 2026-12-02T04:18:15.577933074Z
+  session_id: 01a234e21f1b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe

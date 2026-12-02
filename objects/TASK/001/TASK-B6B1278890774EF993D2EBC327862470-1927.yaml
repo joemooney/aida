@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-02T04:11:51.706221891Z
+modified_at: 2026-12-02T04:17:36.568232111Z
 req_type: Task
 relationships:
 - rel_type:
@@ -429,6 +429,21 @@ comments:
   modified_at: 2026-12-02T04:02:57.776441013Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a234f8-e800-7cd0-a124-8e5278b8b0af
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 1c5ca5da9fdb4a7716e1d37a8dc5a55d106d41f8. Merge-only review of PR #5043 against its merge base a1c7bf67586. Reviewed the worktree diff and checked for untracked files. Both were empty.
+
+    AC1: [evidence: documentation-inspection] The claimed-acceptance rubric requires a concrete scenario within the criterion and changed code (aida-core/templates/skills/aida-review.md:1503). AC2: [evidence: documentation-inspection] The net-safety rubric requires a pinned main comparison and routes hardening to follow-up (same file, line 1509). AC3: [evidence: behavioral-test] The focused test in aida-cli-lib/src/review_launch.rs:567 exercises a dispatcher-provided round three and an earlier distinct head after a same-head WAITING record. Its scope is the existing launch fixture. AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 compares default-off and explicitly false prompt and argv bytes. aida-cli-lib/src/review_blocking.rs:305 exercises boolean parsing and rejects worktree overrides. The setting is inventoried in scripts/config-trust.toml:1005 and reads the same trusted config snapshot as the blocking classes (aida-cli-lib/src/gate/kernel_deps.rs:915).
+
+    Reconstructed the merge and confirmed that the sole conflict was scripts/ratchet-set.json. Its parsed groups equal the 32-group union of both parents. The PR logic, template and tests match the pre-merge PR parent byte for byte, and the incoming source and tests match main. Checked config key spelling, boolean and inline-comment parsing, absent and explicit values, repeated-head handling, and trusted config fallback. The calibration closure is gated by opt-in and valid policy. The merge adds no authority path or test weakening. No follow-up edits were needed for the merge.
+
+    cargo fmt --all -- --check, git diff --check, make check-templates, and check-ratchets.py --only-set passed (319 tests enumerated). The focused tests, guard tests and fast gate were submitted to the lane runner. At inspection GitHub still reported f145daeaa2; its CI evidence predates this merge. The native host owns publication of the merge commit and the subsequent review and train handoff.
+  created_at: 2026-12-02T04:17:36.568232111Z
+  modified_at: 2026-12-02T04:17:36.568232111Z
+  session_id: 01a234f359d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe

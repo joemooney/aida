@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-02T03:57:41.211496237Z
+modified_at: 2026-12-02T04:15:23.106616137Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -206,6 +206,20 @@ comments:
   modified_at: 2026-12-02T03:43:20.281882369Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234f6-e06d-7b13-b099-129e66949240
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a41506c6255242b62a488af63d71ea39e7f92868 plus the 20-line native seat diff. Reviewed the merge-base diff against origin/main and checked the working tree for additional changes.
+
+    AC1: [evidence: behavioral-test] PASS at aida-cli-lib/src/tests/bug_2629_rework_scan_tests.rs:200. With a regular file at bindings/BUG-9000 and no by-spec hint, checked candidate discovery returns None. The production resolver returns the PR #1 findings with no open-change override. The targeted gate-ledger and queue-work run recorded 129 passed and one ignored. Replacing is_none_or with is_some_and in the production candidate filter recorded one failing test at the PR #1 assertion (exit 101). Restored work.rs and verified it against HEAD.
+
+    Probes: The displayed PR reference matches the production renderer. The fixture verifies the certified one-key set before corrupting the directory entry, then checks refused discovery and the production result. The run also covered the existing marker and writer-fence refusal tests. The round adds no authority path and leaves existing tests in place. No actionable findings after the probes. The fixture verifies the single-label fallback; exact-head PR CI follows host publication.
+  created_at: 2026-12-02T04:15:23.106616137Z
+  modified_at: 2026-12-02T04:15:23.106616137Z
+  session_id: 01a234e66230
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22876-5de7-7e12-aeb7-560758459ea4
   author: joe
