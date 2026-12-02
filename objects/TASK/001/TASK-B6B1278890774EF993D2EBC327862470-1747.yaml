@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T05:09:06.808380873Z
+modified_at: 2026-12-02T05:09:38.774599520Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -233,6 +233,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope. The generated worksheet refers to the requirement description. The authoritative brief and subsequent advisor rulings specify the following checks.. Triage reason: r3 strict CR #5080 @0880561e'
   created_at: 2026-12-02T05:09:06.808373391Z
   modified_at: 2026-12-02T05:09:06.808373391Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23528-8865-7b10-885b-25fdfa29401e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3717):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0880561e6903
+    Recorded: 2026-12-02T05:05:17.556924080+00:00
+    Findings:
+    1. TASK-3717 AC1, aida-cli-lib/src/pr_train_journal.rs:234–240. When try_wait observes the pull leader exit, it reaps the leader and immediately clears PULL. A normal or failed pull can leave a live or exited same-group helper already adopted by the train. If the polling thread takes the lock after SIGINT/SIGTERM arrives but before the signal thread does, the handler then sees an empty slot, skips cleanup, and can exit with the helper still running or unreaped. Dropping the subreaper flag does not reap or release already adopted children. Retain group ownership across leader exit and settle adopted members before relinquishing it. Add coverage for cancellation as the leader exits with an adopted helper still present.
+    2. TASK-3717 AC1 (round 2 group disappearance), aida-cli-lib/src/pr_train_journal.rs:189–199. stop_pull reaps at most one child per iteration and sleeps 10 ms even when waitpid just reaped one. A group with roughly 200 or more already-exited adoptable members can exhaust the two-second deadline solely because the loop throttles successful reaps, leaving zombies at train exit. Drain ready children without sleeping between successful reaps, check the deadline throughout, and back off only when no reap can make progress.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T05:09:38.533745675Z
+  modified_at: 2026-12-02T05:09:38.533745675Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
