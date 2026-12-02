@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:13:54.109089604Z
+modified_at: 2026-12-02T13:16:20.505459018Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -49,6 +49,13 @@ comments:
     The final-source make check-ci-fast retry passed all 48 gates. The additional focused stall-fixture rerun on the final source is compiling in lane job j20261202T130745147-2-0. The earlier 338-test train run executed and passed both timeout assertions before the environment-read refactor.
   created_at: 2026-12-02T13:13:54.109089604Z
   modified_at: 2026-12-02T13:13:54.109089604Z
+  session_id: 01a236cb9d65
+  harness_version: codex-cli 0.167.0
+- id: 01a236e6-20c2-7f51-b181-4c909eebef87
+  author: dirtlab
+  content: 'Final validation: the focused final-source train-check fixture executed and passed (1 test). Its stalled labels case names hold-labels in text output and its stalled open-PR listing names open PR discovery. Final fast gate: 48 passed. The native publication declaration is Refs-only.'
+  created_at: 2026-12-02T13:16:20.505459018Z
+  modified_at: 2026-12-02T13:16:20.505459018Z
   session_id: 01a236cb9d65
   harness_version: codex-cli 0.167.0
 history:
