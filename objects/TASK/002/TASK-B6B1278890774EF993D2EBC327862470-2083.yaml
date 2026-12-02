@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T12:15:27.345638935Z
+modified_at: 2026-12-02T12:15:54.233516032Z
 req_type: Task
 tags:
 - strict
@@ -71,6 +71,22 @@ comments:
   modified_at: 2026-12-02T12:15:05.041720861Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a236ae-c8bb-76f1-82e1-fc7b6e419358
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5101):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: adaa740bb300
+    Recorded: 2026-12-02T12:13:45.399863122+00:00
+    Findings:
+    1. TASK-4030 — aida-cli-lib/src/gate/mandate_ship.rs:730–858: The recording collector already knows the human-gate config is unreadable, but store discovery and the fallible stable-snapshot collection can return TraceEvidenceUnreadable before GateConfigUnreadable is emitted. For example, a persistently dirty relevant spec can exhaust snapshot retries. The recording train adapter at aida-cli-lib/src/pr_train.rs:2918–2937 converts that result to Refused, so two matching pre-land observations retire the train and eject the member. Preserve the observed config failure across store collection errors while retaining sticky exclusion recording where evidence is available. Add a regression combining unreadable config with store collection failure.
+    2. TASK-4030 — aida-cli-lib/src/tests/story_2824_train_check_tests.rs:133–141: The regression calls LiveChecks::mandate_cover directly and feeds its error to FakeForge. It skips typed_gate_member_with and LiveTrainForge::observe_gate, so a regression that flattens the typed error into Refused on the live pre-land path would still pass. Exercise LiveTrainForge::observe_gate using scripted forge inputs, or share the full production observation path between LiveTrainForge and the regression. Verify the test fails if the live observation converts the unreadable config to a settled refusal.
+    3. TASK-4030 — aida-cli-lib/src/gate/mandate_ship.rs:857 and aida-cli-lib/src/pr_train.rs:2920: Add TASK-4030 trace comments to the production branches that preserve and classify the typed refusal. The current TASK-4030 trace is on the regression test.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T12:15:54.043038637Z
+  modified_at: 2026-12-02T12:15:54.043038637Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
