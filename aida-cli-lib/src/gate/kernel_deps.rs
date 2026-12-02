@@ -1037,6 +1037,17 @@ pub(crate) mod review_blocking {
         Ok(matches!(effective(root).policy, Policy::Tiers(_)))
     }
 
+    // trace:TASK-4029 | ai:codex
+    pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
+        let config = crate::trusted_config::read_trusted_config_toml_local(root)
+            .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+        let get = |key| config.as_ref()?.get("review")?.get(key);
+        (
+            get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
+            get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
+        )
+    }
+
     /// Use the existing structured finding format, retaining the finding evidence.
     /// Explicit classification is supplied by the reviewer, never guessed from prose.
     pub(crate) fn apply(root: &Path, findings: &[String]) -> Result<Vec<String>> {
