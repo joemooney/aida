@@ -501,6 +501,17 @@ impl Fx {
     }
 }
 
+// trace:TASK-3682 | ai:codex
+#[test]
+fn task3682_quick_cli_exit_persists_forge_calls() {
+    let fx = Fx::new(Forge::PureGit);
+    write_exec(&fx.gh, "#!/bin/sh\necho '{}'\n");
+    let out = fx.aida(&["plan", "capture", "1", "--stdout"]);
+    assert!(out.status.success(), "{out:?}");
+    let log = std::fs::read_to_string(fx.root.join("home/.aida/forge-calls.log")).unwrap();
+    assert_eq!(log.lines().filter(|line| line.ends_with(" cli")).count(), 2);
+}
+
 /// Snapshot equality that names the first differing lines.
 fn assert_same(after: &str, before: &str, context: &str) {
     if after == before {
