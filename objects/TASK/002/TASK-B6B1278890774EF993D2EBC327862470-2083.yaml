@@ -15,10 +15,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T10:11:57.680073319Z
+modified_at: 2026-12-02T11:02:58.203941711Z
 req_type: Task
 tags:
 - strict
+comments:
+- id: 01a2366c-73ac-7a92-9503-4ad5ef9e17a1
+  author: joe
+  content: 'ADVISOR 2026-12-02 04:04: SCOPE ADDED from TASK-3871 (c): carry the typed GateConfigUnreadable through the recording path (record_exclusions=true) so LiveTrainForge::observe_gate reports Transient and KEEPS members on an unreadable gate config instead of ejecting them (mandate_ship.rs ~732, pr_train.rs ~2911-2927/~5335-5354), plus a read_only=false regression.'
+  created_at: 2026-12-02T11:02:58.203941711Z
+  modified_at: 2026-12-02T11:02:58.203941711Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
