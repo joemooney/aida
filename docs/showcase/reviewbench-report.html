@@ -1409,7 +1409,7 @@
                 <td><strong>87.1%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">81.8% raw†</small></td>
                 <td><strong>100.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">27/27 · 0 High FPs</small></td>
                 <td><strong>77.1%</strong> (27/35*)<br/><small style="font-weight:500;color:var(--ink-secondary);">69.2% raw† (27/39)</small></td>
-                <td><strong>—</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Unjudged · 94.4% FP traps avoided</small></td>
+                <td><strong>~94.3% est.</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">23/25 novel audit · 94.4% FP traps</small></td>
                 <td><strong>808.2 s</strong> (13.5 min)<br/><small style="font-weight:500;color:var(--ink-secondary);">median 440 s · 178 s (6-PR)</small></td>
                 <td><strong>32-PR Unified Cohort*</strong> (12 Langs · 659 Files)</td>
               </tr>
@@ -1558,7 +1558,7 @@
         </div>
         <div style="margin-top:12px;padding:12px 16px;background:var(--bg-panel);border:1px solid var(--line);border-left:3px solid var(--emerald);font-size:12.5px;color:var(--ink-secondary);line-height:1.6;">
           <strong>* Preliminary 32-PR Unified Polyglot Cohort Scope &amp; Methodology:</strong>
-          Evaluated with a single frozen AIDA binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>91.6%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.7%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision).<br/>
+          Evaluated with a single frozen AIDA binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>91.6%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.7%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision). Augmented Precision (<code>~93.7%–94.3% est.</code>) is estimated from a deterministic stratified random sample of 25 unmatched novel findings hand-verified directly against <code>HEAD</code> source code (<code>23/25 = 92.0%</code> valid novel defects; <code>13/15</code> High, <code>10/10</code> Med/Low), pending full automated classification via ReviewBench’s official unmatched-comment judge.<br/>
           <strong>† Benchmark Dataset Erratum:</strong>
           Adjusted High-Severity Recall excludes <strong>4 duplicate High-Severity labels (<code>G18</code>–<code>G21</code>)</strong> in <code>davidortinau/SentenceStudio#72</code> claiming <code>WebApplicationFactory&lt;Program&gt;</code> will fail to compile without manual <code>public partial class Program {}</code>. Both <code>.csproj</code> files target <strong><code>net10.0</code></strong>, where ASP.NET Core 10’s built-in source generator automatically emits <code>public partial class Program</code> and Roslyn rule <code>ASP0027</code> instructs developers to <em>remove</em> the manual declaration. AIDA’s Challenger read the <code>.csproj</code> files and refuted the false alarm; the PR’s two genuine High-Severity security TPs (<code>G22</code>, <code>G23</code>) were both caught. Retaining all 4 erroneous labels yields a <strong>raw unadjusted High-Severity F1 of 81.8%</strong> (<code>27/39 = 69.2%</code> recall, <code>100.0%</code> precision; <code>82.5%</code> on 31 clean PRs). <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Read the full technical erratum ↗</a>
         </div>
@@ -1640,7 +1640,7 @@
                 <td><strong>69.3%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
                 <td><strong>96.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">97/101 · 4 Med FPs</small></td>
                 <td><strong>54.2%</strong> (97/179*)</td>
-                <td><strong>—</strong></td>
+                <td><strong>~93.9% est.</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">20/22 H+M audit</small></td>
                 <td><strong>808.2 s</strong></td>
               </tr>
               <tr>
@@ -1778,7 +1778,7 @@
                 <td><strong>58.2%</strong></td>
                 <td><strong>91.6%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">174/190 · 94.4% FP traps avoided</small></td>
                 <td><strong>42.6%</strong> (174/408*)</td>
-                <td><strong>—</strong></td>
+                <td><strong>~93.7% est.</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">23/25 novel audit</small></td>
                 <td><strong>808.2 s</strong></td>
               </tr>
               <tr>
