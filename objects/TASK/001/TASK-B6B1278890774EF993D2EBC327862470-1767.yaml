@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
 
   Test gap (reporting code): Policy::read's new check that escalation_minutes must exceed drought_minutes (landing_drought.rs:68-72) has no test. Neither does the default of escalation_minutes = 2 x drought_minutes for a non-default drought_minutes. story_3131_defaults_when_section_absent covers only the 60/120 default.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:29:06.855858137Z
-modified_at: 2026-12-02T22:11:02.893420965Z
+modified_at: 2026-12-02T22:11:31.288872124Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -107,6 +107,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a238d0-1758-7611-b996-978e2925911a
+  author: joe
+  timestamp: 2026-12-02T22:11:31.288868393Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
