@@ -1,8 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a23630-c3ff-73c3-91ed-34700feda2fa
-  position: -1743000
+  position: -1744000
   added_by: role:implementer
-  added_at: 2026-12-02T13:13:53.120324575Z
+  note: re-set the ≤50 ruling on the queue item
+  added_at: 2026-12-02T13:16:33.665912410Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
