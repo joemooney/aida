@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a durable cap field in the STORE: `aida queue rework SPEC --line-cap N` records a per-ROUND line cap on the queued work item. Behind a per-project setting (default OFF = today's behaviour; a documented key + config-trust entry), `aida ship --from-seat` reads the cap from the store and REFUSES when this round's diff exceeds it, naming the count and the cap. The work stays retained in the seat.
   - AC2: tests: knob OFF → unchanged; ON + no cap → unchanged; ON + over cap → refused with counts, work retained; ON + under cap → publishes. (No PR-total cap, waivers or native lane publish: those are S2.)
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-02T00:12:45.787462201Z
+modified_at: 2026-12-02T00:16:37.526064417Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -27,6 +27,16 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2341c-4496-7a83-a3f9-5981098ad4ed
+  author: joe
+  timestamp: 2026-12-02T00:16:37.526054561Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
   branch: main
