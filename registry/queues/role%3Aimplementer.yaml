@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: -1677000
+  added_by: role:implementer
+  note: 'CR #5039 @b3476df1: regression F2'
+  added_at: 2026-12-02T00:38:01.380305900Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
   position: -1676000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: 'punt: redesign cap as durable field'
   added_at: 2026-12-01T23:32:03.303260565Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
-  position: -1674000
-  added_by: role:implementer
-  note: '#5039 conflicts after p74'
-  added_at: 2026-12-01T23:26:40.314614507Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22814-bc39-7781-90de-faaf820c2c7c
