@@ -22,6 +22,21 @@ relationships:
 - rel_type: References
   target_id: 01a20b60-4ecb-7e80-9a09-9680dfdf97d5
   created_at: 2026-11-30T14:28:13.877023380Z
+comments:
+- id: 01a2343a-fcde-77a0-83bb-ea368a6670db
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 17:49):
+    # TASK-3719 (MAIN; advisor-123 19:25 approved; drain; review follow-up). Lane: CODEX. NEW branch from main. ≤40 changed lines. Commit trailer: (TASK-3719). Read `aida show TASK-3719 --full` first.
+    PROBLEM: in aida-cli-lib/src/queue_cmd/work.rs, the typed EARLY disk refusal (~:5542-5546, ~:5678-5685) survives the pull and branch reconciliation unchanged and is applied before the duplicate-claim check (~:6501-6509), so a pickup can defer a row even though disk space recovered in the meantime.
+    DO (AC1): re-check disk availability AFTER the pull and branch reconciliation (immediately before the decision that applies it), instead of carrying the early refusal through unchanged; keep the early fast-path only as an optimisation that never blocks on its own.
+    TEST (AC2): the disk is low at the early check but recovered by the post-pull check → the pickup proceeds; still low at both → refused as today.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for queue_cmd::work, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-02T00:49:44.951792257Z
+  modified_at: 2026-12-02T00:49:44.951792257Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
   author: joe
