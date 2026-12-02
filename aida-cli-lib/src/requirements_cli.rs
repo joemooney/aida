@@ -3623,14 +3623,28 @@ fn run_add(
 
                     {
                         let last = &added;
+                        // trace:TASK-3694 | ai:codex
+                        let agent_output = agent_output_mode();
+                        let lookup_id = last.display_id();
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
                             "Added: {} - {}",
-                            aida_core::node_alias::agreed_and_local(
-                                last.agreed_id.as_deref(),
-                                last.spec_id.as_deref()
-                            ),
+                            if agent_output {
+                                match last.spec_id.as_deref() {
+                                    Some(local)
+                                        if !aida_core::id_identity::same_id(&lookup_id, local) =>
+                                    {
+                                        format!("{lookup_id} ({local})")
+                                    }
+                                    _ => lookup_id.clone(),
+                                }
+                            } else {
+                                aida_core::node_alias::agreed_and_local(
+                                    last.agreed_id.as_deref(),
+                                    last.spec_id.as_deref(),
+                                )
+                            },
                             last.title
                         );
                         // A contained session files the spec into the store
@@ -3941,12 +3955,12 @@ fn run_add(
                         // Agent mode keeps its TOON `next` block; the two never both fire.
                         // trace:TASK-974 trace:STORY-737 | ai:claude
                         if let Some(sid) = last.spec_id.as_deref() {
-                            if agent_output_mode() {
-                                // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-                                // Scripts consume the canonical ID from the TOON next block.
+                            if agent_output {
+                                // Use the primary stored ID from the confirmation.
+                                // trace:TASK-3694 | ai:codex
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
-                                    &aida_core::id_identity::render_id(sid),
+                                    &lookup_id,
                                 );
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
@@ -6975,11 +6989,11 @@ fn run_show(
                                 let mut lines: Vec<String> = Vec::new();
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
                                 let friendly = req.friendly_id();
-                                lines.push(crate::toon::scalar("id", &friendly));
+                                lines.push(crate::toon::scalar("id", &req.display_id()));
                                 if !friendly.eq_ignore_ascii_case(&req.display_id()) {
                                     lines.push(crate::toon::scalar(
                                         "canonical_id",
-                                        &req.display_id().to_ascii_uppercase(),
+                                        &req.display_id(),
                                     ));
                                 }
                                 if let Some(origin) = req.spec_id.as_deref() {
@@ -7238,6 +7252,7 @@ fn run_show(
                                 // the valid next transition(s) for THIS spec's current
                                 // state, templated with its id. trace:TASK-974
                                 // trace:BUG-1767 | ai:claude — stored-aware.
+                                // trace:TASK-3694 | ai:codex
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
