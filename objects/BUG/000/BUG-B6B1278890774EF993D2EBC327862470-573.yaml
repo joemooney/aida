@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:28:55.246311796Z
+modified_at: 2026-12-02T13:37:36.103746830Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -64,6 +64,13 @@ comments:
   created_at: 2026-12-02T13:28:55.246305712Z
   modified_at: 2026-12-02T13:28:55.246305712Z
   session_id: 01a236cb9d65
+- id: 01a236f9-f32e-7ea3-952a-deae46f3f92f
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-02 06:42): the lane''s STRICT candidate is gate/ledger/checked.rs cross-label discovery. TASK-3683 (promotion 77, ad32e5fbb42, landed ~04:20) switched spec_change_keys to strict checked discovery, and the --check budget timeouts were first seen ~05:30, so TASK-3683 is the prime suspect. Plan: land #5104 (timing instrumentation, Refs-only) after review, then run ''AIDA_TRAIN_CHECK_TIMINGS=1 aida pr train --check 5043'' on the iMac to confirm. The fix round is STRICT (gate/ledger): likely bound discovery wall-clock or reuse one discovery per --check, never weakening the fail-closed None → full-scan semantics.'
+  created_at: 2026-12-02T13:37:36.103746830Z
+  modified_at: 2026-12-02T13:37:36.103746830Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
