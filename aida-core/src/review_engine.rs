@@ -2371,7 +2371,7 @@ pub fn format_codegraph_batch_context_markdown(
                 }
             } else {
                 out.push_str(
-                    "  - **Inbound External Callers**: 0 (no external call sites found in CodeGraph index — verify whether this symbol is unused/deprecated or whether an active sibling implementation also needs this change)\n",
+                    "  - **Inbound External Callers**: 0 (no source-code AST call sites found in CodeGraph index — verify whether this symbol is unused/deprecated or whether an active sibling implementation also needs this change; note CodeGraph does not index XML/MSBuild targets, YAML/JSON config, DI containers, or reflection)\n",
                 );
             }
             if !sym.sample_callees.is_empty() {

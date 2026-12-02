@@ -22,18 +22,24 @@ Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True i
 (2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue; \
 however, when this change introduces a new security/auth mode, configuration switch, or \
 production code path that silently fails open or bypasses authentication/authorization when \
-a setting is omitted or at its default, makes unchanged code newly reachable/wrong, fixes a \
+a setting is omitted or at its default, adds new filesystem or security operations on an \
+unvalidated user-supplied path parameter, makes unchanged code newly reachable/wrong, fixes a \
 bug in one copy of a helper while leaving an identical buggy helper/callee in the same package \
 unfixed, or rewrites a codec/handler that actively calls a buggy helper producing concrete data \
 corruption or security failure, treat that as change-relevant rather than dismissing it as pre-existing), \
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
+refute speculative local-filesystem TOCTOU/symlink-swap races when the directory is already \
+restricted to the current user (`0700`) or no attacker-controlled concurrent local writer exists; \
 for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
 syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \
 'what-if' edge-case requests for additional prose rules). \
 For `high` or `critical` findings, refute ONLY when you can cite concrete counter-evidence from \
 the code shown (a guard, unreachable path, or type/contract invariant); do NOT refute a `high` \
 or `critical` finding merely because a referenced caller, callee, or layer lives in another \
-file/batch not shown here or based on unverified external runtime/spec assumptions. \
+file/batch not shown here, or by assuming an unshown compiler, SDK, or framework version \
+automatically generates a missing declaration, visibility shim, or runtime guard, or by citing \
+CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP handlers, or \
+reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
 Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
 finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";
