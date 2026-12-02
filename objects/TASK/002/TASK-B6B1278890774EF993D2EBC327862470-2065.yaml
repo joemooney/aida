@@ -1,0 +1,26 @@
+id: 01a23417-fa53-7bb2-b9d8-4c28349f26d4
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2065
+agreed_id: TASK-4026
+title: 'STORY-3327 S2: role-gated spec+head waivers, a PR-total cap vs the actual base, and the gate on native lane publish'
+description: |
+  STORY-3327 slice S2 (after S1; advisor-123 17:12).
+
+  ## Acceptance
+  - AC1: a role-gated ADVISOR waiver for spec + head in the same store location lets an over-cap publish proceed for exactly that head; and an optional PR-total cap (`--pr-cap M`) measured against the PR's ACTUAL base (not the seat's clone-creation pin).
+  - AC2: the same gate on the native lane publication path (not only --from-seat), robust to reused seats and failed-lane recovery advancing the PR; tests for the waiver (right head / wrong head), the PR-total cap, and the native path.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T00:11:56.371586535Z
+modified_at: 2026-12-02T00:11:56.371586535Z
+req_type: Task
+filed_at:
+  code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce49341eeb
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
