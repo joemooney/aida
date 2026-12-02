@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T01:01:32.858334509Z
+modified_at: 2026-12-02T01:22:23.516461701Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -38,6 +38,22 @@ comments:
   modified_at: 2026-12-02T00:50:27.515531725Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23458-7ce2-7990-b0d0-4776e9c426dc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 413f156f4eaf98a9800c0f3ce25581fa2661b00e. Reviewed the empty origin/main...HEAD diff, both tracked native-lane edits, and the empty untracked list.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/pr_train_journal.rs:151 sends group SIGTERM for either interrupt, allows 250 ms, then calls the existing group SIGKILL and wait before exiting. The test exercises a TERM trap and TERM-resistant processes.
+    AC2: [evidence: behavioral-test] PASS. aida-cli-lib/src/tests/story_1690_train_tests.rs:7449 exercises both train exit codes, the SIGINT grace marker, group absence on return, leader reaping, and descendant termination. The executed regression passed (1 test, lane job j20261202T011351329-2-0).
+
+    Deep pass. Both interrupt signals converge on the same group ID. The production path takes a typed child ID, and the fixture trims the newline before parsing its decimal PGID. An empty child slot skips cleanup. The mutex covers spawn, polling, escalation and wait, and both signals target the entire active group. Retaining the unreaped leader prevents PGID reuse during the grace period. Escalation still runs if the first signal send fails. This adds no authority path. The regression checks the TERM-resistant descendant case without deleting or ignoring the prior checks. Orphan zombie reaping remains with the system reaper, and cleanup targets members of the pull process group.
+
+    The initial fixture failed while waiting inside the TERM trap. The revised fixture isolates TERM delivery from descendant cleanup and passed the rerun. Formatting, the 311-test ratchet manifest, all 52 CI guard tests, all 48 FAST gates, and git diff whitespace checks passed. The patch changes 32 lines. PR-head CI evidence awaits host publication.
+  created_at: 2026-12-02T01:22:23.516461701Z
+  modified_at: 2026-12-02T01:22:23.516461701Z
+  session_id: 01a23444ad51
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
