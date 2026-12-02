@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T15:15:38.177005735Z
+modified_at: 2026-12-02T15:16:53.899246115Z
 req_type: Task
 tags:
 - codex
@@ -122,6 +122,13 @@ comments:
   created_at: 2026-12-02T15:15:38.418985360Z
   modified_at: 2026-12-02T15:15:38.418985360Z
   session_id: 01a2374f83dd
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23754-7d7b-75b1-a711-6efd1f22f6a7
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:18) TASK-3881 r3 (codex, ≤60 lines, integration): CHANGE THE DESIGN, don''t patch windows. The r2 CR @58f1c2a3 (5 findings: concurrent-edit fixture, worktree data-loss window, branch-switch race, a false refusal with Git filters, early-race coverage) is fan-out from re-reading the worktree. Commit EXACTLY the bytes init wrote via plumbing: blob = git hash-object -w --path .aida/config.toml (so clean filters match a normal add) from init''s in-memory bytes; build the tree from the captured HEAD tree with only that path replaced; commit-tree with parent = the captured HEAD; then update-ref HEAD <new> <captured-old> (compare-and-swap: refuse if HEAD or the branch moved). Never touch the user''s index or other worktree files; leave the worktree file as init wrote it. Tests: a concurrent edit after the write is NOT committed (the worktree keeps it, the commit has init''s bytes); a branch switch/HEAD move → CAS refusal; a filtered config does not false-refuse. A CR → park.'
+  created_at: 2026-12-02T15:16:53.755991056Z
+  modified_at: 2026-12-02T15:16:53.755991056Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
