@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T07:25:57.523058678Z
+modified_at: 2026-12-02T07:42:43.533572878Z
 req_type: Task
 relationships:
 - rel_type:
@@ -122,6 +122,22 @@ comments:
   modified_at: 2026-12-02T07:13:42.828351480Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a235b4-b190-7583-97b8-d145b33b7dce
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bb0bec16a4b48817b73a6015a5597c12a4d2bc3c, including the merge-base diff and the native worktree patch (32 insertions, 8 deletions). The host will assign the new commit SHA.
+
+    AC1: [evidence: behavioral-test] deferred_findings_comment_mode_records_each_hash_once_on_source exercises both writers with explicit mixed no-tier verdicts. It verifies the retained request-changes verdict, the two deferred-only comments and their hashes, then retries with the setting removed and an edited comment. The legacy sweep reuses persisted source hashes when it can resolve the source. The CLI writer guide now describes both destinations.
+
+    AC2: [evidence: behavioral-test] The same test commits this repository's actual review stanza in the fixture, classifies a fresh P2 finding, and records it twice. The source gains one comment and the requirement count stays fixed. The explicit spec-mode fixture still creates linked Drafts.
+
+    The review checked positional finding metadata, trusted TOML, zero/one/multiple findings, edited comment text, and the locked retry path. The refusal still governs readiness, and source resolution stays optional on the legacy sweep path. Mixed delivery continues to consume canonical positional finding metadata. The targeted suite passed 133 tests with one existing benchmark ignored. All 53 CI guard tests, formatting, whitespace, and the 320-entry ratchet manifest check passed. The fast gate is running in the launcher, and hosted CI follows publication.
+  created_at: 2026-12-02T07:42:43.533572878Z
+  modified_at: 2026-12-02T07:42:43.533572878Z
+  session_id: 01a235a50ad9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe

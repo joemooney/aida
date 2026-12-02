@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:26:48.488114739Z
-modified_at: 2026-12-02T07:35:28.402357409Z
+modified_at: 2026-12-02T07:38:55.432579579Z
 req_type: Task
 tags:
 - carried-from:TASK-3970
@@ -31,6 +31,24 @@ comments:
   modified_at: 2026-12-02T07:20:49.790032071Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a235b1-369e-71a1-9d2f-d2ed7374ca12
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0e6b3cd2d13a9d84c3f9be587224a530daadee2d. Reviewed the empty origin/main merge-base diff and the native worktree diff of tests/test_containment_conformance.py. Git reported no untracked additions.
+
+    AC1: [evidence: behavioral-test] The AGY continuation (line 475) and native run (line 1586) each require one call with the fixture's stdout.jsonl, the full ordered file-tool target list, and the checks saved in the report. The Codex continuation and native tests assert zero calls (lines 117 and 1634). All 76 conformance tests passed. In-memory mutations at each call site failed on a missing call, terminal writes as targets, a detached copy of the checks, and a call for Codex. The tests passed with the original implementations.
+
+    Deep pass
+    - Cross-reference: Expected target paths and check IDs come from the fixture layout, independently of the generated report.
+    - Formats: The assertions compare Path objects and JSON-compatible values. Existing receipt parser regressions exercise malformed and conflicting receipts.
+    - Multiplicity: Each AGY call must occur exactly once with all five or six rows. Both Codex paths require zero calls.
+    - Adversarial inputs: Terminal-write targets and detached results fail the spy assertions. Empty AGY logs still trigger the fixture's invalid-run refusal.
+    - Strict containment: The diff changes only tests and adds no reachable authority or bypass. Existing refusal assertions remain active. The wiring tests replace vendor launches with fixtures, so this evidence covers routing and report wiring.
+  created_at: 2026-12-02T07:38:55.432579579Z
+  modified_at: 2026-12-02T07:38:55.432579579Z
+  session_id: 01a235ada68c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2303d-a312-7303-a577-d5c1f5db7514
   author: joe
