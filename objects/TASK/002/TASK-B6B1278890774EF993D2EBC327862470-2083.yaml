@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T14:14:57.574252609Z
+modified_at: 2026-12-02T14:15:00.608427177Z
 req_type: Task
 tags:
 - strict
@@ -226,6 +226,13 @@ comments:
   content: 'r2 strict CR #5101 @d800c705'
   created_at: 2026-12-02T14:14:57.397451979Z
   modified_at: 2026-12-02T14:14:57.397451979Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2371c-35af-7780-9719-92f9016ab875
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:15) TASK-4030 r3 (codex, STRICT, ≤40 lines, integration). Enforce at the single classification point: on the LIVE pre-land recheck, EVERY ''*Unreadable'' refusal (TraceEvidenceUnreadable, LabelsUnreadable, LedgerUnreadable, GateConfigUnreadable) maps to MemberGateError::Unavailable → Transient (no land, no eject); only a DECIDED refusal ejects. Keep the BUG-2214 refusal reporting for all of them (record, then classify). Test a combined failure (config + trace read) through observe_member_gate, with mutation proof. This matches how --check already treats them as Unavailable.'
+  created_at: 2026-12-02T14:15:00.608427177Z
+  modified_at: 2026-12-02T14:15:00.608427177Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
