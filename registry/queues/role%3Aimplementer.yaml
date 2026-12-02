@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
+  position: -1698000
+  added_by: role:implementer
+  note: 'r2 strict CR #5080 @50b36ebf'
+  added_at: 2026-12-02T03:50:09.072262402Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
   position: -1697000
   added_by: role:implementer
@@ -32,12 +39,6 @@
   added_by: role:implementer
   note: 'train eject: stacked drift #5066'
   added_at: 2026-12-02T03:04:08.906904075Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
-  position: -1692000
-  added_by: role:implementer
-  added_at: 2026-12-02T02:38:00.192633014Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22815-d8ea-7162-885c-b7a14e15e447
