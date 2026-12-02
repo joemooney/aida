@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:52:21.217497611Z
+modified_at: 2026-12-02T11:52:48.596870113Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -314,6 +314,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3902 AC1 is partial. TASK-3382 passes for tracking-ref preservation and marker suppression in hygiene previews and maintenance counts. The hourly applied hygiene path reaches the shared emitter, and the regression runs hygiene twice and asserts one UnshippedWorkDetected event. TASK-3383 is partial: the guide and reap summary were corrected, but the shipped CLI help still describes a universal merge requirement and promises open PRs are never touched. FAST gates, FAST compile, and Build (ubuntu-latest) passed on the reviewed SHA. The FAST run skipped full test shards. Review used source and existing evidence without local tests. The head is seven commits behind integration. The base edits to the guide and ratchet manifest do not affect these findings.. Triage reason: r3 CR #5094 @a7aa7a8a'
   created_at: 2026-12-02T11:52:21.217496419Z
   modified_at: 2026-12-02T11:52:21.217496419Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23699-a433-7f01-87f7-04e3d24b5c28
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3902):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a7aa7a8a98f8
+    Recorded: 2026-12-02T11:49:24.389185906+00:00
+    Findings:
+    1. TASK-3383 / TASK-3902 AC1: `aida session reap --help` still says every reaped session must have a Done or Completed spec and a merged branch (agent_launch_args.rs:783–787). `aida session hygiene --help` repeats that rule and promises that open PRs are never touched (lines 828–833). An exited attested reviewer can qualify on a closed-unmerged PR before the spec-status check (session_reap.rs:191–196), and an open PR on a private clone's branch does not veto an otherwise qualifying historical merge, as the updated lifecycle fixture demonstrates. Operators relying on the built-in help still get the incorrect policy TASK-3383 asks this PR to correct. Align both help texts and the CLI help snapshot with the guide's distinct predicates.
+    2. Deferred follow-up: the hourly hygiene path runs the exhaustive unshipped detector before agent GC, reap, and reclaim (session_hygiene.rs:409–410). The detector passes no deadline (session_reap.rs:916–918 and status_prs.rs:2567–2583), so enough slow per-branch Git or forge probes can spend the scheduler's entire 300-second ceiling before any cleanup starts. Give detection a bounded share of the hygiene budget and preserve progress on cleanup.
+    3. Deferred follow-up D1 (existing disposition): the read-only origin probe can retain a fully published clone if origin advanced to a descendant whose commit object is missing locally (seat_clone.rs:2605, 2948). Report publication as unverified and corroborate ancestry for applied reap without writing tracking refs during preview.
+    4. Deferred follow-up D2 (existing disposition): origin_oids buffers the remote command's output before applying the 5,000-distinct-OID cap (seat_clone.rs:2686–2702). Bound both streams in bytes and discard incomplete publication evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T11:52:48.435723020Z
+  modified_at: 2026-12-02T11:52:48.435723020Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
