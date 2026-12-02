@@ -569,6 +569,14 @@
       ]
     },
     {
+      "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "scope": "filter",
+      "filter": "task3720_multiline_hold_renders_one_pass_row",
+      "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
+      "tests": ["task3720_multiline_hold_renders_one_pass_row"]
+    },
+    {
       "package": "aida-testkit",
       "target": [
         "--lib"
