@@ -18,7 +18,7 @@ use crate::review_report::{
 };
 use crate::vendors::review_runner::{
     review_vendor, review_vendor_ext, AuthRequired, QuotaExceeded, ReviewVendor,
-    DEFAULT_REVIEW_VENDOR,
+    DEFAULT_REVIEW_VENDOR, REVIEW_VENDORS,
 };
 use crate::{detect_forge_from_origin, extract_acceptance_section, find_project_root, Storage};
 use aida_core::exec_context::Environment;
@@ -230,6 +230,20 @@ pub struct ReviewPrepareArgs {
     #[clap(long, requires = "run_review")]
     #[clap(help_heading = "Advanced")]
     pub follow_up: bool,
+
+    /// Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto`
+    /// to pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery.
+    /// Novel findings are merged and deduplicated before the `--adversarial` challenger pass.
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "AGENT", requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub second_finder: Option<String>,
+
+    /// Reasoning effort for `--second-finder` (defaults to the primary Finder's effort).
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "LEVEL", requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub second_finder_effort: Option<String>,
 
     /// Emit machine-readable JSON output.
     #[clap(long)]
@@ -649,8 +663,27 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         } else {
             None
         };
+        let second_finder_spec = args
+            .second_finder
+            .as_deref()
+            .or(rules_cfg.second_finder.as_deref());
+        let second_finder_effort_flag = args
+            .second_finder_effort
+            .as_deref()
+            .or(rules_cfg.second_finder_effort.as_deref());
+        let second_finder_call = resolve_second_finder_call(
+            &call,
+            second_finder_spec,
+            second_finder_effort_flag,
+            trusted,
+        )?;
         let pass = challenge.as_ref().map(|(pass, _)| pass);
-        let passes = [Some(call.vendor()), pass.map(|p| p.vendor())];
+        let second_pass = second_finder_call.as_ref();
+        let passes = [
+            Some(call.vendor()),
+            second_pass.map(|p| p.vendor()),
+            pass.map(|p| p.vendor()),
+        ];
         ensure_postable(args.post_comment, passes.into_iter().flatten())?;
         // A signed-out codex would otherwise retry silently until the
         // deadline. trace:TASK-3955 | ai:claude
@@ -659,6 +692,10 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         if !batches.is_empty() {
             call.sandbox_check(SIGN_IN_DEADLINE)?;
             call.sign_in_check(SIGN_IN_DEADLINE)?;
+            if let Some(sf) = second_pass {
+                sf.sandbox_check(SIGN_IN_DEADLINE)?;
+                sf.sign_in_check(SIGN_IN_DEADLINE)?;
+            }
         }
         // A signed-out or unsandboxable challenger is unavailable from the
         // start (exit 4), never a silent hang. trace:TASK-3955 TASK-3670 | ai:claude
@@ -685,6 +722,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             });
         let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches(
             &call,
+            second_pass,
             challenge_pass.clone(),
             lookup_env,
             &batches,
@@ -723,7 +761,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         runner_metrics = metrics;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
-        for runner in std::iter::once(&call).chain(pass) {
+        for runner in std::iter::once(&call).chain(second_pass).chain(pass) {
             if !runner.may_post() && !unconfined.contains(&runner.label()) {
                 unconfined.push(runner.label());
             }
@@ -1467,10 +1505,516 @@ fn ensure_in_inventory(inventory: &ClassifiedInventory, found: &[RawReviewFindin
 }
 
 const PROMPT_HEAD: &str = "Review this batch of a code change for defects. Report only \
-files listed below. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
+files listed below (when a listed file calls a buggy helper or updates an unused/deprecated \
+symbol while leaving an active sibling untouched, anchor the finding on the listed file that \
+introduces or relies on it). Check for: data races across lock/unlock boundaries and helper \
+calls, edits to symbols with 0 external callers that miss the active sibling implementation, \
+and bugs in called helpers or duplicate helpers in the same package. Calibrate severity: defects \
+that break core change behavior, corrupt data, cause races/crashes, break clean builds, or fail \
+open on security/auth are `high` or `critical`. Reply with JSON only: {\"findings\":[{\"path\":\"<listed file>\",\
 \"severity\":\"critical|high|medium|low\",\"category\":\"bug|security|race|perf|untested-path\",\
 \"message\":\"...\",\"existing_code\":\"verbatim lines from the new file\"}],\
 \"files\":[{\"path\":\"<listed file>\",\"status\":\"reviewed\"}]}\n\n";
+
+/// True when `line` looks like a function/method declaration for `name` (not a call site)
+/// across Go, Rust, C#, Java, Kotlin, TypeScript/JavaScript, Python, PHP, and C/C++.
+// trace:STORY-3120 | ai:antigravity
+fn is_function_definition_line(line: &str, name: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with("//")
+        || trimmed.starts_with("/*")
+        || trimmed.starts_with('*')
+        || trimmed.starts_with('#')
+        || trimmed.starts_with("--")
+    {
+        return false;
+    }
+    let needle_paren = format!("{name}(");
+    let needle_gen = format!("{name}<");
+    let pos = trimmed.find(&needle_paren).or_else(|| {
+        trimmed
+            .find(&needle_gen)
+            .filter(|&p| trimmed[p..].contains('('))
+    });
+    let Some(pos) = pos else {
+        return false;
+    };
+    let prefix = &trimmed[..pos];
+    if let Some(prev) = prefix.as_bytes().last() {
+        if prev.is_ascii_alphanumeric() || *prev == b'_' || *prev == b'.' || *prev == b'>' {
+            return false;
+        }
+    }
+    if prefix.ends_with("->") || prefix.ends_with("?.") || prefix.ends_with("::") {
+        return false;
+    }
+    const DECL_PREFIXES: &[&str] = &[
+        "func ",
+        "fn ",
+        "pub ",
+        "pub(",
+        "async ",
+        "def ",
+        "function ",
+        "export ",
+        "private ",
+        "protected ",
+        "public ",
+        "internal ",
+        "static ",
+        "override ",
+        "virtual ",
+        "abstract ",
+        "sealed ",
+        "extern ",
+        "suspend ",
+        "fun ",
+        "inline ",
+        "constexpr ",
+    ];
+    if DECL_PREFIXES.iter().any(|kw| trimmed.starts_with(kw)) {
+        return true;
+    }
+    if (trimmed.starts_with("const ") || trimmed.starts_with("let "))
+        && (trimmed.contains("=>") || trimmed.contains("= function"))
+    {
+        return true;
+    }
+    // Bare method definition inside a class/impl (e.g. TS/JS/C++ `renderShape(x) {`).
+    if !trimmed.contains(';')
+        && (trimmed.ends_with('{') || trimmed.ends_with(')') || trimmed.ends_with("=>"))
+        && !prefix.contains('=')
+        && !prefix.contains('(')
+        && !prefix.contains('.')
+        && !trimmed.starts_with("if ")
+        && !trimmed.starts_with("if(")
+        && !trimmed.starts_with("for ")
+        && !trimmed.starts_with("for(")
+        && !trimmed.starts_with("while ")
+        && !trimmed.starts_with("while(")
+        && !trimmed.starts_with("switch ")
+        && !trimmed.starts_with("return ")
+        && !trimmed.starts_with("await ")
+        && !trimmed.starts_with("throw ")
+        && !trimmed.starts_with("new ")
+    {
+        return true;
+    }
+    false
+}
+
+/// Extract distinctive called function/method identifiers (`fooBar(`, `x.FooBar(`) from source lines.
+// trace:STORY-3120 | ai:antigravity
+fn extract_called_identifiers<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    min_len: usize,
+    require_multi_word: bool,
+) -> Vec<String> {
+    const COMMON_CALLEES: &[&str] = &[
+        "return",
+        "switch",
+        "select",
+        "sizeof",
+        "typeof",
+        "string",
+        "format",
+        "append",
+        "delete",
+        "assert",
+        "expect",
+        "println",
+        "printf",
+        "sprintf",
+        "errorf",
+        "fprintf",
+        "unwrap",
+        "toString",
+        "toLowerCase",
+        "toUpperCase",
+        "indexOf",
+        "lastIndexOf",
+        "forEach",
+        "substring",
+        "startsWith",
+        "endsWith",
+        "replaceAll",
+        "trimStart",
+        "trimEnd",
+        "padStart",
+        "padEnd",
+        "isEmpty",
+        "IsNullOrEmpty",
+        "IsNullOrWhiteSpace",
+        "GetBytes",
+        "WriteLine",
+        "ReadLine",
+        "ToArray",
+        "ToList",
+        "ToString",
+        "ContainsKey",
+        "TryGetValue",
+        "GetOrDefault",
+        "addEventListener",
+        "removeEventListener",
+        "querySelector",
+        "createElement",
+        "getElementById",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "hasOwnProperty",
+        "defineProperty",
+        "stringify",
+        "preventDefault",
+        "stopPropagation",
+        "toHaveBeenCalled",
+        "toHaveBeenCalledWith",
+        "toStrictEqual",
+        "toEqual",
+        "toContain",
+        "assertEquals",
+        "assertTrue",
+        "assertFalse",
+        "assertNotNull",
+        "unwrap_or",
+        "unwrap_or_else",
+        "ok_or_else",
+        "push_str",
+        "starts_with",
+        "ends_with",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "to_owned",
+        "as_bytes",
+        "is_empty",
+        "iter_mut",
+        "into_iter",
+        "filter_map",
+    ];
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for line in lines {
+        let bytes = line.as_bytes();
+        let mut i = 0usize;
+        while i < bytes.len() {
+            if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+                let start = i;
+                while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                    i += 1;
+                }
+                let end = i;
+                let followed_by_call = i < bytes.len() && bytes[i] == b'(';
+                if followed_by_call && end > start {
+                    let name = &line[start..end];
+                    let is_multi_word =
+                        name.contains('_') || name.bytes().skip(1).any(|b| b.is_ascii_uppercase());
+                    if name.len() >= min_len
+                        && name.len() <= 56
+                        && (!require_multi_word || is_multi_word)
+                        && !COMMON_CALLEES.contains(&name)
+                        && seen.insert(name.to_owned())
+                    {
+                        out.push(name.to_owned());
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+/// For a large file split across multiple patch windows, attach bounded bodies of same-file
+/// helpers/methods called from this window whose definitions live outside `part.start..=part.end`.
+/// Prevents split-window blindness (for example a lock/unlock in window 1 calling a helper in
+/// window 2 that reads shared fields without holding the lock).
+// trace:STORY-3120 | ai:antigravity
+fn collect_cross_window_same_file_helpers(
+    path: &str,
+    part: &PatchWindow,
+    full_text: &str,
+) -> String {
+    const MAX_HELPERS: usize = 6;
+    const MAX_HELPER_LINES: usize = 55;
+    const MAX_TOTAL_BYTES: usize = 6_144;
+
+    let called = extract_called_identifiers(
+        part.body
+            .lines()
+            .filter_map(|l| l.strip_prefix('+').or_else(|| l.strip_prefix(' '))),
+        6,
+        true,
+    );
+    if called.is_empty() {
+        return String::new();
+    }
+    let called_set: BTreeSet<&str> = called.iter().map(String::as_str).collect();
+    let all_lines: Vec<&str> = full_text.lines().collect();
+    if all_lines.is_empty() {
+        return String::new();
+    }
+
+    let mut sections: Vec<String> = Vec::new();
+    let mut seen_names: BTreeSet<String> = BTreeSet::new();
+    let mut total_bytes = 0usize;
+
+    for (idx, line) in all_lines.iter().enumerate() {
+        if sections.len() >= MAX_HELPERS || total_bytes >= MAX_TOTAL_BYTES {
+            break;
+        }
+        let line_no = idx + 1;
+        if line_no >= part.start && line_no <= part.end {
+            continue;
+        }
+        let matched = called_set
+            .iter()
+            .copied()
+            .find(|name| !seen_names.contains(*name) && is_function_definition_line(line, name));
+        let Some(name) = matched else {
+            continue;
+        };
+        seen_names.insert(name.to_owned());
+
+        let base_indent = line.len() - line.trim_start().len();
+        let mut snippet = String::new();
+        let mut saw_open_brace = false;
+        let end_idx = (idx + MAX_HELPER_LINES).min(all_lines.len());
+        for (j, body_line) in all_lines[idx..end_idx].iter().enumerate() {
+            let cur_no = idx + j + 1;
+            snippet.push_str(&format!("L{cur_no}: {body_line}\n"));
+            if body_line.contains('{') {
+                saw_open_brace = true;
+            }
+            if j > 0 && saw_open_brace {
+                let t = body_line.trim();
+                let ind = body_line.len() - body_line.trim_start().len();
+                if t == "}" && ind <= base_indent {
+                    break;
+                }
+            }
+        }
+        let block = format!(
+            "### Helper `{name}` in {} (starting line {line_no})\n{}\n",
+            code_span(path),
+            fenced(&snippet)
+        );
+        if total_bytes + block.len() > MAX_TOTAL_BYTES {
+            let remaining = MAX_TOTAL_BYTES.saturating_sub(total_bytes);
+            if remaining >= 256 {
+                let mut cut = remaining;
+                while cut > 0 && !block.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                sections.push(format!("{}\n... (truncated)\n", &block[..cut]));
+            }
+            break;
+        }
+        total_bytes += block.len();
+        sections.push(block);
+    }
+
+    if sections.is_empty() {
+        return String::new();
+    }
+    format!(
+        "## Same-File Helper Definitions Outside This Window (Read-Only Reference)\n\
+         The functions/methods below are defined elsewhere in {} and called from this window. \
+         Verify lock/unlock discipline, state mutation, and error handling across the call boundary:\n\n{}",
+        code_span(path),
+        sections.join("\n")
+    )
+}
+
+/// Deterministic same-directory lookup for unmodified helper/extension definitions called by
+/// added lines in this batch (for example C# extension methods like `HexToBytes` in
+/// `StringExtensions.cs`, Go package helpers, or Kotlin/Java package utilities). Reads strictly
+/// from git-tracked blobs at `target_rev` screened by `classify_raw_path_exclusion`.
+// trace:STORY-3120 | ai:antigravity
+fn collect_same_dir_callee_definitions(
+    root: &Path,
+    target_rev: &str,
+    batch_files: &[String],
+    patches: &BTreeMap<String, String>,
+    content_cache: &BTreeMap<String, String>,
+    excludes: &[(&str, CompiledGlob)],
+    seen_paths: &mut BTreeSet<String>,
+) -> String {
+    const MAX_CALLEE_CANDIDATES: usize = 10;
+    const MAX_MATCHED_FILES: usize = 3;
+    const MAX_FILE_FULL_LINES: usize = 80;
+    const MAX_SNIPPET_LINES: usize = 60;
+    const MAX_TOTAL_BYTES: usize = 5_120;
+
+    let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
+    let dirs: Vec<String> = batch_files
+        .iter()
+        .filter(|p| !is_test_like_path(p))
+        .filter_map(|p| Path::new(p).parent().and_then(Path::to_str))
+        .filter(|d| !d.is_empty())
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .take(4)
+        .collect();
+    if dirs.is_empty() {
+        return String::new();
+    }
+
+    let added_lines: Vec<&str> = batch_files
+        .iter()
+        .filter(|p| !is_test_like_path(p))
+        .filter_map(|p| patches.get(p))
+        .flat_map(|patch| {
+            patch
+                .lines()
+                .filter_map(|l| l.strip_prefix('+').filter(|rest| !rest.starts_with("++")))
+        })
+        .collect();
+    if added_lines.is_empty() {
+        return String::new();
+    }
+
+    let mut candidates = extract_called_identifiers(added_lines.into_iter(), 7, true);
+    // Drop identifiers already defined inside one of this batch's own files.
+    candidates.retain(|name| {
+        !batch_files.iter().any(|p| {
+            content_cache
+                .get(p)
+                .is_some_and(|body| body.lines().any(|l| is_function_definition_line(l, name)))
+        })
+    });
+    let candidates: Vec<String> = candidates.into_iter().take(MAX_CALLEE_CANDIDATES).collect();
+    if candidates.is_empty() {
+        return String::new();
+    }
+
+    let mut patterns: Vec<String> = Vec::with_capacity(candidates.len());
+    for name in &candidates {
+        patterns.push(format!("{name}("));
+    }
+    let mut args: Vec<&OsStr> = vec![
+        OsStr::new("grep"),
+        OsStr::new("-n"),
+        OsStr::new("-I"),
+        OsStr::new("-F"),
+    ];
+    for pat in &patterns {
+        args.push(OsStr::new("-e"));
+        args.push(OsStr::new(pat));
+    }
+    args.push(OsStr::new(target_rev));
+    args.push(OsStr::new("--"));
+    for d in &dirs {
+        args.push(OsStr::new(d));
+    }
+    let Ok(bytes) = git_bytes(root, &args) else {
+        return String::new();
+    };
+    let stdout = String::from_utf8_lossy(&bytes);
+
+    let mut matched_defs: Vec<(String, usize, String)> = Vec::new();
+    let mut matched_file_set: BTreeSet<String> = BTreeSet::new();
+    for line in stdout.lines() {
+        if matched_defs.len() >= MAX_MATCHED_FILES {
+            break;
+        }
+        let Some((_, rest)) = line.split_once(':') else {
+            continue;
+        };
+        let Some((path_raw, rest2)) = rest.split_once(':') else {
+            continue;
+        };
+        let Some((line_no_str, text)) = rest2.split_once(':') else {
+            continue;
+        };
+        let Ok(line_no) = line_no_str.parse::<usize>() else {
+            continue;
+        };
+        let Some(path) = is_safe_lookup_path(path_raw) else {
+            continue;
+        };
+        if batch_set.contains(path.as_str())
+            || is_test_like_path(&path)
+            || seen_paths.contains(&path)
+            || matched_file_set.contains(&path)
+            || aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), excludes)
+                .is_some()
+        {
+            continue;
+        }
+        let Some(matched_name) = candidates
+            .iter()
+            .find(|name| is_function_definition_line(text, name))
+        else {
+            continue;
+        };
+        matched_file_set.insert(path.clone());
+        matched_defs.push((path, line_no, matched_name.clone()));
+    }
+
+    if matched_defs.is_empty() {
+        return String::new();
+    }
+
+    let mut sections: Vec<String> = Vec::new();
+    let mut total_bytes = 0usize;
+    for (path, line_no, name) in matched_defs {
+        if total_bytes >= MAX_TOTAL_BYTES {
+            break;
+        }
+        let Ok(Some(text)) =
+            read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
+        else {
+            continue;
+        };
+        if text.trim().is_empty() {
+            continue;
+        }
+        seen_paths.insert(path.clone());
+        let all_lines: Vec<&str> = text.lines().collect();
+        let snippet = if all_lines.len() <= MAX_FILE_FULL_LINES {
+            all_lines
+                .iter()
+                .enumerate()
+                .map(|(i, l)| format!("L{}: {l}", i + 1))
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else {
+            let start = line_no.saturating_sub(5).max(1);
+            let end = (start + MAX_SNIPPET_LINES - 1).min(all_lines.len());
+            all_lines[start - 1..end]
+                .iter()
+                .enumerate()
+                .map(|(i, l)| format!("L{}: {l}", start + i))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let block = format!(
+            "### Same-Package Callee `{name}` in {} (line {line_no})\n{}\n",
+            code_span(&path),
+            fenced(&snippet)
+        );
+        if total_bytes + block.len() > MAX_TOTAL_BYTES {
+            let remaining = MAX_TOTAL_BYTES.saturating_sub(total_bytes);
+            if remaining >= 256 {
+                let mut cut = remaining;
+                while cut > 0 && !block.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                sections.push(format!("{}\n... (truncated)\n", &block[..cut]));
+            }
+            break;
+        }
+        total_bytes += block.len();
+        sections.push(block);
+    }
+
+    sections.join("\n")
+}
 
 fn window_context(path: &str, start: usize, end: usize, patch: &str) -> String {
     let body = fenced(patch);
@@ -1737,7 +2281,21 @@ fn batch_prompt_enriched(
             root, range, batch, renames, patches, excludes, playbooks, specs,
         )?
     };
-    if batch.chunk.is_some() {
+    if let Some(part) = &batch.chunk {
+        if let Some(path) = batch.files.first() {
+            if let Some(full_text) = content_cache.get(path) {
+                let helpers = collect_cross_window_same_file_helpers(path, part, full_text);
+                if !helpers.is_empty() {
+                    prompt.push_str(&helpers);
+                }
+            }
+        }
+        if let Some(cg) = codegraph_context {
+            let cg_md = format_codegraph_batch_context_markdown(cg, Some(&batch.files));
+            if !cg_md.is_empty() {
+                prompt.push_str(&cg_md);
+            }
+        }
         return Ok(prompt);
     }
     // Include a compact PR-wide manifest of other modified files so multi-batch
@@ -2748,7 +3306,7 @@ fn collect_batch_cross_file_conventions(
     const MAX_IMPORT_LINES: usize = 80;
     const MAX_BASE_TYPES: usize = 2;
     const MAX_CALL_PATTERNS: usize = 3;
-    const MAX_BYTES: usize = 14_336;
+    const MAX_BYTES: usize = 18_432;
 
     let batch_set: BTreeSet<&str> = batch_files.iter().map(String::as_str).collect();
     let mut sections: Vec<String> = Vec::new();
@@ -2949,6 +3507,34 @@ fn collect_batch_cross_file_conventions(
         }
         total_bytes += block.len();
         sections.push(block);
+    }
+
+    // 1c. Same-directory unmodified callee definitions (e.g. C# extension methods, Go/Kotlin
+    //     package helpers) called by added lines in this batch.
+    let same_dir_defs = collect_same_dir_callee_definitions(
+        root,
+        target_rev,
+        batch_files,
+        patches,
+        content_cache,
+        excludes,
+        &mut seen_import_paths,
+    );
+    if !same_dir_defs.is_empty() {
+        let remaining = MAX_BYTES.saturating_sub(total_bytes);
+        if remaining >= 256 {
+            let capped = if same_dir_defs.len() <= remaining {
+                same_dir_defs
+            } else {
+                let mut end = remaining;
+                while end > 0 && !same_dir_defs.is_char_boundary(end) {
+                    end -= 1;
+                }
+                format!("{}\n... (truncated)\n", &same_dir_defs[..end])
+            };
+            total_bytes += capped.len();
+            sections.push(capped);
+        }
     }
 
     // 2. Grep for base types (`class Foo`) and distinctive sibling method calls (`.Method(`).
@@ -3237,8 +3823,162 @@ fn collect_challenger_evidence_for_findings(
 /// probe the first pending batch sequentially (preserving fail-fast when the
 /// challenger is unavailable) and execute subsequent batches concurrently up to 4.
 // trace:STORY-3120 | ai:claude
+/// Resolve an optional secondary Finder (`--second-finder` or trusted-base `second_finder`)
+/// for multi-vendor dual-finder discovery. Supports `"auto"` (first installed verified vendor
+/// different from primary) or an explicit vendor name. Refuses missing explicit binaries.
+// trace:STORY-3120 | ai:antigravity
+fn resolve_second_finder_call<'a>(
+    primary: &RunnerCall<'a>,
+    spec: Option<&str>,
+    effort_override: Option<&str>,
+    trusted: &TrustedBase,
+) -> Result<Option<RunnerCall<'a>>> {
+    let Some(raw) = spec.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    if raw.eq_ignore_ascii_case("none") || raw.eq_ignore_ascii_case("off") {
+        return Ok(None);
+    }
+    let vendor = if raw.eq_ignore_ascii_case("auto") {
+        let primary_prog = primary.vendor().map(|v| v.program);
+        let picked = REVIEW_VENDORS.iter().copied().find(|v| {
+            v.confinement_verified
+                && Some(v.program) != primary_prog
+                && primary.on_path(v).is_some()
+        });
+        let Some(v) = picked else {
+            eprintln!(
+                "dual-finder review: no secondary confinement-verified vendor installed on PATH; \
+                 continuing with single finder ({})",
+                primary.label()
+            );
+            return Ok(None);
+        };
+        v
+    } else {
+        review_vendor_ext(raw).context("--second-finder")?
+    };
+
+    let mut second = RunnerCall {
+        agent: Some(vendor),
+        checkout: primary.checkout,
+        parent_env: primary.parent_env,
+        pass: "finder-2",
+        deadline: primary.deadline,
+        stdout_cap: primary.stdout_cap,
+        stderr_cap: primary.stderr_cap,
+        tuning: Default::default(),
+    };
+    ensure_agent_installed(&second)?;
+    let inherited_effort = effort_override.or_else(|| {
+        primary
+            .tuning
+            .effort()
+            .filter(|e| vendor.efforts.contains(e))
+    });
+    second.tuning = resolve_for_run(
+        second.vendor(),
+        primary.parent_env,
+        (inherited_effort, None),
+        trusted,
+    )?;
+    eprintln!(
+        "dual-finder review: primary={} secondary={} (effort={})",
+        primary.label(),
+        second.label(),
+        second.tuning.effort().unwrap_or("default")
+    );
+    Ok(Some(second))
+}
+
+/// Extract normalized significant words (`len >= 4`) and backticked identifiers from a finding message
+/// for pre-Challenger dual-finder deduplication.
+// trace:STORY-3120 | ai:antigravity
+fn dual_finder_tokens(msg: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+    const STOP: &[&str] = &[
+        "that", "this", "with", "from", "when", "then", "than", "into", "over", "only", "also",
+        "does", "will", "have", "been", "were", "what", "which", "where", "while", "should",
+        "could", "would", "there", "their", "about", "after", "before", "because", "without",
+        "still", "never", "always", "other", "every", "using", "value", "error", "code", "line",
+        "file", "path", "call", "check", "state", "return", "returns", "result",
+    ];
+    let mut backticks = BTreeSet::new();
+    let mut rest = msg;
+    while let Some((_, after_open)) = rest.split_once('`') {
+        if let Some((inside, after_close)) = after_open.split_once('`') {
+            let clean = inside.trim();
+            if clean.len() >= 3 && clean.len() <= 64 && !clean.contains(' ') {
+                backticks.insert(clean.to_ascii_lowercase());
+            }
+            rest = after_close;
+        } else {
+            break;
+        }
+    }
+    let words: BTreeSet<String> = msg
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .map(str::to_ascii_lowercase)
+        .filter(|w| w.len() >= 4 && !STOP.contains(&w.as_str()))
+        .collect();
+    (backticks, words)
+}
+
+/// Merge primary and secondary Finder candidate lists on a batch before Pass-2 Challenger.
+/// Deduplicates findings on the same file by line proximity + shared category/tokens, shared
+/// backticked identifiers (`>= 2`), or high word Jaccard (`>= 0.45`), promoting severity to
+/// the higher of the two on duplicates and preserving all novel secondary findings.
+// trace:STORY-3120 | ai:antigravity
+fn merge_dual_finder_findings(
+    mut primary: Vec<RawReviewFinding>,
+    secondary: Vec<RawReviewFinding>,
+) -> Vec<RawReviewFinding> {
+    if secondary.is_empty() {
+        return primary;
+    }
+    let mut primary_tokens: Vec<(BTreeSet<String>, BTreeSet<String>)> = primary
+        .iter()
+        .map(|f| dual_finder_tokens(&f.message))
+        .collect();
+
+    for sec in secondary {
+        let (sec_bt, sec_words) = dual_finder_tokens(&sec.message);
+        let dup_idx = primary
+            .iter()
+            .zip(primary_tokens.iter())
+            .position(|(p, (p_bt, p_words))| {
+                if p.path != sec.path {
+                    return false;
+                }
+                let shared_bt = p_bt.intersection(&sec_bt).count();
+                let shared_words = p_words.intersection(&sec_words).count();
+                if shared_bt >= 2 {
+                    return true;
+                }
+                if let (Some(pl), Some(sl)) = (p.start_line, sec.start_line) {
+                    if pl.abs_diff(sl) <= 8
+                        && (p.category == sec.category || shared_words >= 2 || shared_bt >= 1)
+                    {
+                        return true;
+                    }
+                }
+                let union = p_words.union(&sec_words).count();
+                union > 0 && shared_words * 100 >= union * 45
+            });
+        if let Some(idx) = dup_idx {
+            if effective_severity_rank(&sec) > effective_severity_rank(&primary[idx]) {
+                primary[idx].severity = sec.severity;
+            }
+        } else {
+            primary_tokens.push((sec_bt, sec_words));
+            primary.push(sec);
+        }
+    }
+    primary
+}
+
 fn review_batches(
     call: &RunnerCall<'_>,
+    second_finder: Option<&RunnerCall<'_>>,
     challenge: Option<(&RunnerCall<'_>, Option<String>)>,
     lookup: Option<Pass0LookupEnv<'_>>,
     batches: &[ReviewBatch],
@@ -3337,10 +4077,18 @@ fn review_batches(
         .map(|(i, (b, c))| (i, b, c.as_str()))
         .collect();
 
-    for chunk in indexed.chunks(MAX_CONCURRENT_BATCHES) {
+    let finder_chunk_size = if second_finder.is_some() {
+        2
+    } else {
+        MAX_CONCURRENT_BATCHES
+    };
+    for chunk in indexed.chunks(finder_chunk_size) {
         let finder_start = std::time::Instant::now();
-        let finder_outputs: Vec<Result<(String, usize)>> = std::thread::scope(|s| {
-            let handles: Vec<_> = chunk
+        let (finder_outputs, second_outputs): (
+            Vec<Result<(String, usize)>>,
+            Vec<Option<Result<(String, usize)>>>,
+        ) = std::thread::scope(|s| {
+            let primary_handles: Vec<_> = chunk
                 .iter()
                 .map(|&(i, _batch, context)| {
                     s.spawn(move || {
@@ -3355,19 +4103,49 @@ fn review_batches(
                     })
                 })
                 .collect();
-            handles
+            let secondary_handles: Vec<_> = chunk
+                .iter()
+                .map(|&(i, _batch, context)| {
+                    second_finder.map(|sf| {
+                        s.spawn(move || {
+                            let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
+                                runner_failure(pass, &format!("{what} {}", i + 1), e)
+                            };
+                            let full_prompt = format!("{PROMPT_HEAD}{context}");
+                            let prompt_bytes = full_prompt.len();
+                            let out = run_with_transient_retry(sf, &full_prompt)
+                                .map_err(|e| fail(sf, "review batch", e))?;
+                            Ok((out, prompt_bytes))
+                        })
+                    })
+                })
+                .collect();
+            let p_out = primary_handles
                 .into_iter()
                 .map(|h| {
                     h.join()
                         .unwrap_or_else(|_| Err(anyhow::anyhow!("review batch thread panicked")))
                 })
-                .collect()
+                .collect();
+            let s_out = secondary_handles
+                .into_iter()
+                .map(|opt| {
+                    opt.map(|h| {
+                        h.join().unwrap_or_else(|_| {
+                            Err(anyhow::anyhow!("secondary review batch thread panicked"))
+                        })
+                    })
+                })
+                .collect();
+            (p_out, s_out)
         });
         metrics.finder_elapsed_ms += finder_start.elapsed().as_millis() as u64;
 
         let mut pending_challenges: Vec<(usize, Vec<RawReviewFinding>, String)> = Vec::new();
 
-        for (&(i, batch, context), finder_res) in chunk.iter().zip(finder_outputs) {
+        for ((&(i, batch, context), finder_res), second_res) in
+            chunk.iter().zip(finder_outputs).zip(second_outputs)
+        {
             let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
                 runner_failure(pass, &format!("{what} {}", i + 1), e)
             };
@@ -3378,28 +4156,36 @@ fn review_batches(
                 .map_err(anyhow::Error::msg)
                 .context("runner output rejected")
                 .map_err(|e| fail(call, "review batch", e))?;
-            if let Some(part) = &batch.chunk {
-                for path in rows
-                    .iter_mut()
-                    .map(|r| &mut r.path)
-                    .chain(files.files.iter_mut().map(|f| &mut f.path))
-                {
-                    if *path == batch.label {
-                        path.clone_from(&batch.files[0]);
+            let normalize_window =
+                |part: &PatchWindow,
+                 rows: &mut [RawReviewFinding],
+                 files: Option<&mut CoverageLedger>| {
+                    for row in rows.iter_mut() {
+                        if row.path == batch.label {
+                            row.path.clone_from(&batch.files[0]);
+                        }
+                        row.resolved_span = row
+                            .existing_code
+                            .as_deref()
+                            .and_then(|snippet| window_anchor(part, snippet, row.start_line));
+                        let span = row.resolved_span.as_ref();
+                        row.start_line = span
+                            .map(|s| s.start_line)
+                            .or_else(|| row.start_line.filter(|n| part.target_lines.contains(n)));
+                        row.end_line = span.map(|s| s.end_line);
+                        row.anchor_status =
+                            Some(span.map_or("unanchored", |s| &s.match_kind).into());
                     }
-                }
-                for row in &mut rows {
-                    row.resolved_span = row
-                        .existing_code
-                        .as_deref()
-                        .and_then(|snippet| window_anchor(part, snippet, row.start_line));
-                    let span = row.resolved_span.as_ref();
-                    row.start_line = span
-                        .map(|s| s.start_line)
-                        .or_else(|| row.start_line.filter(|n| part.target_lines.contains(n)));
-                    row.end_line = span.map(|s| s.end_line);
-                    row.anchor_status = Some(span.map_or("unanchored", |s| &s.match_kind).into());
-                }
+                    if let Some(ledger_files) = files {
+                        for entry in &mut ledger_files.files {
+                            if entry.path == batch.label {
+                                entry.path.clone_from(&batch.files[0]);
+                            }
+                        }
+                    }
+                };
+            if let Some(part) = &batch.chunk {
+                normalize_window(part, &mut rows, Some(&mut files));
             }
             ensure_in_inventory(inventory, &rows)?;
             // A batch's runner saw only its own files. trace:STORY-3120 | ai:claude
@@ -3419,13 +4205,49 @@ fn review_batches(
                     entry.path
                 );
             }
+            if let (Some(sf), Some(sec_res)) = (second_finder, second_res) {
+                match sec_res {
+                    Ok((sec_out, sec_prompt_bytes)) => {
+                        metrics.finder_prompt_bytes += sec_prompt_bytes;
+                        metrics.finder_response_bytes += sec_out.len();
+                        match aida_core::review_engine::parse_runner_findings_json(&sec_out) {
+                            Ok((mut sec_rows, _)) => {
+                                if let Some(part) = &batch.chunk {
+                                    normalize_window(part, &mut sec_rows, None);
+                                }
+                                sec_rows.retain(|r| batch.files.contains(&r.path));
+                                if ensure_in_inventory(inventory, &sec_rows).is_ok() {
+                                    rows = merge_dual_finder_findings(rows, sec_rows);
+                                }
+                            }
+                            Err(err) => {
+                                eprintln!(
+                                    "dual-finder review: {} batch {} output skipped ({err})",
+                                    sf.label(),
+                                    i + 1
+                                );
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        if err.is::<AuthRequired>() || err.is::<QuotaExceeded>() {
+                            return Err(err);
+                        }
+                        eprintln!(
+                            "dual-finder review: {} batch {} failed ({err:#}); keeping primary findings",
+                            sf.label(),
+                            i + 1
+                        );
+                    }
+                }
+            }
             match challenge {
                 Some(_) if unchallenged.cause.is_some() => {
                     unchallenged.rows.extend(rows);
                 }
                 Some(_) if !rows.is_empty() => {
                     const MAX_CHALLENGER_FINDINGS_PER_CALL: usize = 8;
-                    let chall_context = match lookup.filter(|_| batch.chunk.is_none()) {
+                    let chall_context = match lookup {
                         Some(lookup_env) => {
                             let evidence = collect_challenger_evidence_for_findings(
                                 lookup_env.root,
@@ -6001,7 +6823,7 @@ fn build_codegraph_review_context(
                                 excludes,
                                 c_start,
                                 c_end,
-                                35,
+                                70,
                             )
                         } else {
                             None
@@ -6051,7 +6873,7 @@ fn build_codegraph_review_context(
                                 excludes,
                                 t_start,
                                 t_end,
-                                35,
+                                70,
                             )
                         } else {
                             None
@@ -6123,7 +6945,7 @@ fn slice_external_symbol_body(
     end_line: usize,
     max_lines: usize,
 ) -> Option<String> {
-    const MAX_SLICE_BYTES: usize = 4096;
+    const MAX_SLICE_BYTES: usize = 5120;
     // `rel_path` is raw CodeGraph text: encode it so the screened and the
     // opened name are the same bytes. trace:TASK-3869 | ai:claude
     let text =
@@ -7173,6 +7995,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 &call,
                 None,
                 None,
+                None,
                 &batches,
                 |_| Ok("p".to_owned()),
                 &inventory,
@@ -7258,7 +8081,15 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batches = [batch.clone()];
-            let res = review_batches(&call, None, None, &batches, |_| Ok("p".into()), &inventory);
+            let res = review_batches(
+                &call,
+                None,
+                None,
+                None,
+                &batches,
+                |_| Ok("p".into()),
+                &inventory,
+            );
             let err = format!("{:?}", res.unwrap_err());
             err.lines().next().unwrap().to_owned()
         };
@@ -11375,5 +12206,147 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             huge_patch.push('\n');
         }
         assert!(split_review_patch(&huge_patch, "wide.md", 120).is_none());
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn high_recall_cross_window_same_dir_and_dual_finder_merge() {
+        // 1. Cross-window same-file helper lookup resolves callees outside the current window.
+        let full_go = "\
+package engine
+
+func (e *Engine) QuerySummary() string {
+    e.mu.RLock()
+    e.mu.RUnlock()
+    return e.generateStatisticalSummary()
+}
+
+func (e *Engine) localHelper() {}
+
+func (e *Engine) generateStatisticalSummary() string {
+    return e.drain3All.GetTopPatterns()
+}
+";
+        let part = PatchWindow {
+            tokens: 100,
+            start: 1,
+            end: 8,
+            target_lines: (1..=8).collect(),
+            body: "+func (e *Engine) QuerySummary() string {\n+    e.mu.RLock()\n+    e.mu.RUnlock()\n+    return e.generateStatisticalSummary()\n+}\n".into(),
+        };
+        let helpers =
+            collect_cross_window_same_file_helpers("internal/engine/engine.go", &part, full_go);
+        assert!(
+            helpers.contains("generateStatisticalSummary")
+                && helpers.contains("e.drain3All.GetTopPatterns()")
+                && !helpers.contains("localHelper"),
+            "{helpers}"
+        );
+
+        // 2. Same-directory unmodified callee lookup finds extension method definitions at target_rev.
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let git = |args: &[&str]| {
+            let status = Command::new("git")
+                .current_dir(root)
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(status.success(), "git {args:?} failed");
+        };
+        git(&["init", "-q"]);
+        git(&["config", "user.email", "test@example.com"]);
+        git(&["config", "user.name", "Test"]);
+        std::fs::create_dir_all(root.join("src/Cert")).unwrap();
+        std::fs::write(
+            root.join("src/Cert/StringExtensions.cs"),
+            "public static class StringExtensions {\n    public static byte[] HexToBytes(this string hex) => new byte[GetHexVal(hex[0])];\n    private static int GetHexVal(char c) => c - 55;\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/Cert/Crl.cs"),
+            "public class Crl {\n    public byte[] Encode(string id) => id.HexToBytes();\n}\n",
+        )
+        .unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "init"]);
+        let head = String::from_utf8(
+            Command::new("git")
+                .current_dir(root)
+                .args(["rev-parse", "HEAD"])
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .unwrap()
+        .trim()
+        .to_owned();
+        let mut patches = BTreeMap::new();
+        patches.insert(
+            "src/Cert/Crl.cs".into(),
+            "+    public byte[] Encode(string id) => id.HexToBytes();\n".into(),
+        );
+        let mut cache = BTreeMap::new();
+        cache.insert(
+            "src/Cert/Crl.cs".into(),
+            "public class Crl {\n    public byte[] Encode(string id) => id.HexToBytes();\n}\n"
+                .into(),
+        );
+        let mut seen = BTreeSet::new();
+        let same_dir = collect_same_dir_callee_definitions(
+            root,
+            &head,
+            &["src/Cert/Crl.cs".into()],
+            &patches,
+            &cache,
+            &[],
+            &mut seen,
+        );
+        assert!(
+            same_dir.contains("src/Cert/StringExtensions.cs") && same_dir.contains("GetHexVal"),
+            "{same_dir}"
+        );
+
+        // 3. Dual-finder candidate merge deduplicates overlapping issues, lifts severity, keeps novel ones.
+        let mk = |path: &str, line: usize, sev: &str, cat: &str, msg: &str| RawReviewFinding {
+            path: path.into(),
+            severity: sev.into(),
+            category: cat.into(),
+            message: msg.into(),
+            existing_code: None,
+            start_line: Some(line),
+            end_line: Some(line),
+            suggestion_code: None,
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let merged = merge_dual_finder_findings(
+            vec![mk(
+                "src/engine.go",
+                706,
+                "medium",
+                "race",
+                "`QuerySummary` releases `e.mu` before calling `generateStatisticalSummary`.",
+            )],
+            vec![
+                mk(
+                    "src/engine.go",
+                    708,
+                    "high",
+                    "race",
+                    "Data race: `QuerySummary` unlocks `e.mu` then calls `generateStatisticalSummary`.",
+                ),
+                mk(
+                    "src/engine.go",
+                    120,
+                    "high",
+                    "bug",
+                    "Unbounded allocation when parsing negative timestamps.",
+                ),
+            ],
+        );
+        assert_eq!(merged.len(), 2);
+        assert_eq!(merged[0].severity, "high");
+        assert!(merged[1].message.contains("Unbounded allocation"));
     }
 }

@@ -264,6 +264,15 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub follow_up_pass: Option<bool>,
+    /// Optional secondary finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto`)
+    /// for multi-vendor dual-finder discovery, read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub second_finder: Option<String>,
+    /// Optional effort tier for the secondary finder pass, read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub second_finder_effort: Option<String>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -2360,6 +2369,10 @@ pub fn format_codegraph_batch_context_markdown(
                         out.push_str(&cg_fenced_block("      ", body));
                     }
                 }
+            } else {
+                out.push_str(
+                    "  - **Inbound External Callers**: 0 (no external call sites found in CodeGraph index — verify whether this symbol is unused/deprecated or whether an active sibling implementation also needs this change)\n",
+                );
             }
             if !sym.sample_callees.is_empty() {
                 out.push_str("  - **Outbound External Callees**:\n");
@@ -4725,6 +4738,33 @@ fn beta() {
         let md = format_codegraph_batch_context_markdown(&cg, Some(&["src/lib.rs".to_string()]));
         assert!(md.contains("CodeGraph"), "{md}");
         assert!(md.contains("src/main.rs") && md.contains("line 10"), "{md}");
+
+        let cg_zero = CodegraphReviewContext {
+            index_path: ".codegraph/codegraph.db".into(),
+            total_touched_symbols: 1,
+            total_untouched_external_callers: 0,
+            file_fan_in: Vec::new(),
+            touched_symbols: vec![CodegraphTouchedSymbol {
+                file_path: "src/deprecated.tsx".into(),
+                name: "ShapeLayer".into(),
+                kind: "function".into(),
+                start_line: 10,
+                end_line: 40,
+                signature: None,
+                total_external_callers: 0,
+                untouched_external_callers: 0,
+                sample_callers: Vec::new(),
+                sample_callees: Vec::new(),
+            }],
+        };
+        let md_zero = format_codegraph_batch_context_markdown(
+            &cg_zero,
+            Some(&["src/deprecated.tsx".to_string()]),
+        );
+        assert!(
+            md_zero.contains("Inbound External Callers**: 0"),
+            "{md_zero}"
+        );
 
         let reg = PlaybookRegistry::new(Vec::new()).unwrap();
         let inv = classify_with_exclusions(
