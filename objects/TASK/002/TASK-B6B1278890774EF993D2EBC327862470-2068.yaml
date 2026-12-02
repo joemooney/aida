@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T03:10:38.338082073Z
+modified_at: 2026-12-02T03:10:49.066602323Z
 req_type: Task
 tags:
 - strict
@@ -150,6 +150,13 @@ comments:
   content: 'r1 strict CR #5081 @2f4a4996 (11 findings; scoped)'
   created_at: 2026-12-02T03:10:38.170940816Z
   modified_at: 2026-12-02T03:10:38.170940816Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234bc-2a2d-73d1-9b03-eab48deb58b2
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:34) ADDENDUM to the 20:28 r2 ruling: with the knob OFF, the automatic pass must not read hold records at all (zero behaviour change vs main; add a test). If r2 is CR''d on any in-scope item (F3, F5, F6, F9, F11, or the knob-off isolation), STORY-3329 PARKS for Joe with no r3.'
+  created_at: 2026-12-02T03:10:49.066602323Z
+  modified_at: 2026-12-02T03:10:49.066602323Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
