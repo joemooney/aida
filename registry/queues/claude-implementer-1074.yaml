@@ -1,20 +1,4 @@
 - user_id: claude-implementer-1074
-  requirement_id: 01a2346b-8fec-73b0-9357-c4baf1381fa2
-  position: 2000
-  added_by: claude-implementer-1074
-  note: auto-queued by `aida pr` ((no-sess); covers 3 specs
-  added_at: 2026-12-02T01:52:00.385565240Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1074
-  requirement_id: 01a23557-6e95-7723-8f96-ff7a12712dcf
-  position: 3000
-  added_by: claude-implementer-1074
-  note: auto-queued by `aida pr` (01a1d5e4); covers 1 spec
-  added_at: 2026-12-02T06:04:19.345339093Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1074
   requirement_id: 01a235c6-ecba-7ca2-b4c4-8a43800bb032
   position: 4000
   added_by: claude-implementer-1074
