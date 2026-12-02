@@ -7490,8 +7490,8 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
             std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).ok()
         };
         assert!(proc_stat("leader").is_none(), "pull was not reaped");
-        if mode == "graceful" {
-            assert!(tmp.path().join("terminated").exists(), "no SIGTERM grace");
+        assert_eq!(tmp.path().join("terminated").exists(), mode == "graceful");
+        {
             let pgid = std::fs::read_to_string(tmp.path().join("leader")).unwrap();
             // SAFETY: signal 0 only checks whether the group exists.
             assert_eq!(unsafe { libc::killpg(pgid.trim().parse().unwrap(), 0) }, -1);
@@ -7499,14 +7499,6 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
                 std::io::Error::last_os_error().raw_os_error(),
                 Some(libc::ESRCH)
             );
-            continue;
-        }
-        // The orphan's system reaper may still have its zombie. Scheduler
-        // delivery of the group SIGKILL can also lag the leader's wait.
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        while proc_stat("descendant").is_some_and(|s| !s.contains(") Z ")) {
-            assert!(std::time::Instant::now() < until, "descendant survived");
-            std::thread::sleep(std::time::Duration::from_millis(10));
         }
     }
 }

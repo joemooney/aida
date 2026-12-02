@@ -152,6 +152,11 @@ fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(child) = pull.as_mut() {
+        // SAFETY: adopt helpers orphaned by shutdown so cleanup can reap them.
+        if unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1usize, 0usize, 0usize, 0usize) } != 0
+        {
+            eprintln!("pull subreaper: {}", std::io::Error::last_os_error());
+        }
         // Keep the group leader unreaped through escalation so its ID stays pinned.
         // trace:TASK-3717 | ai:codex
         // SAFETY: the owned child was spawned as its own process group leader.
@@ -184,8 +189,19 @@ fn interrupt_train(sig: i32) -> ! {
 static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
 
 fn stop_pull(child: &mut std::process::Child) {
+    let pgid = child.id() as libc::pid_t;
     crate::kill_process_group(child.id());
-    let _ = child.wait();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while std::time::Instant::now() < deadline {
+        // SAFETY: waitpid only reaps our children in this group; signal 0 only probes.
+        unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) };
+        let result = unsafe { libc::killpg(pgid, 0) };
+        if result == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    eprintln!("aida pull group {pgid} still present at cleanup deadline");
 }
 
 pub(super) fn post_landing_pull(
