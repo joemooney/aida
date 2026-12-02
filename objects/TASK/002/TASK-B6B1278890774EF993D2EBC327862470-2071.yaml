@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T06:04:14.502265097Z
+modified_at: 2026-12-02T06:23:14.979395576Z
 req_type: Task
 relationships:
 - rel_type:
@@ -64,6 +64,20 @@ comments:
   modified_at: 2026-12-02T06:04:14.502265097Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2356b-f23f-7181-afeb-d692e94036c9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 874ad64ca5b5adb215d94f1f6497d216000ad808. Reviewed origin/main...HEAD and the 70-line native worktree patch. The worktree has no untracked additions.
+
+    - AC1 evidence is in findings_delivery (gate/kernel_deps.rs:1041), emit_verdict_findings (findings_gate.rs:2097), record_collected_verdict (gate/ledger/mod.rs:440), and deferred_findings_comment_mode_records_each_hash_once_on_source (story_1421_carry_forward_findings_tests.rs:626). Fresh collection with no tier list produced source comments and kept the spec count at one on the first test run. That run then exposed a stale-approval refusal when the test switched recorder entry points for replay. The final test replays the same findings through the delivery sink and checks the hash deduplication after editing a comment. The final test run is queued.
+    - AC2 evidence is in .aida/config.toml:589, scripts/config-trust.toml:1012 and task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking (story_1421_carry_forward_findings_tests.rs:506). TOML validation confirmed the project setting and the trusted inventory entry. The first test run verified linked draft follow-ups in spec mode and the legacy sweep without tiers.
+    - Probes checked the shared tier parser and trusted-ref lookup, TOML inline comments and a conflicting worktree setting, zero and multiple findings with hash deduplication, editable comment text, and refusal for a missing canonical source. Collection carries one policy snapshot into the existing writer. The first FAST run caught a writer inventory regression during refactoring. The writer entry point was restored and the inventory check now reconciles 3,975 sites.
+    - Formatting, diff hygiene, the 318-test ratchet manifest, and all 53 CI-guard tests passed. FAST rerun and final findings tests remain pending. The native host will own publication and CI at the resulting head.
+  created_at: 2026-12-02T06:23:14.979395576Z
+  modified_at: 2026-12-02T06:23:14.979395576Z
+  session_id: 01a2355b96c4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe
