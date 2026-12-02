@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:15:06.635902603Z
-modified_at: 2026-12-02T03:40:55.935098565Z
+modified_at: 2026-12-02T03:41:56.316856185Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -176,6 +176,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:44) TASK-3683 r3 (codex, STRICT, test-only, ≤20 lines). Drive the REAL rework candidate path (the queue_cmd/work.rs ~3335 caller or its may_bind closure) with the corrupted bindings entry, and assert PR-1 is still found. The test must fail if the caller treated None as an empty set (mutation proof).'
   created_at: 2026-12-02T03:40:55.935098565Z
   modified_at: 2026-12-02T03:40:55.935098565Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234d8-3c5a-79b1-b8d0-011a209e3ac4
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:44) TASK-3683 r3 (codex, STRICT, test-only, ≤20 lines). Drive the REAL rework candidate path (the queue_cmd/work.rs ~3335 caller or its may_bind closure) with the corrupted bindings entry, and assert PR-1 is still found. The test must fail if the caller treated None as an empty set (mutation proof).'
+  created_at: 2026-12-02T03:41:56.186560289Z
+  modified_at: 2026-12-02T03:41:56.186560289Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
