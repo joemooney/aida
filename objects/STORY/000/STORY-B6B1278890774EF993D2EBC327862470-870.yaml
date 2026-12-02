@@ -1,0 +1,36 @@
+id: 01a2385e-664b-7b01-b9a8-0fd29d1b1316
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-870
+agreed_id: STORY-3343
+title: 'Review PR-5112: [AI:claude] chore(integration): JSON-dispatch comments and train-check unknown-evidence docs [promotion 79] (TASK-B6B1278890774EF993D2EBC327862470-1988 TASK-B6B1278890774EF993D2EBC3278'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-79`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5112>
+  - Branch: `promote/integration-79` → `main`
+
+  ## Covers
+
+  - TASK-B6B1278890774EF993D2EBC327862470-1988
+  - TASK-B6B1278890774EF993D2EBC327862470-2080
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5112` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T20:07:20.395897007Z
+modified_at: 2026-12-02T20:07:20.395897007Z
+req_type: Story
+filed_at:
+  code_sha: 778c150ff8d4aa9a7946b30b97c0718cab97cd2f
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
