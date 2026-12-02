@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:12:01.221279494Z
-modified_at: 2026-12-02T01:23:38.773792031Z
+modified_at: 2026-12-02T03:07:13.967639762Z
 req_type: Story
 tags:
 - strict
@@ -26,6 +26,14 @@ relationships:
   target_id: 01a23456-2dab-75a0-b505-4456a6453ff2
   created_at: 2026-12-02T01:23:14.368998077Z
   created_by: joe
+comments:
+- id: 01a234b8-e309-7471-a847-6b028837f45e
+  author: joe
+  content: 'AUDIT VERDICT (not a lane instruction): deferred from the TASK-4027 r1 review (#5081 @2f4a4996), for a later hardening slice: F1 role authority on store-writable hold records; F2 path TOCTOU in the privileged writer; F4 a hold committed mid-train; F7 the remote default-branch resolution in --check; F8 store resolution accepting any .git dir; F10 the next-actor projection ignoring holds.'
+  created_at: 2026-12-02T03:07:13.967639762Z
+  modified_at: 2026-12-02T03:07:13.967639762Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23450-07e5-7432-a154-a92406d59d37
   author: joe
