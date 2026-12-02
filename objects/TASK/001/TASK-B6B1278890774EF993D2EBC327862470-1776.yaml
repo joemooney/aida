@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:47:18.626563191Z
-modified_at: 2026-12-02T22:12:10.077727449Z
+modified_at: 2026-12-02T22:19:50.258580626Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -51,6 +51,13 @@ comments:
   modified_at: 2026-12-02T22:12:10.077723119Z
   session_id: 01a238c25762
   harness_version: 2.1.333 (Claude Code)
+- id: 01a238d8-21a4-7360-b216-88d73f942144
+  author: joe
+  content: 'ADVISOR 2026-12-02 15:21: REJECTED, folded into STORY-3131: the target code never landed. add a tick_with_launcher test with a failing fake worker covering note_worker_error / worker_error → last_exit_error promotion (incl. the drop-on-success filter), IF that code lands (it exists only in reviewed commit 24a43e45a1b).'
+  created_at: 2026-12-02T22:19:50.258580626Z
+  modified_at: 2026-12-02T22:19:50.258580626Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a238a1-68bc-7582-b195-9990052009fa
   author: joe
