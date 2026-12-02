@@ -1,0 +1,26 @@
+id: 01a23504-9ce4-7490-b25d-253dfb395725
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2071
+agreed_id: TASK-4029
+title: 'Per-project knob: record deferred review findings as source-spec comments instead of auto-filing ''Review follow-up'' specs (set to comment here)'
+description: |
+  Stop the inflow behind the open-count emergency (Joe 2026-12-01 21:28: "we cannot seem to reduce the open count"). 285 of 341 open drafts were auto-filed 'Review follow-up' specs, created by aida-cli-lib/src/findings_gate.rs (~2208-2235, 'Tier-policy follow-ups are separate specs': store.add_requirement_with_id per deferred finding). Reviews file them faster than lanes close them; 229 were folded back into their completed sources by hand (2026-12-01). Advisor-123 21:33: deferrals go to parent-spec comments; turning off auto-filing is a policy change, so a per-project knob.
+
+  ## Acceptance
+  - AC1: a per-project setting (e.g. `[review] deferred_findings = "spec" | "comment"`; DEFAULT = "spec", today's behaviour; a documented key + config-trust entry). With "comment", findings_gate records each deferred finding as a COMMENT on the source spec (with the finding hash, so the existing dedup still works) instead of creating a new 'Review follow-up' draft spec.
+  - AC2: set it to "comment" in THIS project's .aida/config.toml. Tests: "spec" → today's behaviour (a draft created); "comment" → a comment on the source, no new spec, dedup by finding hash still suppresses repeats.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T04:30:24.484298792Z
+modified_at: 2026-12-02T04:30:24.484298792Z
+req_type: Task
+filed_at:
+  code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 540d5666b2b
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
