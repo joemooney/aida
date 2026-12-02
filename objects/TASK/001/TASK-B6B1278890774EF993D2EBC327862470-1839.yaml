@@ -173,6 +173,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2348a-be3d-7672-a1df-925c5bd990f7
+  author: joe
+  timestamp: 2026-12-02T02:17:17.629659366Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Superseded
 execution_mode: drain
 filed_at:
   code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
