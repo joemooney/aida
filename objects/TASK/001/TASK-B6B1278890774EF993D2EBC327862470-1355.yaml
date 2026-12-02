@@ -13,11 +13,17 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T08:00:15.201290609Z
+modified_at: 2026-12-02T08:10:49.293456594Z
 req_type: Task
 tags:
 - small
 - train
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a235ce-3974-7b91-be27-091649564959
+  created_at: 2026-12-02T08:10:49.293445360Z
+  created_by: dirtlab
 comments:
 - id: 01a235b5-0ba9-75b2-9904-cc9ce845ec9e
   author: dirtlab
@@ -64,6 +70,10 @@ history:
   timestamp: 2026-12-02T07:18:55.078494464Z
   session_id: 01a2359e220f
   harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a235ce-70e9-75f0-ae5e-182845620c32
+  author: dirtlab
+  timestamp: 2026-12-02T08:10:51.497828637Z
   changes: []
 execution_mode: drain
 filed_at:
