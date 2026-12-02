@@ -1,0 +1,32 @@
+id: 01a23461-d2a1-7d83-b60e-1fb675406467
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-591
+title: 'Review PR-5078: [AI:codex] fix(queue): recheck lane disk headroom after pickup sync (TASK-3719)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2343d`) for branch `task-b6b1278890774ef993d2ebc327862470-1839`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5078>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1839` → `main`
+
+  ## Covers
+
+  - TASK-3719
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5078` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T01:32:35.873430015Z
+modified_at: 2026-12-02T01:32:35.873430015Z
+req_type: Story
+filed_at:
+  code_sha: 413f156f4eaf98a9800c0f3ce25581fa2661b00e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 413f156f4e
+  session: 01a2343d4791
