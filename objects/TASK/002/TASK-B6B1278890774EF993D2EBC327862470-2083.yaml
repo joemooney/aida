@@ -146,6 +146,13 @@ comments:
   modified_at: 2026-12-02T12:59:12.190999184Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a236d6-f18e-7ff3-a04c-06669282dd8f
+  author: joe
+  content: 'relaunch: cap-only punt from a superseded ruling'
+  created_at: 2026-12-02T12:59:45.934561056Z
+  modified_at: 2026-12-02T12:59:45.934561056Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
