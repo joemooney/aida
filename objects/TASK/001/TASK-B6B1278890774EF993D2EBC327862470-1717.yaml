@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T00:09:25.864657470Z
+modified_at: 2026-12-02T00:29:43.833500241Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -36,6 +36,23 @@ comments:
   modified_at: 2026-12-01T23:39:31.108996682Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23428-4642-7c70-bcb3-abc3180b2fa0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e707e6630cc0c44e4a1a1024e1f02da88c2b95e4
+    Reviewed the origin/main merge-base diff, the native worktree diff and the untracked test entry. The task delta is test-only, with 59 additions and one deletion.
+
+    AC1: [evidence: behavioral-test] PASS. The test at aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs:3 uses the real watcher admission path. After the temporary bare origin moves, the routed receipt for the unchanged head is cleared at aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6679. The expected child-delegation refusal at line 6678 prevents reviewer launch.
+    AC2: [evidence: behavioral-test] PASS. At aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:6666, the zero-behind probe returns the exact fetched base SHA even though local main and origin/main still point to the former conflicting tip.
+
+    Deep pass. The PR/head used for the receipt agrees with the fetched PR ref and the ratchet filter agrees with the included test. The fixture uses real Git refs, committed TOML and serialized JSON. A fresh watcher state and one existing receipt isolate this admission case, and the prior claim test still exercises its independent changes. The stale local refs and absent grant provide adverse inputs. Requiring receipt clearance removes the false positive in the initial persistent-conflict assertion, which the later fallback could satisfy. The first FAST run identified the ratchet source inventory mismatch. Giving the test its own included source resolved it without dropping existing coverage.
+
+    Validation. The final launcher runs executed and passed 2 admission tests and 52 CI guard tests. make check-ci-fast passed all 48 gates. cargo fmt --all -- --check, the standalone format check for the included test, all 8 Python ratchet tests, check-ratchets.py --only-set (319 tests), and git diff --check passed. PR-head CI is pending host publication of the native worktree.
+  created_at: 2026-12-02T00:29:43.833500241Z
+  modified_at: 2026-12-02T00:29:43.833500241Z
+  session_id: 01a23414e7fe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
