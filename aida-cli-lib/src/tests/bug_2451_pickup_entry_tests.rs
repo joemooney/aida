@@ -915,6 +915,7 @@ worktree_path = '/unused'
 branch = 'bug-9999'
 started_at = '2026-11-18T19:49:00Z'
 hostname = 'test'
+mcp_claim = true
 ";
     let lock = "\
 scope = 'BUG-9999'
@@ -923,7 +924,8 @@ started_at = '2026-11-18T19:49:00Z'
 authorized_by = 'test'
 aida_lock_only = true
 ";
-    std::fs::write(sessions.join("oversized.toml"), lease.to_owned() + &padding).unwrap();
+    let claim = crate::mcp_claim::mcp_claim_path(&sessions, "BUG-9999");
+    std::fs::write(&claim, lease.to_owned() + &padding).unwrap();
     std::fs::write(
         sessions.join("lock-oversized.toml"),
         lock.to_owned() + &padding,
@@ -934,11 +936,13 @@ aida_lock_only = true
         Some("bug-2451".into())
     );
     let blocker = lease.replace("branch = 'bug-9999'", "branch = 'bug-2451'");
-    std::fs::write(sessions.join("oversized.toml"), blocker + &padding).unwrap();
+    std::fs::write(claim, blocker + &padding).unwrap();
     let error = crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true)
         .unwrap_err()
         .to_string();
     assert!(error.contains("unknown kind of lease oversized"), "{error}");
+    assert!(!error.contains("aida session end"), "{error}");
+    assert!(!error.contains("release_task"), "{error}");
 }
 
 // trace:BUG-2549 | ai:codex

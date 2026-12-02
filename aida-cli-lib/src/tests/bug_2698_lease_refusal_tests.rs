@@ -66,6 +66,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         ("dddddddddddd.toml", "dddddddddddd", "mcp_claim = true\n"),
         ("mcp-claim.x.toml", "eeeeeeeeeeee", "mcp_claim = false\n"),
         ("mcp-claim.bad.toml", "ffffffffffff", "mcp_claim = 'true'\n"),
+        ("mcp-claim.legacy.toml", "111111111111", ""),
     ] {
         let path = plain.with_file_name(name);
         std::fs::write(path, lease_toml(id, "bug-2698", None) + field).unwrap();
@@ -78,7 +79,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
 
     assert!(
-        message.starts_with("canonical branch `bug-2698` still has 5 leases"),
+        message.starts_with("canonical branch `bug-2698` still has 6 leases"),
         "{message}"
     );
     for needle in [
@@ -90,6 +91,9 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         "MCP claim lease dddddddddddd (BUG-2698)",
         "session lease eeeeeeeeeeee (BUG-2698)",
         "unknown kind of lease ffffffffffff (BUG-2698)",
+        "next: inspect the lease file",
+        "MCP claim lease 111111111111 (BUG-2698)",
+        r#"next: MCP release_task({"lease_id":"111111111111"})"#,
         &format!("file {}", claim.display()),
         "pid unknown",
         r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#,
@@ -104,6 +108,8 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         );
     }
     assert!(!message.contains("cccccccccccc"), "{message}");
+    assert_eq!(message.matches("aida session end").count(), 2, "{message}");
+    assert_eq!(message.matches("release_task").count(), 3, "{message}");
 }
 
 #[test]

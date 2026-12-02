@@ -1011,7 +1011,7 @@ pub(crate) fn canonical_resume_branch(
 }
 
 /// The canonical-branch refusal: every lease on the branch, with its id, file,
-/// kind, holder and start time, and the command that ends it, so the blocker
+/// kind, holder and start time, and the next step, so the blocker
 /// can be found and released (the old text named none of them).
 // trace:BUG-2698 | ai:claude
 pub(crate) fn canonical_branch_lease_refusal(
@@ -1023,7 +1023,7 @@ pub(crate) fn canonical_branch_lease_refusal(
         n => format!("{n} leases"),
     };
     let mut out = format!(
-        "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
+        "canonical branch `{branch}` still has {count}; see the lease details and next steps below:"
     );
     for (path, lease, kind) in blockers {
         let pid = lease
@@ -1045,8 +1045,10 @@ pub(crate) fn canonical_branch_lease_refusal(
         let next = if *kind == "MCP claim" {
             let args = serde_json::json!({ "lease_id": lease.id });
             format!("MCP release_task({args})")
-        } else {
+        } else if *kind == "session" {
             format!("aida session end {}", lease.id)
+        } else {
+            "inspect the lease file to determine its kind".to_string()
         };
         out.push_str(&format!(
             "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
