@@ -1,0 +1,35 @@
+id: 01a2360d-bc83-7201-8a77-df2612a2cff9
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-860
+agreed_id: STORY-3333
+title: 'Review PR-5094: [AI:codex] fix(reap): preserve tracking refs during session scans (TASK-3902)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `task-3902-review-debt-leases`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5094>
+  - Branch: `task-3902-review-debt-leases` → `integration`
+
+  ## Covers
+
+  - TASK-3902
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5094` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T09:19:59.619126537Z
+modified_at: 2026-12-02T09:19:59.619126537Z
+req_type: Story
+filed_at:
+  code_sha: 3c443bd68a3554029de448267dfa091787e317a5
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 10f31e50ee3
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
