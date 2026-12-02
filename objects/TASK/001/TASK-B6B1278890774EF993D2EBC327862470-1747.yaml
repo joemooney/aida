@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T06:14:59.800468757Z
+modified_at: 2026-12-02T06:15:58.026461161Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -285,6 +285,13 @@ comments:
   created_at: 2026-12-02T06:15:00.252176702Z
   modified_at: 2026-12-02T06:15:00.252176702Z
   session_id: 01a23560052e
+- id: 01a23565-c174-7b82-bbcd-82f914e56aaa
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 23:18) PARKED for Joe after the r4 strict CR (morning-list item 0z): stale-PGID reuse could signal an unrelated group, which main never does, so it is not net-safer. No further rounds without Joe.'
+  created_at: 2026-12-02T06:15:58.026461161Z
+  modified_at: 2026-12-02T06:15:58.026461161Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
