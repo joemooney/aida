@@ -8,13 +8,35 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), the auto-train honours an explicit PROMOTION HOLD (e.g. `aida pr train hold <PR>` / release, recorded in the store) and/or gives APPROVED, full-green main-track PRs admission priority over promotion PRs when both are eligible, so a held promotion never trains while the hold is set.
   - AC2: train --check and the auto-train log state WHY a candidate was deferred (held / lower priority); tests: hold set → the auto-train skips the promotion and admits the approved main PR; hold released → the promotion trains; knob off → unchanged.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:12:01.221279494Z
-modified_at: 2026-12-02T01:12:01.221279494Z
+modified_at: 2026-12-02T01:13:34.941954188Z
 req_type: Story
+tags:
+- strict
+history:
+- id: 01a23450-07e5-7432-a154-a92406d59d37
+  author: joe
+  timestamp: 2026-12-02T01:13:09.861695569Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a23450-69dd-7921-8b67-9930a223e2b5
+  author: joe
+  timestamp: 2026-12-02T01:13:34.941953472Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: strict
+execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
   branch: main
