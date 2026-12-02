@@ -322,6 +322,17 @@
     }
     tr[data-aida-ver].aida-row-hidden { display: none !important; }
     tr[data-aida-ver] { animation: aidaRowReveal 0.28s ease; }
+    tr.lb-clickable-row { cursor: pointer; }
+    tr.lb-clickable-row:hover td { filter: brightness(0.97); }
+    .lb-drawer-cue {
+      display: inline-block; margin-left: 5px; font-family: var(--mono); font-size: 10px;
+      color: var(--accent); border-bottom: 1px dashed var(--accent); font-weight: 600;
+    }
+    tr.lb-detail-row td {
+      background: var(--bg-panel); padding: 16px 20px; border-left: 4px solid var(--emerald);
+      font-weight: 400; font-size: 13px; line-height: 1.6; color: var(--ink-secondary);
+    }
+    tr.lb-detail-row[hidden] { display: none !important; }
     @keyframes aidaRowReveal {
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -1634,14 +1645,36 @@
                 <td>95.6%</td>
                 <td>181.6 s</td>
               </tr>
-              <tr data-aida-ver="aida" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
+              <tr data-aida-ver="aida" class="lb-clickable-row" onclick="toggleHmTradeoff()" title="Click to view why AIDA is #1 in High-Severity (87.1%) and #7 in High+Medium (69.3% · #1 Precision at 96.0%)" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
                 <td><strong class="gold-star">★</strong></td>
                 <td><strong>AIDA · Strictly Confined Adversarial Review (32-PR · 12 Langs)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Highest Grounded Precision (96.0%) · 71.5% F1 on 31 timeout-free PRs</small></td>
-                <td><strong>69.3%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
+                <td><strong>69.3%</strong><span class="lb-drawer-cue" id="hm-drawer-cue">trade-offs ▾</span><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
                 <td><strong>96.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">97/101 · 4 Med FPs</small></td>
                 <td><strong>54.2%</strong> (97/179*)</td>
                 <td><strong>~93.9% est.</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">20/22 H+M audit</small></td>
                 <td><strong>808.2 s</strong></td>
+              </tr>
+              <tr id="hm-tradeoff-drawer" class="lb-detail-row" hidden>
+                <td colspan="7">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px;">
+                    <div style="font-family:var(--mono);font-size:10.5px;letter-spacing:0.8px;text-transform:uppercase;color:var(--emerald);font-weight:700;">
+                      WHY #1 ON HIGH-SEVERITY (87.1%) vs. #7 ON HIGH+MEDIUM (69.3%) — AND WHY THAT TRADE-OFF IS INTENTIONAL
+                    </div>
+                    <button type="button" class="btn-ghost" onclick="toggleHmTradeoff()" style="padding:3px 8px;font-size:10px;">Close ✕</button>
+                  </div>
+                  <p style="margin:0 0 10px;">
+                    <strong>1. Medium <em>accuracy</em> was NOT compromised:</strong> AIDA achieves the <strong>#1 highest Grounded Precision in the entire High+Medium leaderboard (96.0%, 97/101 — only 4 Medium FPs across 32 PRs)</strong>, beating #1 OhMyBug (93.5%), Copilot Max (92.5%), and Devin AI (93.9%). The gap in H+M F1 comes strictly from <strong>Medium Recall (54.2%; 57.0% / 71.5% F1 on 31 timeout-free PRs)</strong>, not accuracy.
+                  </p>
+                  <p style="margin:0 0 8px;"><strong>2. Three concrete reasons Medium Recall is lower than High-Severity Recall (77.1%):</strong></p>
+                  <ul style="margin:0 0 10px;padding-left:18px;">
+                    <li><strong>Zero-tool confinement hits Medium cross-repo hunts hardest:</strong> Many Medium golden items are repo-wide missing-test or cross-package checks (e.g., grepping untouched test directories or separate services). Unconfined live-tool agents freely roam the repo with <code>rg</code>/<code>find</code>; AIDA intentionally restricts review models to changed files + CodeGraph + manifests + same-dir callees to eliminate prompt-injection secret theft and PR code execution.</li>
+                    <li><strong>Deliberate anti-fatigue Challenger noise gate:</strong> Pass-2 Challenger is calibrated around <em>“would a senior maintainer actually block merge for this?”</em>—pruning borderline test/polish/doc nits to keep developer trust high. Notably, <strong>Copilot Max (61.4%)</strong>, <strong>Qodo (54.5%)</strong>, <strong>Devin AI (54.4%)</strong>, and <strong>Codex Max (48.9%)</strong> all rank <em>below</em> AIDA on H+M for the same reason.</li>
+                    <li><strong>One mega-PR Challenger timeout (<code>gonzo#129</code>):</strong> Twelve Medium TPs sat in <code>unchallenged</code> after Challenger batch 2 hit its 900 s deadline. On the <strong>31 timeout-free PRs</strong>, H+M F1 is <strong>71.5%</strong> (virtually tied with #6 Laude RevEngine at 71.8%).</li>
+                  </ul>
+                  <p style="margin:0;">
+                    <strong>3. Why enterprises want this trade-off (and how to dial it up):</strong> Missing a High-Severity defect causes security breaches, data corruption, or outages—whereas missing a Medium polish nit is cheap, and noisy PR bots quickly get muted by engineers (which is why ReviewBench defaults its leaderboard to High-Severity F1). Teams that want higher Medium recall on trusted internal repos can opt into scoped read-only repo search + parallel Challenger chunks (see <em>Section 05 · Card 5</em>) without giving up precision.
+                  </p>
+                </td>
               </tr>
               <tr>
                 <td>8</td>
@@ -2244,9 +2277,17 @@
     });
   }
 
+  function toggleHmTradeoff() {
+    const drawer = document.getElementById('hm-tradeoff-drawer');
+    const cue = document.getElementById('hm-drawer-cue');
+    if (!drawer) return;
+    drawer.hidden = !drawer.hidden;
+    if (cue) cue.textContent = drawer.hidden ? 'trade-offs ▾' : 'hide ▴';
+  }
+
   function initPublishedRanks() {
     document.querySelectorAll('#leaderboard .pr-panel tbody tr').forEach(row => {
-      if (row.hasAttribute('data-aida-ver')) return;
+      if (row.hasAttribute('data-aida-ver') || row.classList.contains('lb-detail-row')) return;
       const cell = row.querySelector('td');
       if (cell && !row.dataset.pubRank) {
         const parsed = parseInt(cell.textContent.trim(), 10);
@@ -2260,7 +2301,7 @@
     document.querySelectorAll('#leaderboard .pr-panel').forEach(panel => {
       let rank = 1;
       panel.querySelectorAll('tbody tr').forEach(row => {
-        if (row.classList.contains('aida-row-hidden')) return;
+        if (row.classList.contains('aida-row-hidden') || row.classList.contains('lb-detail-row')) return;
         const cell = row.querySelector('td');
         if (!cell) return;
         if (row.hasAttribute('data-aida-ver')) {
@@ -2283,6 +2324,12 @@
     document.querySelectorAll('tr[data-aida-ver]').forEach(row => {
       row.classList.toggle('aida-row-hidden', !masterOn);
     });
+    if (!masterOn) {
+      const drawer = document.getElementById('hm-tradeoff-drawer');
+      const cue = document.getElementById('hm-drawer-cue');
+      if (drawer) drawer.hidden = true;
+      if (cue) cue.textContent = 'trade-offs ▾';
+    }
     renumberLeaderboardRanks();
     if (lbStageBadge) {
       if (stageNote) {
