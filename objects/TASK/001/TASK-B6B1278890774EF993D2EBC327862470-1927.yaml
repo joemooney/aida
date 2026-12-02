@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-02T10:12:56.461118501Z
+modified_at: 2026-12-02T10:26:44.464024467Z
 req_type: Task
 relationships:
 - rel_type:
@@ -518,6 +518,27 @@ comments:
   modified_at: 2026-12-02T10:09:36.008361543Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2364a-dab6-7ee1-a4d0-3b6f2fb4f713
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e1720a6a0ce3cf0db2a7bab683d7968ab38c1f6a, plus the staged merge from 231c3d252d48668b725b367c8ac92947d7c70650 and the working-tree resolution of .aida/config.toml. The host has yet to assign a merge commit SHA. Reviewed git diff origin/main...HEAD and the pending tree against both parents. There were zero untracked additions.
+
+    - AC1: [evidence: behavioral-test] task_4014_trusted_opt_in_changes_rendered_review_prompt verifies the concrete, in-scope failure rule on changed code (aida-cli-lib/src/review_blocking.rs:305 and aida-core/templates/skills/aida-review.md:1503).
+    - AC2: [evidence: behavioral-test] The same test verifies the regression-or-missed-claim rule (aida-core/templates/skills/aida-review.md:1508).
+    - AC3: [evidence: behavioral-test] story2763_task_4014_phase3_launch_keeps_base_and_previous_head checks round 3, the previous distinct reviewed head and pinned base evidence (aida-cli-lib/src/review_launch.rs:567). The advisor scoped this round to merge repair, so this result covers the approved phase-three fixture.
+    - AC4: [evidence: behavioral-test] task_4014_default_off_matches_pre_pr_launch verifies prompt bytes and launch argv with the setting absent and explicitly false (aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3). The master skill is aida-core/templates/skills/aida-review.md:1496. TOML parsing confirmed the resolved configuration is equivalent to either parent's config plus the other parent's review setting.
+
+    Deep pass. Confirmed exact setting names agree across config, trust inventory and consumers. Checked typed booleans, the inline-comment case, malformed values, unset values and both settings together. The trusted snapshot ignores shadow worktree configuration and suppresses calibration on fail-closed blocking policy. An independent three-way merge reproduced the automatic merges in gate/kernel_deps.rs and scripts/config-trust.toml byte for byte. The working-tree fix removed the config conflict markers and retained both entries. The prior merge-base diff retains the tests enumerated by the ratchet manifest.
+
+    Residual documentation discrepancy. The prompt and reviewer skill describe deferred findings as linked specs (aida-cli-lib/src/review_blocking.rs:74 and aida-core/templates/skills/aida-review.md:1453). Main's comment mode records them on the source spec (docs/cli/06-roles-sessions.md:1941). The merge-only ruling keeps the text and delivery logic as supplied by their respective parents.
+
+    Validation passed. cargo fmt --all -- --check, check-ratchets.py --only-set (323 tests), task_4014 targeted tests (3 passed), aida-ci-guards library (53 passed), make check-ci-fast, and whitespace checks against both parents. The lane runner reported a stale seed overlay warning after the successful jobs. CI at the published merge SHA is pending host publication. Refs-only declaration recorded.
+  created_at: 2026-12-02T10:26:44.464024467Z
+  modified_at: 2026-12-02T10:26:44.464024467Z
+  session_id: 01a2363dee75
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
