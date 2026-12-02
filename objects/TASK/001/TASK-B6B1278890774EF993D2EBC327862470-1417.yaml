@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T08:32:27.844219736Z
+modified_at: 2026-12-02T08:54:13.359801712Z
 req_type: Task
 tags:
 - review-debt
@@ -29,6 +29,25 @@ relationships:
   target_id: 01a2104f-aea8-7fe1-bf96-3fe2f7fa6eca
   created_at: 2026-11-25T07:34:45.296350604Z
   created_by: joe
+comments:
+- id: 01a235f6-2aee-7dc3-bb9f-28dc79af2b85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3c443bd68a3554029de448267dfa091787e317a5. Inspected the merge-base diff from origin/main, the native working-tree diff, and untracked paths. The committed differences from origin/main belong to the integration base. This task's diff spans 99 lines.
+
+    AC1: [evidence: behavioral-test] PASS. Both original findings were addressed.
+    - **TASK-3382.** The focused pre-fix test failed when a scan advanced refs/remotes/origin/feat. The lifecycle regression now checks the same invariant through scan_reapable at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2978. The scan uses aida-cli-lib/src/seat_clone.rs:2563, which reuses the bounded origin advertisement probe.
+    - **TASK-3383.** The pre-fix summary test failed on the universal merge requirement. The zero, one, and multiple cases are asserted at aida-cli-lib/src/session_reap.rs:2739. The guide at docs/cli/06-roles-sessions.md:115 and :193 matches the actual predicates. The reviewed fresh-publication-only predicate at 1deb5e4d92 is absent from the integration tip. The landed exact-tip closed-unmerged veto is from fa7028b4df and is applied again at removal.
+
+    The scan reuses the existing origin reader and its full-object-ID validation. Empty or failed origin reads add no coverage. Existing tests exercise unknown and closed-unmerged history, unpublished local work, and the legacy empty-branch lease. The changed preview path cannot reach branch refresh. Destructive cleanup rechecks clone history and runs the existing removal guard. Output, docs and ratchet filter were checked for consistent spellings and zero/one/many inputs. The scan can conservatively keep a clone if the history needed to prove remote coverage is unavailable locally.
+
+    The live targeted run passed both tests. The initial fast gate found that the summary test registration also selected a legacy source file for inventory, so the test was moved beside its helper. Formatting, the manifest source check, 53 CI guard tests, and all 48 fast gates passed. The launcher is rerunning the two targeted tests after the test move.
+  created_at: 2026-12-02T08:54:13.359801712Z
+  modified_at: 2026-12-02T08:54:13.359801712Z
+  session_id: 01a235e11c4b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
