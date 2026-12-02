@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T03:06:43.094340915Z
+modified_at: 2026-12-02T03:09:10.720581438Z
 req_type: Task
 tags:
 - strict
@@ -112,6 +112,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:28) TASK-4027 r2 (codex, STRICT, ≤120 lines). Threat model: a promotion hold only DEFERS landing (it fails safe), the knob defaults off, and there is a single operator. So authority and TOCTOU hardening is out of scope for S1. FIX NOW: (F3) admission reads the hold from the freshly fetched REMOTE store tip, not the stale local HEAD. (F5) a failed git add or commit fully restores the prior file content, never a best-effort restore from HEAD. (F6) a behavioural test through the AUTOMATIC train pass (hold set → the auto-train skips the promotion and logs why; release → admitted; knob off → unchanged), which must fail if the gate is removed. (F9) one PR''s unreadable hold record defers only THAT PR, never aborts the whole pass. (F11) hold and release reject train-only options such as --max. DEFERRED to a STORY-3329 comment (follow-up S3, not now): F1 role authority on store-writable records; F2 path TOCTOU in the writer; F4 a hold committed mid-train (best-effort, documented); F7 the remote default-branch resolution; F8 store resolution hardening; F10 the next-actor projection.'
   created_at: 2026-12-02T03:06:43.094340915Z
   modified_at: 2026-12-02T03:06:43.094340915Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234ba-3e3e-7ee0-bf89-b57d292614f8
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:28) TASK-4027 r2 (codex, STRICT, ≤120 lines). Threat model: a promotion hold only DEFERS landing (it fails safe), the knob defaults off, and there is a single operator. So authority and TOCTOU hardening is out of scope for S1. FIX NOW: (F3) admission reads the hold from the freshly fetched REMOTE store tip, not the stale local HEAD. (F5) a failed git add or commit fully restores the prior file content, never a best-effort restore from HEAD. (F6) a behavioural test through the AUTOMATIC train pass (hold set → the auto-train skips the promotion and logs why; release → admitted; knob off → unchanged), which must fail if the gate is removed. (F9) one PR''s unreadable hold record defers only THAT PR, never aborts the whole pass. (F11) hold and release reject train-only options such as --max. DEFERRED to a STORY-3329 comment (follow-up S3, not now): F1 role authority on store-writable records; F2 path TOCTOU in the writer; F4 a hold committed mid-train (best-effort, documented); F7 the remote default-branch resolution; F8 store resolution hardening; F10 the next-actor projection.'
+  created_at: 2026-12-02T03:09:10.590652641Z
+  modified_at: 2026-12-02T03:09:10.590652641Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
