@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:33:57.896688170Z
+modified_at: 2026-12-02T09:34:46.808097143Z
 req_type: Task
 tags:
 - review-debt
@@ -72,6 +72,12 @@ comments:
   modified_at: 2026-12-02T09:33:57.896688170Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2361b-46e9-7220-acd0-20b301e18303
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T09:34:47.017618435Z
+  modified_at: 2026-12-02T09:34:47.017618435Z
+  session_id: 01a236165726
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
@@ -100,6 +106,14 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2361b-46e9-7220-acd0-20a2514e9d0c
+  author: aida-orchestrator
+  timestamp: 2026-12-02T09:34:47.017614767Z
+  session_id: 01a236165726
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
@@ -107,3 +121,18 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR-5094 at f2c9a584b143892e70b9f1fc8def73099ce90142. Reviewed all five changed files against the generated worksheet. The head is one commit behind integration. The intervening f4a19192656 changes only containment documentation, and no finding depends on it.
+
+    TASK-b6b1278890774ef993d2ebc327862470-1417.AC1 unverified
+
+    TASK-3382: The added regression in `cargo test -p aida-cli-lib bug_2473_bwrap_clean_pushed_clone_is_not_salvageable_and_passes_reap_gates` covers scan eligibility and preservation of all host origin tracking refs when the published tip is already present in the seat. The shared preview and maintenance entry point still writes first-seen state and emits an event, so it does not meet the read-only scan claim. The new proof path also misreports unprovable ancestry as definite nonpublication and skips valid applied cleanup.
+    TASK-3383: The zero, one, and multiple count cases in `cargo test -p aida-cli-lib task_3902_reap_summary_defers_to_each_sessions_reason`, the per-row reason rendering, and source comparison against the ordinary worktree, private clone, and attested reviewer predicates cover the merged-only wording defect. The updated guide still promises a no-change hygiene preview despite the remaining event write.
+    FAST source gates and merge-hold-gate passed, and FAST compilation and its ratchet run were pending at review time. The implementer reports targeted passes. This review used source and existing CI evidence without running local tests.
+  recovery_hint: address the review findings, move TASK-3902 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T09:34:46.808097143Z
