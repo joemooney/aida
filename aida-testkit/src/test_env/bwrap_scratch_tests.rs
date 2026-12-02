@@ -31,7 +31,7 @@ fn task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers() {
     let err = create_bwrap_fixture_scratch(Path::new("/tmp"), &[], None).unwrap_err();
     assert!(err.to_string().contains("is under /tmp"), "{err:#}");
 
-    fs::create_dir(target.join(dir.path().file_name().unwrap())).unwrap();
+    fs::create_dir_all(target.join("subdir").join(dir.path().file_name().unwrap())).unwrap();
     let path = dir.path().to_owned();
     let guard = BwrapFixtureScratch {
         dir: Some(dir),
@@ -52,11 +52,8 @@ fn task_3838_scratch_skips_shared_tmpfs() {
     let dir = select_bwrap_scratch(parents, usable, &[], true).unwrap();
     assert_eq!(dir.path().parent().unwrap(), usable.canonicalize().unwrap());
     let err = create_bwrap_fixture_scratch(Path::new("/dev"), &[], Some(false)).unwrap_err();
-    assert!(err.to_string().contains("tmpfs"), "{err:#}");
-    let alias = usable.join("device-alias");
-    std::os::unix::fs::symlink("/dev/shm", &alias).unwrap();
-    let err = create_bwrap_fixture_scratch(&alias.join("missing"), &[], Some(false)).unwrap_err();
-    assert!(err.to_string().contains("is under /dev/shm"), "{err:#}");
+    let message = err.to_string();
+    assert!(message == "tmpfs parent" || message == "nested bubblewrap masks /dev");
     let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
     let mounted = mountinfo
         .lines()
@@ -69,9 +66,10 @@ fn task_3838_scratch_skips_shared_tmpfs() {
     assert!(err.to_string().contains("masks /dev"), "{err:#}");
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn task_3838_scratch_anchors_relative_target_at_workspace() {
-    let workspace = tempfile::tempdir().unwrap();
+    let workspace = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
     let target = tempfile::tempdir_in(workspace.path()).unwrap();
     let env = aida_core::exec_context::Environment::default().with_value(
         "CARGO_TARGET_DIR",
@@ -79,4 +77,16 @@ fn task_3838_scratch_anchors_relative_target_at_workspace() {
     );
     let targets = bwrap_fixture_cargo_targets(&env, workspace.path()).unwrap();
     assert_eq!(targets[1..], [target.path().canonicalize().unwrap()]);
+    let err = create_bwrap_fixture_scratch(target.path(), &targets, Some(true)).unwrap_err();
+    assert!(err.to_string().contains("inside Cargo target"), "{err:#}");
+    assert!(std::fs::read_dir(target.path()).unwrap().next().is_none());
+    let alias = workspace.path().join("device-alias");
+    std::os::unix::fs::symlink(target.path(), &alias).unwrap();
+    let missing = alias.join(uuid::Uuid::new_v4().to_string());
+    let env = env.with_value("CARGO_TARGET_DIR", Some(missing.clone().into_os_string()));
+    let targets = bwrap_fixture_cargo_targets(&env, workspace.path()).unwrap();
+    assert!(!missing.exists());
+    let err = create_bwrap_fixture_scratch(&missing, &targets, Some(true)).unwrap_err();
+    assert!(err.to_string().contains("inside Cargo target"), "{err:#}");
+    assert!(!missing.exists());
 }

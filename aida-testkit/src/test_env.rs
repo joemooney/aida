@@ -98,19 +98,31 @@ impl Drop for BwrapFixtureScratch {
     fn drop(&mut self) {
         let name = self.path().file_name().unwrap().to_owned();
         let cleanup = self.dir.take().unwrap().close();
-        let check = self.targets.iter().try_for_each(|target| {
-            let path = target.join(&name);
-            match path.symlink_metadata() {
-                Ok(_) => anyhow::bail!("fixture scratch under Cargo target: {}", path.display()),
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                Err(err) => Err(err.into()),
-            }
-        });
+        let scan = |target: &PathBuf| scan_target(target, &name);
+        let check = self.targets.iter().try_for_each(scan);
         if let Err(err) = check.and(cleanup.map_err(Into::into)) {
             eprintln!("bwrap fixture teardown: {err:#}");
             assert!(std::thread::panicking(), "bwrap fixture teardown: {err:#}");
         }
     }
+}
+
+fn scan_target(target: &Path, name: &OsStr) -> anyhow::Result<()> {
+    let entries = match std::fs::read_dir(target) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        result => result?,
+    };
+    for entry in entries {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_name() == name {
+            anyhow::bail!("fixture scratch under Cargo target: {}", path.display());
+        }
+        if entry.file_type()?.is_dir() {
+            scan_target(&path, name)?;
+        }
+    }
+    Ok(())
 }
 
 fn bwrap_fixture_cargo_targets(
@@ -129,11 +141,9 @@ fn bwrap_fixture_cargo_targets(
         .into_iter()
         .chain(configured.map(|path| workspace.join(path)))
     {
-        match target.canonicalize() {
-            Ok(path) => targets.push(path),
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => targets.push(target),
-            Err(err) => return Err(err).with_context(|| format!("resolve {}", target.display())),
-        }
+        let resolved = resolve_scratch_parent(&target)
+            .with_context(|| format!("resolve {}", target.display()))?;
+        targets.push(resolved);
     }
     Ok(targets)
 }
