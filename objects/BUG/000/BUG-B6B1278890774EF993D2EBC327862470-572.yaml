@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:28:51.564330233Z
-modified_at: 2026-12-02T10:35:59.604882460Z
+modified_at: 2026-12-02T10:53:33.937626407Z
 req_type: Bug
 comments:
 - id: 01a23616-b40a-7c73-acad-d37254325e71
@@ -49,6 +49,25 @@ comments:
   modified_at: 2026-12-02T10:11:05.562128826Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23663-69a7-7d91-b8ec-4e2553ae2532
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bf0573f6468c741613c46b7ad61c82d8a9404101 (origin/main and native seat base), plus the uncommitted diff for host publication. The worktree changes 53 lines in aida-cli-lib/src/forge_calls.rs (38 additions, 15 deletions). No untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The append worker handles the FIFO marker after earlier jobs. CLI exit waits for its acknowledgement at aida-cli-lib/src/forge_calls.rs:113, bounded by five seconds. The integration test waits for child exit and still asserts two records at aida-cli/tests/task_1335_reconcile_unavailable_evidence.rs:509–512. The lane runner executed that test successfully.
+    - AC2: [evidence: behavioral-test] PASS. `task3682_quick_cli_exit_persists_forge_calls` loaded loop: 50 passed, 0 failed. Each run shared one CPU with eight `yes` workers. Batch totals were 10/10 in all five batches.
+
+    Adversarial pass: the marker and acknowledgement use typed channels. The existing writer formats the same timestamp and caller fields. With zero appends the flush returns without starting a worker. A single worker consumes one or many appends in queue order. The append cap includes the running job and cannot prevent marker submission. Timeout and disconnection report the outstanding count. The existing best-effort append policy remains in effect for filesystem errors, and the marker covers submissions queued ahead of it.
+
+    A disposable fault probe delayed the second append by 200 ms under the same CPU load. Pre-fix binary 231c3d252d reproduced the exact 1-versus-2 assertion failure and the fixed binary passed. Delaying the second append by 6.5 seconds on the fixed binary produced `Error flushing forge-call records: timed out waiting on channel (1 undelivered)`.
+
+    Validation passed: cargo fmt --all -- --check, git diff --check, ratchet manifest source check (322 tests), aida-ci-guards (53 tests), aida-testkit test_home (10 tests), forge_call filter (13 tests), and make check-ci-fast (48 gates). The combined parallel filter hit one WouldBlock in bug2735_top_consumers_counts_the_last_hour_per_caller at aida-cli-lib/src/forge_calls.rs:259, which exercises the existing direct append path. The same combined filter passed all 13 tests serially using the library test binary built by the launcher, including drain resume and caller scope coverage. Hosted CI evidence follows host publication.
+  created_at: 2026-12-02T10:53:33.937626407Z
+  modified_at: 2026-12-02T10:53:33.937626407Z
+  session_id: 01a236530398
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23617-1ba5-7433-a8c2-37e24be4dee4
   author: joe
