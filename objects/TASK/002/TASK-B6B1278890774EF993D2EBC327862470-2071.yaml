@@ -13,8 +13,26 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T05:06:14.145603869Z
+modified_at: 2026-12-02T05:28:44.109104177Z
 req_type: Task
+comments:
+- id: 01a2353a-0903-7d31-9e59-95eb779bf937
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a1c7bf67586e98c9fdef76df7b9820e05d58f798; the origin/main merge-base diff was empty. Reviewed the native working-tree diff against HEAD (128 lines, no untracked additions).
+
+    AC1: [evidence: behavioral-test] PASS. The findings-gate run passed 19 tests. Explicit spec mode and the omitted-key default create linked drafts. Comment mode writes source comments with their hashes, leaves the spec count unchanged, and deduplicates on direct and collected review retries. See aida-cli-lib/src/findings_gate.rs:2140 and aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:506, :626, and :1000.
+    AC1: [evidence: documentation-inspection] PASS. docs/cli/06-roles-sessions.md:1936 documents the default, comment mode, and blocking-tier scope. scripts/config-trust.toml:1012 classifies the setting as trusted policy.
+    AC2: [evidence: configuration-validation] PASS. TOML parsing confirmed .aida/config.toml:589 selects comment mode under active blocking tiers. The comment test uses an inline TOML comment and a conflicting worktree value to verify that the committed default-branch value controls delivery.
+
+    Deep-pass probes covered hash and source-identity consistency, TOML quoting and inline comments, empty/single/multiple findings and retry paths, Unicode/whitespace and multiline text, editable comment contents, and the trusted config and canonical-source refusal paths. Fixed the editable-text weakness by persisting a source-scoped hash marker in the same locked transaction as the comment. The final run verifies that an edited comment does not refile a finding and a missing source refuses delivery. Blocking policy and ledger authorization still run before delivery.
+
+    Validation passed: findings gate 19/19, aida-ci-guards 53/53, make check-ci-fast, cargo fmt --all -- --check, ratchets --only-set (318 tests), store-writer inventory, and git diff --check. Residual scope: projects without active blocking tiers retain sweep delivery for explicit deferrals. Hosted CI awaits host publication.
+  created_at: 2026-12-02T05:28:44.109104177Z
+  modified_at: 2026-12-02T05:28:44.109104177Z
+  session_id: 01a235248e55
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23507-6090-7f22-8c4e-3e0a9b2ff53f
   author: joe
