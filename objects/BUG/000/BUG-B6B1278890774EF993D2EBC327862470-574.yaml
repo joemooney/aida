@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:19:27.169735517Z
+modified_at: 2026-12-02T21:21:20.413171535Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -150,6 +150,12 @@ comments:
   modified_at: 2026-12-02T21:08:37.078697133Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a238a2-872f-7063-91d9-9f8959f7e0d1
+  author: joe
+  content: 'PR #5113 r2 deferrals from the ea2ab745 gate verdict: finding 10 (aggregate restoration errors and continue restoring the batch), finding 11 (filter reviewer and process-backed claims before checking freshness and test mixed claim types), and finding 12 (report a missing lease directory as zero candidates while refusing redirects/read errors). S1 covers AC3 only. AC1, AC2 and their pickup tests remain outside this slice.'
+  created_at: 2026-12-02T21:21:20.413171535Z
+  modified_at: 2026-12-02T21:21:20.413171535Z
+  session_id: 01a2389ff3a2
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
