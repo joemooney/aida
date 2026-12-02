@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1845
 agreed_id: TASK-3711
 title: 'Review follow-up: The publication scanner erases section boundaries honored by the criteria reader. criteria'
 description: "From TASK-3885\nReviewed sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e\n\nThe publication scanner erases section boundaries honored by the criteria reader. criteria.rs:304–307 removes the entire fenced block before feeding the section parser, while the normal criteria reader stops at the fence (criteria.rs:367–387 and the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test). Change the existing \"- after fence\" fixture line to \"- [ ] after fence\" and the two paths disagree: criteria reporting excludes it, but publication emits Refs and withholds Done for it. Keep agreed Acceptance boundaries when excluding example contents. The same scanner recognizes only a literal \"[ ] \" marker, so a real Markdown item such as \"- [ ]\tValidate the result\" is parsed as a criterion but slips past the unchecked veto. Exercise both sides of the publication check."
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T15:55:37.608803123Z
-modified_at: 2026-12-02T07:17:28.728519834Z
+modified_at: 2026-12-02T07:18:47.948567141Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -18,6 +18,20 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T15:55:37.608856293Z
+comments:
+- id: 01a2359e-bb00-7931-b1d4-0e51c3e08121
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 7abb929fcaf5a66b3d7ed0b201c0e3f454c05949, the origin/main merge-base diff, and the native checkout. HEAD equals origin/integration. The integration merge-base diff, working-tree diff and untracked inventory are empty.
+
+    Fence boundary and tab checkbox [evidence: manual-inspection] Git source inspection located the reported scanner at 59fb49d449 in aida-cli-lib/src/criteria.rs and the two regression assertions at af4d63d643 in the same file. The latter tests assert that both readers exclude the unchecked bullet after a fence and that a tab-separated unchecked item vetoes publication. Commit 933f9dc05a subsequently removed the scanner, its tests and the documented checkbox veto. Neither origin/integration nor origin/main contains that scanner. These assertions were inspected historically and were not executed on the lane.
+
+    Deep pass: compared the scanner and criteria reader for section boundaries, backtick and tilde fences, checkbox separators, and fenced-only versus real Acceptance entries. The requested publication behavior now depends on the policy and shared parser assigned to draft STORY-3314. Restoring the veto independently would also reopen decisions on advisory items, the locked Done write, and reconciliation. Zero changed lines and no publishable patch. No implementation tests or CI gate ran.
+  created_at: 2026-12-02T07:18:44.168978609Z
+  modified_at: 2026-12-02T07:18:44.168978609Z
+  session_id: 01a2359cdfa1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23024-c98b-77e2-b07d-0009b0dff71b
   author: joe
@@ -47,6 +61,15 @@ history:
   session_id: 01a2359cdfa1
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2359e-c9bd-71a1-94b4-a2fc7c2ddcfd
+  author: dirtlab
+  timestamp: 2026-12-02T07:18:48.509113865Z
+  session_id: 01a2359cdfa1
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e
@@ -56,3 +79,8 @@ filed_at:
   aida_build_sha: c4dc7d01348
   vendor: claude
   session: 01a22d26f47f
+attention_reason:
+  category: blocked-dependency
+  detail: 'At integration HEAD 7abb929fcaf, the publication Acceptance checkbox scanner from PR #4958 is absent. Historical af4d63d643 contains both requested fixes; 933f9dc05a deliberately removed the scanner and checkbox veto. The current policy and shared Markdown parser are assigned to draft STORY-3314. This task needs that scanner or an approved revised scope before an integration patch can exercise both publication outcomes.'
+  raised_by: implementer
+  raised_at: 2026-12-02T07:18:47.948567141Z
