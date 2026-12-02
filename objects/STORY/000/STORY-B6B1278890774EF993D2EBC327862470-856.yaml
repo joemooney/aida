@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:12:01.221279494Z
-modified_at: 2026-12-02T03:07:13.967639762Z
+modified_at: 2026-12-02T03:15:31.682411317Z
 req_type: Story
 tags:
 - strict
@@ -34,6 +34,16 @@ comments:
   modified_at: 2026-12-02T03:07:13.967639762Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234c0-1121-7c73-8d94-00f520516ae1
+  author: dirtlab
+  content: |
+    ## S3 follow-up from the TASK-4027 round 2 advisor ruling
+
+    Carry F1 (verifiable role authority on store-writable promotion records), F2 (writer path TOCTOU), F4 (best-effort admission cutoff for a hold committed mid-train, with documented limits), F7 (remote default-branch resolution for reporting), F8 (store and namespace identity), and F10 (next-actor projection) into S3.
+  created_at: 2026-12-02T03:15:31.682411317Z
+  modified_at: 2026-12-02T03:15:31.682411317Z
+  session_id: 01a234bd8a4b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23450-07e5-7432-a154-a92406d59d37
   author: joe

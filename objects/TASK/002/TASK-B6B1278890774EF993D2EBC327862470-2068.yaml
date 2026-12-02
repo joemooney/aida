@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: Approved
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T03:10:49.066602323Z
+modified_at: 2026-12-02T03:16:01.041493385Z
 req_type: Task
 tags:
 - strict
@@ -159,6 +159,22 @@ comments:
   modified_at: 2026-12-02T03:10:49.066602323Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234c0-83d1-73d2-9ee9-e7737108ce25
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2f4a499695b4, the merge-base diff against origin/main, and the retained native-lane changes. No untracked source additions.
+
+    AC1: [evidence: behavioral-test] Open in this round. The draft routes prescan and admission to a refreshed remote tip and defers a PR on an unreadable record. The cutoff stopped the work before the automatic-pass fixture for hold, release, bad record isolation, and disabled policy. Staging and commit failure recovery remains unverified.
+
+    AC2: [evidence: behavioral-test] Open in this round. The draft retains holder/time rendering and adds a per-PR unavailable diagnostic. No production admission or gate-removal run was completed.
+
+    The diff is 112 insertions and 45 deletions, past the 120-line cutoff. The retained draft has two visible compilation blockers: the prescan calls a pre_pass function visible only to its parent module, and the existing promotion test still calls the old deferred signature. The CLI help golden also needs adjustment for the parser's moved max default. Formatting and git diff --check passed. Cargo tests, the ratchet set, and check-ci-fast were skipped at the stop condition. The punt signal is present. Retain the draft without publication.
+  created_at: 2026-12-02T03:16:01.041493385Z
+  modified_at: 2026-12-02T03:16:01.041493385Z
+  session_id: 01a234bd8a4b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -238,6 +254,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a234c0-3682-79c3-a2d1-dafad1a96e51
+  author: dirtlab
+  timestamp: 2026-12-02T03:15:41.826407058Z
+  session_id: 01a234bd8a4b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
+- id: 01a234c0-4658-7fe0-a288-bb598b1c5ac7
+  author: dirtlab
+  timestamp: 2026-12-02T03:15:45.880023110Z
+  session_id: 01a234bd8a4b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -248,3 +282,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Round 2 exceeded the hard 120-line cap (112 insertions, 45 deletions). F6 is still open: automatic-pass hold/release/disabled coverage and the gate-removal run are missing. F3, F5, F9 and F11 have draft edits with no executed validation. Retain the uncommitted diff; do not publish it.'
+  raised_by: implementer
+  raised_at: 2026-12-02T03:15:45.287513922Z
