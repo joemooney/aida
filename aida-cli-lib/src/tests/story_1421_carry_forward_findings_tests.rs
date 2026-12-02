@@ -525,7 +525,8 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
     let config = root.join(".aida/config.toml");
     let mut text = std::fs::read_to_string(&config).unwrap();
     text.push_str(
-        "\n[review]\nblocking_tiers = [\"p1\", \"data-loss\", \"security\", \"acceptance\"]\n",
+        "\n[review]\nblocking_tiers = [\"p1\", \"data-loss\", \"security\", \"acceptance\"]\n\
+         deferred_findings = \"spec\"\n", // trace:TASK-4029 AC2 | ai:codex
     );
     std::fs::write(config, text).unwrap();
     // trace:STORY-2913 | ai:claude — the policy is read from the default branch.
@@ -618,6 +619,93 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
         .unwrap()
         .kind
         .approves());
+}
+
+// trace:TASK-4029 | ai:codex
+#[test]
+fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
+    use crate::gate::{ledger, review_verdict as rv}; // trace:TASK-4029 AC1/AC2 | ai:codex
+    use aida_core::db::DatabaseBackend;
+    let (_tmp, root, store) = init_git_canonical_test_store();
+    let _guard =
+        crate::test_env::AmbientGuard::hermetic_and(&root, None, &[("AIDA_CONTAINED", None)]);
+    let backend = crate::test_env::home_fixture_backend(&store)
+        .unwrap()
+        .with_dispenser(load_dispenser(&store).unwrap());
+    let mut parent = aida_core::Requirement::new("reviewed spec".into(), String::new());
+    parent.spec_id = Some("TASK-9821".into());
+    let parent = backend.add_requirement(parent).unwrap();
+    let source = parent.spec_id.as_deref().unwrap();
+    let config = root.join(".aida/config.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str("\n[review]\ndeferred_findings = \"comment\" # source\n");
+    std::fs::write(&config, &text).unwrap();
+    crate::review_blocking::commit_config_for_test(&root);
+    std::fs::write(&config, text.replace("\"comment\"", "\"spec\"")).unwrap();
+
+    let findings = ["trim Unicode café  ", "second\nfinding"];
+    let mixed = |text: &str| {
+        serde_json::json!({"verdict":"request-changes","findings":[text,"blocking"],
+            "finding_dispositions":[{"severity":"minor","disposition":"deferred","rationale":"safe follow-up"},null]})
+    };
+    let path = rv::verdict_path(&root, source);
+    ledger::record_verdict_at(&path, mixed(findings[0]).as_object().unwrap(), None).unwrap();
+    let record = mixed(findings[1]);
+    let record = record.as_object().unwrap();
+    let spec = crate::gate::canon::GateSpec::resolve(&root, source);
+    ledger::record_collected_verdict(
+        &root,
+        ledger::ChangeKey::pr(42),
+        record,
+        &[(spec, record.clone())],
+    )
+    .unwrap();
+    let collected = rv::read_recorded_verdict(&root, "PR-42").unwrap();
+    assert_eq!(collected.kind, VerdictKind::RequestChanges);
+    let rows = backend.list_requirements(true).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id, parent.id);
+    assert_eq!(rows[0].comments.len(), findings.len());
+    for (comment, finding) in rows[0].comments.iter().zip(findings) {
+        let finding = finding.trim();
+        let hash = fnv1a_hex(finding.as_bytes());
+        assert!(comment
+            .content
+            .lines()
+            .next()
+            .unwrap()
+            .ends_with(&hash[..8]));
+        assert!(comment.content.ends_with(finding));
+    }
+    let mut edited = rows.into_iter().next().unwrap();
+    edited.comments[0].content = "Edited finding comment".into();
+    backend.update_requirement(&edited).unwrap();
+    let base = text.split_once("\n[review]").unwrap().0;
+    std::fs::write(&config, base).unwrap();
+    crate::review_blocking::commit_config_for_test(&root);
+    let verdict = approved_verdict(&findings);
+    assert_eq!(
+        emit_verdict_findings(&root, &store, source, "", None, &verdict).unwrap(),
+        0
+    );
+    let current = backend.get_requirement(&parent.id).unwrap().unwrap();
+    assert_eq!(current.comments.len(), findings.len());
+    let repo_config = include_str!("../../../.aida/config.toml");
+    let review = repo_config.split_once("\n[review]\n").unwrap().1;
+    let review = review.split("\n[").next().unwrap();
+    std::fs::write(&config, format!("{base}\n[review]\n{review}")).unwrap();
+    crate::review_blocking::commit_config_for_test(&root);
+    let verdict = approved_verdict(&["finding without a source"]);
+    assert!(emit_verdict_findings(&root, &store, "PR-43", "", None, &verdict).is_err());
+    assert_eq!(backend.list_requirements(true).unwrap().len(), 1);
+    let tiered = [r#"{"text":"tier follow-up","blocking_tier":"p2"}"#.into()];
+    let record =
+        rv::build_verdict_object(&root, &path, None, None, None, None, &tiered, "r").unwrap();
+    ledger::record_verdict_at(&path, &record, None).unwrap();
+    ledger::record_verdict_at(&path, &record, None).unwrap();
+    let rows = backend.list_requirements(true).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].comments.len(), findings.len() + 1);
 }
 
 // trace:TASK-3814 | ai:claude — a review recorded against the agreed ID (which
