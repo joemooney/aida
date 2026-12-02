@@ -263,6 +263,29 @@ fn node_alias_set_resolve_display_and_rename() {
     // Persistence: the stored object never carries a label.
     assert_eq!(fs::read_to_string(&object_path).unwrap(), object_before);
 
+    // trace:TASK-HOME-2077 | ai:codex
+    let added = f.ok(&[
+        "--format",
+        "toon",
+        "add",
+        "--type",
+        "task",
+        "--title",
+        "Aliased task",
+    ]);
+    let task = f.show_json(&["TASK-DESK-001"]);
+    assert_eq!(task["display_id"], "TASK-DESK-001");
+    let task_id = task["spec_id"].as_str().unwrap();
+    let confirmation = format!("Added: {task_id} - Aliased task");
+    assert!(added.lines().any(|line| line == confirmation), "{added}");
+    for status in ["approved", "rejected"] {
+        let row = format!("aida edit {task_id} --status {status},{status}");
+        assert!(
+            added.lines().any(|line| line.trim_start() == row),
+            "{added}"
+        );
+    }
+
     // trace:TASK-3729 | ai:codex — change display width after minting the ID.
     let config = f.root.join(".aida/config.toml");
     let settings = fs::read_to_string(&config).unwrap();
@@ -290,6 +313,11 @@ fn node_alias_set_resolve_display_and_rename() {
     let json = f.show_json(&[&padded]);
     assert_eq!(json["display_id"], "BUG-DESK-00001");
     let toon = f.ok(&["show", &padded, "--format", "toon", "--no-git"]);
+    // trace:TASK-HOME-2077 | ai:codex
+    assert!(
+        toon.lines().any(|line| line == "id: BUG-DESK-00001"),
+        "{toon}"
+    );
     for step in json["next"].as_array().unwrap() {
         let cmd = step["cmd"].as_str().unwrap();
         assert!(toon.contains(cmd) && cmd.split_whitespace().nth(2) == Some(&padded));
