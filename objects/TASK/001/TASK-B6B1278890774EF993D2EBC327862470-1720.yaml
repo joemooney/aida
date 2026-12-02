@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T03:52:13.114413226Z
+modified_at: 2026-12-02T03:52:39.608642944Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -333,6 +333,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3680 (completing scope), request changes. Reviewed the entire landed diff for tree 850e07639982b358e895d65f448f41afa0b71af4 against protected base 540d5666b2b68813b3ad8e9ed1e33923550705df and attested the original head aa068095bbf9ee8eca4d62716f986553073ad8f2.. Triage reason: CR #5066 @aa068095'
   created_at: 2026-12-02T03:52:13.114406329Z
   modified_at: 2026-12-02T03:52:13.114406329Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234e2-0d1d-7d23-bad0-6ecc964de3eb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3680):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: aa068095bbf9
+    Recorded: 2026-12-02T03:49:45.542399780+00:00
+    Findings:
+    1. TASK-3680 AC2. aida-cli-lib/src/queue_cmd/work.rs:1045–1050 treats every unknown kind as a session for recovery guidance. A valid matching mcp-claim.<spec>.toml with explicit mcp_claim = true and more than 1 MiB of TOML including comment padding becomes unknown at aida-cli-lib/src/leases.rs:384. The protected base directed that operator to MCP release_task. This head instead recommends aida session end, which can tear down an associated worktree under its normal guards, while MCP release only removes the claim file. Non-boolean claim metadata reaches the same unsafe hint. Keep the refusal and lease identity, give unknown kinds an inspection-only recovery hint, and assert that the unknown cases emit neither release command. Preserve each known kind's existing command.
+    2. TASK-3680 required legacy-fallback regression. aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:33–35 now writes mcp_claim = true to the only prefixed claim fixture used by the existing assertions. The added prefixed fixtures both supply the field too, so none exercises mcp-claim.<spec>.toml without mcp_claim. A mutation that makes all absent fields classify as sessions would pass these tests. Retain the explicit true claim test and add a separate prefixed fixture that omits the field and asserts the MCP claim classification.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T03:52:39.453604390Z
+  modified_at: 2026-12-02T03:52:39.453604390Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
