@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T01:12:17.230388662Z
+modified_at: 2026-12-02T01:36:51.801508711Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -112,6 +112,21 @@ comments:
   modified_at: 2026-12-02T01:08:45.566023085Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23465-bcb7-7fe3-8b48-39fc5a7d4b5d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2b9dfd58b93f; reviewed the merge-base diff against origin/main and the pending native-seat diff. The round-2 patch changes 35 lines in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs.
+
+    AC1: [evidence: behavioral-test] The fixture observes the original conflict, rewinds the hub, and passes the conflicting change through admit_change. It requires REWORK_CLEARED for that exact head with the rewound base SHA (lines 6655–6695). A no-op receipt callback returning the recorded stale SHA made the test fail at the clearance-proof assertion (1 failed, exit 101, job j20261202T012926347-2-0).
+    AC2: [evidence: behavioral-test] The Git shim requires exactly the receipt and ordinary fetches with no fallback merge-base or diff (lines 6592–6595 and 6696–6698). Removing the behind == 0 return made the test fail with merge-base and two diffs after each fetch (1 failed, exit 101, job j20261202T013233028-2-0).
+
+    Deep-pass probes found no additional actionable defect in the TASK-3691 slice. The ledger match uses the exact change/head, decision and JSON base SHA. The shim reuses the existing shell path quoting and distinguishes the two fetches from missing, extra or fallback calls within a PATH-isolated fixture. Production authority paths are unchanged, and the test retains the missing-parent-grant refusal. Restored both mutations and verified the production files match HEAD.
+    Validation passed across the review-watch module (109 tests), aida-ci-guards (52 tests), make check-ci-fast (48 gates), cargo fmt --all -- --check, the 320-entry ratchet manifest check and git diff --check. Residual verification is CI at the host-published head.
+  created_at: 2026-12-02T01:36:51.801508711Z
+  modified_at: 2026-12-02T01:36:51.801508711Z
+  session_id: 01a2344eb52c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
