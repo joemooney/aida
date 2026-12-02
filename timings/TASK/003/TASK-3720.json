@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3720",
+  "publishes": [
+    {
+      "at": "2026-12-02T08:06:43.122116005Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T00:42:53.160315307Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5074,
+        "verdict": "APPROVED",
+        "reviewed_sha": "9fa34be3b6f8b3758d811b01de7f13a4c07ff1fe"
+      }
+    },
+    {
+      "ts": "2026-12-02T02:31:58.465267372Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5079,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "033d696edcd1d851ff70243a6bcbc6c8ac9d7080"
+      }
+    },
+    {
+      "ts": "2026-12-02T02:32:07.469988766Z",
+      "spec": "TASK-3720",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.\n\nTASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.\nTASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.\nTASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.\nTASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.\nBUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.\nBUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.\nTASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.\n\nThe full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.",
+        "recovery_hint": "address the review findings, move TASK-3720 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:17:18.906437898Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5079,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ba54f1bf59d28fd748a2f8000a89336cca0e0abc"
+      }
+    },
+    {
+      "ts": "2026-12-02T05:56:11.796725763Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5079,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ab828214536dd8bf165e302d365dff2e00266250"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:53:49.383396699Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5079,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1aa70675103ce3c31f7cf8da8eb1d3e304dd4762"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:00:42.389360601Z",
+      "spec": "TASK-3720",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5079
+      }
+    },
+    {
+      "ts": "2026-12-02T08:06:13.942990747Z",
+      "spec": "TASK-3720",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "044277ef6da63b03669cb6cd12dc1134805b96b7",
+        "pr": 5079,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
