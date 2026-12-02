@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T12:04:04.288206117Z
+modified_at: 2026-12-02T12:12:47.285682291Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -346,6 +346,13 @@ comments:
   created_at: 2026-12-02T12:04:04.288202054Z
   modified_at: 2026-12-02T12:04:04.288202054Z
   session_id: 01a2369c1a42
+- id: 01a236ac-5512-7893-a22b-847c819c3a92
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 05:15) PARKED for Joe (morning-list item 0ac) after the r4 cap punt. #5094 must NOT merge into integration as is (unbounded hourly detector). Recommended split: help-text slice ≤60 + detector-deadline slice ≤60.'
+  created_at: 2026-12-02T12:12:47.285682291Z
+  modified_at: 2026-12-02T12:12:47.285682291Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
