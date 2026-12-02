@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T20:43:57.176955461Z
+modified_at: 2026-12-02T20:44:55.433933336Z
 req_type: Bug
 tags:
 - strict
@@ -54,6 +54,13 @@ comments:
   modified_at: 2026-12-02T20:43:57.176949931Z
   session_id: 01a23848c32d
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23881-3bc4-77c3-82a4-cf1e7bdfdd92
+  author: joe
+  content: 'ADVISOR (advisor-123, 2026-12-02 13:47) STRICT review checklist for #5113 (S1, the release path): (1) dry-run is the default; the release only happens with explicit --yes; (2) it REFUSES leases whose host is in the allow-list or is the current host, and leases with a FRESH heartbeat (an active remote session), naming the reason; (3) each release records a durable reason/actor event; (4) the released spec is pickable afterwards (test); (5) it never deletes worktrees or branches on another host, only the lease record; (6) the generated help golden is regenerated, not hand-edited. Line cap: hand-written ≤150 is OK (the ~43-line golden is excluded).'
+  created_at: 2026-12-02T20:44:55.433933336Z
+  modified_at: 2026-12-02T20:44:55.433933336Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
