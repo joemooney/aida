@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T06:32:46.608608194Z
+modified_at: 2026-12-02T06:59:52.036598289Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -453,6 +453,24 @@ comments:
   modified_at: 2026-12-02T06:41:03.295637294Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2358d-7499-74f2-8d13-284d06449cc6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7f28b70e854bc68b5b69c11035fc7086696fd707. The native launcher prepared this merge with parents ce0e66c726b3a3b6451f7daa449ca6f1c07502be and 0e6b3cd2d13a9d84c3f9be587224a530daadee2d. I reviewed the merge-base diff against origin/main, the diff against each parent, and the clean worktree.
+
+    AC1: [evidence: behavioral-test] The five tests in aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs passed on the merged head. The multi-blocker fixture at line 63 covers explicit true on both filename forms, explicit false, malformed metadata and absent-field fallback. The legacy fixture retains the MCP claim label and gets inspection-only guidance. Both explicit claims get release_task guidance. The snapshot replacement test at line 149 verifies no second file open.
+
+    AC2: [evidence: manual-inspection] Followed the scan-time classification from aida-cli-lib/src/leases.rs:382 and :2468 to its sole production consumer, the pickup refusal formatter in aida-cli-lib/src/queue_cmd/work.rs:1017. The formatter runs after blocker selection. The merged files match the PR parent byte for byte, and the MCP handler matches main. The review checked exact TOML field typing and prefix matching, unrelated and multiple blockers, oversized metadata, replacement of the lease file after selection, and missing or malformed claim metadata. The result adds no grant or deletion path.
+
+    Merge verification: scripts/ratchet-set.json was the only overlapping file. A three-way group comparison verified that the merged manifest keeps both parent changes. All non-generated files match their contributing parent. The worktree is clean.
+
+    Validation passed: cargo fmt --all -- --check, git diff --check, check-ratchets.py --only-set (321 tests), the targeted lease refusal suite (5 tests), aida-ci-guards (53 tests), and make check-ci-fast (48 gates). The runner reported a stale target overlay while reporting exit 0 and executed-test results. The native launcher owns publication of the existing merge commit. The remote PR still points to ce0e66c726. Request one independent review at 7f28b70e85 after publication, followed by train admission after approval.
+  created_at: 2026-12-02T06:59:52.036598289Z
+  modified_at: 2026-12-02T06:59:52.036598289Z
+  session_id: 01a23580ac8e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
