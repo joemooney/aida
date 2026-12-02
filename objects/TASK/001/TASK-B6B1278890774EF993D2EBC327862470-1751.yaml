@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T08:09:00.594096777Z
+modified_at: 2026-12-02T08:11:32.806378962Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -190,6 +190,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 01:12) TASK-3729 r4, the FINAL round (codex, ≤25 lines). #5083 @a4403c73''s full CI (contracts) FAILS in tests/test_bug2017_bootstrap.py:68: the ID that ''aida add'' reports no longer equals any MCP row''s spec_id (StopIteration), so the add output and the stored/MCP spec_id now disagree. Fix so the ID that add reports matches the spec_id consumers read (the canonical ID), OR, if the test relied on the old spelling, compare via the resolver; do NOT weaken the test''s identity check. Run that test locally (python3 tests/test_bug2017_bootstrap.py). A CR or red full CI → park.'
   created_at: 2026-12-02T08:09:00.594096777Z
   modified_at: 2026-12-02T08:09:00.594096777Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a235cf-11a8-71d3-ba40-de0a6fa50b17
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 01:12) TASK-3729 r4, the FINAL round (codex, ≤25 lines). #5083 @a4403c73''s full CI (contracts) FAILS in tests/test_bug2017_bootstrap.py:68: the ID that ''aida add'' reports no longer equals any MCP row''s spec_id (StopIteration), so the add output and the stored/MCP spec_id now disagree. Fix so the ID that add reports matches the spec_id consumers read (the canonical ID), OR, if the test relied on the old spelling, compare via the resolver; do NOT weaken the test''s identity check. Run that test locally (python3 tests/test_bug2017_bootstrap.py). A CR or red full CI → park.'
+  created_at: 2026-12-02T08:11:32.648231584Z
+  modified_at: 2026-12-02T08:11:32.648231584Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
