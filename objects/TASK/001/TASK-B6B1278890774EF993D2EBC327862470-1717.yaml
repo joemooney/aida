@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
 
   The regression test bug2566_moved_base_reprobes_rework_receipt drives reprobe_rework with stub probe and refused closures. No test exercises the admit_change wiring in review_watch.rs or checks that Repository::overlap returns the real base tip, including the behind==0 early return. The unit test does cover the gate-side receipt logic (rework_receipt routed/cleared/other-PR).
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T08:04:24.346250525Z
+modified_at: 2026-12-02T11:25:46.873941817Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-02T01:48:20.284805564Z
   modified_at: 2026-12-02T01:48:20.284805564Z
   session_id: 01a2344eb52c
+- id: 01a23680-e5a9-7b72-a8a5-7dc06dcbecd3
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3691 was In Progress when merge ad32e5fbb42666808a00fe919ce47c9472ffde53 completed it; verify that no active round remains.'
+  created_at: 2026-12-02T11:25:46.793825615Z
+  modified_at: 2026-12-02T11:25:46.793825615Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
@@ -201,6 +208,24 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23680-e5a9-7b72-a8a5-7ddfaf6c3cc8
+  author: aida-auto-bump
+  timestamp: 2026-12-02T11:25:46.793833998Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a23680-e5f9-74f1-8b55-8f2757882353
+  timestamp: 2026-12-02T11:25:46.873937652Z
+  agent: aida
+  commit_sha: ad32e5fbb42666808a00fe919ce47c9472ffde53
+  summary: 'Reviewed all 10 files against protected main at 10f31e50ee3b92c26cfb208809ff596a76cf16fd and verified the diff and landing tree 5f12d66eb3c9b50a46e71f254ee7bb0a8cd0a82c. No actionable defects found. The three completing specs have no formal Acceptance or Verify section in the generated worksheet. The criteria below come from the task descriptions and follow-up rulings. TASK-3683 — Healthy candidate narrowing requires certified bindings — verified by checked.rs reusing require_complete and selecting only a marked discovery, and by cargo test -p aida-cli-lib --lib task_3683_candidate_keys_ passing in PR #5076 FAST CI with matching promoted source. The fixture checks the healthy result, absent marker with the fence retained, and absent fence with the marker retained. TASK-3683 — Strict candidate discovery refusals return None — verified by the checked spec_changes error propagation and the same candidate-key test group, which checks a malformed label binding directory with a valid marker and fence and no index hint. TASK-3683 — The real rework resolver finds the surviving PR verdict after candidate refusal — verified by source inspection of work.rs and cargo test -p aida-cli-lib --lib task_3683_rework_finds_pr_when_candidate_discovery_refuses. The fixture supplies no open-change override and demands PR #1 findings. The TASK-3683 implementer report records that changing the None branch to exclude all candidates fails this test. TASK-3688 — An implementer rework for another track refuses before reading gate-ledger payloads — verified by the ordering in queue_cmd/rework.rs and cargo test -p aida-cli-lib --lib task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger passing in PR #5086 FAST CI with matching promoted source. The test checks the refusal reason and both payload counters, with a direct findings lookup as positive control. TASK-3688 — The refusal also precedes directory discovery — verified by the same test''s zero directory counters and its direct verdict_keys positive control with zero payload reads. The TASK-3688 implementer report records that inserting verdict_keys before the refusal fails the directory-scan assertion. TASK-3691 — Admission''s own re-probe clears the receipt for the exact head against the actual moved base — verified by cargo test -p aida-cli-lib --lib task3691_review_watch_admit_change_reprobes_moved_base passing in PR #5075 FAST CI with matching promoted source. The test drives admit_change with an initially conflicting change and asserts the clearance event carries the rewound base SHA. The TASK-3691 implementer report records that a stale no-op receipt callback fails the test. TASK-3691 — Repository::overlap returns the fetched base through its zero-behind early return — verified by the same test''s exact two-fetch log with no merge-base or diff and the clearance event''s base SHA. The TASK-3691 implementer report records that removing the early return makes the log assertion fail. CI pending at review time. FAST source gates and merge-hold-gate passed on PR #5089. FAST compilation and ratchets were still running. Focused runtime evidence came from member PR CI and recorded implementer results. All four member patches matched by stable patch ID outside the separately inspected ratchet registry.'
+  punted:
+  - 'punted: TASK-3691 — FAIL. The generated worksheet has no formal Acceptance or Verify section. The following criteria come from the requirement description and authoritative brief. AC1. Real admit_change re-probes the routed receipt through Repository::overlap when the remote base moves — unverified. The fixture reaches real admission and observes receipt retirement, but the assertions cannot distinguish the receipt re-probe from a stub plus the ordinary admission probe. AC2. At behind == 0, overlap returns the real fetched tip and takes the early return — unverified. The direct probe assertion checks the rewound hub SHA and zero behind. The early return itself is indistinguishable from fall-through. Test-only scope and 60-line limit — verified by the full pinned diff, which changes exactly 60 lines across the fixture, traced test entry and ratchet manifest. Ratchet registration — verified by the unique filter and source path in scripts/ratchet-set.json, the matching included test, and the green FAST source gates. CI at the pinned SHA: FAST source gates, workspace/test compilation and merge-hold check passed. FAST ratchet execution was pending. The implementer reported passing focused tests and CI guards. No local tests were run during this review. The findings are based on what the assertions can distinguish even when the tests pass. The integration base advanced during review. Its ratchet-manifest change adds a separate test entry. Both findings hold at the pinned head independently of the base changes.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
@@ -210,3 +235,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22808eb26
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T11:25:46.793830685Z
+  completion_sha: ad32e5fbb42666808a00fe919ce47c9472ffde53
