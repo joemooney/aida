@@ -2261,6 +2261,15 @@ pub(crate) fn run_from_with_reconciliation(
         _ => None,
     };
     let pr_base = std::cell::LazyCell::new(|| {
+        // Previews use local refs only. The trailer walk falls back to the launch pin.
+        if opts.dry_run {
+            return match track {
+                "integration" => track.to_owned(),
+                _ => crate::detect_default_branch_ref(&main)
+                    .map(|name| name.strip_prefix("origin/").unwrap_or(&name).to_owned())
+                    .unwrap_or_else(|| "main".to_owned()),
+            };
+        }
         let forge = (deps.forge)(&main);
         lookup_pr_base(forge.as_ref()).unwrap_or_else(|| seat_pr_base(&main, track))
     });

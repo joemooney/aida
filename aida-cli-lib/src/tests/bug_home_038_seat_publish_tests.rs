@@ -547,7 +547,14 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     // Operator recovery must work even with a pending receipt from an old lane.
     crate::lane_fast_gate::begin(&fx.main, "seat-feat").unwrap();
     let before = all_refs(&fx.main);
-    crate::ship_from_seat::run_from(&fx.main, opts(&clone, true, false), &deps).unwrap();
+    let preview_deps = crate::ship_from_seat::Deps {
+        forge: &|_| panic!("forge reached in a dry run"),
+        ..deps
+    };
+    for no_pr in [false, true] {
+        crate::ship_from_seat::run_from(&fx.main, opts(&clone, true, no_pr), &preview_deps)
+            .unwrap();
+    }
     assert_eq!(all_refs(&fx.main), before, "a dry run changed main's refs");
     assert!(!ref_exists(&fx.origin, "refs/heads/seat-feat"));
     assert!(forge.opened.lock().unwrap().is_empty());
@@ -657,7 +664,7 @@ fn task_2712_native_seat_ship_refuses_with_host_commit_recovery() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+        forge: &|_| panic!("forge reached in a dry run"),
         after_open: &|_, _| {},
     };
     let mut dry = opts(&clone, true, false);
@@ -946,7 +953,7 @@ fn task_2712_commit_pending_refuses_a_bad_message_before_committing() {
     let dry_deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &commit_never,
-        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+        forge: &|_| panic!("forge reached in a dry run"),
         after_open: &|_, _| {},
     };
     // The bundle of a branch with no new commit is refused after the
@@ -1668,7 +1675,7 @@ fn ship_from_seat_run_prunes_stale_quarantine_and_reflogs_imports() {
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+        forge: &|_| panic!("a dry run reached the forge"),
         after_open: &|_, _| {},
     };
     crate::ship_from_seat::run_from(&fx.main, opts(&clone, true, false), &deps).unwrap();
