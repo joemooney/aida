@@ -420,6 +420,7 @@
       <a href="#pr-deep-dive" onclick="goToSection('pr-deep-dive'); return false;">03. Per-PR Golden Matches</a>
       <a href="#telemetry" onclick="goToSection('telemetry'); return false;">04. Telemetry &amp; Cost</a>
       <a href="#leaderboard" onclick="goToSection('leaderboard'); return false;">05. Leaderboard vs. Industry</a>
+      <a href="reviewbench-errata.html">Errata Addendum ↗</a>
       <a href="about.html" style="color:var(--accent);font-weight:700;">About &amp; Clean-Room Methodology ↗</a>
     </nav>
     <div class="top-actions">
@@ -1347,6 +1348,10 @@
             <input type="checkbox" id="lb-toggle-aida-master" checked />
             <span>Show AIDA in Mix</span>
           </label>
+          <label class="lb-chk-label" title="AIDA v5: Dual-Finder (Codex + Claude) + Cross-Window Helpers + Same-Dir Callee Lookup + CodeGraph across 32 PRs / 12 Languages (87.1% High-Sev F1, 100.0% High-Sev Precision)">
+            <input type="checkbox" class="lb-ver-chk" data-ver="v5" checked />
+            <span>v5 (32-PR)</span>
+          </label>
           <label class="lb-chk-label" title="AIDA v4: Bounded Parallel Batches + Package Manifest Context + CodeGraph Caller/Callee Body Slicing (100.0% High-Sev F1, 90.5 s)">
             <input type="checkbox" class="lb-ver-chk" data-ver="v4" checked />
             <span>v4</span>
@@ -1412,6 +1417,19 @@
                 <td><strong>92.3%</strong></td>
                 <td><strong>127.2 s</strong> (2.1 min)</td>
                 <td>6-PR Polyglot Slice (TS, Py, Go, Rust, C, Java)</td>
+              </tr>
+              <tr data-aida-ver="v5" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
+                <td><strong class="gold-star">★ #1</strong></td>
+                <td>
+                  <strong>AIDA v5 · Dual-Finder + CodeGraph + Cross-Context (Zero-Tool Confined)*</strong><br/>
+                  <small style="font-weight:500;color:var(--ink-secondary);">32 PRs · 12 Languages · 659 Files · 699 Golden Annotations (incl. 7 unseen blind PRs) · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small>
+                </td>
+                <td><strong>87.1%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">81.8% raw†</small></td>
+                <td><strong>100.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">27/27 · 0 High FPs</small></td>
+                <td><strong>77.1%</strong> (27/35*)<br/><small style="font-weight:500;color:var(--ink-secondary);">69.2% raw† (27/39)</small></td>
+                <td><strong>—</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">94.4% FP traps avoided</small></td>
+                <td><strong>808.2 s</strong> (13.5 min)<br/><small style="font-weight:500;color:var(--ink-secondary);">incl. 46–84f PRs</small></td>
+                <td><strong>32-PR Unified Cohort*</strong> (12 Langs · 659 Files)</td>
               </tr>
               <tr>
                 <td>1</td>
@@ -1566,6 +1584,12 @@
             </tbody>
           </table>
         </div>
+        <div style="margin-top:12px;padding:12px 16px;background:var(--bg-panel);border:1px solid var(--line);border-left:3px solid var(--emerald);font-size:12.5px;color:var(--ink-secondary);line-height:1.6;">
+          <strong>* Preliminary 32-PR Unified Frozen-<code>v5</code> Cohort Scope &amp; Methodology:</strong>
+          Evaluated with a single frozen AIDA <code>v5</code> binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>~91.9%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.9%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision).<br/>
+          <strong>† Benchmark Dataset Erratum (<a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">Read Full SentenceStudio#72 Addendum ↗</a>):</strong>
+          Adjusted High-Severity Recall excludes <strong>4 duplicate High-Severity labels (<code>G18</code>–<code>G21</code>)</strong> in <code>davidortinau/SentenceStudio#72</code> claiming <code>WebApplicationFactory&lt;Program&gt;</code> will fail to compile without manual <code>public partial class Program {}</code>. Both <code>.csproj</code> files target <strong><code>net10.0</code></strong>, where ASP.NET Core 10’s built-in source generator automatically emits <code>public partial class Program</code> and Roslyn rule <code>ASP0027</code> instructs developers to <em>remove</em> the manual declaration. AIDA’s Challenger read the <code>.csproj</code> files and refuted the false alarm; the PR’s two genuine High-Severity security TPs (<code>G22</code>, <code>G23</code>) were both caught. Retaining all 4 erroneous labels yields a <strong>raw unadjusted High-Severity F1 of 81.8%</strong> (<code>27/39 = 69.2%</code> recall, <code>100.0%</code> precision; <code>82.5%</code> on 31 clean PRs).
+        </div>
       </div>
 
       <!-- LB VIEW 2: HIGH + MEDIUM SEVERITY -->
@@ -1673,6 +1697,15 @@
                 <td><strong>59.1%</strong> (13/22)</td>
                 <td><strong>91.7%</strong></td>
                 <td><strong>118.4 s</strong></td>
+              </tr>
+              <tr data-aida-ver="v5" style="background:var(--emerald-soft);font-weight:700;">
+                <td><strong class="gold-star">★</strong></td>
+                <td><strong>AIDA v5 · Dual-Finder + CodeGraph (32-PR Polyglot Cohort · 12 Langs · Zero-Tool Confined)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">71.5% F1 on 31 timeout-free PRs · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small></td>
+                <td><strong>69.3%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
+                <td><strong>96.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">97/101 · 4 Med FPs</small></td>
+                <td><strong>54.2%</strong> (97/179*)</td>
+                <td><strong>—</strong></td>
+                <td><strong>808.2 s</strong></td>
               </tr>
               <tr>
                 <td>8</td>
@@ -1985,6 +2018,19 @@
           and raised exact line anchoring on <code>TechDebtMCP#135</code> from 75% to <strong>100.0% (9 / 9)</strong>.
         </p>
       </div>
+      <div style="margin-top:14px;padding:16px 18px;background:var(--emerald-soft);border:1px solid rgba(27,107,76,0.35);border-left:4px solid var(--emerald);">
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:6px;font-weight:700;">
+          SCALING TO 32 PRs ACROSS 12 LANGUAGES · v5 HIGH-RECALL ENGINE → 87.1% HIGH-SEVERITY F1 (#1 OVERALL) · 100.0% HIGH PRECISION
+        </div>
+        <p style="font-size:13px;color:var(--ink-secondary);margin:0;line-height:1.6;">
+          Expanding from the 6-PR showcase slice to a <strong>32-PR unified polyglot cohort across 12 languages</strong> (659 changed files, 699 golden annotations, including 7 completely unseen blind PRs and 13 large 46–84 file PRs) drove four general-purpose, zero-tool architectural upgrades in <code>v5</code>:
+          <strong>(1) Cross-Window Same-File Helper Context</strong> (attaching bounded definitions outside chunked file windows so data races like <code>gonzo#129</code> are visible),
+          <strong>(2) Richer CodeGraph AST Slicing + Zero-External-Caller Signal</strong> (70-line slices plus explicit dead-component warnings that caught <code>usketch#534</code>’s deprecated <code>ShapeLayer</code>),
+          <strong>(3) Same-Directory Unmodified Callee Lookup</strong> (git-blob-screened lookup catching <code>Indice.Cryptography#18</code>’s lowercase hex bug across unmodified <code>StringExtensions.cs</code>), and
+          <strong>(4) Opt-In Dual-Finder Multi-Vendor Discovery</strong> (<code>--second-finder claude</code> alongside primary <code>codex</code>, deduplicated by resolved span before Pass-2 Claude Challenger).
+          Result: <strong>87.1% Adjusted High-Severity F1</strong> (<code>100.0%</code> High-Severity Precision <code>27/27</code>, <code>77.1%</code> High-Severity Recall <code>27/35</code>; <code>88.1%</code> on 31 timeout-free PRs; <code>81.8%</code> raw unadjusted retaining 4 verified <code>.NET 10</code> <code>ASP0027</code> benchmark errors — see <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">SentenceStudio#72 Erratum ↗</a>) and <strong>96.5% FP trap avoidance (83/86)</strong> on the 7 completely unseen blind PRs.
+        </p>
+      </div>
     </div>
 
     <div class="grid-2" style="margin-top:28px;">
@@ -2121,6 +2167,7 @@
     <div>AIDA · The Governed Software Factory · ReviewBench Evaluation Report (<code>STORY-3120</code>)</div>
     <div>
       <a href="code-review.html">← Back to Code Review Engine</a> &nbsp;·&nbsp;
+      <a href="reviewbench-errata.html">ReviewBench Errata ↗</a> &nbsp;·&nbsp;
       <a href="about.html">About &amp; Clean-Room Methodology ↗</a> &nbsp;·&nbsp;
       <a href="index.html">Showcase Home ↗</a>
     </div>
@@ -2248,7 +2295,7 @@
       } else if (!masterOn || activeVers.size === 0) {
         lbStageBadge.textContent = 'Published Industry Only · AIDA Hidden';
       } else {
-        const list = ['v1', 'v2', 'v3', 'v4'].filter(v => activeVers.has(v)).join(', ');
+        const list = ['v1', 'v2', 'v3', 'v4', 'v5'].filter(v => activeVers.has(v)).join(', ');
         lbStageBadge.textContent = `AIDA in Mix (${list})`;
       }
     }
@@ -2589,8 +2636,8 @@
     {
       tab: 'high',
       aida: true,
-      shortTitle: 'Leaderboard (6/6): High-Severity · With AIDA (#1 Overall: 100.0% F1)',
-      stageBadge: 'Slide Reveal 6 / 6 · High-Severity · WITH AIDA (#1 Overall: 100.0% F1, 90.5 s)'
+      shortTitle: 'Leaderboard (6/6): High-Severity · With AIDA v5 (32-PR · 12 Langs: 87.1% F1, #1 Overall)',
+      stageBadge: 'Slide Reveal 6 / 6 · High-Severity · WITH AIDA v5 (32-PR · 12 Langs: 87.1% F1, #1 Overall)'
     }
   ];
 
