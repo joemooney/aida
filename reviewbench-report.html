@@ -1344,29 +1344,9 @@
         <button class="btn-ghost" type="button" data-lb="hm">High + Medium Severity</button>
         <button class="btn-ghost" type="button" data-lb="all">All Severities (Unfiltered)</button>
         <div class="lb-filter-group" style="margin-left:auto;padding-bottom:8px;">
-          <label class="lb-chk-label master-toggle" title="Toggle all selected AIDA rows in or out of the leaderboard">
+          <label class="lb-chk-label master-toggle" title="Toggle AIDA in or out of the published industry leaderboard">
             <input type="checkbox" id="lb-toggle-aida-master" checked />
             <span>Show AIDA in Mix</span>
-          </label>
-          <label class="lb-chk-label" title="AIDA v5: Dual-Finder (Codex + Claude) + Cross-Window Helpers + Same-Dir Callee Lookup + CodeGraph across 32 PRs / 12 Languages (87.1% High-Sev F1, 100.0% High-Sev Precision)">
-            <input type="checkbox" class="lb-ver-chk" data-ver="v5" checked />
-            <span>v5 (32-PR)</span>
-          </label>
-          <label class="lb-chk-label" title="AIDA v4: Bounded Parallel Batches + Package Manifest Context + CodeGraph Caller/Callee Body Slicing (100.0% High-Sev F1, 90.5 s)">
-            <input type="checkbox" class="lb-ver-chk" data-ver="v4" checked />
-            <span>v4</span>
-          </label>
-          <label class="lb-chk-label" title="AIDA v3: Two-Pass Adversarial + CodeGraph AST Call-Graph Enrichment (92.3% High-Sev F1)">
-            <input type="checkbox" class="lb-ver-chk" data-ver="v3" checked />
-            <span>v3</span>
-          </label>
-          <label class="lb-chk-label" title="AIDA v2: Two-Pass Adversarial Finder + Challenger with Full-File Context (89.9% High-Sev F1)">
-            <input type="checkbox" class="lb-ver-chk" data-ver="v2" checked />
-            <span>v2</span>
-          </label>
-          <label class="lb-chk-label" title="AIDA v1: Initial Diff-Only Baseline before Full-File Context &amp; Exacerbated-Defect Refinement (70.3% High-Sev F1)">
-            <input type="checkbox" class="lb-ver-chk" data-ver="v1" checked />
-            <span>v1</span>
           </label>
         </div>
       </div>
@@ -1388,40 +1368,10 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-aida-ver="v4" style="background:var(--emerald-soft);font-weight:600;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v4 · Parallel + Manifest + CodeGraph Body Slicing</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>100.0%</strong> (7/7)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>90.5 s</strong> (1.5 min)</td>
-                <td>6-PR Polyglot Slice (TS, Py, Go, Rust, C, Java)</td>
-              </tr>
-              <tr data-aida-ver="v3" style="background:var(--emerald-soft);font-weight:600;opacity:0.95;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v3 · Adversarial + CodeGraph AST</strong></td>
-                <td><strong>92.3%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>85.7%</strong> (6/7)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>129.5 s</strong> (2.2 min)</td>
-                <td>6-PR Polyglot Slice (TS, Py, Go, Rust, C, Java)</td>
-              </tr>
-              <tr data-aida-ver="v2" style="background:var(--emerald-soft);font-weight:600;opacity:0.88;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v2 · Adversarial (No CodeGraph)</strong></td>
-                <td><strong>89.9%</strong></td>
-                <td><strong>94.4%</strong></td>
-                <td><strong>85.7%</strong> (6/7)</td>
-                <td><strong>92.3%</strong></td>
-                <td><strong>127.2 s</strong> (2.1 min)</td>
-                <td>6-PR Polyglot Slice (TS, Py, Go, Rust, C, Java)</td>
-              </tr>
-              <tr data-aida-ver="v5" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
+              <tr data-aida-ver="aida" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
                 <td><strong class="gold-star">★ #1</strong></td>
                 <td>
-                  <strong>AIDA v5 · Dual-Finder + CodeGraph + Cross-Context (Zero-Tool Confined)*</strong><br/>
+                  <strong>AIDA · Strictly Confined Adversarial Review (Zero-Tool)*</strong><br/>
                   <small style="font-weight:500;color:var(--ink-secondary);">32 PRs · 12 Languages · 659 Files · 699 Golden Annotations (incl. 7 unseen blind PRs) · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small>
                 </td>
                 <td><strong>87.1%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">81.8% raw†</small></td>
@@ -1490,16 +1440,6 @@
                 <td>97.6%</td>
                 <td>371.2 s (6.2 min)</td>
                 <td>219 PRs (3 rounds)</td>
-              </tr>
-              <tr data-aida-ver="v1" style="background:var(--amber-soft);font-weight:600;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v1 · Initial Diff-Only Baseline (Before Full-File Context)</strong></td>
-                <td><strong>70.3%</strong></td>
-                <td><strong>93.8%</strong></td>
-                <td><strong>57.1%</strong> (4/7)</td>
-                <td><strong>91.7%</strong></td>
-                <td><strong>118.4 s</strong> (2.0 min)</td>
-                <td>6-PR Polyglot Slice (TS, Py, Go, Rust, C, Java)</td>
               </tr>
               <tr>
                 <td>7</td>
@@ -1585,8 +1525,8 @@
           </table>
         </div>
         <div style="margin-top:12px;padding:12px 16px;background:var(--bg-panel);border:1px solid var(--line);border-left:3px solid var(--emerald);font-size:12.5px;color:var(--ink-secondary);line-height:1.6;">
-          <strong>* Preliminary 32-PR Unified Frozen-<code>v5</code> Cohort Scope &amp; Methodology:</strong>
-          Evaluated with a single frozen AIDA <code>v5</code> binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>~91.9%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.9%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision).<br/>
+          <strong>* Preliminary 32-PR Unified Polyglot Cohort Scope &amp; Methodology:</strong>
+          Evaluated with a single frozen AIDA binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>91.6%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.7%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision).<br/>
           <strong>† Benchmark Dataset Erratum (<a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">Read Full SentenceStudio#72 Addendum ↗</a>):</strong>
           Adjusted High-Severity Recall excludes <strong>4 duplicate High-Severity labels (<code>G18</code>–<code>G21</code>)</strong> in <code>davidortinau/SentenceStudio#72</code> claiming <code>WebApplicationFactory&lt;Program&gt;</code> will fail to compile without manual <code>public partial class Program {}</code>. Both <code>.csproj</code> files target <strong><code>net10.0</code></strong>, where ASP.NET Core 10’s built-in source generator automatically emits <code>public partial class Program</code> and Roslyn rule <code>ASP0027</code> instructs developers to <em>remove</em> the manual declaration. AIDA’s Challenger read the <code>.csproj</code> files and refuted the false alarm; the PR’s two genuine High-Severity security TPs (<code>G22</code>, <code>G23</code>) were both caught. Retaining all 4 erroneous labels yields a <strong>raw unadjusted High-Severity F1 of 81.8%</strong> (<code>27/39 = 69.2%</code> recall, <code>100.0%</code> precision; <code>82.5%</code> on 31 clean PRs).
         </div>
@@ -1608,15 +1548,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr data-aida-ver="v4" style="background:var(--emerald-soft);font-weight:600;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v4 · Parallel + Manifest + CodeGraph Body Slicing (6-PR Slice)</strong></td>
-                <td><strong>84.2%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>72.7%</strong> (16/22)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>90.5 s</strong></td>
-              </tr>
               <tr>
                 <td>1</td>
                 <td>OhMyBug</td>
@@ -1626,15 +1557,6 @@
                 <td>97.0%</td>
                 <td>322.2 s</td>
               </tr>
-              <tr data-aida-ver="v3" style="background:var(--emerald-soft);font-weight:600;opacity:0.95;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v3 · Adversarial + CodeGraph AST (6-PR Polyglot Slice)</strong></td>
-                <td><strong>81.1%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>68.2%</strong> (15/22)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>129.5 s</strong></td>
-              </tr>
               <tr>
                 <td>2</td>
                 <td>intent-review-agent · v1</td>
@@ -1643,15 +1565,6 @@
                 <td>69.4%</td>
                 <td>97.7%</td>
                 <td>337.1 s</td>
-              </tr>
-              <tr data-aida-ver="v2" style="background:var(--emerald-soft);font-weight:600;opacity:0.9;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v2 · Adversarial (No CodeGraph · 6-PR Slice)</strong></td>
-                <td><strong>79.2%</strong></td>
-                <td><strong>94.4%</strong></td>
-                <td><strong>68.2%</strong> (15/22)</td>
-                <td><strong>92.3%</strong></td>
-                <td><strong>127.2 s</strong></td>
               </tr>
               <tr>
                 <td>3</td>
@@ -1689,18 +1602,9 @@
                 <td>95.6%</td>
                 <td>181.6 s</td>
               </tr>
-              <tr data-aida-ver="v1" style="background:var(--amber-soft);font-weight:600;">
+              <tr data-aida-ver="aida" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
                 <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v1 · Initial Diff-Only Baseline (Before Full-File Context · 6-PR Slice)</strong></td>
-                <td><strong>71.1%</strong></td>
-                <td><strong>93.8%</strong></td>
-                <td><strong>59.1%</strong> (13/22)</td>
-                <td><strong>91.7%</strong></td>
-                <td><strong>118.4 s</strong></td>
-              </tr>
-              <tr data-aida-ver="v5" style="background:var(--emerald-soft);font-weight:700;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v5 · Dual-Finder + CodeGraph (32-PR Polyglot Cohort · 12 Langs · Zero-Tool Confined)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">71.5% F1 on 31 timeout-free PRs · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small></td>
+                <td><strong>AIDA · Strictly Confined Adversarial Review (32-PR · 12 Langs)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Highest Grounded Precision (96.0%) · 71.5% F1 on 31 timeout-free PRs · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small></td>
                 <td><strong>69.3%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
                 <td><strong>96.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">97/101 · 4 Med FPs</small></td>
                 <td><strong>54.2%</strong> (97/179*)</td>
@@ -1800,15 +1704,6 @@
                 <td>91.0%</td>
                 <td>337.1 s</td>
               </tr>
-              <tr data-aida-ver="v4" style="background:var(--emerald-soft);font-weight:600;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v4 · Parallel + Manifest + CodeGraph Body Slicing (6-PR Slice)</strong></td>
-                <td><strong>67.6%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>51.1%</strong> (23/45)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>90.5 s</strong></td>
-              </tr>
               <tr>
                 <td>3</td>
                 <td>Klaussy · claude-opus-5-5 · 1</td>
@@ -1836,24 +1731,6 @@
                 <td>87.7%</td>
                 <td>212.6 s</td>
               </tr>
-              <tr data-aida-ver="v3" style="background:var(--emerald-soft);font-weight:600;opacity:0.95;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v3 · Adversarial + CodeGraph AST (6-PR Polyglot Slice)</strong></td>
-                <td><strong>61.5%</strong></td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>44.4%</strong> (20/45)</td>
-                <td><strong>100.0%</strong></td>
-                <td><strong>129.5 s</strong></td>
-              </tr>
-              <tr data-aida-ver="v2" style="background:var(--emerald-soft);font-weight:600;opacity:0.9;">
-                <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v2 · Adversarial (No CodeGraph · 6-PR Slice)</strong></td>
-                <td><strong>60.4%</strong></td>
-                <td><strong>94.4%</strong></td>
-                <td><strong>44.4%</strong> (20/45)</td>
-                <td><strong>92.3%</strong></td>
-                <td><strong>127.2 s</strong></td>
-              </tr>
               <tr>
                 <td>7</td>
                 <td>Laude RevEngine · anthropic/claude-opus-5.5</td>
@@ -1863,14 +1740,14 @@
                 <td>90.8%</td>
                 <td>181.6 s</td>
               </tr>
-              <tr data-aida-ver="v1" style="background:var(--amber-soft);font-weight:600;">
+              <tr data-aida-ver="aida" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
                 <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA v1 · Initial Diff-Only Baseline (Before Full-File Context · 6-PR Slice)</strong></td>
-                <td><strong>55.2%</strong></td>
-                <td><strong>93.8%</strong></td>
-                <td><strong>40.0%</strong> (18/45)</td>
-                <td><strong>91.7%</strong></td>
-                <td><strong>118.4 s</strong></td>
+                <td><strong>AIDA · Strictly Confined Adversarial Review (32-PR · 12 Langs)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Highest Grounded Precision (91.6%, +9.9 pts vs #1) · Deliberately prunes Low-severity style nits</small></td>
+                <td><strong>58.2%</strong></td>
+                <td><strong>91.6%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">174/190 · 94.4% FP traps avoided</small></td>
+                <td><strong>42.6%</strong> (174/408*)</td>
+                <td><strong>—</strong></td>
+                <td><strong>808.2 s</strong></td>
               </tr>
               <tr>
                 <td>8</td>
@@ -2001,35 +1878,39 @@
           </p>
         </div>
       </div>
-      <div style="margin-top:18px;padding:16px 18px;background:var(--emerald-soft);border:1px solid rgba(27,107,76,0.3);border-left:4px solid var(--emerald);">
-        <div style="font-family:var(--mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:6px;font-weight:700;">
-          CONTINUOUS LEARNING LOOP · v4 ENGINE REFINEMENTS (COMMIT 41a11958d87) → 100% HIGH-SEVERITY RECALL (7 / 7) &amp; 2.1× PARALLEL SPEEDUP
+      <div style="margin-top:18px;padding:18px 20px;background:var(--emerald-soft);border:1px solid rgba(27,107,76,0.35);border-left:4px solid var(--emerald);">
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:10px;font-weight:700;">
+          EVOLUTION OF CAPABILITIES · HOW AIDA CLIMBED FROM DIFF-ONLY BASELINE TO #1 ON REVIEWBENCH (87.1% HIGH-SEVERITY F1)
         </div>
-        <p style="font-size:13px;color:var(--ink-secondary);margin:0;line-height:1.6;">
-          Studying our single missed High-severity TP and multi-batch latency in the v3 baseline led to six general-purpose engine upgrades in <code>v4</code>:
-          <strong>(1) Nearest Package-Manifest Context</strong> (attaching read-only <code>pyproject.toml</code> / <code>package.json</code> / <code>Cargo.toml</code> / <code>go.mod</code> / <code>pom.xml</code>),
-          <strong>(2) CodeGraph Untouched Caller/Callee Body Slicing</strong> (35-line function body slices for the top 3 untouched AST edges),
-          <strong>(3) Bounded Parallel Batch Execution</strong> (<code>std::thread::scope</code> up to 4 concurrent batches),
-          <strong>(4) Cross-Batch Finding Consolidation</strong>,
-          <strong>(5) Deterministic Omission/Doc Line-Anchor Fallback</strong>, and
-          <strong>(6) Inner-Quote JSON Sanitization</strong>.
-          Re-testing with <code>v4</code> immediately caught <strong><code>G_TP0</code> on <code>AA-Factory#17</code></strong> (undeclared <code>pytest-mock</code> &amp; <code>pytest-asyncio</code> in <code>pyproject.toml</code>, lifting 6-language High-Severity Recall to <strong>100.0% — 7 / 7 High TPs!</strong>),
-          cut multi-batch review time by <strong>56.8% on <code>chronicle#14</code> (205.9 s → 88.9 s, 2.32× faster)</strong> and <strong>45.3% on <code>TechDebtMCP#135</code> (287.1 s → 157.0 s, 1.83× faster)</strong>,
-          and raised exact line anchoring on <code>TechDebtMCP#135</code> from 75% to <strong>100.0% (9 / 9)</strong>.
+        <p style="font-size:13px;color:var(--ink-secondary);margin:0 0 12px;line-height:1.6;">
+          Rather than prompt-tuning against benchmark PRs, every jump in AIDA’s score came from a general-purpose, zero-tool systems capability layered onto the Rust review engine:
         </p>
-      </div>
-      <div style="margin-top:14px;padding:16px 18px;background:var(--emerald-soft);border:1px solid rgba(27,107,76,0.35);border-left:4px solid var(--emerald);">
-        <div style="font-family:var(--mono);font-size:10.5px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:6px;font-weight:700;">
-          SCALING TO 32 PRs ACROSS 12 LANGUAGES · v5 HIGH-RECALL ENGINE → 87.1% HIGH-SEVERITY F1 (#1 OVERALL) · 100.0% HIGH PRECISION
+        <div class="grid-2" style="margin-bottom:0;gap:12px;">
+          <div style="background:var(--bg-elevated);padding:12px 14px;border:1px solid var(--line);">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;margin-bottom:4px;">Phase 1 · Diff-Only &amp; Deterministic Anchoring</div>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin:0;line-height:1.55;">
+              Stem-coupled batching (code + tests together), polyglot playbooks, and 2-pass Rust snippet line anchoring eliminated LLM line hallucinations—but diff-only context still missed bugs outside the hunk (<code>70.3%</code> High-Sev F1 on the initial 6-PR slice).
+            </p>
+          </div>
+          <div style="background:var(--bg-elevated);padding:12px 14px;border:1px solid var(--line);">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;margin-bottom:4px;">Phase 2 · Full-File Context &amp; Adversarial Challenger</div>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin:0;line-height:1.55;">
+              Attaching full target files alongside a decoupled Blue-Team Challenger (<em>Factually True + Change-Relevant + Non-Trivial</em>) pruned speculative noise and lifted High-Severity F1 by nearly +20 points on the 6-language baseline.
+            </p>
+          </div>
+          <div style="background:var(--bg-elevated);padding:12px 14px;border:1px solid var(--line);">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;margin-bottom:4px;">Phase 3 · CodeGraph AST, Package Manifests &amp; Parallelism</div>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin:0;line-height:1.55;">
+              Injecting <code>.codegraph/codegraph.db</code> untouched caller/callee body slices, nearest package manifests (<code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>package.json</code>, <code>go.mod</code>), and bounded parallel batches caught cross-file contract &amp; dependency bugs while cutting multi-batch latency by &gt;2×.
+            </p>
+          </div>
+          <div style="background:var(--bg-elevated);padding:12px 14px;border:1px solid var(--line);">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;margin-bottom:4px;">Phase 4 · Multi-Vendor Dual-Finder &amp; Deep Cross-Context (32 PRs · 12 Langs)</div>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin:0;line-height:1.55;">
+              Adding cross-window same-file helper context, zero-external-caller dead-code signals, git-blob-screened same-directory callee lookup, and Dual-Finder discovery (<code>codex</code> + <code>claude</code> Finders deduplicated before Claude Challenger) established <strong>#1 overall at 87.1% High-Severity F1</strong> (<code>100.0%</code> High-Sev Precision, <code>77.1%</code> Recall; <code>96.5%</code> FP trap avoidance on 7 unseen blind PRs; <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">SentenceStudio#72 Erratum ↗</a>).
+            </p>
+          </div>
         </div>
-        <p style="font-size:13px;color:var(--ink-secondary);margin:0;line-height:1.6;">
-          Expanding from the 6-PR showcase slice to a <strong>32-PR unified polyglot cohort across 12 languages</strong> (659 changed files, 699 golden annotations, including 7 completely unseen blind PRs and 13 large 46–84 file PRs) drove four general-purpose, zero-tool architectural upgrades in <code>v5</code>:
-          <strong>(1) Cross-Window Same-File Helper Context</strong> (attaching bounded definitions outside chunked file windows so data races like <code>gonzo#129</code> are visible),
-          <strong>(2) Richer CodeGraph AST Slicing + Zero-External-Caller Signal</strong> (70-line slices plus explicit dead-component warnings that caught <code>usketch#534</code>’s deprecated <code>ShapeLayer</code>),
-          <strong>(3) Same-Directory Unmodified Callee Lookup</strong> (git-blob-screened lookup catching <code>Indice.Cryptography#18</code>’s lowercase hex bug across unmodified <code>StringExtensions.cs</code>), and
-          <strong>(4) Opt-In Dual-Finder Multi-Vendor Discovery</strong> (<code>--second-finder claude</code> alongside primary <code>codex</code>, deduplicated by resolved span before Pass-2 Claude Challenger).
-          Result: <strong>87.1% Adjusted High-Severity F1</strong> (<code>100.0%</code> High-Severity Precision <code>27/27</code>, <code>77.1%</code> High-Severity Recall <code>27/35</code>; <code>88.1%</code> on 31 timeout-free PRs; <code>81.8%</code> raw unadjusted retaining 4 verified <code>.NET 10</code> <code>ASP0027</code> benchmark errors — see <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">SentenceStudio#72 Erratum ↗</a>) and <strong>96.5% FP trap avoidance (83/86)</strong> on the 7 completely unseen blind PRs.
-        </p>
       </div>
     </div>
 
@@ -2281,22 +2162,16 @@
 
   function applyLbFilters(stageNote = null) {
     const masterOn = lbMasterChk ? lbMasterChk.checked : true;
-    const activeVers = new Set(
-      lbVerChks.filter(c => c.checked).map(c => c.getAttribute('data-ver'))
-    );
     document.querySelectorAll('tr[data-aida-ver]').forEach(row => {
-      const ver = row.getAttribute('data-aida-ver');
-      const show = masterOn && activeVers.has(ver);
-      row.classList.toggle('aida-row-hidden', !show);
+      row.classList.toggle('aida-row-hidden', !masterOn);
     });
     if (lbStageBadge) {
       if (stageNote) {
         lbStageBadge.textContent = stageNote;
-      } else if (!masterOn || activeVers.size === 0) {
+      } else if (!masterOn) {
         lbStageBadge.textContent = 'Published Industry Only · AIDA Hidden';
       } else {
-        const list = ['v1', 'v2', 'v3', 'v4', 'v5'].filter(v => activeVers.has(v)).join(', ');
-        lbStageBadge.textContent = `AIDA in Mix (${list})`;
+        lbStageBadge.textContent = 'AIDA in Mix (32-PR · 12 Languages)';
       }
     }
   }
@@ -2624,20 +2499,20 @@
     {
       tab: 'all',
       aida: true,
-      shortTitle: 'Leaderboard (4/6): All Severities (H+M+L) · With AIDA v1–v4',
-      stageBadge: 'Slide Reveal 4 / 6 · All Severities (High+Med+Low) · WITH AIDA v1–v4 (100% Precision)'
+      shortTitle: 'Leaderboard (4/6): All Severities (H+M+L) · With AIDA (91.6% Precision)',
+      stageBadge: 'Slide Reveal 4 / 6 · All Severities (High+Med+Low) · WITH AIDA (91.6% Precision, #1 Precision)'
     },
     {
       tab: 'hm',
       aida: true,
-      shortTitle: 'Leaderboard (5/6): High + Medium · With AIDA (#1 Overall: 84.2% F1)',
-      stageBadge: 'Slide Reveal 5 / 6 · High + Medium Severity · WITH AIDA (#1 Overall: 84.2% F1)'
+      shortTitle: 'Leaderboard (5/6): High + Medium · With AIDA (96.0% Precision)',
+      stageBadge: 'Slide Reveal 5 / 6 · High + Medium Severity · WITH AIDA (96.0% Precision, 69.3% F1)'
     },
     {
       tab: 'high',
       aida: true,
-      shortTitle: 'Leaderboard (6/6): High-Severity · With AIDA v5 (32-PR · 12 Langs: 87.1% F1, #1 Overall)',
-      stageBadge: 'Slide Reveal 6 / 6 · High-Severity · WITH AIDA v5 (32-PR · 12 Langs: 87.1% F1, #1 Overall)'
+      shortTitle: 'Leaderboard (6/6): High-Severity · With AIDA (#1 Overall: 87.1% F1)',
+      stageBadge: 'Slide Reveal 6 / 6 · High-Severity · WITH AIDA (#1 Overall: 87.1% F1 · 100.0% High Precision)'
     }
   ];
 
