@@ -2059,6 +2059,7 @@ fn run_at_with_fast_gate(cwd: &Path, opts: FromSeatOptions, automatic: bool) -> 
         },
         true,
         automatic,
+        &crate::queue_cmd::launcher_track(),
     )
 }
 
@@ -2145,7 +2146,8 @@ pub(crate) fn pin_remote_branch(main: &Path, branch: &str) -> Result<Option<Remo
 /// [`run`] from `cwd`.
 // trace:BUG-HOME-038 | ai:claude
 pub(crate) fn run_from(cwd: &Path, opts: FromSeatOptions, deps: &Deps<'_>) -> Result<()> {
-    run_from_with_reconciliation(cwd, opts, deps, false, false)
+    let track = crate::queue_cmd::launcher_track();
+    run_from_with_reconciliation(cwd, opts, deps, false, false, &track)
 }
 
 // Reconciliation belongs after admission of the original bundle. Passing the
@@ -2157,6 +2159,7 @@ pub(crate) fn run_from_with_reconciliation(
     deps: &Deps<'_>,
     reconcile: bool,
     automatic: bool,
+    track: &str,
 ) -> Result<()> {
     if let Some(clone) = aida_core::seat_clone_detect::seat_clone_root(cwd) {
         anyhow::bail!(
@@ -2259,7 +2262,7 @@ pub(crate) fn run_from_with_reconciliation(
     };
     let pr_base = std::cell::LazyCell::new(|| {
         let forge = (deps.forge)(&main);
-        lookup_pr_base(forge.as_ref()).unwrap_or_else(|| seat_pr_base(&main))
+        lookup_pr_base(forge.as_ref()).unwrap_or_else(|| seat_pr_base(&main, track))
     });
     let checked = check_staged(&main, &staged, &opts, &base, &pr_base);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
@@ -2402,6 +2405,7 @@ pub(crate) fn run_from_with_reconciliation(
             completes,
         },
         deps,
+        track,
     )?;
     Ok(())
 }
@@ -2618,7 +2622,7 @@ fn check_staged(
             "warning:".yellow().bold()
         );
     }
-    // trace:BUG-2804 | ai:codex — resolve the host ref before walking staged ancestry.
+    // trace:BUG-2804 | ai:codex — a narrow fetch can leave only the verified launch pin.
     let pr_base = pr_base.as_str();
     let base_oid = git_text(
         main,
@@ -2628,7 +2632,8 @@ fn check_staged(
             "--hash",
             &format!("refs/remotes/origin/{pr_base}"),
         ],
-    )?;
+    )
+    .unwrap_or_else(|_| base.to_owned());
     let commits = crate::trace::read_commits_in_range_unadjusted(
         &staged.repo,
         &format!("{base}..{tip}"),
@@ -2652,6 +2657,7 @@ fn finish_published(
     tip: &str,
     publication: Publication,
     deps: &Deps<'_>,
+    track: &str,
 ) -> Result<()> {
     if publication.no_pr {
         eprintln!(
@@ -2734,6 +2740,7 @@ fn finish_published(
             spec,
             tip,
             publication.completes,
+            track,
         )?,
         Ok(other) => anyhow::bail!(
             "{branch} was pushed, but looking up its open PR failed ({}); no PR was opened. \
@@ -2829,8 +2836,8 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
 }
 
 // trace:BUG-2604 BUG-2804 | ai:codex
-fn seat_pr_base(main: &Path) -> String {
-    match crate::queue_cmd::launcher_track().as_str() {
+fn seat_pr_base(main: &Path, track: &str) -> String {
+    match track {
         "integration" => "integration".to_string(),
         _ => crate::forge::default_branch_of(main),
     }
@@ -2847,6 +2854,7 @@ fn open_seat_pr(
     spec: &str,
     tip: &str,
     completes: bool,
+    track: &str,
 ) -> Result<u64> {
     let message = git_text(main, &["log", "-1", "--format=%B", tip])?;
     let subject = git_text(main, &["log", "-1", "--format=%s", tip])?;
@@ -2869,7 +2877,7 @@ fn open_seat_pr(
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
-        base: seat_pr_base(main),
+        base: seat_pr_base(main, track),
         title,
         body: seat_pr_body(&message, &seat_name),
         draft: false,

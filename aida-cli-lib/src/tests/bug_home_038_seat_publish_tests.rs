@@ -528,13 +528,17 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
         "seat-feat",
         "fix: seat change (BUG-1)",
     );
+    let refspec = "+refs/heads/seat-*:refs/remotes/origin/seat-*";
+    git_ok(&fx.main, &["config", "remote.origin.fetch", refspec]);
+    git_ok(&fx.main, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert!(!ref_exists(&fx.main, "refs/remotes/origin/main"));
     let forge = crate::forge::fake::RecordingForge {
         opens_as: Some(77),
         ..crate::forge::fake::RecordingForge::new()
     };
     let opened_for = std::cell::RefCell::new(Vec::<String>::new());
     let deps = crate::ship_from_seat::Deps {
-        bundle: &test_bundle,
+        bundle: &crate::seat_clone::bundle_branch,
         commit: &no_commit,
         forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
         after_open: &|_, branch| opened_for.borrow_mut().push(branch.to_string()),
@@ -548,6 +552,8 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     assert!(!ref_exists(&fx.origin, "refs/heads/seat-feat"));
     assert!(forge.opened.lock().unwrap().is_empty());
 
+    crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps).unwrap();
+    assert!(forge.opened.lock().unwrap().is_empty());
     crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
     assert_eq!(
         git_ok(&fx.origin, &["rev-parse", "refs/heads/seat-feat"]),
@@ -583,7 +589,6 @@ fn bug_2604_seat_publication_selects_track_base() {
         (Some("main"), "main"),
         (Some("integration"), "integration"),
     ] {
-        let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_TRACK", track)]);
         let fx = fixture();
         git_ok(
             &fx.main,
@@ -604,7 +609,7 @@ fn bug_2604_seat_publication_selects_track_base() {
             opens_as: Some(77),
             ..crate::forge::fake::RecordingForge::new()
         };
-        crate::ship_from_seat::run_from(
+        crate::ship_from_seat::run_from_with_reconciliation(
             &fx.main,
             opts(&clone, false, false),
             &crate::ship_from_seat::Deps {
@@ -613,6 +618,9 @@ fn bug_2604_seat_publication_selects_track_base() {
                 forge: &|_| Box::new(forge.clone()),
                 after_open: &|_, _| {},
             },
+            false,
+            false,
+            track.unwrap_or_default(),
         )
         .unwrap();
         let opened = forge.opened.lock().unwrap();
@@ -2144,6 +2152,7 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
                 },
                 true,
                 true,
+                "main",
             )
         } else {
             crate::ship_from_seat::run_at(&fx.main, opts(&clone, false, true))
@@ -3756,6 +3765,7 @@ fn story_2640_fast_gate_native_publishes_exact_checked_tip_and_releases_review()
             &failed_deps,
             false,
             true,
+            "main",
         ),
     );
     assert!(format!("{:#}", failed.unwrap_err()).contains("bundle import refused"));
@@ -3778,6 +3788,7 @@ fn story_2640_fast_gate_native_publishes_exact_checked_tip_and_releases_review()
         &deps,
         false,
         true,
+        "main",
     )
     .unwrap();
     crate::lane_fast_gate::finish_publication(&fx.main, "native-gated", || {
@@ -5508,6 +5519,7 @@ fn bug_2596_red_native_gate_never_pushes_or_opens_pr() {
             &deps,
             true,
             automatic,
+            "main",
         )
         .unwrap_err();
         assert!(format!("{error:#}").contains("fast gate failed"));
