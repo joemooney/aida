@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
 
   TASK-3578, lines 1095–1106. The resolver reads newline-delimited worktree porcelain through from_utf8_lossy. A primary path with an embedded newline or a non-UTF-8 byte cannot round-trip, so the new scaffold check fails or can read a different directory. Use NUL-delimited porcelain and preserve native path bytes. https://git-scm.com/docs/git-worktree
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:23:12.701925950Z
-modified_at: 2026-12-01T16:23:12.701925950Z
+modified_at: 2026-12-02T06:27:59.931690737Z
 req_type: Task
 tags:
 - carried-from:TASK-3696
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a227ef-626c-7283-b25a-6a2ff1502090
   created_at: 2026-12-01T16:23:12.701976267Z
+history:
+- id: 01a23570-453b-77b3-846f-ad067e3b9bcb
+  author: joe
+  timestamp: 2026-12-02T06:27:59.931680726Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046
