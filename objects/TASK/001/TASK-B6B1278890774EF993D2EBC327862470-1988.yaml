@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 68671b6d934115bd2baf30f0fa7238877afa8ab5
 
   Update the JSON dispatch contract comments in aida-cli-lib/src/output_policy.rs:33 and :95 and aida-cli-lib/src/cli_entry.rs:536. They still promise that global --format json and dedicated --json always produce the same parsed boolean. For a path-valued --write with an extension, the new branch intentionally leaves the local boolean unset so the renderer can apply the destination rule. Document that exception beside the guarantee.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:06:52.699638217Z
-modified_at: 2026-12-02T21:29:00.519310601Z
+modified_at: 2026-12-02T21:29:55.925896535Z
 req_type: Task
 tags:
 - carried-from:BUG-2808
@@ -109,6 +109,15 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a238aa-03d5-7060-bc00-d7382189e1e0
+  author: joe
+  timestamp: 2026-12-02T21:29:55.925888625Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 68671b6d934115bd2baf30f0fa7238877afa8ab5
@@ -118,3 +127,6 @@ filed_at:
   aida_build_sha: dbe14599f88
   vendor: claude
   session: 01a232fdf046
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T21:29:30.424689793Z
