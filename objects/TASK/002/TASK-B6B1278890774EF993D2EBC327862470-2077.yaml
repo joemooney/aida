@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T07:13:39.668275257Z
-modified_at: 2026-12-02T20:25:42.304972524Z
+modified_at: 2026-12-02T20:37:11.870677707Z
 req_type: Task
 tags:
 - carried-from:TASK-3729
@@ -21,6 +21,19 @@ relationships:
 - rel_type: References
   target_id: 01a22962-dfec-71a0-903f-396836867c18
   created_at: 2026-12-02T07:14:04.674379657Z
+comments:
+- id: 01a2387a-af36-7131-96da-f46eff0dcb8a
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 778c150ff8d4aa9a7946b30b97c0718cab97cd2f. Inspected `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked-file inventory. The committed diff is inherited from integration. The pending task diff adds 28 lines to the existing fixture and has no untracked additions.
+
+    Acceptance [evidence: behavioral-test] is covered by `node_alias_set_resolve_display_and_rename` in `aida-cli/tests/story_078_node_aliases.rs:266` and `:315`. The task add case resolves the active DESK alias through JSON and checks the canonical confirmation and both canonical Next rows. The bug show case checks the complete friendly TOON id line with five-digit padding and a literal-ID collision, then retains the existing canonical Next and rejection round trip. Runtime evidence is pending lane job j20261202T202639634-3912896-0.
+
+    Probes checked friendly and canonical normalization, exact scalar and row boundaries, both transitions, and the existing colliding-ID and renamed-alias cases. The change adds no authority or environment paths and leaves all existing checks intact. Formatted the argument list after the first rustfmt check. Targeted rustfmt, diff whitespace, and the 328-test ratchet manifest passed. Workspace test compilation, test-home helpers, and the fast gate are queued. Exact-head CI will follow host publication.
+  created_at: 2026-12-02T20:37:11.870677707Z
+  modified_at: 2026-12-02T20:37:11.870677707Z
+  session_id: 01a2386d525d
 history:
 - id: 01a237ac-6847-7030-89c3-83a37ca72a81
   author: joe
