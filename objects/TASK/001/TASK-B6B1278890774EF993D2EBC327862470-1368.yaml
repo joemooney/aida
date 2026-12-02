@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T15:17:56.824227220Z
+modified_at: 2026-12-02T15:18:26.608062339Z
 req_type: Task
 tags:
 - codex
@@ -135,6 +135,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL — TASK-3881 (TASK-b6b1278890774ef993d2ebc327862470-1368).. Triage reason: r2 CR #5106 @58f1c2a3 (5 findings, fan-out)'
   created_at: 2026-12-02T15:17:56.824224291Z
   modified_at: 2026-12-02T15:17:56.824224291Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23755-e77a-7963-84ff-d63582280c7a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3881):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 58f1c2a317dc
+    Recorded: 2026-12-02T15:14:48.457474209+00:00
+    Findings:
+    1. aida-cli-lib/src/config_cmd.rs:1842-1861 — The last preflight samples the worktree, then commit_paths runs a path commit that reads the worktree again. A concurrent edit in that interval reaches the trusted default-branch commit before the post-commit check. The new fixture explicitly requires that outcome at aida-cli/tests/support/codex_init.py:91-100. The warning leaves the commit live and init continues. For local-only projects the default-branch commit is already trusted, and hosted bootstrap can push it in the same invocation (aida-cli-lib/src/init_cmd.rs:5559-5561 and :5779-5781). Construct and verify the exact intended Git tree before advancing the ref. Change the late-write regression to require that the raced bytes stay out of the branch commit and survive in the worktree.
+    2. aida-cli-lib/src/config_cmd.rs:1908-1920 — The post-consent reread and save are separate operations. A writer that finishes after the reread but before the config rename can lose its uncommitted edit to init's unconditional replacement. The subsequent worktree and commit checks both see init's expected bytes and cannot report that loss. Protect the worktree replacement against concurrent writes and cover the read-to-replace interval with a regression that preserves the competing edit.
+    3. aida-cli-lib/src/config_cmd.rs:1809-1814, :1828-1833, :1842-1861 — The entry branch check is separate from the mutable HEAD used for the preflight, commit, and verification. If another terminal switches to a topic branch with identical config during consent, all byte checks can pass and init commits on that branch while reporting success for the default-branch opt-in. Pin the verified branch and parent and make the ref update conditional on the expected target and tip. Add a regression for a checkout change while consent is pending.
+    4. aida-cli-lib/src/config_cmd.rs:1828-1833 and :1856-1861 — The initial comparison honors checkout filters, but the final raw blob is compared with working-tree bytes. A repository with valid CRLF checkout conversion or a reversible Git filter can pass preflight and commit the exact intended policy in its canonical Git representation, then incorrectly report that opt-in was skipped. Use a consistent representation and verify that the intended canonical blob is present in the exact commit. Cover a checkout conversion in the regression.
+    5. aida-cli-lib/src/config_cmd.rs:1821-1833 and aida-cli/tests/support/codex_init.py:77-100 — The F6 scope calls for coverage of a concurrent edit after the initial clean check and before the config read. Both added injections occur after the native policy write, and neither would fail if the pre-prompt HEAD comparison were removed. Add an early-window regression that checks the prompt is suppressed, the concurrent edit is preserved, and HEAD stays unchanged.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T15:18:26.426749082Z
+  modified_at: 2026-12-02T15:18:26.426749082Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
