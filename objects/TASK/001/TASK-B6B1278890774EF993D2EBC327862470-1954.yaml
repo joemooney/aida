@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: d55d89378530c0e7f6b9257cdace9dc0dd7adee3
 
   tests/test_showcase_build.py:472–476 — The inline picker path executes a raw page-text slice even if the browser cannot execute its containing tag. Changing the inline picker script in about.html to type="application/json" leaves the fixture green while the actual page loses all picker event handlers. Locate the theme block inside an executable, non-inert script element before passing it to the VM.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T15:41:33.834544100Z
-modified_at: 2026-12-01T15:41:33.834544100Z
+modified_at: 2026-12-02T06:46:04.841794247Z
 req_type: Task
 tags:
 - carried-from:TASK-3770
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a22d4e-ab5c-7402-b044-bfa66af9340d
   created_at: 2026-12-01T15:41:59.971297325Z
+history:
+- id: 01a23580-d329-70b3-b970-43ae9bc71154
+  author: joe
+  timestamp: 2026-12-02T06:46:04.841790483Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: d55d89378530c0e7f6b9257cdace9dc0dd7adee3
   branch: pr-5036
