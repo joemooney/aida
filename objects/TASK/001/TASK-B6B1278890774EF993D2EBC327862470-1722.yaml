@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
 
   AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and nothing in handle_queue_rework touches the gate ledger earlier. The behaviour holds; a behavioural test is missing. Add an other-track rework test that asserts zero ledger bytes read (READ_BYTES/LOSSY_READ_BYTES == 0) before the refusal.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T08:08:19.945235883Z
+modified_at: 2026-12-02T11:25:35.228285662Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -154,6 +154,13 @@ comments:
   created_at: 2026-12-02T05:53:03.407250769Z
   modified_at: 2026-12-02T05:53:03.407250769Z
   session_id: 01a23530ce9c
+- id: 01a23680-b82c-7fb0-a6e0-19725fa698b2
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3688 was In Progress when merge ad32e5fbb42666808a00fe919ce47c9472ffde53 completed it; verify that no active round remains.'
+  created_at: 2026-12-02T11:25:35.148648176Z
+  modified_at: 2026-12-02T11:25:35.148648176Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
@@ -240,6 +247,24 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23680-b82c-7fb0-a6e0-19813d89292f
+  author: aida-auto-bump
+  timestamp: 2026-12-02T11:25:35.148656839Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a23680-b87c-7dc0-8fd8-68e4e549b53c
+  timestamp: 2026-12-02T11:25:35.228281814Z
+  agent: aida
+  commit_sha: ad32e5fbb42666808a00fe919ce47c9472ffde53
+  summary: 'Reviewed all 10 files against protected main at 10f31e50ee3b92c26cfb208809ff596a76cf16fd and verified the diff and landing tree 5f12d66eb3c9b50a46e71f254ee7bb0a8cd0a82c. No actionable defects found. The three completing specs have no formal Acceptance or Verify section in the generated worksheet. The criteria below come from the task descriptions and follow-up rulings. TASK-3683 — Healthy candidate narrowing requires certified bindings — verified by checked.rs reusing require_complete and selecting only a marked discovery, and by cargo test -p aida-cli-lib --lib task_3683_candidate_keys_ passing in PR #5076 FAST CI with matching promoted source. The fixture checks the healthy result, absent marker with the fence retained, and absent fence with the marker retained. TASK-3683 — Strict candidate discovery refusals return None — verified by the checked spec_changes error propagation and the same candidate-key test group, which checks a malformed label binding directory with a valid marker and fence and no index hint. TASK-3683 — The real rework resolver finds the surviving PR verdict after candidate refusal — verified by source inspection of work.rs and cargo test -p aida-cli-lib --lib task_3683_rework_finds_pr_when_candidate_discovery_refuses. The fixture supplies no open-change override and demands PR #1 findings. The TASK-3683 implementer report records that changing the None branch to exclude all candidates fails this test. TASK-3688 — An implementer rework for another track refuses before reading gate-ledger payloads — verified by the ordering in queue_cmd/rework.rs and cargo test -p aida-cli-lib --lib task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger passing in PR #5086 FAST CI with matching promoted source. The test checks the refusal reason and both payload counters, with a direct findings lookup as positive control. TASK-3688 — The refusal also precedes directory discovery — verified by the same test''s zero directory counters and its direct verdict_keys positive control with zero payload reads. The TASK-3688 implementer report records that inserting verdict_keys before the refusal fails the directory-scan assertion. TASK-3691 — Admission''s own re-probe clears the receipt for the exact head against the actual moved base — verified by cargo test -p aida-cli-lib --lib task3691_review_watch_admit_change_reprobes_moved_base passing in PR #5075 FAST CI with matching promoted source. The test drives admit_change with an initially conflicting change and asserts the clearance event carries the rewound base SHA. The TASK-3691 implementer report records that a stale no-op receipt callback fails the test. TASK-3691 — Repository::overlap returns the fetched base through its zero-behind early return — verified by the same test''s exact two-fetch log with no merge-base or diff and the clearance event''s base SHA. The TASK-3691 implementer report records that removing the early return makes the log assertion fail. CI pending at review time. FAST source gates and merge-hold-gate passed on PR #5089. FAST compilation and ratchets were still running. Focused runtime evidence came from member PR CI and recorded implementer results. All four member patches matched by stable patch ID outside the separately inspected ratchet registry.'
+  punted:
+  - 'punted: Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review. TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass. TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression''s recover_launch_at call and persisted flag assertion. TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression''s persisted reread and final scope assertion. TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified. BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2. BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2. TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row. The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
@@ -249,3 +274,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811b4ef
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T11:25:35.148653560Z
+  completion_sha: ad32e5fbb42666808a00fe919ce47c9472ffde53
