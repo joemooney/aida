@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:55:57.490423148Z
+modified_at: 2026-12-02T11:59:07.668815712Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -444,6 +444,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2369f-6fd0-7750-8265-3f37162d966b
+  author: dirtlab
+  timestamp: 2026-12-02T11:59:08.240695559Z
+  session_id: 01a2369c1a42
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
@@ -451,3 +460,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: 'Round 4 findings 1 (CLI help and golden) and 2 (hourly detector deadline and reap regression) cannot both fit the binding 30-changed-line cap. The retained help and golden correction alone is 55 changed lines (24 insertions, 31 deletions). Finding 2 remains open: the existing cooperative scan does not bound every per-branch forge or final Git probe. Request a revised cap or separate slices. D1 and D2 remain deferred.'
+  raised_by: implementer
+  raised_at: 2026-12-02T11:59:07.668815712Z
