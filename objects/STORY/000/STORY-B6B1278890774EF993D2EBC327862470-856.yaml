@@ -1,0 +1,26 @@
+id: 01a2344e-fbc5-7450-ac10-3ce5dd53f3d9
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-856
+agreed_id: STORY-3329
+title: Auto-train honours a promotion hold and gives approved main-track PRs priority over promotions (per-project knob, default off)
+description: |
+  On 2026-12-01 every promotion landing re-broke the APPROVED main-track PRs queued behind it: #5021 TASK-3694 needed five merge-only rounds in one day (drifted by #5015, the v0.17.0 release, #5027, p73 and p74), and #5056 BUG-2808 four. Seats agreed an order (approved main PRs before promotions), but the auto-train doesn't honour it: train #5069 took p74 and #5077 took p75 ahead of the approved trio #5021 + #5056 + #5043.
+
+  ## Acceptance
+  - AC1: behind a per-project setting (default OFF = today's behaviour), the auto-train honours an explicit PROMOTION HOLD (e.g. `aida pr train hold <PR>` / release, recorded in the store) and/or gives APPROVED, full-green main-track PRs admission priority over promotion PRs when both are eligible, so a held promotion never trains while the hold is set.
+  - AC2: train --check and the auto-train log state WHY a candidate was deferred (held / lower priority); tests: hold set → the auto-train skips the promotion and admits the approved main PR; hold released → the promotion trains; knob off → unchanged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T01:12:01.221279494Z
+modified_at: 2026-12-02T01:12:01.221279494Z
+req_type: Story
+filed_at:
+  code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce49341eeb
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
