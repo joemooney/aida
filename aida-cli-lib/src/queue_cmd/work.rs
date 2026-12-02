@@ -6513,6 +6513,13 @@ pub(crate) fn handle_queue_work(
             };
         }
 
+        // trace:TASK-3719 | ai:codex — measure after reconciliation and the duplicate guard.
+        if standalone_implementer {
+            crate::machine_readiness::lane_disk_preflight(&project_root).map_err(|error| {
+                let ids = disk_deferral_requirement_ids(storage, &plan);
+                crate::lane_disk_deferral::defer(storage, &plan.scope, &ids, error)
+            })?;
+        }
         // BUG-1607: preflight the resolved launch vendor BEFORE `session_start`
         // below mints a lease/worktree — both vendor SUPPORT (an interactive
         // launch refuses Agy; this used to be checked only after session_start,

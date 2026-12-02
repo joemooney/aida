@@ -1881,6 +1881,10 @@ fn bug_2600_phase1_admission_records_one_override_per_member() {
 // records a lane result receipt and prints its terminal line.
 // trace:BUG-2607 | ai:claude
 fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
+    headless_pickup_with_sync(storage, true)
+}
+
+fn headless_pickup_with_sync(storage: &crate::Storage, no_pull: bool) -> anyhow::Result<()> {
     crate::queue_cmd::handle_queue_work(
         storage,
         None,
@@ -1890,7 +1894,7 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
         /* sandbox: a contained lane passes the host containment preflight */ true,
         /* no_launch */ false,
         crate::queue_cmd::QueueWorkRoleInput::direct(Some("implementer")),
-        /* no_pull */ true,
+        no_pull,
         None,
         None,
         None,
@@ -1937,7 +1941,7 @@ fn bug_2684_headless_pickup_returns_disk_refusal_and_records_its_receipt() {
         crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
     let gh = recovery_forge_fixture(&fx.main, &fx.root);
     ambient.set_key("AIDA_TEST_GH_BINARY", &gh);
-    ambient.set_key("AIDA_AGENT_CMD", "/bin/false");
+    ambient.set_key("AIDA_AGENT_CMD", fx.root.join("missing-agent"));
     ambient.set_key(crate::orchestrator::PHASE_ENV, "");
     ambient.set_key(crate::orchestrator::AUTO_COMPLETE_ENV, "");
 
@@ -1961,8 +1965,9 @@ test "$*" = "--ro-bind / / --proc /proc --dev /dev --tmpfs /tmp true"
     let user = crate::test_env::HERMETIC_TEST_USER;
     let scope = "BUG-2451";
     let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, scope);
-    let _disk = crate::machine_readiness::test_lane_available_bytes(0);
-    let error = headless_pickup(&storage).unwrap_err();
+    let _disk = crate::machine_readiness::test_lane_available_bytes(1 << 30);
+    let _sync = crate::kernel::test_aida_exe::set("/bin/true".into());
+    let error = headless_pickup_with_sync(&storage, false).unwrap_err();
     let refusal = crate::lane_disk_deferral::refusal(&error)
         .unwrap_or_else(|| panic!("expected the pickup's disk refusal: {error:#}"));
     assert_eq!(
@@ -1982,6 +1987,18 @@ test "$*" = "--ro-bind / / --proc /proc --dev /dev --tmpfs /tmp true"
     assert_eq!(receipt["started"], false);
     assert_eq!(receipt["result"], "refused-before-start");
     assert_eq!(receipt["reason_code"], "disk-deferred");
+
+    // trace:TASK-3719 | ai:codex — cross the disk floor during the simulated pull.
+    crate::machine_readiness::lane_disk_preflight(&fx.main).unwrap_err();
+    let sync = fx.root.join("recovering-sync");
+    ambient.set_key("AIDA_TEST_DISK_CONFIG", fx.main.join(".aida/config.toml"));
+    crate::test_exec::write_executable(
+        &sync,
+        "#!/bin/sh\nprintf '\\n[doctor.disk_headroom]\\nmin_free_gib = 1\\n' >> \"$AIDA_TEST_DISK_CONFIG\"\n",
+    );
+    let _sync = crate::kernel::test_aida_exe::set(sync);
+    let error = headless_pickup_with_sync(&storage, false).unwrap_err();
+    assert!(error.to_string().contains("missing-agent`"), "{error:#}");
 }
 
 // A foreign clone seat leased on `branch`, dirty when asked.
