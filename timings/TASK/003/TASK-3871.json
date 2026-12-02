@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3871",
+  "publishes": [
+    {
+      "at": "2026-12-02T13:25:45.089172622Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T08:29:36.271841487Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5090,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "eb8113b2e394ca4d2f46673105c3e95d584be6a3"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:29:49.610517884Z",
+      "spec": "TASK-3871",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3871 (TASK-b6b1278890774ef993d2ebc327862470-1355) — FAIL. Reviewed all 10 changed files at eb8113b2e394ca4d2f46673105c3e95d584be6a3 against the integration parent and the generated worksheet. The supplied untraced criteria list names AC1 and AC2. The diff adds partial regressions but neither criterion has complete coverage.\n\nTASK-b6b1278890774ef993d2ebc327862470-1355.AC1 — unverified. The source sets GIT_OPTIONAL_LOCKS=0 and diff.autoRefreshIndex=false, with an index byte-preservation assertion in `cargo test -p aida-cli-lib a_dirty_store_is_a_typed_error_whatever_the_status_config`. `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows` covers stacked JSON classification but bypasses live mandate admission.\nTASK-b6b1278890774ef993d2ebc327862470-1355.AC2 — unverified. Source confirms O_NONBLOCK and an opened-handle is_file check. `cargo test -p aida-cli-lib bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally` covers a FIFO open with no writer and alias fallback, but its result does not verify the regular-file check.\n\nGit diff --check passed. Hosted fast gates passed and fast compile was pending at review time. Focused tests were inspected from source under the reviewer policy.",
+        "recovery_hint": "address the review findings, move TASK-3871 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:32:13.124520449Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T09:52:30.958847304Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5090,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f8ce5d69b3f4f5218fb9431faabc55f77ef6074b"
+      }
+    },
+    {
+      "ts": "2026-12-02T09:53:01.477620442Z",
+      "spec": "TASK-3871",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3871 AC1 PARTIAL. The snapshot passes GIT_OPTIONAL_LOCKS=0 and disables diff.autoRefreshIndex. The held-member path preserves the typed unreadable-config refusal and reports unknown evidence. Stacked rows that depend on the disabled keyed-ledger fallback still report read evidence. AC2 PASS. The history-index reader opens with O_NONBLOCK and checks the opened handle before reading. The fixture checks both a writerless FIFO and a pipe containing a valid but incorrect index. The r2 stack agreement criterion remains partial because the preview and live train can resolve different committed policy inputs. Source review only. Exact-head fast gates passed and fast compile was pending at review time. The one newer integration commit modifies containment documentation only. Neither finding depends on code changed by that commit.",
+        "recovery_hint": "address the review findings, move TASK-3871 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T10:57:15.665216031Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5090,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "69ba8ac5705c82f91ceb1a5778ad443b34d498c8"
+      }
+    },
+    {
+      "ts": "2026-12-02T10:57:21.814728597Z",
+      "spec": "TASK-3871",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3871 — request changes. Reviewed all 12 changed files against the integration base at f4a19192656a343873bc9aaea5a0e8a5a45d48d1. The worksheet's two criteria supplied as untraced have behavioral regressions in the diff. The --check behavior is covered, and the superseding round-3 ruling also requires transient classification on the live admission path, which remains broken.\nTASK-b6b1278890774ef993d2ebc327862470-1355.AC1 — verified by source inspection of the shared snapshot command and both report error mappings, plus the regressions `cargo test -p aida-cli-lib a_dirty_store_is_a_typed_error_whatever_the_status_config`, `cargo test -p aida-cli-lib a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold`, and `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`.\nTASK-b6b1278890774ef993d2ebc327862470-1355.AC2 — verified by source inspection of the nonblocking open and opened-handle regular-file check and the writerless FIFO and valid-but-bogus pipe cases in `cargo test -p aida-cli-lib bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally`.\nFocused tests were inspected without local execution, per reviewer policy. Implementer lane results are reported in the spec comments. At review time the exact-head FAST source gates passed and FAST compilation was pending.",
+        "recovery_hint": "address the review findings, move TASK-3871 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T10:59:35.436060982Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T11:03:42.209471494Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5090,
+        "verdict": "APPROVED",
+        "reviewed_sha": "69ba8ac5705c82f91ceb1a5778ad443b34d498c8"
+      }
+    },
+    {
+      "ts": "2026-12-02T11:49:06.406862240Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5100,
+        "verdict": "APPROVED",
+        "reviewed_sha": "df7092f5d622be2bef73a7dd1b6105f6e7f46e45"
+      }
+    },
+    {
+      "ts": "2026-12-02T13:19:46.695792768Z",
+      "spec": "TASK-3871",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5100
+      }
+    },
+    {
+      "ts": "2026-12-02T13:25:44.679873738Z",
+      "spec": "TASK-3871",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6ed80ecbf1564222562c44f9edcfa2e72fc433a6",
+        "pr": 5100,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
