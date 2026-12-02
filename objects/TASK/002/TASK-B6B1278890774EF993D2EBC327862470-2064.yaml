@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a durable cap field in the STORE: `aida queue rework SPEC --line-cap N` records a per-ROUND line cap on the queued work item. Behind a per-project setting (default OFF = today's behaviour; a documented key + config-trust entry), `aida ship --from-seat` reads the cap from the store and REFUSES when this round's diff exceeds it, naming the count and the cap. The work stays retained in the seat.
   - AC2: tests: knob OFF → unchanged; ON + no cap → unchanged; ON + over cap → refused with counts, work retained; ON + under cap → publishes. (No PR-total cap, waivers or native lane publish: those are S2.)
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-02T00:48:34.019327877Z
+modified_at: 2026-12-02T00:49:35.171601199Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -76,6 +76,13 @@ comments:
   modified_at: 2026-12-02T00:48:33.911314439Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2343a-71c3-7fe3-b6e2-989f8bcdd8fc
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: missing-context: Pickup brief stop rule: explicit ship --from-seat has no reliable recorded starting head for the seat pickup. Standalone receipts are not bound to the lease or clone and prefer the PR head over the actual local launch head. Clone reentry preserves the older creation pin.. Triage reason: punt: per-round base design'
+  created_at: 2026-12-02T00:49:35.171594824Z
+  modified_at: 2026-12-02T00:49:35.171594824Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23419-2590-7220-ae0b-9914eafd0a3d
   author: joe
@@ -114,6 +121,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2343a-71c3-7fe3-b6e2-9880f8162f26
+  author: joe
+  timestamp: 2026-12-02T00:49:35.171565136Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -124,9 +140,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: missing-context
-  detail: 'Pickup brief stop rule: explicit ship --from-seat has no reliable recorded starting head for the seat pickup. Standalone receipts are not bound to the lease or clone and prefer the PR head over the actual local launch head. Clone reentry preserves the older creation pin.'
-  lean: Persist the exact starting commit in host-owned pickup evidence bound to the seat lease, then use that evidence for explicit host retries.
-  raised_by: implementer
-  raised_at: 2026-12-02T00:35:40.230941435Z
