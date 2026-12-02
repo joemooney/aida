@@ -1,0 +1,32 @@
+id: 01a2366d-9a1f-79d1-8c0a-ac2a0cb6465f
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-602
+title: 'Review PR-5099: [AI:codex] fix(forge): never drop queued forge-call records on quick exit (BUG-2812)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23653`) for branch `bug-b6b1278890774ef993d2ebc327862470-572`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5099>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-572` → `main`
+
+  ## Covers
+
+  - BUG-2812
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5099` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T11:04:42.271504278Z
+modified_at: 2026-12-02T11:04:42.271504278Z
+req_type: Story
+filed_at:
+  code_sha: bf0573f6468c741613c46b7ad61c82d8a9404101
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bf0573f646
+  session: 01a236530398
