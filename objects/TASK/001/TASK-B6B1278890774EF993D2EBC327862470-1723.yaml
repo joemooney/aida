@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
 
   `aida criteria BUG-2629` still reports all three acceptance criteria as untraced. The new tests carry only a bug-level `trace:BUG-2629`, not the criterion IDs (ac56b111, ac915e51), so AC1/AC3 evidence does not register (the same gap was filed before as TASK-3235). Add criterion-level traces to bug_2629_rework_scan_tests.rs.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:28.963865780Z
-modified_at: 2026-12-02T11:20:27.922689899Z
+modified_at: 2026-12-02T11:21:26.728538249Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -106,6 +106,15 @@ history:
   session_id: 01a2307a4fbf
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2367c-edc8-7500-a2bf-9a13b9dfde26
+  author: joe
+  timestamp: 2026-12-02T11:21:26.728522839Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
@@ -115,3 +124,6 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811b4ef
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T11:21:01.037822922Z
