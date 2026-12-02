@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T06:16:36.299588471Z
+modified_at: 2026-12-02T06:17:42.137831542Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -121,6 +121,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 23:18) TASK-3729 r3 (codex, ≤30 lines): option (b). The next-command OPERAND is ALWAYS the canonical ID; the DISPLAY keeps the friendly ID. AC2 is relaxed to: the displayed ID and the operand resolve to the SAME requirement. Add a collision test (a friendly label equal to another requirement''s literal ID → the next command targets the right one).'
   created_at: 2026-12-02T06:16:36.299588471Z
   modified_at: 2026-12-02T06:16:36.299588471Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23566-d741-78f1-9fa1-50be2fcaae35
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 23:18) TASK-3729 r3 (codex, ≤30 lines): option (b). The next-command OPERAND is ALWAYS the canonical ID; the DISPLAY keeps the friendly ID. AC2 is relaxed to: the displayed ID and the operand resolve to the SAME requirement. Add a collision test (a friendly label equal to another requirement''s literal ID → the next command targets the right one).'
+  created_at: 2026-12-02T06:17:41.953484491Z
+  modified_at: 2026-12-02T06:17:41.953484491Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
