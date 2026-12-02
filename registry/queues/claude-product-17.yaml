@@ -6,3 +6,11 @@
   added_at: 2026-12-02T19:34:33.395973443Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-product-17
+  requirement_id: 01a2384d-6da6-7f31-a398-0ac1f4f3b0ae
+  position: 2000
+  added_by: claude-product-17
+  note: auto-queued by `session end` (01a23832); covers 1 spec
+  added_at: 2026-12-02T19:50:58.918163944Z
+  for_role: reviewer
+  added_by_machine: imac
