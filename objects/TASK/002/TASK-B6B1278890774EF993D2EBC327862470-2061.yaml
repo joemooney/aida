@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-02T00:37:42.441834648Z
+modified_at: 2026-12-02T01:02:00.319869004Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -100,6 +100,20 @@ comments:
   modified_at: 2026-12-02T00:35:14.006932025Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23445-d2d6-7110-abd6-c6f3d3322f88
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2672c95c2fb353e90fc4417aa567b0a8d76e0b47; reviewed origin/main...HEAD and the native working diff for round 2 (55 additions, 25 deletions, no untracked files).
+
+    - AC1: [evidence: behavioral-test] Pending merge inspection, dispatch, and HEAD reachability use the shared attempt budget in seat_clone.rs:1688, :1779, and :5902. The ordinary remote-coverage scan has its own budget at :1890. The routing inventory at :1529 covers cleanup, ship-from-seat, and the fast gate. The focused live test passed.
+    - AC2: [evidence: behavioral-test] task_4023_seat_probe_retry_tests.rs:3 delays the first sandbox launch for each distinct argv and exercises clean queue exit, fast-gate branch and HEAD reads, and session-end coverage. It checks two exhausted launches, the operation, and the seat. Existing expiry and hung-probe tests pass with the effective limit in the diagnostic at seat_clone.rs:1628.
+    - Deep pass checked shell operation labels, empty and repeated results, deadline expiry before spawn, and errors at the salvage and cleanup boundaries. Exhaustion remains a refusal or unknown evidence at those boundaries. Retries apply to read-only commands.
+    - Validation passed the focused rerun (3 tests, including real Bubblewrap), all 52 aida-ci-guards tests, all 48 fast gates, formatting, and the 312-test ratchet manifest. The broader CLI run reported 546 passed, 11 failed, and 3 ignored. The focused rerun resolved two diagnostic regressions. Nine failures in namespace, cwd, and shell fixtures remain outside the touched paths. The native dry run derives a Refs trailer from the open BUG-2810 relationship.
+  created_at: 2026-12-02T01:02:00.319869004Z
+  modified_at: 2026-12-02T01:02:00.319869004Z
+  session_id: 01a2342f391b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
