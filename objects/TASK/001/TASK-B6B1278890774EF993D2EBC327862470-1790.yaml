@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 1095660d43aa271c0031645922f96d656989b044
 
   Rename-aware sizing and rename metadata in windows (round-3 finding 7, still open). Numstat runs with --no-renames, so a large file renamed with a one-line edit is still charged its full line count (additions*12 in estimate_file_tokens) and routed through split_review_patch. split_review_patch drops the diff header (skip(1)), and window_context renders only the path and target lines, so the reviewer sees the edit under the new name without being told the file moved. It also gets no codegraph context, because batch_prompt_enriched returns early for chunks. Before this PR the file was NOT REVIEWED (exit 6); now it is reviewed with less context. That is a review-quality loss, not a false green. Fix: size from the rename-aware patch, and carry the rename from/to lines into window prompts.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T09:40:18.024577750Z
-modified_at: 2026-11-30T09:40:18.024577750Z
+modified_at: 2026-12-02T05:09:25.282162189Z
 req_type: Task
 tags:
 - carried-from:BUG-2793
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a22735-e45e-7352-82d9-4aeb94462c5f
   created_at: 2026-11-30T09:40:39.470683901Z
+history:
+- id: 01a23528-54a2-7350-9a75-250a9c185f16
+  author: joe
+  timestamp: 2026-12-02T05:09:25.282158842Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 1095660d43aa271c0031645922f96d656989b044
   branch: pr-4940
