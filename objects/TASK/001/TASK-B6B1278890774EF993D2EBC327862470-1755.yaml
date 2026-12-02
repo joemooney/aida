@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
 
   scripts/containment/conformance.py:1161,1327: the attest_agy_files wiring in continue_aida and run() is only proven by the implementer's read-only replay, not by a test; a removed or misdirected call (e.g. passing writes instead of file targets) would silently lose AC1's PASS without failing CI. Fail-closed, so not a bypass; add a light guard test (e.g. patch attest_agy_files and assert the agy path calls it with the stdout.jsonl path and file targets, and the codex path does not).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:26:48.488114739Z
-modified_at: 2026-12-02T07:38:55.432579579Z
+modified_at: 2026-12-02T07:53:41.796043111Z
 req_type: Task
 tags:
 - carried-from:TASK-3970
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-02T07:38:55.432579579Z
   session_id: 01a235ada68c
   harness_version: codex-cli 0.167.0
+- id: 01a235be-baa4-7f12-9b05-a8298fd70b8a
+  author: aida-publication-done
+  content: Implementer push 13c1d406658f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-02T07:53:41.796042292Z
+  modified_at: 2026-12-02T07:53:41.796042292Z
+  session_id: 01a235ada68c
 history:
 - id: 01a2303d-a312-7303-a577-d5c1f5db7514
   author: joe
@@ -81,6 +87,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a235be-baa4-7f12-9b05-a81d1e07b71a
+  author: aida-publication-done
+  timestamp: 2026-12-02T07:53:41.796039625Z
+  session_id: 01a235ada68c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 60cf10d9b70ee24cdda19d6e2f5ef2b6f53c01ca
