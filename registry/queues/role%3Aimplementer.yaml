@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
+  position: -1697000
+  added_by: role:implementer
+  note: 'CR #5039 @cd3129b5: F3 preview regression'
+  added_at: 2026-12-02T03:47:34.414387357Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22816-b58b-7401-a973-6f18e7bafb3d
   position: -1696000
   added_by: role:implementer
@@ -44,12 +51,6 @@
   position: -1687000
   added_by: role:implementer
   added_at: 2026-12-02T01:50:30.735735271Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23195-7995-7420-aa0b-6a955ac827db
-  position: -1686000
-  added_by: role:implementer
-  added_at: 2026-12-02T01:49:38.847457257Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
