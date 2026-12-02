@@ -13,13 +13,28 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-02T00:16:37.526064417Z
+modified_at: 2026-12-02T00:31:24.219442184Z
 req_type: Task
 relationships:
 - rel_type: Parent
   target_id: 01a233d3-c66b-7963-b2b2-de851cd2c81d
   created_at: 2026-12-02T00:12:20.386507380Z
   created_by: joe
+comments:
+- id: 01a2342a-2905-7d61-9652-d866e628b6f4
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 17:31):
+    # TASK-4025 = STORY-3327 S1 (MAIN; advisor-123 17:18 approved; DRIVE; knob default OFF). Lane: CODEX. NEW branch from main. ≤150 changed lines. HARD STOP: if your diff would exceed 150, STOP and punt with the work retained. Commit trailer: (TASK-4025). Read `aida show TASK-4025 --full` and STORY-3327's latest "Advisor ruling:" comments first.
+    SCOPE (S1 only): no PR-total cap, no waivers, no native lane publish path (those are TASK-4026).
+    AC1: a DURABLE per-ROUND line cap in the STORE: `aida queue rework SPEC --line-cap N` records it on the queued work item (an optional field; no migration). Behind a per-project setting (default OFF; a documented key + config-trust entry), `aida ship --from-seat` reads the cap from the STORE and REFUSES when THIS ROUND's diff exceeds it, naming the count and the cap. The work stays retained in the seat. "This round" = the seat's own commits for this pickup (use the round's recorded starting head, not the clone-creation pin; if no reliable round base is available, STOP and report).
+    AC2 TESTS: knob OFF → unchanged; ON + no cap → unchanged; ON + over cap → refused with counts, work retained; ON + under cap → publishes.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); config-trust entries for the new key; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for ship_from_seat + queue rework + the new tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and `git diff --shortstat origin/main...HEAD`, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-02T00:31:24.219442184Z
+  modified_at: 2026-12-02T00:31:24.219442184Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23419-2590-7220-ae0b-9914eafd0a3d
   author: joe
