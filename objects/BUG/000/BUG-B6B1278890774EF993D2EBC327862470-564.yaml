@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T02:01:15.831843944Z
+modified_at: 2026-12-02T02:11:17.134979848Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -696,6 +696,13 @@ comments:
     Probe results: checked origin ID normalization from extraction through store lookup, exact ref handling in the Git walk, empty and multiple trailer cases, missing tracking refs, and the lease/pin, head guard, and quarantine refusal paths. The mutable rework base remains the residual finding. GitHub reported the previous head 5bb45b3ffc, so there was no CI evidence for this merged SHA. Parallel publication tests, CI guard tests, and the FAST gate are running through the native lane job runner.
   created_at: 2026-12-02T02:01:15.831843944Z
   modified_at: 2026-12-02T02:01:15.831843944Z
+  session_id: 01a23475cd63
+  harness_version: codex-cli 0.167.0
+- id: 01a23485-405f-7041-8bab-505716ea2ea1
+  author: dirtlab
+  content: Validation follow-up for implementer self-review of cd3129b58f. The exact BUG-2804 publication regression passed (1 executed test), aida-ci-guards passed (53 tests), and make check-ci-fast passed (48 gates). The first attempt used the fixture filename as its filter and matched zero tests. The worktree is clean for native host publication.
+  created_at: 2026-12-02T02:11:17.134979848Z
+  modified_at: 2026-12-02T02:11:17.134979848Z
   session_id: 01a23475cd63
   harness_version: codex-cli 0.167.0
 history:
