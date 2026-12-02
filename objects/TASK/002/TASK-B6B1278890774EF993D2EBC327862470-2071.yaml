@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T07:13:11.288463717Z
+modified_at: 2026-12-02T07:14:08.292836752Z
 req_type: Task
 relationships:
 - rel_type:
@@ -103,6 +103,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep worksheet for completing TASK-4029 (origin TASK-b6b1278890774ef993d2ebc327862470-2071). Request changes.. Triage reason: r2 CR #5084 @c0d8c44e'
   created_at: 2026-12-02T07:13:11.288460174Z
   modified_at: 2026-12-02T07:13:11.288460174Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2359a-1fac-7581-9505-672f9a2c3613
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4029):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c0d8c44e5054
+    Recorded: 2026-12-02T07:09:11.920103512+00:00
+    Findings:
+    1. TASK-4029.AC1: With trusted deferred_findings = "comment" and blocking_tiers unset, a request-changes verdict with one blocking finding and one explicit, rationale-bearing deferral never writes the deferred comment. The direct writer at aida-cli-lib/src/gate/ledger/mod.rs:226 and the collector at :447 only select deferrals from mixed verdicts when tiers are enabled. The new test supplies an already fully deferred approval, so it misses both gates. Route explicit mixed-review deferrals in comment mode through both writers, preserve the refusal, and assert that only the deferred finding becomes a source comment.
+    2. TASK-4029.AC1: A retry after switching a no-tier project from comment to spec (or removing the setting) re-files an already delivered finding in the legacy sweep. At aida-cli-lib/src/findings_gate.rs:2167 and :2202 the source is resolved and its persisted deferred-comment hash tags are read only when tiers or comment mode is active. Make prior comment hashes visible to deduplication in the sweep route too, while preserving the legacy route's ability to accept a change without a canonical source. Cover delivery in comment mode followed by retry with the setting unset.
+    3. TASK-4029.AC2 coverage: The sole comment-mode fixture at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:641 omits blocking_tiers and pre-stamps the verdict as fully deferred. The sole explicit spec-mode fixture enables tiers but requests spec delivery. A mutation that ignores comment mode when tiers are present would therefore pass both tests and restore draft creation in this repository's configuration. Add a trusted-config regression with both settings and a verdict built from real tier classification, asserting a source comment, no new draft, and hash dedup on retry.
+    4. The review CLI guide still says the writer always files each deferred finding as a linked Draft task at docs/cli/06-roles-sessions.md:2020 on the pinned landing tree, contradicting the new deferred_findings paragraph. Describe both configured destinations in the writer section.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T07:13:42.828351480Z
+  modified_at: 2026-12-02T07:13:42.828351480Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
