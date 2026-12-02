@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1845
 agreed_id: TASK-3711
 title: 'Review follow-up: The publication scanner erases section boundaries honored by the criteria reader. criteria'
 description: "From TASK-3885\nReviewed sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e\n\nThe publication scanner erases section boundaries honored by the criteria reader. criteria.rs:304–307 removes the entire fenced block before feeding the section parser, while the normal criteria reader stops at the fence (criteria.rs:367–387 and the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test). Change the existing \"- after fence\" fixture line to \"- [ ] after fence\" and the two paths disagree: criteria reporting excludes it, but publication emits Refs and withholds Done for it. Keep agreed Acceptance boundaries when excluding example contents. The same scanner recognizes only a literal \"[ ] \" marker, so a real Markdown item such as \"- [ ]\tValidate the result\" is parsed as a criterion but slips past the unchecked veto. Exercise both sides of the publication check."
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T15:55:37.608803123Z
-modified_at: 2026-12-02T07:29:11.863681903Z
+modified_at: 2026-12-02T07:30:04.122883717Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -51,6 +51,13 @@ comments:
   modified_at: 2026-12-02T07:29:11.863681903Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a235a9-18da-7fa3-a35f-941e6be29e35
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: blocked-dependency: At integration HEAD 7abb929fcaf, the publication Acceptance checkbox scanner from PR #4958 is absent. Historical af4d63d643 contains both requested fixes; 933f9dc05a deliberately removed the scanner and checkbox veto. The current policy and shared Markdown parser are assigned to draft STORY-3314. This task needs that scanner or an approved revised scope before an integration patch can exercise both publication outcomes.. No triage reason was given.'
+  created_at: 2026-12-02T07:30:04.122874707Z
+  modified_at: 2026-12-02T07:30:04.122874707Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23024-c98b-77e2-b07d-0009b0dff71b
   author: joe
@@ -89,6 +96,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a235a9-18da-7fa3-a35f-94050367fb28
+  author: joe
+  timestamp: 2026-12-02T07:30:04.122863138Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 execution_mode: drive
 filed_at:
   code_sha: 59fb49d449290dedb06f64bf54ab48f2249ec80e
@@ -98,8 +114,3 @@ filed_at:
   aida_build_sha: c4dc7d01348
   vendor: claude
   session: 01a22d26f47f
-attention_reason:
-  category: blocked-dependency
-  detail: 'At integration HEAD 7abb929fcaf, the publication Acceptance checkbox scanner from PR #4958 is absent. Historical af4d63d643 contains both requested fixes; 933f9dc05a deliberately removed the scanner and checkbox veto. The current policy and shared Markdown parser are assigned to draft STORY-3314. This task needs that scanner or an approved revised scope before an integration patch can exercise both publication outcomes.'
-  raised_by: implementer
-  raised_at: 2026-12-02T07:18:47.948567141Z
