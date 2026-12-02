@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:15:07.342427468Z
-modified_at: 2026-11-30T01:36:23.715909057Z
+modified_at: 2026-12-02T05:41:05.927368165Z
 req_type: Task
 tags:
 - first-run
@@ -99,6 +99,13 @@ comments:
   created_at: 2026-11-29T22:06:12.558639945Z
   modified_at: 2026-11-29T22:06:12.558639945Z
   session_id: 01a229352025
+- id: 01a23545-b40c-7250-adc8-268fb9379b7c
+  author: joe
+  content: 'Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-3760: Review follow-up: A clone that has git remotes but no declared upstream now gets the plain ''Long IDs ...'' se From TASK-3671 Reviewed sha: 1b82ea121b1167e55c32147d8298394cc72e7b0b  A clone that has git remotes but no declared upstream now gets the plain ''Long IDs ...'' sentence on add and loses the `aida node upstream <remote>` hint (requirements_cli.rs id_downgrade_notice); consider keeping the hint when remotes exist. Also the ''(agreed id pending)'' marker in list/show from the spec''s Expected section is unchanged and needs its own follow-up. '
+  created_at: 2026-12-02T05:41:05.927368165Z
+  modified_at: 2026-12-02T05:41:05.927368165Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2273b-5423-7253-b6f5-fb4147e9e77e
   author: dirtlab
