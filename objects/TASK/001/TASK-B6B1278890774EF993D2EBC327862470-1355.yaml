@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T09:42:00.391237094Z
+modified_at: 2026-12-02T10:15:25.641371730Z
 req_type: Task
 tags:
 - small
@@ -179,6 +179,24 @@ comments:
   modified_at: 2026-12-02T09:55:06.285581424Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23640-7f1c-74f3-943e-e9bd80690a4b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49c6d4d15a5221804a7c8f1d552bbee07af52d41. Reviewed the origin/main merge-base diff, the integration task diff, and the native worktree. Round 3 changes 26 lines in one file and has no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The snapshot regression at aida-cli-lib/src/gate/tests/bug_2195_store_snapshot_tests.rs:198 checks that the Git index bytes stay identical. The member-admission test at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:105 verifies the unreadable config produces an ineligible row with Unknown evidence. The stack regression at aida-cli-lib/src/pr_train_check.rs:1103 checks the rendered eligibility, evidence, and diagnostic for both rows.
+    - AC2: [evidence: behavioral-test] PASS. The regression at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:3700 covers the writerless FIFO with a bounded wait and the valid but bogus index in a pipe. The r2 mutation proofs for the B1 classification and B2 regular-file check still apply to the same code and assertions.
+    - Documentation: [evidence: documentation-inspection] PASS. docs/cli/04-git-lifecycle.md:505 documents unknown evidence on unreadable mandate config.
+
+    The five review probes covered evidence token consistency, unreadable config and special-file handling, zero and multiple eligible rows, timeout delivery, and the admission boundaries. The read-only stack report refuses every otherwise eligible row when policy is unreadable. The mandate collector refuses at aida-cli-lib/src/gate/mandate_ship.rs:733 and live member admission returns Transient at aida-cli-lib/src/pr_train.rs:4208. Removed the alignment comparison in accordance with the superseding ruling and asserted both rendered rows. The conservative preview can reject a stack that builds without keyed-ledger recovery. Aligning the preview and train and sharing the committed policy revision belong to D1.
+
+    Validation passed: 107 targeted tests in j20261202T100328458-2-0, 53 guard tests in j20261202T100334022-2-0, and 48 FAST gates in j20261202T100349654-2-0. Formatting and whitespace checks passed. The ratchet manifest still selects 327 tests because the dropped comparison was embedded in an existing test. Hosted CI evidence for r3 follows host publication.
+  created_at: 2026-12-02T10:15:25.641371730Z
+  modified_at: 2026-12-02T10:15:25.641371730Z
+  session_id: 01a2363317e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20dfa-9dff-7750-9edc-9f57e1336fe6
   author: joe
