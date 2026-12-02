@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: the test waits on the flush's COMPLETION SIGNAL (or an explicit join/sync point), not on timing/sleeps, before asserting the persisted call count; the assertion (2 calls) is unchanged.
   - AC2: demonstrate determinism: run the test 50x in a loop under load (e.g. alongside a parallel cargo build or stress) with zero failures; paste the loop result.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:28:51.564330233Z
-modified_at: 2026-12-02T10:11:05.562137752Z
+modified_at: 2026-12-02T10:35:59.604882460Z
 req_type: Bug
 comments:
 - id: 01a23616-b40a-7c73-acad-d37254325e71
@@ -84,6 +84,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a23653-50f4-7013-83aa-9850c76558cf
+  author: aida-session-start
+  timestamp: 2026-12-02T10:35:59.604881818Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
