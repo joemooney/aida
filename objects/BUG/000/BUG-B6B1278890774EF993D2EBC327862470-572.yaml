@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: the test waits on the flush's COMPLETION SIGNAL (or an explicit join/sync point), not on timing/sleeps, before asserting the persisted call count; the assertion (2 calls) is unchanged.
   - AC2: demonstrate determinism: run the test 50x in a loop under load (e.g. alongside a parallel cargo build or stress) with zero failures; paste the loop result.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:28:51.564330233Z
-modified_at: 2026-12-02T09:48:34.146969819Z
+modified_at: 2026-12-02T10:11:05.562137752Z
 req_type: Bug
 comments:
 - id: 01a23616-b40a-7c73-acad-d37254325e71
@@ -42,6 +42,13 @@ comments:
   modified_at: 2026-12-02T09:56:43.306914430Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2363c-84da-7680-9398-f49dfdb62699
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: The retained production patch is 42 changed lines (22 additions, 20 deletions), over the binding 40-line stop-and-punt cap. The quick-exit test already waits for the CLI process via Command::output. The production flush can return after 50 ms with accepted appends still queued, and process exit then drops those records. The retained patch waits for the append worker to acknowledge a FIFO marker and leaves the test assertion unchanged. Patched validation and loaded 50-run proof are outstanding.. No triage reason was given.'
+  created_at: 2026-12-02T10:11:05.562128826Z
+  modified_at: 2026-12-02T10:11:05.562128826Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23617-1ba5-7433-a8c2-37e24be4dee4
   author: joe
@@ -68,6 +75,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2363c-84da-7680-9398-f4837a635aff
+  author: joe
+  timestamp: 2026-12-02T10:11:05.562117195Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
@@ -78,8 +94,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: other
-  detail: The retained production patch is 42 changed lines (22 additions, 20 deletions), over the binding 40-line stop-and-punt cap. The quick-exit test already waits for the CLI process via Command::output. The production flush can return after 50 ms with accepted appends still queued, and process exit then drops those records. The retained patch waits for the append worker to acknowledge a FIFO marker and leaves the test assertion unchanged. Patched validation and loaded 50-run proof are outstanding.
-  raised_by: implementer
-  raised_at: 2026-12-02T09:41:23.280210320Z
