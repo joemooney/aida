@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
 
   aida-cli-lib/src/queue_cmd/work.rs:5540 and :5606. A standalone implementer invocation carrying `--rereview` waits for a cold-start slot before the existing validation can reject the flag, even though the invocation can never become a launched reviewer pickup. Validate the flag's role and target before the wait, keeping the actual rereview admission at its existing authority boundary.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T13:11:20.998149413Z
-modified_at: 2026-11-30T13:11:20.998149413Z
+modified_at: 2026-12-02T07:18:10.214848325Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a2359e-3426-7c10-9671-6923b1ce4c1e
+  author: joe
+  timestamp: 2026-12-02T07:18:10.214845239Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
   branch: pr-4951
