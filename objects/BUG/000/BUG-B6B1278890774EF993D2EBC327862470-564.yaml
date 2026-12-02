@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T03:50:01.982187236Z
+modified_at: 2026-12-02T04:01:46.193880470Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -755,6 +755,26 @@ comments:
   modified_at: 2026-12-02T03:47:33.275028291Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234ea-6702-7431-82e4-c51d97719a0e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cd3129b58f913bdd75948efcefdad88dcf5d8507, its merge-base diff from origin/main, and the native worktree patch. The final round covers F3 and changes 24 lines.
+
+    F3: [evidence: behavioral-test] The fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:550 panics on forge initialization and runs both preview flag combinations with the main tracking ref absent. The local path at aida-cli-lib/src/ship_from_seat.rs:2264 retains trailer validation in the scratch repository.
+
+    AC1 and AC4: [evidence: behavioral-test] The existing BUG-2804 regression exercises inherited integration history and successful publication, including rework with the tracking ref present. F1 (destination moves onto seat history) and F2 (newer rework base with missing tracking ref) remain follow-up cases under BUG-2811 per the advisor ruling.
+    AC2: [evidence: behavioral-test] The same regression publishes an origin-form pending identity with case and padding variation at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:75.
+    AC3: [evidence: behavioral-test] The regression asserts both the missing and rejected SHA/ID pairs in the first refusal line at aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:120.
+
+    Probes covered track and origin-prefix consistency, symbolic and missing refs, both preview flag combinations, and authority at the forge, reconcile, and push boundaries. The missing tracking ref exercises launch-pin fallback. The dry branch precedes forge construction, and the dry-run return precedes publication. The successful push fixture and the rejected trailer fixture exercise the real publication path. No additional actionable F3 finding surfaced.
+
+    Formatting, diff whitespace, and the 318-test ratchet manifest passed. The targeted run reported 121 passed and one ignored. CI guards reported 53 passed. Exact-head hosted CI follows host publication.
+  created_at: 2026-12-02T04:01:46.193880470Z
+  modified_at: 2026-12-02T04:01:46.193880470Z
+  session_id: 01a234df626f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
