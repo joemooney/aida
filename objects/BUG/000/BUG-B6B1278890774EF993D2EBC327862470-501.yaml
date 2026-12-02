@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-02T01:02:10.471633365Z
+modified_at: 2026-12-02T02:18:39.263230109Z
 req_type: Bug
 tags:
 - admission
@@ -35,6 +35,10 @@ relationships:
   target_id: 01a22c01-c591-76a2-9bbe-be0f5b5940b6
   created_at: 2026-11-30T10:30:54.927878094Z
   created_by: dirtlab
+- rel_type: Supersedes
+  target_id: 01a22cda-e375-74b3-a4d5-4f1e4bb29358
+  created_at: 2026-12-02T02:18:14.380413393Z
+  created_by: joe
 comments:
 - id: 01a20b61-58c3-70f2-b276-fc6ba3c02f4b
   author: joe
@@ -1148,6 +1152,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: Completed
+- id: 01a2348c-672a-78a2-b36f-39f965f8f210
+  author: joe
+  timestamp: 2026-12-02T02:19:06.410737919Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a23445-f827-7390-b591-e2950a069f83
   timestamp: 2026-12-02T01:02:10.471629353Z
