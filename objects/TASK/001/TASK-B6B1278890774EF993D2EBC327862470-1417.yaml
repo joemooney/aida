@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:37:55.221338233Z
+modified_at: 2026-12-02T09:38:23.225173934Z
 req_type: Task
 tags:
 - review-debt
@@ -102,6 +102,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR-5094 at f2c9a584b143892e70b9f1fc8def73099ce90142. Reviewed all five changed files against the generated worksheet. The head is one commit behind integration. The intervening f4a19192656 changes only containment documentation, and no finding depends on it.. Triage reason: r1 CR #5094 @f2c9a584'
   created_at: 2026-12-02T09:37:55.221333589Z
   modified_at: 2026-12-02T09:37:55.221333589Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2361e-92d7-7111-b9ea-dedcea07bf5b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3902):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f2c9a584b143
+    Recorded: 2026-12-02T09:33:27.001773840+00:00
+    Findings:
+    1. Hygiene --dry-run still writes repository state despite the promise in docs/cli/06-roles-sessions.md:115 and the TASK-3382 read-only scan claim. session_hygiene.rs:401 calls session_reap.rs:900-904, which calls collect_unshipped_work_items with emit_detected_events=true. For a newly discovered unshipped branch, status_prs.rs:3080-3081 and :3389-3412 create a marker under .aida/unshipped-work-seen and emit UnshippedWorkDetected. Maintenance's count also calls this entry point at maintenance_schedule.rs:3476. The new test snapshots tracking refs only and cannot detect these writes. Disable persistence on preview and count paths while preserving any intentional reporting in the real operation. Add a regression with an unseen unshipped branch that checks the marker and event state.
+    2. The shared read-only proof causes applied cleanup to skip a previously reapable, fully published seat when origin advanced to a descendant the seat and host have not fetched (seat_clone.rs:2563-2564, :2604-2609 and :2947-2949, session_reap.rs:1364-1369 and :2697-2721). An advertised descendant OID is ignored when its commit object is missing locally, so the scan says origin does not have the seat's commits and the applied path never reaches its existing refresh. This occurs after an update-branch merge that only exists on origin, even with a finished spec and qualifying historical merge. Keep preview/count read-only, report an unknown publication proof as such, and provide a way for applied reap to corroborate the ancestry without mutating tracking refs during preview. Cover the missing-descendant case as well as the exact-tip fixture.
+    3. The newly used reap advertisement path has a time limit but no output byte limit (seat_clone.rs:2604-2605 and :2676-2701, bounded_process.rs:42-46). origin_oids buffers both streams and sorts all parsed OIDs before it applies the 5,000 unique-OID limit. It is now used even for a seat the previous branch-specific refresh would have resolved. A large advertisement or verbose failing transport can consume substantial host memory during preview or a maintenance count. Use the existing capped subprocess reader, discard truncated results and retain the seat when proof exceeds the limit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T09:38:23.063784367Z
+  modified_at: 2026-12-02T09:38:23.063784367Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
