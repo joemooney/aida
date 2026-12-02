@@ -729,11 +729,12 @@ fn collect_mandate_cover(
     let changed_paths: Vec<String> = trace_evidence.paths.iter().cloned().collect();
     let gates =
         crate::gate::mandate_gates::load_human_gates(main_worktree).map_err(|e| format!("{e:#}"));
-    if let (false, Err(why)) = (record_exclusions, &gates) {
+    let store_root = crate::store_sync::detect_distributed_store_from(project_root)
+        .ok_or_else(|| MandateRefusal::TraceEvidenceUnreadable("no git-canonical store".into()));
+    if let (false, Err(why)) = (record_exclusions && store_root.is_ok(), &gates) {
         return Err(MandateRefusal::GateConfigUnreadable(why.clone()));
     }
-    let store_root = crate::store_sync::detect_distributed_store_from(project_root)
-        .ok_or_else(|| MandateRefusal::TraceEvidenceUnreadable("no git-canonical store".into()))?;
+    let store_root = store_root?;
     // BUG-2179: a live multi-agent store is written to while the evidence is
     // gathered. Rebuild every fact from a fresh snapshot a bounded number of
     // times; after the last attempt the change still refuses (fail closed).
@@ -772,7 +773,7 @@ fn collect_mandate_cover(
         Some(changed_paths.as_slice()),
         &crate::gate::mandate_gates::ProtectedPaths::of(&gates),
     );
-    let (_, specs, ledger, supervised, _) = collect_on_stable_store(
+    let collected = collect_on_stable_store(
         snapshot,
         stable,
         || {
@@ -853,10 +854,12 @@ fn collect_mandate_cover(
             (store.is_some(), specs, ledger, supervised, reads_carrier)
         },
         MANDATE_COLLECT_BACKOFF,
-    )?;
+    );
+    // trace:TASK-4030 | ai:codex
     if let Err(why) = &gates {
         return Err(MandateRefusal::GateConfigUnreadable(why.clone()));
     }
+    let (_, specs, ledger, supervised, _) = collected?;
     let hold_record = crate::gate::merge_hold_core::read_hold_record(hold_root, pr);
     let hold_reason = crate::gate::merge_hold_core::read_hold(hold_root, pr);
     // trace:BUG-2663 BUG-2666 | ai:codex

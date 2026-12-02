@@ -4294,10 +4294,12 @@ fn story_2893_preview_matches_the_ship_cover_and_writes_no_gate_evidence() {
     }
 }
 
-pub(crate) fn with_unreadable_mandate_config(check: impl FnOnce(&Path, &str)) {
+pub(crate) fn with_unreadable_mandate_config(mut check: impl FnMut(&Path, &str)) {
     let tmp = tempfile::tempdir().unwrap();
     let (_ambient, head) = story_2893_preview_fixture(tmp.path(), false);
     std::fs::create_dir_all(crate::test_home::test_home().join(".aida/config.toml")).unwrap();
+    story_2893_subject(|| check(tmp.path(), &head));
+    std::fs::remove_file(tmp.path().join(".aida-store/objects/TASK/000/TASK-1.yaml")).unwrap();
     story_2893_subject(|| check(tmp.path(), &head));
 }
 

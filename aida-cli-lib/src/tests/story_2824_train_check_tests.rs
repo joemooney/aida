@@ -131,14 +131,16 @@ fn pr_train_unreadable_gate_config_retains_held_member_at_preland_recheck() {
         let row = check_one(&mut c, "main", 42, Ok(None));
         assert_eq!((row.eligible, row.evidence), (false, Evidence::Unknown));
         live.read_only = false;
-        let error = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
+        c.read_only = false;
+        c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
         let mut ports = FakeForge::mains(&["main"]);
-        ports.gate_error = error.unwrap_err();
+        ports.gate_checks = Some(std::mem::replace(&mut c, FakeChecks::new()));
         let mut rails = ForgeRails::new(&mut ports, "task-4030".into());
         let out = drive(&mut rails, fms(&[42])).unwrap();
         assert!(out.landed.is_empty() && out.ejected.is_empty(), "{out:?}");
         assert!(out.error.unwrap().contains("gate config unreadable"));
         assert_eq!(rails.live.len(), 1);
+        c = ports.gate_checks.take().unwrap();
     });
 }
 

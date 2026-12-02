@@ -2341,6 +2341,15 @@ pub(crate) fn gate_member_with(
     typed_gate_member_with(checks, base, pr).map_err(MemberGateError::reason)
 }
 
+fn observe_member_gate(
+    checks: &mut dyn MemberChecks,
+    base: &str,
+    pr: u64,
+) -> crate::forge_observed::Observed<std::result::Result<Member, String>> {
+    use crate::forge_observed::Observed::Known;
+    typed_gate_member_with(checks, base, pr).map_or_else(MemberGateError::observe, |m| Known(Ok(m)))
+}
+
 fn typed_gate_member_with(
     checks: &mut dyn MemberChecks,
     base: &str,
@@ -2917,6 +2926,7 @@ impl MemberChecks for LiveChecks<'_> {
         )
         .map_err(|r| match r {
             crate::gate::mandate::MandateRefusal::NoMandate => None,
+            // trace:TASK-4030 | ai:codex
             r @ crate::gate::mandate::MandateRefusal::GateConfigUnreadable(_) => {
                 Some(MemberGateError::GateConfigUnreadable(r.message(pr)))
             }
@@ -4198,7 +4208,7 @@ impl TrainForge for LiveTrainForge<'_> {
         if let Err(e) = self.dispatch_check() {
             return Observed::Transient(format!("{e:#}"));
         }
-        match typed_gate_member_with(
+        observe_member_gate(
             &mut LiveChecks {
                 project_root: &self.project_root,
                 main_worktree: &self.main_worktree,
@@ -4212,10 +4222,7 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &self.base,
             pr,
-        ) {
-            Ok(member) => Observed::Known(Ok(member)),
-            Err(error) => error.observe(),
-        }
+        )
     }
     fn confirmation_backoff(&self) -> std::time::Duration {
         crate::forge_confirmation::pause()
