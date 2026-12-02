@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
+  position: -1787000
+  added_by: role:implementer
+  note: r2 delivered untested; finish before review
+  added_at: 2026-12-02T21:51:33.183412128Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23168-41c3-7163-ba48-82022e7db65f
   position: -1786000
   added_by: role:implementer
@@ -15,13 +22,6 @@
   position: -1784000
   added_by: role:implementer
   added_at: 2026-12-02T21:28:09.571154271Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
-  position: -1783000
-  added_by: role:implementer
-  note: 'r1 strict CR #5113 @ea2ab745 (13 findings)'
-  added_at: 2026-12-02T21:08:34.601452329Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23280-b220-75a1-92a7-3ba6fd758135
