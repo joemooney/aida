@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e
 
   Deferred follow-up for PR #4991. Update the PR description to replace its superseded statement that operations follow a directory moved outside the checkout and its retired test name. Cite the current move-refusal tests and distinguish their guarantee from the documented residual check-to-use window.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T03:09:15.970615549Z
-modified_at: 2026-12-01T03:09:15.970615549Z
+modified_at: 2026-12-02T05:15:14.911605718Z
 req_type: Task
 tags:
 - carried-from:BUG-2802
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a2352d-aa5f-7072-a52d-cc24ded7eae2
+  author: joe
+  timestamp: 2026-12-02T05:15:14.911602141Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e
   branch: pr-4991
