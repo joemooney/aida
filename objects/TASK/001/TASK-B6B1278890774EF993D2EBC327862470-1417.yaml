@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:35:57.682316142Z
+modified_at: 2026-12-02T09:36:57.165221648Z
 req_type: Task
 tags:
 - review-debt
@@ -88,6 +88,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:37) TASK-3902 r2 (codex, ≤50 lines, integration). (B1) hygiene --dry-run must be READ-ONLY: pass a no-emit flag so collect_unshipped_work_items writes no .aida/unshipped-work-seen markers on dry-run (session_hygiene.rs ~401 → session_reap.rs ~900), plus a mutation-proven test. (D2, folded in, ≤20 lines) cap the bytes read from the origin advertisement on the observe-only probe path, failing toward ''not reapable'' when the cap is hit. D1 (conservative skip when origin advanced to an unfetched descendant) stays DEFERRED; it is safe.'
   created_at: 2026-12-02T09:35:57.682316142Z
   modified_at: 2026-12-02T09:35:57.682316142Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2361d-42b5-79c2-bc7c-4be6ee824e8f
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:37) TASK-3902 r2 (codex, ≤50 lines, integration). (B1) hygiene --dry-run must be READ-ONLY: pass a no-emit flag so collect_unshipped_work_items writes no .aida/unshipped-work-seen markers on dry-run (session_hygiene.rs ~401 → session_reap.rs ~900), plus a mutation-proven test. (D2, folded in, ≤20 lines) cap the bytes read from the origin advertisement on the observe-only probe path, failing toward ''not reapable'' when the cap is hit. D1 (conservative skip when origin advanced to an unfetched descendant) stays DEFERRED; it is safe.'
+  created_at: 2026-12-02T09:36:57.013385398Z
+  modified_at: 2026-12-02T09:36:57.013385398Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
