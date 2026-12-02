@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T15:07:21.611569765Z
+modified_at: 2026-12-02T15:10:41.164599183Z
 req_type: Task
 tags:
 - strict
@@ -256,6 +256,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:10) on r3 @922538ab: the 07:15 ruling covers ''*Unreadable'' READ failures only (TraceEvidenceUnreadable, LabelsUnreadable, LedgerUnreadable, GateConfigUnreadable; HistoryUnreadable is acceptable as a read failure). SpecsUnresolved and ChangedPathsUnresolved must STAY Refused (eject) unless the reviewer confirms from the code that each arises ONLY from a transient read/IO failure. A trailer that never resolves to a spec is a decided, persistent condition, and retaining it would stall the train on every recheck. Reviewer: treat any decided-condition variant classified as Transient as BLOCKING.'
   created_at: 2026-12-02T15:07:21.611569765Z
   modified_at: 2026-12-02T15:07:21.611569765Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2374e-cd87-7771-b513-8ba817727269
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:13) TASK-4030 r4, the FINAL round (codex, STRICT, ≤20 lines, integration). Drop SpecsUnresolved and ChangedPathsUnresolved from the recording-branch Unavailable arm, so they stay Refused (eject). SpecsUnresolved is DECIDED (mandate.rs ~1960: no named spec; ~1995: a named spec missing from the store) and ChangedPathsUnresolved is not proven IO-only. Leave the read-only --check mapping unchanged. Test: a member with NO named spec is EJECTED (Refused) while a TraceEvidenceUnreadable member is RETAINED, both through observe_member_gate. A CR → park.'
+  created_at: 2026-12-02T15:10:41.031405016Z
+  modified_at: 2026-12-02T15:10:41.031405016Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
