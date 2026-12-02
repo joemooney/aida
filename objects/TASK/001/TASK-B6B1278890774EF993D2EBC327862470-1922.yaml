@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
 
   aida-cli-lib/src/events.rs:1294–1298 adds plain text to stdout when both log writes fail. The same helper runs from maybe_sync_pull (store_sync.rs:1765–1775), which list --sync --json and search --sync --json invoke before rendering JSON (requirements_cli.rs:4783 and 10037). The added prefix makes a successful read unparsable. Surface write failure through a channel compatible with the caller's output contract and cover dual-destination failure with machine output.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:40:45.891101501Z
-modified_at: 2026-12-02T21:38:19.136876260Z
+modified_at: 2026-12-02T21:40:48.305052532Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -21,6 +21,19 @@ relationships:
 - rel_type: References
   target_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
   created_at: 2026-12-01T11:40:45.891181960Z
+comments:
+- id: 01a238b3-d79d-7593-9c15-349b39dae118
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 778c150ff8d; working-tree diff and untracked inventory are empty (0 changed lines). The origin/main merge-base diff contains inherited JSON-dispatch and train-check documentation changes.
+
+    Acceptance is blocked. git grep found the dual-destination warning and its caller on reviewed TASK-3701 commit ea1eb0fcec91, but neither exists at seat HEAD or live integration tip 10b6c9f84a4. The shared sync caller at HEAD reaches maintenance without the event helper. The initial TASK-3701 commit alone changes 80 lines across eight files, so importing it exceeds this task’s 40-line cap and file scope. No authority or gate paths changed.
+
+    Baseline checks passed: git diff --check, cargo fmt --all -- --check, and check-ratchets.py --only-set (328 registered tests). Behavioral regression and stdout mutation are pending the prerequisite.
+  created_at: 2026-12-02T21:40:11.902538673Z
+  modified_at: 2026-12-02T21:40:11.902538673Z
+  session_id: 01a238afc104
 history:
 - id: 01a238a1-d5f7-7430-a407-2865d39d0343
   author: joe
@@ -45,6 +58,14 @@ history:
   timestamp: 2026-12-02T21:38:45.030870865Z
   session_id: 01a238afc104
   changes: []
+- id: 01a238b4-652b-7a11-af69-3c131f95af76
+  author: joe
+  timestamp: 2026-12-02T21:41:16.203766216Z
+  session_id: 01a238afc104
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
@@ -54,3 +75,8 @@ filed_at:
   aida_build_sha: ac1fd34e491
   vendor: claude
   session: 01a2316306bf
+attention_reason:
+  category: blocked-dependency
+  detail: 'The dual-destination logger to fix is absent from seat HEAD 778c150ff8d and live integration 10b6c9f84a4. It exists on the TASK-3701 review head ea1eb0fcec91 (PR #5026). Even the initial TASK-3701 patch spans 80 changed lines across eight files, beyond this follow-up scope. Resume when TASK-3701 lands, or relaunch this follow-up on an explicitly approved stack containing the logger.'
+  raised_by: implementer
+  raised_at: 2026-12-02T21:40:48.305052532Z
