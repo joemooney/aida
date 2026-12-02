@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T01:02:01.296033115Z
+modified_at: 2026-12-02T01:06:10.355418230Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -76,6 +76,13 @@ comments:
   created_at: 2026-12-02T01:02:01.541770570Z
   modified_at: 2026-12-02T01:02:01.541770570Z
   session_id: 01a2344307a5
+- id: 01a2344a-0369-7093-80d8-3a1c128c040e
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:10) TASK-3691 r2 (codex, same branch, ≤40 lines, test-only). Make both assertions DISCRIMINATING: (1) drive admit_change''s OWN probe callback (not a separate clone), so a no-op callback returning a stale SHA fails the test; (2) use the fixture''s Git shim to assert that Repository::overlap''s behind==0 early-return path is taken, so removing it fails the test.'
+  created_at: 2026-12-02T01:06:10.355418230Z
+  modified_at: 2026-12-02T01:06:10.355418230Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
