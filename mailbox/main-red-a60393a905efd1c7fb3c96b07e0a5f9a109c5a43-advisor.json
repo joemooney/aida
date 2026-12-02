@@ -1,0 +1,18 @@
+{
+  "id": "main-red-a60393a905efd1c7fb3c96b07e0a5f9a109c5a43-advisor",
+  "thread_id": "main-red-a60393a905efd1c7fb3c96b07e0a5f9a109c5a43",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796248493357,
+  "body": "Main is red at a60393a905efd1c7fb3c96b07e0a5f9a109c5a43 ([AI:claude] chore(integration): JSON-dispatch comments and train-check unknown-evidence docs [promotion 79] (TASK-B6B1278890774EF993D2EBC327862470-1988 TASK-B6B1278890774EF993D2EBC327862470-2080) (#5112)).\nPR: #5112\nSpecs: TASK-B6B1278890774EF993D2EBC327862470-1988, TASK-B6B1278890774EF993D2EBC327862470-2080\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/46974499983/job/143814119110)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/143814119110/logs` failed (exit status: 1))\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/46974499983/job/143798124419)\n  failed steps: Run tests\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/143798124419/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, e8033d657259.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at a60393a905ef: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

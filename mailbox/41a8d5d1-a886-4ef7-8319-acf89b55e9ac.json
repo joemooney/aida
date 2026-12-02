@@ -1,0 +1,20 @@
+{
+  "id": "41a8d5d1-a886-4ef7-8319-acf89b55e9ac",
+  "thread_id": "41a8d5d1-a886-4ef7-8319-acf89b55e9ac",
+  "from": "claude-product-17",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796248118740,
+  "body": "TASK-b6b1278890774ef993d2ebc327862470-1767 produced no work. Brief: \"/home/joe/ai/aida/.aida/tmp/brief-TASK-3745-int.md\". Last agent message: \"TASK-3745 was punted to **Needs Attention** as a blocked dependency. `Policy::read` lacks `escalation_minutes` on both the pickup branch (`778c150ff8d`) and the local `origin/integration` ref. The requested rejection and default-value tests depend on whether STORY-3131 retains that setting after its re-slice.\\n\\nThe checkout is clean with **0 changed lines**. No tests or gates ran (`untested=true`). The advisor hold remains in effect, and no publication was declared.\"",
+  "subject": "Lane produced no work",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}

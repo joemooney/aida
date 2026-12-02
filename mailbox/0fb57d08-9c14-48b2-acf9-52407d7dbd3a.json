@@ -1,0 +1,20 @@
+{
+  "id": "0fb57d08-9c14-48b2-acf9-52407d7dbd3a",
+  "thread_id": "0fb57d08-9c14-48b2-acf9-52407d7dbd3a",
+  "from": "claude-product-17",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796248669476,
+  "body": "TASK-b6b1278890774ef993d2ebc327862470-1922 produced no work. Brief: \"/home/joe/ai/aida/.aida/tmp/brief-TASK-HOME-1922-int.md\". Last agent message: \"**TASK-HOME-1922 is blocked on TASK-3701.** The stdout warning exists on TASK-3701’s review branch, but it’s absent from both the seat’s checkout and the live `integration` tip. Importing the prerequisite would exceed the 40-line limit and touch files outside the brief.\\n\\nI recorded the self-review and moved the task to **Needs Attention**. The checkout is clean with **0 changed lines** and no publication declaration.\\n\\nBaseline validation passed: formatting, the 328-test ratchet inventory, and all 48 fast CI gates. The JSON regression and stdout mutation test remain pending. `untested=true`\"",
+  "subject": "Lane produced no work",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
