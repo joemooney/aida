@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: (F6) close the auto-commit race window in the codex-only init native opt-in: the committed config cannot race a concurrent writer between the offer and the commit. Test.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T15:16:53.899246115Z
+modified_at: 2026-12-02T15:17:56.824227220Z
 req_type: Task
 tags:
 - codex
@@ -130,6 +130,13 @@ comments:
   modified_at: 2026-12-02T15:16:53.755991056Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23755-73d8-78c3-80dd-7b518cbb2e88
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL — TASK-3881 (TASK-b6b1278890774ef993d2ebc327862470-1368).. Triage reason: r2 CR #5106 @58f1c2a3 (5 findings, fan-out)'
+  created_at: 2026-12-02T15:17:56.824224291Z
+  modified_at: 2026-12-02T15:17:56.824224291Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
@@ -179,6 +186,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23755-73d8-78c3-80dd-7b43a4b5a527
+  author: joe
+  timestamp: 2026-12-02T15:17:56.824205247Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ee2e6d830ffe68bc8ba63d389e3c1ae2f9421358
@@ -187,14 +203,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: ee2e6d830ff
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    FAIL — TASK-3881 (TASK-b6b1278890774ef993d2ebc327862470-1368).
-    TASK-b6b1278890774ef993d2ebc327862470-1368.AC1 — unverified. The new fixture behind `cargo test -p aida-cli --test bug_2752_codex_init` checks the preflight refusal and explicitly expects a later concurrent edit to be present in the resulting commit. Source inspection confirms the final check only detects that mismatch after HEAD has advanced. The supplied untraced criterion remains unmet.
-    Reviewed all six changed files against integration merge base 9cd2bf9554a. Current origin/integration is one commit ahead of that base (698a9268b93, testkit fixture-only changes). No finding depends on that newer commit. Git diff --check passed. Exact-head FAST gates passed and FAST compile was pending at review time. No local tests or builds were run.
-  recovery_hint: address the review findings, move TASK-3881 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T15:15:38.177005735Z
