@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
 
   TASK-3578, line 803 and aida-cli-lib/src/doctor/uncommitted_scaffold.rs:21–29. A legal non-UTF-8 filename under a matching hook/command pathspec fails the whole stdout decode, and any scan error short-circuits the full doctor report. Parse and escape raw Git path bytes and preserve other findings when this scan fails.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:21:38.341904022Z
-modified_at: 2026-12-01T16:21:38.341904022Z
+modified_at: 2026-12-02T05:57:53.934817272Z
 req_type: Task
 tags:
 - carried-from:TASK-3689
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a227ef-1a2d-7c40-897e-306341451eaa
   created_at: 2026-12-01T16:21:38.341964069Z
+history:
+- id: 01a23554-b68e-7130-8212-e70223ba8644
+  author: joe
+  timestamp: 2026-12-02T05:57:53.934814147Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046
