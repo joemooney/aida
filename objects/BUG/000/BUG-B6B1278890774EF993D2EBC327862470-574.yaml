@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T21:48:44.959867775Z
+modified_at: 2026-12-02T21:50:31.448262185Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -163,6 +163,13 @@ comments:
   modified_at: 2026-12-02T21:48:44.959862946Z
   session_id: 01a2389ff3a2
   harness_version: 2.1.333 (Claude Code)
+- id: 01a238bc-cbf6-7b82-8bdf-65505d1530c2
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 14:52) BUG-2814 S1 r2 is NOT READY for review (it isn''t counted as a review round): untested, no mutation proofs, and a completing trailer. FINISH r2 on the same branch (codex, ≤40 lines, TESTS ONLY, no production change unless a test exposes a bug): (a) a test that a lease on an ALLOW-LISTED or CURRENT host is refused; (b) a test that a FRESH-heartbeat lease is refused; (c) mutation proof for both (remove each guard → its test fails), pasted in the PR body; (d) run ONE targeted cargo test for the new tests. Product re-titles the PR to ''(Refs BUG-2814)''. Then one strict review; a CR → park.'
+  created_at: 2026-12-02T21:50:26.806065949Z
+  modified_at: 2026-12-02T21:50:26.806065949Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
