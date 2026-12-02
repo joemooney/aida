@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T11:10:49.429041477Z
+modified_at: 2026-12-02T11:41:37.057159121Z
 req_type: Task
 tags:
 - strict
@@ -34,6 +34,24 @@ comments:
   modified_at: 2026-12-02T11:05:47.710468369Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2368f-67d3-7dd0-8f25-2639b054f227
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5341659f8d2eee2195734e26664ae5b2473fb202 and native worktree diff a7a1b9401b043e0b5c0ed8d788a37b221a539db3. Checked the origin/main merge-base diff for integration context and reviewed the pending diff against origin/integration. The slice changes 40 lines (37 added, 3 removed).
+
+    Round 1 live pre-land recheck: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2824_train_check_tests.rs:106 reads the real unreadable operator config with LiveChecks read_only=false and drives ForgeRails with scripted transport. It asserts an empty landed and ejected list, the config diagnostic, and one retained live train.
+
+    Mutation restored the settled refusal. The test failed (0 passed, 1 failed, exit 101) with Outcome { landed: [], ejected: [Ejected { pr: 42, ... }], ci_runs: 1, error: None, ... }. After restoration the regression reported ok and the pr_train filter reported 338 passed, 0 failed. The 53 CI guard tests, cargo fmt check, --only-set (347 tests), make check-ci-fast and git diff --check passed. The first fast run caught the mixed-module manifest rule. Registering all 20 tests in the module fixed it.
+
+    Adversarial probes covered typed refusal propagation without string matching, the directory-in-place-of-config fixture, and early return before acting on any accumulated member refusals in a multi-car train. The strict pass traced the active mandate and existing train dispatch checks into the recording collector and through the live error classification. Recording still collects sticky exclusions. The config error never yields coverage or releases a hold. Returning Transient keeps it out of the settled-refusal log and ejection path. The existing read-only assertions still execute. Scripted transport leaves exact-head forge and CI evidence to the published integration PR.
+
+    Round 2 D1 alignment is deferred to main after p78 per the advisor ruling. Native publication is a Refs-only slice for integration, to ride p78 with TASK-3871. Independent STRICT review is required on the published head.
+  created_at: 2026-12-02T11:41:37.057159121Z
+  modified_at: 2026-12-02T11:41:37.057159121Z
+  session_id: 01a23672ebef
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
