@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3683",
+  "publishes": [
+    {
+      "at": "2026-12-02T11:27:14.198256467Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T01:17:49.248524214Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5076,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "bec761ac201db6bb5b0f85b1aa8329f44f0a6d67"
+      }
+    },
+    {
+      "ts": "2026-12-02T01:17:54.542557046Z",
+      "spec": "TASK-3683",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3683 (TASK-b6b1278890774ef993d2ebc327862470-1725). The generated worksheet has no formal Acceptance or Verify section. The criteria below come from the task description and implementer self-review.\nMissing completeness marker triggers the all-key fallback — verified by candidate_keys_tests.rs:5-11 and the caller at work.rs:3327-3340.\nMissing writer fence with the marker present triggers the all-key fallback — verified by candidate_keys_tests.rs:15-21 and the same caller.\nHealthy certified bindings retain targeted candidate lookup — verified by candidate_keys_tests.rs:15-19, the unchanged BUG-2629 source regression, and inspection of require_complete.\nCandidate filtering stays at least as conservative as strict binding discovery — unverified. Source inspection identified the counterexample in the blocking finding.\nReviewed all five changed files and the relevant callers. The focused tests are registered under cargo test -p aida-cli-lib --lib task_3683_candidate_keys_. Reviewed test source and implementer-reported runs. Exact-head hosted fast gates and merge-hold gate passed. CI pending at review time (fast compile).",
+        "recovery_hint": "address the review findings, move TASK-3683 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T01:23:14.903066028Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:39:12.094284060Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5076,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ae9f5053e5c234029eabdb9b1977654625953b39"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:39:55.016803372Z",
+      "spec": "TASK-3683",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3683 (TASK-b6b1278890774ef993d2ebc327862470-1725) — PARTIAL. The generated worksheet has no formal Acceptance or Verify section. These criteria come from the requirement description and the advisor's follow-up.\n\n- Missing bindings-complete marker returns None even with the writer fence intact — verified by the hosted task_3683_candidate_keys_require_the_marker regression.\n- A supported marker with the writer fence permits the certified candidate set, and removing that fence returns None — verified by the hosted task_3683_candidate_keys_use_certified_bindings regression.\n- Strict candidate discovery refusals produce None, including the malformed label directory with a valid marker and fence and no hint — verified by checked.rs:617-620 and the hosted task_3683_candidate_keys_refuse_malformed_bindings regression.\n- None disables candidate pruning while each change still requires binding evidence — verified by source inspection of queue_cmd/work.rs:3087-3107 and 3324-3342.\n- The malformed-directory regression demonstrates that the production rework scan retains the surviving PR-1 binding — unverified.\n\nReviewed all five changed files at ae9f5053e5c234029eabdb9b1977654625953b39. Hosted FAST gates and compile passed, including all three cases from cargo test -p aida-cli-lib --lib task_3683_candidate_keys_ on GitHub's synthetic merge of this head into 346ab973b33. The merge-hold gate was pending clearance. The reviewed head is four commits behind origin/integration. The overlapping ratchet manifest changes merge cleanly and the finding does not depend on the newer base. No local build or tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3683 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:42:53.822376692Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T05:12:36.968010666Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5076,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d3af857d198a4c3f6d7b8a2dd0e91dff8069dfc0"
+      }
+    },
+    {
+      "ts": "2026-12-02T08:21:28.540326426Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5089,
+        "verdict": "APPROVED",
+        "reviewed_sha": "475d3d16277627375fd4ae10c6b7925addcbc9bf"
+      }
+    },
+    {
+      "ts": "2026-12-02T11:19:04.627693374Z",
+      "spec": "TASK-3683",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5089
+      }
+    },
+    {
+      "ts": "2026-12-02T11:27:13.929876401Z",
+      "spec": "TASK-3683",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ad32e5fbb42666808a00fe919ce47c9472ffde53",
+        "pr": 5089,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
