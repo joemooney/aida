@@ -6524,6 +6524,12 @@ fn bug2765_long_admission_hold_warns_with_its_phase() {
 // trace:BUG-2765 | ai:claude
 #[test]
 fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
+    admit_change_fixture(false);
+}
+
+include!("task_3691_review_watch_admission_tests.rs");
+
+fn admit_change_fixture(reprobe_rework: bool) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
@@ -6548,12 +6554,15 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
     };
     git_run(
         temp.path(),
-        &["init", "-q", "--bare", hub.to_str().unwrap()],
+        &["init", "-q", "--bare", "-b", "main", hub.to_str().unwrap()],
     );
     git_run(&root, &["init", "-q", "-b", "main"]);
     git_run(&root, &["config", "user.name", "fixture"]);
     git_run(&root, &["config", "user.email", "fixture@test"]);
     std::fs::write(root.join("own.rs"), "initial").unwrap();
+    if reprobe_rework {
+        crate::test_env::write_project_config_fixture(&root, "[review]\nfreshness = 'fast'\n");
+    }
     git_run(&root, &["add", "."]);
     git_run(&root, &["commit", "-q", "-m", "initial"]);
     git_run(&root, &["checkout", "-q", "-b", "feature"]);
@@ -6630,8 +6639,46 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
         head: head.clone(),
         head_branch: Some("feature".into()),
         overlap: None,
+        behind: None,
         ..change(1, 1, false)
     };
+    if reprobe_rework {
+        use crate::gate::review_freshness as freshness;
+        env.unset_key(crate::gate::seat_authority::GRANT_ENV);
+        let ancestor = git_run(&root, &["rev-parse", "main"]);
+        std::fs::write(root.join("own.rs"), "conflicting base edit").unwrap();
+        git_run(&root, &["commit", "-qam", "conflicting base"]);
+        let old = git_run(&root, &["rev-parse", "main"]);
+        git_run(&root, &["push", "origin", "main"]);
+        freshness::record(
+            &root,
+            fresh.id,
+            &head,
+            freshness::Freshness::Fast,
+            freshness::REWORK_ROUTED,
+            serde_json::json!({"subjects": ["STORY-1"], "base": old}),
+        )
+        .unwrap();
+        let rewind = format!("+{ancestor}:refs/heads/main");
+        git_run(&root, &["push", hub.to_str().unwrap(), &rewind]);
+        let mut probed = fresh.clone();
+        let base = repo.probe(&root, &mut probed).unwrap();
+        assert_eq!((base, probed.behind), (ancestor, Some(0)));
+        let refused = watch_change(
+            &root,
+            &repo,
+            &store,
+            &args,
+            &mut Vec::new(),
+            &update::AuthorLiveness::default(),
+            fresh,
+            None,
+        )
+        .expect_err("fixture has no reviewer grant");
+        assert!(refused.to_string().contains("no valid parent seat grant"));
+        assert_eq!(freshness::rework_receipt(&root, 1, &head).unwrap(), None);
+        return;
+    }
     // PR-2: a stale head already notified, whose author has no live session.
     let stale = forge::Change {
         id: 2,
