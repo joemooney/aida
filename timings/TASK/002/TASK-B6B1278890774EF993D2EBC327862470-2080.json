@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2080",
+  "publishes": [
+    {
+      "at": "2026-12-02T21:31:27.426524271Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T16:51:16.671910364Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T16:51:16.718557748Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-02T18:53:45.856523419Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "38 changes are open and the limit is 10; TASK-b6b1278890774ef993d2ebc327862470-2080 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-17"
+      }
+    },
+    {
+      "ts": "2026-12-02T19:18:16.978196771Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "38 changes are open and the limit is 10; TASK-b6b1278890774ef993d2ebc327862470-2080 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-17"
+      }
+    },
+    {
+      "ts": "2026-12-02T19:19:25.567249085Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-02T20:26:47.680417128Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2080",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5112,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1890fa4e8b6fd8b0e47296a810f654b9d47fbd4d"
+      }
+    },
+    {
+      "ts": "2026-12-02T21:27:27.183710972Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2080",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5112
+      }
+    },
+    {
+      "ts": "2026-12-02T21:31:27.134433340Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-02T21:31:27.190690297Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2080",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
