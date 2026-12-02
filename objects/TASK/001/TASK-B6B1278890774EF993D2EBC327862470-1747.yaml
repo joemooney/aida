@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T01:53:48.866878767Z
+modified_at: 2026-12-02T02:25:02.597938823Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -76,6 +76,12 @@ comments:
   content: Implementer push b37573661856 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-02T01:53:16.273882401Z
   modified_at: 2026-12-02T01:53:16.273882401Z
+- id: 01a23491-d73b-71a1-a8e0-deaa64777560
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T02:25:02.779179654Z
+  modified_at: 2026-12-02T02:25:02.779179654Z
+  session_id: 01a2348f19c9
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -125,6 +131,14 @@ history:
   author: dirtlab
   timestamp: 2026-12-02T01:53:51.196990816Z
   changes: []
+- id: 01a23491-d73b-71a1-a8e0-de9459ab9886
+  author: aida-orchestrator
+  timestamp: 2026-12-02T02:25:02.779172489Z
+  session_id: 01a2348f19c9
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -134,3 +148,15 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope. The generated worksheet points to the description, and the authoritative spec comment supplies AC1 and AC2.
+    AC1 — on SIGINT/SIGTERM, send group SIGTERM, allow short grace, then SIGKILL and reap before train exit — unverified. Source confirms both signals, the 250 ms grace and leader reaping. The descendant shutdown boundary is unmet.
+    AC2 — a SIGINT regression verifies the long-running pull's process group is gone when the train exits — unverified. The group-absence assertion covers a leader-only fixture. The descendant case allows further shutdown after train exit.
+    Reviewed the full change as landed on pinned main 540d5666b2b68813b3ad8e9ed1e33923550705df. The reviewed head is two commits behind. Neither finding depends on a change in those commits. Exact-head FAST checks and test compilation passed, and the FULL test shards were skipped. The implementer reports a passing focused regression, whose assertions leave the descendant case above uncovered.
+  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T02:25:02.597938823Z
