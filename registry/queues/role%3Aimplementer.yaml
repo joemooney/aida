@@ -1,9 +1,8 @@
 - user_id: role:implementer
   requirement_id: 01a2119f-e6ab-7673-9bf0-51628576799f
-  position: -1737000
+  position: -1738000
   added_by: role:implementer
-  note: 'r3 CR #5094 @a7aa7a8a'
-  added_at: 2026-12-02T11:52:49.580679981Z
+  added_at: 2026-12-02T11:53:42.179692703Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23630-c3ff-73c3-91ed-34700feda2fa
