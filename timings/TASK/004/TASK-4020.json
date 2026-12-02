@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4020",
+  "publishes": [
+    {
+      "at": "2026-12-02T01:49:04.479003209Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T21:14:26.041344746Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5062,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5d9a89db0fcb3c8affe52fc68989fe3a016ca1a5"
+      }
+    },
+    {
+      "ts": "2026-12-01T21:15:07.449303110Z",
+      "spec": "TASK-4020",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-4020 (TASK-b6b1278890774ef993d2ebc327862470-1987) — PARTIAL. Reviewed the full landed diff against pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. The landed tree matches the original PR head tree.\nTASK-b6b1278890774ef993d2ebc327862470-1987.AC1 — unverified. Source inspection confirms all ten drain exits preserve their exit codes and use the CLI's existing 50 ms flush. The new resume test can pass with that flush removed because its single checked record can already be on disk before the refusal.\nTASK-b6b1278890774ef993d2ebc327862470-1987.AC2 — verified by the three-spelling fixture in cargo test -p aida-cli-lib --lib task3682_forge_command_allowlist and source inspection of the exact allowlist comparison. checks_registered constructs gh directly and its existing retry helper counts as one launch. A second launch in any of the three associated forms adds one to forge.rs and violates the fixed total. The implementer reports the targeted tests passed.\nThe supplied untraced-criteria checklist identifies AC1 and AC2. The diff adds behavioral exercises for both, with the AC1 regression gap above, and neither test has a criterion-level trace. The exact head's fast gates and merge-hold gate passed; fast compile was pending. No local tests were run. The review-claim command was refused by the read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-4020 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T21:17:46.431014173Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:25:10.616436303Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5062,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3657609d25db6f1a43da28c7f2bee7e06fdc95d4"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:25:16.464473519Z",
+      "spec": "TASK-4020",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-4020 — PARTIAL. Reviewed the complete landing diff against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. AC1 is partial: all ten drain exits preserve their exit codes and use the shared bounded flush, and the new latch makes the helper-level regression sensitive to removal of the flush. The required regression through an actual drain-resume exit is missing. AC2 passes: the ratchet counts associated output, status and spawn calls, so an additional associated launch in GitHub checks_registered increases the measured count. Both criterion-level traces are present. The head is one commit behind main. The finding applies to both the PR head and the pinned landing tree. Hosted FAST gates, compile and aggregate Build passed at the reviewed head. The merge-hold status was pending. No local tests were run.",
+        "recovery_hint": "address the review findings, move TASK-4020 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:31:21.239284848Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T23:25:20.073829080Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5062,
+        "verdict": "APPROVED",
+        "reviewed_sha": "33e5b89b264355dd6783add4f7b3f892c514a8ea"
+      }
+    },
+    {
+      "ts": "2026-12-02T01:39:54.768367689Z",
+      "spec": "TASK-4020",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5062
+      }
+    },
+    {
+      "ts": "2026-12-02T01:49:04.086106234Z",
+      "spec": "TASK-4020",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "52b7b60081acfc312e29a1d064a10bb69ca38043",
+        "pr": 5062,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
