@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-01T03:44:13.478541654Z
+modified_at: 2026-12-02T06:44:59.584587193Z
 req_type: Task
 tags:
 - lanes
@@ -646,6 +646,13 @@ comments:
   created_at: 2026-12-01T03:44:13.478538591Z
   modified_at: 2026-12-01T03:44:13.478538591Z
   session_id: 01a22f8a5199
+- id: 01a23580-3d97-78e0-9e96-6ca75b62575a
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 23:50) S1v2 #4994 PARKED for Joe (morning-list item 0aa). The CR @dc41138e has 7 blocking findings (retry evidence, Refs ID collisions, Draft paths bypassing the child veto/confirmation): fan-out after the F1-F4 round. Recommend a re-sketch: one veto at the single Done transition in db_reconcile. No further rounds without Joe.'
+  created_at: 2026-12-02T06:44:59.584587193Z
+  modified_at: 2026-12-02T06:44:59.584587193Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
