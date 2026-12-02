@@ -1,0 +1,35 @@
+id: 01a23557-6e95-7723-8f96-ff7a12712dcf
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-858
+agreed_id: STORY-3331
+title: 'Review PR-5086: [AI:codex] test(queue): guard ledger directory discovery before track refusal (TASK-3688)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `task-3688-r2-ledger-dir-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5086>
+  - Branch: `task-3688-r2-ledger-dir-test` → `integration`
+
+  ## Covers
+
+  - TASK-3688
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5086` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T06:00:52.117414279Z
+modified_at: 2026-12-02T06:00:52.117414279Z
+req_type: Story
+filed_at:
+  code_sha: 234f34c107ea888ca32b7ae7b285e3db75de49ae
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a1c7bf67586
+  vendor: claude
+  session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
