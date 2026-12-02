@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:13:10.716995702Z
+modified_at: 2026-12-02T11:26:14.753300615Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -251,6 +251,12 @@ comments:
   modified_at: 2026-12-02T11:13:10.716995702Z
   session_id: 01a2366759f1
   harness_version: codex-cli 0.167.0
+- id: 01a23681-52e1-79d2-b46d-8947619bd035
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3902-review-debt-leases` at head `a7aa7a8a98f84149a1be70361c54d1720169f6b8`.'
+  created_at: 2026-12-02T11:26:14.753296188Z
+  modified_at: 2026-12-02T11:26:14.753296188Z
+  session_id: 01a2366759f1
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
