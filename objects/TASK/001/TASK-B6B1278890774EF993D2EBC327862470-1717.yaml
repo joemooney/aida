@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T00:40:53.093675625Z
+modified_at: 2026-12-02T00:41:05.094669994Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3691-admit-change-wiring-test` at head `28afa152e43fe1c3f25a1dd87d34e0fd77ba34fe`.'
   created_at: 2026-12-02T00:40:53.093672431Z
   modified_at: 2026-12-02T00:40:53.093672431Z
+  session_id: 01a23414e7fe
+- id: 01a23432-a946-71c2-b8c3-c1cba750d4db
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3691-admit-change-wiring-test` at head `28afa152e43fe1c3f25a1dd87d34e0fd77ba34fe`.'
+  created_at: 2026-12-02T00:41:05.094667153Z
+  modified_at: 2026-12-02T00:41:05.094667153Z
   session_id: 01a23414e7fe
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
