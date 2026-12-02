@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T03:03:07.459527190Z
+modified_at: 2026-12-02T03:04:07.827734164Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -268,6 +268,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:16) TASK-3680 MERGE-ONLY round (pre-authorised): merge main (540d5666b2b, post-p75 + #4951) into #5066 and resolve with no behaviour change. The train ejected it: its stacked diff changed (leases.rs/work.rs moved under BUG-2740 + p75). Then fresh review + train.'
   created_at: 2026-12-02T03:03:02.052793239Z
   modified_at: 2026-12-02T03:03:02.052793239Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234b5-9ecd-7ca2-8359-2d02ee2d678f
+  author: joe
+  content: 'train eject: stacked drift #5066'
+  created_at: 2026-12-02T03:04:07.629224532Z
+  modified_at: 2026-12-02T03:04:07.629224532Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
