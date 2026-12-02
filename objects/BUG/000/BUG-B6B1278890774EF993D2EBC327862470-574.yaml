@@ -15,10 +15,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T20:21:52.652255165Z
+modified_at: 2026-12-02T20:41:59.515156344Z
 req_type: Bug
 tags:
 - strict
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2387c-292d-7fc3-ab25-f89eb3ead27e
+  created_at: 2026-12-02T20:41:30.387480961Z
+  created_by: joe
 comments:
 - id: 01a2383a-66c7-7391-a473-5065ea2730ab
   author: joe
@@ -82,6 +88,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2387e-9b97-7a53-bef9-0dcc345930b6
+  author: joe
+  timestamp: 2026-12-02T20:42:31.191369113Z
+  session_id: 01a23848c32d
+  harness_version: 2.1.333 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
