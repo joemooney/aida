@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T11:00:06.677175335Z
+modified_at: 2026-12-02T11:00:51.622512453Z
 req_type: Task
 tags:
 - small
@@ -243,6 +243,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 03:59) TASK-3871 r4, the FINAL round (codex, STRICT, ≤20 lines, integration). The live train''s pre-land recheck (pr_train.rs ~4191) must treat GateConfigUnreadable as TRANSIENT: retain the member, do not land this pass, never EJECT it. That matches (c) in LiveTrainForge. Add a regression that drives the live recheck path (not the --check report) with an unreadable gate config: no eject, no land. A CR → park with a net-safety note (ejecting is availability-only, never fail-open).'
   created_at: 2026-12-02T11:00:06.677175335Z
   modified_at: 2026-12-02T11:00:06.677175335Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2366a-a591-7412-9892-ee866d4b4308
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 04:04) SUPERSEDES the 03:59 r4 ruling: option (B), NO r4. Narrow TASK-3871: (c) ''live admission keeps members on an unreadable gate config'' moves to TASK-4030 with D1. On the recording path (read_only=false) an unreadable config flattens to HumanGated → Refused, so the recheck EJECTS (pr_train.rs ~5335): fail-CLOSED, availability-only, and present on main before this PR. r3 @69ba8ac5 lands the --check and ship-preview fail-closed work and the discriminating tests. APPROVED by the advisor with this deferral.'
+  created_at: 2026-12-02T11:00:51.622512453Z
+  modified_at: 2026-12-02T11:00:51.622512453Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
