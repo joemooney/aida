@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 1b82ea121b1167e55c32147d8298394cc72e7b0b
 
   Agent-format (TOON) next blocks after `aida add` (requirements_cli.rs ~3947, render_id(sid)) and `aida show` JSON/TOON (requirements_cli.rs ~6940/~7241, req.display_id()) still emit the lower-cased stored node-local ID while the Added: line prints the upper-cased display form; the spec's repro was this agent-format output. Commands still resolve (case-insensitive match), and the brief deliberately kept machine output canonical, but AC2's wording is unscoped: decide whether agent next blocks should also use the printed form or narrow AC2 to human output.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T08:49:24.805275435Z
+modified_at: 2026-12-02T09:04:09.485385468Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -249,6 +249,13 @@ comments:
   created_at: 2026-12-02T08:49:24.805272232Z
   modified_at: 2026-12-02T08:49:24.805272232Z
   session_id: 01a235d601e5
+- id: 01a235ff-3db8-7082-a801-484848756b6e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T09:04:09.656496968Z
+  modified_at: 2026-12-02T09:04:09.656496968Z
+  session_id: 01a235fcb2e7
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
@@ -359,6 +366,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a235ff-3db8-7082-a801-48329d43f4c3
+  author: aida-orchestrator
+  timestamp: 2026-12-02T09:04:09.656491710Z
+  session_id: 01a235fcb2e7
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 1b82ea121b1167e55c32147d8298394cc72e7b0b
@@ -375,7 +391,14 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: 'Fix-first: full CI (contracts) fails in tests/test_bug2017_bootstrap.py:68; the add output ID no longer matches the MCP spec_id. Advisor CR to block auto-train.'
+  detail: |-
+    TASK-3729 completing scope. The generated worksheet has no formal acceptance section. The criteria below come from the authoritative brief and the round-three and round-four advisor rulings.
+
+    AC1 — Agent add confirmation and Next operands use the same canonical ID, and first-run confirmation matches the stored spec_id: verified by the shared unrendered ID in requirements_cli.rs:3634–3646 and :3963–3969, the exact comparisons in task_3694_first_run_next_ids.rs:91–110, and the unchanged exact-match bootstrap contract in tests/test_bug2017_bootstrap.py:68–69.
+    AC2 — JSON and TOON show retain friendly display and emit canonical Next operands that resolve to the same requirement as the displayed ID: unverified. The collision fixture demonstrates different targets for the displayed ID and the operand.
+    Round-three collision regression — Following the generated Next command changes the intended requirement when a literal ID shadows its friendly label: verified by the canonical operands and post-edit status checks in story_078_node_aliases.rs:284–300.
+
+    Reviewed all three files against protected base 10f31e50ee3b92c26cfb208809ff596a76cf16fd and verified the supplied diff matches landed tree db738290451bdbb820b60ff42394258ba21f710d. Evidence is source inspection and existing CI; no local tests were run. Exact-head FAST gates passed and FAST compile was pending at review time.
   recovery_hint: address the review findings, move TASK-3729 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-02T08:13:06.764560283Z
+  shelved_at: 2026-12-02T09:04:09.485385468Z
