@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T07:11:08.753597822Z
+modified_at: 2026-12-02T07:12:15.340899302Z
 req_type: Task
 relationships:
 - rel_type:
@@ -89,6 +89,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 00:13) TASK-4029 r3, the FINAL round (codex, ≤40 lines). (1) Mixed reviews (blocking + deferred findings) must still record the deferred ones as comments when blocking_tiers is unset. (2) The finding-hash dedup key is independent of delivery mode, so switching spec↔comment never duplicates a finding. (3) A test using THIS repository''s .aida/config.toml (deferred_findings = "comment"). (4) Fix the contradictory CLI documentation. A CR → park.'
   created_at: 2026-12-02T07:11:08.753597822Z
   modified_at: 2026-12-02T07:11:08.753597822Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23598-c901-70e1-a3e8-d9a322aad9d8
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 00:13) TASK-4029 r3, the FINAL round (codex, ≤40 lines). (1) Mixed reviews (blocking + deferred findings) must still record the deferred ones as comments when blocking_tiers is unset. (2) The finding-hash dedup key is independent of delivery mode, so switching spec↔comment never duplicates a finding. (3) A test using THIS repository''s .aida/config.toml (deferred_findings = "comment"). (4) Fix the contradictory CLI documentation. A CR → park.'
+  created_at: 2026-12-02T07:12:15.105151128Z
+  modified_at: 2026-12-02T07:12:15.105151128Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
