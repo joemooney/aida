@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The refusal tells the operator to run `aida session end <id>` for an MCP claim lease too (aida-cli-lib/src/queue_cmd/work.rs canonical_branch_lease_refusal). That does remove the claim, because session end reaps mcp-claim.<scope>.toml by scope (session_end.rs:2189). But it also runs the full session teardown against the claim's worktree_path (remote-commit guard, a worktree remove or pool return when no peer lease shares the tree, and the store release). That is heavier than releasing the claim, which the MCP surface does with release_task (aida-mcp/src/mcp.rs:3977). Follow-up: give MCP claims a dedicated release hint (release_task, or a CLI claim-release), or confirm that session end on a claim-only lease never tears down a worktree it does not own.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:38.718668072Z
-modified_at: 2026-12-01T23:21:16.947734908Z
+modified_at: 2026-12-02T01:45:19.474741483Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -77,6 +77,11 @@ comments:
   created_at: 2026-12-01T19:16:00.775200630Z
   modified_at: 2026-12-01T19:16:00.775200630Z
   session_id: 01a232e86254
+- id: 01a2346d-78e0-76e3-8c86-c5a389f3adb6
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3678 was In Progress when merge 35db1c5e022789a9a3d9b779c7e19709e63c8cff completed it; verify that no active round remains.'
+  created_at: 2026-12-02T01:45:19.328448851Z
+  modified_at: 2026-12-02T01:45:19.328448851Z
 history:
 - id: 01a22874-cfa9-7341-95d7-be901ecc9685
   author: joe
@@ -116,6 +121,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2346d-78e0-76e3-8c86-c5bf9a45b7a9
+  author: aida-auto-bump
+  timestamp: 2026-12-02T01:45:19.328465011Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2346d-7972-7f62-9ca3-e18c051f0c1a
+  timestamp: 2026-12-02T01:45:19.474736387Z
+  agent: aida
+  commit_sha: 35db1c5e022789a9a3d9b779c7e19709e63c8cff
+  summary: Reviewed all five files in the generated worksheet's pinned landing diff from main at 9ce49341eeb1a44f2b4efa80d25a322813c34b1c to tree 0a84681635da88300290f4dd4291f996631c6e61. The published head has the same tree. FAST CI and merge-hold-gate passed on the original PR head. The FAST compile job ran all four lease refusal tests, the fence regression, and all three relocated scratch tests. No actionable defects found. TASK-b6b1278890774ef993d2ebc327862470-1985.AC1 — verified by the shared indentation guard before both fence transitions and the passing FAST CI case selected by cargo test -p aida-core --lib snippetless_doc_finding_limits_fence_indentation. TASK-b6b1278890774ef993d2ebc327862470-1985.AC2 — verified by the same CI test's assertions for zero, three, and four leading spaces on opening and closing delimiters for both backticks and tildes. The two supplied untraced criteria have test coverage in the diff via this spec-traced regression. TASK-3678 AC1 — verified by the formatter and MCP schema and handler inspection. MCP claims get release_task with the embedded lease ID, and ordinary sessions still get aida session end. TASK-3678 AC2 — verified by FAST CI running cargo test -p aida-cli-lib --lib bug_2698_lease_refusal_tests. The dedicated claim test checks the absence of session-end advice and the ordinary-session test checks its exact action line. TASK-3704 comment correction — verified by comparing init_cmd.rs with the ecosystem-scan skill and command templates, which direct agents to append dated entries at the stated path. The authoritative brief sets comment-only scope. TASK-3704 ledger creation and header guidance — not-applicable-because the recorded authoritative brief limits this task to correcting the comment. TASK-3705 comment reflow — verified by source inspection against the protected base. The revised discipline-pack paragraph preserves its wording and the surrounding Rust logic.
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
@@ -125,3 +144,7 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811b5a3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T01:45:19.328454658Z
+  completion_sha: 35db1c5e022789a9a3d9b779c7e19709e63c8cff
