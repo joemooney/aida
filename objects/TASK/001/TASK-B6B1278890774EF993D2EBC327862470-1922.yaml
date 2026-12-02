@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:40:45.891101501Z
-modified_at: 2026-12-02T21:59:49.079065173Z
+modified_at: 2026-12-02T22:12:10.009946149Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -48,6 +48,13 @@ comments:
   modified_at: 2026-12-02T21:59:49.079060274Z
   session_id: 01a238afc104
   harness_version: 2.1.333 (Claude Code)
+- id: 01a238d1-1507-7073-8f09-455b43ee4734
+  author: joe
+  content: 'ADVISOR 2026-12-02 15:11: REJECTED, folded into TASK-3701: the target code never landed on main/integration. events.rs writes a plain-text warning to STDOUT when both log writes fail, corrupting list/search --sync --json; route it to stderr + a machine-output test, IF that code lands.'
+  created_at: 2026-12-02T22:12:10.009946149Z
+  modified_at: 2026-12-02T22:12:10.009946149Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a238a1-d5f7-7430-a407-2865d39d0343
   author: joe
