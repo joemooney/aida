@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-auto-train-5af45261-ef25-4a2e-9d35-d627569df0ee",
+  "thread_id": "advisor-loop-auto-train-5af45261-ef25-4a2e-9d35-d627569df0ee",
+  "from": "auto-train",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796219692180,
+  "body": "auto-train failed 3 consecutive times. Last failure: PR #4906 admission evidence unavailable: its metadata could not be read (gh did not run or timed out). Inspect aida advisor loops status and train-status, and .aida/auto-train/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "auto-train: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
