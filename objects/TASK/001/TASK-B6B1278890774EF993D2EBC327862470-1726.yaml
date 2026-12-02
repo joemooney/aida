@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:26:33.624408258Z
-modified_at: 2026-11-30T20:42:10.011728900Z
+modified_at: 2026-12-02T06:11:41.910999185Z
 req_type: Task
 tags:
 - carried-from:BUG-2735
@@ -61,6 +61,13 @@ comments:
   created_at: 2026-11-30T19:34:56.588838703Z
   modified_at: 2026-11-30T19:34:56.588838703Z
   session_id: 01a22dc919fb
+- id: 01a23561-cb25-7173-ba64-0ec99fbfde5c
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-3754: Review follow-up: scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rot From TASK-3692 Reviewed sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0  scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rotation needs no lock. Update the append and wrapper entries to describe the sidecar lock and its scope across the size check, rename, and write. \n--- TASK-HOME-1857: Review follow-up: aida-cli-lib/src/forge_calls.rs:83 — The blocking sidecar flock makes best-effort telemetr From TASK-3692 Reviewed sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0  aida-cli-lib/src/forge_calls.rs:83 — The blocking sidecar flock makes best-effort telemetry a synchronous dependency of GitHub CLI resolution and review-watch command setup. If a writer is suspended or stalled while holding the lock, other callers wait without a bound, including watcher_command inside its five-second forge lookup deadline. O_NONBLOCK on open does not bound flock. Bound lock acquisition and let record skip the sample on timeout while retaining the lock through rotation and append. "
+  created_at: 2026-12-02T06:11:41.910999185Z
+  modified_at: 2026-12-02T06:11:41.910999185Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22878-fc49-7be1-91d9-332864945b35
   author: joe
