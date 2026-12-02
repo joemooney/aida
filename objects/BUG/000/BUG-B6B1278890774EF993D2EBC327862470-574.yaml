@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T22:13:06.520775774Z
+modified_at: 2026-12-02T23:03:28.264034628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -184,6 +184,23 @@ comments:
   modified_at: 2026-12-02T21:51:35.585681898Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23900-0676-7662-8f6c-58936c29fa86
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 376385125546f0ce45a31772737cb419ff695dd3. Reviewed the origin/main merge-base diff and the native working diff. The S1 r2 follow-up changes 36 lines in the existing coordination test. AC1, AC2 and the pickup tests are deferred under the Refs-only scope.
+
+    AC3: [evidence: behavioral-test] `coordination::tests::bug2586_old_remote_and_dead_creator_remain_unknown` exercises preview without a HEAD change, exact refusals with `--yes` for the current host, an allow-listed target and a fresh foreign heartbeat, preservation of the claims, release and publication after expiry, and reacquisition of the original spec. Updating the fixture to the current policy type fixes the four E0308 errors from CI at 2a7b6f3792d8. Publishing the fixture's heartbeat commits to its private origin lets the test reach the guards after the production synchronization check.
+
+    Deep pass: host comparisons consistently case-fold ASCII and normalize a trailing dot across target, allow-list and claim matching. Trusted TOML must decode to a string list. Host display goes to stderr after syntax validation, and the reason and actor are quoted in the store commit. Only explicit `--yes` reaches the direct-human gate and the store writer. The fresh-claim assertion exercises a mixed fresh/expired batch, and the release assertion covers multiple expired candidates. The diff only removes validated lease paths in production, with no branch or worktree deletion.
+
+    Residual scope: the existing deferrals for restoration errors, ineligible claim ordering and a missing lease directory remain. The targeted test calls coordination directly and does not establish command-level operator admission, audit contents, or failed-push retry behavior.
+
+    Validation: one clean targeted test passed. Three independent source mutations, removing the allow-listed target, fresh-heartbeat and current-host guards in turn, each made the same targeted test fail with an unexpected Ok(()) at the corresponding refusal assertion. Restored-source bytes match the passing run. Formatting, diff whitespace, the 328-test ratchet inventory and all 48 fast gates passed. Mutation output is in the PR #5113 body.
+  created_at: 2026-12-02T23:03:28.264034628Z
+  modified_at: 2026-12-02T23:03:28.264034628Z
+  session_id: 01a238d7c4b2
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
