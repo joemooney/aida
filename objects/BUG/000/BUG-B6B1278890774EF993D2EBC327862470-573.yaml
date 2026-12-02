@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:37:36.103746830Z
+modified_at: 2026-12-02T13:38:14.698754021Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -69,6 +69,13 @@ comments:
   content: 'ADVISOR (advisor-123, 2026-12-02 06:42): the lane''s STRICT candidate is gate/ledger/checked.rs cross-label discovery. TASK-3683 (promotion 77, ad32e5fbb42, landed ~04:20) switched spec_change_keys to strict checked discovery, and the --check budget timeouts were first seen ~05:30, so TASK-3683 is the prime suspect. Plan: land #5104 (timing instrumentation, Refs-only) after review, then run ''AIDA_TRAIN_CHECK_TIMINGS=1 aida pr train --check 5043'' on the iMac to confirm. The fix round is STRICT (gate/ledger): likely bound discovery wall-clock or reuse one discovery per --check, never weakening the fail-closed None → full-scan semantics.'
   created_at: 2026-12-02T13:37:36.103746830Z
   modified_at: 2026-12-02T13:37:36.103746830Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a236fa-8a4c-77f2-aec1-6bebdeee15a8
+  author: joe
+  content: 'ADVISOR 06:46: timing window from product: --check on #5043 was prompt at ~22:30 and ~00:15; the first ''time budget ran out'' was ~04:49. Main landings in that window: p76 (10f31e50ee3, ~01:05), #5084 TASK-4029 + #5088 (~03:20), p77 TASK-3683/3688/3691 (ad32e5fbb42, ~04:18), #5083/#5092 (~04:20). TASK-3683 (strict checked discovery) and TASK-4029 (findings_gate/ledger) both touch the ledger: confirm with AIDA_TRAIN_CHECK_TIMINGS=1, or a quick bisect of the --check timing across those SHAs.'
+  created_at: 2026-12-02T13:38:14.698754021Z
+  modified_at: 2026-12-02T13:38:14.698754021Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
