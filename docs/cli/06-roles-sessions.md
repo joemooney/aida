@@ -1930,7 +1930,15 @@ and the applicable carry-over proof event.
 <!-- trace:TASK-3814 | ai:codex -->
 <!-- trace:STORY-2913 | ai:claude -->
 `[review] blocking_tiers` names the finding classes that block a merge.
-Findings outside the list are approved and filed as linked follow-up specs.
+Findings outside the list are deferred for follow-up.
+
+<!-- trace:TASK-4029 | ai:codex -->
+`[review] deferred_findings` in the trusted default branch's `.aida/config.toml`
+sets where tier-policy deferrals go. `"spec"` (the default) creates a linked
+draft follow-up spec for each finding. `"comment"` adds one comment per finding
+to the source spec. Retries deduplicate by finding hash on the source, including
+previously filed linked follow-ups. This setting applies when a blocking-tier
+list is active. Explicit deferrals without that list use the findings sweep.
 
 ```toml
 [review]
