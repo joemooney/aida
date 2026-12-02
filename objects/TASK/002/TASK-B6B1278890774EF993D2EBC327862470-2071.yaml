@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T04:30:24.484298792Z
-modified_at: 2026-12-02T06:48:24.569392399Z
+modified_at: 2026-12-02T07:10:03.646184318Z
 req_type: Task
 relationships:
 - rel_type:
@@ -128,6 +128,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23597-53e9-77c0-a381-ce75b8abfdc1
+  author: joe
+  timestamp: 2026-12-02T07:10:39.593711347Z
+  session_id: 01a235921077
+  harness_version: 2.1.331 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
@@ -143,10 +149,12 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    FAIL for TASK-4029. Reviewed the entire generated worksheet and pinned landing diff against main a1c7bf67586e98c9fdef76df7b9820e05d58f798. The landed tree matches the PR head tree.
-    TASK-b6b1278890774ef993d2ebc327862470-2071.AC1 — unverified. The default and the configured-tier modes have source-level evidence, and the docs and trust entry are present. Comment delivery is unavailable for supported explicit deferrals when blocking_tiers is absent.
-    TASK-b6b1278890774ef993d2ebc327862470-2071.AC2 — verified by parsing the landed .aida/config.toml and inspecting the assertions in cargo test -p aida-cli-lib task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking and cargo test -p aida-cli-lib deferred_findings_comment_mode_records_each_hash_once_on_source. The former asserts linked drafts. The latter asserts source comments, unchanged spec count, and hash deduplication after a comment edit. The tests still need criterion-level traces and a separate first-delivery assertion through collection.
-    Hosted FAST gates and compilation passed for this head. FULL test shards were skipped. The focused tests are source-reviewed, with passing results reported by the implementer. No local tests were run.
+    Round 1 full-sweep worksheet for completing TASK-4029 (origin TASK-b6b1278890774ef993d2ebc327862470-2071). Request changes.
+
+    TASK-4029.AC1 — unverified. Source inspection confirms the default spec route, the trusted policy inventory, and source comments with hash tags for a fully deferred verdict. Mixed verdicts skip explicit deferrals when tiers are unset, and a switch from comment to the no-tier default can duplicate a delivered finding.
+    TASK-4029.AC2 — unverified. The pinned .aida/config.toml enables comment mode with blocking tiers. The supplied untraced list names both criteria. The diff adds assertion coverage in `cargo test -p aida-cli-lib task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking` for spec-mode drafts and `cargo test -p aida-cli-lib deferred_findings_comment_mode_records_each_hash_once_on_source` for comments, no new spec, and hash replay in a fixture without tiers. No fixture exercises comment delivery from the tier-classified configuration enabled here.
+
+    Reviewed the whole pinned diff from main at 0e6b3cd2d13a9d84c3f9be587224a530daadee2d to landed tree 166a0c1079da4a5038d52116fe1bca8a1c10456b, attesting PR head c0d8c44e505458d7e73055a14d8fc2fe65bfdfe7. The head is one commit behind main. The base's change to the review CLI guide concerns a separate section. No finding depends on that change. At this head FAST gates passed and FAST compile remained pending at review time. No local tests were run.
   recovery_hint: address the review findings, move TASK-4029 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-02T05:59:18.556553301Z
+  shelved_at: 2026-12-02T07:10:03.646184318Z
