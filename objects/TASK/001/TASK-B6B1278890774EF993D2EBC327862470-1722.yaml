@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T05:35:32.424286882Z
+modified_at: 2026-12-02T05:52:48.307197760Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -127,6 +127,12 @@ comments:
   modified_at: 2026-12-02T05:35:32.424286882Z
   session_id: 01a23530ce9c
   harness_version: codex-cli 0.167.0
+- id: 01a23550-0cb3-7d01-bcd1-245dd079a332
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3688-r2-ledger-dir-test` at head `a5d5aad34aeaafc3043304f52d9760912020ebbb`.'
+  created_at: 2026-12-02T05:52:48.307194811Z
+  modified_at: 2026-12-02T05:52:48.307194811Z
+  session_id: 01a23530ce9c
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
