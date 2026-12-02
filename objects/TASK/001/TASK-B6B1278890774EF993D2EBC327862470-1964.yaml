@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
 
   TASK-3578, lines 11–20 and aida-core/src/scaffolding/mod.rs:521–529. Prefix globs flag user-authored aida-prefixed commands and hooks, while the hand-maintained list and skill classifier skip real scaffold outputs such as .claude/skills/local/README.md. Derive detection from the scaffolder's inventory and compare it against the files init actually writes.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:22:29.627539945Z
-modified_at: 2026-12-01T16:22:29.627539945Z
+modified_at: 2026-12-02T06:18:12.340842553Z
 req_type: Task
 tags:
 - carried-from:TASK-3695
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a227ee-d1b8-77c1-a6a5-4f69c28aee97
   created_at: 2026-12-01T16:22:29.627587401Z
+history:
+- id: 01a23567-4df4-72f1-9549-c3aa723dbced
+  author: joe
+  timestamp: 2026-12-02T06:18:12.340838639Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046
