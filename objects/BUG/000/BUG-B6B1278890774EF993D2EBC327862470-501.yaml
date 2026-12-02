@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T02:26:30.731169338Z
-modified_at: 2026-12-02T04:46:30.223111831Z
+modified_at: 2026-12-02T07:16:50.237687273Z
 req_type: Bug
 tags:
 - admission
@@ -796,6 +796,13 @@ comments:
   modified_at: 2026-12-02T04:46:30.223111831Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2359d-5c0d-7552-9a2e-971b5120d1f5
+  author: joe
+  content: 'Folded deferred review finding (advisor triage 2026-12-02 00:20, from TASK-3747/TASK-3982, which are duplicates): an implementer invocation carrying --rereview waits for a cold-start slot before role validation rejects the flag, so a saturated host delays the refusal (work.rs ~5540-5606). A UX delay only, not a safety issue.'
+  created_at: 2026-12-02T07:16:50.237687273Z
+  modified_at: 2026-12-02T07:16:50.237687273Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20b61-5185-7250-a25b-1093eea784e1
   author: joe
