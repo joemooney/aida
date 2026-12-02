@@ -526,7 +526,7 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
     let mut text = std::fs::read_to_string(&config).unwrap();
     text.push_str(
         "\n[review]\nblocking_tiers = [\"p1\", \"data-loss\", \"security\", \"acceptance\"]\n\
-         deferred_findings = \"spec\"\n",
+         deferred_findings = \"spec\"\n", // trace:TASK-4029 AC2 | ai:codex
     );
     std::fs::write(config, text).unwrap();
     // trace:STORY-2913 | ai:claude — the policy is read from the default branch.
@@ -624,7 +624,7 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
 // trace:TASK-4029 | ai:codex
 #[test]
 fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
-    use crate::gate::{ledger, review_verdict as rv};
+    use crate::gate::ledger; // trace:TASK-4029 AC1/AC2 | ai:codex
     use aida_core::db::DatabaseBackend;
     let (_tmp, root, store) = init_git_canonical_test_store();
     let _guard =
@@ -638,9 +638,7 @@ fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     let source = parent.spec_id.as_deref().unwrap();
     let config = root.join(".aida/config.toml");
     let mut text = std::fs::read_to_string(&config).unwrap();
-    text.push_str(
-        "\n[review]\nblocking_tiers = [\"p1\"]\ndeferred_findings = \"comment\" # source\n",
-    );
+    text.push_str("\n[review]\ndeferred_findings = \"comment\" # source\n");
     std::fs::write(&config, &text).unwrap();
     crate::review_blocking::commit_config_for_test(&root);
     std::fs::write(&config, text.replace("\"comment\"", "\"spec\"")).unwrap();
@@ -649,8 +647,6 @@ fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     let record: serde_json::Value =
         serde_json::from_str(&deferred_record_json(serde_json::json!(findings), None)).unwrap();
     let record = record.as_object().unwrap();
-    let path = rv::verdict_path(&root, source);
-    ledger::record_verdict_at(&path, record, None).unwrap();
     let spec = crate::gate::canon::GateSpec::resolve(&root, source);
     ledger::record_collected_verdict(
         &root,

@@ -437,8 +437,8 @@ pub(crate) fn record_collected_verdict(
         .iter()
         .map(|(spec, body)| (spec.clone(), normalize(body)))
         .collect();
-    let tier_policy = crate::gate::kernel_deps::review_blocking::enabled(launcher_root)
-        .map_err(|e| std::io::Error::other(format!("{e:#}")))?;
+    let (tier_policy, comment) =
+        crate::gate::kernel_deps::review_blocking::findings_delivery(launcher_root);
     let needs_delivery = |body: &crate::gate::review_verdict::JsonObj| {
         super::review_verdict::parse_recorded_verdict(
             &serde_json::Value::Object(body.clone()).to_string(),
@@ -494,7 +494,7 @@ pub(crate) fn record_collected_verdict(
         })?;
         // Change-keyed evidence is retained too: source-specific findings can
         // differ from the overall PR record.
-        let overall_source = if tier_policy {
+        let overall_source = if tier_policy || comment {
             spec_records
                 .first()
                 .map(|(s, _)| s.label.clone())
@@ -513,7 +513,7 @@ pub(crate) fn record_collected_verdict(
                     launcher_root,
                     &store_path,
                     &source,
-                    "",
+                    crate::findings_gate::FindingsDelivery::Collected((tier_policy, comment)),
                     None,
                     &verdict,
                 )

@@ -1937,8 +1937,8 @@ Findings outside the list are deferred for follow-up.
 sets where tier-policy deferrals go. `"spec"` (the default) creates a linked
 draft follow-up spec for each finding. `"comment"` adds one comment per finding
 to the source spec. Retries deduplicate by finding hash on the source, including
-previously filed linked follow-ups. This setting applies when a blocking-tier
-list is active. Explicit deferrals without that list use the findings sweep.
+previously filed linked follow-ups. Without blocking tiers, explicit deferrals
+use source comments in `"comment"` mode and the findings sweep in `"spec"` mode.
 
 ```toml
 [review]
