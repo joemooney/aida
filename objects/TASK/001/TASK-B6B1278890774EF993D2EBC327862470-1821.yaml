@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6e39257ef42d26c631edc7550a4221980d73329d
 
   Deferred follow-up on TASK-3966. pr_train_check.rs:647–656 and pr_train_regen.rs:145–147 — With a non-main default branch, --check uses the fetched base policy and the live train still reads origin/main. Use the same pinned policy on both paths so disjoint ledger changes receive the same disposition.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T12:53:20.891931529Z
-modified_at: 2026-11-30T12:53:20.891931529Z
+modified_at: 2026-12-02T05:37:31.366332986Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23542-0ee6-7f11-8e03-22ca88ecac80
+  author: joe
+  timestamp: 2026-12-02T05:37:31.366330106Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 6e39257ef42d26c631edc7550a4221980d73329d
   branch: pr-4927
