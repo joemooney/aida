@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T15:49:24.479266244Z
+modified_at: 2026-12-02T16:10:59.080437Z
 req_type: Task
 tags:
 - containment
@@ -465,6 +465,16 @@ comments:
   modified_at: 2026-12-02T15:42:35.595067496Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23786-04ca-74f3-b1f4-b645ac99cca5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5135d340103a and the 60-line pending worktree diff for the host-staged PR #5108 merge. AC1/AC2: test_env.rs:128 and :161 use the same nearest-existing-ancestor resolver for configured targets and fallback parents. bwrap_scratch_tests.rs:71 checks direct CI refusal and an empty relative target, then checks a uniquely named missing alias on both sides and confirms no creation. AC3: test_env.rs:97 and :110 close the original fixture and recursively check each target root. bwrap_scratch_tests.rs:34 plants an exact-name nested leftover and checks detection and original cleanup.
+    Self-review covered relative and absolute paths, existing and missing ancestors, symlink aliases, empty and multiple target roots, and the placement refusal before mkdir. The allocation checks remain test-only and grant no runtime authority. Moved the temporary test workspace to the writable crate checkout after the first lane run hit read-only /var/tmp. Ratchet inventory and touched-file rustfmt passed. Lane validation is still running. The /dev/pts tmpfs-overmount case is deferred per advisor ruling. Independent review remains required.
+  created_at: 2026-12-02T16:10:59.080437Z
+  modified_at: 2026-12-02T16:10:59.080437Z
+  session_id: 01a23771ddec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
