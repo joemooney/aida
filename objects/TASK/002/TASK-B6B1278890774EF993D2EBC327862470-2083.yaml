@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T12:16:26.661357291Z
+modified_at: 2026-12-02T12:16:29.951959010Z
 req_type: Task
 tags:
 - strict
@@ -92,6 +92,13 @@ comments:
   content: 'r1 strict CR #5101 @adaa740b'
   created_at: 2026-12-02T12:16:26.473494252Z
   modified_at: 2026-12-02T12:16:26.473494252Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a236af-b5e6-7d92-9d21-61f878fc4108
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 05:17) TASK-4030 round 1 r2 (codex, STRICT, ≤30 lines, integration). (1) An unreadable gate config must take precedence over (or be preserved alongside) a store-collection failure: a later store error must never mask GateConfigUnreadable into an eject. Check the gate config first, or carry both, and report Transient. (2) The regression drives the LIVE observation path (LiveTrainForge::observe_gate → MemberGateError::observe → the drive() recheck), not just mandate_cover, and also covers the combined case (unreadable config + store collection failure → retained, no eject). Mutation proof for both.'
+  created_at: 2026-12-02T12:16:29.951959010Z
+  modified_at: 2026-12-02T12:16:29.951959010Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
