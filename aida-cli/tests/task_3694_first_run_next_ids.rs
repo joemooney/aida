@@ -91,6 +91,8 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
         .unwrap_or_else(|| panic!("missing Added line:\n{added}"));
     assert_eq!(added_title, title);
     assert!(aida_core::id_identity::IdKey::parse(id).is_some_and(|key| key.is_node_local()));
+    // trace:TASK-3729 | ai:codex
+    assert_eq!(id, id.to_ascii_uppercase());
 
     let toon_show = aida(&["--format", "toon", "show", id, "--no-git"]);
     assert!(toon_show
@@ -100,9 +102,19 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
     let approve = format!("aida edit {id} --status approved");
     let reject = format!("aida edit {id} --status rejected");
     let expected = [approve.as_str(), reject.as_str()];
+    let json_show = aida(&["--format", "json", "show", id, "--no-git"]);
+    let shown: serde_json::Value = serde_json::from_str(&json_show).expect("JSON show output");
+    assert_eq!(shown["display_id"], id);
+    let json_commands: Vec<_> = shown["next"]
+        .as_array()
+        .expect("JSON next steps")
+        .iter()
+        .map(|step| step["cmd"].as_str().expect("JSON next command"))
+        .collect();
     let actual = [
         ("TOON add", toon_next_commands(&added)),
         ("TOON show", toon_next_commands(&toon_show)),
+        ("JSON show", json_commands),
     ];
     let mismatches: Vec<_> = actual
         .iter()

@@ -3625,7 +3625,8 @@ fn run_add(
                         let last = &added;
                         // trace:TASK-3694 | ai:codex
                         let agent_output = agent_output_mode();
-                        let lookup_id = last.display_id();
+                        // trace:TASK-3729 | ai:codex
+                        let lookup_id = last.display_id().to_ascii_uppercase();
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
@@ -3956,7 +3957,7 @@ fn run_add(
                         // trace:TASK-974 trace:STORY-737 | ai:claude
                         if let Some(sid) = last.spec_id.as_deref() {
                             if agent_output {
-                                // Use the primary stored ID from the confirmation.
+                                // Repeat the primary ID printed in the confirmation.
                                 // trace:TASK-3694 | ai:codex
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
@@ -6954,7 +6955,7 @@ fn run_show(
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id(),
+                                    &req.display_id().to_ascii_uppercase(),
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
@@ -6989,7 +6990,9 @@ fn run_show(
                                 let mut lines: Vec<String> = Vec::new();
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
                                 let friendly = req.friendly_id();
-                                lines.push(crate::toon::scalar("id", &req.display_id()));
+                                // trace:TASK-3729 | ai:codex
+                                let shown_id = req.display_id().to_ascii_uppercase();
+                                lines.push(crate::toon::scalar("id", &shown_id));
                                 if !friendly.eq_ignore_ascii_case(&req.display_id()) {
                                     lines.push(crate::toon::scalar(
                                         "canonical_id",
@@ -7256,7 +7259,7 @@ fn run_show(
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id(),
+                                    &shown_id,
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
