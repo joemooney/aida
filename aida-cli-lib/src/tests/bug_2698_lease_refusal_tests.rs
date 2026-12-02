@@ -127,8 +127,11 @@ fn bug_2698_refusal_uses_singular_for_one_lease() {
 #[test]
 fn task_3678_claim_refusal_suggests_only_mcp_release() {
     let (tmp, _plain, claim) = fixture();
-    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path()).unwrap();
-    let blockers: Vec<_> = leases.iter().filter(|(path, _)| *path == claim).collect();
+    let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "bug-2698").unwrap();
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(path, _, _)| *path == claim)
+        .collect();
     let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
     assert!(message.contains(r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#));
     assert!(!message.contains("aida session end"), "{message}");

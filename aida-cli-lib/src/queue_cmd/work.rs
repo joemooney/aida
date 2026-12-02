@@ -1042,7 +1042,7 @@ pub(crate) fn canonical_branch_lease_refusal(
         };
         let role = lease.role.as_deref().unwrap_or("none");
         // trace:TASK-3678 | ai:codex
-        let next = if is_claim {
+        let next = if *kind == "MCP claim" {
             let args = serde_json::json!({ "lease_id": lease.id });
             format!("MCP release_task({args})")
         } else {
