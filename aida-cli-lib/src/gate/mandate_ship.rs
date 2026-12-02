@@ -729,6 +729,9 @@ fn collect_mandate_cover(
     let changed_paths: Vec<String> = trace_evidence.paths.iter().cloned().collect();
     let gates =
         crate::gate::mandate_gates::load_human_gates(main_worktree).map_err(|e| format!("{e:#}"));
+    if let (false, Err(why)) = (record_exclusions, &gates) {
+        return Err(MandateRefusal::GateConfigUnreadable(why.clone()));
+    }
     let store_root = crate::store_sync::detect_distributed_store_from(project_root)
         .ok_or_else(|| MandateRefusal::TraceEvidenceUnreadable("no git-canonical store".into()))?;
     // BUG-2179: a live multi-agent store is written to while the evidence is

@@ -103,6 +103,9 @@ fn each_refusal_names_the_gate_that_stopped_it() {
 
 #[test]
 fn a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let mut c = FakeChecks::new();
     c.hold = Some("waiting on the operator".into());
     c.mandate_active = true;
@@ -110,6 +113,23 @@ fn a_held_member_under_a_mandate_that_does_not_release_it_stops_at_the_hold() {
     let row = checked(&mut c);
     assert_eq!(row.gate, Some("merge-hold"), "{row:?}");
     assert!(row.remedy.unwrap().contains("aida merge-hold clear 41"));
+    crate::gate::mandate::with_unreadable_mandate_config(|root, head| {
+        let forge = crate::forge::forge_for_kind(root, crate::forge::ForgeKind::GitHub);
+        let mut live = LiveChecks {
+            project_root: root,
+            main_worktree: root,
+            forge: forge.as_ref(),
+            base: "main",
+            named: true,
+            read_only: true,
+            actor_probe: None,
+            request_full: false,
+            released_member: None,
+        };
+        c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
+        let row = check_one(&mut c, "main", 42, Ok(None));
+        assert_eq!((row.eligible, row.evidence), (false, Evidence::Unknown));
+    });
 }
 
 #[test]
