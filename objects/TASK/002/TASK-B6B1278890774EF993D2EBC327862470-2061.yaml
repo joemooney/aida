@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-02T03:38:02.558811943Z
+modified_at: 2026-12-02T03:39:14.718324030Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -125,6 +125,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:40) TASK-4023 r3, the LAST round (codex, ≤60 lines; a CR at r3 parks BUG-2810 for Joe). (F1) post-ship cleanup''s session end must not refuse on one slow read: give the probe its own per-command budget with retries instead of passing the 10 s cleanup budget into probe_until. (F2) wrap dispatch_snapshot (seat_clone.rs ~1688-1718) in the shared helper, and extend the no-bypass ratchet so it would have caught this site. (F5, a regression) RESTORE the remote-coverage scan''s aggregate 30 s bound alongside the per-command retries. (F3/F4) the shim proves a retry at EVERY claimed site, and the session-end test fails when the teardown probe fails.'
   created_at: 2026-12-02T03:38:02.558811943Z
   modified_at: 2026-12-02T03:38:02.558811943Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234d5-c4b4-7e60-827a-0e2d98df23e8
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:40) TASK-4023 r3, the LAST round (codex, ≤60 lines; a CR at r3 parks BUG-2810 for Joe). (F1) post-ship cleanup''s session end must not refuse on one slow read: give the probe its own per-command budget with retries instead of passing the 10 s cleanup budget into probe_until. (F2) wrap dispatch_snapshot (seat_clone.rs ~1688-1718) in the shared helper, and extend the no-bypass ratchet so it would have caught this site. (F5, a regression) RESTORE the remote-coverage scan''s aggregate 30 s bound alongside the per-command retries. (F3/F4) the shim proves a retry at EVERY claimed site, and the session-end test fails when the teardown probe fails.'
+  created_at: 2026-12-02T03:39:14.484191044Z
+  modified_at: 2026-12-02T03:39:14.484191044Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
