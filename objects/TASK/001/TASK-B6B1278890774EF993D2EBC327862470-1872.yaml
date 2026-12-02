@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ad1672e77ccea0bbef96ec4943869478d8dc13b6
 
   tests/test_showcase_build.py:414 — The fixture searches raw HTML for src="app.js" or slices a hard-coded range beginning at const themePicks, then executes code directly in the VM. For example, changing the enclosing inline script on code-review.html to type="text/plain" disables its picker in a browser while all fixture assertions still execute the same JavaScript. Identify executable script elements and exercise the theme code through those elements so a disabled or disconnected script fails the wiring check.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T05:44:08.015932537Z
-modified_at: 2026-12-01T05:44:08.015932537Z
+modified_at: 2026-12-02T07:07:32.580675034Z
 req_type: Task
 tags:
 - carried-from:TASK-B6B1278890774EF993D2EBC327862470-1744
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23594-7964-7833-9661-e78de0e1a487
+  author: joe
+  timestamp: 2026-12-02T07:07:32.580671233Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: ad1672e77ccea0bbef96ec4943869478d8dc13b6
   branch: pr-5007
