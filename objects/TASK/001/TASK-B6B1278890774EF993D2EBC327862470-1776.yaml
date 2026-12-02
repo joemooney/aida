@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 24a43e45a1ba45f48257e623d267caa448de741a
 
   Deferred follow-up (test-gap, diagnostic reporting fields only): no test drives note_worker_error (review_watch_train_service.rs) or the supervisor's worker_error to last_exit_error promotion, including the filter that drops the error on a successful exit. task_3931_scheduled_job_reports_every_cause_through_scan writes last_exit_error straight into service.json. The fields only affect diagnosis text and grant no authority. Add a tick_with_launcher test with a failing fake worker that records an error.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:47:18.626563191Z
-modified_at: 2026-12-02T22:19:50.258580626Z
+modified_at: 2026-12-02T22:21:02.364247729Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -58,6 +58,13 @@ comments:
   modified_at: 2026-12-02T22:19:50.258580626Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a238d8-ce1c-73e1-b872-ad5b713eb219
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Assigned integration tip 778c150ff8d lacks note_worker_error and the worker_error/last_exit_error fields. They exist in reviewed STORY-3131 commit 24a43e45a1b, which is outside the assigned tip ancestry, and are also absent from the locally available origin/integration. The requested fake-worker test cannot exercise either diagnostic behavior on this base. The brief permits test changes only.. No triage reason was given.'
+  created_at: 2026-12-02T22:21:02.364243392Z
+  modified_at: 2026-12-02T22:21:02.364243392Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a238a1-68bc-7582-b195-9990052009fa
   author: joe
@@ -90,6 +97,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a238d8-ce1c-73e1-b872-ad41842f666a
+  author: joe
+  timestamp: 2026-12-02T22:21:02.364220260Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
@@ -99,9 +115,3 @@ filed_at:
   aida_build_sha: ecc3b93701f
   vendor: claude
   session: 01a22b322d91
-attention_reason:
-  category: blocked-dependency
-  detail: Assigned integration tip 778c150ff8d lacks note_worker_error and the worker_error/last_exit_error fields. They exist in reviewed STORY-3131 commit 24a43e45a1b, which is outside the assigned tip ancestry, and are also absent from the locally available origin/integration. The requested fake-worker test cannot exercise either diagnostic behavior on this base. The brief permits test changes only.
-  lean: Retry the test-only slice from an integration tip that includes the reviewed diagnostics.
-  raised_by: implementer
-  raised_at: 2026-12-02T21:59:30.264903597Z
