@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T02:37:45.199565012Z
+modified_at: 2026-12-02T03:02:33.350130019Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -118,6 +118,20 @@ comments:
   modified_at: 2026-12-02T02:28:42.531442418Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234b4-30b9-7880-a325-e0f45a7dcb9d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d258395d653ffed07a02f8124e58af709bf920df. Reviewed the merge-base diff and the native worktree patch c695122324da2949074622e64d92991b308145d4. The round changes 30 lines in two files.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/pr_train_journal.rs:150 and :191 keep the leader unreaped through escalation, then reap children in the owned group and require ESRCH to confirm shutdown. The two-second deadline warns if the group remains present.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/story_1690_train_tests.rs:7449 and :7497 cover stubborn SIGINT and SIGTERM with a same-group descendant, and graceful SIGINT with the TERM marker. The parent checks for ESRCH on train exit.
+
+    The adversarial sweep checked signal and errno agreement, zero or multiple adopted helpers, and PGID ownership through the last real signal. No parsed format or authority gate changed. A train-suite run exposed interference with repeat train claim acquisition when subreaping was enabled during normal pulls. Restricting it to the interrupt handler fixed the failure. The launcher then ran 203 train and journal tests and 53 CI guard tests successfully. Formatting and the 317-test ratchet selection check passed. The subsequent formatting cleanup preserves the tested signal and errno checks. The final fast-gate rerun is in progress. The host will create the publication commit from the native patch.
+  created_at: 2026-12-02T03:02:33.350130019Z
+  modified_at: 2026-12-02T03:02:33.350130019Z
+  session_id: 01a234a064a5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
