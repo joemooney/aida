@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T14:03:27.347444663Z
+modified_at: 2026-12-02T14:17:30.108309015Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -171,6 +171,22 @@ comments:
   modified_at: 2026-12-02T14:03:27.113057846Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2371e-2260-74c2-b4f2-c00b847c8f4a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8b47f7213467bc3ded83b2f5b0ea341c4e841284, plus the 40-line native worktree diff for the host publication.
+
+    AC1: [evidence: manual-inspection] pr_train_check.rs:429–531 retains the opt-in per-step timing and writes the buffered records after all deadline-sensitive decisions. The advisor/product owns the post-landing iMac timing run.
+    AC2: [evidence: behavioral-test] story_2824_train_check_tests.rs:51 feeds valid JSON to a private FIFO after the scoped deadline, after the fake typed gates pass, and checks for culprit-hold attribution. The existing labels-stall fixture covers attribution to an earlier gate. D1 is deferred by the 06:59 ruling.
+
+    Probe findings: Gate::CulpritHold uses one token for timing and refusals. Existing text, JSON, and strict env flag parsing retain their formats. I walked empty, duplicate and multi-PR inputs through the member loop and checked the discovery-error and stacking paths for late expiry decisions. The typed-gate success transition records timing before the existing culprit lookup. Missing, invalid and held ledger evidence still uses the same lookup and refusal branches. Neither the diagnostic flag nor the timing step grants admission. No existing test was weakened.
+
+    Formatting, git diff --check and the 328-test ratchet manifest check passed. The targeted train-check suite, CI guard suite and FAST gate were submitted to the launcher.
+  created_at: 2026-12-02T14:17:30.108309015Z
+  modified_at: 2026-12-02T14:17:30.108309015Z
+  session_id: 01a237115f49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
