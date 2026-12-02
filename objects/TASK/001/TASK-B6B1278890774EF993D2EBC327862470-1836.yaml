@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
 
   aida-cli-lib/src/review_watch.rs:1740–1745, :2167–2169, and :3729–3743. The short held-attempt pass reason splits only on semicolons or opening parentheses. A persisted multiline refusal now sends raw continuation lines into pass summaries and makes them appear as separate output rows. Keep the multiline receipt and format a single-line reason at the summary boundary.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:21:15.086494222Z
-modified_at: 2026-12-02T02:32:04.226594673Z
+modified_at: 2026-12-02T08:05:56.674678679Z
 req_type: Task
 tags:
 - carried-from:TASK-3883
@@ -127,6 +127,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a235c9-f0f7-76b3-a2c3-bb8c674ecb8f
+  author: aida-auto-bump
+  timestamp: 2026-12-02T08:05:56.599564784Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a235c9-f142-7b51-bd42-09175f4ae5b9
+  timestamp: 2026-12-02T08:05:56.674675052Z
+  agent: aida
+  commit_sha: 044277ef6da63b03669cb6cd12dc1134805b96b7
+  summary: TASK-3712 PASS. The ratchet test recovers a Prepared receipt after its dispatcher exits, verifies that the released receipt reads Known and Exited with no worker or supervisor, and confirms that the scope blocker clears. TASK-3720 PASS. The shared pass summary renders each skipped reason's first CR/LF-delimited line and preserves the full text in the persisted pass report. The regression checks both properties. The reviewed head matches the pinned landed tree. FAST CI, including the ratchet set, and merge-hold-gate passed at the reviewed head.
+  punted:
+  - 'punted: Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review. TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass. TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression''s recover_launch_at call and persisted flag assertion. TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression''s persisted reread and final scope assertion. TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified. BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2. BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2. TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row. The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: ad802f959d57a2e6d1ba6b349e99ae6c6bde6468
@@ -136,22 +152,7 @@ filed_at:
   aida_build_sha: 6e61a7e8c2c
   vendor: claude
   session: 01a22cd11569
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.
-
-    TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.
-    TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.
-    TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.
-    TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.
-    BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.
-    BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.
-    TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.
-
-    The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.
-  recovery_hint: address the review findings, move TASK-3720 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T02:32:04.226594673Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T08:05:56.599557450Z
+  completion_sha: 044277ef6da63b03669cb6cd12dc1134805b96b7
