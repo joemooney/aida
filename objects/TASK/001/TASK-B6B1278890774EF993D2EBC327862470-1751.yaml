@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T04:03:58.167751796Z
+modified_at: 2026-12-02T04:13:38.699494729Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -37,6 +37,27 @@ comments:
   modified_at: 2026-12-02T03:59:02.311472882Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a234f5-490c-79c0-b2a9-999c8fe6b3aa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a1c7bf67586e98c9fdef76df7b9820e05d58f798. The merge-base diff was empty and the native working-tree diff contained the two reviewed files. There were no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. TOON add prints the uppercase primary ID in Added and reuses it in both next commands (aida-cli-lib/src/requirements_cli.rs:3629, :3963). The local-only fixture checks exact agreement (aida-cli/tests/task_3694_first_run_next_ids.rs:87, :114).
+    - AC2: [evidence: behavioral-test] PASS. JSON and TOON show use the uppercase primary ID in next commands (aida-cli-lib/src/requirements_cli.rs:6958, :6994, :7262). The fixture checks both outputs and executes the TOON reject command (aida-cli/tests/task_3694_first_run_next_ids.rs:97, :105, :132). The lane ran first_run_next_commands_use_the_added_id_verbatim with 1 passed.
+
+    Deep pass
+    1. Cross-reference consistency. Add reuses the confirmation ID and TOON show reuses its id field. Applying ASCII uppercase to the canonical spelling preserves case-insensitive lookup and agreed-ID precedence. The add disambiguator still compares ID identity.
+    2. Formats. The existing TOON scalar and row renderers and JSON serializer still encode output. Sequence padding and stored fields retain their existing paths.
+    3. Multiplicity. Absent IDs keep the existing guard or fallback. The status and cluster logic still determines zero, one or multiple next commands. The fixture verifies both draft rows.
+    4. Adversarial inputs. Reviewed mixed-case IDs, padded sequences and node aliases that could overlap literal IDs. The emitted commands keep the canonical namespace and change its casing only. Test commands use the existing isolated fixture HOME, and the patch adds no writes or shared test state.
+    5. Authority. The change only formats output. The commands still enter the existing lifecycle and authority checks, and no test was weakened.
+
+    Fixed the shared TOON add confirmation spelling and the JSON and TOON show renderers. No actionable findings remain. The targeted fixture covers local-only IDs. Remote CI evidence awaits host publication.
+  created_at: 2026-12-02T04:13:38.699494729Z
+  modified_at: 2026-12-02T04:13:38.699494729Z
+  session_id: 01a234ebaf1d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
