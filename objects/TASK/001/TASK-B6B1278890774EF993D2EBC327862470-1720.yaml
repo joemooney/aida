@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T07:38:11.789417220Z
+modified_at: 2026-12-02T07:38:47.994422233Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -483,6 +483,13 @@ comments:
   created_at: 2026-12-02T07:38:11.945714827Z
   modified_at: 2026-12-02T07:38:11.945714827Z
   session_id: 01a235ad8e76
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a235b1-73e5-7b22-951e-d521ddbccb4c
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 00:42) PARKED for Joe (morning-list item 0ab). The final review @7f28b70e found yet another refusal path recommending ''aida session end'' (filename/ID mismatch, work.rs:1048): fan-out on hint text. Re-slice: one function gates every session-end suggestion (verified own-session lease only).'
+  created_at: 2026-12-02T07:38:47.994422233Z
+  modified_at: 2026-12-02T07:38:47.994422233Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
