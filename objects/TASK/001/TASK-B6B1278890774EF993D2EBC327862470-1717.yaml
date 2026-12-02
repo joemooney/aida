@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
 
   The regression test bug2566_moved_base_reprobes_rework_receipt drives reprobe_rework with stub probe and refused closures. No test exercises the admit_change wiring in review_watch.rs or checks that Repository::overlap returns the real base tip, including the behind==0 early return. The unit test does cover the gate-side receipt logic (rework_receipt routed/cleared/other-PR).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T01:08:45.731353765Z
+modified_at: 2026-12-02T01:12:17.230388662Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -162,6 +162,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2344f-3a4e-7963-963a-61872ab2f71a
+  author: aida-session-start
+  timestamp: 2026-12-02T01:12:17.230384679Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
