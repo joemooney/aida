@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2808",
+  "publishes": [
+    {
+      "at": "2026-12-02T06:31:04.270368310Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T19:07:28.808654533Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "68671b6d934115bd2baf30f0fa7238877afa8ab5"
+      }
+    },
+    {
+      "ts": "2026-12-01T21:18:58.372617778Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "6cf64f861d8a67cbabee1ba32ea63f38b971804f"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:26:32.821052572Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "2f93e86f8e68387a5086e99e006bddb2258a2374"
+      }
+    },
+    {
+      "ts": "2026-12-02T00:04:58.287446841Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "200b8be0d8ea16aea22875268d55e76f7f58c8b8"
+      }
+    },
+    {
+      "ts": "2026-12-02T03:05:08.116051446Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5d5706e0054046f2b834b2d701c1a74aeefeaac5"
+      }
+    },
+    {
+      "ts": "2026-12-02T05:18:51.241016143Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5056,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7b468ea5c6c9fa8e67ed63597d2fa9cc4fcf1b7c"
+      }
+    },
+    {
+      "ts": "2026-12-02T06:24:20.846415758Z",
+      "spec": "BUG-2808",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5056
+      }
+    },
+    {
+      "ts": "2026-12-02T06:31:03.982731224Z",
+      "spec": "BUG-2808",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "604b07444a2a27329d958a84b66e68f7435b3e27",
+        "pr": 5056,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
