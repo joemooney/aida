@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T11:51:07.406930351Z
+modified_at: 2026-12-02T11:51:24.316768263Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -302,6 +302,13 @@ comments:
   created_at: 2026-12-02T11:51:07.627511730Z
   modified_at: 2026-12-02T11:51:07.627511730Z
   session_id: 01a23692efdb
+- id: 01a23698-5afb-7740-ab92-1360ca03ae72
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 04:53) TASK-3902 r4, the FINAL round (codex, ≤30 lines, integration). (1) Correct ''aida session reap --help'' (agent_launch_args.rs ~783-787) and ''session hygiene --help'' (~828-833) to the REAL reap rules, including the exited attested reviewer on a closed-unmerged PR path (session_reap.rs ~191-196); drop the ''open PRs are never touched'' promise unless it holds exactly. (2) BOUND the unshipped-work detector''s share of the hourly hygiene run that r3 introduced (a deadline well under the 300 s scheduler ceiling; on expiry stop detecting, log what was skipped, and continue to GC/reap/reclaim), plus a test that an expired deadline still reaches reap. D1/D2 stay deferred. A CR → park.'
+  created_at: 2026-12-02T11:51:24.155397744Z
+  modified_at: 2026-12-02T11:51:24.155397744Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
