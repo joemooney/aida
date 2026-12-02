@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2740",
+  "publishes": [
+    {
+      "at": "2026-12-02T01:02:21.572006542Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-24T04:07:34.951746446Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4481,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "833284c12f44606b5f680b675adc6d851eceb167"
+      }
+    },
+    {
+      "ts": "2026-11-24T04:09:00.517496440Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on BUG-2740 after reviewing all five changed files and both completing criteria in the generated worksheet.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC1 — unverified\nThe pinned source moves standalone cold-start admission ahead of the store pull and rejects same-thread reentry while a write lock is held. The new fixture (cargo test -p aida-cli-lib bug_2740_store_writer_completes_during_cold_start_wait) exercises the admission helper and a concurrent file write, leaving the production pickup ordering untested.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC2 — unverified\nThe same-namespace timeout fixture (cargo test -p aida-cli-lib bug_2740_store_timeout_names_the_other_process_and_its_arguments) covers an independent visible holder. The bounded writer timeout omits the holder entirely, and the ordinary timeout cannot identify a live holder hidden from the waiter's procfs.\n\nGitHub FAST gates, test compilation, the aggregate Ubuntu Build and merge-hold-gate passed. The implementer's AIDA self-review reports both focused tests passed in lane job j20261124T025142633-2-0 before publication. FAST CI skipped test execution and I ran no local tests. The original PR head is one commit behind main. I reviewed its landed tree eebf748343eb19d34c650b9fe8ea3e364a72dc8d against protected base e5e3711c9f9fdd4617a00cefb897e8b493269c47, and no finding depends on a code change in that intervening base commit.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-24T05:06:51.808556432Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4481,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f034f939cb8611b4fc7c8aa5039c58ec82e2495a"
+      }
+    },
+    {
+      "ts": "2026-11-24T05:07:06.693934667Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2740 AC1 PASS on the lock-order criterion. Standalone admission precedes store sync and setup, nested admission refuses, and the production-path regression exercises an independent writer during the wait. The startup timer is armed after pickup setup and new-work WIP is rechecked after a slot wait. AC2 PASS for visible holders. Ordinary and bounded timeouts include PID and command in the applicable diagnostic, the mediated response keeps its Busy code, and the source includes an external-holder regression. The advisor deferred cross-namespace and unreadable-command coverage. The round-two disk-deferral requirement is PARTIAL for explicit unqueued pickups, and the early wait introduces a stale supervised-track decision. The FAST source gates passed and compile CI was pending at review time. No local tests were run. Reviewed the full pinned landing diff against aaeb386bf51117822caa1d0179ce1f6425ad619f. None of the findings depends on code changed by the intervening protected-base commit.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-24T06:40:04.565355285Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4481,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d16977713b0a7d27888298f655640a184325185d"
+      }
+    },
+    {
+      "ts": "2026-11-24T06:40:08.996416139Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2740 AC1 PASS on lock ordering. Nested admission refuses and the production pickup regression runs an independent writer against the same store while the slot is occupied. Queued and unqueued disk deferral have coverage. AC2 PASS for visible holders. Both timeout paths carry holder PID and argv, and the mediated wire response retains Busy. Cross-namespace and unreadable command diagnostics were explicitly deferred. Pickup authority checks remain incomplete as detailed in the findings. The full pinned landing diff was reviewed against main at f0d3a0ae222f59d9d5c33af4fbc899aa23c9197c. The PR is one commit behind that base, and the findings apply with the intervening commit included. FAST source gates passed and compile CI was pending at review time. Review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:34:32.342110612Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d6f5aaed27934c75b0e96bf7e6e71a054051a428"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:34:52.905856036Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2740 (BUG-b6b1278890774ef993d2ebc327862470-501), completing scope. Round 1 full sweep of all five files in landed tree 522f7331fb3187b875387ff74a2db35105598809 against pinned main 924eec1638f2061bace8e03560b0f1c6c56dd6e0. The attested head is two commits behind; the intervening queue_cmd/work.rs changes affect branch inspection, and none of the findings depends on those changes.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC1 — verified by inspection of reserve_pickup before pickup sync and setup, its writer-lock guard before memory and cold-start admission, and the implementer's reported passing production-path concurrent canonical write and mock worker spawn in job j20261130T095904192-2-0 (cargo test -p aida-cli-lib --lib bug_2740_writer_completes_during_wait_and_pickup_spawns). The fixture does not exercise the signed-off concurrent sync case, as detailed below.\nBUG-b6b1278890774ef993d2ebc327862470-501.AC2 — unverified. The pinned store-lock timeout lacks the holder PID and command line, and the diff has no timeout diagnostic test. The killed-waiter regression covers slot ownership and lease cleanup.\n\nBUG-2740 (bug protocol) — met. The PR touches aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. The implementer reported the killed-waiter and claim-refusal release tests passing in the same local lane job. Exact-head FAST CI failed when Ratchet set exited 143 during aida-cli-lib compilation, and the aggregate failed on the compile result. The available logs contain no compiler diagnostic or BUG-2740 test failure. No local build or tests were run for this review.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T11:36:43.193718672Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T13:11:26.108555757Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3"
+      }
+    },
+    {
+      "ts": "2026-11-30T13:12:23.644331975Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740), completing scope. Full sweep of all eight files in landed tree 38d15aafa657881a9511cc2f958d11ff35879289 against pinned main 6e61a7e8c2c57413c48401e67a4225fd0b936d4c. The reviewed head is two commits behind. The intervening changes touch scaffold templates and an unrelated mailbox test. None of the findings depends on the intervening commits.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC1: verified by source inspection of the reservation before pickup sync or claim setup, plus the implementer-reported passing run (job j20261130T123136119-2-0) of cargo test -p aida-cli --test story_1662_queue_work_wiring bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim. The test checks that the queued pickup has left store HEAD, worktree and lease state alone and that a separate db sync --pull advances the same store while the pickup is still blocked. The concurrent canonical writer, killed waiter and post-wait claim refusal tests supply complementary evidence.\nBUG-b6b1278890774ef993d2ebc327862470-501.AC2: unverified. The implementer-reported passing cargo test -p aida-cli-lib bug_2740_store_timeout_names_the_other_process_and_its_arguments covers a visible holder through the direct lock helpers. A single procfs scan can miss a continuing holder, and the actual mediated timeout path discards the diagnostic.\n\nBoth criteria in the supplied untraced list have behavioral tests in the diff. Neither test declares its criterion-level trace. FAST source gates passed and FAST compile was pending at the last exact-head check. Review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T13:13:22.998488560Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:28:18.029139095Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "be46ed4927eb9fc025de2e66b479b1ffda9d7478"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:28:59.105550748Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2740 AC1 passes. Standalone cold-start admission precedes the store sync and setup, and the reported production-path regression exercises an independent db sync --pull while the pickup waits. AC2 is partial. The ordinary and bounded host diagnostics identify a visible holder with readable argv, but the fallback misses visible holders with unreadable argv and can surface stale history. Raw argv also crosses into the lane-readable store. Reviewed the full landed diff against protected main e703398a0bcf5ca3fa8b965fcb221c1f629d24c3 and attested the original PR head. The head is one commit behind and none of the findings depends on the intervening trusted-config change. Exact-head FAST compile and gates passed, the merge-hold check remained pending, and the FULL shards were skipped. Review used source, existing CI and implementer-reported focused runs.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T14:30:15.429321438Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T15:51:51.218465812Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "APPROVED",
+        "reviewed_sha": "01df2c763c1715e735d1f69a48b5de83fe7d4943"
+      }
+    },
+    {
+      "ts": "2026-11-30T17:10:03.424929460Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "01df2c763c1715e735d1f69a48b5de83fe7d4943"
+      }
+    },
+    {
+      "ts": "2026-11-30T17:10:11.910355168Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first: the approved head fails full CI on the no-direct-home guard; one-line test fix, then re-review is a formality.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T17:10:41.245607823Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T17:52:17.994528379Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e3e19a80fa7650615ea7f23f48021dd97550aea9"
+      }
+    },
+    {
+      "ts": "2026-12-01T02:23:36.926353576Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e3e19a80fa7650615ea7f23f48021dd97550aea9"
+      }
+    },
+    {
+      "ts": "2026-12-01T02:24:15.322649308Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Full-sweep review of PR-4951 at e3e19a80fa7650615ea7f23f48021dd97550aea9, completing BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740). Reviewed the entire landing diff from protected main c0249497a19212ca68554e94e79a7ef670cd7d54 to tree 564fd50cccbc45d5f06177e6d2dcf66c742c819b. The PR head is ten commits behind. Each finding is present in the PR changes on both the head and the pinned landing tree.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC1 — verified by source ordering and the reported passing production-path regression `cargo test -p aida-cli --test story_1662_queue_work_wiring bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim`. It saturates the cold-start pool, confirms the pickup is waiting before its own pull or setup, and requires a separate process to update the same store with db sync --pull while the pickup remains blocked. The pickup's reservation also explicitly refuses from within a store writer transaction.\nBUG-b6b1278890774ef993d2ebc327862470-501.AC2 — unverified. The diff adds the requested timeout tests for an independent holder and the mediated Busy diagnostic. They establish PID and executable reporting for the tested cases. The diagnostic loses the subcommand of ordinary CLI invocations and can attribute an old command to a different holder when only the numeric PID matches.\n\nBoth criteria from the supplied untraced list have new behavioral coverage in the diff. FAST and FULL CI passed for the exact PR head, including the test-home guard fix. Existing CI and implementer-reported focused runs were used. No local build or tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T02:40:47.370396963Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:28:46.608979670Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:29:48.671548693Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Full-sweep review of the completing BUG-b6b1278890774ef993d2ebc327862470-501 (BUG-2740) scope. Reviewed all 13 files in the pinned landing diff from ac1fd34e49197f4656b17e4e116ebe8ad042b9ee to tree 318af98f580b010b57583d13791e26785ad7c253. The original PR head is four commits behind. The cited code is the same at the PR head and in the landing tree, and no finding depends on the intervening protected-base changes.\n\nBUG-b6b1278890774ef993d2ebc327862470-501.AC1: verified by landed source ordering and the regression `cargo test -p aida-cli --test story_1662_queue_work_wiring bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim`. It fills the host pool, observes the real pickup waiting with no sync or setup, then requires an independent db sync to advance the same store while the pickup remains blocked. The AIDA record reports the earlier run of this regression passed.\nBUG-b6b1278890774ef993d2ebc327862470-501.AC2: unverified. The diff adds timeout coverage for an external holder, `aida --format json db sync --pull`, and bounded host Busy logging. It also covers stale sidecar PID and namespace mismatches. The diagnostic still loses the operation for other ordinary AIDA writers and can attribute a replacement process's argv to a holder that exited after the lock scan. Namespace-hidden attribution retains the earlier advisor deferral.\n\nExact-head FAST gates and compilation passed. The full test shards were skipped and merge-hold status was pending. No local Cargo or tests were run. The review claim command was refused by the read-only filesystem. The complete findings list retains the six prior advisor-deferred follow-ups.",
+        "recovery_hint": "address the review findings, move BUG-2740 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T11:31:13.497221554Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T22:54:16.955938494Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4951,
+        "verdict": "APPROVED",
+        "reviewed_sha": "874411fc0198250564423ce9433d70a7f2a99cc8"
+      }
+    },
+    {
+      "ts": "2026-12-02T00:57:32.445755158Z",
+      "spec": "BUG-2740",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 4951
+      }
+    },
+    {
+      "ts": "2026-12-02T01:02:21.155415453Z",
+      "spec": "BUG-2740",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "beefc552c94dd4b8b2509dfac7ee178be6b443ae",
+        "pr": 4951,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
