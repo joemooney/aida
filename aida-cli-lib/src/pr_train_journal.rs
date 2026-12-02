@@ -152,6 +152,11 @@ fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(child) = pull.as_mut() {
+        // Keep the group leader unreaped through escalation so its ID stays pinned.
+        // trace:TASK-3717 | ai:codex
+        // SAFETY: the owned child was spawned as its own process group leader.
+        unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGTERM) };
+        std::thread::sleep(std::time::Duration::from_millis(250));
         stop_pull(child);
     }
     let name = if sig == libc::SIGINT {

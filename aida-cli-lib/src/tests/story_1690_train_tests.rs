@@ -7443,7 +7443,7 @@ esac
     }
 }
 
-// trace:BUG-2796 | ai:codex
+// trace:BUG-2796 trace:TASK-3717 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn train_interrupt_reaps_the_pull_and_stops_its_group() {
@@ -7454,22 +7454,34 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
         pull.current_dir(dir).args([
             "-c",
             r#"echo $$ > leader
+               if [ "$2" = graceful ]; then
+                   trap ': > terminated' TERM
+                   kill -"$1" "$PPID"
+                   while :; do :; done
+               fi
+               trap '' TERM
                sleep 30 &
                echo $! > descendant
                kill -"$1" "$PPID"
                wait"#,
             "pull",
             environment.var("AIDA_TEST_TRAIN_SIGNAL").unwrap(),
+            environment.var("AIDA_TEST_TRAIN_PULL_MODE").unwrap(),
         ]);
         journal::post_landing_pull(pull, std::time::Duration::from_secs(5)).unwrap();
         panic!("train survived the interrupt");
     }
-    for (signal, code) in [("INT", 130), ("TERM", 143)] {
+    for (signal, code, mode) in [
+        ("INT", 130, "stubborn"),
+        ("TERM", 143, "stubborn"),
+        ("INT", 130, "graceful"),
+    ] {
         let tmp = tempfile::tempdir().unwrap();
         let result = Command::new(crate::aida_bin::current_executable_path().unwrap())
             .args(["--exact", std::thread::current().name().unwrap()])
             .env("AIDA_TEST_TRAIN_INTERRUPT_DIR", tmp.path())
             .env("AIDA_TEST_TRAIN_SIGNAL", signal)
+            .env("AIDA_TEST_TRAIN_PULL_MODE", mode)
             .status()
             .unwrap();
         assert_eq!(result.code(), Some(code));
@@ -7478,6 +7490,17 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
             std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).ok()
         };
         assert!(proc_stat("leader").is_none(), "pull was not reaped");
+        if mode == "graceful" {
+            assert!(tmp.path().join("terminated").exists(), "no SIGTERM grace");
+            let pgid = std::fs::read_to_string(tmp.path().join("leader")).unwrap();
+            // SAFETY: signal 0 only checks whether the group exists.
+            assert_eq!(unsafe { libc::killpg(pgid.trim().parse().unwrap(), 0) }, -1);
+            assert_eq!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::ESRCH)
+            );
+            continue;
+        }
         // The orphan's system reaper may still have its zombie. Scheduler
         // delivery of the group SIGKILL can also lag the leader's wait.
         let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
