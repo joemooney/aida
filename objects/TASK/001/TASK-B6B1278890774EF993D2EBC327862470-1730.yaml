@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T17:14:28.701072168Z
-modified_at: 2026-12-02T01:56:19.603624528Z
+modified_at: 2026-12-02T01:59:08.189716923Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -572,6 +572,21 @@ comments:
   modified_at: 2026-12-02T01:42:45.168829280Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2347a-210c-7351-9855-1317b2191fd3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c7871d246a7b487705b63dc8e87b5fdebeccf141.
+
+    TASK-3694 — [evidence: behavioral-test] `aida-cli/tests/task_3694_first_run_next_ids.rs:55` drives the CLI with no upstream, compares TOON add and show commands to the exact confirmation ID, checks the Human next commands, and executes a generated command. `aida-cli/tests/story_105_agreed_and_local_ids.rs:326` and `:523` cover the root and delegated agreed/local formats. The prior PR head `918e223806a6bd920062a9a13ca8981059815a93` passed FULL CI cli-0. Exact-head hosted CI is unavailable until publication.
+
+    The merge changes the generated ratchet inventory relative to the combined Rust inputs. I reconstructed the merge with temporary Git objects and verified its sole conflict was `scripts/ratchet-set.json`. I verified 318 inventory entries, the exact union of both parents, and byte-identical PR code/test blobs against the pre-merge head. `cargo fmt --all -- --check`, `python3 scripts/check-ratchets.py --only-set`, and `git diff --check` passed. Tracked and untracked worktree checks were clean.
+
+    I checked ID comparisons for case and source consistency, ID substitution and TOON serialization, local-only versus agreed/local output, and command execution through the fixture. The merge adds no authority path to the PR diff and removes no tests. The launcher is running the requested merged-head tests and fast gate. Host publication and fresh review remain pending.
+  created_at: 2026-12-02T01:59:08.189716923Z
+  modified_at: 2026-12-02T01:59:08.189716923Z
+  session_id: 01a234774509
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22879-90b2-7cb2-b689-4985ffb975c1
   author: joe
