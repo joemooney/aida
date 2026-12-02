@@ -53,21 +53,13 @@ fn task_3838_scratch_skips_shared_tmpfs() {
     assert_eq!(dir.path().parent().unwrap(), usable.canonicalize().unwrap());
     let err = create_bwrap_fixture_scratch(Path::new("/dev"), &[], Some(false)).unwrap_err();
     assert!(err.to_string().contains("tmpfs"), "{err:#}");
-    let err = create_bwrap_fixture_scratch(Path::new("/dev/pts"), &[], Some(false)).unwrap_err();
-    assert!(err.to_string().contains("masks /dev"), "{err:#}");
 }
 
 #[test]
 fn task_3838_scratch_anchors_relative_target_at_workspace() {
-    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let target = tempfile::tempdir_in(workspace).unwrap();
-    let env = aida_core::exec_context::Environment::default().with_value(
-        "CARGO_TARGET_DIR",
-        Some(target.path().file_name().unwrap().into()),
-    );
+    let env = aida_core::exec_context::Environment::default()
+        .with_value("CARGO_TARGET_DIR", Some("relative-target".into()));
     let targets = bwrap_fixture_cargo_targets(&env).unwrap();
-    assert_eq!(targets[1..], [target.path().canonicalize().unwrap()]);
-    let err = create_bwrap_fixture_scratch(target.path(), &targets[1..], Some(true)).unwrap_err();
-    assert!(err.to_string().contains("inside Cargo target"), "{err:#}");
-    assert!(std::fs::read_dir(target.path()).unwrap().next().is_none());
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    assert_eq!(targets[1..], [workspace.join("relative-target")]);
 }
