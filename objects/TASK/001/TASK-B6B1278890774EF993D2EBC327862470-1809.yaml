@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:36:24.663661162Z
-modified_at: 2026-12-01T13:51:46.633786145Z
+modified_at: 2026-12-02T06:37:49.784145399Z
 req_type: Task
 tags:
 - carried-from:TASK-3903
@@ -143,6 +143,13 @@ comments:
   created_at: 2026-12-01T10:24:46.219883818Z
   modified_at: 2026-12-01T10:24:46.219883818Z
   session_id: 01a2310a7ec2
+- id: 01a23579-a2e2-7d51-9663-ae3f7e96d84b
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-HOME-1928: Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:2145–2175 and 1710–1711 — scheduled_due removes h From TASK-3737 Reviewed sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74  aida-cli-lib/src/maintenance_schedule.rs:2145–2175 and 1710–1711 — scheduled_due removes host-skipped jobs before deciding which names are occupied, so an active built-in route such as lane-liveness-advisor can still be advertised when a host-skipped watch owns that name. The advertised `aida schedule done lane-liveness-advisor` now refuses with the watch’s skip and leaves the built-in due marker pending. Preserve configured name ownership when assembling due routes or give the built-in a distinct completion identity. \n--- TASK-HOME-1929: Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:2233–2242 and 1692–1743 — collect_due still emits From TASK-3737 Reviewed sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74  aida-cli-lib/src/maintenance_schedule.rs:2233–2242 and 1692–1743 — collect_due still emits a synthetic mandate-renewal job even when a configured job owns that name. An advisor following the generic report-back instruction for a real expiry notice hits the configured job instead. A host-skipped job refuses, and an allowed configured job can be marked done and have its cadence advanced for unrelated mandate work. Give the synthetic expiry notice an unambiguous action while retaining the operator warning and configured-job precedence. \n--- TASK-HOME-1930: Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:1692 and 2145–2147, 2233–2242 — a malformed sched From TASK-3737 Reviewed sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74  aida-cli-lib/src/maintenance_schedule.rs:1692 and 2145–2147, 2233–2242 — a malformed schedule registry, including an unrelated invalid global job, now makes `aida schedule done mandate-renewal` return the registry error. The due path swallows that error and still emits the expiry job with generic completion instructions. Preserve the registry diagnostic while making the expiry notice explicit about renewal and whether acknowledgement is available. "
+  created_at: 2026-12-02T06:37:49.784145399Z
+  modified_at: 2026-12-02T06:37:49.784145399Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a2302d-5ac7-7570-9d9d-8c58247ed17d
   author: joe
