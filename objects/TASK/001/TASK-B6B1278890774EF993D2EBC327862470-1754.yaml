@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T15:22:56.572428885Z
+modified_at: 2026-12-02T15:41:39.499363172Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -355,6 +355,22 @@ comments:
     A reference merge (commit 3e32e4e34f87, `(Refs TASK-3978)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-01T19:48:04.092530023Z
   modified_at: 2026-12-01T19:48:04.092530023Z
+- id: 01a2376b-2b9e-7b21-b2e6-cf71ee28246c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 698a9268b93a37628a146542b8bc76eeca985963, plus the native seat's final worktree diff and its new fixture. The merge-base diff against origin/main contains the integration baseline's TASK-3838 fixture changes.
+
+    AC1: [evidence: behavioral-test] The existing no-work tests in aida-cli-lib/src/lane_result.rs:594 and :687 verify one dispatch alert, its spec, brief and terminal quote, and personal inbox visibility. The failure path in aida-cli-lib/src/standalone_implementer.rs:1279 logs the delivery error and keeps the settled outcome; its test at :1289 exercises missing dispatch delivery after repair.
+
+    Round 5 finding: [evidence: behavioral-test] The integration baseline already contains PR #4954's routing correction. aida-cli-lib/src/mailbox_resolver.rs:590 returns the roster spelling, aida-cli-lib/src/mandate.rs:912 uses that shared route, and the opt-in at aida-cli-lib/src/lane_result.rs:153 is the only sender that preserves the canonical person address. The original expiry retry and deduplication test is intact. The new aida-cli-lib/src/gate/tests/task_3978_mandate_expiry_tests.rs:5 checks the persisted Recipient::Agent("Joe") when principal joe is enrolled as Joe.
+
+    Probes checked mixed-case address matching, fixture TOML and manifest selection, expiry with both principal and advisor destinations, and refusal of an unenrolled dispatch inbox. The initial fast gate found that the ratchet inventories every test in a selected file. I moved the regression into its own registered fixture and the eight ratchet validation tests passed. The initial targeted run passed 12 tests, workspace test compilation succeeded, and 53 CI guard tests passed. Final fixture wiring validation is running in the native launcher. Hosted CI is pending host publication of this partial slice.
+  created_at: 2026-12-02T15:41:39.499363172Z
+  modified_at: 2026-12-02T15:41:39.499363172Z
+  session_id: 01a23759a954
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start

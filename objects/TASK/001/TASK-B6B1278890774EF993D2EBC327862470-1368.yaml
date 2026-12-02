@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: (F6) close the auto-commit race window in the codex-only init native opt-in: the committed config cannot race a concurrent writer between the offer and the commit. Test.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T15:26:21.409266661Z
+modified_at: 2026-12-02T15:40:21.057895864Z
 req_type: Task
 tags:
 - codex
@@ -162,6 +162,15 @@ comments:
   modified_at: 2026-12-02T15:18:30.207328137Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23769-d5ae-7ad1-bbbf-7e4ce7d64c62
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 14317b0ca3f95767f9217a74213b5b6218b2d2fd and the native working draft. The r3 draft is 103 changed lines (81 additions, 22 deletions), exceeding the binding 60-line cap before integration fixtures and inventory updates. No untracked additions. AC1: [evidence: behavioral-test] PARTIAL. The draft hashes the rendered bytes, builds a tree with a private index and advances HEAD through a prepared ref transaction. A temporary Git 2.43 repository confirmed that the prepared transaction locks both HEAD and its branch and that publishing succeeds once those checks pass. The Rust integration regression did not run. Finding 3 remains the design constraint: a SHA-only update-ref HEAD compare-and-swap can accept a switch to another branch at the same commit. Existing regression assertions still target the superseded implementation. The draft is retained for triage and has no publication declaration.
+  created_at: 2026-12-02T15:40:11.529877164Z
+  modified_at: 2026-12-02T15:40:11.529877164Z
+  session_id: 01a2375c9e8a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
@@ -227,6 +236,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23769-f90a-7841-9f21-326adae2e279
+  author: dirtlab
+  timestamp: 2026-12-02T15:40:21.642145414Z
+  session_id: 01a2375c9e8a
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ee2e6d830ffe68bc8ba63d389e3c1ae2f9421358
@@ -235,3 +253,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: ee2e6d830ff
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'R3 hard 60-changed-line cap exceeded by retained 103-line production draft before integration fixtures. Finding 3: a SHA-only HEAD CAS does not refuse a branch switch to the same commit. Git 2.43 lacks symref-verify. A prepared ref transaction pins both HEAD and its referent and permits checking branch identity under lock. Need advisor triage on the budget for that design and regression coverage.'
+  raised_by: implementer
+  raised_at: 2026-12-02T15:40:21.057895864Z
