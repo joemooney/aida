@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:35:48.870564874Z
-modified_at: 2026-12-02T02:04:25.556745652Z
+modified_at: 2026-12-02T02:21:39.496853401Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -201,6 +201,26 @@ comments:
   modified_at: 2026-12-02T01:44:17.073487711Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2348e-bfb7-77c1-b2cc-37703b910372
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5d5706e0054046f2b834b2d701c1a74aeefeaac5. The native seat started on the merge of PR #5056 head 200b8be0d8 with origin/main 540d5666b2, which includes #5062. I inspected the merge-base diff, the merge replay, and the clean tracked and untracked worktree.
+
+    - AC1: [evidence: behavioral-test] PASS. The targeted CLI regression confirmed that global JSON writes Markdown to out.md, writes JSON to out.json, and prints JSON on stdout without --write. See aida-cli-lib/src/output_policy.rs:102 and aida-cli-lib/src/review_prepare.rs:851 and :984.
+    - AC2: [evidence: behavioral-test] PASS. aida-cli/tests/output_format_json.rs:23 invokes the compiled CLI for all three cases. The targeted run executed one test and passed.
+    - AC3: [evidence: documentation-inspection] PASS. docs/cli/06-roles-sessions.md:987 documents the file-extension rule, the explicit --json override, and the Markdown example.
+
+    The deep pass checked dispatch and renderer agreement, ASCII case-insensitive JSON extensions, extensionless and multiple-dot names, and zero or one write target. The output confinement checks remain in the writer at aida-cli-lib/src/review_prepare.rs:992, including the symlink refusal at :1036. The four PR source, test, and documentation paths match the previous PR head byte for byte. The merge replay found one conflict in scripts/ratchet-set.json. The resolved set is the exact 319-entry union of both parents. No logic conflict or merge-induced defect surfaced, and no follow-up patch was needed.
+
+    GitHub's green FULL CI covers the prior PR head. Host publication of this merge is pending, followed by independent review and FULL CI at the published SHA before train admission.
+
+    Validation on the reviewed head passed cargo fmt --all -- --check, git diff --check, and check-ratchets.py --only-set (319 entries). Lane job j20261202T020703309-2-0 executed the targeted CLI regression (1 passed). Job j20261202T020720093-2-0 executed the aida-ci-guards library (53 passed). Job j20261202T020720091-2-0 completed make check-ci-fast (48 gates passed). The gate's optional fetches could not resolve GitHub in the lane sandbox. The locally checked base matched the live main tip in a separate read-only remote query.
+  created_at: 2026-12-02T02:21:39.496853401Z
+  modified_at: 2026-12-02T02:21:39.496853401Z
+  session_id: 01a2347eab02
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a232af-98a6-7d42-89f7-36726cb981aa
   author: joe
