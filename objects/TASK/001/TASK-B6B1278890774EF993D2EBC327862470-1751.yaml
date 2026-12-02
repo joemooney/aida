@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T09:04:09.485385468Z
+modified_at: 2026-12-02T09:04:49.074860659Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -255,6 +255,13 @@ comments:
   created_at: 2026-12-02T09:04:09.656496968Z
   modified_at: 2026-12-02T09:04:09.656496968Z
   session_id: 01a235fcb2e7
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23600-34dc-7cf2-b608-83be92c36e49
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:08) LAND WITH DEFERRAL (Joe''s 05:28 net-safety rule). The r4 CR @a587a55d has 1 finding (AC2): a shadowed alias shown in JSON display_id / TOON id resolves to a different requirement if a user types it. The next-command OPERAND is canonical (AC1 verified + collision test), which removes main''s misroute risk; the shadowed DISPLAY is unchanged vs main. DEFERRED (not a lane instruction): when a friendly alias is shadowed by another requirement''s literal ID, display the canonical ID (or mark the alias).'
+  created_at: 2026-12-02T09:04:49.074860659Z
+  modified_at: 2026-12-02T09:04:49.074860659Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
