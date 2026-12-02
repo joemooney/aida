@@ -1,0 +1,35 @@
+id: 01a2384d-6da6-7f31-a398-0ac1f4f3b0ae
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-869
+agreed_id: STORY-3342
+title: 'Review PR-5111: [AI:codex] docs(cli): explain unknown train-check evidence (TASK-B6B1278890774EF993D2EBC327862470-2080)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23832`) for branch `docs-2080-evidence-unknown`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5111>
+  - Branch: `docs-2080-evidence-unknown` → `integration`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-2080
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5111` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T19:48:48.166870067Z
+modified_at: 2026-12-02T19:48:48.166870067Z
+req_type: Story
+filed_at:
+  code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
