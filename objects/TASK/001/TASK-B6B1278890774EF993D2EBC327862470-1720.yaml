@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T03:02:30.452158603Z
+modified_at: 2026-12-02T03:03:02.209818260Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -261,6 +261,13 @@ comments:
     Rework requested although PR-5066 is approved at its current head (reviewer reviewer:5c399ff9-a580-446f-8b42-f42222ade81e, recorded 2026-12-02T00:20:11.667362921+00:00).
   created_at: 2026-12-02T03:02:30.280661246Z
   modified_at: 2026-12-02T03:02:30.280661246Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234b4-9ea4-7e60-8475-c4f6b1da3b6b
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:16) TASK-3680 MERGE-ONLY round (pre-authorised): merge main (540d5666b2b, post-p75 + #4951) into #5066 and resolve with no behaviour change. The train ejected it: its stacked diff changed (leases.rs/work.rs moved under BUG-2740 + p75). Then fresh review + train.'
+  created_at: 2026-12-02T03:03:02.052793239Z
+  modified_at: 2026-12-02T03:03:02.052793239Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
