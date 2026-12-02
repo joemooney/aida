@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T13:58:19.016253147Z
+modified_at: 2026-12-02T13:59:04.460753239Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -127,6 +127,13 @@ comments:
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 06:59) SUPERSEDES 06:53. BUG-2813 r2 as product launched it (≤40): (B1) the culprit-ledger read becomes its own named step, so a deadline crossed during it is reported as that step, plus a test; (D2) timing records are collected in memory and written after the final expiry check. D1 (wording for never-started rows) is deferred. The iMac timing run is NOT part of the lane: the advisor/product runs it after #5104 lands.'
   created_at: 2026-12-02T13:58:18.901016995Z
   modified_at: 2026-12-02T13:58:18.901016995Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2370d-147d-7f60-8f3c-85a5ab4c8c1a
+  author: joe
+  content: match the launched r2 brief
+  created_at: 2026-12-02T13:58:53.821213193Z
+  modified_at: 2026-12-02T13:58:53.821213193Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
