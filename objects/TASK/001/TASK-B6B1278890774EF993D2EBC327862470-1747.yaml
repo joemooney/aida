@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T03:49:41.298822423Z
+modified_at: 2026-12-02T03:50:08.110966017Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -169,6 +169,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 AC1 fails for a same-group helper orphaned before cancellation. AC2 passes source review: the stubborn SIGINT fixture requires ESRCH immediately after the train exits, and the graceful fixture still checks SIGTERM delivery. The pinned landed diff was reviewed. CI was pending at review time, with FAST source gates passing. The verdict rests on source evidence.. Triage reason: r2 strict CR #5080 @50b36ebf'
   created_at: 2026-12-02T03:49:41.298817739Z
   modified_at: 2026-12-02T03:49:41.298817739Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a234df-bd49-7e13-9793-b1f1275f4c06
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3717):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 50b36ebf66e5
+    Recorded: 2026-12-02T03:38:47.252847699+00:00
+    Findings:
+    1. TASK-3717 AC1, aida-cli-lib/src/pr_train_journal.rs:154-165, 191-204. Subreaping starts only when the interrupt handler runs. A same-group helper whose immediate parent exits while the pull leader is still running will already have been reparented to the previous reaper. The group SIGKILL still reaches that helper, but the train's waitpid cannot reap it. If that reaper delays or omits reaping, the group remains present at the two-second deadline and the train exits with a same-group zombie. Arrange pull-scoped supervision before helpers can be orphaned, and cover a helper orphaned before SIGINT while retaining the immediate ESRCH assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T03:50:07.945294745Z
+  modified_at: 2026-12-02T03:50:07.945294745Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
