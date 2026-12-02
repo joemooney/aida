@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T06:04:39.754352349Z
+modified_at: 2026-12-02T06:18:16.435123350Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -419,6 +419,21 @@ comments:
   modified_at: 2026-12-02T06:00:28.642002452Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23567-609c-7ad2-b903-821c68d45857
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: f733bdb0bd23a591e657d406e8d3a563d61425aa and the 17-line working-tree fix. Reviewed `git diff origin/main...HEAD` and `git diff HEAD`. The worktree has three modified files and no untracked additions.
+
+    F1: [evidence: behavioral-test] `bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command` verifies the legacy MCP claim label and inspection hint, plus both explicit true release hints and the total command counts. `leases.rs:382` classifies the scan snapshot and `queue_cmd/work.rs:1045` selects the hint. `canonical_branch_lease_refusal` is the sole production consumer of this classification.
+
+    The cross-reference probe confirmed that the TOML boolean uses the same key and type as MCP release. The format probe checked explicit false, string-valued true, and absent fields. The multiplicity probe checked the empty-branch fast path and the one- and six-blocker fixtures. The adversarial probe checked the oversized and replaced-file cases. The authority probe found no new grant or deletion path. Pickup still refuses on matching leases, and the test counts ensure the legacy claim receives neither release command.
+
+    Validation passed with 327 targeted lease tests, 53 CI guard tests, 48 FAST gates, a 319-test ratchet manifest match, workspace formatting, and diff whitespace checks. The host still needs to publish the native worktree and obtain CI on the resulting commit.
+  created_at: 2026-12-02T06:18:16.435123350Z
+  modified_at: 2026-12-02T06:18:16.435123350Z
+  session_id: 01a2355aa0e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
