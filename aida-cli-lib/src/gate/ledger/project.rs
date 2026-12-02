@@ -171,9 +171,9 @@ fn spec_changes(root: &Path, spec: &str) -> Option<Vec<ChangeKey>> {
     Some(changes)
 }
 
-/// [`spec_changes`] as keys, read from `start`: every change a review of
+/// Checked candidate keys, read from `start`: every change a review of
 /// `spec` can sit on (its bindings, its index hint and, on evidence of a lost
-/// binding, a full read). `None` when the store or that full read refuses.
+/// binding, a full read). `None` if certification or discovery fails.
 ///
 /// BUG-2629: a rework review used to test every key in the store for a
 /// binding to its spec, reading each change's ledger (658 ledgers, 46 MB:
@@ -183,7 +183,8 @@ fn spec_changes(root: &Path, spec: &str) -> Option<Vec<ChangeKey>> {
 pub(crate) fn spec_change_keys(start: &Path, spec: &str) -> Option<Vec<String>> {
     let root = store_root(start).ok()?;
     let spec = spec_key(spec)?;
-    spec_changes(&root, &spec).map(|changes| changes.iter().map(|c| c.as_key()).collect())
+    // trace:TASK-3683 | ai:codex
+    super::checked::spec_change_keys(&root, &spec)
 }
 
 /// Add `change` to `spec`'s index entry.

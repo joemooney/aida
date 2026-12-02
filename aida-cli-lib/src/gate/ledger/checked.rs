@@ -613,6 +613,12 @@ fn require_complete(root: &Path, ledger: &File, ledger_path: &Path) -> Result<bo
     }
 }
 
+// trace:TASK-3683 | ai:codex
+pub(super) fn spec_change_keys(root: &Path, spec: &str) -> Option<Vec<String>> {
+    let mut discovery = discover(root).ok()?.filter(|discovery| discovery.marked)?;
+    discovery.spec_changes(spec, &mut Budget::default()).ok()
+}
+
 /// One change ledger read for this discovery.
 struct Cached {
     events: Vec<GateEvent>,

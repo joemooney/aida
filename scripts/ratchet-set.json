@@ -659,6 +659,20 @@
       "tests": [
         "task3691_review_watch_admit_change_reprobes_moved_base"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3683_candidate_keys_",
+      "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3683_candidate_keys_refuse_malformed_bindings",
+        "task_3683_candidate_keys_require_the_marker",
+        "task_3683_candidate_keys_use_certified_bindings"
+      ]
     }
   ],
   "shared_modules": {
