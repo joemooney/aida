@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The snapshot `git status` calls in the --check path run with GIT_OPTIONAL_LOCKS=0, so the store index is not rewritten; and a failed human-gate config read renders evidence=unknown, never evidence=read.
   - AC2: The history-index read uses O_NONBLOCK and checks is_file before reading (no blocking fs::read on a FIFO/special file). A test for each item.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T11:25:48.734851015Z
+modified_at: 2026-12-02T11:27:00.396935480Z
 req_type: Task
 tags:
 - small
@@ -339,6 +339,15 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23682-052c-7e62-9581-33c1601480d2
+  author: aida-pr-open
+  timestamp: 2026-12-02T11:27:00.396934571Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 8dfad228d5897828a20168a919294468baab8452
