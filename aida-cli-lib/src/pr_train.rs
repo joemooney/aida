@@ -2926,11 +2926,8 @@ impl MemberChecks for LiveChecks<'_> {
         )
         .map_err(|r| match r {
             crate::gate::mandate::MandateRefusal::NoMandate => None,
-            // trace:TASK-4030 | ai:codex
-            r @ crate::gate::mandate::MandateRefusal::GateConfigUnreadable(_) => {
-                Some(MemberGateError::GateConfigUnreadable(r.message(pr)))
-            }
             r => {
+                use crate::gate::mandate::MandateRefusal::*;
                 // BUG-2214: parity with ship's mandate_refusal_note — a
                 // refusing cover is recorded, whichever surface asked.
                 // trace:BUG-2214 | ai:claude
@@ -2943,7 +2940,17 @@ impl MemberChecks for LiveChecks<'_> {
                     &message,
                 );
                 crate::mandate_drive::ship_refused(self.main_worktree, pr, &message);
-                Some(message.into())
+                // trace:TASK-4030 | ai:codex
+                Some(match r {
+                    TraceEvidenceUnreadable(_)
+                    | LabelsUnreadable(_)
+                    | LedgerUnreadable(_)
+                    | GateConfigUnreadable(_)
+                    | HistoryUnreadable { .. }
+                    | SpecsUnresolved
+                    | ChangedPathsUnresolved => MemberGateError::Unavailable(message),
+                    _ => MemberGateError::Refused(message),
+                })
             }
         })
     }

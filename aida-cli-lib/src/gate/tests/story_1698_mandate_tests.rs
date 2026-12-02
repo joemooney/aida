@@ -4115,6 +4115,7 @@ fn story_2893_preview_fixture(
         &[
             ("USER", Some(crate::test_env::HERMETIC_TEST_USER)),
             ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
+            (crate::events::EVENTS_DISABLE_ENV, None),
         ],
     );
     git_out(&store, &["add", "-A"]);
@@ -4294,13 +4295,15 @@ fn story_2893_preview_matches_the_ship_cover_and_writes_no_gate_evidence() {
     }
 }
 
-pub(crate) fn with_unreadable_mandate_config(mut check: impl FnMut(&Path, &str)) {
+pub(crate) fn with_unreadable_mandate_config(mut check: impl FnMut(&Path, &str, &str)) {
     let tmp = tempfile::tempdir().unwrap();
     let (_ambient, head) = story_2893_preview_fixture(tmp.path(), false);
     std::fs::create_dir_all(crate::test_home::test_home().join(".aida/config.toml")).unwrap();
-    story_2893_subject(|| check(tmp.path(), &head));
+    story_2893_subject(|| check(tmp.path(), &head, "gate config unreadable"));
     std::fs::remove_file(tmp.path().join(".aida-store/objects/TASK/000/TASK-1.yaml")).unwrap();
-    story_2893_subject(|| check(tmp.path(), &head));
+    story_2893_subject(|| check(tmp.path(), &head, "gate config unreadable"));
+    crate::test_exec::write_executable(&tmp.path().join("gh-stub"), "#!/bin/sh\nexit 1\n");
+    story_2893_subject(|| check(tmp.path(), &head, "exclusion evidence"));
 }
 
 /// The preview's carry-over proof runs on a read-only site: it still proves a

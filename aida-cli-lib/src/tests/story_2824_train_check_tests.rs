@@ -114,7 +114,7 @@ fn pr_train_unreadable_gate_config_retains_held_member_at_preland_recheck() {
     let row = checked(&mut c);
     assert_eq!(row.gate, Some("merge-hold"), "{row:?}");
     assert!(row.remedy.unwrap().contains("aida merge-hold clear 41"));
-    crate::gate::mandate::with_unreadable_mandate_config(|root, head| {
+    crate::gate::mandate::with_unreadable_mandate_config(|root, head, reason| {
         let forge = crate::forge::forge_for_kind(root, crate::forge::ForgeKind::GitHub);
         let mut live = LiveChecks {
             project_root: root,
@@ -129,16 +129,24 @@ fn pr_train_unreadable_gate_config_retains_held_member_at_preland_recheck() {
         };
         c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
         let row = check_one(&mut c, "main", 42, Ok(None));
-        assert_eq!((row.eligible, row.evidence), (false, Evidence::Unknown));
+        assert!(!row.eligible && row.evidence != Evidence::Read);
+        let config_failed = reason.starts_with("gate config");
+        assert_eq!(row.evidence == Evidence::Unknown, config_failed);
         live.read_only = false;
         c.read_only = false;
         c.mandate = live.mandate_cover(42, &["TASK-1".into()], "feature", head);
+        let events = crate::events::read_all(&crate::pr_cmd::pr_ship_hold_root(root));
+        assert!(events.iter().any(|event| matches!(
+            &event.kind,
+            crate::events::EventKind::GateHeld { gate, pr: Some(42), reason: recorded, .. }
+                if gate == crate::events::GATE_MANDATE_SHIP && recorded.contains(reason)
+        )));
         let mut ports = FakeForge::mains(&["main"]);
         ports.gate_checks = Some(std::mem::replace(&mut c, FakeChecks::new()));
         let mut rails = ForgeRails::new(&mut ports, "task-4030".into());
         let out = drive(&mut rails, fms(&[42])).unwrap();
         assert!(out.landed.is_empty() && out.ejected.is_empty(), "{out:?}");
-        assert!(out.error.unwrap().contains("gate config unreadable"));
+        assert!(out.error.unwrap().contains(reason));
         assert_eq!(rails.live.len(), 1);
         c = ports.gate_checks.take().unwrap();
     });
