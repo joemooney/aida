@@ -1,0 +1,31 @@
+id: 01a23439-4713-79f2-b334-dd84d5770ecb
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-589
+title: 'Review PR-5075: [AI:codex] test(review): cover moved-base rework admission (TASK-3691)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23414`) for branch `task-3691-admit-change-wiring-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5075>
+  - Branch: `task-3691-admit-change-wiring-test` → `integration`
+
+  ## Covers
+
+  - TASK-3691
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5075` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T00:48:18.707711409Z
+modified_at: 2026-12-02T00:48:18.707711409Z
+req_type: Story
+filed_at:
+  code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce49341ee
