@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-11-29T12:17:08.769891030Z
+modified_at: 2026-12-02T19:04:19.191157715Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -164,6 +164,13 @@ comments:
   created_at: 2026-11-28T00:23:44.536041974Z
   modified_at: 2026-11-28T00:23:44.536041974Z
   session_id: 01a21f6d9a8f
+- id: 01a23825-2e03-72b2-81b4-1c5c9252f7a4
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 12:05) #4752 (S1, +680) PARKED for re-slicing after the CR @f37d0cb9 (8 findings incl. a red FAST fixture). Re-slice to ≤300 lines, one AC per slice, before more review spend.'
+  created_at: 2026-12-02T19:04:19.191157715Z
+  modified_at: 2026-12-02T19:04:19.191157715Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
   author: joe
