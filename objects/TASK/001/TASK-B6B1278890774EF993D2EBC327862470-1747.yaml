@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T05:05:32.711652982Z
+modified_at: 2026-12-02T05:06:10.757093948Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -213,6 +213,13 @@ comments:
   created_at: 2026-12-02T05:05:32.918105478Z
   modified_at: 2026-12-02T05:05:32.918105478Z
   session_id: 01a23521b2f3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23525-cecd-7892-96b3-318e3f2ba512
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 22:09) TASK-3717 r4, the FINAL round (codex, STRICT, ≤40 lines, mutation-proven). (F1) Reaping the pull leader must NOT clear the PULL slot while adopted same-group helpers may remain: keep the group id recorded until stop_pull has confirmed the group is gone, so a signal arriving in that window still cleans up. (F2) stop_pull drains ALL ready children per iteration (loop waitpid WNOHANG until none remain) and sleeps only when nothing was reaped; add a test with many exited members. A CR at r4 → park for Joe with a net-safety note (r3 is already safer than main).'
+  created_at: 2026-12-02T05:06:10.757093948Z
+  modified_at: 2026-12-02T05:06:10.757093948Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
