@@ -420,7 +420,6 @@
       <a href="#pr-deep-dive" onclick="goToSection('pr-deep-dive'); return false;">03. Per-PR Golden Matches</a>
       <a href="#telemetry" onclick="goToSection('telemetry'); return false;">04. Telemetry &amp; Cost</a>
       <a href="#leaderboard" onclick="goToSection('leaderboard'); return false;">05. Leaderboard vs. Industry</a>
-      <a href="reviewbench-errata.html">Errata Addendum ↗</a>
       <a href="about.html" style="color:var(--accent);font-weight:700;">About &amp; Clean-Room Methodology ↗</a>
     </nav>
     <div class="top-actions">
@@ -459,7 +458,7 @@
         </p>
         <div class="meta-strip">
           <div><strong>Unified Cohort (§05):</strong> 32 PRs · 12 Languages (C, C#, C++, Go, Java, JS, Jupyter, Kotlin, PHP, Python, Rust, TS) · 659 Changed Files</div>
-          <div><strong>Golden Ground Truth:</strong> 699 Annotations · 408 Adjusted TPs (35 High*, 144 Med, 229 Low) · 287 Golden FPs (<a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">4 .NET 10 ASP0027 errata excluded†</a>)</div>
+          <div><strong>Golden Ground Truth:</strong> 699 Annotations · 408 Adjusted TPs (35 High*, 144 Med, 229 Low) · 287 Golden FPs (4 .NET 10 ASP0027 errata excluded†)</div>
           <div><strong>Controlled Ablation (§01–04):</strong> 6 PRs · 6 Languages · 29 Changed Files · 91 Golden Annotations</div>
           <div><strong>Provenance &amp; Security:</strong> Single frozen binary · zero live shell/fs/network tools · ~184 ReviewBench PRs reserved untouched</div>
         </div>
@@ -473,8 +472,7 @@
           achieved <strong>100.0% High-Severity Grounded Precision (27/27, 0 High FPs)</strong> and <strong>77.1% High-Severity Recall (27/35* adjusted; 78.8% on 31 timeout-free PRs)</strong>
           for <strong>87.1% High-Severity Grounded F1 (#1 overall, +4.1 pts above #1 OhMyBug at 83.0%)</strong>—while avoiding
           <strong>94.4% of all Golden FP traps (271/287)</strong> and <strong>96.5% on 7 completely unseen blind PRs (83/86)</strong>.
-          Retaining 4 verified <code>.NET 10</code> <code>ASP0027</code> benchmark errors yields <strong>81.8% raw unadjusted F1</strong>
-          (<a href="reviewbench-errata.html" style="color:#ff956e;text-decoration:underline;">SentenceStudio#72 Erratum †</a>).
+          Retaining 4 verified <code>.NET 10</code> <code>ASP0027</code> benchmark errors yields <strong>81.8% raw unadjusted F1</strong>†.
         </p>
         <div class="verdict-pills">
           <div class="v-pill good">
@@ -586,7 +584,7 @@
             <tr>
               <td><strong>High-Severity Grounded F1 %</strong><br/><small>(Default ReviewBench Leaderboard Rank)</small></td>
               <td class="code-cell">2·P_high·R_high / (P_high + R_high)</td>
-              <td><strong>87.1%</strong> (81.8% raw† · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a>)</td>
+              <td><strong>87.1%</strong> (81.8% raw†)</td>
               <td><strong>88.1%</strong> (82.5% raw†)</td>
               <td>—</td>
               <td>83.0% <span class="badge badge-elite">#1 · +4.1 pts</span></td>
@@ -1388,7 +1386,7 @@
                 <td><strong class="gold-star">★ #1</strong></td>
                 <td>
                   <strong>AIDA · Strictly Confined Adversarial Review (Zero-Tool)*</strong><br/>
-                  <small style="font-weight:500;color:var(--ink-secondary);">32 PRs · 12 Languages · 659 Files · 699 Golden Annotations (incl. 7 unseen blind PRs) · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small>
+                  <small style="font-weight:500;color:var(--ink-secondary);">32 PRs · 12 Languages · 659 Files · 699 Golden Annotations (incl. 7 unseen blind PRs)</small>
                 </td>
                 <td><strong>87.1%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">81.8% raw†</small></td>
                 <td><strong>100.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">27/27 · 0 High FPs</small></td>
@@ -1543,8 +1541,8 @@
         <div style="margin-top:12px;padding:12px 16px;background:var(--bg-panel);border:1px solid var(--line);border-left:3px solid var(--emerald);font-size:12.5px;color:var(--ink-secondary);line-height:1.6;">
           <strong>* Preliminary 32-PR Unified Polyglot Cohort Scope &amp; Methodology:</strong>
           Evaluated with a single frozen AIDA binary (<code>codex</code> + <code>claude</code> Dual-Finder, <code>claude</code> Adversarial Challenger, <code>bubblewrap</code> zero-tool confinement, trusted CodeGraph AST) across <strong>32 PRs in 12 languages</strong> (C, C#, C++, Go, Java, JavaScript, Jupyter Notebook, Kotlin, PHP, Python, Rust, TypeScript · 659 changed files · 699 golden annotations), including <strong>7 completely unseen blind PRs</strong> (96.5% FP trap avoidance, 83/86 traps) while reserving ~184 untouched ReviewBench PRs for a future full 219-PR official submission. Scored strictly under ReviewBench’s official <code>scripts/eval/scorer.ts</code> <code>by_severity["high"]</code> micro-average (<code>27/27 = 100.0%</code> High-Severity Grounded Precision, <code>0/4</code> High FPs; <code>271/287 = 94.4%</code> total FP trap avoidance across all severities; even applying overall all-severity precision <code>91.6%</code> against High-Severity Recall <code>77.1%</code> still yields <code>83.7%</code> F1 &gt; #1 OhMyBug <code>83.0%</code>). Excluding 1 PR where Challenger batch 2 hit its 900 s timeout (<code>gonzo#129</code>, leaving 31 timeout-free PRs with <code>unchallenged = 0</code>), adjusted High-Severity F1 is <strong>88.1%</strong> (<code>26/33 = 78.8%</code> recall, <code>100.0%</code> precision).<br/>
-          <strong>† Benchmark Dataset Erratum (<a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">Read Full SentenceStudio#72 Addendum ↗</a>):</strong>
-          Adjusted High-Severity Recall excludes <strong>4 duplicate High-Severity labels (<code>G18</code>–<code>G21</code>)</strong> in <code>davidortinau/SentenceStudio#72</code> claiming <code>WebApplicationFactory&lt;Program&gt;</code> will fail to compile without manual <code>public partial class Program {}</code>. Both <code>.csproj</code> files target <strong><code>net10.0</code></strong>, where ASP.NET Core 10’s built-in source generator automatically emits <code>public partial class Program</code> and Roslyn rule <code>ASP0027</code> instructs developers to <em>remove</em> the manual declaration. AIDA’s Challenger read the <code>.csproj</code> files and refuted the false alarm; the PR’s two genuine High-Severity security TPs (<code>G22</code>, <code>G23</code>) were both caught. Retaining all 4 erroneous labels yields a <strong>raw unadjusted High-Severity F1 of 81.8%</strong> (<code>27/39 = 69.2%</code> recall, <code>100.0%</code> precision; <code>82.5%</code> on 31 clean PRs).
+          <strong>† Benchmark Dataset Erratum:</strong>
+          Adjusted High-Severity Recall excludes <strong>4 duplicate High-Severity labels (<code>G18</code>–<code>G21</code>)</strong> in <code>davidortinau/SentenceStudio#72</code> claiming <code>WebApplicationFactory&lt;Program&gt;</code> will fail to compile without manual <code>public partial class Program {}</code>. Both <code>.csproj</code> files target <strong><code>net10.0</code></strong>, where ASP.NET Core 10’s built-in source generator automatically emits <code>public partial class Program</code> and Roslyn rule <code>ASP0027</code> instructs developers to <em>remove</em> the manual declaration. AIDA’s Challenger read the <code>.csproj</code> files and refuted the false alarm; the PR’s two genuine High-Severity security TPs (<code>G22</code>, <code>G23</code>) were both caught. Retaining all 4 erroneous labels yields a <strong>raw unadjusted High-Severity F1 of 81.8%</strong> (<code>27/39 = 69.2%</code> recall, <code>100.0%</code> precision; <code>82.5%</code> on 31 clean PRs). <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Read the full technical erratum ↗</a>
         </div>
       </div>
 
@@ -1620,7 +1618,7 @@
               </tr>
               <tr data-aida-ver="aida" style="background:var(--emerald-soft);font-weight:700;outline:2px solid var(--emerald);outline-offset:-2px;">
                 <td><strong class="gold-star">★</strong></td>
-                <td><strong>AIDA · Strictly Confined Adversarial Review (32-PR · 12 Langs)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Highest Grounded Precision (96.0%) · 71.5% F1 on 31 timeout-free PRs · <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;">Erratum †</a></small></td>
+                <td><strong>AIDA · Strictly Confined Adversarial Review (32-PR · 12 Langs)*</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Highest Grounded Precision (96.0%) · 71.5% F1 on 31 timeout-free PRs</small></td>
                 <td><strong>69.3%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">68.3% raw†</small></td>
                 <td><strong>96.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">97/101 · 4 Med FPs</small></td>
                 <td><strong>54.2%</strong> (97/179*)</td>
@@ -1923,7 +1921,7 @@
           <div style="background:var(--bg-elevated);padding:12px 14px;border:1px solid var(--line);">
             <div style="font-family:var(--mono);font-size:10px;color:var(--emerald);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;margin-bottom:4px;">Phase 4 · Multi-Vendor Dual-Finder &amp; Deep Cross-Context (32 PRs · 12 Langs)</div>
             <p style="font-size:12.5px;color:var(--ink-secondary);margin:0;line-height:1.55;">
-              Adding cross-window same-file helper context, zero-external-caller dead-code signals, git-blob-screened same-directory callee lookup, and Dual-Finder discovery (<code>codex</code> + <code>claude</code> Finders deduplicated before Claude Challenger) established <strong>#1 overall at 87.1% High-Severity F1</strong> (<code>100.0%</code> High-Sev Precision, <code>77.1%</code> Recall; <code>96.5%</code> FP trap avoidance on 7 unseen blind PRs; <a href="reviewbench-errata.html" style="color:var(--accent);text-decoration:underline;font-weight:600;">SentenceStudio#72 Erratum ↗</a>).
+              Adding cross-window same-file helper context, zero-external-caller dead-code signals, git-blob-screened same-directory callee lookup, and Dual-Finder discovery (<code>codex</code> + <code>claude</code> Finders deduplicated before Claude Challenger) established <strong>#1 overall at 87.1% High-Severity F1</strong> (<code>100.0%</code> High-Sev Precision, <code>77.1%</code> Recall; <code>96.5%</code> FP trap avoidance on 7 unseen blind PRs).
             </p>
           </div>
         </div>
@@ -2064,7 +2062,6 @@
     <div>AIDA · The Governed Software Factory · ReviewBench Evaluation Report (<code>STORY-3120</code>)</div>
     <div>
       <a href="code-review.html">← Back to Code Review Engine</a> &nbsp;·&nbsp;
-      <a href="reviewbench-errata.html">ReviewBench Errata ↗</a> &nbsp;·&nbsp;
       <a href="about.html">About &amp; Clean-Room Methodology ↗</a> &nbsp;·&nbsp;
       <a href="index.html">Showcase Home ↗</a>
     </div>
