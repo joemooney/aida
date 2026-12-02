@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T10:59:33.386444591Z
+modified_at: 2026-12-02T11:00:02.782589313Z
 req_type: Task
 tags:
 - small
@@ -222,6 +222,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3871 — request changes. Reviewed all 12 changed files against the integration base at f4a19192656a343873bc9aaea5a0e8a5a45d48d1. The worksheet''s two criteria supplied as untraced have behavioral regressions in the diff. The --check behavior is covered, and the superseding round-3 ruling also requires transient classification on the live admission path, which remains broken.. Triage reason: r3 strict CR #5090 @69ba8ac5'
   created_at: 2026-12-02T10:59:33.386443035Z
   modified_at: 2026-12-02T10:59:33.386443035Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23669-559d-73c2-b3f7-6d2c8a78a742
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3871):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 69ba8ac5705c
+    Recorded: 2026-12-02T10:57:08.942871990+00:00
+    Findings:
+    1. TASK-3871 live admission, required by the superseding round-3 ruling. An unreadable human-gate config cannot reach Observed::Transient through the live pre-land gate. collect_mandate_cover emits GateConfigUnreadable only when record_exclusions is false (aida-cli-lib/src/gate/mandate_ship.rs:732), and LiveChecks only maps that typed error in its read-only branch (aida-cli-lib/src/pr_train.rs:2845–2864). LiveTrainForge::observe_gate constructs LiveChecks with read_only=false (aida-cli-lib/src/pr_train.rs:4198). When the recording mandate check reaches the human-gate decision, it flattens the config error to HumanGated and then MemberGateError::Refused (:2911–2927), so observe_gate reports Known(Err) (:4207). A persistent policy-read failure during recheck ejects the member and rebuilds the train (:5335–5354). Preserve the typed config-read failure through the recording train admission path so pre-land observation stays transient and retains members. Exercise read_only=false with unreadable config in a regression. The new read_only=true fixture only protects --check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T11:00:02.589523434Z
+  modified_at: 2026-12-02T11:00:02.589523434Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
