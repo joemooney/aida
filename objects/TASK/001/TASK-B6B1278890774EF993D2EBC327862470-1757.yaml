@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
 
   Test gap: no test proves the positive recovery path for a Prepared receipt. recover_launch_at (agent_codex_background.rs:2259) sets released_before_transfer when it reconciles a verified Prepared attempt, and read_receipt_at (codex_bg_receipt.rs:683-699) accepts a Released terminal receipt with null worker/supervisor only when that flag is set. The tests set the flag by hand (terminal retention test) and cover only the refusal shapes. A regression would fail closed, stranding the reservation rather than freeing it. Add a test that recovers a dead-dispatcher Prepared attempt and asserts the result reads Known, is Exited and no longer blocks its scope.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T00:45:20.844383753Z
-modified_at: 2026-12-02T01:45:41.448995127Z
+modified_at: 2026-12-02T02:31:27.875538082Z
 req_type: Task
 tags:
 - carried-from:BUG-2748
@@ -70,6 +70,12 @@ comments:
   created_at: 2026-12-01T20:52:21.158990409Z
   modified_at: 2026-12-01T20:52:21.158990409Z
   session_id: 01a23342d5eb
+- id: 01a23497-b854-7a41-b9a1-7a1835cd191b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T02:31:28.084313313Z
+  modified_at: 2026-12-02T02:31:28.084313313Z
+  session_id: 01a23494377f
 history:
 - id: 01a23025-26c9-7210-9e1d-7d0f74d8f874
   author: joe
@@ -105,6 +111,14 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23497-b854-7a41-b9a1-7a029ca1272e
+  author: aida-orchestrator
+  timestamp: 2026-12-02T02:31:28.084308495Z
+  session_id: 01a23494377f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: d80ce2230305ce83ca7e7c57a3f55c1cd819142d
@@ -114,3 +128,22 @@ filed_at:
   aida_build_sha: bb130424889
   vendor: claude
   session: 01a229e60e31
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.
+
+    TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.
+    TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.
+    TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.
+    TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.
+    BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.
+    BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.
+    TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.
+
+    The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.
+  recovery_hint: address the review findings, move TASK-3712 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T02:31:27.875538082Z
