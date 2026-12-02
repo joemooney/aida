@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74
 
   aida-cli-lib/src/maintenance_schedule.rs:2145–2175 and 1710–1711 — scheduled_due removes host-skipped jobs before deciding which names are occupied, so an active built-in route such as lane-liveness-advisor can still be advertised when a host-skipped watch owns that name. The advertised `aida schedule done lane-liveness-advisor` now refuses with the watch’s skip and leaves the built-in due marker pending. Preserve configured name ownership when assembling due routes or give the built-in a distinct completion identity.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T12:38:42.700554904Z
-modified_at: 2026-12-01T12:38:42.700554904Z
+modified_at: 2026-12-02T06:38:43.291231030Z
 req_type: Task
 tags:
 - carried-from:TASK-3737
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a22c3d-e957-7282-b0b3-b5d6cd10ced9
   created_at: 2026-12-01T12:38:42.700612120Z
+history:
+- id: 01a2357a-165b-7d32-a7d3-a59d58e23552
+  author: joe
+  timestamp: 2026-12-02T06:38:43.291219040Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74
   branch: pr-5024
