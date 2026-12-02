@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:29:44.911270598Z
-modified_at: 2026-12-02T09:01:49.096806657Z
+modified_at: 2026-12-02T09:10:42.601978290Z
 req_type: Task
 tags:
 - review-debt
@@ -29,6 +29,11 @@ relationships:
   target_id: 01a20efb-5c6a-77c3-b09b-c447d4ebd25f
   created_at: 2026-11-25T07:30:40.935274577Z
   created_by: joe
+- rel_type:
+    custom: implemented-by
+  target_id: 01a23604-ed8b-7042-9278-a7797d7cab05
+  created_at: 2026-12-02T09:10:42.601950007Z
+  created_by: dirtlab
 comments:
 - id: 01a235e2-a1e6-7752-9700-ea1f147c6dbb
   author: dirtlab
@@ -87,6 +92,10 @@ history:
   timestamp: 2026-12-02T08:31:02.998971734Z
   session_id: 01a235dfdd8d
   harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a23605-45dd-79c0-b68d-1a7d2ecd693d
+  author: dirtlab
+  timestamp: 2026-12-02T09:10:44.957262975Z
   changes: []
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
