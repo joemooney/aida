@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 1b82ea121b1167e55c32147d8298394cc72e7b0b
 
   Agent-format (TOON) next blocks after `aida add` (requirements_cli.rs ~3947, render_id(sid)) and `aida show` JSON/TOON (requirements_cli.rs ~6940/~7241, req.display_id()) still emit the lower-cased stored node-local ID while the Added: line prints the upper-cased display form; the spec's repro was this agent-format output. Commands still resolve (case-insensitive match), and the brief deliberately kept machine output canonical, but AC2's wording is unscoped: decide whether agent next blocks should also use the printed form or narrow AC2 to human output.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T08:41:18.142706196Z
+modified_at: 2026-12-02T08:48:07.956318777Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -237,6 +237,12 @@ comments:
   modified_at: 2026-12-02T08:41:18.142706196Z
   session_id: 01a235d601e5
   harness_version: codex-cli 0.167.0
+- id: 01a235f0-9114-7c72-a3c7-f4b2b1fc881d
+  author: aida-publication-done
+  content: Implementer push a587a55d9c6c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-02T08:48:07.956318221Z
+  modified_at: 2026-12-02T08:48:07.956318221Z
+  session_id: 01a235d601e5
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
@@ -339,6 +345,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a235f0-9114-7c72-a3c7-f4ae859a241c
+  author: aida-publication-done
+  timestamp: 2026-12-02T08:48:07.956316529Z
+  session_id: 01a235d601e5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 1b82ea121b1167e55c32147d8298394cc72e7b0b
