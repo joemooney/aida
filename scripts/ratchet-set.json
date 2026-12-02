@@ -593,6 +593,7 @@
         "local_only_init_names_the_long_id_add_really_issues",
         "block_allocating_init_promises_no_id_it_cannot_predict",
         "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_explains_escaped_display_paths",
         "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
       ]
     },
@@ -653,6 +654,18 @@
       "target": [
         "--lib"
       ],
+      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
+      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task3691_review_watch_admit_change_reprobes_moved_base"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "task_3683_candidate_keys_",
       "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
       "scope": "filter",
@@ -672,18 +685,6 @@
       "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
-      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "task3691_review_watch_admit_change_reprobes_moved_base"
       ]
     }
   ],
