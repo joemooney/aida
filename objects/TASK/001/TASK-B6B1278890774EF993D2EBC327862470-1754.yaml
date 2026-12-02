@@ -390,6 +390,11 @@ comments:
   content: 'Lane exit evidence: retained branch `task-3978-s1-no-work-mail` at head `698a9268b93a37628a146542b8bc76eeca985963`.'
   created_at: 2026-12-02T16:08:43.215957982Z
   modified_at: 2026-12-02T16:08:43.215957982Z
+- id: 01a23784-2c48-7d72-b320-2595b9ed02e8
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-3978-s1-no-work-mail` at head `698a9268b93a37628a146542b8bc76eeca985963`.'
+  created_at: 2026-12-02T16:08:58.696856104Z
+  modified_at: 2026-12-02T16:08:58.696856104Z
 - id: 01a23784-f5a4-71f3-921b-fea45851c4a9
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 09:10) TASK-3978 S1 = AC1 ONLY: the no-work-produced exit mail. IGNORE the old ''FULL CI lib-0 red: mandate expiry mail recipient changed by shared resolver (story_b6b_166:449)'' finding from the earlier round: it is NOT in scope and must not be worked on. Integration branch task-3978-s1-no-work-mail re-pointed to 3865730c4a5. Follow the brief.'
@@ -518,6 +523,13 @@ history:
   session_id: 01a23759a954
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23784-2c48-7d72-b320-25adbe82d0b1
+  author: lane-recovery
+  timestamp: 2026-12-02T16:08:58.696863926Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a23785-8aeb-7711-a750-c7998a2d46ae
   author: joe
   timestamp: 2026-12-02T16:10:28.459414689Z
