@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
 
   AC2 (BUG-2629.aca2b718, 'a track refusal (other-track) is decided before any gate-ledger scan') is claimed as [evidence: behavioral-test], but the cited test story_2690_rework_refuses_deferred_before_status_or_queue_mutation (queue_rework_tests.rs:2403) only exercises reason=deferred. It neither exercises other-track nor asserts that no gate ledger is read. Manual inspection confirms the ordering: require_rework_pickable at rework.rs:757 runs before resolve_rework_review at rework.rs:785, and nothing in handle_queue_rework touches the gate ledger earlier. The behaviour holds; a behavioural test is missing. Add an other-track rework test that asserts zero ledger bytes read (READ_BYTES/LOSSY_READ_BYTES == 0) before the refusal.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T01:48:15.740694340Z
+modified_at: 2026-12-02T02:31:46.179823796Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -73,6 +73,12 @@ comments:
   created_at: 2026-12-01T21:40:21.788066318Z
   modified_at: 2026-12-01T21:40:21.788066318Z
   session_id: 01a23367c6f3
+- id: 01a23498-00db-7171-a35b-4ab3fb78356c
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T02:31:46.651585087Z
+  modified_at: 2026-12-02T02:31:46.651585087Z
+  session_id: 01a23494377f
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
@@ -119,6 +125,14 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23498-00db-7171-a35b-4aaeb901f6cd
+  author: aida-orchestrator
+  timestamp: 2026-12-02T02:31:46.651575344Z
+  session_id: 01a23494377f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 0e6e30baa7195ee97063ecc7fb636b2861c880d2
@@ -128,3 +142,22 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22811b4ef
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on TASK-3688. The current other-track routing refuses before review discovery, but the regression detects payload reads only and would miss a directory-only gate-ledger scan. TASK-3712 and TASK-3720 pass source review.
+
+    TASK-3712 AC1 (known Prepared receipt with a dead dispatcher blocks its scope) — verified by source inspection of cargo test -p aida-cli-lib task_3712_recover_prepared_receipt_releases_scope and the recorded targeted pass.
+    TASK-3712 AC2 (real recovery sets released_before_transfer) — verified by the same regression's recover_launch_at call and persisted flag assertion.
+    TASK-3712 AC3 (receipt reopens as Known, Exited and Released with no worker or supervisor, and no longer blocks the scope) — verified by the same regression's persisted reread and final scope assertion.
+    TASK-3688 / BUG-2629 AC2 (rework refuses other-track before any gate-ledger scan) — verified by source in rework.rs for current ordering. Regression coverage for payload reads — verified by source and the recorded queue_rework_tests pass. Regression coverage for directory-only scans — unverified.
+    BUG-2629 AC1 (runtime or progress) — not-applicable-because this PR only claims BUG-2629 AC2.
+    BUG-2629 AC3 (large-ledger bounded scanning) — not-applicable-because this PR only claims BUG-2629 AC2.
+    TASK-3720 AC1 (persisted multiline reason remains intact and renders as one summary row) — verified by source inspection of cargo test -p aida-cli-lib task3720_multiline_hold_renders_one_pass_row, its recorded targeted pass, and the shared formatter used by the service log and status pass row.
+
+    The full pinned diff was reviewed. The original head tree equals the supplied landed tree. Exact-head FAST gates, compilation, and merge-hold check passed. The source inventory matched 320 ratchet tests with no existing selections removed. Local tests were not run.
+  recovery_hint: address the review findings, move TASK-3688 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T02:31:46.179823796Z
