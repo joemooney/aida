@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T10:53:04.787716293Z
+modified_at: 2026-12-02T10:53:34.351395125Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -210,6 +210,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3902 AC1 is partial. TASK-3382 passes for tracking-ref preservation and suppression of unshipped-work marker writes in hygiene previews and maintenance counts, with focused regression coverage and a reported mutation check. TASK-3383 passes: the reap summary uses per-session reasons and the guide describes the applicable worktree, private-clone and reviewer rules. The latest TASK-3902 acceptance ruling also requires hourly non-dry hygiene to emit deduplicated UnshippedWorkDetected events. That requirement fails on this head. Fast gates passed and fast compile and merge-hold-gate were pending at review time. Source reviewed without running local tests.. Triage reason: r2 CR #5094 @8da321df'
   created_at: 2026-12-02T10:53:04.787713505Z
   modified_at: 2026-12-02T10:53:04.787713505Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23663-6854-74d0-99f2-2283f2d5c0c8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3902):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8da321dfceab
+    Recorded: 2026-12-02T10:49:05.043102974+00:00
+    Findings:
+    1. TASK-3902 — Hourly hygiene loses unshipped-work detection. aida-cli-lib/src/maintenance_schedule.rs:3476 previously reached the emitting scan and now reaches scan_reapable with emission disabled. The hourly non-dry job follows aida-cli-lib/src/session_hygiene.rs:409 to aida-cli-lib/src/session_reap.rs:2706, which scans leases without collecting unshipped work. As a result, these scheduled paths produce no UnshippedWorkDetected event for an otherwise eligible unseen branch. The new test at aida-cli-lib/src/tests/task_3902_session_hygiene_tests.rs:35 calls the emitting helper directly, so it cannot catch the missing scheduled caller. Wire the non-dry hygiene entry point to the existing marker-deduplicated emitter and test that the actual hygiene path emits the event once while dry-run and metric scans stay read-only.
+    2. Prior finding D1, deferred in TASK-3902: aida-cli-lib/src/seat_clone.rs:2605 and :2948 only credit an advertised remote head when its commit object is available locally. A published seat can be retained when origin advances to an unfetched descendant, even when the finished spec and forge history otherwise qualify for reap. Report the unverified coverage and corroborate ancestry for applied reap without changing tracking refs during preview.
+    3. Prior finding D2, deferred in TASK-3902: aida-cli-lib/src/seat_clone.rs:2686 buffers subprocess output before applying the cap on distinct advertised OIDs at :2700. Large advertisements or transport diagnostics can consume substantial host memory. Bound subprocess output in bytes and discard incomplete publication evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T10:53:34.164484900Z
+  modified_at: 2026-12-02T10:53:34.164484900Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
