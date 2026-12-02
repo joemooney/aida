@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T15:03:57.289423834Z
+modified_at: 2026-12-02T15:07:21.611569765Z
 req_type: Task
 tags:
 - strict
@@ -251,12 +251,13 @@ comments:
   modified_at: 2026-12-02T14:49:10.498724336Z
   session_id: 01a237231fb0
   harness_version: codex-cli 0.167.0
-- id: 01a23748-a469-7362-b14b-47e3a28d6470
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-4030-live-recheck-transient` at head `922538abe8de6f07bb89702f27ced91d64fb0831`.'
-  created_at: 2026-12-02T15:03:57.289418778Z
-  modified_at: 2026-12-02T15:03:57.289418778Z
-  session_id: 01a237231fb0
+- id: 01a2374c-2522-7623-bc08-e68b2914d9e6
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 08:10) on r3 @922538ab: the 07:15 ruling covers ''*Unreadable'' READ failures only (TraceEvidenceUnreadable, LabelsUnreadable, LedgerUnreadable, GateConfigUnreadable; HistoryUnreadable is acceptable as a read failure). SpecsUnresolved and ChangedPathsUnresolved must STAY Refused (eject) unless the reviewer confirms from the code that each arises ONLY from a transient read/IO failure. A trailer that never resolves to a spec is a decided, persistent condition, and retaining it would stall the train on every recheck. Reviewer: treat any decided-condition variant classified as Transient as BLOCKING.'
+  created_at: 2026-12-02T15:07:21.611569765Z
+  modified_at: 2026-12-02T15:07:21.611569765Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
