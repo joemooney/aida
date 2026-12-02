@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:42:15.490529764Z
+modified_at: 2026-12-02T10:05:38.420433575Z
 req_type: Task
 tags:
 - review-debt
@@ -127,6 +127,26 @@ comments:
   modified_at: 2026-12-02T09:42:15.490529764Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23637-8924-7f60-a88a-466be5e36526
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 3d9aa413beac57ce122b3c3537251e1b2fed4e3b. Reviewed the origin/main merge-base diff and native worktree edits, including the new test file.
+
+    AC1: [evidence: behavioral-test] B1 passed. aida-cli-lib/src/session_reap.rs:900 and :2196 disable marker emission in scans and dry-run reap and retain it for apply. aida-cli-lib/src/tests/task_3902_session_hygiene_tests.rs:3 exercises hygiene with an unshipped branch. Mutating the scan flag to true failed with `dry run created a detection marker`. Restoring false passed. The fixture checks an absent marker directory, an existing directory with fixed mtime and zero files, and a recording-enabled control.
+
+    The earlier tracking-ref regression is in aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2968. The summary and guide evidence is at aida-cli-lib/src/session_reap.rs:2748 and docs/cli/06-roles-sessions.md:193. D1 and D2 are deferred by the r2 brief.
+
+    Deep pass covered shared marker formatting, absent and existing marker directories, and the scan and apply entry points. The flag controls the existing collector side effect and introduces no cleanup authority. I moved the regression to its own ratchet source and used test_git::git_command directly for the fixture commit after the first FAST runs flagged the test inventory and Git-maintenance checks.
+
+    Validation on the 60-line r2 patch: regression passed, 329 tests matched the ratchet manifest, 53 CI guard tests passed, and all 48 FAST gates passed, including cargo fmt --all -- --check. The combined session suite ran 117 tests with 116 passes. The isolated retry of dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted reproduced the same host mail-retention refusal because an AIDA writer executable was unreadable. That test calls scan_reapable_with and reap_one directly.
+
+    GitHub FAST gates, FAST compile, and Build (ubuntu-latest) passed at the published PR #5094 head f2c9a584b143892e70b9f1fc8def73099ce90142. The merge-hold check was pending there. https://github.com/joemooney/aida/pull/5094/checks
+  created_at: 2026-12-02T10:05:38.420433575Z
+  modified_at: 2026-12-02T10:05:38.420433575Z
+  session_id: 01a2361d51c2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
