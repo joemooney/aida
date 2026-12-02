@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:06:52.699638217Z
-modified_at: 2026-12-02T20:09:05.805006048Z
+modified_at: 2026-12-02T21:29:00.519310601Z
 req_type: Task
 tags:
 - carried-from:BUG-2808
@@ -66,6 +66,13 @@ comments:
   modified_at: 2026-12-02T19:26:41.706061747Z
   session_id: 01a23820f3fd
   harness_version: 2.1.333 (Claude Code)
+- id: 01a238a9-93d7-7992-b330-8f74eac20dac
+  author: joe
+  content: 'ADVISOR 2026-12-02 14:30: COMPLETED via promotion 79 (a60393a905e on main).'
+  created_at: 2026-12-02T21:29:00.519310601Z
+  modified_at: 2026-12-02T21:29:00.519310601Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a237ab-5d4b-7993-80e1-0b4a7fddfc19
   author: joe
