@@ -368,9 +368,10 @@ pub enum PrCommand {
         // trace:BUG-2789 | ai:claude
         #[clap(long, conflicts_with_all = ["prs", "all_ready", "abandon", "status", "local_ci", "no_pull", "check", "all_open"])]
         sweep: bool,
-        /// PR numbers to train, in landing order.
+        /// PR numbers in landing order, or hold N / release N for auto-train admission.
+        // trace:TASK-4027 | ai:codex
         #[clap(value_name = "N")]
-        prs: Vec<u64>,
+        prs: Vec<String>,
 
         /// Train every open PR on the default branch that passes the gates,
         /// oldest first.

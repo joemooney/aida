@@ -3,6 +3,14 @@
   "groups": [
     {
       "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "scope": "filter",
+      "filter": "task_4027_",
+      "source": "aida-cli-lib/src/pr_train_promotion.rs",
+      "tests": ["task_4027_admission_uses_committed_holds"]
+    },
+    {
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],

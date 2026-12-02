@@ -83,6 +83,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Message => "commit-message",
         Gate::SpecPolicy => "spec-policy",
         Gate::Mandate => "mandate",
+        Gate::PromotionHold => "promotion-hold",
     }
 }
 
@@ -115,6 +116,9 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Message => "check again; the PR's title and body could not be read".into(),
         Gate::SpecPolicy => {
             format!("a human lands it from a terminal: `aida pr train {pr}` or `aida pr ship {pr}`")
+        }
+        Gate::PromotionHold => {
+            format!("ask an advisor or integrator to run `aida pr train release {pr}`")
         }
         Gate::Mandate => {
             format!("address the reported mandate refusal, then rerun `aida pr train --check {pr}`")
@@ -451,7 +455,24 @@ fn collect_before_deadline(
         let ids = candidates
             .as_deref()
             .context("open PR discovery is incomplete")?;
+        let holds = if observe_actors {
+            None
+        } else {
+            promotion::enabled_store(main_worktree)?
+        };
         let mut rows = check_all(ids, expired, |pr| {
+            match promotion::reason(holds.as_deref(), pr) {
+                Ok(None) => {}
+                Ok(Some(why)) => return refused(pr, Gate::PromotionHold, why, Evidence::Read),
+                Err(error) => {
+                    return refused(
+                        pr,
+                        Gate::PromotionHold,
+                        format!("{error:#}"),
+                        Evidence::Unavailable,
+                    )
+                }
+            }
             let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref())
                 .map(|own| own.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains)))
                 .map_err(|e| format!("its train ownership could not be read ({e:#})"));
