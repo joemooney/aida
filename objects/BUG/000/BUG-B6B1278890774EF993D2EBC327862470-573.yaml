@@ -1,0 +1,29 @@
+id: 01a236c2-fe13-73b1-8631-9de0e28308d9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-573
+agreed_id: BUG-2813
+title: pr train --check 5043 exceeds its time budget even at --timeout 200 (single PR)
+description: |
+  On the iMac primary checkout (main @ 152ed6350ba, live binary), 2026-12-02 ~04:49-05:35 MST:
+  - `aida pr train --check 5043` (default budget) → `#5043 no  not checked: the time budget ran out — fix: check again with fewer PRs or a longer --timeout` (several times).
+  - `timeout 240 aida pr train --check 5043 --timeout 200` → the same 'time budget ran out' for a SINGLE PR, i.e. even 200 s isn't enough to check one PR.
+  Meanwhile #5043 WAS eligible by every visible criterion (approved at head 93c327cb, a full-tier CI run green at that head, MERGEABLE), and the operator train via Joe's /tmp/train loop picked it up. Impact: watchers/waiters gating on `--check` never see 'eligible', so approved decide-mode PRs sit unlanded (and drift). Note: TASK-3871's train --check changes are on integration only (not main at this time), so they're not the cause on main; possible causes are disk/git load or a slow forge/ledger read inside --check. Earlier the same night (~22:30) a --check on #5043 returned promptly.
+
+  ## Acceptance
+  - AC1: reproduce and identify which step of `pr train --check <one PR>` consumes the budget (log per-step timings under a debug flag).
+  - AC2: a single-PR --check completes within its default budget on an idle host, or reports WHICH step timed out (never only 'the time budget ran out').
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T12:37:58.419806410Z
+modified_at: 2026-12-02T12:37:58.419806410Z
+req_type: Bug
+filed_at:
+  code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 55c423da495
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
