@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T08:29:08.771490200Z
-modified_at: 2026-12-02T19:21:09.788546853Z
+modified_at: 2026-12-02T19:22:06.277660710Z
 req_type: Task
 tags:
 - carried-from:TASK-3871
@@ -21,6 +21,21 @@ relationships:
 - rel_type: References
   target_id: 01a20dfa-4e42-7440-8376-6ca479c5ac15
   created_at: 2026-12-02T08:29:32.899018768Z
+comments:
+- id: 01a23835-6743-7e93-9d99-d2bf7f415524
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7. The merge-base diff against origin/main is empty. Reviewed git diff HEAD and confirmed no untracked additions. Reviewed document blob d3f4cc5f0566cf1cc96fac0336901c5e35c6f051.
+
+    AC1: [evidence: documentation-inspection] The JSON contract at docs/cli/04-git-lifecycle.md:504–509 gives the unreadable human-gate config trigger, the exact "unknown" token, "eligible": false, and retry guidance. Matched the two source paths at aida-cli-lib/src/pr_train_check.rs:175–182 and :659–666 against the existing assertions at aida-cli-lib/src/tests/story_2824_train_check_tests.rs:116–131 and aida-cli-lib/src/pr_train_check.rs:1104–1113.
+
+    Probes in order: (1) The lowercase evidence token and boolean match the renderer and both refusal paths. (2) JSON values use the exact string and boolean representations. (3) Member admission affects one PR and stack config failure affects the remaining eligible rows, including zero or multiple candidates. (4) An unreadable config, an ordinary read failure, and a timed-out check have distinct evidence values; retry requires a readable config. (5) The patch changes documentation only. The existing tests cited above assert ineligibility on both config refusal paths.
+
+    Scope and line-count checks passed (7 added, 2 removed). git diff --check passed. The launcher FAST gate is in progress and the implementation has no published PR head yet. No actionable defects found.
+  created_at: 2026-12-02T19:22:06.277660710Z
+  modified_at: 2026-12-02T19:22:06.277660710Z
+  session_id: 01a23832214b
 history:
 - id: 01a237aa-e0ef-7942-bbff-badb204492d1
   author: joe
