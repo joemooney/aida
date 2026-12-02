@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0
 
   scripts/store-writers.toml:777–783 — The forge-call writer inventory still claims that rotation needs no lock. Update the append and wrapper entries to describe the sidecar lock and its scope across the size check, rename, and write.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T19:48:29.133814463Z
-modified_at: 2026-11-30T19:48:29.133814463Z
+modified_at: 2026-12-02T06:12:41.453328893Z
 req_type: Task
 tags:
 - carried-from:TASK-3692
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23562-416d-7d62-a106-3e132e97c69e
+  author: joe
+  timestamp: 2026-12-02T06:12:41.453319705Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: cb041a654d0d8c4efdf23c0024c5e205600f58e0
   branch: pr-4985
