@@ -6,28 +6,13 @@
       "target": [
         "--lib"
       ],
-      "scope": "module",
-      "filter": "bug_2698_lease_refusal_tests",
-      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
-      "tests": [
-        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
-        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
-        "bug_2698_refusal_uses_singular_for_one_lease",
-        "task_3678_claim_refusal_suggests_only_mcp_release"
-      ]
-    },
-    {
-      "package": "aida-testkit",
-      "target": [
-        "--lib"
-      ],
+      "filter": "task_3683_candidate_keys_",
+      "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
       "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
       "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
+        "task_3683_candidate_keys_refuse_malformed_bindings",
+        "task_3683_candidate_keys_require_the_marker",
+        "task_3683_candidate_keys_use_certified_bindings"
       ]
     },
     {
@@ -607,6 +592,35 @@
       "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
       "tests": [
         "task3720_multiline_hold_renders_one_pass_row"
+      ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "bug_2698_lease_refusal_tests",
+      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
+      "tests": [
+        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
+        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
+        "bug_2698_refusal_uses_singular_for_one_lease",
+        "task_3678_claim_refusal_suggests_only_mcp_release"
       ]
     },
     {
