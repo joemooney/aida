@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T13:30:39.514307120Z
+modified_at: 2026-12-02T13:46:24.405053307Z
 req_type: Task
 tags:
 - containment
@@ -300,6 +300,26 @@ comments:
     A reference merge (commit dbe14599f883, `(Refs TASK-3838)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-01T17:34:54.031107805Z
   modified_at: 2026-12-01T17:34:54.031107805Z
+- id: 01a23701-a743-7c32-9c4f-03452f3be36a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9cd2bf9554aed2e96479c5daefa5f9a00f616d04. The origin/main merge-base diff is empty. The pending native working-tree diff changes 18 lines across two testkit files, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS for this slice. aida-testkit/src/test_env.rs:157–177 refuses `/dev/shm`, probes filesystem type, and now refuses the remaining `/dev` subtree because the nested profile replaces that mount. The regression at aida-testkit/src/test_env/bwrap_scratch_tests.rs:46 reproduced a `mkdir` attempt under `/dev/pts` on the baseline and passed after the fix. The live BUG-2383 test executed its seat and target write controls and its read-only Cargo-home checks. The BUG-2169 filter passed with the existing restored TMPDIR fixture path. A BUG-2383 legacy fallback from a checkout under `/tmp` was outside this run.
+    - AC2: [evidence: behavioral-test] PASS for the workspace-root rule. The existing workspace join at aida-testkit/src/test_env.rs:120–135 resolves the relative setting. The expanded test at aida-testkit/src/test_env/bwrap_scratch_tests.rs:61–72 creates the target on disk, verifies its resolved path, and checks that CI allocation refuses it before writing. The outcome covers workspace-root invocations. An external Cargo invocation using `--manifest-path` can resolve the path elsewhere.
+    - AC3: [evidence: manual-inspection] Outside this slice. A post-run recursive search of the workspace and lane target roots returned no `aida-bwrap-fixture-*` directories. The existing immediate-child test passed. Nested teardown detection remains open.
+
+    Adversarial sweep. Path canonicalization precedes the `/dev` component comparison, so aliases into `/dev` follow the same guard and sibling names such as `/device` remain distinct. An absolute Cargo target remains absolute and an empty one takes the default. The selector regression exercises fall-through to a usable candidate and the existing target-only case refuses. The masked filesystem returns an error before `mkdir`. No production authority or write grants changed and all existing tests remain enabled. Launcher environment forwarding and operator path spelling are covered by the existing round-three deferrals comment.
+
+    The runner refused `make test-touched` directly. Both Cargo filters from `make test-touched ARGS=--print` ran through the launcher, with the CLI run also covering live BUG-2169 and BUG-2383 tests. Results were 18 testkit tests passed, 18 CLI tests passed with one ignored, and 53 CI guard tests passed. Workspace formatting, the 328-test ratchet source check, and `git diff --check` passed.
+
+    The launcher reported exit 0 for `make check-ci-fast` with 48 gates passing. It reported a stale seed overlay at teardown. The native partial publication declaration was accepted with the `(Refs TASK-3838)` trailer for the host to commit and publish.
+  created_at: 2026-12-02T13:46:24.405053307Z
+  modified_at: 2026-12-02T13:46:24.405053307Z
+  session_id: 01a236f2f326
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe

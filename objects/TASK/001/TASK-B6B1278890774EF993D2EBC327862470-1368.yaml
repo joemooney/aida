@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T13:29:49.584179419Z
+modified_at: 2026-12-02T13:48:08.660814208Z
 req_type: Task
 tags:
 - codex
@@ -24,6 +24,22 @@ comments:
   created_at: 2026-11-24T22:58:08.184757908Z
   modified_at: 2026-11-24T22:58:08.184757908Z
   session_id: 01a20fc57342
+  harness_version: codex-cli 0.167.0
+- id: 01a23703-3e9d-7b73-9cbb-1fd4642dc200
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9cd2bf9554aed2e96479c5daefa5f9a00f616d04
+    Reviewed origin/main...HEAD (empty), the native working diff, and the untracked inventory (empty). The patch is 80 changed lines across four files.
+
+    AC1: [evidence: behavioral-test] PASS for the requested reread-and-compare safeguard. aida-cli-lib/src/config_cmd.rs:1826 binds the edit to the starting HEAD config, checks for changes during consent at :1901, and checks the index and intended bytes before the path commit at :1841. aida-cli/tests/support/codex_init.py:77 injects a concurrent edit after saving. The CLI reports the conflict, preserves the edit and HEAD, and succeeds on a clean retry. The targeted CLI test executed and passed (j20261202T133231365-2-0).
+
+    Probe findings: the worktree and index checks refer to the same project config, the TOML edit preserves the existing parser and inline vendor table, and the existing opt-in fixture retains clean, unstaged, staged, topic-branch, and already-published policy scenarios. The new refusal precedes Git's path commit and retains existing interactive consent and trusted-default-branch routing. The safeguard is a point-in-time comparison. A writer timed after the last comparison and before Git reads the path can still race that read.
+
+    Fixes from validation: scripts/config-trust.toml:112 inventories the HEAD comparison as a probe, and scripts/store-writers.toml:273 classifies the project-only Git write without adding store service authority. The final CI guard run passed 53 tests, the FAST gate passed 48 gates, and formatting, diff whitespace, and the 328-test ratchet inventory passed. Hosted CI awaits publication.
+  created_at: 2026-12-02T13:48:08.660814208Z
+  modified_at: 2026-12-02T13:48:08.660814208Z
+  session_id: 01a236f19b53
   harness_version: codex-cli 0.167.0
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
