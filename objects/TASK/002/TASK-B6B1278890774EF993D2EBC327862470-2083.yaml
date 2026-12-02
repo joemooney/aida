@@ -2,20 +2,26 @@ id: 01a23630-c3ff-73c3-91ed-34700feda2fa
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2083
 agreed_id: TASK-4030
 title: train --check matches the live train on an unreadable human-gate config (ordinary stack evaluated, ledger merge disabled + reason)
-description: |
-  Split out of TASK-3871 (advisor-123 02:56 ruling; #5090 r2 strict CR @f8ce5d69 rejected the in-PR attempt). Today, on an UNREADABLE human-gate config, `aida pr train --check` reports every eligible row as failing, while the live train only disables the OPTIONAL keyed-ledger merge (pr_train_regen.rs:145; add_car_with_ledger tries the ordinary car first, pr_train.rs:490), so --check gives false negatives. Also --check and the train must resolve the gate-policy base ref from the same source.
+description: 'Split out of TASK-3871 (advisor-123 02:56 ruling; #5090 r2 strict CR @f8ce5d69 rejected the in-PR attempt). Today, on an UNREADABLE human-gate config, `aida pr train --check` reports every eligible row as failing, while the live train only disables the OPTIONAL keyed-ledger merge (pr_train_regen.rs:145; add_car_with_ledger tries the ordinary car first, pr_train.rs:490), so --check gives false negatives. Also --check and the train must resolve the gate-policy base ref from the same source.
+
 
   ## Acceptance
+
   - AC1: on an unreadable human-gate config, --check evaluates the ORDINARY stack with the keyed-ledger merge DISABLED and shows the reason; a car rescuable ONLY by the ledger merge shows evidence=unknown (never eligible).
+
   - AC2: --check and the live train resolve the gate-policy base ref ONCE, from the same source (test with a master-default fixture).
-  - AC3: an agreement test: for the same inputs (readable and unreadable config), --check's eligibility matches what the train would admit.
+
+  - AC3: an agreement test: for the same inputs (readable and unreadable config), --check''s eligibility matches what the train would admit.
+
   - The real admission paths stay fail-closed (mandate_ship refusal; LiveTrainForge Transient).
+
+  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T12:17:04.074664708Z
+created_at: 2026-12-02 09:58:15.295580+00:00
+modified_at: 2026-12-02 12:17:04.074664+00:00
 req_type: Task
 tags:
 - strict
@@ -23,140 +29,160 @@ comments:
 - id: 01a2366c-73ac-7a92-9503-4ad5ef9e17a1
   author: joe
   content: 'ADVISOR 2026-12-02 04:04: SCOPE ADDED from TASK-3871 (c): carry the typed GateConfigUnreadable through the recording path (record_exclusions=true) so LiveTrainForge::observe_gate reports Transient and KEEPS members on an unreadable gate config instead of ejecting them (mandate_ship.rs ~732, pr_train.rs ~2911-2927/~5335-5354), plus a read_only=false regression.'
-  created_at: 2026-12-02T11:02:58.203941711Z
-  modified_at: 2026-12-02T11:02:58.203941711Z
+  created_at: 2026-12-02 11:02:58.203941+00:00
+  modified_at: 2026-12-02 11:02:58.203941+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a2366e-fb54-7601-a471-39d1228d4445
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 04:16) TASK-4030 round 1 runs on the INTEGRATION track (branch off 5341659f8d2; the GateConfigUnreadable path exists only there until p78 lands): live recheck → Transient (retain, no land, no eject) + a read_only=false regression, ≤40, STRICT; an independent review is REQUIRED (no integration self-approval: gate code). It rides p78 with TASK-3871. Round 2 (the D1 alignment ACs) runs on MAIN after p78 lands, ≤80.'
-  created_at: 2026-12-02T11:05:47.710468369Z
-  modified_at: 2026-12-02T11:05:47.710468369Z
+  created_at: 2026-12-02 11:05:47.710468+00:00
+  modified_at: 2026-12-02 11:05:47.710468+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a2368f-67d3-7dd0-8f25-2639b054f227
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 5341659f8d2eee2195734e26664ae5b2473fb202 and native worktree diff a7a1b9401b043e0b5c0ed8d788a37b221a539db3. Checked the origin/main merge-base diff for integration context and reviewed the pending diff against origin/integration. The slice changes 40 lines (37 added, 3 removed).
 
+
     Round 1 live pre-land recheck: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2824_train_check_tests.rs:106 reads the real unreadable operator config with LiveChecks read_only=false and drives ForgeRails with scripted transport. It asserts an empty landed and ejected list, the config diagnostic, and one retained live train.
+
 
     Mutation restored the settled refusal. The test failed (0 passed, 1 failed, exit 101) with Outcome { landed: [], ejected: [Ejected { pr: 42, ... }], ci_runs: 1, error: None, ... }. After restoration the regression reported ok and the pr_train filter reported 338 passed, 0 failed. The 53 CI guard tests, cargo fmt check, --only-set (347 tests), make check-ci-fast and git diff --check passed. The first fast run caught the mixed-module manifest rule. Registering all 20 tests in the module fixed it.
 
+
     Adversarial probes covered typed refusal propagation without string matching, the directory-in-place-of-config fixture, and early return before acting on any accumulated member refusals in a multi-car train. The strict pass traced the active mandate and existing train dispatch checks into the recording collector and through the live error classification. Recording still collects sticky exclusions. The config error never yields coverage or releases a hold. Returning Transient keeps it out of the settled-refusal log and ejection path. The existing read-only assertions still execute. Scripted transport leaves exact-head forge and CI evidence to the published integration PR.
 
+
     Round 2 D1 alignment is deferred to main after p78 per the advisor ruling. Native publication is a Refs-only slice for integration, to ride p78 with TASK-3871. Independent STRICT review is required on the published head.
-  created_at: 2026-12-02T11:41:37.057159121Z
-  modified_at: 2026-12-02T11:41:37.057159121Z
+
+    '
+  created_at: 2026-12-02 11:41:37.057159+00:00
+  modified_at: 2026-12-02 11:41:37.057159+00:00
   session_id: 01a23672ebef
   harness_version: codex-cli 0.167.0
 - id: 01a2369a-93fd-7cf1-866c-1c928f88f7c0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4030-live-recheck-transient` at head `adaa740bb300872bd2137904ad5fbd30be013498`.'
-  created_at: 2026-12-02T11:53:49.821441449Z
-  modified_at: 2026-12-02T11:53:49.821441449Z
+  created_at: 2026-12-02 11:53:49.821441+00:00
+  modified_at: 2026-12-02 11:53:49.821441+00:00
   session_id: 01a23672ebef
 - id: 01a2369a-c821-7b10-a096-417c750266f0
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-4030-live-recheck-transient` at head `adaa740bb300872bd2137904ad5fbd30be013498`.'
-  created_at: 2026-12-02T11:54:03.169145671Z
-  modified_at: 2026-12-02T11:54:03.169145671Z
+  created_at: 2026-12-02 11:54:03.169145+00:00
+  modified_at: 2026-12-02 11:54:03.169145+00:00
   session_id: 01a23672ebef
 - id: 01a236ae-0951-71c1-b341-1e28bcec6a8a
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 05:17) TASK-4030 round 1 r2 (codex, STRICT, ≤30 lines, integration). (1) An unreadable gate config must take precedence over (or be preserved alongside) a store-collection failure: a later store error must never mask GateConfigUnreadable into an eject. Check the gate config first, or carry both, and report Transient. (2) The regression drives the LIVE observation path (LiveTrainForge::observe_gate → MemberGateError::observe → the drive() recheck), not just mandate_cover, and also covers the combined case (unreadable config + store collection failure → retained, no eject). Mutation proof for both.'
-  created_at: 2026-12-02T12:15:05.041720861Z
-  modified_at: 2026-12-02T12:15:05.041720861Z
+  created_at: 2026-12-02 12:15:05.041720+00:00
+  modified_at: 2026-12-02 12:15:05.041720+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236ae-c8bb-76f1-82e1-fc7b6e419358
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #5101):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #5101):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: adaa740bb300
+
     Recorded: 2026-12-02T12:13:45.399863122+00:00
+
     Findings:
+
     1. TASK-4030 — aida-cli-lib/src/gate/mandate_ship.rs:730–858: The recording collector already knows the human-gate config is unreadable, but store discovery and the fallible stable-snapshot collection can return TraceEvidenceUnreadable before GateConfigUnreadable is emitted. For example, a persistently dirty relevant spec can exhaust snapshot retries. The recording train adapter at aida-cli-lib/src/pr_train.rs:2918–2937 converts that result to Refused, so two matching pre-land observations retire the train and eject the member. Preserve the observed config failure across store collection errors while retaining sticky exclusion recording where evidence is available. Add a regression combining unreadable config with store collection failure.
+
     2. TASK-4030 — aida-cli-lib/src/tests/story_2824_train_check_tests.rs:133–141: The regression calls LiveChecks::mandate_cover directly and feeds its error to FakeForge. It skips typed_gate_member_with and LiveTrainForge::observe_gate, so a regression that flattens the typed error into Refused on the live pre-land path would still pass. Exercise LiveTrainForge::observe_gate using scripted forge inputs, or share the full production observation path between LiveTrainForge and the regression. Verify the test fails if the live observation converts the unreadable config to a settled refusal.
+
     3. TASK-4030 — aida-cli-lib/src/gate/mandate_ship.rs:857 and aida-cli-lib/src/pr_train.rs:2920: Add TASK-4030 trace comments to the production branches that preserve and classify the typed refusal. The current TASK-4030 trace is on the regression test.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-02T12:15:54.043038637Z
-  modified_at: 2026-12-02T12:15:54.043038637Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-02 12:15:54.043038+00:00
+  modified_at: 2026-12-02 12:15:54.043038+00:00
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
 - id: 01a236af-4769-7662-8be1-b0258dfcee6e
   author: joe
   content: 'r1 strict CR #5101 @adaa740b'
-  created_at: 2026-12-02T12:16:26.473494252Z
-  modified_at: 2026-12-02T12:16:26.473494252Z
+  created_at: 2026-12-02 12:16:26.473494+00:00
+  modified_at: 2026-12-02 12:16:26.473494+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236af-b5e6-7d92-9d21-61f878fc4108
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 05:17) TASK-4030 round 1 r2 (codex, STRICT, ≤30 lines, integration). (1) An unreadable gate config must take precedence over (or be preserved alongside) a store-collection failure: a later store error must never mask GateConfigUnreadable into an eject. Check the gate config first, or carry both, and report Transient. (2) The regression drives the LIVE observation path (LiveTrainForge::observe_gate → MemberGateError::observe → the drive() recheck), not just mandate_cover, and also covers the combined case (unreadable config + store collection failure → retained, no eject). Mutation proof for both.'
-  created_at: 2026-12-02T12:16:29.951959010Z
-  modified_at: 2026-12-02T12:16:29.951959010Z
+  created_at: 2026-12-02 12:16:29.951959+00:00
+  modified_at: 2026-12-02 12:16:29.951959+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236b0-3c4a-7472-8c4b-51f1e2d814f9
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 05:19) SUPERSEDES the 05:17 ruling''s cap: r2 runs as launched, ≤50 lines. Scope: GateConfigUnreadable takes precedence over TraceEvidenceUnreadable (and any store/snapshot failure) → Transient, never Refused/eject; the regression drives the real typed_gate_member_with + LiveTrainForge::observe_gate path, including the B1 ordering case; mutation proof; trace comments folded in.'
-  created_at: 2026-12-02T12:17:04.074664708Z
-  modified_at: 2026-12-02T12:17:04.074664708Z
+  created_at: 2026-12-02 12:17:04.074664+00:00
+  modified_at: 2026-12-02 12:17:04.074664+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236c4-7c65-77b3-bf5f-4e1abc8d3693
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 3ff3d82be6368ef5c82224a41c1afdc3b3e6b180 against origin/main plus the native working diff.
 
+
     - B1: [evidence: behavioral-test] mandate_ship.rs:732 and :855 preserve the observed config refusal across store discovery and snapshot collection. The recording path still attempts sticky exclusion collection. The dirty-spec mutation put the collection error first and the recheck ejected PR 42 with “the store changed while collecting exclusions (5 attempts)”.
+
     - B2: [evidence: behavioral-test] pr_train.rs:2344 is the production typed observer shared by LiveTrainForge and the scripted pre-land drive. The train-check regression covers both store conditions. Mutating GateConfigUnreadable to a settled refusal ejected PR 42 with “gate config unreadable” in the clean-store case. Both mutation tests failed as intended and the mutations were restored.
+
     - D: [evidence: manual-inspection] TASK-4030 traces are present at mandate_ship.rs:858 and pr_train.rs:2929.
+
 
     The authority sweep found no added admission path. Existing exclusions still record only at recording sites and a config read error cannot provide coverage. The fixture exercises a directory in place of the config file, both store states, and repeated rechecks. The targeted suite passed 20 tests on the pre-final equivalent draft. The final fast gate passed after formatting was corrected. The CI guard suite passed 53 tests and the source ratchet matched 348 tests.
 
+
     The retained patch is 50 changed lines, including 30 production lines. Finding 2 is the publication blocker under the binding 30-line total cap. The native branch retains the patch uncommitted.
-  created_at: 2026-12-02T12:39:35.756248953Z
-  modified_at: 2026-12-02T12:39:35.756248953Z
+
+    '
+  created_at: 2026-12-02 12:39:35.756248+00:00
+  modified_at: 2026-12-02 12:39:35.756248+00:00
   session_id: 01a236b08034
   harness_version: codex-cli 0.167.0
 - id: 01a236c9-151b-7511-a8a3-a6941fd99206
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4030-live-recheck-transient` at head `3ff3d82be6368ef5c82224a41c1afdc3b3e6b180`.'
-  created_at: 2026-12-02T12:44:37.531157932Z
-  modified_at: 2026-12-02T12:44:37.531157932Z
+  created_at: 2026-12-02 12:44:37.531157+00:00
+  modified_at: 2026-12-02 12:44:37.531157+00:00
   session_id: 01a236b08034
 - id: 01a236d5-e84b-70f1-8ee5-f11dec691d5f
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 06:00) TASK-4030 round 1 r2 RELAUNCH from the salvaged draft (dell1 .aida/tmp-briefs/TASK-4030-r2-draft.patch): the cap is ≤50 LINES (supersedes every earlier ≤30). The draft is 50 lines (30 production + 20 test) with both mutations proven: commit, push and run the gates only, no scope change. STRICT, integration.'
-  created_at: 2026-12-02T12:58:13.890163333Z
-  modified_at: 2026-12-02T12:58:13.890163333Z
+  created_at: 2026-12-02 12:58:13.890163+00:00
+  modified_at: 2026-12-02 12:58:13.890163+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236d6-6dbe-7823-b998-686e2d8ca0ac
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 06:00) TASK-4030 round 1 r2 RELAUNCH from the salvaged draft (dell1 .aida/tmp-briefs/TASK-4030-r2-draft.patch): the cap is ≤50 LINES (supersedes every earlier ≤30). The draft is 50 lines (30 production + 20 test) with both mutations proven: commit, push and run the gates only, no scope change. STRICT, integration.'
-  created_at: 2026-12-02T12:59:12.190999184Z
-  modified_at: 2026-12-02T12:59:12.190999184Z
+  created_at: 2026-12-02 12:59:12.190999+00:00
+  modified_at: 2026-12-02 12:59:12.190999+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 - id: 01a236d6-f18e-7ff3-a04c-06669282dd8f
   author: joe
   content: 'relaunch: cap-only punt from a superseded ruling'
-  created_at: 2026-12-02T12:59:45.934561056Z
-  modified_at: 2026-12-02T12:59:45.934561056Z
+  created_at: 2026-12-02 12:59:45.934561+00:00
+  modified_at: 2026-12-02 12:59:45.934561+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
-  timestamp: 2026-12-02T10:11:32.962280704Z
+  timestamp: 2026-12-02 10:11:32.962280+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes:
@@ -165,7 +191,7 @@ history:
     new_value: Approved
 - id: 01a2363d-5070-7fe0-9dac-5c13db237a72
   author: joe
-  timestamp: 2026-12-02T10:11:57.680072534Z
+  timestamp: 2026-12-02 10:11:57.680072+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes:
@@ -174,14 +200,14 @@ history:
     new_value: strict
 - id: 01a23673-3455-7353-b342-6b2667f0c487
   author: aida-session-start
-  timestamp: 2026-12-02T11:10:49.429039859Z
+  timestamp: 2026-12-02 11:10:49.429039+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a236ae-5cba-71d2-8d57-bb5dd9e026fd
   author: joe
-  timestamp: 2026-12-02T12:15:26.394695017Z
+  timestamp: 2026-12-02 12:15:26.394695+00:00
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes:
@@ -190,23 +216,30 @@ history:
     new_value: Approved
 - id: 01a236b0-c43d-7e41-9419-fdac620aa880
   author: aida-session-start
-  timestamp: 2026-12-02T12:18:03.965788560Z
+  timestamp: 2026-12-02 12:18:03.965788+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a236c4-8b7d-7813-9fd7-15a36eed1a65
   author: dirtlab
-  timestamp: 2026-12-02T12:39:40.157585668Z
+  timestamp: 2026-12-02 12:39:40.157585+00:00
   session_id: 01a236b08034
   harness_version: codex-cli 0.167.0
   changes:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a236d4-97ad-79d1-89b2-202217ac08a5
+  author: aida-pr-open
+  timestamp: 2026-12-02 12:57:11.853355+00:00
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 - id: 01a236d5-8387-7a22-877d-a822d043e69a
   author: joe
-  timestamp: 2026-12-02T12:58:12.231382352Z
+  timestamp: 2026-12-02 12:58:12.231382+00:00
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
