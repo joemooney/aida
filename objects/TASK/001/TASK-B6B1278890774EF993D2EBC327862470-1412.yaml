@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:29:44.911270598Z
-modified_at: 2026-12-02T08:30:59.379374685Z
+modified_at: 2026-12-02T08:33:36.430637445Z
 req_type: Task
 tags:
 - review-debt
@@ -29,6 +29,31 @@ relationships:
   target_id: 01a20efb-5c6a-77c3-b09b-c447d4ebd25f
   created_at: 2026-11-25T07:30:40.935274577Z
   created_by: joe
+comments:
+- id: 01a235e2-a1e6-7752-9700-ea1f147c6dbb
+  author: dirtlab
+  content: |-
+    TASK-3373 — Closed as already fixed by 0342dcf6cef (#4529), present at integration tip 3c443bd68a3. aida-cli-lib/src/tests/bug_2144_2146_containment_refusal_tests.rs:29 checks Codex init guidance without the Claude suggestion and preserves the AGY assertion.
+    TASK-3374 — Closed as already fixed by 0342dcf6cef (#4529). aida-cli-lib/src/init_cmd.rs:5559 handles the optional setup error as a warning and continues into role setup, and aida-cli/tests/support/codex_init.py:96 covers inline TOML with both the warning and subsequent role output.
+  created_at: 2026-12-02T08:32:51.597708194Z
+  modified_at: 2026-12-02T08:32:51.597708194Z
+  session_id: 01a235dfdd8d
+  harness_version: codex-cli 0.167.0
+- id: 01a235e3-46fb-7671-9a79-4963c1f9b45f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3c443bd68a3554029de448267dfa091787e317a5. Reviewed the origin/main merge-base diff and the native HEAD diff. The merge-base diff includes pre-existing integration commits. The task patch against origin/integration adds 17 documentation lines.
+
+    AC1: [evidence: documentation-inspection] Satisfied by closure evidence for both findings. Confirmed 0342dcf6cef is an ancestor of HEAD, read the vendor-specific refusal assertions and the warning-and-continuation caller, and verified all three source links in docs/internal/testing/containment-conformance.md:285.
+
+    Deep pass: The documentation matches the command text and warning path. The cited fixture covers a valid inline TOML table and checks both outputs. Both findings are accounted for once, and all linked files and line anchors resolved at the reviewed tip. The task patch changes documentation only and leaves the existing refusal assertions in place. No actionable defect was found in the task patch.
+
+    Residual coverage: No hosted CI evidence exists for the pending host commit. The inline-table CLI regression was inspected in source.
+  created_at: 2026-12-02T08:33:36.430637445Z
+  modified_at: 2026-12-02T08:33:36.430637445Z
+  session_id: 01a235dfdd8d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2119c-ff99-7070-b615-fde111695c82
   author: joe

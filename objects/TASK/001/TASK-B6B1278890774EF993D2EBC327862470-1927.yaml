@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-02T08:15:44.221284318Z
+modified_at: 2026-12-02T08:31:20.136572184Z
 req_type: Task
 relationships:
 - rel_type:
@@ -486,6 +486,25 @@ comments:
   modified_at: 2026-12-02T08:11:06.261476572Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a235e1-34c5-7d53-9a67-563c6b2f5ced
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD e1720a6a0ce3cf0db2a7bab683d7968ab38c1f6a for PR #5043 against merge base 10f31e50ee3b92c26cfb208809ff596a76cf16fd, under the advisor's merge-only ruling. The tracked worktree diff and untracked-file inventory were empty.
+
+    - AC1 [evidence: behavioral-test] The trusted opt-in rendering test in aida-cli-lib/src/review_blocking.rs:305 checks the requirement for a concrete failing scenario within a claimed criterion and tied to changed code. The master guidance is at aida-core/templates/skills/aida-review.md:1503.
+    - AC2 [evidence: behavioral-test] The same rendering test checks the net-safety rule. The master guidance requires a pinned main comparison and routes hardening to a follow-up at aida-core/templates/skills/aida-review.md:1510.
+    - AC3 [evidence: behavioral-test] The fixture in aida-cli-lib/src/review_launch.rs:567 checks a dispatcher-provided round three and an earlier distinct head when the latest record is WAITING on the current head. The merge preserves the approved implementation byte for byte. The fixture's scope is the dispatched, pinned-head path.
+    - AC4 [evidence: behavioral-test] The launch test at aida-cli-lib/src/tests/task_4014_review_launch_tests.rs:3 compares prompt and argv bytes for absent and false settings. The rendering test exercises boolean parsing, inline comments, worktree overrides, and malformed blocking policy. The config inventory and reader agree on the key and trusted config source (scripts/config-trust.toml:1005 and aida-cli-lib/src/gate/kernel_deps.rs:915).
+
+    Replaying the two parents in scratch storage reproduced a conflict only in scripts/ratchet-set.json. The resolved file contains the exact 35-group union and preserves the other manifest data. All 41 non-manifest paths changed since the approved head match origin/main, and the PR's pre-merge source, configuration, tests, and template match the approved head. The resolution preserves both parents' test coverage and introduces no authority path. No merge-specific fixes were needed.
+
+    Validation passed at the merged head: cargo fmt --all -- --check, both Git whitespace checks, make check-templates, check-ratchets.py --only-set (323 tests enumerated), all three focused TASK-4014 tests, all 53 CI guard tests, and all 48 fast gates. The latter two runner jobs exited 0 and reported a stale seed overlay after execution. The remote branch was still at first parent 94e9fa835e when checked. Publication belongs to the native host, and the train entry belongs to Joe's trigger.
+  created_at: 2026-12-02T08:31:20.136572184Z
+  modified_at: 2026-12-02T08:31:20.136572184Z
+  session_id: 01a235d2a2af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe

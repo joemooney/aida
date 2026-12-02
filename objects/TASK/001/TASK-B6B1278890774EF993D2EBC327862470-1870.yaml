@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T03:26:07.723406385Z
-modified_at: 2026-12-02T08:24:04.834744596Z
+modified_at: 2026-12-02T08:37:38.490810655Z
 req_type: Task
 tags:
 - carried-from:TASK-3578
@@ -63,6 +63,26 @@ comments:
   modified_at: 2026-12-02T07:56:35.022980282Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a235e6-faf5-70d0-ad9d-26cfa2a0af18
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 10f31e50ee3b92c26cfb208809ff596a76cf16fd. The merge-base diff against origin/main is empty. I reviewed the native worktree diff against HEAD, with no untracked additions. The patch has 43 insertions and 4 deletions. Its binary diff SHA-256 is 15aaa5708825dc9c69624733a6ca9247f4653c0c791cc98b85f8643684984853.
+
+    - AC1: [evidence: behavioral-test] The human action escapes ESC, newline, and backtick in a scaffold path. The regression compares the rendered action byte-for-byte with the expected single-line text at aida-cli/tests/task_3956_init_first_id.rs:235.
+    - AC2: [evidence: behavioral-test] The mixed-path finding explains that escaped paths have no copyable command. Its exact action contains no command. The same test verifies the ordinary-only action text at aida-cli/tests/task_3956_init_first_id.rs:252.
+    - Probe 1, cross-reference consistency. The display text and notice use the same escaped value at aida-cli-lib/src/doctor/uncommitted_scaffold.rs:42. The reporter prints the action directly at aida-cli-lib/src/doctor/report.rs:513.
+    - Probe 2, format edge cases. Git status supplies NUL-delimited paths, so an embedded newline stays inside a single record. The display pass escapes the newline and backtick. A literal backslash in a path is escaped by Rust before the explicit backtick replacement.
+    - Probe 3, multiplicity. Zero paths exit before building a finding. A single ordinary path and mixed ordinary/escaped paths are covered by the regression. The notice is emitted once if any entry is escaped.
+    - Probe 4, adversarial inputs. The fixture includes an ESC, a newline, and a backtick in the same pathname. Leading dash and shell punctuation in matching filenames remain display data because the finding contains no command.
+    - Probe 5, authority. The diff changes display text and test coverage. It grants no authority.
+    - Fixes after review. I adapted the salvaged JSON test to check the terminal action directly. The existing JSON regression remains in place.
+    - Residual limits. Git pathnames that are invalid UTF-8 still return the existing scan error. Exact-head hosted CI is pending host publication.
+    - Validation. The scaffold test filter passed all 3 executed tests (lane job j20261202T082522258-2-0). All 53 aida-ci-guards library tests passed (j20261202T082529990-2-0). The FAST gate passed all 48 gates (j20261202T082537875-2-0). Workspace formatting, ratchet registration for 323 tests, and git diff whitespace checks passed.
+  created_at: 2026-12-02T08:37:38.490810655Z
+  modified_at: 2026-12-02T08:37:38.490810655Z
+  session_id: 01a235da4e27
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2303b-942b-7ba1-9544-9bc98cc6d86c
   author: joe
