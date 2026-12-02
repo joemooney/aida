@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T05:36:33.650511005Z
+modified_at: 2026-12-02T05:56:46.345146171Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -377,6 +377,13 @@ comments:
   created_at: 2026-12-02T05:36:33.650507583Z
   modified_at: 2026-12-02T05:36:33.650507583Z
   session_id: 01a2351d0321
+- id: 01a23553-af86-78f2-b39c-2b8a728cf706
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T05:56:46.598785416Z
+  modified_at: 2026-12-02T05:56:46.598785416Z
+  session_id: 01a23550e89c
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
@@ -542,6 +549,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a23553-af86-78f2-b39c-2b7e88749390
+  author: aida-orchestrator
+  timestamp: 2026-12-02T05:56:46.598783582Z
+  session_id: 01a23550e89c
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
@@ -554,3 +570,19 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 540d5666b2b68813b3ad8e9ed1e33923550705df
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3680 (completing scope) — request changes. Used the generated worksheet and inspected the full five-file diff for landed tree 0e9add5727d8761e408739cf6a335a0ea9dbe6b0 on protected base a1c7bf67586e98c9fdef76df7b9820e05d58f798. Attesting original head f733bdb0bd23a591e657d406e8d3a563d61425aa.
+    AC1 — Explicit booleans take precedence, absent fields use the legacy filename for classification, and normal session labels are preserved — verified by leases.rs:382–395 and the fixture matrix selected by cargo test -p aida-cli-lib bug_2698_lease_refusal_tests.
+    AC2 — The PR description inventories consumers, and the classification leaves blocker selection and destructive operations unchanged — verified by the PR's Lease-kind consumers section and the source call chain from the strict scan through canonical_branch_lease_refusal to queue pickup and phase-1 admission. MCP release keeps its explicit-field check.
+    Snapshot and no diagnostic reopen — verified by the scan-to-formatter data flow and the replacement/inotify test with a positive control, selected by cargo test -p aida-cli-lib bug_2698_refusal_keeps_scanned_kind_without_opening_replacement.
+    Oversized unrelated leases and lock-only entries retain their prior handling, and oversized matching leases still block — verified by the branch check before the classification limit and the regression selected by cargo test -p aida-cli-lib task_3680_canonical_resume_ignores_oversized_nonblockers.
+    Unknown kinds from non-boolean metadata or oversized matching leases give inspection-only guidance — verified by the formatter branch and the mixed-blocker and oversized regressions.
+    Legacy prefixed lease with no mcp_claim has both the correct classification and a correct next-step hint — unverified. The fixture verifies the label, but its asserted release command is refused by the MCP handler for this input.
+    The ratchet manifest retains all prior groups and test entries and adds the replacement test. Exact-head FAST gates passed. FAST compilation and merge-hold status were pending at review time. Behavioral tests were reviewed in source and no local tests ran.
+  recovery_hint: address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T05:56:46.345146171Z
