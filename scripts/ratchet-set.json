@@ -2,10 +2,16 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli-lib", "target": ["--lib"],
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
       "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
-      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs", "scope": "filter",
-      "tests": ["task3691_review_watch_admit_change_reprobes_moved_base"]
+      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task3691_review_watch_admit_change_reprobes_moved_base"
+      ]
     },
     {
       "package": "aida-cli-lib",
@@ -625,6 +631,18 @@
       "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task3720_multiline_hold_renders_one_pass_row",
+      "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
+      "tests": [
+        "task3720_multiline_hold_renders_one_pass_row"
       ]
     }
   ],
