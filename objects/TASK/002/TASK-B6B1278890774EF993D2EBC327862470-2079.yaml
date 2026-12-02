@@ -1,0 +1,32 @@
+id: 01a235de-cfa3-7de1-a6ef-9908b5364c30
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2079
+title: 'Review follow-up: aida-cli-lib/src/pr_train_check.rs:662 — An unreadable config makes every previously eligi'
+description: |-
+  From TASK-3871
+  Reviewed sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
+
+  aida-cli-lib/src/pr_train_check.rs:662 — An unreadable config makes every previously eligible row fail before even attempting the ordinary stack. The live train disables only the optional keyed ledger merge on the same error (aida-cli-lib/src/pr_train_regen.rs:145), and add_car_with_ledger tries the ordinary car first (aida-cli-lib/src/pr_train.rs:490). As a result --check now gives false negatives even for clean, non-mandate PRs requiring no ledger merge. Preserve ordinary stacking and report evidence=unknown when unreadable policy prevents deciding an otherwise applicable ledger fallback. The current two-row fixture can assert the first ordinary car stays eligible and the second row that needs the fallback is unknown.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-02T08:28:44.323846663Z
+modified_at: 2026-12-02T08:28:44.323846663Z
+req_type: Task
+tags:
+- carried-from:TASK-3871
+- finding-hash:23364d46
+- from-review:TASK-3871
+relationships:
+- rel_type: References
+  target_id: 01a20dfa-4e42-7440-8376-6ca479c5ac15
+  created_at: 2026-12-02T08:29:08.713014186Z
+filed_at:
+  code_sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
+  branch: pr-5090
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0e6b3cd2d13
+  vendor: claude
+  session: 01a235dbe23d
+  harness_version: 2.1.331 (Claude Code)
