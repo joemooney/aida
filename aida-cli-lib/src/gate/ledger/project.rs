@@ -33,6 +33,12 @@ pub(super) struct SpecIndex {
     pub(super) changes: Vec<String>,
 }
 
+// trace:TASK-3688 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static KEY_DIRECTORY_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Every key the ledger holds verdicts under, read from `start`: each
 /// change with a ledger file (`PR-<N>`) and each indexed spec, sorted. A
 /// reader that enumerates the legacy verdict directory unions these in, so
@@ -44,6 +50,8 @@ pub(crate) fn recorded_keys(start: &Path) -> Vec<String> {
     };
     let dir = ledger_dir(&root);
     let stems = |dir: PathBuf, ext: &str| -> Vec<String> {
+        #[cfg(test)]
+        KEY_DIRECTORY_SCANS.with(|n| n.set(n.get() + 1));
         std::fs::read_dir(dir)
             .into_iter()
             .flatten()
