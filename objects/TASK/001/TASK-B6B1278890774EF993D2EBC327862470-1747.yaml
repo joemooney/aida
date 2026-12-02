@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T05:16:23.675673162Z
+modified_at: 2026-12-02T05:48:53.381470213Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -250,6 +250,23 @@ comments:
   modified_at: 2026-12-02T05:09:38.533745675Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2354c-7965-7f90-9957-e40b9c905a13
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ed7ac0809c02906b673b841e280a262197ea4815; pending native worktree diff 7d47b19db30bde6b43f44e26c446e313e8669aff. Reviewed origin/main...HEAD and the pending diff. Round 4 is 40 changed lines (32 additions, 8 deletions).
+
+    AC1: [evidence: behavioral-test] The pull slot survives leader reap through confirmed group disappearance (aida-cli-lib/src/pr_train_journal.rs:241). Ready children are reaped immediately with a deadline check on each pass (aida-cli-lib/src/pr_train_journal.rs:186). The isolated interrupt test at aida-cli-lib/src/tests/story_1690_train_tests.rs:7449 covers the existing INT/TERM cases, cancellation after leader reap with an adopted helper, and 300 exited children. The restored targeted run passed 21 tests, including journal, interrupt and next-train cases (job j20261202T054611262-6-0).
+
+    Mutation evidence: Removing the leader-exit cleanup left the group present (killpg probe returned 0, expected -1; job j20261202T054112624-6-0). Restoring the per-child backoff left the 300-member group present at the deadline and failed with “aida pull group did not stop” (job j20261202T054343778-8-0). Both mutations exited 101 and were restored.
+
+    Deep pass: Signal and wait operations use the dedicated pull PGID. Only ESRCH confirms group disappearance. The regressions exercise leader-only, adopted-helper and many-helper cases, including the poll-winning cancellation order. Reviewed deadline expiry and already-reaped leader paths. The deadline keeps the slot recorded and produces an error. The diff adds no authority surface or bypass and preserves the prior interrupt cases. Cleanup remains bounded and scoped to ordinary same-group descendants.
+
+    Validation: cargo fmt --all -- --check passed. check-ratchets.py --only-set matched 318 tests. The CI guard library passed all 53 tests, and make check-ci-fast passed all 48 gates. Hosted CI for the host-created commit is pending publication.
+  created_at: 2026-12-02T05:48:53.381470213Z
+  modified_at: 2026-12-02T05:48:53.381470213Z
+  session_id: 01a2352e5a2d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
