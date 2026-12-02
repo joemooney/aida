@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:27:52.309348085Z
-modified_at: 2026-12-02T00:54:47.468459450Z
+modified_at: 2026-12-02T01:18:45.581923362Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -37,6 +37,22 @@ comments:
   modified_at: 2026-12-02T00:49:44.951792257Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23455-2be1-77b1-8af1-b550e66716f3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c. Reviewed the merge-base diff, the native worktree diff (patch hash f9ae5133ae0e28a57e1dd21cd0b327101ab4c1c1), and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The supplied main performs the disk preflight during launch. The new pickup check measures headroom after sync, branch reconciliation, and duplicate-claim eligibility, before setup. A current typed refusal uses the existing queue deferral and exit handling. See aida-cli-lib/src/queue_cmd/work.rs:6516 and the continued-low case at aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1967.
+    AC2: [evidence: behavioral-test] PASS. The existing pickup regression now covers both outcomes through the pull path. Continued low headroom returns exit 36, annotates the row, and leaves a disk-deferred receipt without a lease. Recovery is simulated by lowering the floor during the pull, and the pickup reaches vendor preflight. See aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:1934 and :1991.
+
+    Probes covered typed error and receipt consistency, TOML and shell path quoting, empty and multiple queue-member routing through the existing deduplication, and duplicate-claim ordering. Measurement errors still refuse without annotating the queue. The new check grants no authority. Fixed the sync stub to use the fixture's absolute config path. The existing test was extended in place, so the final patch retains the original ratchet manifest. The launch check still measures again if disk availability changes after pickup admission. The recovery fixture stops at vendor preflight and does not spawn a vendor.
+
+    Validation on the final patch: 12 targeted tests, 52 aida-ci-guards tests, 48 fast gates, formatting, ratchet-set source check (311 tests), and git diff --check passed. Hosted CI follows host publication.
+  created_at: 2026-12-02T01:18:45.581923362Z
+  modified_at: 2026-12-02T01:18:45.581923362Z
+  session_id: 01a2343d4791
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
   author: joe
