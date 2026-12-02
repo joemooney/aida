@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-13T21:43:19.156273375Z
-modified_at: 2026-11-29T16:50:09.115682680Z
+modified_at: 2026-12-02T04:33:36.971423415Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -59,6 +59,18 @@ comments:
   created_at: 2026-11-29T13:33:44.810994009Z
   modified_at: 2026-11-29T13:33:44.810994009Z
   session_id: 01a22763a665
+- id: 01a23508-2394-7963-b919-fe93171a5146
+  author: joe
+  content: |-
+    Folded deferred finding (from TASK-3676, folded 2026-12-01 per advisor-123 / Joe open-count emergency; TASK-3676 rejected as folded): Review follow-up: When reprobe_rework records rework-cleared, the implementer rework task dispatched earlier
+    From BUG-2566
+    Reviewed sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
+
+    When reprobe_rework records rework-cleared, the implementer rework task dispatched earlier is not withdrawn. The review then proceeds while that rework item may still be queued, so the implementer can push a redundant conflict fix (any new head supersedes the review). Consider cancelling or annotating the dispatched rework when the receipt retires.
+  created_at: 2026-12-02T04:33:36.971423415Z
+  modified_at: 2026-12-02T04:33:36.971423415Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a1d8cb-97e9-73a1-b380-fc9a5da1a32e
   author: joe
