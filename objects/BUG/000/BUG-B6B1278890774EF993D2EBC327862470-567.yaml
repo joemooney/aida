@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-02T12:59:49.279212704Z
+modified_at: 2026-12-02T16:11:48.815919573Z
 req_type: Bug
 tags:
 - strict
@@ -466,6 +466,13 @@ comments:
   content: 'EVIDENCE (advisor 2026-12-02 06:00): TASK-4030 r2 punted on a ≤30 cap from a 05:17 ''queue rework --ruling'' although a 05:19 ''Advisor ruling:'' comment superseded it to ≤50. The pickup prefers the queue-item ruling over a later comment, so superseding by comment alone does NOT work. Work-around: re-queue with the corrected --ruling.'
   created_at: 2026-12-02T12:59:49.279212704Z
   modified_at: 2026-12-02T12:59:49.279212704Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23787-2953-72a1-8917-560a7bd561d0
+  author: joe
+  content: 'EVIDENCE (advisor 2026-12-02 09:10): TASK-3978 S1''s pickup surfaced a stale finding from an earlier round, and the lane worked it instead of the brief''s AC1, despite the brief''s ''ignore pickup findings'' line. Lanes weight the pickup''s findings over the brief. Fix direction: pickup shows findings only for the CURRENT round''s ruling.'
+  created_at: 2026-12-02T16:11:48.815919573Z
+  modified_at: 2026-12-02T16:11:48.815919573Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
