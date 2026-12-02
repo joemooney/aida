@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T14:18:03.622781210Z
+modified_at: 2026-12-02T14:38:33.121028661Z
 req_type: Task
 tags:
 - codex
@@ -80,6 +80,22 @@ comments:
   modified_at: 2026-12-02T14:12:16.087494857Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23731-64ff-7971-b231-325de5888088
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bffdcba035290910c37db33bf02391aa7e1caead. Reviewed the merge-base diff against origin/main and the native working-tree diff. No untracked additions. The r2 diff totals 24 changed lines (22 insertions, 2 deletions).
+
+    - AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/config_cmd.rs:1856 compares raw HEAD blob bytes against the config init wrote and refuses before reporting commit success if Git fails or the bytes differ. bug_2752_codex_init_and_advisor_launch exercises the commit-time edit, confirms the edit reached the committed blob and checks the rerun hint (aida-cli/tests/support/codex_init.py:91). The same fixture verifies the earlier pre-commit refusal and the successful opt-in.
+    - FAST compilation repair: both test callers now use apply_init_native_offer (aida-cli-lib/src/tests/task_2631_containment_tests.rs:533 and aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs:351). Workspace test compilation and both affected tests passed.
+    - Probe findings: Preflight and post-commit use the canonical config path. The post-commit comparison preserves whitespace, comments and line endings. Missing or unreadable blobs fail closed. The single-path commit leaves unrelated staged paths out. Interactive Codex init on the default branch still requires consent and a clean config. The published-policy refusal test passed and the commit-time race fixture exercises the new refusal. No test assertions were removed or disabled.
+    - Residual risk: The post-commit check samples HEAD after Git returns. A mismatching local commit is retained for operator review and correction. Git clean filters that alter config bytes also trigger the refusal.
+    - Validation: cargo fmt --all -- --check and git diff --check passed. check-ratchets.py --only-set matched 328 tests. cargo check --profile agent --workspace --tests passed. The targeted run passed 165 library tests and 1 CLI regression. The CI-guards library passed 53 tests. make check-ci-fast passed 48 gates. Hosted CI for the host-published commit is pending publication.
+  created_at: 2026-12-02T14:38:33.121028661Z
+  modified_at: 2026-12-02T14:38:33.121028661Z
+  session_id: 01a23721686e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
