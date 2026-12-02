@@ -16,9 +16,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T10:35:52.579228173Z
+modified_at: 2026-12-02T10:50:05.313805344Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0f1444e4
+- deferred-comment:finding-hash:d00c97ba
 - review-debt
 relationships:
 - rel_type: Supersedes
@@ -166,6 +168,30 @@ comments:
   modified_at: 2026-12-02T10:39:23.815900329Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2365f-d548-72d2-994b-5d6cfc3b2c39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d00c97ba
+
+    from-review:TASK-3902
+    Reviewed sha: 8da321dfceab59c717563ed8f374664de8903b93
+
+    Prior finding D1, deferred in TASK-3902: aida-cli-lib/src/seat_clone.rs:2605 and :2948 only credit an advertised remote head when its commit object is available locally. A published seat can be retained when origin advances to an unfetched descendant, even when the finished spec and forge history otherwise qualify for reap. Report the unverified coverage and corroborate ancestry for applied reap without changing tracking refs during preview.
+  created_at: 2026-12-02T10:49:39.912573661Z
+  modified_at: 2026-12-02T10:49:39.912573661Z
+  session_id: 01a2365c98c3
+- id: 01a23660-3881-7fe2-9577-7e7fa7742108
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f1444e4
+
+    from-review:TASK-3902
+    Reviewed sha: 8da321dfceab59c717563ed8f374664de8903b93
+
+    Prior finding D2, deferred in TASK-3902: aida-cli-lib/src/seat_clone.rs:2686 buffers subprocess output before applying the cap on distinct advertised OIDs at :2700. Large advertisements or transport diagnostics can consume substantial host memory. Bound subprocess output in bytes and discard incomplete publication evidence.
+  created_at: 2026-12-02T10:50:05.313801674Z
+  modified_at: 2026-12-02T10:50:05.313801674Z
+  session_id: 01a2365c98c3
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
