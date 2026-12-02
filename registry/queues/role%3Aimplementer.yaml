@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22cda-e375-74b3-a4d5-4f1e4bb29358
+  position: -1681000
+  added_by: role:implementer
+  note: PR-5078 at ab298b870030f8a313b1115caf1c378bbea35883 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-02T01:38:04.290867512Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22816-b58b-7401-a973-6f18e7bafb3d
   position: -1680000
   added_by: role:implementer
