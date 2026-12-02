@@ -1,0 +1,8 @@
+- user_id: claude-product-17
+  requirement_id: 01a2383e-7776-7e23-b247-b8f69e8bd2a8
+  position: 1000
+  added_by: claude-product-17
+  note: auto-queued by `session end` (01a23820); covers 1 spec
+  added_at: 2026-12-02T19:34:33.395973443Z
+  for_role: reviewer
+  added_by_machine: imac
