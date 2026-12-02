@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T09:22:05.549021692Z
-modified_at: 2026-11-30T05:22:05.602820647Z
+modified_at: 2026-12-02T05:34:01.186137228Z
 req_type: Task
 tags:
 - carried-from:STORY-3120
@@ -146,6 +146,13 @@ comments:
   created_at: 2026-11-29T22:27:32.019078335Z
   modified_at: 2026-11-29T22:27:32.019078335Z
   session_id: 01a229478465
+- id: 01a2353f-374d-7c72-a7e3-1a8dd8f55cd3
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-3757: Review follow-up: aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes ind From TASK-3623 Reviewed sha: 61b7193bb0eb08adc83ecf919276f1cf155a99db  aida-core/src/review_engine.rs:3023, :3056–3062 and :3077–3090. Severity sorting makes indirect documentation matches deterministic because the lookup scans already-enriched messages and unmatched documentation rows. For example, a low code finding citing alpha_fn and beta_fn absorbs a high document finding citing those identifiers plus gamma_fn and delta_fn. A medium document finding citing only gamma_fn and delta_fn then disappears into that code row even though it shares no identifiers with the original code message. Before sorting, a medium-first batch kept that document row independently reported. Freeze the original code identifier sets for doc matching and keep unmatched docs out of the code candidate list. \n--- TASK-HOME-1749: Review follow-up: aida-core/src/review_engine.rs:3067–3088 and aida-cli-lib/src/review_prepare.rs:650–665, : From TASK-3623 Reviewed sha: 61b7193bb0eb08adc83ecf919276f1cf155a99db  aida-core/src/review_engine.rs:3067–3088 and aida-cli-lib/src/review_prepare.rs:650–665, :767–771. Promoting a code primary to its documentation counterpart’s severity leaves the original documentation row in the suppressed list, which already participates in threshold evaluation. A low code row folded with a high documentation row now produces '2 findings meet or exceed --fail-on high' where there is one high-severity finding. Preserve fail-closed evaluation of suppressed rows while counting the promoted group only once in the threshold diagnostic. "
+  created_at: 2026-12-02T05:34:01.186137228Z
+  modified_at: 2026-12-02T05:34:01.186137228Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a221ed-0428-7c81-86d4-b0210fd19bc2
   author: joe
