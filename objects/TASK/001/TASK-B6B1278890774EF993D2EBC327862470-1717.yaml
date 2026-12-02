@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T01:36:51.801508711Z
+modified_at: 2026-12-02T01:48:20.284808961Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -127,6 +127,12 @@ comments:
   modified_at: 2026-12-02T01:36:51.801508711Z
   session_id: 01a2344eb52c
   harness_version: codex-cli 0.167.0
+- id: 01a23470-3bbc-7c33-8306-a71e29635ab1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3691-admit-change-wiring-test` at head `04bd66eede72e48dc70e359d2bb64b31efe14b83`.'
+  created_at: 2026-12-02T01:48:20.284805564Z
+  modified_at: 2026-12-02T01:48:20.284805564Z
+  session_id: 01a2344eb52c
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
