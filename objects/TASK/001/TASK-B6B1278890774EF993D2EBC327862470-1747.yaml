@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T00:39:47.628713248Z
+modified_at: 2026-12-02T00:50:27.515531725Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -23,6 +23,21 @@ relationships:
 - rel_type: References
   target_id: 01a2290b-1020-71f0-b3ab-c8b8f64fbd4c
   created_at: 2026-11-29T21:37:41.293934280Z
+comments:
+- id: 01a2343b-aa77-7dc1-b1f9-94e229157fe1
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 17:50):
+    # TASK-3717 (MAIN; advisor-123 19:25 approved; DRIVE; tagged STRICT: train code). Lane: CODEX. NEW branch from main. ≤40 changed lines. HARD: if you exceed 40, STOP and punt with the work retained. Commit trailer: (TASK-3717). Read `aida show TASK-3717 --full` first.
+    PROBLEM: pr_train.rs ~:6085 starts the pull in its own process group via the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` WITHOUT stopping the pull, so the pull keeps running (and can hold locks) after the train exits.
+    DO (AC1): on SIGINT/SIGTERM, before the handler exits, terminate the pull's process group (SIGTERM, a short grace, then SIGKILL) and reap it. No other change to train journal or merge logic.
+    TEST (AC2): a train whose pull is a long-running child, interrupted with SIGINT → the pull's process group is gone when the train exits.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for pr_train, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-02T00:50:27.515531725Z
+  modified_at: 2026-12-02T00:50:27.515531725Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
