@@ -16,8 +16,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-02T12:53:14.651532721Z
+modified_at: 2026-12-02T12:59:05.873289356Z
 req_type: Bug
+comments:
+- id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 152ed6350ba48cca2dd22fbafab2bfc8f2ae201a. The origin/main merge-base diff is empty. Reviewed the native working diff and confirmed there are no untracked additions. The investigation slice changes 74 lines (+70/-4).
+
+    AC1 [evidence: behavioral-test] PARTIAL. aida-cli-lib/src/pr_train_check.rs:423 adds opt-in stderr timings for discovery, ownership, member gates and the stack. A live read-only probe of #5043 reached ownership and refused with EROFS before admission. The isolated live train listing returned 36 rows in 0.60s here. The original iMac stall remains unconfirmed.
+    AC2 reporting [evidence: behavioral-test]. aida-cli-lib/src/tests/story_2824_train_check_tests.rs:620 and :651 cover a stalled hold-label read in text output and a stalled open-PR listing. Runner execution is pending at the time of this comment. Default-budget completion belongs to the follow-up slice.
+
+    Deep-pass: the timeout uses the same gate tokens as refusal output. Timing output is on stderr, leaving JSON framing intact. Checked zero-budget, duplicate PR and later unchecked-row handling against the existing fixture. The deadline-to-gate lookup walks step starts backward, so a later gate cannot hide an earlier overrun. The diff adds no authority grant or bypass, changes no admission decisions and retains existing refusal assertions. Formatting, ratchet inventory (328 tests) and diff whitespace checks passed.
+
+    STRICT candidate: aida-cli-lib/src/gate/ledger/checked.rs cross-label discovery, reached from the train's approval and verdict-corpus gates. It reads and parses potentially substantial local history synchronously. The byte/event caps do not bound wall-clock I/O. This is a code-path hypothesis pending a run on the affected host with AIDA_TRAIN_CHECK_TIMINGS=1.
+  created_at: 2026-12-02T12:59:05.873289356Z
+  modified_at: 2026-12-02T12:59:05.873289356Z
+  session_id: 01a236cb9d65
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
