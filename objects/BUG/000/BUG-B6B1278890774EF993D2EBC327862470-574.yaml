@@ -15,8 +15,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T19:24:46.098643274Z
+modified_at: 2026-12-02T19:27:34.502856519Z
 req_type: Bug
+comments:
+- id: 01a2383a-66c7-7391-a473-5065ea2730ab
+  author: joe
+  content: 'Scale evidence (product-17 12:27 2026-12-02): `aida session leases --all` on the iMac lists 148 implementer leases held by host disrad-dvp98b3puw across BUG/STORY/TASK/SPEC specs, ALL with stale heartbeats (from hours to ~25 days old). `aida session end <id>` from the iMac can''t release them ("No session with id"). AC3 (an operator release path for disallowed-host leases, bulk) is needed to unblock the queue.'
+  created_at: 2026-12-02T19:27:34.502856519Z
+  modified_at: 2026-12-02T19:27:34.502856519Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
   branch: main
