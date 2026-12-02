@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:38:23.225173934Z
+modified_at: 2026-12-02T09:42:15.490529764Z
 req_type: Task
 tags:
 - review-debt
@@ -118,6 +118,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-02T09:38:23.063784367Z
   modified_at: 2026-12-02T09:38:23.063784367Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23622-7c21-71c3-8803-947839176782
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 02:44) SUPERSEDES the 02:37 ruling: r2 is B1 ONLY (the lane launched before D2 was added). D2 (a byte cap on the origin-advertisement read) is DEFERRED with D1: conservative hardening on an observe-only path. Judge the r2 review against B1.'
+  created_at: 2026-12-02T09:42:15.490529764Z
+  modified_at: 2026-12-02T09:42:15.490529764Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
