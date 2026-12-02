@@ -2,7 +2,8 @@
 #[test]
 fn task_3902_session_hygiene_dry_run_preserves_unshipped_markers() {
     let (_tmp, root) = primary_checkout();
-    let _ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
+    let mut ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
+    ambient.unset_key(crate::events::EVENTS_DISABLE_ENV);
     let branch = "task-3902-work";
     git(&root, &["checkout", "-qb", branch]);
     let output = crate::test_git::git_command()
@@ -16,22 +17,28 @@ fn task_3902_session_hygiene_dry_run_preserves_unshipped_markers() {
     lease.branch = branch.into();
     write_lease(&root, &lease);
     let markers = root.join(".aida/unshipped-work-seen");
-    let dry_run = || {
+    let hygiene = |dry_run| {
         crate::session_hygiene::run(&crate::session_hygiene::HygieneOptions {
-            dry_run: true,
+            dry_run,
             idle_hours: 24,
         })
         .unwrap();
     };
-    dry_run();
+    hygiene(true);
+    let fields = [crate::schedule_predicate::Field::SessionsFinishedUnreaped].into();
+    crate::maintenance_schedule::collect_snapshot(&root, &fields, None);
     assert!(!markers.exists(), "dry run created a detection marker");
     std::fs::create_dir(&markers).unwrap();
     let directory = std::fs::File::open(&markers).unwrap();
     directory.set_modified(std::time::UNIX_EPOCH).unwrap();
     let before = directory.metadata().unwrap().modified().unwrap();
-    dry_run();
+    hygiene(true);
     assert_eq!(std::fs::read_dir(&markers).unwrap().count(), 0);
     assert_eq!(directory.metadata().unwrap().modified().unwrap(), before);
-    scan_reapable_with_events(&root, true);
+    let events = || crate::events::read_all(&root);
+    hygiene(false);
     assert_eq!(std::fs::read_dir(&markers).unwrap().count(), 1);
+    assert_eq!(events()[0].kind.name(), "UnshippedWorkDetected");
+    hygiene(false);
+    assert_eq!(events().len(), 1);
 }

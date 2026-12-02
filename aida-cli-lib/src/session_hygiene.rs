@@ -406,6 +406,7 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
             .collect();
         report
     } else {
+        crate::session_reap::detect_unshipped_work(&project_root); // trace:TASK-3902 | ai:codex
         let (quiet, report) = crate::session_reap::reap_quiet_with_report(&project_root);
         outcome.agent_gc = Some(quiet.agent_gc);
         outcome.reap = quiet.leases;

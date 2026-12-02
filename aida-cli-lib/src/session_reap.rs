@@ -913,6 +913,11 @@ fn scan_reapable_with_events(
     report
 }
 
+pub(crate) fn detect_unshipped_work(project_root: &std::path::Path) {
+    let summaries = requirement_summaries(project_root);
+    collect_unshipped_work_items(project_root, &summaries, false, true);
+}
+
 // trace:BUG-2626 | ai:codex
 fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
     let _confirmation_sweep = crate::forge_confirmation::Sweep::new();
