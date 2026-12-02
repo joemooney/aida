@@ -22,8 +22,10 @@ Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True i
 (2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue; \
 however, when this change introduces a new security/auth mode, configuration switch, or \
 production code path that silently fails open or bypasses authentication/authorization when \
-a setting is omitted or at its default, or makes unchanged code newly reachable/wrong, treat \
-that as introduced by this change rather than pre-existing), \
+a setting is omitted or at its default, makes unchanged code newly reachable/wrong, fixes a \
+bug in one copy of a helper while leaving an identical buggy helper/callee in the same package \
+unfixed, or rewrites a codec/handler that actively calls a buggy helper producing concrete data \
+corruption or security failure, treat that as change-relevant rather than dismissing it as pre-existing), \
 and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy; \
 for documentation, README, or prompt/skill Markdown files (`*.md`), confirm ONLY concrete broken paths/links, \
 syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions—refute speculative \

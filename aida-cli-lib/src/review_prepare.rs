@@ -1738,9 +1738,9 @@ fn collect_cross_window_same_file_helpers(
     part: &PatchWindow,
     full_text: &str,
 ) -> String {
-    const MAX_HELPERS: usize = 6;
+    const MAX_HELPERS: usize = 12;
     const MAX_HELPER_LINES: usize = 55;
-    const MAX_TOTAL_BYTES: usize = 6_144;
+    const MAX_TOTAL_BYTES: usize = 10_240;
 
     let called = extract_called_identifiers(
         part.body
@@ -1843,7 +1843,7 @@ fn collect_same_dir_callee_definitions(
     excludes: &[(&str, CompiledGlob)],
     seen_paths: &mut BTreeSet<String>,
 ) -> String {
-    const MAX_CALLEE_CANDIDATES: usize = 10;
+    const MAX_CALLEE_CANDIDATES: usize = 40;
     const MAX_MATCHED_FILES: usize = 3;
     const MAX_FILE_FULL_LINES: usize = 80;
     const MAX_SNIPPET_LINES: usize = 60;
@@ -3954,15 +3954,27 @@ fn merge_dual_finder_findings(
                 if shared_bt >= 2 {
                     return true;
                 }
-                if let (Some(pl), Some(sl)) = (p.start_line, sec.start_line) {
-                    if pl.abs_diff(sl) <= 8
+                let p_line = p
+                    .resolved_span
+                    .as_ref()
+                    .map(|s| s.start_line)
+                    .or(p.start_line);
+                let s_line = sec
+                    .resolved_span
+                    .as_ref()
+                    .map(|s| s.start_line)
+                    .or(sec.start_line);
+                if let (Some(pl), Some(sl)) = (p_line, s_line) {
+                    if pl.abs_diff(sl) <= 12
                         && (p.category == sec.category || shared_words >= 2 || shared_bt >= 1)
                     {
                         return true;
                     }
                 }
                 let union = p_words.union(&sec_words).count();
-                union > 0 && shared_words * 100 >= union * 45
+                union > 0
+                    && (shared_words * 100 >= union * 45
+                        || (shared_words >= 4 && shared_words * 100 >= union * 30))
             });
         if let Some(idx) = dup_idx {
             if effective_severity_rank(&sec) > effective_severity_rank(&primary[idx]) {
@@ -4217,6 +4229,14 @@ fn review_batches(
                                 }
                                 sec_rows.retain(|r| batch.files.contains(&r.path));
                                 if ensure_in_inventory(inventory, &sec_rows).is_ok() {
+                                    if batch.chunk.is_none() {
+                                        if let Some(lookup_env) = lookup {
+                                            let read =
+                                                |p: &str| lookup_env.content_cache.get(p).cloned();
+                                            rows = anchor_findings_with(&rows, read);
+                                            sec_rows = anchor_findings_with(&sec_rows, read);
+                                        }
+                                    }
                                     rows = merge_dual_finder_findings(rows, sec_rows);
                                 }
                             }
