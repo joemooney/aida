@@ -385,6 +385,11 @@ comments:
   created_at: 2026-12-02T15:58:56.680224027Z
   modified_at: 2026-12-02T15:58:56.680224027Z
   session_id: 01a23759a954
+- id: 01a23783-efcf-7803-8b3b-69305c04cbca
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3978-s1-no-work-mail` at head `698a9268b93a37628a146542b8bc76eeca985963`.'
+  created_at: 2026-12-02T16:08:43.215957982Z
+  modified_at: 2026-12-02T16:08:43.215957982Z
 - id: 01a23784-f5a4-71f3-921b-fea45851c4a9
   author: joe
   content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 09:10) TASK-3978 S1 = AC1 ONLY: the no-work-produced exit mail. IGNORE the old ''FULL CI lib-0 red: mandate expiry mail recipient changed by shared resolver (story_b6b_166:449)'' finding from the earlier round: it is NOT in scope and must not be worked on. Integration branch task-3978-s1-no-work-mail re-pointed to 3865730c4a5. Follow the brief.'
