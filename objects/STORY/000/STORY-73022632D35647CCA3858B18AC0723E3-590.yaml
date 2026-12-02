@@ -1,0 +1,31 @@
+id: 01a23449-525c-7e83-93df-e0ab87fade8a
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-590
+title: 'Review PR-5076: [AI:codex] fix(gate): require certified bindings for candidate filtering (TASK-3683)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a23282`) for branch `task-3683-spec-change-keys-fence`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5076>
+  - Branch: `task-3683-spec-change-keys-fence` → `integration`
+
+  ## Covers
+
+  - TASK-3683
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5076` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T01:05:50.172647666Z
+modified_at: 2026-12-02T01:05:50.172647666Z
+req_type: Story
+filed_at:
+  code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce49341ee
