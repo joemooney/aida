@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-02T01:25:52.949383461Z
+modified_at: 2026-12-02T01:34:55.000789355Z
 req_type: Task
 tags:
 - strict
@@ -22,6 +22,23 @@ relationships:
   target_id: 01a2344e-fbc5-7450-ac10-3ce5dd53f3d9
   created_at: 2026-12-02T01:20:17.252348418Z
   created_by: joe
+comments:
+- id: 01a23464-7eea-72b0-a1d9-20b48d0cc832
+  author: joe
+  content: |-
+    AUTHORITATIVE BRIEF (advisor-122, relayed by product-15 18:34):
+    # TASK-4027 = STORY-3329 S1 (MAIN; advisor-123 20:34 approved; DRIVE; tagged STRICT: train admission code; knob default OFF). Lane: CODEX. NEW branch from main. ≤150 changed lines. HARD STOP: if your diff would exceed 150, STOP and punt with the work retained. Commit trailer: (TASK-4027). Read `aida show TASK-4027 --full` and `aida show STORY-3329 --full` first.
+    SCOPE (S1 only; priority ordering is TASK-4028):
+    AC1: behind a per-project setting (default OFF = today's behaviour; a documented key + config-trust entry), a PROMOTION HOLD recorded in the STORE: `aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration. While a hold is set, the auto-train skips that PR (and doesn't admit it); other eligible PRs proceed normally.
+    AC2: `aida pr train --check <PR>` and the auto-train log state WHY a held PR was deferred (held, by whom, since when).
+    TESTS: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged; a non-advisor/integration role can't set a hold.
+    STOP RULE: no change to merge, verification or journal logic beyond the admission skip. If the hold needs a store-format migration (beyond a new optional record), STOP and report.
+    If the pickup lists other findings as "to address", ignore them (a known tool bug, BUG-2799); this brief is binding. Do NOT punt over them.
+    STANDING CI-GUARD RULES: cargo fmt --all -- --check; check-ratchets.py --only-set (register new tests in the ratchet set); config-trust entries for the new key; the test_home helpers; no vendor literals outside vendors/. Run ONE targeted test run for pr_train + the new tests, `cargo test -p aida-ci-guards --lib` and make check-ci-fast. Paste the results and `git diff --shortstat origin/main...HEAD`, then COMMIT and PUSH before the final gate. After you push, add NEW commits only; never amend or force-push.
+  created_at: 2026-12-02T01:34:55.000789355Z
+  modified_at: 2026-12-02T01:34:55.000789355Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
