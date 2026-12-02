@@ -11,12 +11,34 @@ use std::process::Command;
 
 fn aida(repo: &Path, home: &Path) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+    cmd.env_clear().env("PATH", "/usr/bin:/bin");
     cmd.current_dir(repo);
     cmd.env("HOME", home);
     cmd.env("AIDA_TELEMETRY", "0");
-    cmd.env_remove("AIDA_SESSION_ROLE");
-    cmd.env_remove("AIDA_PERMISSION_MODE");
     cmd
+}
+
+// trace:BUG-2808 | ai:codex
+#[test]
+fn bug_2808_review_prepare_write_format() {
+    let (_base, repo, home) = init_repo();
+    std::fs::write(repo.join("greet.py"), "print('hello')\n").unwrap();
+    git(&repo, &["add", "greet.py"]);
+    git(&repo, &["commit", "-qm", "Add greeting"]);
+    for target in [Some("out.md"), Some("out.json"), None] {
+        let mut cmd = aida(&repo, &home);
+        cmd.args(["review", "prepare", "--commit", "HEAD", "--format", "json"]);
+        cmd.args(target.into_iter().flat_map(|path| ["--write", path]));
+        let out = cmd.output().unwrap();
+        assert!(out.status.success(), "{target:?}: {out:?}");
+        let report = target.map_or(out.stdout, |path| std::fs::read(repo.join(path)).unwrap());
+        if target == Some("out.md") {
+            assert!(report.starts_with(b"# AIDA Deterministic Review Preparation"));
+        } else {
+            let json: serde_json::Value = serde_json::from_slice(&report).unwrap();
+            assert_eq!(json["mode"], "commit");
+        }
+    }
 }
 
 fn git(repo: &Path, args: &[&str]) {
