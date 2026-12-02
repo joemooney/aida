@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:28.963865780Z
-modified_at: 2026-12-01T08:06:00.032654011Z
+modified_at: 2026-12-02T11:20:27.922689899Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -70,6 +70,13 @@ comments:
   modified_at: 2026-12-01T08:06:00.032654011Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2367c-7986-7e81-a915-85cf1599c573
+  author: joe
+  content: 'ADVISOR 2026-12-02 04:23: COMPLETED. Its fix shipped as TASK-3688 in promotion 77 (ad32e5fbb42 on main).'
+  created_at: 2026-12-02T11:20:27.922689899Z
+  modified_at: 2026-12-02T11:20:27.922689899Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-c188-7682-8ca5-7fe92871fd00
   author: joe
