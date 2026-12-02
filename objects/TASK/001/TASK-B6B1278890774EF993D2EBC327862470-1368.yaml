@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T14:08:46.103334212Z
+modified_at: 2026-12-02T14:11:09.432568368Z
 req_type: Task
 tags:
 - codex
@@ -59,6 +59,13 @@ comments:
   created_at: 2026-12-02T13:59:54.358175834Z
   modified_at: 2026-12-02T13:59:54.358175834Z
   session_id: 01a236f19b53
+- id: 01a23718-4d7c-7cd0-ad45-6c717ba43cbf
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:12) TASK-3881 r2 (codex, ≤30 lines, integration). (1) Fix the FAST compile break (E0425: config_cmd::offer_init_codex_native is called from two other test modules): a module-level cfg(test) shim or updated callers; run cargo check --tests. (2) After commit_paths, verify the COMMITTED blob of .aida/config.toml == what init wrote, and refuse with a clear message and rerun hint otherwise; that closes the TOCTOU window for practical purposes.'
+  created_at: 2026-12-02T14:11:09.308163083Z
+  modified_at: 2026-12-02T14:11:09.308163083Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
