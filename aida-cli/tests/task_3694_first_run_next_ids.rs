@@ -92,19 +92,22 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
     assert_eq!(added_title, title);
     assert!(aida_core::id_identity::IdKey::parse(id).is_some_and(|key| key.is_node_local()));
     // trace:TASK-3729 | ai:codex
-    assert_eq!(id, id.to_ascii_uppercase());
+    let display_id = id.to_ascii_uppercase();
 
     let toon_show = aida(&["--format", "toon", "show", id, "--no-git"]);
     assert!(toon_show
         .lines()
-        .any(|line| line.strip_prefix("id: ") == Some(id)));
+        .any(|line| line.strip_prefix("id: ") == Some(display_id.as_str())));
     let human_show = aida(&["--format", "human", "show", id, "--no-git"]);
     let approve = format!("aida edit {id} --status approved");
     let reject = format!("aida edit {id} --status rejected");
     let expected = [approve.as_str(), reject.as_str()];
+    assert_eq!(toon_next_commands(&added), expected);
+    let expected = expected.map(|command| command.replace(id, &display_id));
     let json_show = aida(&["--format", "json", "show", id, "--no-git"]);
     let shown: serde_json::Value = serde_json::from_str(&json_show).expect("JSON show output");
-    assert_eq!(shown["display_id"], id);
+    assert_eq!(shown["spec_id"], id);
+    assert_eq!(shown["display_id"], display_id);
     let json_commands: Vec<_> = shown["next"]
         .as_array()
         .expect("JSON next steps")
@@ -112,7 +115,6 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
         .map(|step| step["cmd"].as_str().expect("JSON next command"))
         .collect();
     let actual = [
-        ("TOON add", toon_next_commands(&added)),
         ("TOON show", toon_next_commands(&toon_show)),
         ("JSON show", json_commands),
     ];
@@ -124,12 +126,9 @@ fn first_run_next_commands_use_the_added_id_verbatim() {
         mismatches.is_empty(),
         "expected {expected:?} on each surface, got {mismatches:?}"
     );
-    assert_eq!(
-        human_next_commands(&human_show),
-        expected.map(|command| command.replace(id, &id.to_ascii_uppercase()))
-    );
+    assert_eq!(human_next_commands(&human_show), expected);
 
-    let args: Vec<_> = actual[1].1[1].split_whitespace().skip(1).collect();
+    let args: Vec<_> = actual[0].1[1].split_whitespace().skip(1).collect();
     aida(&args);
     let rejected = aida(&["--format", "toon", "show", id, "--no-git"]);
     assert!(rejected.lines().any(|line| line == "status: rejected"));

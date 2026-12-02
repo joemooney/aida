@@ -3631,8 +3631,7 @@ fn run_add(
                         // trace:TASK-3694 | ai:codex
                         let agent_output = agent_output_mode();
                         // trace:TASK-3729 | ai:codex
-                        let lookup_id = primary_display_id(last);
-                        let canonical = render_id(&last.display_id().to_ascii_uppercase());
+                        let canonical = last.display_id();
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
@@ -3642,9 +3641,9 @@ fn run_add(
                                     Some(local)
                                         if !aida_core::id_identity::same_id(&canonical, local) =>
                                     {
-                                        format!("{lookup_id} ({local})")
+                                        format!("{canonical} ({local})")
                                     }
-                                    _ => lookup_id.clone(),
+                                    _ => canonical.clone(),
                                 }
                             } else {
                                 aida_core::node_alias::agreed_and_local(
