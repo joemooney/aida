@@ -1409,8 +1409,8 @@
                 <td><strong>87.1%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">81.8% raw†</small></td>
                 <td><strong>100.0%</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">27/27 · 0 High FPs</small></td>
                 <td><strong>77.1%</strong> (27/35*)<br/><small style="font-weight:500;color:var(--ink-secondary);">69.2% raw† (27/39)</small></td>
-                <td><strong>—</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">94.4% FP traps avoided</small></td>
-                <td><strong>808.2 s</strong> (13.5 min)<br/><small style="font-weight:500;color:var(--ink-secondary);">incl. 46–84f PRs</small></td>
+                <td><strong>—</strong><br/><small style="font-weight:500;color:var(--ink-secondary);">Unjudged · 94.4% FP traps avoided</small></td>
+                <td><strong>808.2 s</strong> (13.5 min)<br/><small style="font-weight:500;color:var(--ink-secondary);">median 440 s · 178 s (6-PR)</small></td>
                 <td><strong>32-PR Unified Cohort*</strong> (12 Langs · 659 Files)</td>
               </tr>
               <tr>
@@ -2244,11 +2244,46 @@
     });
   }
 
+  function initPublishedRanks() {
+    document.querySelectorAll('#leaderboard .pr-panel tbody tr').forEach(row => {
+      if (row.hasAttribute('data-aida-ver')) return;
+      const cell = row.querySelector('td');
+      if (cell && !row.dataset.pubRank) {
+        const parsed = parseInt(cell.textContent.trim(), 10);
+        if (!Number.isNaN(parsed)) row.dataset.pubRank = String(parsed);
+      }
+    });
+  }
+  initPublishedRanks();
+
+  function renumberLeaderboardRanks() {
+    document.querySelectorAll('#leaderboard .pr-panel').forEach(panel => {
+      let rank = 1;
+      panel.querySelectorAll('tbody tr').forEach(row => {
+        if (row.classList.contains('aida-row-hidden')) return;
+        const cell = row.querySelector('td');
+        if (!cell) return;
+        if (row.hasAttribute('data-aida-ver')) {
+          cell.innerHTML = `<strong class="gold-star">★ #${rank}</strong>`;
+        } else {
+          const pub = parseInt(row.dataset.pubRank || '', 10);
+          if (!Number.isNaN(pub) && pub > rank) {
+            cell.innerHTML = `${rank}<br/><small style="color:var(--ink-muted);font-size:10px;white-space:nowrap;" title="Published rank on full 24-agent review-bench.ai leaderboard">pub. #${pub}</small>`;
+          } else {
+            cell.textContent = String(rank);
+          }
+        }
+        rank++;
+      });
+    });
+  }
+
   function applyLbFilters(stageNote = null) {
     const masterOn = lbMasterChk ? lbMasterChk.checked : true;
     document.querySelectorAll('tr[data-aida-ver]').forEach(row => {
       row.classList.toggle('aida-row-hidden', !masterOn);
     });
+    renumberLeaderboardRanks();
     if (lbStageBadge) {
       if (stageNote) {
         lbStageBadge.textContent = stageNote;
@@ -2259,6 +2294,7 @@
       }
     }
   }
+  applyLbFilters();
 
   function setLeaderboardPresentationState(tab, includeAida, stageNote) {
     activateLbTab(tab);
