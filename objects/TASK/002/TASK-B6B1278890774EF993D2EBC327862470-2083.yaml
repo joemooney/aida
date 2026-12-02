@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T11:41:37.057159121Z
+modified_at: 2026-12-02T11:53:49.821445123Z
 req_type: Task
 tags:
 - strict
@@ -52,6 +52,12 @@ comments:
   modified_at: 2026-12-02T11:41:37.057159121Z
   session_id: 01a23672ebef
   harness_version: codex-cli 0.167.0
+- id: 01a2369a-93fd-7cf1-866c-1c928f88f7c0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4030-live-recheck-transient` at head `adaa740bb300872bd2137904ad5fbd30be013498`.'
+  created_at: 2026-12-02T11:53:49.821441449Z
+  modified_at: 2026-12-02T11:53:49.821441449Z
+  session_id: 01a23672ebef
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
