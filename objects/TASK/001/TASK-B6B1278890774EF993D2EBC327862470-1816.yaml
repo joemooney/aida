@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 101cc6df658beaa083f8ab947e33257c3551b16d
 
   Deferred follow-up under the advisor’s r5 scope. aida-cli-lib/src/pr_train_regen.rs:174–193,264–265 — Report-side E2 buffers three complete unbounded ledger blobs and parses them within the same process as the caller. The wall-clock watchdog cannot turn allocator exhaustion into NotChecked. Apply a ledger-specific blob/aggregate budget to the report path and fail closed when it is exceeded.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T11:59:56.152433087Z
-modified_at: 2026-11-30T11:59:56.152433087Z
+modified_at: 2026-12-02T05:36:15.081742453Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23540-e4e9-7342-aed7-48de37b1ee88
+  author: joe
+  timestamp: 2026-12-02T05:36:15.081739653Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 101cc6df658beaa083f8ab947e33257c3551b16d
   branch: pr-4927
