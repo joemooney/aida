@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: a30858207384a6d1da27a03ccce4907773c6e4cb
 
   TASK-3689, aida-core/src/review_engine.rs:1762–1776. Trimming unrestricted leading whitespace lets a four-space-indented delimiter open a fence and hide the next real heading, or close a real fence early and expose a code comment as the anchor. Apply the CommonMark zero-to-three-space limit before either state transition and test both positions. https://spec.commonmark.org/0.31.2/#fenced-code-blocks
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T19:56:38.397039936Z
-modified_at: 2026-12-01T19:56:38.397039936Z
+modified_at: 2026-12-02T06:01:16.354111095Z
 req_type: Task
 tags:
 - carried-from:TASK-3689
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a227ef-1a2d-7c40-897e-306341451eaa
   created_at: 2026-12-01T19:56:38.397092195Z
+history:
+- id: 01a23557-cd42-72e1-8d64-fc7172649297
+  author: joe
+  timestamp: 2026-12-02T06:01:16.354106654Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046
