@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T22:17:55.436128355Z
-modified_at: 2026-12-02T05:05:19.249193028Z
+modified_at: 2026-12-02T05:41:10.770869581Z
 req_type: Task
 tags:
 - carried-from:TASK-3671
@@ -88,6 +88,28 @@ comments:
   modified_at: 2026-12-02T05:05:19.249193028Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23545-6a47-74d1-aa8b-c37dd4a3d99c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a11c277ec7868c6ecb27ef3383e716c38f4b70e9. Reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and untracked additions. The r2 diff has 31 insertions and 7 deletions against the existing PR head, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. TOON Add renders the shared primary ID in the confirmation and templates its next commands from that value (aida-cli-lib/src/requirements_cli.rs:3633, :3967). The first-run fixture checks exact command agreement and executes the TOON reject suggestion (aida-cli/tests/task_3694_first_run_next_ids.rs:114, :133).
+    - AC2: [evidence: behavioral-test] PASS. JSON show uses the same formatted string in `display_id` and all spec-targeted next commands. TOON show uses the same formatter for its displayed ID and commands (aida-cli-lib/src/requirements_cli.rs:2733, :6836, :6961, :6999, :7264). The alias fixture changes the width after minting and expects both draft commands to use the aliased width-five ID by default and the width-five canonical ID under `--canonical-ids` (aida-cli/tests/story_078_node_aliases.rs:269, :282). Before the fix, launcher job j20261202T051315285-2-0 executed the regression and failed with two raw node IDs ending in `-001` where the display ID was `BUG-DESK-00001`. The corrected targeted run passed.
+
+    Deep pass
+
+    1. Cross-reference consistency. JSON and TOON reuse the displayed spelling. Add compares the stored ID to the local ID for disambiguation, so an alias or padding change alone does not add a redundant parenthetical ID. The fixtures compare the emitted spellings verbatim.
+    2. Formats. JSON and TOON still use their existing serializers. The fixture writes one valid `[ids]` table to its isolated project file and checks the rendered width under both CLI modes.
+    3. Multiplicity. The lifecycle dispatcher retains its zero, one, and multiple-step behavior. The regression requires both draft rows in each mode. Repository and batch suggestions retain their existing commands.
+    4. Adversarial inputs. Reviewed mixed-case aliases, a renamed alias, padded sequences, and absent IDs. Existing literal-first lookup and alias-setting collision checks govern emitted aliases. The test fixture uses its private HOME and project.
+    5. Authority. The change formats command arguments. Status validation and authority still run in the existing command handlers. Existing tests were retained.
+
+    Validation passed for `cargo fmt --all -- --check`, `check-ratchets.py --only-set` (318 entries), the launcher-targeted run (60 unit and 2 integration tests), and `aida-ci-guards --lib` (53 tests). `make check-ci-fast` passed all 48 selected gates in the launcher. No actionable findings remain. Remote CI on the new commit awaits host publication.
+  created_at: 2026-12-02T05:41:10.770869581Z
+  modified_at: 2026-12-02T05:41:10.770869581Z
+  session_id: 01a2352a121d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2302b-4381-7382-9fce-a81ab4d8aa37
   author: joe
