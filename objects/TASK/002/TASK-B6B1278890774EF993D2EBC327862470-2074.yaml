@@ -1,0 +1,31 @@
+id: 01a23554-fcba-7a83-980d-9102c7bbc80c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2074
+title: 'Review follow-up: The reviewer prompt at aida-cli-lib/src/review_blocking.rs:69 and the default deferred rat'
+description: |-
+  From TASK-4029
+  Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
+
+  The reviewer prompt at aida-cli-lib/src/review_blocking.rs:69 and the default deferred rationale at aida-cli-lib/src/gate/kernel_deps.rs:1317 still promise linked follow-up specs in comment mode. The missing-source diagnostic at findings_gate.rs:2329 makes the same assumption. Update the three messages to describe durable follow-up delivery or name the actual sink so reviewers and operators can find the result.
+status: Draft
+priority: Medium
+owner: joe
+feature: Uncategorized
+created_at: 2026-12-02T05:58:11.898694601Z
+modified_at: 2026-12-02T05:58:11.898694601Z
+req_type: Task
+tags:
+- carried-from:TASK-4029
+- finding-hash:cc81af0f
+- from-review:TASK-4029
+relationships:
+- rel_type: References
+  target_id: 01a23504-9ce4-7490-b25d-253dfb395725
+  created_at: 2026-12-02T05:58:36.221112857Z
+filed_at:
+  code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
+  branch: pr-5084
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a1c7bf67586
+  vendor: claude
+  session: 01a23550eccd
