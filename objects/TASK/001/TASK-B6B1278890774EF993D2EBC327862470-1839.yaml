@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
 
   aida-cli-lib/src/queue_cmd/work.rs:5542–5546 and :5678–5685 — The typed early disk refusal survives the pull and branch reconciliation unchanged and is applied before the duplicate-claim check at :6501–6509. A pickup can defer a row even if disk space recovered during the pull or the pull revealed that another machine claimed the spec. Recheck disk and duplicate-claim eligibility before persisting the deferral. This is a follow-up under the current review policy.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:27:52.309348085Z
-modified_at: 2026-12-02T01:18:45.581923362Z
+modified_at: 2026-12-02T01:32:15.941398679Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-02T01:18:45.581923362Z
   session_id: 01a2343d4791
   harness_version: codex-cli 0.167.0
+- id: 01a23461-84c5-7720-bf97-56edb83ca45a
+  author: aida-publication-done
+  content: Implementer push ab298b870030 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-02T01:32:15.941398074Z
+  modified_at: 2026-12-02T01:32:15.941398074Z
+  session_id: 01a2343d4791
 history:
 - id: 01a23027-8d38-7363-aedb-4404ab538e3f
   author: joe
@@ -82,6 +88,14 @@ history:
   session_id: 01a2343d4791
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a23461-84c5-7720-bf97-56d7a01c0a94
+  author: aida-publication-done
+  timestamp: 2026-12-02T01:32:15.941395525Z
+  session_id: 01a2343d4791
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: be46ed4927eb9fc025de2e66b479b1ffda9d7478
