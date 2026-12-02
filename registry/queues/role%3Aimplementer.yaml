@@ -1,16 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a23630-c3ff-73c3-91ed-34700feda2fa
+  position: -1755000
+  added_by: role:implementer
+  note: r3 classifies decided SpecsUnresolved as Transient (train stall)
+  added_at: 2026-12-02T15:11:45.762718431Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20526-09b7-77d1-a6cc-b125462b05f7
   position: -1754000
   added_by: role:implementer
   note: 'post-merge CR #5105 @132a137b'
   added_at: 2026-12-02T14:33:35.287258536Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23630-c3ff-73c3-91ed-34700feda2fa
-  position: -1753000
-  added_by: role:implementer
-  note: 'r2 strict CR #5101 @d800c705'
-  added_at: 2026-12-02T14:14:58.596154907Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20efd-c16f-7751-845d-1d6d1cd7707a
