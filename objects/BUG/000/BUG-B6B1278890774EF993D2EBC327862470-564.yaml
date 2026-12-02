@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T01:54:56.058091363Z
+modified_at: 2026-12-02T02:01:15.831843944Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -680,6 +680,24 @@ comments:
   modified_at: 2026-12-02T01:47:56.196636618Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2347c-194b-7cb1-afb5-3281dfc45bfb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cd3129b58f913bdd75948efcefdad88dcf5d8507 against origin/main at 540d5666b2b68813b3ad8e9ed1e33923550705df.
+
+    The launcher had already committed the merge. I replayed it with temporary Git object storage. scripts/ratchet-set.json was the only conflict, all source files match the automatic merge, and the manifest preserves the union of the parents' test entries. The working tree and untracked-file listing are clean. cargo fmt --all -- --check, git diff --check origin/main...HEAD, and python3 scripts/check-ratchets.py --only-set (318 tests) passed.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_2804_ship_from_seat_tests.rs:10 exercises integration launch, launch-ref movement and invalid seat-side commits. The legacy rework case still reads the current PR base and local tracking ref at aida-cli-lib/src/ship_from_seat.rs:2249–2266 and :2626–2636. Retargeting or rewinding after rework can leave inherited history in the trailer walk. The binding merge-only ruling preserves this pre-existing behavior.
+    AC2: [evidence: behavioral-test] the same fixture publishes a mixed-case origin-form ID with padded sequence at :81–83, via the unambiguous lookup at ship_from_seat.rs:1972.
+    AC3: [evidence: behavioral-test] the fixture at :110–130 checks both a missing ID and a rejected ID appear with their SHAs, leaves the remote tip unchanged, and cleans up quarantine refs.
+    AC4: [evidence: behavioral-test] the integration fixture seeds an unresolved inherited origin-form trailer and verifies the published tip at :34–79. The narrow-fetch fixture at bug_home_038_seat_publish_tests.rs:522 verifies dry-run and live publication with no origin/main tracking ref. The track-selection fixture at :586 injects the track without changing the process environment.
+
+    Probe results: checked origin ID normalization from extraction through store lookup, exact ref handling in the Git walk, empty and multiple trailer cases, missing tracking refs, and the lease/pin, head guard, and quarantine refusal paths. The mutable rework base remains the residual finding. GitHub reported the previous head 5bb45b3ffc, so there was no CI evidence for this merged SHA. Parallel publication tests, CI guard tests, and the FAST gate are running through the native lane job runner.
+  created_at: 2026-12-02T02:01:15.831843944Z
+  modified_at: 2026-12-02T02:01:15.831843944Z
+  session_id: 01a23475cd63
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
