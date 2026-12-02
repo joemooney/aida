@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: a durable cap field in the STORE: `aida queue rework SPEC --line-cap N` records a per-ROUND line cap on the queued work item. Behind a per-project setting (default OFF = today's behaviour; a documented key + config-trust entry), `aida ship --from-seat` reads the cap from the store and REFUSES when this round's diff exceeds it, naming the count and the cap. The work stays retained in the seat.
   - AC2: tests: knob OFF → unchanged; ON + no cap → unchanged; ON + over cap → refused with counts, work retained; ON + under cap → publishes. (No PR-total cap, waivers or native lane publish: those are S2.)
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T00:10:56.700848710Z
-modified_at: 2026-12-02T00:52:50.036232904Z
+modified_at: 2026-12-02T00:54:05.169241582Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -83,6 +83,21 @@ comments:
   modified_at: 2026-12-02T00:49:35.171594824Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2343e-8313-7192-9028-e529f95cae23
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c. The merge-base diff against origin/main, worktree diff, and untracked-source list are empty.
+
+    AC1: [evidence: behavioral-test] Unmet. The no-migration queue field belongs in aida-core/src/models.rs:9725. There are 69 existing QueueEntry constructor or reader initializers beyond the rework constructor. The SQL queue writers in aida-core/src/db/sqlite_backend.rs:1922 and aida-core/src/db/postgres_backend.rs:1432 would silently drop a new field unless capped writes explicitly refuse there. The option-returning finder at aida-cli-lib/src/queue_cmd/work.rs:3142 collapses uncertain and absent PR evidence. The checked lookup in aida-cli-lib/src/reconcile_evidence.rs:114 distinguishes those cases. For confirmed fresh work the host selects the concrete base at aida-cli-lib/src/session_start.rs:2863, including fetched explicit bases, so a queue-time read of main cannot establish the launch SHA. Publication would need to enforce against the lease scope at the staged checks before and after reconciliation in aida-cli-lib/src/ship_from_seat.rs:2211 and :2245. The constructor changes plus queue, launch, publication, config/trust, and test changes exceed the 150-line hard stop.
+
+    AC2: [evidence: behavioral-test] Unmet. No implementation or behavioral tests ran.
+
+    Deep pass: canonical spec identity needs to bind lookup and enforcement even with an explicit publication spec; queue head input needs full commit IDs; duplicate queue rows and unavailable forge evidence need refusals; fresh launch needs a pinned creation SHA even if the selected base moves. Reconciliation changes the staged head and needs the same queued-base check. No grant paths or tests were modified.
+  created_at: 2026-12-02T00:54:01.181164689Z
+  modified_at: 2026-12-02T00:54:01.181164689Z
+  session_id: 01a2343d17c7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23419-2590-7220-ae0b-9914eafd0a3d
   author: joe
@@ -137,6 +152,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2343e-92a8-7b81-bdf3-dff09e50c222
+  author: dirtlab
+  timestamp: 2026-12-02T00:54:05.736510147Z
+  session_id: 01a2343d17c7
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -147,3 +171,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The 150-changed-line hard stop blocks S1. A typed optional QueueEntry field alone affects 69 existing initializers beyond the rework constructor. The remaining budget cannot cover checked PR-head capture, exact main/integration base binding at fresh launch, trusted config, staged publication checks before and after reconciliation, and the required behavioral tests. No source changes or publication declaration. This was the sole relaunch under the ruling; STORY-3327 stays parked for Joe.
+  raised_by: implementer
+  raised_at: 2026-12-02T00:54:05.169241582Z
