@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20efd-c16f-7751-845d-1d6d1cd7707a
+  position: -1752000
+  added_by: role:implementer
+  note: 'r1 FAST compile fail #5106 @bffdcba0'
+  added_at: 2026-12-02T14:12:12.569527985Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
   position: -1751000
   added_by: role:implementer
@@ -10,12 +17,6 @@
   position: -1747000
   added_by: role:implementer
   added_at: 2026-12-02T13:24:31.651175990Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20efd-c16f-7751-845d-1d6d1cd7707a
-  position: -1746000
-  added_by: role:implementer
-  added_at: 2026-12-02T13:24:06.173932802Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20bbe-30ba-7313-a9e1-c49d94db9b6d
