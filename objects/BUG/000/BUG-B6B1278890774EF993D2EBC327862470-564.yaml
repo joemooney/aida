@@ -12,12 +12,12 @@ description: |
   - AC2: a trailer naming a spec by its origin-form ID resolves the same way `aida show` does.
   - AC3: the refusal message lists each unresolved reference (SHA and ID); the list is never empty.
   - AC4: a regression with an integration-based seat whose base carries an origin-form trailer publishes successfully.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T03:46:14.255114858Z
+modified_at: 2026-12-02T03:47:06.313058425Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -732,6 +732,13 @@ comments:
   modified_at: 2026-12-02T03:46:14.128319977Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234dc-f7c9-7002-850d-6abdb017d24d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Full sweep against protected main 540d5666b2b68813b3ad8e9ed1e33923550705df and landed tree 970255bf0559799c6423657cbf56fb003b641f23. The worksheet lists one completing spec, BUG-2804 (origin BUG-b6b1278890774ef993d2ebc327862470-564). GitHub FAST CI passed at the attested head and ran `cargo test --profile dev -p aida-cli-lib --lib -- bug_2804_ship_from_seat` successfully (job 143165661532). Review used source and CI evidence.. Triage reason: CR #5039 @cd3129b5: F3 preview regression'
+  created_at: 2026-12-02T03:47:06.313055572Z
+  modified_at: 2026-12-02T03:47:06.313055572Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
@@ -1036,6 +1043,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a234dc-f7c9-7002-850d-6aa79dac523f
+  author: joe
+  timestamp: 2026-12-02T03:47:06.313034386Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -1049,16 +1065,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 413f156f4eaf98a9800c0f3ce25581fa2661b00e
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Full sweep against protected main 540d5666b2b68813b3ad8e9ed1e33923550705df and landed tree 970255bf0559799c6423657cbf56fb003b641f23. The worksheet lists one completing spec, BUG-2804 (origin BUG-b6b1278890774ef993d2ebc327862470-564). GitHub FAST CI passed at the attested head and ran `cargo test --profile dev -p aida-cli-lib --lib -- bug_2804_ship_from_seat` successfully (job 143165661532). Review used source and CI evidence.
-    BUG-2804.AC1 — unverified. The regression covers the original launch history and host repair with a usable base ref. The trailer walk can still omit seat-added commits or recheck host-inherited commits as the PR base evidence changes.
-    BUG-2804.AC2 — verified by the passing focused CI regression, which publishes a trailer and accepts a pending message naming an agreed-ID-pending spec by its origin-form ID with case and zero-padding differences, and by source inspection of the unambiguous store lookup.
-    BUG-2804.AC3 — verified by the passing focused CI regression, which asserts that the first refusal line contains the SHA and ID for both the unresolved completing reference and the rejected Refs reference.
-    BUG-2804.AC4 — verified by the passing focused CI regression, which launches from integration carrying an unresolved origin-form trailer and verifies that origin receives the seat tip.
-  recovery_hint: address the review findings, move BUG-2804 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-02T03:44:03.160969156Z
