@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T11:18:15.370650Z
-modified_at: 2026-12-01T15:34:58.744405421Z
+modified_at: 2026-12-02T05:14:04.933133089Z
 req_type: Bug
 comments:
 - id: 01a22e6d-c5fb-76f1-ac13-d14dea87d62f
@@ -337,6 +337,13 @@ comments:
   created_at: 2026-12-01T04:24:40.098620344Z
   modified_at: 2026-12-01T04:24:40.098620344Z
   session_id: 01a22fb58519
+- id: 01a2352d-130c-75d0-bbe6-28b621d74609
+  author: joe
+  content: "Folded deferred review findings (folded 2026-12-01 per advisor-123 / Joe open-count emergency; each listed draft was REJECTED as folded; reverse with `aida edit <id> --status draft`): --- TASK-3992: Review follow-up: Deferred follow-up for PR #4991. Update the PR description to replace its superseded state From BUG-2802 Reviewed sha: 7cd96064f2fd25cdd5d26c6371cd09925de78c1e  Deferred follow-up for PR #4991. Update the PR description to replace its superseded statement that operations follow a directory moved outside the checkout and its retired test name. Cite the current move-refusal tests and distinguish their guarantee from the documented residual check-to-use window. \n--- TASK-4012: Review follow-up: The PR description still cites the superseded moved-directory behavior and a retired test  From BUG-2802 Reviewed sha: ee06c31bd46c6b262fc7574970dc3bceff569ebb  The PR description still cites the superseded moved-directory behavior and a retired test name. Deferred follow-up: update the description to distinguish the current refusal behavior from the documented residual window and cite evidence for the current head. \n--- TASK-HOME-1920: Review follow-up: Deferred follow-up for the store-writer inventory. The removed review_prepare.rs rows in s From BUG-2802 Reviewed sha: 8dff2bf6d3d0dfe254f1557329ea279a819c76fd  Deferred follow-up for the store-writer inventory. The removed review_prepare.rs rows in scripts/store-writers.toml no longer account for opening output files for creation, publishing reports by rename, or removing temporary entries. scripts/check-store-writers.py does not recognize the replacement fd_fs::openat, mkdirat, renameat, and unlinkat sink forms, so the regenerated inventory retains the byte-write sink while losing visibility into those filesystem mutations. Extend the scanner and add a fixture for descriptor-relative writer calls, then regenerate and review the resulting rows. The inventory is a best-effort audit ratchet and this gap does not change runtime confinement. "
+  created_at: 2026-12-02T05:14:04.933133089Z
+  modified_at: 2026-12-02T05:14:04.933133089Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22c2e-5e38-74e3-9e61-7383bf25afec
   author: joe
