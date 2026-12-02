@@ -14,13 +14,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T14:33:43.597089110Z
+modified_at: 2026-12-02T14:34:11.107146461Z
 req_type: Task
 tags:
 - containment
 - dell1
 - from-work-ci
 - tests
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2372b-457a-77c1-9324-7569b15b9b57
+  created_at: 2026-12-02T14:33:46.628410225Z
+  created_by: joe
 comments:
 - id: 01a2052c-0f6d-7ee0-bb6e-0c1320aa81c7
   author: joe
@@ -353,13 +359,6 @@ comments:
   modified_at: 2026-12-02T14:33:31.850663237Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
-- id: 01a2372d-5616-7200-957b-571ac6fc7707
-  author: joe
-  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 07:37) TASK-3838 follow-up slice (codex, ≤40 lines, integration; test infra), BEFORE p79. (B1) For a missing fallback parent, canonicalize the NEAREST EXISTING ANCESTOR and re-check the resolved path (/dev, /dev/shm, Cargo targets, tmpfs) so a symlinked alias into /dev cannot pass on its lexical spelling, plus a test with such a symlink. (D1) The relative-target test must not need a writable source checkout (use a tempdir workspace). (D2) The /dev/pts test must not assume a separate non-tmpfs mount: skip with a reason when /dev/pts is not a distinct mount. TASK-3838 stays OUT of p79''s completing group until this lands. (SUPERSEDES the 07:33 ''complete on p79'' audit: the post-merge review found B1.)'
-  created_at: 2026-12-02T14:33:43.597089110Z
-  modified_at: 2026-12-02T14:33:43.597089110Z
-  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
-  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
@@ -472,6 +471,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2372d-ca7c-7983-98d0-33f5acd7be41
+  author: joe
+  timestamp: 2026-12-02T14:34:37.564770079Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
