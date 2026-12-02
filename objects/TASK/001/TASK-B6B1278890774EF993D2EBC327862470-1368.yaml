@@ -7,12 +7,12 @@ description: |
 
   ## Acceptance
   - AC1: (F6) close the auto-commit race window in the codex-only init native opt-in: the committed config cannot race a concurrent writer between the offer and the commit. Test.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T14:12:16.087494857Z
+modified_at: 2026-12-02T14:18:03.622781210Z
 req_type: Task
 tags:
 - codex
@@ -113,6 +113,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2371e-9fe6-7301-b781-b4c9c8858510
+  author: aida-pr-open
+  timestamp: 2026-12-02T14:18:03.622780660Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ee2e6d830ffe68bc8ba63d389e3c1ae2f9421358
