@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T00:02:41.394975503Z
+modified_at: 2026-12-02T03:01:01.576697191Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -246,6 +246,13 @@ comments:
   created_at: 2026-12-02T00:02:41.394972352Z
   modified_at: 2026-12-02T00:02:41.394972352Z
   session_id: 01a233f000ce
+- id: 01a234b3-3147-7a53-8e28-e9dc9fcb4969
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 20:16) TASK-3680 MERGE-ONLY round (pre-authorised): merge main (540d5666b2b, post-p75 + #4951) into #5066 and resolve with no behaviour change. The train ejected it: its stacked diff changed (leases.rs/work.rs moved under BUG-2740 + p75). Then fresh review + train.'
+  created_at: 2026-12-02T03:01:01.576697191Z
+  modified_at: 2026-12-02T03:01:01.576697191Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
