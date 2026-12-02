@@ -308,6 +308,13 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4030-live-recheck-transient` at head `922538abe8de6f07bb89702f27ced91d64fb0831`.'
   created_at: 2026-12-02T16:27:49.712295039Z
   modified_at: 2026-12-02T16:27:49.712295039Z
+- id: 01a237a6-171d-79f0-b7b7-62200b44279b
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 09:49) round 1 PARKED for Joe at the 4-round cap (morning-list item 0af). The r4 CR @04accde3: a forge-subject read failure and an unreadable named spec still flow into SpecsUnresolved → eject; the same at final merge verification; tests missing for label/ledger/history read failures. All remaining gaps are fail-closed (eject); r4 is net-safer than integration. Recommended: Joe approves r4, then a follow-up splits SpecsUnresolved into decided vs read-failure variants.'
+  created_at: 2026-12-02T16:45:34.937616936Z
+  modified_at: 2026-12-02T16:45:34.937616936Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
