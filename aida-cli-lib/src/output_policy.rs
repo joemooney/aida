@@ -98,7 +98,11 @@ pub(crate) fn json_capability_gate(argv: &mut Vec<String>) -> Result<()> {
     // capability cannot drift from renderer wiring (for example, fasttrack
     // status previously declared `--json` but only inspected that local bool).
     // trace:BUG-1502 | ai:codex
-    if !selected.get_flag("json") {
+    // trace:BUG-2808 | ai:codex
+    let has_file_extension = selected
+        .try_get_one::<std::path::PathBuf>("write")
+        .is_ok_and(|path| path.is_some_and(|path| path.extension().is_some()));
+    if !has_file_extension && !selected.get_flag("json") {
         argv.push("--json".to_string());
     }
     Ok(())
