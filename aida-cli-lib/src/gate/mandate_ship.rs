@@ -854,6 +854,9 @@ fn collect_mandate_cover(
         },
         MANDATE_COLLECT_BACKOFF,
     )?;
+    if let Err(why) = &gates {
+        return Err(MandateRefusal::GateConfigUnreadable(why.clone()));
+    }
     let hold_record = crate::gate::merge_hold_core::read_hold_record(hold_root, pr);
     let hold_reason = crate::gate::merge_hold_core::read_hold(hold_root, pr);
     // trace:BUG-2663 BUG-2666 | ai:codex

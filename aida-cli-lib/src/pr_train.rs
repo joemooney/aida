@@ -2320,6 +2320,13 @@ impl MemberGateError {
         }
     }
 
+    fn observe(self) -> crate::forge_observed::Observed<std::result::Result<Member, String>> {
+        use crate::forge_observed::Observed;
+        match self {
+            Self::Refused(why) => Observed::Known(Err(why)),
+            error => Observed::Transient(error.reason()),
+        }
+    }
     fn reason(self) -> String {
         match self {
             Self::Refused(why) | Self::Unavailable(why) | Self::GateConfigUnreadable(why) => why,
@@ -2910,6 +2917,9 @@ impl MemberChecks for LiveChecks<'_> {
         )
         .map_err(|r| match r {
             crate::gate::mandate::MandateRefusal::NoMandate => None,
+            r @ crate::gate::mandate::MandateRefusal::GateConfigUnreadable(_) => {
+                Some(MemberGateError::GateConfigUnreadable(r.message(pr)))
+            }
             r => {
                 // BUG-2214: parity with ship's mandate_refusal_note — a
                 // refusing cover is recorded, whichever surface asked.
@@ -4204,8 +4214,7 @@ impl TrainForge for LiveTrainForge<'_> {
             pr,
         ) {
             Ok(member) => Observed::Known(Ok(member)),
-            Err(MemberGateError::Refused(why)) => Observed::Known(Err(why)),
-            Err(error) => Observed::Transient(error.reason()),
+            Err(error) => error.observe(),
         }
     }
     fn confirmation_backoff(&self) -> std::time::Duration {

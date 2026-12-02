@@ -1930,6 +1930,7 @@ struct FakeForge {
     crash_marker: Option<(String, std::path::PathBuf)>,
     mains: VecDeque<String>,
     gates: std::collections::BTreeMap<u64, std::result::Result<Member, String>>,
+    gate_error: Option<MemberGateError>,
     lease_busy: usize,
     /// What main received, as (commit, parent), oldest first.
     on_main: Vec<(String, String)>,
@@ -2014,6 +2015,12 @@ impl TrainForge for FakeForge {
             .get(&pr)
             .cloned()
             .unwrap_or_else(|| Ok(member(pr, &format!("head{pr}"), "s")))
+    }
+    fn observe_gate(&mut self, pr: u64) -> crate::forge_observed::Observed<Result<Member, String>> {
+        self.gate_error.clone().map_or_else(
+            || crate::forge_observed::Observed::Known(self.gate(pr)),
+            MemberGateError::observe,
+        )
     }
     fn open(&mut self, _train: &Built, branch: &str) -> Result<crate::forge::ChangeRef> {
         if self.open_fails_at == Some(self.opened + 1) {
