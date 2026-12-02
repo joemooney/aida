@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: forge launch records are flushed (with the same bounded budget) before EVERY std::process::exit in drain_cmd.rs (~:1285, :1294, :1330, :1379), not only when dispatch returns to cli_entry.rs:319. A test: a drain resume that exits through process::exit after an instrumented forge probe persists its launch record.
   - AC2: the raw gh launch ratchet (story_2401_forge_read_ratchet_tests.rs ~:248-270) also catches the associated-method spelling `Command::output(&mut command)` (and the matching status/spawn forms), so a second raw launch written that way in forge.rs::checks_registered fails the ratchet.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:34:19.492464793Z
-modified_at: 2026-12-01T23:11:16.246545015Z
+modified_at: 2026-12-02T01:47:49.682192081Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -312,6 +312,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2346f-c3e7-77f3-8890-09747320ae89
+  author: aida-auto-bump
+  timestamp: 2026-12-02T01:47:49.607639154Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2346f-c432-73b0-ac7f-7bcdb30ef62a
+  timestamp: 2026-12-02T01:47:49.682188116Z
+  agent: aida
+  commit_sha: 52b7b60081acfc312e29a1d064a10bb69ca38043
+  summary: 'TASK-4020 — PASS. Reviewed the full landed-tree diff against pinned main 9ce49341eeb1a44f2b4efa80d25a322813c34b1c. AC1 PASS: all ten drain exits preserve their prior status and use the existing 50 ms forge-log flush. The subprocess regression reaches the actual live-orchestrator refusal after its instrumented probe, holds the queued append until the flush starts, and checks the refusal, exit code and persisted record. The implementer reports that reverting the refusal to a bare exit failed the regression and restoring the helper passed it. The registered source guard checks the remaining qualified exit. AC2 PASS: fixtures cover associated Command::output, Command::status and Command::spawn, and an extra associated launch in GitHub checks_registered increases the file''s measured count. Both acceptance criteria have test traces. The head is one commit behind main. The landed ratchet manifest preserves the pinned base entries and adds the new guard. CI pending at review time: FAST source gates passed, FAST compilation was running, and merge-hold-gate was pending. No local tests were run.'
+  punted:
+  - 'punted: TASK-4020 (TASK-b6b1278890774ef993d2ebc327862470-1987) — PARTIAL. Reviewed the full landed diff against pinned main 0a32e7aed18176b595306022deaa43f258e8edfa. The landed tree matches the original PR head tree. TASK-b6b1278890774ef993d2ebc327862470-1987.AC1 — unverified. Source inspection confirms all ten drain exits preserve their exit codes and use the CLI''s existing 50 ms flush. The new resume test can pass with that flush removed because its single checked record can already be on disk before the refusal. TASK-b6b1278890774ef993d2ebc327862470-1987.AC2 — verified by the three-spelling fixture in cargo test -p aida-cli-lib --lib task3682_forge_command_allowlist and source inspection of the exact allowlist comparison. checks_registered constructs gh directly and its existing retry helper counts as one launch. A second launch in any of the three associated forms adds one to forge.rs and violates the fixed total. The implementer reports the targeted tests passed. The supplied untraced-criteria checklist identifies AC1 and AC2. The diff adds behavioral exercises for both, with the AC1 regression gap above, and neither test has a criterion-level trace. The exact head''s fast gates and merge-hold gate passed; fast compile was pending. No local tests were run. The review-claim command was refused by the read-only filesystem.'
+  - 'punted: TASK-4020 — PARTIAL. Reviewed the complete landing diff against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b. AC1 is partial: all ten drain exits preserve their exit codes and use the shared bounded flush, and the new latch makes the helper-level regression sensitive to removal of the flush. The required regression through an actual drain-resume exit is missing. AC2 passes: the ratchet counts associated output, status and spawn calls, so an additional associated launch in GitHub checks_registered increases the measured count. Both criterion-level traces are present. The head is one commit behind main. The finding applies to both the PR head and the pinned landing tree. Hosted FAST gates, compile and aggregate Build passed at the reviewed head. The merge-hold status was pending. No local tests were run.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
@@ -322,3 +339,7 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-02T01:47:49.607632026Z
+  completion_sha: 52b7b60081acfc312e29a1d064a10bb69ca38043
