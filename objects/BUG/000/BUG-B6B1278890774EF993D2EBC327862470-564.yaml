@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T00:49:51.123063723Z
+modified_at: 2026-12-02T01:14:33.429509228Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -642,6 +642,25 @@ comments:
   modified_at: 2026-12-02T00:38:00.259611799Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23451-50ac-7353-9641-58a9f3d95c36
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: b3476df192d847f03d95c3ecb4ac8b813ef18ba4. Reviewed origin/main...HEAD and the pending native-seat diff. The patch changes 40 lines across two tracked files, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:522 uses the production bundler and a narrow refspec with origin/main absent. Dry-run leaves host and remote refs alone, --no-pr pushes, and normal publication opens the PR. bug_2804_ship_from_seat_tests.rs:98–128 rejects invalid seat-side commits after the inherited history is excluded. The imported-base binding after rework is deferred to BUG-2811 AC2 by the advisor.
+    - AC2: [evidence: behavioral-test] bug_2804_ship_from_seat_tests.rs:75 publishes a seat commit naming an agreed-ID-pending spec by its origin-form ID.
+    - AC3: [evidence: behavioral-test] bug_2804_ship_from_seat_tests.rs:113–128 requires the refusal summary to include each offending SHA and ID, and confirms that origin did not move.
+    - AC4: [evidence: behavioral-test] bug_2804_ship_from_seat_tests.rs:38–73 seeds an unresolved inherited origin-form trailer and publishes the seat fix on both configured bases.
+    - F3: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:586 passes the track explicitly and checks the opened base for the default, main, and integration cases. The origin-scoped publication regression passed alongside it with eight workers.
+
+    Deep pass. Track normalization still comes from launcher_track at the production entry points. Exact fully qualified ref lookup rejects Git revision expressions. With a missing ref, the launch SHA at ship_from_seat.rs:2234 bounds the same trailer walk and reduces the exclusion to the launch history. Failure to verify that pin refuses before staging. The walk still checks multiple added commits and seat-side merge parents. The host checks the seat lease and branch ownership, the PR head guard, and the fast-gate receipt before pushing. The selected track conveys no authority. The guard and trailer refusal tests at bug_home_038_seat_publish_tests.rs:481 and :1474 still pass. The first narrow-fetch run exposed a fixture bundler that required origin/main. Switching to the production bundler exercised the intended publication path.
+
+    Validation. Three consecutive seat_publish_tests runs with eight workers each passed 108 tests with one existing ignored test. CI guards passed 52 tests and test-home helpers passed 10. Formatting, the source ratchet manifest check covering 312 tests, diff checks, and make check-ci-fast passed. GitHub FAST gates, FAST compile, and Build (ubuntu-latest) passed at b3476df192d8. The merge-hold gate was pending at that head. The pending fix has local validation and awaits the native host's commit and CI.
+  created_at: 2026-12-02T01:14:33.429509228Z
+  modified_at: 2026-12-02T01:14:33.429509228Z
+  session_id: 01a2343a6d32
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
