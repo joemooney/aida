@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: 24a43e45a1ba45f48257e623d267caa448de741a
 
   Deferred follow-up (test-gap, diagnostic reporting fields only): no test drives note_worker_error (review_watch_train_service.rs) or the supervisor's worker_error to last_exit_error promotion, including the filter that drops the error on a successful exit. task_3931_scheduled_job_reports_every_cause_through_scan writes last_exit_error straight into service.json. The fields only affect diagnosis text and grant no authority. Add a tick_with_launcher test with a failing fake worker that records an error.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:47:18.626563191Z
-modified_at: 2026-12-02T21:20:31.932140947Z
+modified_at: 2026-12-02T21:56:56.076834374Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -39,6 +39,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a238c2-bc8c-7b70-9bb6-f156f1f813f7
+  author: aida-session-start
+  timestamp: 2026-12-02T21:56:56.076831094Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
