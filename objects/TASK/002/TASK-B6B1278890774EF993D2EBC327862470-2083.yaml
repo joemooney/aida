@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580611Z
-modified_at: 2026-12-02T11:02:58.203941711Z
+modified_at: 2026-12-02T11:05:47.710468369Z
 req_type: Task
 tags:
 - strict
@@ -25,6 +25,13 @@ comments:
   content: 'ADVISOR 2026-12-02 04:04: SCOPE ADDED from TASK-3871 (c): carry the typed GateConfigUnreadable through the recording path (record_exclusions=true) so LiveTrainForge::observe_gate reports Transient and KEEPS members on an unreadable gate config instead of ejecting them (mandate_ship.rs ~732, pr_train.rs ~2911-2927/~5335-5354), plus a read_only=false regression.'
   created_at: 2026-12-02T11:02:58.203941711Z
   modified_at: 2026-12-02T11:02:58.203941711Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2366e-fb54-7601-a471-39d1228d4445
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-02 04:16) TASK-4030 round 1 runs on the INTEGRATION track (branch off 5341659f8d2; the GateConfigUnreadable path exists only there until p78 lands): live recheck → Transient (retain, no land, no eject) + a read_only=false regression, ≤40, STRICT; an independent review is REQUIRED (no integration self-approval: gate code). It rides p78 with TASK-3871. Round 2 (the D1 alignment ACs) runs on MAIN after p78 lands, ≤80.'
+  created_at: 2026-12-02T11:05:47.710468369Z
+  modified_at: 2026-12-02T11:05:47.710468369Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
