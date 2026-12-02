@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T02:28:12.040519296Z
+modified_at: 2026-12-02T02:28:42.711625806Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -101,6 +101,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope. The generated worksheet points to the description, and the authoritative spec comment supplies AC1 and AC2.. Triage reason: r1 strict CR #5080 @b3757366'
   created_at: 2026-12-02T02:28:12.040513609Z
   modified_at: 2026-12-02T02:28:12.040513609Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a23495-31a3-7181-bc8e-eb820897f06a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3717):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b37573661856
+    Recorded: 2026-12-02T02:24:54.539748432+00:00
+    Findings:
+    1. TASK-3717 AC1, aida-cli-lib/src/pr_train_journal.rs:160 and :186-189. After escalation, stop_pull waits only for the direct child. SIGKILL dispatch does not wait for other group members to exit. If the pull leader is reaped first, a same-group Git/helper descendant can still be exiting when the train calls process::exit, and even an exited orphan can keep the group present until it is reaped. Complete and observe descendant shutdown before train exit while preserving safe PGID ownership during escalation.
+    2. TASK-3717 AC2, aida-cli-lib/src/tests/story_1690_train_tests.rs:7457-7464 and :7493-7509. The only ESRCH assertion runs in the graceful branch, which creates no descendant. The SIGINT branch with a descendant polls for up to two seconds after the train exits and accepts a zombie. This allows exactly the exit-before-group-shutdown ordering the criterion requires the regression to catch. Exercise SIGINT with a long-running same-group descendant and assert the required group state at train exit without a post-exit settling window.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T02:28:42.531442418Z
+  modified_at: 2026-12-02T02:28:42.531442418Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
