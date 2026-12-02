@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
 
   The regression test bug2566_moved_base_reprobes_rework_receipt drives reprobe_rework with stub probe and refused closures. No test exercises the admit_change wiring in review_watch.rs or checks that Repository::overlap returns the real base tip, including the behind==0 early return. The unit test does cover the gate-side receipt logic (rework_receipt routed/cleared/other-PR).
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:02:41.880188929Z
-modified_at: 2026-12-02T00:48:32.587368740Z
+modified_at: 2026-12-02T01:02:01.296033115Z
 req_type: Task
 tags:
 - carried-from:BUG-2566
@@ -70,6 +70,12 @@ comments:
   created_at: 2026-12-02T00:41:05.094667153Z
   modified_at: 2026-12-02T00:41:05.094667153Z
   session_id: 01a23414e7fe
+- id: 01a23445-d545-7563-960f-c4870d9c7447
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T01:02:01.541770570Z
+  modified_at: 2026-12-02T01:02:01.541770570Z
+  session_id: 01a2344307a5
 history:
 - id: 01a22878-b307-7880-a6ae-23181da67a03
   author: joe
@@ -103,6 +109,14 @@ history:
   author: dirtlab
   timestamp: 2026-12-02T00:48:34.995403892Z
   changes: []
+- id: 01a23445-d545-7563-960f-c47578a5f9a7
+  author: aida-orchestrator
+  timestamp: 2026-12-02T01:02:01.541765668Z
+  session_id: 01a2344307a5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 7c36fc11dfd04aff25afacb4104aaa6c4707f1c9
@@ -112,3 +126,18 @@ filed_at:
   aida_build_sha: 6f96ff21bed
   vendor: claude
   session: 01a22808eb26
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3691 — FAIL. The generated worksheet has no formal Acceptance or Verify section. The following criteria come from the requirement description and authoritative brief.
+    AC1. Real admit_change re-probes the routed receipt through Repository::overlap when the remote base moves — unverified. The fixture reaches real admission and observes receipt retirement, but the assertions cannot distinguish the receipt re-probe from a stub plus the ordinary admission probe.
+    AC2. At behind == 0, overlap returns the real fetched tip and takes the early return — unverified. The direct probe assertion checks the rewound hub SHA and zero behind. The early return itself is indistinguishable from fall-through.
+    Test-only scope and 60-line limit — verified by the full pinned diff, which changes exactly 60 lines across the fixture, traced test entry and ratchet manifest.
+    Ratchet registration — verified by the unique filter and source path in scripts/ratchet-set.json, the matching included test, and the green FAST source gates.
+    CI at the pinned SHA: FAST source gates, workspace/test compilation and merge-hold check passed. FAST ratchet execution was pending. The implementer reported passing focused tests and CI guards. No local tests were run during this review. The findings are based on what the assertions can distinguish even when the tests pass.
+    The integration base advanced during review. Its ratchet-manifest change adds a separate test entry. Both findings hold at the pinned head independently of the base changes.
+  recovery_hint: address the review findings, move TASK-3691 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T01:02:01.296033115Z
