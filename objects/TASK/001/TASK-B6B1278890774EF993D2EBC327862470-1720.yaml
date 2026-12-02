@@ -446,6 +446,13 @@ comments:
   created_at: 2026-12-02T06:32:46.608601575Z
   modified_at: 2026-12-02T06:32:46.608601575Z
   session_id: 01a2355aa0e3
+- id: 01a2357c-9f20-7392-b11b-184b0ba04084
+  author: joe
+  content: 'Advisor ruling: (pre-authorised merge-only after drift; recorded by product-17 23:41) #5056 landed at 0e6b3cd2d13 and #5066 (final round @ce0e66c7) conflicts. `git merge origin/main` only; keep this PR''s logic; STOP on a logic conflict. Then ONE review of the merged head (final fix + merge) and train.'
+  created_at: 2026-12-02T06:41:03.295637294Z
+  modified_at: 2026-12-02T06:41:03.295637294Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
