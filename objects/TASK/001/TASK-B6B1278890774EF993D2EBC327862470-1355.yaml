@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T14:33:57.570221243Z
-modified_at: 2026-12-02T08:32:07.341854339Z
+modified_at: 2026-12-02T08:32:44.140683132Z
 req_type: Task
 tags:
 - small
@@ -79,6 +79,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3871 (TASK-b6b1278890774ef993d2ebc327862470-1355) — FAIL. Reviewed all 10 changed files at eb8113b2e394ca4d2f46673105c3e95d584be6a3 against the integration parent and the generated worksheet. The supplied untraced criteria list names AC1 and AC2. The diff adds partial regressions but neither criterion has complete coverage.. Triage reason: r1 strict CR #5090 @eb8113b2'
   created_at: 2026-12-02T08:32:07.341850379Z
   modified_at: 2026-12-02T08:32:07.341850379Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a235e2-77ab-7b92-a2ab-d2943ad2a3e0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3871):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eb8113b2e394
+    Recorded: 2026-12-02T08:28:36.151394545+00:00
+    Findings:
+    1. TASK-3871.AC1 (TASK-b6b1278890774ef993d2ebc327862470-1355.AC1) — The unreadable-config fixture at aida-cli-lib/src/pr_train_check.rs:1096 supplies already-eligible rows to stack_report, so it bypasses the mandate admission chain added at aida-cli-lib/src/gate/mandate_ship.rs:732 and aida-cli-lib/src/pr_train.rs:2864. It still passes if the member path classifies this failure as Refused and emits evidence=read. Extend the live supervised or held member check fixture in aida-cli-lib/src/tests/bug2406_train_tests.rs to force a human-gate config read failure and assert an ineligible mandate row with evidence=unknown and the config diagnostic. Add the AC1 criterion trace to the regression coverage.
+    2. TASK-3871.AC2 (TASK-b6b1278890774ef993d2ebc327862470-1355.AC2) — The no-writer FIFO test at aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:3739 detects a blocking open, but it also passes if the opened-handle is_file check is deleted from aida-cli-lib/src/mandate_history_index.rs:191. The nonblocking FIFO read returns EOF with no writer, empty JSON fails parsing, and the same alias fallback succeeds. Retain the timeout regression and add criterion-traced coverage that fails if a nonregular opened handle reaches the read, for example an observable read boundary in the fixture.
+    3. aida-cli-lib/src/pr_train_check.rs:662 — An unreadable config makes every previously eligible row fail before even attempting the ordinary stack. The live train disables only the optional keyed ledger merge on the same error (aida-cli-lib/src/pr_train_regen.rs:145), and add_car_with_ledger tries the ordinary car first (aida-cli-lib/src/pr_train.rs:490). As a result --check now gives false negatives even for clean, non-mandate PRs requiring no ledger merge. Preserve ordinary stacking and report evidence=unknown when unreadable policy prevents deciding an otherwise applicable ledger fallback. The current two-row fixture can assert the first ordinary car stays eligible and the second row that needs the fallback is unknown.
+    4. docs/cli/04-git-lifecycle.md:504 — The public JSON contract still says failed reads render evidence=unavailable. Document evidence=unknown for unreadable human-gate config and when it appears so clients can handle the new token.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-02T08:32:43.947426267Z
+  modified_at: 2026-12-02T08:32:43.947426267Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
