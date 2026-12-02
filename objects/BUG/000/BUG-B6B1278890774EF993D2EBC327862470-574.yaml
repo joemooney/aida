@@ -1,0 +1,28 @@
+id: 01a23837-6c92-77d1-aced-ac355c8b5f21
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-574
+agreed_id: BUG-2814
+title: 'Pickup must refuse sessions from hosts not in a per-project allow-list (default any; set imac + dell1 here): the work machine claimed TASK-3855 and TASK-HOME-2076'
+description: |
+  Joe 2026-12-02 12:23 (relayed by advisor-123): the work machine "is not meant to do any work" for this project. Yet a session on host disrad-dvp98b3puw (Joe's work machine, which syncs the shared store via GitLab) CLAIMED specs from this project's implementer queue: TASK-3855 (lease 01a236f06d77, since ~06:30) and TASK-HOME-2076 (lease 01a237bdf424, taken ~11:50 on 2026-12-02). The home lanes were then refused at admission ("holder state Unknown; host=disrad-dvp98b3puw ... launcher=unbound"), and `--force-claim` does not override it. Neither lease appears in the iMac's `aida session leases`. Impact: queued work is silently taken by a host that should never run it, and the real lane hosts are blocked.
+
+  ## Acceptance
+  - AC1: a per-project setting (e.g. `[agents] pickup_hosts = ["imac", "dell1"]`; DEFAULT = any host, i.e. today's behaviour; a documented key + config-trust entry). `queue work` / session start / any pickup REFUSES on a host not in the list, with a clear message naming the host and the setting.
+  - AC2: set it to imac + dell1 in THIS project.
+  - AC3: an operator path to release a lease held by a disallowed host (e.g. `aida session end <lease> --force` from an allowed host succeeds with a recorded reason), so blocked specs can be reclaimed.
+  - Tests: an allowed host picks up; a disallowed host is refused; the default allows any host.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-02T19:24:46.098643274Z
+modified_at: 2026-12-02T19:24:46.098643274Z
+req_type: Bug
+filed_at:
+  code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
