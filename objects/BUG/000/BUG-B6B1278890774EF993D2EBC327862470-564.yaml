@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T00:23:29.902089299Z
+modified_at: 2026-12-02T00:35:44.333942321Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -604,6 +604,13 @@ comments:
   created_at: 2026-12-02T00:23:30.131113343Z
   modified_at: 2026-12-02T00:23:30.131113343Z
   session_id: 01a2341e0ab5
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a2342e-22b9-7e53-b856-9e09cb78b15c
+  author: joe
+  content: 'Advisor ruling: ADVISOR (advisor-123, 2026-12-01 19:22; ROUND CAP WAIVED for a fix-first round, TOP) BUG-2804 (codex, ≤40 lines). (F2, a REGRESSION vs main) A MISSING local remote-tracking ref for the PR base must NOT abort fresh seat publication: fall back to the verified launch SHA / the local branch, and NEVER abort --dry-run or --no-pr on it; test with a narrow fetch refspec. (F3, a test race) Pass the track EXPLICITLY (injected) in the track fixtures instead of setting AIDA_TRACK process-wide. (F1) is DEFERRED to BUG-2811 AC2 (use the imported base commit / fetch the base).'
+  created_at: 2026-12-02T00:35:44.333942321Z
+  modified_at: 2026-12-02T00:35:44.333942321Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
