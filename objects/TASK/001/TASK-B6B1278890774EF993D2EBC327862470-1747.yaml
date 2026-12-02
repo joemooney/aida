@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T03:18:43.611313761Z
+modified_at: 2026-12-02T03:38:58.530960376Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -144,6 +144,12 @@ comments:
   created_at: 2026-12-02T03:18:43.611310718Z
   modified_at: 2026-12-02T03:18:43.611310718Z
   session_id: 01a234a064a5
+- id: 01a234d5-8766-7fd2-844b-982974d73ecb
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-02T03:38:58.790326394Z
+  modified_at: 2026-12-02T03:38:58.790326394Z
+  session_id: 01a234d2d4ec
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -225,6 +231,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a234d5-8766-7fd2-844b-981f10981aa6
+  author: aida-orchestrator
+  timestamp: 2026-12-02T03:38:58.790320590Z
+  session_id: 01a234d2d4ec
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -234,3 +248,11 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-3717 AC1 fails for a same-group helper orphaned before cancellation. AC2 passes source review: the stubborn SIGINT fixture requires ESRCH immediately after the train exits, and the graceful fixture still checks SIGTERM delivery. The pinned landed diff was reviewed. CI was pending at review time, with FAST source gates passing. The verdict rests on source evidence.'
+  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-02T03:38:58.530960376Z
