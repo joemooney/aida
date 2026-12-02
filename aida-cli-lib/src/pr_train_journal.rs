@@ -152,11 +152,6 @@ fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(child) = pull.as_mut() {
-        // SAFETY: adopt helpers orphaned by shutdown so cleanup can reap them.
-        if unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1usize, 0usize, 0usize, 0usize) } != 0
-        {
-            eprintln!("pull subreaper: {}", std::io::Error::last_os_error());
-        }
         // Keep the group leader unreaped through escalation so its ID stays pinned.
         // trace:TASK-3717 | ai:codex
         // SAFETY: the owned child was spawned as its own process group leader.
@@ -210,11 +205,24 @@ pub(super) fn post_landing_pull(
 ) -> Result<()> {
     use crate::RetryEtxtbsy;
     use std::os::unix::process::CommandExt;
+    struct PullSubreaper;
+    impl Drop for PullSubreaper {
+        fn drop(&mut self) {
+            unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0) };
+        }
+    }
+    let _subreaper;
     install_signal_checkpoint()?;
     let start = std::time::Instant::now();
     {
         let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
         anyhow::ensure!(pull.is_none(), "a post-landing pull is already running");
+        let mut active: libc::c_int = 0; // PR_GET_CHILD_SUBREAPER writes a c_int.
+        let query = unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut active, 0, 0, 0) };
+        anyhow::ensure!(query == 0 && active == 0, "subreaper busy");
+        let set = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) };
+        anyhow::ensure!(set == 0, "cannot enable pull subreaper");
+        _subreaper = PullSubreaper;
         *pull = Some(
             cmd.process_group(0)
                 .stdin(std::process::Stdio::null())

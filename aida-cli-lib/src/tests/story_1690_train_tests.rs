@@ -7460,6 +7460,8 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
                    while :; do :; done
                fi
                trap '' TERM
+               (sleep 30 & echo $! > orphan)
+               awk -v parent="$PPID" '$1 == "PPid:" { exit ($2 != parent) }' "/proc/$(cat orphan)/status" || exit 8
                sleep 30 &
                echo $! > descendant
                kill -"$1" "$PPID"
