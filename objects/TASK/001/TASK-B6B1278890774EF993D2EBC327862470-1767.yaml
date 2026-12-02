@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
 
   Test gap (reporting code): Policy::read's new check that escalation_minutes must exceed drought_minutes (landing_drought.rs:68-72) has no test. Neither does the default of escalation_minutes = 2 x drought_minutes for a non-default drought_minutes. story_3131_defaults_when_section_absent covers only the 60/120 default.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T05:29:06.855858137Z
-modified_at: 2026-12-02T21:36:55.544774895Z
+modified_at: 2026-12-02T21:38:11.444467142Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -62,6 +62,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a238b1-fde2-7d71-8388-9bb527577453
+  author: joe
+  timestamp: 2026-12-02T21:38:38.690501102Z
+  session_id: 01a238afdaf2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
@@ -71,3 +79,8 @@ filed_at:
   aida_build_sha: 671fdce2ffa
   vendor: claude
   session: 01a22ae7bc46
+attention_reason:
+  category: blocked-dependency
+  detail: 'The pinned pickup base 778c150ff8d and local origin/integration c832d29329ee both lack escalation_minutes in landing_drought::Policy::read. The test-only slice cannot exercise rejection or the derived default on either tree. Retain the branch and the advisor hold pending re-disposition of STORY-3131 / PR #4931 after its re-slice decides whether the setting survives.'
+  raised_by: implementer
+  raised_at: 2026-12-02T21:38:11.444467142Z
