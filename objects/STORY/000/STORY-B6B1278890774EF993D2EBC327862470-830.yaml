@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-02T22:09:42.216462538Z
+modified_at: 2026-12-02T22:19:18.873990795Z
 req_type: Story
 tags:
 - landing
@@ -951,6 +951,13 @@ comments:
   content: 'Folded from TASK-3745 (advisor 2026-12-02 15:11): add tests for Policy::read''s escalation_minutes > drought_minutes check and the default escalation = 2x a non-default drought (landing_drought.rs), IF the re-sliced story keeps that setting.'
   created_at: 2026-12-02T22:09:42.216462538Z
   modified_at: 2026-12-02T22:09:42.216462538Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
+- id: 01a238d7-a3aa-7af0-8eb4-eea3e16db5e7
+  author: joe
+  content: 'Folded from TASK-HOME-1776 (advisor 2026-12-02 15:21): add a tick_with_launcher test with a failing fake worker covering note_worker_error / worker_error → last_exit_error promotion (incl. the drop-on-success filter), IF that code lands (it exists only in reviewed commit 24a43e45a1b).'
+  created_at: 2026-12-02T22:19:18.873990795Z
+  modified_at: 2026-12-02T22:19:18.873990795Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
 history:
