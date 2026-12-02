@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T09:21:52.106495582Z
+modified_at: 2026-12-02T09:33:57.896688170Z
 req_type: Task
 tags:
 - review-debt
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-02T09:10:29.829886418Z
   modified_at: 2026-12-02T09:10:29.829886418Z
   session_id: 01a235e11c4b
+- id: 01a2361a-ed30-77d3-9168-33218d1059c1
+  author: joe
+  content: 'Deferred from the #5094 independent review @f2c9a584b14 (relayed by integration-89; recorded by product-17 02:33); NOT in r2: D1 the observe-only probe ignores an advertised descendant OID whose commit is missing locally, so a fully published seat whose origin advanced isn''t reapable (conservative: skip, not delete). D2 origin_oids buffers the whole remote advertisement with no output byte cap before the 5,000-OID limit; add a byte limit.'
+  created_at: 2026-12-02T09:33:57.896688170Z
+  modified_at: 2026-12-02T09:33:57.896688170Z
+  session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
