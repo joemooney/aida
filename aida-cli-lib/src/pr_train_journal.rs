@@ -152,7 +152,7 @@ fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(child) = pull.as_mut() {
-        // Keep the group leader unreaped through escalation so its ID stays pinned.
+        // Hold group ownership through escalation, even if the leader was reaped.
         // trace:TASK-3717 | ai:codex
         // SAFETY: the owned child was spawned as its own process group leader.
         unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGTERM) };
@@ -183,20 +183,26 @@ fn interrupt_train(sig: i32) -> ! {
 // before process::exit, even if interrupted during spawn. trace:BUG-2796 | ai:codex
 static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
 
-fn stop_pull(child: &mut std::process::Child) {
+fn stop_pull(child: &mut std::process::Child) -> bool {
     let pgid = child.id() as libc::pid_t;
-    crate::kill_process_group(child.id());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while std::time::Instant::now() < deadline {
         // SAFETY: waitpid only reaps our children in this group; signal 0 only probes.
-        unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) };
+        let reaped = unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) };
+        if reaped > 0 {
+            continue;
+        }
+        if reaped == 0 {
+            crate::kill_process_group(child.id());
+        }
         let result = unsafe { libc::killpg(pgid, 0) };
         if result == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
-            return;
+            return true;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     eprintln!("aida pull group {pgid} still present at cleanup deadline");
+    false
 }
 
 pub(super) fn post_landing_pull(
@@ -235,13 +241,14 @@ pub(super) fn post_landing_pull(
             let child = pull.as_mut().expect("pull owned until exit");
             match child.try_wait() {
                 Ok(Some(status)) => {
+                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
                     pull.take();
                     anyhow::ensure!(status.success(), "aida pull exited with {status}");
                     return Ok(());
                 }
                 Ok(None) if start.elapsed() < timeout => {}
                 result => {
-                    stop_pull(child);
+                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
                     pull.take();
                     result?;
                     anyhow::bail!("aida pull timed out after {timeout:?}");
