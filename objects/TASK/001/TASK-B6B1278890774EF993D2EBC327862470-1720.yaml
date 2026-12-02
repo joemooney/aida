@@ -277,6 +277,24 @@ comments:
   modified_at: 2026-12-02T03:04:07.629224532Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a234ba-32fb-76d0-887c-c5030d5b6785
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3e3d279536a7844e6f6079c10dc22f0b3f00aaed, including the pending working-tree resolution and all untracked paths. This is the merge of approved head 20e8cd2b3ca1 and main 540d5666b2b6. The merge-base diff and the working-tree delta were both reviewed.
+
+    - AC1 [evidence: behavioral-test] The scan uses the parsed top-level TOML boolean, with the legacy filename prefix used for an absent field (leases.rs:382). The formatter consumes that same classification for both the label and main's release hint (queue_cmd/work.rs:1045). Regression coverage includes present true, present false, absent and non-boolean fields, plus the claim-only release hint.
+    - AC2 [evidence: behavioral-test] The strict scan still parses valid lock-only entries and filters canonical blockers by exact branch. The 1 MiB threshold is limited to diagnostic classification and retains the matching lease as a blocker (leases.rs:2438–2490, queue_cmd/work.rs:999–1008). Existing coverage includes oversized unrelated and lock-only entries and refusal for an oversized matching lease (tests/bug_2451_pickup_entry_tests.rs:896).
+    - Snapshot regression [evidence: behavioral-test] The inotify test replaces the file after scan and verifies the formatter still uses the scanned kind without opening the replacement (tests/bug_2698_lease_refusal_tests.rs:142).
+    - Deep pass. Branch comparison in scan and caller uses the same exact string. TOML owns comment, whitespace and escaping rules. Empty blocker sets bypass formatting, while the tests cover one and several blockers. Malformed typed leases remain refusals and non-boolean claim metadata stays unknown. The diagnostic uses one scanned snapshot, so it can describe the lease that blocked pickup even if the file subsequently changes. No ownership, reap, reclaim or release operation has a new grant or bypass. Existing refusal tests were retained.
+    - Merge fixes. Wired the release hint and its test to the scan result and regenerated the ratchet group to include both parents' tests.
+
+    Formatting, both whitespace checks and ratchet set inspection passed (318 tests in the inventory). Targeted tests, guard tests and the local FAST gate were submitted to the launcher. GitHub still reports head 20e8cd2b3ca1, so those checks are prior-head evidence. The native seat's publication declaration preserves the existing PR title and trailer. The host must commit the working-tree resolution and push before exact-head CI, fresh review and train.
+  created_at: 2026-12-02T03:09:07.138188674Z
+  modified_at: 2026-12-02T03:09:07.138188674Z
+  session_id: 01a234b5da09
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
