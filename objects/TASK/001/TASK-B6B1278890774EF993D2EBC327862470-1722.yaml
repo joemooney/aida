@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:14:10.154448174Z
-modified_at: 2026-12-02T05:19:06.168720356Z
+modified_at: 2026-12-02T05:35:32.424286882Z
 req_type: Task
 tags:
 - carried-from:BUG-2629
@@ -114,6 +114,19 @@ comments:
   modified_at: 2026-12-02T02:36:35.676662089Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23540-409e-7402-802d-d1a4da79278a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 234f34c107ea888ca32b7ae7b285e3db75de49ae, with the pending native-lane diff against HEAD and the committed merge-base diff against origin/main.
+
+    AC2: [evidence: behavioral-test] PASS. `aida-cli-lib/src/tests/queue_rework_other_track_tests.rs:34–50` checks the other-track refusal, zero directory scans and zero payload bytes. Direct `verdict_keys` discovers the fixture with zero payload bytes. Direct findings lookup exercises the payload counters. The restored test passed (1 passed). Inserting `verdict_keys` just before the refusal made the same test fail at line 39 with 3 scans against the expected 0. The mutation was removed.
+
+    Probe findings: the counter runs before `read_dir`, so an empty or unreadable directory still registers the attempt. Both ledger paths and both by-spec extension passes use the same hook. Comparisons use the existing key formatter, and test-thread-local state is reset after fixture setup. The patch adds no production authority paths or bypasses and retains the existing refusal and payload assertions. All 53 CI-guard tests and the 324-test ratchet manifest check passed. `make check-ci-fast` is running. No actionable defects found in the pending 26-line test-only diff. Exact published-head CI remains host-side.
+  created_at: 2026-12-02T05:35:32.424286882Z
+  modified_at: 2026-12-02T05:35:32.424286882Z
+  session_id: 01a23530ce9c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22877-d214-7da3-a1a1-bdb00ba5a13c
   author: joe
