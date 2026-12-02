@@ -279,8 +279,25 @@ fn node_alias_set_resolve_display_and_rename() {
             .iter()
             .map(|step| step["cmd"].as_str().unwrap().split_whitespace().nth(2))
             .collect();
-        assert_eq!(targets, [Some(id); 2]);
+        assert_eq!(targets, [Some(padded.as_str()); 2]);
     }
+    let mut literal = aida_core::Requirement::new("Literal".into(), String::new());
+    literal.req_type = aida_core::RequirementType::Bug;
+    literal.spec_id = Some("BUG-DESK-00001".into());
+    let path = f.store.join("objects/BUG/000/BUG-DESK-00001.yaml");
+    fs::write(path, serde_json::to_vec(&literal).unwrap()).unwrap();
+    assert_eq!(f.show_json(&["BUG-DESK-00001"])["title"], "Literal");
+    let json = f.show_json(&[&padded]);
+    assert_eq!(json["display_id"], "BUG-DESK-00001");
+    let toon = f.ok(&["show", &padded, "--format", "toon", "--no-git"]);
+    for step in json["next"].as_array().unwrap() {
+        let cmd = step["cmd"].as_str().unwrap();
+        assert!(toon.contains(cmd) && cmd.split_whitespace().nth(2) == Some(&padded));
+    }
+    let reject = json["next"][1]["cmd"].as_str().unwrap();
+    f.ok(&reject.split_whitespace().skip(1).collect::<Vec<_>>());
+    assert_eq!(f.show_json(&[&padded])["stored_status"], "Rejected");
+    assert_eq!(f.show_json(&["BUG-DESK-00001"])["stored_status"], "Draft");
 }
 
 /// A running `aida mcp-serve`, driven one JSON-RPC request at a time.
