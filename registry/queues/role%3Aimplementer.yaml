@@ -1,16 +1,15 @@
 - user_id: role:implementer
+  requirement_id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
+  position: -1692000
+  added_by: role:implementer
+  added_at: 2026-12-02T02:38:00.192633014Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22815-d8ea-7162-885c-b7a14e15e447
   position: -1691000
   added_by: role:implementer
   note: 'p76 #5079 CR: test misses dir enumeration'
   added_at: 2026-12-02T02:36:38.451268607Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
-  position: -1690000
-  added_by: role:implementer
-  note: 'r1 strict CR #5080 @b3757366'
-  added_at: 2026-12-02T02:28:44.945055456Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
