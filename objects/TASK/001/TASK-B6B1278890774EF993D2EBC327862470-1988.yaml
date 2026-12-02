@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:06:52.699638217Z
-modified_at: 2026-12-02T19:02:10.551452154Z
+modified_at: 2026-12-02T19:03:41.689840132Z
 req_type: Task
 tags:
 - carried-from:BUG-2808
@@ -21,6 +21,21 @@ relationships:
 - rel_type: References
   target_id: 01a232ad-5086-7b62-8ba5-09e8059388c7
   created_at: 2026-12-01T19:07:21.401630071Z
+comments:
+- id: 01a23824-98ab-7831-b359-c0b54db3ea90
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3865730c4a5b0f5aae905c21e85ecaa0d44c8ea7. The origin/main merge-base diff was empty. Reviewed the complete native working diff and verified there were no untracked additions.
+
+    AC1: [evidence: documentation-inspection] PASS. The comments at aida-cli-lib/src/output_policy.rs:33 and :98 and aida-cli-lib/src/cli_entry.rs:538 describe the usual local JSON flag injection and its destination-extension exception, matching the gate at output_policy.rs:104 and the renderer at review_prepare.rs:984.
+
+    Deep-pass probes: Both files describe the same typed PathBuf extension check. The renderer owns case-insensitive JSON extension matching. No destination, one destination, and an explicit local JSON flag follow the existing branches and CLI parsing. Mixed-case extensions, extensionless paths, and names with multiple dots use the existing Path extension rules. Unsupported leaves still refuse before injection, and no authority checks or tests changed. Existing regression coverage includes bug_2808_review_prepare_write_format. Fixed the three outdated comments. No actionable defects found.
+
+    The diff has 22 changed lines, all comments. git diff --check and the 328-case ratchet-set source check passed. The lane validation jobs are in progress. Exact-head hosted CI is pending host publication.
+  created_at: 2026-12-02T19:03:41.689840132Z
+  modified_at: 2026-12-02T19:03:41.689840132Z
+  session_id: 01a23820f3fd
 history:
 - id: 01a237ab-5d4b-7993-80e1-0b4a7fddfc19
   author: joe
