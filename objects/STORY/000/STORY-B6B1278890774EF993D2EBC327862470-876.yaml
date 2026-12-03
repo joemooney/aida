@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T12:34:38.215675822Z
-modified_at: 2026-12-03T12:35:13.607213532Z
+modified_at: 2026-12-03T13:18:49.407276501Z
 req_type: Story
 relationships:
 - rel_type:
@@ -30,6 +30,14 @@ relationships:
   target_id: 01a23a29-5aca-79d3-a45a-c963019ab1e9
   created_at: 2026-12-03T12:34:49.442490391Z
   created_by: joe
+comments:
+- id: 01a23c0f-2217-7bd2-b7a8-d1f98c0d17ba
+  author: joe
+  content: 'Superseded (integration seat, per the advisor at 13:19Z): PR-5127 was merged into integration at 7fda59cc9ec on FAST green after the integration seat self-approved it within class (docs only). The independent review moved to the rebuilt promotion PR-5126 @11f29fc2f17 (codex reviewer dispatched by the advisor). Nothing left to review here.'
+  created_at: 2026-12-03T13:18:49.407276501Z
+  modified_at: 2026-12-03T13:18:49.407276501Z
+  session_id: 01a23a95-c202-7f11-936d-febcf5a5fb9e
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23be7-3c53-74e1-b6f6-d2c582875a6b
   author: joe
