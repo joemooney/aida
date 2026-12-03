@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-01T13:01:30.379063970Z
+modified_at: 2026-12-03T16:09:08.174584783Z
 req_type: Bug
 comments:
 - id: 01a227b2-58a9-79f2-b76c-58f313d7c49d
@@ -300,6 +300,13 @@ comments:
   created_at: 2026-12-01T12:57:11.358152279Z
   modified_at: 2026-12-01T12:57:11.358152279Z
   session_id: 01a2318d0991
+- id: 01a23cab-0bb2-7150-a234-d806f6334490
+  author: joe
+  content: 'ADVISOR CAP RULING (12-03): over the review cap with open security-authority-bypass findings at the head (see the latest verdict). No further rounds and no advisor approval over a confinement/authority CR. DEFERRED to Joe: redesign or narrow the ACs. The PR stays open under its CR as the reference.'
+  created_at: 2026-12-03T16:09:08.174584783Z
+  modified_at: 2026-12-03T16:09:08.174584783Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
