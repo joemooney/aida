@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2076",
+  "publishes": [
+    {
+      "at": "2026-12-03T15:38:40.093720869Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T16:50:45.717845343Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2076",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T16:50:45.751079725Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2076",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-02T18:52:44.400443879Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2076",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "38 changes are open and the limit is 10; TASK-b6b1278890774ef993d2ebc327862470-2076 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-17"
+      }
+    },
+    {
+      "ts": "2026-12-03T15:38:39.878584893Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2076",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-03T15:38:39.902162634Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2076",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
