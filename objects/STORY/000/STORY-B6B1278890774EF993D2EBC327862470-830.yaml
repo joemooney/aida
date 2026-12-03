@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-03T16:11:24.935670533Z
+modified_at: 2026-12-03T23:35:55.948176928Z
 req_type: Story
 tags:
 - landing
@@ -966,6 +966,13 @@ comments:
   content: 'ADVISOR CAP RULING (12-03): #4931 is at r8 with 12/14 blocking, +1016 lines. It''s too large to converge by review (small-PR rule: ≤300 lines). Recommendation: CLOSE #4931 and re-slice into ≤300-line slices, each with 1-2 ACs (episode dedupe; durable ledger write; report replacement), carrying the r8 findings as must-cover cases. DEFERRED to Joe to confirm the re-slice.'
   created_at: 2026-12-03T16:10:58.515498657Z
   modified_at: 2026-12-03T16:10:58.515498657Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23e44-1ba7-7503-b48f-5215bbe4def6
+  author: joe
+  content: 'JOE DECISION (12-03 16:20Z): CLOSE and RE-SLICE. PR #4931 is closed with its branch kept. Product files ≤300-line slices (1-2 ACs each) as children, carrying the final-round findings as must-cover cases. The advisor approves the slices before laning. Dell1 codex lanes.'
+  created_at: 2026-12-03T23:35:55.948176928Z
+  modified_at: 2026-12-03T23:35:55.948176928Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
