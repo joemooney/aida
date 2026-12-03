@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-576
 agreed_id: BUG-2816
 title: 'INCIDENT recurrence: merge-hold-gate (pull_request_target) ends in startup_failure on every PR since ~2026-12-02 23:16Z; trains paused'
 description: 'Same symptom as BUG-2637 (2026-11-16, self-recovered after ~2h): every merge-hold-gate run is event=pull_request_target, conclusion=startup_failure, 0 jobs. Last success 22:36Z; still failing at 03:27Z (4h+). Only this workflow is affected: CI''s ubuntu-latest jobs still run and pass, so it isn''t hosted-runner minutes or billing. .github/workflows/merge-hold-gate.yml is unchanged since 2026-11-15 (6c8d95215bc) and has no uses: actions (permissions: statuses: write). Close/reopen doesn''t help (advisor). Impact: required check missing, so trains #5117/#5118/#5119 stall; p80 #5116 is approved + FULL green but can''t land. Suspects: a repo/account Actions setting change around 23:00Z (workflow permissions read-only refusing statuses: write; pull_request_target / fork-PR approval policy) or a GitHub incident. Runbook: docs/advanced/ci-startup-failure.md (STORY-2856). BUG-2637''s recovery note: the gate re-ran on a PR body edit once GitHub recovered. Needs Joe (GitHub settings). Found by the integration seat.'
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T13:22:02.675629143Z
+modified_at: 2026-12-03T14:05:07.575736589Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56ca7387
@@ -201,6 +201,11 @@ comments:
   modified_at: 2026-12-03T12:10:13.557161464Z
   session_id: 01a23a95-c202-7f11-936d-febcf5a5fb9e
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23c39-242e-7ff0-9b6b-dbaaacd09b83
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2816 was In Progress when merge 5fd674701fae34d300402a6e8f6cf91de38d459d completed it; verify that no active round remains.'
+  created_at: 2026-12-03T14:05:07.502299267Z
+  modified_at: 2026-12-03T14:05:07.502299267Z
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
@@ -266,6 +271,22 @@ history:
   session_id: 01a23a95-c202-7f11-936d-febcf5a5fb9e
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a23c39-242e-7ff0-9b6b-dbbce1b43eb7
+  author: aida-auto-bump
+  timestamp: 2026-12-03T14:05:07.502306925Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a23c39-2477-7892-b5fb-37c6c1002535
+  timestamp: 2026-12-03T14:05:07.575734299Z
+  agent: aida
+  commit_sha: 5fd674701fae34d300402a6e8f6cf91de38d459d
+  summary: 'BUG-2816 passes AC1, AC2, and advisor rework R1–R3 on the pinned landing diff. The runbook starts zero-job pull_request_target diagnosis at Settings → Actions → Policies and explains the December 2 default and workflow/event scope. It documents policy 20363 from the incident record, applies the owner-only rule to each triggering actor, directs the owner to edit the PR body and inspect the new run, and retains the trusted-workflow rationale and step 5. The pinned workflow confirms the edited and label triggers. GitHub references: https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution and https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target. BUG-2816 (bug protocol), the PR touches at least one test file — missing. The 11:36Z advisor ruling explicitly waived it for this docs-only slice. CI pending at review time. FAST gates and the merge-hold publisher passed, FAST compile was running, and merge-hold status awaited recorded clearance. No actionable findings.'
+  punted:
+  - 'punted: BUG-2816 (BUG-b6b1278890774ef993d2ebc327862470-576) — request changes. Reviewed the entire pinned landing diff from protected base ad063a28af0c22faec8b9ce26728b6030e1c452c to tree abd9f233ef8bbe16616e4e9e6e963e5a384fb3c0. The generated worksheet identifies the incident and has no Acceptance/Verify heading. The binding criteria are the Product 07:10Z comment and Advisor 09:13Z ruling in BUG-2816. AC1 — verified by docs/advanced/ci-startup-failure.md:71–74, the incident''s zero-job startup failure (https://github.com/joemooney/aida/actions/runs/47026845520), and GitHub''s December 2 enforcement announcement (https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/). The runbook puts the check first and identifies the repository Actions settings. Finding 2 gives the full menu path and applicability qualifier. AC2 — unverified. The live repository policy API and owner ID verify the exact policy name, active status, workflow, event and sole allowed actor. The pinned workflow and TASK-3009 verify the trusted default-branch rationale. The initial opened event from another actor is disallowed, but the text overstates that consequence as applying to the whole PR until the opener is allowlisted. See finding 1. AC2 advisor addition, body edit re-triggers the gate — verified by docs/advanced/ci-startup-failure.md:94–98, the pinned workflow''s edited activity type, and the recorded #5116 owner body edit followed by successful run https://github.com/joemooney/aida/actions/runs/47050849657. Finding 1 clarifies the actor condition on subsequent events. Docs-only scope and settings boundary — verified by the complete one-file landing diff and the preserved step 5 prohibition on seats changing settings or posting status directly. Incident closure evidence — verified by the recorded root cause and recovery, the recovered gate run and the pinned main commit ad063a28af0c22faec8b9ce26728b6030e1c452c for promotion #5116. BUG-2816 (bug protocol): the PR touches at least one test file — missing. The diff touches only the runbook, per the advisor''s approved docs-only scope. At the exact PR head, merge-hold-gate and CI (fast gates) passed. CI (fast compile) was pending at review time.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 10b6c9f84a463fa27d0e9b0a91251d492e9a5dde
@@ -276,3 +297,7 @@ filed_at:
   vendor: claude
   session: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-03T14:05:07.502304156Z
+  completion_sha: 5fd674701fae34d300402a6e8f6cf91de38d459d
