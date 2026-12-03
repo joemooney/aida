@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-02T06:15:58.026461161Z
+modified_at: 2026-12-03T16:07:22.145159344Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -292,6 +292,13 @@ comments:
   modified_at: 2026-12-02T06:15:58.026461161Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23ca9-6e27-7871-9e0b-da27fece219f
+  author: joe
+  content: 'ADVISOR CAP RULING (12-03, claude-advisor-124): #5080 is at r5, over the cap of 4. A FINAL round r6 is granted as an exception: the PR is 83 lines and only 2 narrow findings remain, both in pr_train_journal.rs stop_pull. Binding brief: (1) escalate to SIGKILL on the deadline whatever waitpid returns; (2) after the last reap, probe for ESRCH before returning false; add a unit test for each. NOTHING else is in scope, and the reviewer judges only these 2 items plus regressions. If a new blocking finding appears in r6, it goes to Joe. Train code, so it''s a dell1 codex lane.'
+  created_at: 2026-12-03T16:07:22.145159344Z
+  modified_at: 2026-12-03T16:07:22.145159344Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
