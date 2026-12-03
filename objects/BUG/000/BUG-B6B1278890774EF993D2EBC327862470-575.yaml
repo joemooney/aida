@@ -14,8 +14,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T00:21:35.790200172Z
-modified_at: 2026-12-03T00:36:50.660656850Z
+modified_at: 2026-12-03T00:39:41.774029960Z
 req_type: Bug
+comments:
+- id: 01a23958-227a-71f3-8c3f-1fc01de9bc21
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a60393a905efd1c7fb3c96b07e0a5f9a109c5a43. The origin/main...HEAD diff was empty. Reviewed the native working patch (diff hash 53763fa5afb82829a5bd74f09fb15f7f8826af6c) and checked for untracked additions after fixture cleanup. Python only, 39 insertions and 1 deletion.
+
+    AC1: [evidence: behavioral-test] scripts/external-prose-classifiers.py:129-148 uses one NUL-delimited Git index listing with the existing source scope in checkouts, and preserves fixture-root scans. Production --check passed with 37 classifiers, including with an untracked marker under aida-cli-lib/src. With Git missing, the default check returned 1 and named the failed tracked-file listing.
+
+    AC2: [evidence: behavioral-test] tests/test_external_prose_classifiers.py:251-268 exercises --check before and after staging the stray marker. All 13 tests passed. Substituting the old filesystem walk made the new regression fail at the untracked assertion with fixture::stray reported as added.
+
+    Probes, in order. Cross-reference: production and fixture paths use the same source pattern, and staging toggles exactly the file checked by the test. Formats: confirmed Git NUL decoding with a newline and Unicode filename. Multiplicity: confirmed empty, one, and multiple tracked files locally. Adversarial: confirmed an absent tracked path and an untracked target reached via a symlink are excluded. No authority paths changed, and no existing tests were weakened. git diff --check passed. The classifier step passed within launcher fast-gate job j20261203T003745579-1254682-0, with the other checks still running at this review. Hosted CI and independent review follow host publication.
+  created_at: 2026-12-03T00:39:41.774029960Z
+  modified_at: 2026-12-03T00:39:41.774029960Z
+  session_id: 01a239538485
 history:
 - id: 01a23948-0841-70e0-8b85-4586d1c87746
   author: joe
