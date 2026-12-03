@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
 
   An unchecked Markdown example inside an Acceptance section can veto a completing publication. The description scanner stops for backtick fences only (criteria.rs:342–359), so a description written as `## Acceptance`, then a `~~~` fence containing `- [ ] example`, treats the example as an outstanding criterion. The shared publication check then withholds the completing trailer and Done credit (publication_completion.rs:61–69, 110–114). Recognize tilde fences or derive task-list membership from Markdown structure, and keep real unchecked criteria covered.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-03T15:48:21.514008685Z
+modified_at: 2026-12-03T23:42:30.070637617Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -487,6 +487,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23e4a-2bfc-71e3-8981-366699e816f7
+  author: joe
+  timestamp: 2026-12-03T23:42:58.044323407Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
