@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-03T23:35:55.948176928Z
+modified_at: 2026-12-03T23:36:22.333827591Z
 req_type: Story
 tags:
 - landing
@@ -1427,6 +1427,12 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a23e44-83d8-7340-a982-43e32119d5cf
+  author: joe
+  timestamp: 2026-12-03T23:36:47.321008220Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a22a99-4b08-7083-90b7-fc4296f83d80
   timestamp: 2026-11-30T03:56:59.016772065Z
@@ -1443,8 +1449,8 @@ processing_record:
   review_verdict: request-changes
 deferred: true
 deferred_at: 2026-12-03T16:11:24.935670533Z
-deferred_until: manual:joe
-deferred_reason: over cap; recommend close and re-slice
+deferred_until: manual:advisor
+deferred_reason: re-slice in progress (Joe 12-03)
 execution_mode: drain
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
