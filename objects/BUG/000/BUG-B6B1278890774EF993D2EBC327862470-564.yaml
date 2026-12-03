@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-02T05:27:24.438324561Z
+modified_at: 2026-12-03T15:41:49.371839986Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -830,6 +830,13 @@ comments:
   modified_at: 2026-12-02T05:27:24.438324561Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23c92-0d4d-7451-9c16-f27ed3e038d1
+  author: joe
+  content: 'ADVISOR (rework item for #5039): with this PR, trailer validation reads AIDA_TRACK. The process-wide EnvVarsGuard in bug_home_038_seat_publish_tests.rs:586 then leaks into parallel publication tests (bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers fails intermittently; see BUG-73022632D35647CCA3858B18AC0723E3-007). Before #5039 lands, isolate it: serialize the AIDA_TRACK fixtures, or pass the track explicitly instead of reading process env.'
+  created_at: 2026-12-03T15:41:49.371839986Z
+  modified_at: 2026-12-03T15:41:49.371839986Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
