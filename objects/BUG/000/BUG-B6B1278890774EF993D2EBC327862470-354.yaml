@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-01T05:22:34.009710169Z
+modified_at: 2026-12-03T16:10:03.634216282Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -448,6 +448,13 @@ comments:
   created_at: 2026-12-01T05:22:34.009706845Z
   modified_at: 2026-12-01T05:22:34.009706845Z
   session_id: 01a22fe87b94
+- id: 01a23cab-e72f-70b0-a3cd-5d96939e23fb
+  author: joe
+  content: 'ADVISOR CAP RULING (12-03): #4923 (S2) is at r7 with 3 data-loss findings (history range lost before journaling, held landing discarded, train reconcile bypasses the lock). No further rounds. DEFERRED to Joe: this needs a design in which held-completions is written only under one lock, with the range journaled before main advances (enforce at the state change). Until then the PR is the reference.'
+  created_at: 2026-12-03T16:10:03.634216282Z
+  modified_at: 2026-12-03T16:10:03.634216282Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
