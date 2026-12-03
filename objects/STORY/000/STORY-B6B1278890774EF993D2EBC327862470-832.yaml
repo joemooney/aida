@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-03T16:04:33.224705028Z
+modified_at: 2026-12-03T16:05:24.606236110Z
 req_type: Story
 tags:
 - agents
@@ -237,6 +237,21 @@ comments:
   created_at: 2026-11-27T23:52:29.711674684Z
   modified_at: 2026-11-27T23:52:29.711674684Z
   session_id: 01a21f52b41c
+- id: 01a23ca7-434f-77a0-9db0-f26008f9eb86
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4771):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 926296dae042
+    Recorded: 2026-11-28T00:05:49.067415547+00:00
+    Findings:
+    1. Default `aida status` does not show vendor-outage findings. The PR body (item 2), the doctor_root.rs comment ('also shown by `aida status`') and the test comment in s1b_doctor_lists_active_outages_with_reset_and_lane all say it does. print_status_hygiene_section (status_awaiting.rs:1880-1890) keeps only spec-status-drift, stale-locks, orphan-worktrees and orphan-branches unless --verbose is passed, so an operator running plain `aida status` during an outage sees nothing. AC2 is still met through `aida doctor`. Fix: add "vendor-outage" to the non-verbose retain list (and a test), or correct the claims.
+    2. The run() wiring for a usage-limit stop has no test: outage_end/end_lane being called, `released` suppressing retained_work_line, and the lease note being appended to the exit message (standalone_implementer.rs:2132-2213). Only the helpers (end_lane, exit_message, failed_exit_note with side_branch_only) are tested. Also, when the outage path's session end fails and the seat is otherwise clean and pushed, cleanup_failed is not set, so the result line omits attempt.with_retained_seats, unlike the BUG-2436 path. The kept lease shows only in the exit message. This is not a regression: before this PR an outage never ended the lease.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-03T16:05:24.431277909Z
+  modified_at: 2026-12-03T16:05:24.431277909Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
