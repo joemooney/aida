@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: b3476df192d847f03d95c3ecb4ac8b813ef18ba4
 
   aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:581–590, 1236–1311. The track-selection fixture sets AIDA_TRACK process-wide. Trailer validation now reads it in parallel publication fixtures, and the EnvVarsGuard only serializes writers. The implementer's two module runs each failed bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers when the main-only fixture unexpectedly looked for origin/integration. This is also documented in BUG-73022632D35647CCA3858B18AC0723E3-007. Isolate the override in the track-selection test or inject the track, and verify the publication module with parallel workers.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T00:22:47.565713861Z
-modified_at: 2026-12-02T00:22:47.565713861Z
+modified_at: 2026-12-03T15:39:11.315708829Z
 req_type: Task
 tags:
 - carried-from:BUG-2804
@@ -21,6 +21,16 @@ relationships:
 - rel_type: References
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
   created_at: 2026-12-02T00:23:13.060123227Z
+history:
+- id: 01a23c8f-4253-7172-b27c-822cec74f790
+  author: joe
+  timestamp: 2026-12-03T15:39:11.315701843Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: b3476df192d847f03d95c3ecb4ac8b813ef18ba4
   branch: pr-5039
