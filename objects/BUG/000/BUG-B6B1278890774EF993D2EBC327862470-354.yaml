@@ -19,10 +19,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-03T16:10:03.634216282Z
+modified_at: 2026-12-03T16:10:31.129117706Z
 req_type: Bug
 tags:
 - landing-emergency
+- operator-held
 - performance
 relationships:
 - rel_type: Parent
@@ -599,6 +600,16 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23cac-52b9-7d51-98b3-1a7b5c45bf64
+  author: joe
+  timestamp: 2026-12-03T16:10:56.057067112Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-03T16:10:31.129117706Z
+deferred_until: manual:joe
+deferred_reason: over cap with data-loss findings; needs single-writer design
 execution_mode: drain
 filed_at:
   code_sha: 15d4cd06bdefaf0d327f22172a3eef55fceda595
