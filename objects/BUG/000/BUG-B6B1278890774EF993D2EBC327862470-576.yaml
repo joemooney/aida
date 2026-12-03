@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T12:07:11.024151052Z
+modified_at: 2026-12-03T12:07:27.728207480Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56ca7387
@@ -176,6 +176,13 @@ comments:
   content: 'Lane exit evidence: retained branch `docs-2816-r2` at head `d401e51bf598bca7f37671c13c42a1ffd6f6d4fd`.'
   created_at: 2026-12-03T12:07:11.024142888Z
   modified_at: 2026-12-03T12:07:11.024142888Z
+  session_id: 01a23bba2ca0
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23bcd-6af0-7f73-90ed-6a6e2d62f87d
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `docs-2816-r2` at head `d401e51bf598bca7f37671c13c42a1ffd6f6d4fd`.'
+  created_at: 2026-12-03T12:07:27.728203297Z
+  modified_at: 2026-12-03T12:07:27.728203297Z
   session_id: 01a23bba2ca0
   harness_version: 2.1.335 (Claude Code)
 history:
