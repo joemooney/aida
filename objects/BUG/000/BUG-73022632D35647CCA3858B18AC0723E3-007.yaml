@@ -12,8 +12,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:52:54.111630969Z
-modified_at: 2026-12-03T15:40:55.341202165Z
+modified_at: 2026-12-03T15:41:21.516723089Z
 req_type: Bug
+tags:
+- operator-held
 relationships:
 - rel_type: Supersedes
   target_id: 01a23421-ea0d-7342-a6b3-540140873597
@@ -41,6 +43,16 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a23c91-a1bf-7392-8023-0e2b7639de43
+  author: joe
+  timestamp: 2026-12-03T15:41:46.815486887Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-03T15:41:21.516723089Z
+deferred_until: pr:5039=merged
+deferred_reason: 'Leak appears only with #5039''s AIDA_TRACK read in trailer validation; nothing to fix on main'
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 81ae99c362
