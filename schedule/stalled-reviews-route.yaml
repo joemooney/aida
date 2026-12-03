@@ -9,6 +9,6 @@ note: 'advisor-123 04:58: review-watch capped/stalled reworked PRs; 13 heads dis
 due_since: 2026-12-02T05:00:28.171958267Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-03T04:42:33.298650758Z
+  trip_id: stalled-reviews@2026-12-03T23:34:57.399613162Z
   job: stalled-reviews
-  error: 'exit 124: timed out: doctor check stalled-reviews --fail-on-findings did not complete within 120s (killed)'
+  error: 'exit 1: '
