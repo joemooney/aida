@@ -12,7 +12,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:52:54.111630969Z
-modified_at: 2026-12-03T15:40:27.767290808Z
+modified_at: 2026-12-03T15:40:55.341202165Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -27,6 +27,13 @@ comments:
   modified_at: 2026-12-01T22:58:01.867527862Z
   session_id: 01a233c12d4d
   harness_version: codex-cli 0.167.0
+- id: 01a23c91-3a03-74d2-9040-e91fe0ab3b23
+  author: joe
+  content: 'ADVISOR RULING: kept as the single tracker; TASK-HOME-2067 is superseded into it. DEFERRED until pr:5039=merged. On origin/main the publish path (ship_from_seat) does not read AIDA_TRACK (the only non-test readers are agent_codex_background, launch/contained, queue_cmd/work and launch_env_keys). So the :586 EnvVarsGuard cannot leak into bug_2459_post_exit_origin_scope... (:1225) on main. The leak only appears with BUG-2804''s #5039, which makes trailer validation read AIDA_TRACK. A main-based lane would have nothing to fix. Preferred: #5039 isolates the fixture itself (see the BUG-2804 comment). If #5039 lands without that, this resurfaces as drain, test-only, ≤60 lines.'
+  created_at: 2026-12-03T15:40:55.341202165Z
+  modified_at: 2026-12-03T15:40:55.341202165Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23c90-d3b2-7672-9625-b6f1da91102a
   author: joe
