@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2816",
+  "publishes": [
+    {
+      "at": "2026-12-03T14:05:12.115987394Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-03T09:15:01.547279047Z",
+      "spec": "BUG-2816",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "40 changes are open and the limit is 10; BUG-2816 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-19"
+      }
+    },
+    {
+      "ts": "2026-12-03T10:25:28.761952502Z",
+      "spec": "BUG-2816",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5126,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d71352ab04b594c565bc24539df53256726abf24"
+      }
+    },
+    {
+      "ts": "2026-12-03T10:25:43.181863264Z",
+      "spec": "BUG-2816",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2816 (BUG-b6b1278890774ef993d2ebc327862470-576) — request changes. Reviewed the entire pinned landing diff from protected base ad063a28af0c22faec8b9ce26728b6030e1c452c to tree abd9f233ef8bbe16616e4e9e6e963e5a384fb3c0. The generated worksheet identifies the incident and has no Acceptance/Verify heading. The binding criteria are the Product 07:10Z comment and Advisor 09:13Z ruling in BUG-2816.\nAC1 — verified by docs/advanced/ci-startup-failure.md:71–74, the incident's zero-job startup failure (https://github.com/joemooney/aida/actions/runs/47026845520), and GitHub's December 2 enforcement announcement (https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/). The runbook puts the check first and identifies the repository Actions settings. Finding 2 gives the full menu path and applicability qualifier.\nAC2 — unverified. The live repository policy API and owner ID verify the exact policy name, active status, workflow, event and sole allowed actor. The pinned workflow and TASK-3009 verify the trusted default-branch rationale. The initial opened event from another actor is disallowed, but the text overstates that consequence as applying to the whole PR until the opener is allowlisted. See finding 1.\nAC2 advisor addition, body edit re-triggers the gate — verified by docs/advanced/ci-startup-failure.md:94–98, the pinned workflow's edited activity type, and the recorded #5116 owner body edit followed by successful run https://github.com/joemooney/aida/actions/runs/47050849657. Finding 1 clarifies the actor condition on subsequent events.\nDocs-only scope and settings boundary — verified by the complete one-file landing diff and the preserved step 5 prohibition on seats changing settings or posting status directly.\nIncident closure evidence — verified by the recorded root cause and recovery, the recovered gate run and the pinned main commit ad063a28af0c22faec8b9ce26728b6030e1c452c for promotion #5116.\nBUG-2816 (bug protocol): the PR touches at least one test file — missing. The diff touches only the runbook, per the advisor's approved docs-only scope.\nAt the exact PR head, merge-hold-gate and CI (fast gates) passed. CI (fast compile) was pending at review time.",
+        "recovery_hint": "address the review findings, move BUG-2816 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-03T11:39:14.964805760Z",
+      "spec": "BUG-2816",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-03T11:40:58.650868837Z",
+      "spec": "BUG-2816",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "41 changes are open and the limit is 10; BUG-2816 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-19"
+      }
+    },
+    {
+      "ts": "2026-12-03T12:38:54.817285686Z",
+      "spec": "BUG-2816",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5127,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d401e51bf598bca7f37671c13c42a1ffd6f6d4fd"
+      }
+    },
+    {
+      "ts": "2026-12-03T13:26:37.982549969Z",
+      "spec": "BUG-2816",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5126,
+        "verdict": "APPROVED",
+        "reviewed_sha": "11f29fc2f17c8222a4f5175d91e719f911037e18"
+      }
+    },
+    {
+      "ts": "2026-12-03T14:00:36.810803717Z",
+      "spec": "BUG-2816",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5126
+      }
+    },
+    {
+      "ts": "2026-12-03T14:05:11.857153134Z",
+      "spec": "BUG-2816",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5fd674701fae34d300402a6e8f6cf91de38d459d",
+        "pr": 5126,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
