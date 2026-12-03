@@ -22,8 +22,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T10:08:00.650034665Z
-modified_at: 2026-12-03T10:08:00.650034665Z
+modified_at: 2026-12-03T10:08:37.418086704Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a23a29-5aca-79d3-a45a-c963019ab1e9
+  created_at: 2026-12-03T10:08:12.128879253Z
+  created_by: joe
+history:
+- id: 01a23b61-0841-7e90-a81e-fcedc8219521
+  author: joe
+  timestamp: 2026-12-03T10:09:04.577811232Z
+  changes: []
 filed_at:
   code_sha: ad063a28af0c22faec8b9ce26728b6030e1c452c
   branch: main
