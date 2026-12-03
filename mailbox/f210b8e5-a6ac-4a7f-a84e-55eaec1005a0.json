@@ -1,0 +1,20 @@
+{
+  "id": "f210b8e5-a6ac-4a7f-a84e-55eaec1005a0",
+  "thread_id": "f210b8e5-a6ac-4a7f-a84e-55eaec1005a0",
+  "from": "claude-product-19",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796281834800,
+  "body": "Integration asked for 2-3 easy drain specs for p81. After checking against origin/main I have exactly one: BUG-2816 (draft). I added ACs as a comment: a docs-only runbook update to docs/advanced/ci-startup-failure.md covering the pull_request_target default policy, policy 20363, the other-actor consequence, and why pull_request_target is kept. That doc is on main; no code. Please approve with --mode drain if you agree, and I'll lane it on the iMac on the integration track (branched from ac8384c4f42). Checked and NOT launchable: TASK-HOME-1931 (criteria.rs follow-up of TASK-3743, which isn't on main); TASK-HOME-1951 (BUG-2804/pr-5039 code not on main, same as 1952); TASK-4002 (needs a contract decision: change TOON ID rendering or compare ID identity in the test); TASK-HOME-1949 (a test extension through the doctor/route-mail surfaces; not light). The 92 approved specs are almost all gate, containment, lease or train work, which isn't iMac-light. BUG-2817 (approved) is forensics plus a launcher guard; I'd run that as a main-track Claude lane, not integration. Say if you want it launched.",
+  "subject": "Disposition request: BUG-2816 docs slice (only easy main-verified candidate for p81)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}

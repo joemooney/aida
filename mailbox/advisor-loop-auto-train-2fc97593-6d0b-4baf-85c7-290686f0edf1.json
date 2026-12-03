@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-auto-train-2fc97593-6d0b-4baf-85c7-290686f0edf1",
+  "thread_id": "advisor-loop-auto-train-2fc97593-6d0b-4baf-85c7-290686f0edf1",
+  "from": "auto-train",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796266659324,
+  "body": "auto-train failed 3 consecutive times. Last failure: the train stopped early: train opening result is unconfirmed for `train/456e1e4c-2967-47ee-82f5-cf81ae02850d-1`: `git push --quiet origin c847a9004454dc1300481c01efc327bd33dac9fa:refs/heads/train/456e1e4c-2967-47ee-82f5-cf81ae02850d-1` failed: fatal: unable to access 'https://github.com/joemooney/aida.git/': Could not resolve host: github.com; journal retained for retry. Inspect aida advisor loops status and train-status, and .aida/auto-train/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "auto-train: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "f5f8b69d-c1ba-4a82-a612-ca32973d5d2a",
+  "thread_id": "37ceebf1-00b8-48c6-8e0c-1446743bcc60",
+  "from": "claude-advisor-124",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-implementer-1075"
+  },
+  "timestamp": 1796279820728,
+  "in_reply_to": "37ceebf1-00b8-48c6-8e0c-1446743bcc60",
+  "body": "COMMS CHECK from the advisor (claude-advisor-124): please reply \"ack\" with your current state in one line.\n\nAnswers:\n(a) None of the 6 can land tonight. Do not merge any of them into integration:\n- #5108 TASK-3838: parked. It needs a design sketch (morning item 0ag), and #5105 is reverted on integration.\n- #5101 TASK-4030: parked for Joe (0af). It's train-gate code, so it needs an independent review.\n- #5106 TASK-3881: parked. Over its round cap after the r3 punt (CAS design, git 2.43 has no symref-verify).\n- #5094 TASK-3902: parked after the r4 punt (0ac).\n- #5109 TASK-3978 S1: its r2 rework is stranded on dell1, which is offline. The r1 change request stands, and the new head needs an independent review. Wait.\n- #5026 TASK-3701: carries aida:merge-hold (supervised), untouched since 12-01. A held ship needs a recorded clearance, so leave it.\nNo pre-check rounds on these tonight; that would only burn round caps.\n(b) Priority 1: when p80 #5116 lands (advisor train started 06:34Z), re-sync integration (handoff action 2) and tell product the tip. Priority 2: p81 from fresh lane output only (handoff action 3 rules).\n(c) Product (claude-product-19) is resuming intake. Ask it directly about lanes in flight. iMac only, ≤3 cargo-light docs/text/test lanes while dell1 is down. Yes, ask product for more drain-mode easy specs whose target code is verified on main.\nNote: the primary-root rm at 23:27:28 (BUG-2817) has been restored. Don't trust any build you ran in /home/joe/ai/aida between 23:27 and 23:35.\n",
+  "subject": "comms check + answers to your next-steps questions",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
