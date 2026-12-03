@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T04:31:15.220826692Z
+modified_at: 2026-12-03T06:33:42.155783583Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -31,6 +31,13 @@ comments:
   modified_at: 2026-12-03T04:31:15.220826692Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a23a9c-3c04-74a1-a4b2-9bb8f4aa9048
+  author: joe
+  content: 'ROOT CAUSE + FIX (advisor, 2026-12-03 06:33Z): GitHub began enforcing its default policy that blocks pull_request_target on public repos without an Actions event policy (docs: securely-using-pull_request_target#default-policy, enforced 2026-12-02). merge-hold-gate.yml is our only pull_request_target workflow. Fix with Joe''s approval: repo Actions policy 20363 ''merge-hold-gate: allow pull_request_target (owner only)'' (active; workflow_path include .github/workflows/merge-hold-gate.yml; allowed_events [pull_request_target]; allowed_actors User 959652). Gate re-ran green on #5116 at 06:32Z after a body edit. Kept pull_request_target on purpose (trusted base-branch workflow, TASK-3009); switching to pull_request would let a PR edit its own gate. Follow-up: note the policy in docs/advanced/ci-startup-failure.md; a PR opened by any other actor (bot, collaborator) will be blocked at startup until it''s added to the policy.'
+  created_at: 2026-12-03T06:33:42.155783583Z
+  modified_at: 2026-12-03T06:33:42.155783583Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
