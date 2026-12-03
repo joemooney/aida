@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T04:29:21.239406461Z
+modified_at: 2026-12-03T04:30:28.442814462Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -16,6 +16,14 @@ relationships:
   target_id: 01a1e533-dd1a-76c1-870f-3cc1cb5fe06f
   created_at: 2026-12-03T04:28:56.277205862Z
   created_by: joe
+comments:
+- id: 01a23a2b-68e6-7b10-89c1-8de373b8d595
+  author: joe
+  content: 'Integration seat handoff (integration-31, 2026-12-02 21:30): /home/joe/ai/aida/.aida/tmp/handoff-integration-31-2026-12-02-2130.md. Trains paused on this incident; p80 #5116 is approved + FULL green and waits for the gate.'
+  created_at: 2026-12-03T04:30:28.442814462Z
+  modified_at: 2026-12-03T04:30:28.442814462Z
+  session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
