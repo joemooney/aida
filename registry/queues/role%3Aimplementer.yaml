@@ -388,13 +388,6 @@
   added_at: 2026-12-01T08:59:05.033304108Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a21272-0001-7041-9d91-e0fef9f67516
-  position: -1558000
-  added_by: role:implementer
-  note: 'CR on #4931 @0792bc13'
-  added_at: 2026-12-01T03:33:37.035382962Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a22c2d-4a4a-7ae0-b023-cdbeb0f6b125
   position: -1556000
   added_by: role:implementer
