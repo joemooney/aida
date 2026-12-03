@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper bound (aida-core/src/git_ops.rs store_gc / StoreGcSettings). Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host. The memory floor and lane-cap guard still apply. Follow-up: cap project values at a host-level maximum or read them from the trusted default-branch config.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-03T16:02:11.584140637Z
+modified_at: 2026-12-03T23:44:18.781221757Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -134,6 +134,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a23e4b-675d-70b3-9bb3-a9be778306e5
+  author: aida-session-start
+  timestamp: 2026-12-03T23:44:18.781219942Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
