@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-03T15:41:49.371839986Z
+modified_at: 2026-12-03T15:47:54.620713372Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -835,6 +835,13 @@ comments:
   content: 'ADVISOR (rework item for #5039): with this PR, trailer validation reads AIDA_TRACK. The process-wide EnvVarsGuard in bug_home_038_seat_publish_tests.rs:586 then leaks into parallel publication tests (bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers fails intermittently; see BUG-73022632D35647CCA3858B18AC0723E3-007). Before #5039 lands, isolate it: serialize the AIDA_TRACK fixtures, or pass the track explicitly instead of reading process env.'
   created_at: 2026-12-03T15:41:49.371839986Z
   modified_at: 2026-12-03T15:41:49.371839986Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23c97-a057-77d1-8d5d-91480a83075f
+  author: joe
+  content: 'ADVISOR: r-next brief inputs are ready (integration seat, 12-03): .aida/tmp/brief-BUG-2804-rnext-sections.md has the RECONCILE STEP (conflict is only in scripts/ratchet-set.json: ratchet-union.py, then check-ratchets --only-set; STOP on any other conflict) and the AIDA_TRACK ISOLATION item. When writing the brief, add the r-last logic findings. Launch as a codex lane on dell1 when it returns.'
+  created_at: 2026-12-03T15:47:54.620713372Z
+  modified_at: 2026-12-03T15:47:54.620713372Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
