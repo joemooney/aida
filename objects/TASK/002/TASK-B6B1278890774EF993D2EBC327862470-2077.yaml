@@ -6,12 +6,12 @@ description: |-
   Reviewed sha: a4403c739c64cd8ecfcb977739b5be679075094c
 
   TASK-3729 coverage — The new alias fixture checks the JSON display_id and TOON command text but never asserts the TOON id field with an active alias (aida-cli/tests/story_078_node_aliases.rs:290–296). The first-run TOON add test has no alias (aida-cli/tests/task_3694_first_run_next_ids.rs:82–121), so matching display and command strings there cannot distinguish canonical operands from friendly operands. Extend the active-alias fixture to check the TOON show id and an aliased TOON add confirmation alongside their canonical Next operands. This is a deferred test follow-up.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T07:13:39.668275257Z
-modified_at: 2026-12-02T22:19:15.463460333Z
+modified_at: 2026-12-03T07:02:04.653836245Z
 req_type: Task
 tags:
 - carried-from:TASK-3729
@@ -66,6 +66,11 @@ comments:
   modified_at: 2026-12-02T21:06:23.276593647Z
   session_id: 01a2386d525d
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23ab5-d424-7b83-9825-9420f4e9d14e
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-B6B1278890774EF993D2EBC327862470-2077 was In Progress when merge 08917072cd8362c13f6f288a0cb7f5928c7df94f completed it; verify that no active round remains.'
+  created_at: 2026-12-03T07:02:04.580616094Z
+  modified_at: 2026-12-03T07:02:04.580616094Z
 history:
 - id: 01a237ac-6847-7030-89c3-83a37ca72a81
   author: joe
@@ -102,6 +107,20 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23ab5-d424-7b83-9825-943c6687403c
+  author: aida-auto-bump
+  timestamp: 2026-12-03T07:02:04.580625461Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a23ab5-d46d-7072-a68b-eb5afea94b6a
+  timestamp: 2026-12-03T07:02:04.653833396Z
+  agent: aida
+  commit_sha: 08917072cd8362c13f6f288a0cb7f5928c7df94f
+  summary: 'PASS — TASK-b6b1278890774ef993d2ebc327862470-2077. The generated worksheet has no explicit Acceptance or Verify section. The criteria below come from the linked requirement description. Reviewed the entire landed diff against protected base a60393a905efd1c7fb3c96b07e0a5f9a109c5a43 and confirmed the landed tree matches the original PR head tree. 1. TOON show emits the friendly ID with an active alias — verified by the exact id: BUG-DESK-00001 line asserted in aida-cli/tests/story_078_node_aliases.rs:313. The fixture uses five-digit display padding and a colliding literal ID. 2. TOON add emits the canonical confirmation with an active alias — verified by the exact Added line in aida-cli/tests/story_078_node_aliases.rs:266, using the canonical JSON spec_id from the task resolved through TASK-DESK-001. 3. TOON add and show expose canonical Next operands under an active alias — verified by the exact approval and rejection rows for add and the existing show assertions against the padded canonical operand, including a rejection round trip that leaves the colliding literal in Draft. The focused test is cargo test -p aida-cli --test story_078_node_aliases node_alias_set_resolve_display_and_rename. The spec records a passing implementer run on the source patch. Comparison with PR #5115''s head found identical fixture and renderer source. CI pending at review time on the reviewed head. No actionable findings.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: a4403c739c64cd8ecfcb977739b5be679075094c
@@ -112,3 +131,7 @@ filed_at:
   vendor: claude
   session: 01a23596ad39
   harness_version: 2.1.331 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-03T07:02:04.580622141Z
+  completion_sha: 08917072cd8362c13f6f288a0cb7f5928c7df94f
