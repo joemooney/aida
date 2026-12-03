@@ -1,9 +1,9 @@
 job: red-main-watch
-last_run: 2026-12-02T19:03:00.316433917Z
+last_run: 2026-12-03T02:56:16.484153412Z
 last_by:
   seat: substrate
   vendor: tick
-result: ok
+result: failed:1
 failure_trips:
 - trip_id: red-main-watch@2026-11-23T06:45:10.888502022Z
   at: 2026-11-23T06:45:10.888502022Z
@@ -28,4 +28,7 @@ failure_trips:
   status: 1
 - trip_id: red-main-watch@2026-12-02T18:42:28.475997296Z
   at: 2026-12-02T18:42:28.475997296Z
+  status: 1
+- trip_id: red-main-watch@2026-12-03T02:56:16.484153412Z
+  at: 2026-12-03T02:56:16.484153412Z
   status: 1
