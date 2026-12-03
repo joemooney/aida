@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T00:21:35.790200172Z
-modified_at: 2026-12-03T00:58:48.267082725Z
+modified_at: 2026-12-03T01:00:30.043279061Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -42,6 +42,13 @@ comments:
   content: Implementer push f92355e6475d declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-03T00:56:52.221799010Z
   modified_at: 2026-12-03T00:56:52.221799010Z
+  session_id: 01a239538485
+  harness_version: 2.1.333 (Claude Code)
+- id: 01a2396a-cbdb-7203-8143-0eb36957bf9c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2815-inventory-tracked-only` at head `f92355e6475d95fefe755d0e060a3927561c123d`.'
+  created_at: 2026-12-03T01:00:30.043274274Z
+  modified_at: 2026-12-03T01:00:30.043274274Z
   session_id: 01a239538485
   harness_version: 2.1.333 (Claude Code)
 history:
