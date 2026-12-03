@@ -1,0 +1,35 @@
+id: 01a23967-dac0-7000-99c3-4b7584ec7345
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-874
+agreed_id: STORY-3347
+title: 'Review PR-5120: [AI:codex] fix(ci): inventory tracked external-prose classifiers (BUG-2815)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23953`) for branch `bug-2815-inventory-tracked-only`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5120>
+  - Branch: `bug-2815-inventory-tracked-only` → `main`
+
+  ## Covers
+
+  - BUG-2815
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5120` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-03T00:57:17.248545412Z
+modified_at: 2026-12-03T00:57:17.248545412Z
+req_type: Story
+filed_at:
+  code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a239538485
+  harness_version: 2.1.333 (Claude Code)
