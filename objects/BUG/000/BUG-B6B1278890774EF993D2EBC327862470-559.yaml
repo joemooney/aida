@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T06:39:38.477020524Z
-modified_at: 2026-12-03T16:12:30.965301878Z
+modified_at: 2026-12-03T23:36:51.448823323Z
 req_type: Bug
 tags:
 - operator-held
@@ -342,6 +342,13 @@ comments:
   content: 'ADVISOR CAP RULING (12-03): #4947 is at r5 with 7/9 blocking, all AC1 review-alias/closed-review arbitration edge cases. Recommendation: CLOSE and re-slice, with S1 = when there is no resolved open change, refuse rather than fall back to the spec-keyed verdict (fail closed). Carry the r5 findings forward as cases. DEFERRED to Joe to confirm.'
   created_at: 2026-12-03T16:12:03.668563957Z
   modified_at: 2026-12-03T16:12:03.668563957Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23e44-f767-7762-a58c-b55c4d931128
+  author: joe
+  content: 'JOE DECISION (12-03 16:20Z): CLOSE and RE-SLICE. PR #4947 is closed with its branch kept. Product files ≤300-line slices (1-2 ACs each) as children, carrying the final-round findings as must-cover cases. The advisor approves the slices before laning. Dell1 codex lanes.'
+  created_at: 2026-12-03T23:36:51.448823323Z
+  modified_at: 2026-12-03T23:36:51.448823323Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
