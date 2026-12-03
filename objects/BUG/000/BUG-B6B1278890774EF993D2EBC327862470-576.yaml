@@ -8,13 +8,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T09:46:18.192374361Z
+modified_at: 2026-12-03T10:09:32.566967971Z
 req_type: Bug
 relationships:
 - rel_type:
     custom: relates
   target_id: 01a1e533-dd1a-76c1-870f-3cc1cb5fe06f
   created_at: 2026-12-03T04:28:56.277205862Z
+  created_by: joe
+- rel_type:
+    custom: implemented-by
+  target_id: 01a23b60-0e8a-7842-bbed-1bf8eb1d7061
+  created_at: 2026-12-03T10:09:07.274306596Z
   created_by: joe
 comments:
 - id: 01a23a2b-68e6-7b10-89c1-8de373b8d595
@@ -119,6 +124,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23b61-de10-7d80-a53d-47c7f64d07e2
+  author: joe
+  timestamp: 2026-12-03T10:09:59.312646507Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 10b6c9f84a463fa27d0e9b0a91251d492e9a5dde
