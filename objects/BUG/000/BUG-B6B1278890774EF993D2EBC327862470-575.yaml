@@ -9,12 +9,12 @@ description: |
   - AC1: the inventory scan (scripts/external-prose-classifiers.py) enumerates TRACKED files only (`git ls-files`), so untracked/temp files in the checkout can never count; OR the test's temp directories are created outside the checkout (explicit dir= outside the repo root), whichever is the smaller, robust fix (tracked-only is preferred: it also covers other stray files).
   - AC2: a regression: an untracked file containing a `// external-prose-classifier:` marker inside the checkout does NOT affect `--check`.
   - Small (≤40 lines), python only; no Rust changes.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T00:21:35.790200172Z
-modified_at: 2026-12-03T00:39:41.774029960Z
+modified_at: 2026-12-03T00:56:52.221800322Z
 req_type: Bug
 comments:
 - id: 01a23958-227a-71f3-8c3f-1fc01de9bc21
@@ -31,6 +31,13 @@ comments:
   created_at: 2026-12-03T00:39:41.774029960Z
   modified_at: 2026-12-03T00:39:41.774029960Z
   session_id: 01a239538485
+- id: 01a23967-78fd-78b0-92b1-11aa9ee6eaf4
+  author: aida-publication-done
+  content: Implementer push f92355e6475d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-03T00:56:52.221799010Z
+  modified_at: 2026-12-03T00:56:52.221799010Z
+  session_id: 01a239538485
+  harness_version: 2.1.333 (Claude Code)
 history:
 - id: 01a23948-0841-70e0-8b85-4586d1c87746
   author: joe
@@ -55,6 +62,15 @@ history:
   timestamp: 2026-12-03T00:37:15.754924872Z
   session_id: 01a239538485
   changes: []
+- id: 01a23967-78fd-78b0-92b1-119b83fce403
+  author: aida-publication-done
+  timestamp: 2026-12-03T00:56:52.221797154Z
+  session_id: 01a239538485
+  harness_version: 2.1.333 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
