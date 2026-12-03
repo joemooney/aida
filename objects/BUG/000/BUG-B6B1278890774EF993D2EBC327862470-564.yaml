@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-03T23:41:42.206952151Z
+modified_at: 2026-12-03T23:42:12.671038601Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -856,6 +856,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: FAIL — BUG-b6b1278890774ef993d2ebc327862470-564 (BUG-2804). Reviewed the entire pinned diff against the generated worksheet. All four criteria on the supplied untraced list now have test traces in the diff. The added regression covers the initial integration launch and a rework with an intact tracking ref. It misses the moving-base cases described in the findings.. No triage reason was given.'
   created_at: 2026-12-03T23:41:42.206941562Z
   modified_at: 2026-12-03T23:41:42.206941562Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23e49-7a18-7562-80c4-c0c3248debdc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2804):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 69a30cf4b771
+    Recorded: 2026-12-02T05:20:39.695566434+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-564.AC1 — aida-cli-lib/src/ship_from_seat.rs:2635-2652. The publication walk starts at the host launch pin but then drops every ancestor of the current PR base's local tracking tip. If that tip already contains one of this lane's post-launch commits, and the lane has a later valid commit, the earlier commit's unresolved trailer never reaches validation and the push can pass. For example, this happens after retargeting to a branch that already contains the earlier commit. Exclude only inherited history backed by the seat's host records. Add a regression where the tracking tip contains a post-launch commit with an unresolved trailer, and assert refusal names that SHA and ID.
+    2. BUG-b6b1278890774ef993d2ebc327862470-564.AC1 — aida-cli-lib/src/ship_from_seat.rs:2250-2276 and 2635-2652. Publication loses the exemption for history inherited during a host-prepared rework if the tracking ref is deleted, rewound, or replaced after preparation, or if the PR is retargeted. The old launch pin cannot identify the inherited rework base and the new exclusion may not contain it. An origin-form trailer in that inherited history again prevents publication. The added test moves the ref before preparing rework, which refetches it before validation. Persist the precise host-observed rework base and test deletion or rewind after preparation.
+    3. aida-cli-lib/src/ship_from_seat.rs:2263-2275. Dry-run validates a different commit set from live publication for an existing PR whose base differs from the launcher track. For example, a main-track operator previewing an integration-targeted rework can get an unresolved-trailer refusal for a host-merged integration commit even though live publication excludes it. Use the same host-recorded inherited range in both modes, and extend the offline dry-run test to cover the non-default rework base.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-03T23:42:12.504659025Z
+  modified_at: 2026-12-03T23:42:12.504659025Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
