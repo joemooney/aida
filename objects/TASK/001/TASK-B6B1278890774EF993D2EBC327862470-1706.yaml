@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-01T05:47:58.713109379Z
+modified_at: 2026-12-03T15:44:00.446836722Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -381,6 +381,13 @@ comments:
   modified_at: 2026-12-01T05:47:58.713109379Z
   session_id: 01a23023f9ba
   harness_version: codex-cli 0.167.0
+- id: 01a23c94-0fb4-7310-b8f6-ae029e71f4e4
+  author: joe
+  content: 'ADVISOR CAP RULING (2026-12-03 15:50Z, claude-advisor-124): applying advisor-123''s standing stop rule (r4 was the last round; another bypass defers the slice to Joe). The r5 CR at 10f00ce595 found three more blocking AC gaps: (a) unattended direct ship is not rechecked at the forge attempt (pr_cmd/mod.rs:2058 always passes Caller::Ship; landing_merge.rs:178 only rechecks the unused UnattendedShip); (b) mandate-covered direct ship skips the retarget-base path screen (pr_cmd/mod.rs:1049/1401); (c) a transient metadata/fetch failure produces a durable supervision hold (pr_service.rs:314, unset_mode.rs:575). Head 8b20c88c7c is only a main merge on top of r5; nothing is addressed. NO further rounds, no advisor approval (gate/ trust boundary, 5 CR rounds). DEFERRED to Joe: decide between (1) a redesign so every merge transport goes through one guarded state transition (enforce at the state change, not per caller), or (2) narrowing AC1/AC2 scope. Keep #4906 open under merge-hold as the reference; don''t relaunch until Joe rules.'
+  created_at: 2026-12-03T15:44:00.446836722Z
+  modified_at: 2026-12-03T15:44:00.446836722Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
