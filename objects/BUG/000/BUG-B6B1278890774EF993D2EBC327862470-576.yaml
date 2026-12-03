@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T04:30:28.442814462Z
+modified_at: 2026-12-03T04:31:15.220826692Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -24,6 +24,13 @@ comments:
   modified_at: 2026-12-03T04:30:28.442814462Z
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
+- id: 01a23a2c-202e-7203-94f0-9b9aa49bd5e4
+  author: joe
+  content: 'Advisor triage 2026-12-02 21:40 MST (advisor-123): APPROVED as an operator-only incident tracker (decide mode; not lane work, no code fix known). Same signature as BUG-2637, which self-recovered after 2h; this one is 5h+ and still failing at 03:20Z (close/reopen #5120 re-tested). The explicit permissions block makes the default_workflow_permissions=read setting an unlikely cause. Next: Joe opens https://github.com/joemooney/aida/actions/runs/47026845520 in a browser for the startup error text. Do NOT post the status by hand (it waives the hold gate). Completes when a merge-hold-gate run starts and the first train lands; record the cause. STORY-2856 (alert + runbook) is the durable follow-up.'
+  created_at: 2026-12-03T04:31:15.220826692Z
+  modified_at: 2026-12-03T04:31:15.220826692Z
+  session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  harness_version: 2.1.331 (Claude Code)
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
