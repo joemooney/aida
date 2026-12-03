@@ -1,0 +1,27 @@
+id: 01a23947-2dae-7163-b4ae-cb283325b560
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-575
+agreed_id: BUG-2815
+title: 'Classifier-doc inventory gate counts untracked test-fixture markers (fixture::new_classifier from tests/test_external_prose_classifiers.py temp dirs); failed p80 train #5117'
+description: |
+  The p80 train #5117 failed CI (gates shard), unrelated to its PR: the "External-prose classifier inventory" step (.github/workflows/ci.yml ~:631: `python3 scripts/external-prose-classifiers.py --check` then `python3 -m unittest tests/test_external_prose_classifiers.py`) saw TEST FIXTURE markers (`// external-prose-classifier: fixture::new_classifier`). tests/test_external_prose_classifiers.py writes those markers into `tempfile.TemporaryDirectory()` trees (lines ~21, ~56, ~80 on main). On a runner where the temp directory lives inside the checkout (TMPDIR under the workspace, or leftovers from an earlier run in the same workspace), the inventory scan picks them up as undocumented classifiers and fails the required gate. A flaky required gate costs a full train each time.
+
+  ## Acceptance
+  - AC1: the inventory scan (scripts/external-prose-classifiers.py) enumerates TRACKED files only (`git ls-files`), so untracked/temp files in the checkout can never count; OR the test's temp directories are created outside the checkout (explicit dir= outside the repo root), whichever is the smaller, robust fix (tracked-only is preferred: it also covers other stray files).
+  - AC2: a regression: an untracked file containing a `// external-prose-classifier:` marker inside the checkout does NOT affect `--check`.
+  - Small (≤40 lines), python only; no Rust changes.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-03T00:21:35.790200172Z
+modified_at: 2026-12-03T00:21:35.790200172Z
+req_type: Bug
+filed_at:
+  code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8033d65725
+  vendor: claude
+  session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
+  harness_version: 2.1.333 (Claude Code)
