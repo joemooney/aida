@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-01T14:10:00.119553071Z
+modified_at: 2026-12-03T16:07:48.301431911Z
 req_type: Task
 tags:
 - admission
@@ -504,6 +504,13 @@ comments:
   created_at: 2026-12-01T14:10:00.119550053Z
   modified_at: 2026-12-01T14:10:00.119550053Z
   session_id: 01a231d162ba
+- id: 01a23ca9-d31e-7060-95b0-7a755a081a36
+  author: joe
+  content: 'ADVISOR CAP RULING (12-03): #4768 is at r9. All 4 blocking findings share one root cause: v1_record_valid/parked accept malformed records (missing/zero change_id, PR #0 or duplicate members, a PID/namespace/boot-id 0 owner). A FINAL round is granted ONLY to make v1_record_valid fail closed on every field (reject, never interpret), with table-driven tests for each malformed case the r9 review named. Out of scope: anything else. A new blocking class in this round goes to Joe. Train code, so it''s a dell1 codex lane.'
+  created_at: 2026-12-03T16:07:48.301431911Z
+  modified_at: 2026-12-03T16:07:48.301431911Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
