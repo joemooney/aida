@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T11:46:48.108590582Z
+modified_at: 2026-12-03T11:48:34.283113122Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56ca7387
@@ -157,6 +157,20 @@ comments:
   modified_at: 2026-12-03T11:39:40.407808225Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23bbc-7fd0-73e3-b1fb-4f44b6267c6c
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bee715acff8ff34898d8e8aadd7970671c30d4ac plus the final native worktree diff. Reviewed the origin/main merge-base diff and its worktree update. One tracked file changed, with no untracked additions. Round 2 is 17 additions and 11 deletions (28 lines).
+
+    AC1: [evidence: documentation-inspection] docs/advanced/ci-startup-failure.md:71–76 puts Settings → Actions → Policies first for a zero-job pull_request_target startup_failure and requires coverage of the affected workflow and event. GitHub documents the navigation and the default policy for public repositories without an applicable event policy.
+
+    AC2: [evidence: documentation-inspection] docs/advanced/ci-startup-failure.md:78–88 records policy 20363, the owner-only per-run actor rule, later owner-triggered events on the same PR, when an actor needs to be added, and the TASK-3009 rationale. Step 3 at lines 99–104 directs the repository owner to edit the body and inspect the new run before considering policy changes. The workflow subscribes to opened, edited, labeled and unlabeled at .github/workflows/merge-hold-gate.yml:44–47.
+
+    Deep pass: The policy name, path, and event align with the advisor record. An unrelated workflow policy cannot lift the default block, and a bot or collaborator opening a PR does not affect eligibility for later owner-triggered events. Step 3 calls for a fresh event, which is distinct from re-running a failed attempt. Step 5 at lines 109–113 retains the operator escalation and seat prohibitions. The diff changes no executable authority path or tests. The advisor waived a test file. The repository-specific policy is supported by the incident record, not a live settings inspection. No actionable findings or further fixes. git diff --check passed; native FAST gate submitted.
+  created_at: 2026-12-03T11:48:34.283113122Z
+  modified_at: 2026-12-03T11:48:34.283113122Z
+  session_id: 01a23bba2ca0
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
