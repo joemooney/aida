@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-03T15:44:28.033103013Z
+modified_at: 2026-12-03T15:46:08.878775642Z
 req_type: Task
 tags:
 - operator-held
@@ -388,6 +388,13 @@ comments:
   content: 'ADVISOR CAP RULING (2026-12-03 15:50Z, claude-advisor-124): applying advisor-123''s standing stop rule (r4 was the last round; another bypass defers the slice to Joe). The r5 CR at 10f00ce595 found three more blocking AC gaps: (a) unattended direct ship is not rechecked at the forge attempt (pr_cmd/mod.rs:2058 always passes Caller::Ship; landing_merge.rs:178 only rechecks the unused UnattendedShip); (b) mandate-covered direct ship skips the retarget-base path screen (pr_cmd/mod.rs:1049/1401); (c) a transient metadata/fetch failure produces a durable supervision hold (pr_service.rs:314, unset_mode.rs:575). Head 8b20c88c7c is only a main merge on top of r5; nothing is addressed. NO further rounds, no advisor approval (gate/ trust boundary, 5 CR rounds). DEFERRED to Joe: decide between (1) a redesign so every merge transport goes through one guarded state transition (enforce at the state change, not per caller), or (2) narrowing AC1/AC2 scope. Keep #4906 open under merge-hold as the reference; don''t relaunch until Joe rules.'
   created_at: 2026-12-03T15:44:00.446836722Z
   modified_at: 2026-12-03T15:44:00.446836722Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23c96-0555-7030-85ac-a053749575b2
+  author: joe
+  content: 'JOE DECISION (2026-12-03 15:45Z, relayed by claude-advisor-124): REDESIGN. Every merge transport must go through ONE guarded state transition: protected-floor and supervision checks are enforced at the single merge/landing transition, not per caller. Covered transports: direct ship (Caller::Ship / UnattendedShip), mandate-covered ship, the verified train (Forge::merge_train_change attempt loop) and retargets. Unavailable evidence must NOT produce a durable hold: refuse this attempt and retry, with no permanent supervision. Not narrowing the ACs. Next: (1) a design sketch first: name the single transition function, list every caller that must route through it, and give a grep or test ratchet that fails when a new unguarded forge merge call appears; the advisor approves the sketch before any code. (2) Then a FRESH slice on a new branch from main, a codex lane on dell1, with an independent review. Close #4906 before the fresh slice launches (a fresh-branch relaunch is refused while the old PR is open); the r3-r5 findings carry into the new brief as must-cover cases.'
+  created_at: 2026-12-03T15:46:08.878775642Z
+  modified_at: 2026-12-03T15:46:08.878775642Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
