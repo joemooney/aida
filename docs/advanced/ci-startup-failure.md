@@ -67,6 +67,21 @@ may span several passes. If a review observation reports a different head,
 the monitor discards that scan and takes a fresh inventory on a later pass.
 Truncated inventories prevent delivery of a count. PRs may have other blockers.
 
+<!-- trace:BUG-2816 | ai:codex -->
+When a `pull_request_target` run ends in `startup_failure` with zero jobs, first
+check the repository's Actions event policy in **Settings → Actions**. GitHub's
+`pull_request_target` default policy, enforced starting 2026-12-02, blocks this
+event on public repositories that have no Actions event policy.
+
+This repository uses Actions policy 20363, “merge-hold-gate: allow
+pull_request_target (owner only)”. It is scoped to
+`.github/workflows/merge-hold-gate.yml` and the `pull_request_target` event, and
+allows only the repository owner. For a PR opened by any other actor, including
+a bot or collaborator, the gate is blocked at startup until that actor is added
+to the policy. The gate uses `pull_request_target` because it runs the trusted
+base-branch workflow (TASK-3009). Switching to `pull_request` would let a PR edit
+its own gate.
+
 1. Open the **run URL**, not only the PR checks summary. Read the run page's
    annotations and actual startup error. `gh run view <run-id>` and
    `gh api repos/{owner}/{repo}/actions/runs/<run-id>/jobs` help distinguish
@@ -76,8 +91,9 @@ Truncated inventories prevent delivery of a count. PRs may have other blockers.
    and approval policies. Also check organization policy, runner availability,
    billing/usage limits and GitHub's status page. Inspect only; changes require
    the operator's deliberate decision.
-3. For `merge-hold-gate`, editing the PR body triggers a new evaluation through
-   the `pull_request_target: edited` event. The operator can make a harmless body edit,
+3. Once the Actions event policy is in place, editing the PR body re-triggers
+   `merge-hold-gate` through the `pull_request_target: edited` event.
+   The operator can make a harmless body edit,
    then follow the new run. Re-running a failed run may also expose the real
    error. Do not repeatedly change code to repair an external startup incident.
 4. While the gate is down, the auto-train worker can stay in its **600-second
