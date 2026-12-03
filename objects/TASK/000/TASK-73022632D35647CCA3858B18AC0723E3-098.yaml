@@ -7,7 +7,7 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-01T09:12:16.183063449Z
-modified_at: 2026-12-03T06:58:11.897716612Z
+modified_at: 2026-12-03T06:58:13.143988928Z
 req_type: Task
 tags:
 - from-advisor:TASK-3695
@@ -15,6 +15,14 @@ tags:
 - linked:TASK-3689
 - linked:TASK-3695
 - severity:minor
+comments:
+- id: 01a23ab2-ae8e-7403-9b75-7ad0d9c41575
+  author: joe
+  content: 'ADVISOR DISPOSITION: rejected as already resolved by TASK-4019. Verified on origin/main ad063a28af0: first_markdown_heading (aida-core/src/review_engine.rs:1760) skips lines with more than 3 leading spaces before the fence check; test first_markdown_heading_requires_zero_to_three_leading_spaces covers it.'
+  created_at: 2026-12-03T06:58:13.143988928Z
+  modified_at: 2026-12-03T06:58:13.143988928Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23ab2-4739-7681-9fec-893921cdc0a7
   author: joe
