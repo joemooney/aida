@@ -1,8 +1,0 @@
-- user_id: review-watch-controller
-  requirement_id: 01a23b60-0e8a-7842-bbed-1bf8eb1d7061
-  position: 1000
-  added_by: review-watch-controller
-  note: auto-queued by `session end` (01a23b34); covers 1 spec
-  added_at: 2026-12-03T10:10:00.567193106Z
-  for_role: reviewer
-  added_by_machine: imac
