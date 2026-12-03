@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T10:25:41.815029738Z
+modified_at: 2026-12-03T11:36:00.239327702Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56ca7387
@@ -119,6 +119,22 @@ comments:
   created_at: 2026-12-03T10:25:42.046084171Z
   modified_at: 2026-12-03T10:25:42.046084171Z
   session_id: 01a23b6d12ff
+- id: 01a23bb0-fdbe-7342-a807-1df8873aa152
+  author: joe
+  content: |-
+    ADVISOR RULING on p81 #5126 (BUG-2816): UPHOLD the independent reviewer's CHANGES REQUESTED at d71352ab04b. No advisor approval. Route ONE rework round (codex lane, docs-only, integration track).
+
+    Finding 1 (blocking, AC2) is correct, and the error started with my own 06:33Z comment wording. GitHub actor rules check the actor that triggers each workflow run, not the PR opener.
+    Required edits in docs/advanced/ci-startup-failure.md:
+     R1. Replace "For a PR opened by any other actor ... blocked at startup until that actor is added to the policy" with: runs triggered by any actor other than the repository owner (a bot or a collaborator, for example the event that opens their PR) end in startup_failure. A later event the owner triggers on the same PR (a body edit or label change) runs normally. Add an actor to policy 20363 only if that actor's own events must run the gate.
+     R2. In step 3, say the REPOSITORY OWNER makes the body edit, then inspects the new run before considering any policy change.
+     R3 (finding 2, p3; fold it in, it's cheap): use the exact path Settings → Actions → Policies, and say the event policy must cover the affected workflow AND event. A policy for an unrelated workflow does not lift the default block.
+    Keep: docs-only scope, step 5 (seats never change settings), the TASK-3009 rationale. No test file: the bug-protocol test requirement is waived by the advisor's docs-only ruling at 09:13Z.
+    Process: `aida queue rework BUG-2816 --for implementer`, then the lane on branch docs-2816-prt-policy, then merge into integration on FAST green, then rebuild promote/integration-81 (force-push orphans the reviewer, so re-queue an independent review at the new head), then "ready". Round 2 of 4.
+  created_at: 2026-12-03T11:36:00.239327702Z
+  modified_at: 2026-12-03T11:36:00.239327702Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
