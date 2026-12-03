@@ -1011,6 +1011,7 @@ freshness_strict_paths = "policy"
 # trace:STORY-2913 | ai:claude — blocking classes and their audit stamp come
 # only from the default branch, so a branch cannot relax its own review.
 blocking_tiers = "policy"
+deferred_findings = "policy" # trace:TASK-4029 | ai:codex
 blocking_tiers_set_by = "policy"
 blocking_tiers_set_at = "policy"
 blocking_tiers_authority = "policy"

@@ -2580,6 +2580,9 @@ pub(crate) struct HeadlessChildHooks<'a> {
     pub(crate) customize: Option<&'a dyn Fn(&mut std::process::Command)>,
     pub(crate) on_spawn: Option<&'a dyn Fn(u32)>,
     pub(crate) on_delivery: Option<&'a dyn Fn()>,
+    /// The terminal excerpt is captured while child-owned vendor state exists.
+    // trace:TASK-3978 | ai:codex
+    pub(crate) on_terminal_quote: Option<&'a dyn Fn(Option<String>)>,
     /// Consume prior-attempt markers only after command policy/prepare succeeds.
     pub(crate) before_spawn: Option<&'a dyn Fn() -> Result<()>>,
     /// BUG-044: `--resume` the existing `session_id` instead of starting it
@@ -2802,6 +2805,8 @@ fn run_vendor_headless_child(
             if let Some(before_spawn) = hooks.before_spawn {
                 before_spawn()?;
             }
+            let vendor_home = prepared.vendor_home.clone();
+            let started = chrono::Utc::now();
             let mut run = prepared.spawn(Stdio::from(log))?;
             anyhow::ensure!(
                 containment_applied(vendor, true, Some(run.receipt())),
@@ -2841,6 +2846,19 @@ fn run_vendor_headless_child(
             .map(|w| w.status)
             .with_context(|| format!("failed to wait for contained {}", vendor.program()))
             .and_then(|status| run.vendor_exit(status))
+            .inspect(|_| {
+                if let Some(capture) = hooks.on_terminal_quote {
+                    capture(crate::vendors::terminal_quote::capture(
+                        vendor.launch_vendor(),
+                        log_path,
+                        &headless_worktree_root(),
+                        vendor_home
+                            .as_deref()
+                            .map(crate::vendors::terminal_quote::RolloutHome::Contained),
+                        started,
+                    ));
+                }
+            })
         })();
         if registered {
             crate::lane_liveness::finish_headless_lane_for_child(
@@ -2861,6 +2879,15 @@ fn run_vendor_headless_child(
             return Err(error);
         }
     }
+    let quote_context = hooks.on_terminal_quote.map(|capture| {
+        let home =
+            crate::vendors::terminal_quote::command_home(vendor.launch_vendor(), &mut child_cmd);
+        let cwd = child_cmd
+            .get_current_dir()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(headless_worktree_root);
+        (capture, home, cwd, chrono::Utc::now())
+    });
     let mut child = child_cmd
         .stdout(Stdio::from(log))
         .spawn_retrying_etxtbsy()
@@ -2949,6 +2976,16 @@ fn run_vendor_headless_child(
         }
     }
     let status = status?;
+    if let Some((capture, home, cwd, started)) = quote_context {
+        capture(crate::vendors::terminal_quote::capture(
+            vendor.launch_vendor(),
+            log_path,
+            &cwd,
+            home.as_deref()
+                .map(crate::vendors::terminal_quote::RolloutHome::Native),
+            started,
+        ));
+    }
     tee.stop();
     // trace:TASK-2838 | ai:codex
     Ok(if vendor == HeadlessVendor::Agy {

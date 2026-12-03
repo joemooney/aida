@@ -11,10 +11,10 @@ keywords = ["requirements", "ai", "traceability", "cli", "mcp"]
 categories = ["development-tools", "command-line-utilities"]
 
 [dependencies]
-aida-term = { version = "0.16", path = "../aida-term" }
+aida-term = { version = "0.17", path = "../aida-term" }
 # trace:TASK-3783 | ai:codex
-aida-cmdkit = { version = "0.16", path = "../aida-cmdkit" }
-aida-core = { version = "0.16", path = "../aida-core", features = ["postgres", "gitlab", "github", "jira"] }
+aida-cmdkit = { version = "0.17", path = "../aida-cmdkit" }
+aida-core = { version = "0.17", path = "../aida-core", features = ["postgres", "gitlab", "github", "jira"] }
 # `aida schema` derives the Requirement field/enum detail from the same
 # ts-rs type reflection that backs aida-generate-types — the TS::decl()
 # output is the substrate-grounded source, not a hand-kept duplicate.
@@ -75,13 +75,15 @@ prost = { workspace = true, optional = true }
 # TUI shell (EPIC-26) — optional, behind the `tui` feature. Default-on
 # through development so partial work never ships in a release binary;
 # STORY-6 flips this to `default = ["tui"]`.
-aida-tui = { version = "0.16", path = "../aida-tui", optional = true }
+aida-tui = { version = "0.17", path = "../aida-tui", optional = true }
 
 # Unix-only — restore default SIGPIPE handling so `aida ... | head -N` exits
 # cleanly instead of triggering Rust's "failed printing to stdout" panic.
 # trace:BUG-99 | ai:claude
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# Descriptor-relative review prepare I/O. trace:BUG-2802 | ai:codex
+rustix = { version = "1.1", features = ["fs"] }
 
 [features]
 default = ["tui"]

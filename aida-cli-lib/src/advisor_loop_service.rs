@@ -1697,7 +1697,7 @@ mod loop_tests {
     // trace:TASK-3684 | ai:codex
     #[test]
     fn task3684_worker_entrypoint_labels_forge_calls() {
-        // Both the caller label and its log destination are process-wide.
+        // Isolate the fixture log and the worker environment.
         if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
             return;
         }
@@ -1709,20 +1709,25 @@ mod loop_tests {
         )
         .unwrap();
         let repository = forge::Repository::load(&root).unwrap();
-        let mut probe = Command::new("gh");
+        let gh = root.join("gh");
+        crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
+        let mut probe = Command::new(gh);
         repository.pin_command(&mut probe);
+        probe.output().unwrap();
+        crate::forge_calls::record_command(&probe);
 
         let (action, expected) = if TRAIN {
             (AdvisorLoopsCommand::TrainWorker, "auto-train")
         } else {
             (AdvisorLoopsCommand::Worker, "review-watch")
         };
-        // The real entrypoint labels the process before grant validation. The
-        // ungranted worker exits before polling, and the probe never spawns.
+        // The real entrypoint labels its thread before grant validation.
         let error = command(&action).unwrap_err();
         assert_eq!(error.to_string(), "advisor loop worker needs its child grant");
-        repository.pin_command(&mut probe);
+        probe.output().unwrap();
+        crate::forge_calls::record_command(&probe);
 
+        crate::forge_calls::flush_for_tests();
         let log = std::fs::read_to_string(crate::forge_calls::log_path().unwrap()).unwrap();
         let callers: Vec<_> = log
             .lines()
@@ -1735,7 +1740,8 @@ mod loop_tests {
         assert_eq!(callers, ["cli", expected]);
     }
 
-    // trace:TASK-3892 | ai:codex
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1812 | ai:codex
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC1 | ai:codex
     #[test]
     fn task3892_rollover_service_binding_and_failures() {
         let temp = tempfile::tempdir().unwrap();
@@ -3976,7 +3982,14 @@ fn skipped_summary(report: &PassReport) -> String {
     report
         .skipped
         .iter()
-        .map(|(category, keys)| format!("; {} {category} ({})", keys.len(), keys.join(", ")))
+        .map(|(category, keys)| {
+            let entries = keys
+                .iter()
+                .map(|key| key.split(['\r', '\n']).next().unwrap_or_default().trim_end()) // trace:TASK-3720 | ai:codex
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("; {} {category} ({entries})", keys.len())
+        })
         .collect()
 }
 

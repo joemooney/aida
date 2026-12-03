@@ -94,9 +94,12 @@ fn fixture(root: &Path) {
     .unwrap();
 }
 
-/// AC3: a rework review resolution over a 1200-ledger store reads the
-/// target spec's ledger, not the store: bytes read stay a small multiple of
-/// the target's own ledger, independent of the other 1200.
+/// AC1: review resolution takes under 10 seconds on the synthetic fixture.
+/// AC3: with 1200 unrelated ledgers, bytes read stay bounded by the target
+/// ledger's size and a fixed overhead.
+/// AC2 requires a separate test of the rework command's other-track refusal
+/// before ledger discovery. This test calls review resolution directly.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1723 | ai:codex
 // trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac56b111 | ai:claude
 // trace:BUG-b6b1278890774ef993d2ebc327862470-393.ac915e51 | ai:claude
 #[test]
@@ -190,4 +193,24 @@ fn bug_2629_lost_binding_still_names_the_change() {
         candidates.contains(&format!("PR-{TARGET_PR}")),
         "{candidates:?}"
     );
+}
+
+// trace:TASK-3683 | ai:codex
+#[test]
+fn task_3683_rework_finds_pr_when_candidate_discovery_refuses() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let spec = GateSpec::with_key(TARGET, None);
+    let mut rec = record("request_changes", &ts(0));
+    rec.insert("mode".into(), project::PHASE3_MODE.into());
+    let event = event::verdict_event(&root, ChangeKey::pr(1), &rec, Some(&spec));
+    store::append_one(&root, event).unwrap();
+    assert_eq!(project::spec_change_keys(&root, TARGET).unwrap(), ["PR-1"]);
+    let bindings = ledger_dir(&root).join("bindings").join(TARGET);
+    std::fs::remove_dir_all(&bindings).unwrap();
+    std::fs::write(bindings, "invalid binding directory").unwrap();
+    std::fs::remove_file(ledger_dir(&root).join(format!("by-spec/{TARGET}.json"))).unwrap();
+    assert_eq!(project::spec_change_keys(&root, TARGET), None);
+    let review = crate::queue_cmd::resolve_rework_review(&root, TARGET, TARGET, None).unwrap();
+    assert!(review.findings().is_some_and(|s| s.contains("(PR #1)")));
 }

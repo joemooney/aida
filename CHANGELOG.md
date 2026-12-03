@@ -4,6 +4,1309 @@ All notable changes to this project are documented here. Generated
 mechanically from the spec graph (`aida changelog refresh`) — do not edit
 by hand; regenerate after merging.
 
+## [v0.17.0] — 2026-12-01
+
+Specs merged since v0.16.0 (1281):
+
+### Features
+
+- **STORY-3120** — Turnkey PR/MR & CI Review Runner and Exporter (aida review prepare --sarif / --post-comment / --run) (#4779, #4894)
+- **STORY-3283** — Rich ANSI terminal cards and standalone interactive HTML report for aida review prepare (#4854)
+- **TASK-3966** — STORY-2894 S2: keyed-ledger (E2) coverage for store-writers.toml, plus the S1 deferrals (#4851)
+- **TASK-3964** — pr train --check runs the stacked build dry run (STORY-2894 sketch Q4) (#4836)
+- **TASK-3963** — STORY-2894 S1: train generated-file registry + tip regeneration commit (no coverage change) (#4808)
+- **TASK-3937** — check-ratchets.py --only-set: a no-build check that the ratchet-set manifest matches the #[test] fns in its listed modules (#4783)
+- **TASK-3912** — [landing] max_prs_per_train knob: cap how many PRs the auto-train admits per train (default unset = today) (#4668, #4677)
+- **STORY-3143** — aida report backlog: classify open specs by area, difficulty, priority and noise, with area hotness, landing-flow metrics, rework sinks, stale claims and prescribed cleanup (#4649)
+- **TASK-3911** — Cap concurrent lane compiles by memory: [lanes] max_compile_concurrency and cargo_build_jobs knobs, plus a memory check at job start (dell1 OOM 2026-11-25) (#4624)
+- **STORY-3006** — Land/train completes trailer specs at merge, not on the next human pull (#4600)
+- **STORY-2906** — Throughput guard: a scheduled job that finds stuck PRs (unreviewed push, no rework lane, unmerged approval, unowned conflict) and routes them, instead of waiting for the operator to notice (#4372)
+- **STORY-2884** — Project knob: effective execution mode for specs with no mode set (default supervised; opt-in drain for ordinary bug/task specs) (#4347)
+- **TASK-3820** — STORY-2828 S2b: aida mandate renew --for D extends covered descendant grants in place (advisor-117 signed design) (#4280)
+- **STORY-2913** — Review blocking tier: free, configurable class list (default = today), auto-filed follow-ups, operator/mandate authority to change, visible in config show and review prompts (#4269)
+- **STORY-2912** — STORY-2897 follow-up: implement the no-new-failures live-binary promotion comparison (per-test failing-set diff vs the promoted SHA; fail closed until then) (#4265)
+- **TASK-3808** — Review-round cap is a project setting (default 2); this project sets 4 (#4262)
+- **TASK-3816** — STORY-2828 S2a: read-only grant inventory in aida mandate status (text and JSON) with cap diagnostics (#4205)
+- **STORY-2849** — Vendor-neutral landing-health guard: alert on a long landing gap, a CI failure shared across PRs, and CI steps near their timeout (#4139)
+- **STORY-2844** — aida digest --throughput: landings, gaps, opened/completed/closed and rework rate per window, review stories separate (#4129)
+- **STORY-2823** — aida pr train --status: one command that says what the train is doing (#4065)
+- **STORY-2824** — aida pr train --check N...: say whether each PR qualifies for a train right now, and why not (#4053)
+- **STORY-2821** — Make the reviewer stale-base policy a project setting instead of a per-launch flag (#4052)
+- **STORY-2809** — Full CI on approved PR heads before train admission, so trains stop finding full-suite failures (#4027)
+- **STORY-2763** — Approved PRs survive main moving: proactive carry-over, review against current base, base-merge heads don't consume review rounds; configurable fast/strict assurance (#3956)
+- **TASK-3788** — emergency-land GitLab parity: lift and restore 'Pipelines must succeed' behind the Forge seam (#3911)
+- **STORY-2733** — Mandate --include-gate-paths: trains and ships under an operator-minted mandate take protected-path (gate/) PRs (#3896)
+- **STORY-2704** — Porcelain crate: area-grouped Rust convenience commands as one multi-call aida-porcelain extension, plus nested aida-<builtin>-<name> resolution (#3842)
+- **TASK-3782** — Train CI wait line shows shard progress and runner-queue time instead of only the unregistered Build summary job (#3820)
+- **STORY-2702** — Review policy distinguishes evidence types per criterion: behavioral test, configuration validation, documentation inspection (#3817)
+- **STORY-2693** — Open-PR collision checks: detect duplicate CLI flags across open PRs and order trains by file overlap (#3816)
+- **STORY-2701** — aida init for GitLab: detect disabled CI/CD, offer to enable it with consent, scaffold a project pipeline, verify a runner (#3808)
+- **TASK-3420** — STORY-2325 remainder: mail retention on message state, plus the last four direct liveness probes routed through the ownership judge (#3801)
+- **STORY-2699** — aida flow report: per-PR stage timings and change-request reasons from the gate ledger and forge (#3757)
+- **STORY-2642** — aida doctor --lane-host: check and fix what any machine needs to run contained AIDA lanes (from the dell1 checklist) (#3750)
+- **STORY-2694** — Keep an approval across a clean merge from main when the PR's own change is identical (#3744)
+- **STORY-1486** — Scaffolded agent launch profile: root scoping and declared seat-based Git read-only policy (no approval exemptions) (#3671)
+- **STORY-2662** — Pre-compaction handoff: a PreCompact hook writes a bounded AIDA handoff packet before a lane's context compacts (Claude first; Codex after its trusted-hook test) (#3669)
+- **STORY-2653** — Seat rotation ends the session itself: once a seat past its context ceiling writes a fresh handoff, the launcher ends that session at the next turn boundary and relaunches, with no operator exit or Ct (#3656)
+- **STORY-2640** — Host runs make check-ci-fast on every lane head before publishing its PR; a failing gate gets one seat fix round (#3627)
+- **STORY-2606** — Upstream the work GitLab CI adapter: .gitlab/ci/gdma.yml plus ci/gdma/run-upstream.py, which runs ci.yml's own steps under GitLab (#3578)
+- **TASK-3225** — STORY-2561 S1b: per-lane SEQPACKET store-mutation channel, launch-bound identity and lifecycle (read-only verbs) (#3516)
+- **STORY-1468** — Capture originating user prompt when opening a feature requirement (#3453)
+- **TASK-3096** — STORY-2479 slice 2: enrolled intake transport for the aida-intent orphan branch (publish, pull, validate history, process with receipts) (#3415)
+- **TASK-3077** — Observation envelope v1 generation, validation and manual-email export (#3403)
+- **STORY-2476** — Pipeline stall alarm: mail the advisor when nothing is in flight and no PR can ship (#3396)
+- **STORY-2343** — Kernel-attested submit for the script deputy: a SO_PEERCRED socket instead of the file queue's same-uid residual (#3386)
+- **TASK-1471** — Show linked documentation in human-format aida show (#3367)
+- **TASK-1472** — Make bare interactive aida launch the agent picker (#3364)
+- **TASK-1595** — Detect local-only commits stranded in agent worktrees (unshipped-work gap) (#3332)
+- **STORY-2351** — Scheduled hygiene job: reap finished sessions, gc dead agents, reclaim idle build caches (#3317)
+- **STORY-2338** — Formalize the script deputy: 'aida deputy shell' runs audited operator-terminal scripts beside the command deputy (#3287)
+- **STORY-2336** — aida awaiting flags an eligible PR left idle (approved + green + no hold, or pushed with no review running) for more than N minutes (#3284)
+- **STORY-2315** — Lane relaunch ends a finished lane's dead lease itself when the seat is clean and its HEAD is already in the PR (#3265)
+- **STORY-2255** — Codex fork-from-live for product and advisor seats via codex exec fork, replacing the cold-boot fallback (#3227)
+- **STORY-2210** — aida node hub add: register a second writable hub under an enrolled root and grant it a child pool per type (#3226)
+- **STORY-2256** — Codex mail wake works for every Codex seat, not only aida agent new launches; doctor flags an uninstalled wake service (#3225)
+- **STORY-2243** — aida goal advisor set / show / check / history: the operator's standing goal for the advisor, kept in AIDA so it survives a new session (#3195)
+- **STORY-2204** — Short agreed IDs need no root on a single hub; require an enrolled root only when the store has more than one hub (#3185)
+- **STORY-B6B1278890774EF993D2EBC327862470-096** — aida agent new codex arms mail-wake for the spawned thread, and agent end retires it (#3129)
+- **STORY-B6B1278890774EF993D2EBC327862470-080** — M1: one gate ledger keyed by change and head, with patch-identity carry-over (#3120)
+- **STORY-1741** — Keep AIDA adoption state off product code branches (#3005)
+- **TASK-2325** — Disk reclaim: scan agent scratch outside target/ (~/.claude/jobs/*/tmp, $TMPDIR scratch, stale aida build caches) (#2906)
+- **TASK-2168** — Mandate trace exclusions expire when the traced operator-only spec completes (#2886)
+- **STORY-1662** — Implementers launched by an orchestrator or advisor session run as separate processes with their own implementer seat (#2865)
+- **STORY-1916** — Disk guard: emergency auto-reclaim at a hard ceiling, and an escalation when the floor cannot be restored (#2859)
+- **STORY-1689** — Promote the live dev binary automatically when main moves and its CI is green (#2850)
+- **STORY-1888** — Mandate gate paths: operator-added protected paths (tighten-only) and a ratchet so new gate code cannot go unprotected (#2832)
+- **STORY-1688** — Lane liveness substrate job: detect dead lanes, unpicked READY PRs and stale gate waits within one tick, with no model-side polling
+- **STORY-1700** — Mandate drives the open list: a durable mandate that every seat, relay and heartbeat enforces, with human gates opt-in
+- **STORY-1706** — Drive mandate: auto-restart a crashed relay from a human launch record (aida-relay launch record + tick restart)
+- **STORY-1887** — Operator batch-ship for human-gated PRs: refresh, re-review and ship in sequence
+- **STORY-2215** — aida agent new at a human terminal with no parent grant offers to mint one inline instead of refusing with an eval recipe
+- **STORY-2254** — aida agent new codex --bg: a detached Codex lane with the same lease, grant delegation and containment as claude --bg
+- **STORY-2346** — aida mandate renew revives the operator's most recent mandate even after it expired, and warns before expiry
+- **STORY-B6B1278890774EF993D2EBC327862470-078** — Friendly node aliases for node-local spec IDs (display and input only)
+- **STORY-B6B1278890774EF993D2EBC327862470-097** — Machine-scoped store reconcile: a hub-bridging clone union-merges gitlab-only pushes onto every hub on a schedule
+- **STORY-B6B1278890774EF993D2EBC327862470-098** — aida whoami: one view of this session's mail handle, unread mail, current spec and goal
+- **STORY-B6B1278890774EF993D2EBC327862470-099** — aida deputy: a hardened operator stand-in that runs submitted jobs concurrently under the operator's grant
+- **STORY-B6B1278890774EF993D2EBC327862470-100** — aida agent new: non-advisor agents handshake with the advisor (hello + ack) at start
+- **STORY-B6B1278890774EF993D2EBC327862470-101** — aida agent new: relaunch the session under the same handle when it exits with a fresh handoff (context rotation)
+- **STORY-B6B1278890774EF993D2EBC327862470-105** — Every new spec gets a globally agreed ID from a reserved block, plus its local ID; backfill the local-only specs
+- **STORY-B6B1278890774EF993D2EBC327862470-128** — Scheduled mail-backlog guard: nudge any live agent with unread requests/handoffs older than 30 minutes
+- **STORY-B6B1278890774EF993D2EBC327862470-150** — aida agent new --rotate for Codex sessions (follow-on to STORY-HOME-101)
+- **STORY-B6B1278890774EF993D2EBC327862470-155** — aida deputy slice 2: failed jobs in awaiting, completion mail, pause/resume, stop at mandate expiry
+- **STORY-B6B1278890774EF993D2EBC327862470-166** — aida mandate renew: extend the active mandate in place without retyping its flags
+- **TASK-0446** — Map regeneration oracle check identities to contract clauses for consensus amendment drafts
+- **TASK-1945** — Review-on-push pipeline: start the attested review when a PR head changes; ship only when the verdict on that SHA is approved and CI on that SHA is green
+- **TASK-1993** — Review watch S1: discover and dispatch attested reviews with durable launch receipts
+- **TASK-2053** — BUG-2169 remaining slices: S3 probe/destroy lifecycle, S4 visibility + default flip, S5 host clone pool, plus folded hardening TASK-2046/2047/2048
+- **TASK-2205** — aida list --fields: add an 'opened' (creation time) field and accept whitespace as well as commas between fields
+- **TASK-2253** — Antigravity sessions never trigger the host-side dead-row gc that ends unverified mail readers
+- **TASK-2705** — Containment tracer: closed model-free probe reports typed policy, filesystem and supervisor isolation
+- **TASK-2706** — Containment egress tracer: enforce netns proxy and local IPC policy with a synthetic lane
+- **TASK-B6B1278890774EF993D2EBC327862470-118** — Retire mailbox sources for removed worktrees so the inbox view stops reporting partial
+- **TASK-B6B1278890774EF993D2EBC327862470-119** — Codex mail-wake wakes on mail the woken seat cannot act on
+- **TASK-B6B1278890774EF993D2EBC327862470-120** — aida remote status should name the hub that pushes bypass the mirror and suggest the reconcile cron
+- **TASK-B6B1278890774EF993D2EBC327862470-121** — Allow a pool of generic implementers per repo; exclusivity only at spec claim
+
+### Fixes
+
+- **TASK-3737** — Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:857–861,1691–1699. A skipped watch remains visibl (#5024)
+- **BUG-2802** — review prepare confined_dir: operations beneath a pinned directory must be dirfd-relative (an open directory moved outside the repo redirects writes) (#4991)
+- **TASK-3692** — Review follow-up: forge_calls::append rotation is racy beyond the 'can drop a line' the PR states: two proce (#4985)
+- **TASK-3686** — Review follow-up: AGY argv now carries no print-mode flag at all (vendors/review_runner.rs AGY.argv); print  (#4982)
+- **BUG-2801** — review prepare exclusion leaks: directory-to-file descendants reach the runner patch; telemetry policy read from the reviewed branch (#4976)
+- **TASK-3679** — Review follow-up: The HTML report says 'SARIF §3.35 Archived' (KPI badge) and 'archived in SARIF §3.35 suppr (#4974)
+- **TASK-B6B1278890774EF993D2EBC327862470-1742** — Review follow-up: Theme preference storage is inconsistent across showcase pages. docs/showcase/app.js (gene (#4973)
+- **BUG-2800** — Trusted-config default-branch resolution can be shadowed by a local branch named origin/<b> when origin/HEAD is missing (#4949)
+- **BUG-2793** — review prepare silently skips an oversize changed file and still reports Passed: true (100%) with 0 findings (#4940)
+- **BUG-2797** — A merge with only a (Refs SPEC) trailer auto-completed an In Progress story, and the 'returned to Approved' recovery didn't persist (#4930)
+- **TASK-3977** — review prepare cards and report: show the challenger note and CodeGraph context, SARIF wording only when SARIF is written, --write keeps Markdown under --format json (#4914)
+- **TASK-3896** — Review debt: ci-runner (5 deferred findings) (#4911)
+- **TASK-3888** — BUG-2735 deferred: graceful throttle stop, throttle time excluded from CI inactivity, distinct throttle state, real-path fixture (#4910)
+- **BUG-2748** — BUG-2721 slice b: a partial codex bg receipt with missing attribution fields fails closed (blocks admission, never retired) (#4909)
+- **TASK-3887** — BUG-2756 deferred: capture the real compiler diagnostic in the regeneration warning; real failing command in the Rust fixture (#4908)
+- **TASK-3970** — agy conformance S2: attest native file-tool denials so C1/C2 can PASS (not only 'unknown') (#4905)
+- **BUG-2796** — The train holds its run lock through the post-landing aida pull, blocking the next train for 5-25 min after a merge (#4897)
+- **BUG-2750** — Train pre-pass store refresh is fetch-only, deadline-bounded and lock-free (re-spec of parked #4419, BUG-2727) (#4895)
+- **TASK-3670** — First-run: --run-review fails late with raw bwrap stderr when the sandbox is unavailable, and its start line uses internal terms (F12/F14 residue) (#4887)
+- **BUG-2686** — Store sync runs an unbounded 'git gc --aggressive' (STORY-733, >=50 packs) inside lane syncs: 28 GiB pack-objects pushed dell1 to 2 GiB free (#4885)
+- **TASK-3669** — First-run: aida init copies AIDA's own ecosystem-watch release ledger into the user's project (#4882)
+- **TASK-3671** — First-run: aida add/list/show use node-local, upstream and agreed-id jargon in a local-only project (F6 residue) (#4879)
+- **TASK-3664** — First-run: aida init ends with a second, conflicting commit instruction (config changed) (#4877)
+- **TASK-3667** — First-run: aida list shows no title at 80 columns for long node-local IDs (#4876)
+- **TASK-3666** — First-run: getting started's own feat: commit gets a 3-line yellow warning, not the documented one hint line (F8 residue) (#4875)
+- **TASK-3592** — review prepare: up-front CLI check for --challenger-agent, and plain wording for the 'using claude from the built-in default' line (#4874)
+- **TASK-3618** — Review follow-up: review_engine.rs anchor_findings_with/infer_doc_or_omission_anchor (aida-core/src/review_e (#4873)
+- **TASK-3616** — Review follow-up: resolve_ab_arm_assignment (aida-core/src/review_engine.rs:2466) uses arm.to_ascii_lowercas (#4872)
+- **TASK-3646** — Review follow-up: Author detection fails open: review_prepare.rs calls challenger::detect_ai_authors(&git_te (#4871)
+- **TASK-3623** — Review follow-up: consolidate_cross_batch_findings (aida-core/src/review_engine.rs:2964-2979) merges two cod (#4869)
+- **BUG-2566** — Review freshness: rework-routed conflict receipt never re-probes after the base changes (#4868)
+- **BUG-2698** — Lane pickup refusal 'canonical branch X still has a lease' names neither the lease id nor its file, so the blocker can't be found or ended (#4867)
+- **BUG-2629** — aida queue rework spins at 100% CPU for 9+ minutes on BUG-2593 (gate-ledger/by-spec open); earlier reworks took minutes each (#4865)
+- **BUG-2735** — Seat-side GitHub pollers share one 5000/h core budget with the auto-train; add a budget check and back off below 20% remaining (#4862)
+- **BUG-2719** — Review-watch launches a fresh full review on a clean update-branch head, ignoring the carried approval and the final-round scope (#4861)
+- **TASK-3971** — The live bwrap gate's no-recompile guard can fire: set CARGO_TERM_COLOR=never in that step (#4856)
+- **BUG-2792** — CI's live-bwrap step (step 36) recompiles the whole workspace and the hosted runner dies mid-build; it must reuse the earlier compile (#4852)
+- **TASK-3969** — review prepare never lets a user commit its telemetry or SARIF by accident (gitignore in the user's repo) (#4846)
+- **TASK-3968** — Contained agy gets a per-launch writable ~/.gemini/config (not persisted); auth dir stays read-only; lh3.googleusercontent.com explicitly denied (#4844)
+- **TASK-3967** — agy containment egress: allow www.googleapis.com and aicode.googleapis.com; keep play.googleapis.com denied; one source for agy's auth hosts (#4831)
+- **BUG-2789** — A train driver killed after opening its train PR leaves the journal at 'Open, train PR not opened yet' and the green train PR orphaned (#4830)
+- **BUG-2791** — Lane-host autobuild: a failed fast-forward leaves the primary half-updated, and every later run silently skips for hours (#4829)
+- **BUG-2790** — merge_lock: an unknown-process holder sometimes does not block acquire (flaky train_observation_preserves_unknown_and_refusal, possible real race) (#4819)
+- **BUG-2788** — CI live-bwrap confinement gate step intermittently hangs to the 45-min job timeout and loses its logs (#4815)
+- **TASK-3965** — Bound every agent-CLI --version probe with a timeout and stdin=/dev/null (they hang CI gates) (#4811)
+- **TASK-3961** — First-run: aida init output is short and jargon-free (F4, F7, F15) (#4799)
+- **TASK-3958** — First-run: review prepare errors say what to do next (F10, F12, F13) (#4796)
+- **TASK-3957** — First-run: the default commit hook does not show a red failure on an ordinary commit (F8) (#4794)
+- **TASK-3956** — First-run: init's example spec ID matches the real ID format (F6) (#4793)
+- **TASK-3955** — First-run: a signed-out Codex fails fast with the sign-in hint instead of hanging (F14) (#4792)
+- **TASK-3952** — First-run: aida init never commits to the user's branch without asking (F5) (#4791)
+- **TASK-3953** — First-run: an empty review range reports 'nothing to review', not a green pass (F11) (#4788)
+- **TASK-3954** — First-run: the installer fails loudly on a failed download (F2) (#4787)
+- **TASK-3891** — Release repair reservations whose PR is CLOSED or MERGED and whose lane is dead, without a per-ID attestation (salvage first, audit line, open PRs still attested) (#4784)
+- **TASK-3541** — Manual-train waiters are tied to the launching (parent) process, not the aida pr train process (#4781)
+- **TASK-3501** — Apply the BUG-2738 landed-spec guard to review stranded --fix and the orchestrator shelve (#4780)
+- **TASK-3518** — auto-queue-review over-links a PR's review story to specs that landed on main (PR-4685 got BUG-2776/BUG-2772/TASK-3912/STORY-3120) (#4778)
+- **TASK-3478** — agent gc now keeps anchor-level mailbox id temps (unattributed owner) instead of reaping them (#4777)
+- **TASK-3537** — Lane job runner queues make check-ci-fast behind a host compile slot although the gate no longer compiles (#4776)
+- **TASK-3511** — Agent-mode CLI errors drop the anyhow cause chain (only the first line survives) (#4775)
+- **TASK-3869** — STORY-3076: review prepare hardening II (pinned-root confinement, rename churn, pathspec scope, gitlinks, anchoring render, spec IDs, non-UTF-8, no-textconv) (#4766)
+- **TASK-3933** — conformance-launch mints the contained child grant through the production issuance path (agy SubjectMismatch) (#4764)
+- **TASK-3932** — merge_publication_head runs under the JSON union-merge env, with a test; document the read_allowlist visibility residual (BUG-2784 follow-up) (#4761)
+- **BUG-2787** — Lane-host autobuild skips silently for hours when the primary checkout is dirty, leaving a stale live binary (#4758)
+- **TASK-3928** — Lane salvage: when the lane's fast-gate receipt is red, salvage to salvage/<lane> instead of the open PR branch, and say so (BUG-2781 follow-up) (#4756)
+- **TASK-3925** — Manual-train waiters: an order-insensitive PR set, an identical retry adopts its live waiter, a recycled-pid test (TASK-3924 follow-up) (#4755)
+- **BUG-2785** — A queued rework round launches even when its PR is already FINAL-approved at the current head (stale filler), and its push voids the approval (#4753)
+- **TASK-3927** — Contained seat preflight refusal names the probe exit code and output tail (#4750)
+- **BUG-2738** — A request-changes verdict shelves a spec that is already Completed or whose PR is merged (BUG-2728 root cause; leases::shelve_spec_on_failure) (#4748)
+- **STORY-3202** — agy (Antigravity) as a contained lane vendor and review runner, to share token cost with claude/codex (#4736, #4741)
+- **BUG-2784** — Append-only ratchet-set.json conflicts force conflict-repair gating (3 ports of TASK-3869): union-merge driver for list files (#4733)
+- **TASK-3924** — Manual-train waiters: release on process exit, a FIFO queue where admission clears only its own waiter, status/--check line tests (BUG-2771 follow-up) (#4728)
+- **BUG-2782** — check-ci-fast is not build-free: check-ratchets compiles 3 test sets and the aida binary (~18 of 27 min per lane round on dell1) (#4720)
+- **BUG-2781** — A lane killed after committing (SIGTERM/137 mid final gate) loses its committed fix: no salvage-push of a fast-forward commit; the kill cause is not logged (#4718)
+- **BUG-2771** — Manual (operator) trains starve behind back-to-back auto-trains: the auto-train re-takes admission between its trains before a waiting manual train gets in (#4711)
+- **BUG-2759** — remote reconcile refusal prints no reason, and has no retry on a concurrent-push race (aida-store hubs diverged all day) (#4708)
+- **BUG-2780** — Stale-claim heal fails open: git errors read as a clean worktree, and legacy claims skip the lane-record check (BUG-2773 follow-up) (#4705)
+- **TASK-3922** — Writer-admission retry: idempotent salvage per clone+head, the refusal names the stop/restart command, wiring tests (BUG-2778 follow-up) (#4702)
+- **BUG-2779** — review challenger panics on untrusted output whose first { follows its last } (slice start > end); top-level review prepare errors drop their cause (#4698)
+- **BUG-2778** — A transient pre-start mail-retention refusal (writer-admission scan) ends the lane instead of retrying; the error does not name the unverified writer (#4693)
+- **TASK-3921** — review-watch reclaim: check pause and the retry cap before reclaiming; a capped PR surfaces with a next step; a real-subprocess reclaim test (BUG-2776 follow-up) (#4688)
+- **BUG-2777** — A train ejection for stacked-diff drift loops the same train forever instead of routing the PR to sync + independent re-review (#4685)
+- **BUG-2775** — review prepare --run-review hides the runner failure (only "review batch 1"); the default-agent path claims AIDA_REVIEW_RUNNER_CMD when unset; a claude batch hits the 15-min deadline (#4684)
+- **TASK-3919** — Deputy shell runner re-execs itself onto the current live binary between jobs when its exe is deleted or stale (#4683)
+- **BUG-2776** — review-watch still holds PRs with NEW unreviewed heads behind a clean, exited reviewer worktree (the BUG-2763 retry runs after the worktree-held refusal) (#4678)
+- **BUG-2772** — A seat pin ref outlives its clone and blocks a fresh clone at that path (reference already exists) (#4676)
+- **BUG-2773** — Admission refusal prescribes doctor heal stale-leases for an unbound shared claim, but heal and doctor check leases do not see it as eligible (spec cannot be launched) (#4666)
+- **TASK-3918** — Mail-retention dry run and lane-exit retention use the scoped leftover scan, so live owners are never reported as reapable (BUG-2770 follow-up) (#4658)
+- **TASK-3917** — Auto-train pre-scan and real pass share one admission predicate; cache pre-scan forge reads (BUG-2769 follow-up) (#4656)
+- **BUG-2770** — aida agent gc cannot scope mailbox leftovers by age or by live session (would remove nonce files touched minutes ago while lanes run) (#4645)
+- **BUG-2769** — Auto-train holds the admission lock while idle (no train in flight), starving manual trains (#4640)
+- **BUG-2755** — Lease heal refuses when the seat clone is absent: end the lease when the tree is verifiably absent, still refuse when present but unreadable (#4632)
+- **TASK-3913** — Bisect halves drop a member whose PR head moved since the parent train was built, instead of re-testing the superseded head (BUG-2767 follow-up) (#4631)
+- **BUG-2768** — CI lib-1 shard dies on GitHub-hosted runners (shutdown signal mid-build, 45-min cancels): likely memory exhaustion of the 16G VM (#4623)
+- **BUG-2767** — Auto-train re-admits a red train's culprit PR at the same head, and starts bisect trains during an advisor drain (#4615)
+- **BUG-2766** — approved-head-full-ci misses override approvals, misreads label-event check rows as unfinished FAST CI, and fails on train PRs (BUG-2764 follow-up) (#4606)
+- **BUG-2745** — Train refuses PR-4487 with 'hold marker missing without a recorded clearance (tampering suspected)' although the gate ledger records release-authorized + hold-release (#4602)
+- **BUG-2733** — The train resolves specs from every commit in base..head, including history whose squashes are already on main, so a promotion inherits dozens of stale supervised specs (#4598)
+- **BUG-2765** — review-watch holds the admission lock across per-PR forge (gh) reads, starving manual and auto trains (#4597)
+- **BUG-2764** — Approved PRs do not get ci:full: review record --verdict approved and approved-head-full-ci leave approved heads on the fast tier (~1h landing delay per PR) (#4587)
+- **BUG-2757** — Review-watch occupied-worktree recheck runs git probes while holding the global admission and train-member locks (admission starvation) (#4576)
+- **BUG-2762** — Promotion 37's stalled-reviews schedule job fails every tick: its command is not in the scheduled-command allowlist, so the advisor gets a bogus CronJobFailed alert every 20m (#4574)
+- **BUG-2763** — review-watch holds PRs forever on exited attempts: new pushed heads are never reviewed (#4568)
+- **BUG-2758** — Review-watch outage: older readers reject the new pickup_retries state field (deny_unknown_fields across a binary rollover); tolerate unknown fields and omit zero (#4550)
+- **BUG-2747** — BUG-2721 slice a: recovery ancestry exemption must still count a descendant carrying the exact attempt token (#4540)
+- **BUG-2749** — BUG-2684 data-loss slice: never clear a missing-checkout worktree registration whose index holds staged changes (#4537)
+- **BUG-2754** — Lane jobs cannot run make check-ci-fast: the lane-only cargo rule rejects cargo metadata, so lanes punt or skip the pre-push gate (#4535)
+- **BUG-2756** — A conflict-repair lane host post-exit snapshot regeneration failure strands a fully resolved merge (#4533)
+- **STORY-B6B1278890774EF993D2EBC327862470-820** — Approved small standard-tier specs default to execution mode drain (project knob, default off) (#4532)
+- **TASK-3876** — Lane ship step uses the completing (SPEC) trailer when every AC is claimed; Refs only for declared partial slices (#4531)
+- **BUG-2752** — aida init with codex-only does not configure [contained.vendors] codex="native"; codex seat launch refuses and suggests claude (#4529)
+- **BUG-2746** — Review-watch holds the shared admission.lock for a whole reviewer launch (fd inherited by spawned children), starving the auto-train (#4514)
+- **BUG-2744** — CI "Install compile dependencies" step times out at 5 minutes (3x on 2026-11-23); set timeout-minutes 15 and cache apt packages (#4508)
+- **BUG-2743** — Flaky story_2775_operator_signals_stop_supervisor: reads child.pid before the PID is written (ParseIntError Empty) and reds trains (#4505)
+- **BUG-2734** — 28 of 67 tests/test_*.py never run in CI: Python tests are wired by explicit filename with no discovery, so new regression tests silently don't run (#4493)
+- **BUG-2741** — Unshipped-work watcher flags a DEFERRED spec's parked branch (e.g. bug-2688-journal-loop) as unshipped work (#4493)
+- **BUG-2736** — Lane-recovery treats an open integration-base PR as no PR and sets needs-attention; landing completion then does not clear it (#4475)
+- **BUG-2728** — build_git_stamp marks a build +dirty on UNTRACKED files, which silently disables mail-retention re-recording (5 days on dell1 from one stray DU.txt) (#4461)
+- **BUG-2731** — Closeout-audit comments are read by lanes as stop orders (KEEP OPEN ... No implementation) (#4461)
+- **BUG-2730** — throughput-guard (doctor check throughput-guard) times out at 300s on every run, so the guard is blind with 16 PRs open (#4457)
+- **BUG-2701** — Nested Bubblewrap Git fixtures fail under the dell1 lane job wrapper (#4454)
+- **TASK-3154** — Review follow-up: [P2] lane_disk_deferral.rs:125-129: the LaneSpaceRefused typed error is lost through the S (#4451)
+- **BUG-2732** — Manual train admission waits the full 180s on legacy review-watch/auto-train claims whose holder PIDs are already dead (#4449)
+- **TASK-3157** — Review follow-up: [P2] review_watch.rs:3072-3075, 3088, 2913-2917: when a pass stops on a global error, the  (#4447)
+- **BUG-2592** — CI startup monitoring can skip items when a paginated forge collection shrinks (#4446)
+- **BUG-2700** — Interactive resume fixture reads the invoking lane worktree (#4446)
+- **TASK-3151** — Review follow-up: [P2 test-gap] agent_launch.rs:1822-1826: no behavioural test of the contained recovery ref (#4444)
+- **TASK-3155** — Review follow-up: [P2] lane_disk_deferral.rs:86-92: snapshot-then-queue_add can overwrite a concurrent queue (#4443)
+- **TASK-3149** — Review follow-up: [P2 test-gap] agent_launch.rs:1829-1834: the private-clone validation boundary (host_recor (#4441)
+- **TASK-3126** — Duration knobs: project config is read to lower the caps; config-trust lists them under keys.worktree (#4433)
+- **TASK-3115** — aida pr train --check does not evaluate an active mandate's cover; such PRs report no at the mandate gate (#4432)
+- **TASK-3257** — Review follow-up: The default-policy instructions in approval_refusal and the new skill paragraph say a regi (#4431)
+- **TASK-3246** — Review follow-up: aida-cli-lib/src/admission_drain.rs:102-134, 208-217, 282-290: an unreadable or invalid dr (#4430)
+- **TASK-3243** — Review follow-up: Cleanups in aida-cli-lib/src/admission_owner.rs. (a) `train` and `cooperative_train` (line (#4429)
+- **TASK-3210** — Review follow-up: aida-cli-lib/src/review_watch_pause.rs:247-251 with aida-cli-lib/src/gate/test_support.rs: (#4428)
+- **TASK-3241** — Review follow-up: scripts/config-trust.toml: the new branch-local key `[admission] wait_secs` (read in aida- (#4424)
+- **TASK-3209** — Review follow-up: The pass budget equals the scheduler's kill ceiling, so a slow pass is killed instead of d (#4422)
+- **TASK-3228** — Review follow-up: `aida land metrics` now fails as a whole when the watch journal has one invalid committed  (#4421)
+- **TASK-3195** — Review follow-up: write_state (main_watch.rs:341-347) renames a temp file that was never synced, while the j (#4418)
+- **TASK-3839** — Rejection tests build secret-shaped dummy values at runtime (no full secret literals in source) (#4417)
+- **BUG-2720** — Review-watch never retries an attempt that exited on a since-removed held worktree; passes report 0 dispatched / 0 refused (#4413)
+- **BUG-2718** — An approval recorded under the PR key does not release a rework merge hold recorded under the spec key (#4411)
+- **BUG-2726** — Rework pickup pushes a merge-only head before the fix: remove the pickup publication (BUG-2714 AC1 slice only) (#4409)
+- **BUG-2716** — Store mutation broker accepts a negative sender pidfd: refuse before dispatch, close only valid fds (#4399)
+- **BUG-2717** — Containment preflight blocks forever on a seccomp receive after the listener hangs up (#4398)
+- **BUG-2707** — Reviewers approve with non-blocking follow-ups, but the draft handoff refuses approval with findings: two full reviews recorded nothing today (#4385)
+- **BUG-2703** — Long-lived shared admission claims of the advisor loop workers starve every exclusive land: aida pr ship gets 'admission busy' indefinitely while review-watch and auto-train run (#4363)
+- **BUG-2705** — Seat-clone lanes exit unpublished: 'fast gate needs a clean committed seat' because the host post-exit commit of the lane's uncommitted edits did not run (#4358)
+- **BUG-2704** — Mandate cover refuses promotion 23: a historical store version of STORY-2642 has committed conflict markers, so its history is unreadable and treated as excluded (#4356)
+- **BUG-2702** — Mandate ship cover refuses every promote/integration-N PR: the head branch name is parsed as a spec ID (INTEGRATION-23 unresolved) (#4354)
+- **TASK-3161** — Review follow-up: [P2] Replace the nonexistent documentation path in the follow-up fixture. The literal docs (#4349)
+- **BUG-2696** — Completion depends on the PR title trailer: implementer pushes never set Done (reworks reset to Approved), so '(Refs SPEC)' landings leave finished specs open (#4305, #4348)
+- **BUG-2687** — Auto-promotion only promotes a green main TIP: with merges every ~25 min the tip's CI is always in progress, so the live binary and primary checkout fall hours behind; promote the newest green commit (#4345)
+- **BUG-2683** — Reviews of Refs-only slice PRs request changes for deferred ACs: the review prompt has no slice scope, so every sliced PR costs an extra round (#4179) (#4336)
+- **BUG-2211** — A sandboxed git command in the primary checkout leaves a stale read-only .git/config.lock that blocks every worktree add and branch -D (#4333)
+- **TASK-3792** — aida pr train --check: propagate the --timeout deadline into discovery and member subprocesses (#4330)
+- **BUG-2621** — Auto-train supervisor prints 'refused: review-watch lock busy: admission.lock' when another tick already holds the lock (#4329)
+- **BUG-2653** — Relay retry arm: scope run_rotating_agent's hold retry to the expiry refusal and add its regression (BUG-2585 follow-up) (#4325)
+- **TASK-3801** — Commit the deputy timeout regression test; aida awaiting shows a dead deputy (#4319)
+- **STORY-2893** — Seats claim 'waiting on Joe' for PRs the mandate or a reviewer can move: derive the real next actor per PR and refuse unverified operator asks (#4318)
+- **BUG-2676** — Two bwrap seat-clone tests fail deterministically on dell1 but pass in hosted CI (task_2712 codex live seat commit; bug_2415 explicit-refspec session end) (#4316)
+- **BUG-2608** — Deputy sandbox exemption docs give exact-match excludedCommands entries that never match a real submit (#4315)
+- **BUG-2685** — GitLab landing-health: bound the optional job-trace read and keep failed-job evidence independent of it (follow-up from #4139 round 4) (#4302)
+- **BUG-2690** — Landing readiness trusts CI from a stale GitHub merge ref: after a revert, refs/pull/N/merge stayed on the reverted base (873caef), so full CI kept failing on code no longer on main (#4301)
+- **BUG-2638** — advisor-handshake reports 'an advisor is live but unregistered' for a product deputy shell holding an advisor grant, masking a dead advisor seat (#4299)
+- **BUG-2691** — aida land mode: a failed outcome-audit append must return a nonzero partial-success error, not success (follow-up from #4254 round 2) (#4298)
+- **BUG-2699** — Codex lanes ignore pending agent briefs: a brief file in .aida/agent-briefs/codex/ never reaches the codex lane's launch context (BUG-2688 r2 redid the wrong scope) (#4284, #4297)
+- **BUG-2694** — CI startup monitor hardening (follow-up from #4266): keep per-channel recovery retries on partial delivery; checkpoint paginated discovery across the observation budget (#4296)
+- **BUG-2628** — dev-autopromote reports a build failure when it loses the live-lock race to a concurrent build of the same commit (#4295)
+- **BUG-2682** — Launching 8 lanes at once on dell1 made the host unresponsive (ssh banner timeout): lane admission has no per-host cold-start or memory-headroom limit (#4293)
+- **TASK-3139** — Relay renewal refusal diagnostics and expiry-hint coverage (#4291)
+- **BUG-2602** — Conformance harness loses the codex launcher refusal reason and hard-codes the agy OAuth token path (#4289)
+- **BUG-2619** — aida agent new claude --resume looks for a worktree seat's transcript under the repo root's Claude project folder and fails (#4288)
+- **BUG-2673** — Seat clone for --base integration starts from a stale cached origin/integration, days behind the remote tip (#4287)
+- **BUG-2674** — review-watch reports running but dispatches no reviews for hours; each pass's log ends 'PR-3793 (closed): review watch refused'; status shows healthy (#4286)
+- **BUG-2607** — Early lane terminal results omit the 'retained: dirty' seat-retention notice (#4285)
+- **TASK-3803** — Add the CLI help golden to STORY-2710's regeneration registry (#4283)
+- **BUG-2672** — hub-drift-guard fails on normal hub-bridge lag: an aida-store fast-forward 6 commits/14 min behind is a finding (195 failures); fail only on divergence or lag past a window (#4282)
+- **BUG-2692** — A fast-tier run cancelled by a ci:full relabel leaves 'Build (ubuntu-latest)' red; land status reports CI-FAILED and landing-health trips on it (#4276)
+- **BUG-2695** — No-new-failures promotion: accept the real zero-test nextest JUnit report from the rest shard (--bins --no-tests warn) when the invocation is proven complete (follow-up from #4265 round 2) (#4270)
+- **BUG-2689** — CI startup monitor (STORY-2856) follow-ups: honor seat_health.push_commands, rerun recovery, fresh-state job discovery, >100 open PRs (#4266)
+- **BUG-2663** — Mandate with --include-supervised refuses an unheld, approved, green PR that is supervised only by an unset mode ('no typed merge-hold marker'), while a held one ships (#4263)
+- **BUG-2666** — Train releases a held PR's merge hold before asking the mandate, so the mandate refuses ('no typed merge-hold marker') a PR its own dry-run said it covers (#4260, #4263)
+- **BUG-2671** — Train ejects members on CI infrastructure failures (dependency-install timeout) instead of retrying once; Test time budget crashes when tests never ran (#4259)
+- **BUG-2660** — aida pr auto-queue-review hangs CPU-bound on promotion branches and files a review story linking every historical integration spec (#4258)
+- **BUG-2658** — Lane store writes stay uncommitted in the store worktree, so concurrent queue work refuses at admission store pull (#4225)
+- **BUG-2655** — TTL-expired, non-process-backed shared claim never counts as death evidence: --force-claim rework relaunch is refused and nothing can release it (#4224)
+- **BUG-2654** — Gate-ledger appends fail with ENOENT on live 6bb1cf1 (promotion 17 bindings): train #4210 not merged, PR-4057 approval lost (#4223)
+- **BUG-2651** — dell1 disk filled (ENOSPC) under 6 concurrent lanes and killed every lane: no disk guard on lane launch, no GC of target/lane-overlay (#4220)
+- **BUG-2585** — Seat relay dies at rotation when the operator's parent grant has expired, with no warning beforehand (#4218)
+- **BUG-2647** — Mandate exclusion snapshot refuses under fleet write load: 'store has uncommitted evidence' ejects members at the train final gate (#4218)
+- **TASK-3813** — Landing metrics: merges per hour, READY wait and review rounds per PR (track B1) (#4217)
+- **TASK-3814** — Review blocking tier as a project setting: only P1, data-loss and acceptance misses block; the rest become follow-ups (track B3) (#4207)
+- **BUG-2645** — Deputy shell supervisor spawns advisor-loop workers from /proc/self/exe, so review-watch and auto-train keep running a deleted pre-promotion binary after every dev build (#4204)
+- **BUG-2641** — Mailbox view goes partial (OverBudget) once .aida/mailbox passes 32 MiB, so the advisor cannot ack and handshake hellos never clear (#4202)
+- **BUG-2640** — review-watch stalls the whole service on orphaned reservations for closed PRs; 3451 consecutive failures went unnoticed for ~2 days (#4198)
+- **BUG-2639** — Advisor relay stops relaunching on 'handle allocation record budget exceeded' and nobody is told; the seat stayed dead 5h (#4195)
+- **BUG-2644** — Advisor loop service hardcodes review-watch max_concurrent=2, ignoring [review_watch] max_concurrent; raise the project setting to 8 (operator-approved) (#4189)
+- **BUG-2531** — Gate-ledger discovery reads every change ledger against a 64 MiB budget (#4128, #4187)
+- **BUG-2626** — night-shift tick has timed out on every run since 2026-11-11: CPU-bound gate-ledger scan exceeds its 120s budget (#4187)
+- **BUG-2635** — Promotion squash auto-completes specs the PR does not claim: auto-bump reads every constituent commit trailer in the squash body (BUG-2531 completed by #4128, which claimed only TASK-3797) (#4187)
+- **TASK-3108** — Review-watch readiness still calls an overlapping stale head not ready under refuse-on-conflict / warn (#4184)
+- **TASK-3121** — Lane overlay gc cannot delete an overlay: the kernel's mode-000 work/work stops remove_dir_all and the error is dropped (#4183)
+- **STORY-2857** — STORY-2691 slice 1a: single admission-owner claim for land/legacy/manual trains (#4177)
+- **BUG-2605** — doctor bug_home_036 bare_id lib test fails on main (pre-existing; seen while gating promotion 15) (#4172)
+- **BUG-2588** — Handshake hook test fails in a group: another test's advisor grant on the test process reads as a live advisor (#4161)
+- **BUG-2603** — Rework pickup merges main into an integration-track PR branch (and the lane prompt omits the newest advisor comment) (#4161)
+- **BUG-2634** — Two aida-cli-lib lib tests fail deterministically on main bade435 (codex native resume tree, commit-CI relay statuses) (#4159)
+- **BUG-2627** — session-hygiene flags clean dead seat clones as 'salvageable uncommitted work' (probe-unknown read as dirty) (#4154)
+- **BUG-2624** — Desktop session killed twice (21:14 and 23:15 MST, 2026-11-15) within milliseconds of an aida cron tick ending: suspect an over-broad kill (#4153)
+- **BUG-2572** — Store-history index: refresh lock against concurrent walks; StoreHistoryBatch::read stdin has no timeout (#4151)
+- **BUG-2598** — History index stuck BEHIND after a store history rewrite; cache WAL never checkpointed and stale cache DB files never pruned (#4149)
+- **BUG-2612** — GitLab project creation hides glab's JSON error reason (expired token) behind 'glab api exited with status 1' (#4148)
+- **BUG-2604** — Integration-track lane self-publishes its PR against main (#4147)
+- **BUG-2622** — Auto-train controller holds the train run.lock across idle/failed passes, blocking operator trains and --abandon (#4146)
+- **BUG-2614** — Comments and edit history ignore AIDA_USER and record the OS user (#4145)
+- **BUG-2610** — aida edit records no history entry for title, description, priority, type, owner, feature or tag changes (#4142)
+- **BUG-2611** — aida init writes global Codex and Antigravity MCP registrations without --with-mcp (#4141)
+- **BUG-2609** — Store sync wedges mid-rebase under GIT_EDITOR=false, fast-forward pull prints false conflicts, and db sync leaves the cache stale (#4138)
+- **BUG-2616** — Full-tier retry never recovers a held PR: retry_candidate treats the pending merge-hold-gate status as running CI (#4134)
+- **TASK-3805** — Portability growth checker: accept verified baseline corrections (--base-rev), loaded from trusted base (#4133)
+- **BUG-2617** — Fast-tier Ratchet set step times out at 12 minutes and turns every PR red (#4127)
+- **BUG-2606** — A punted lane's uncommitted work is deleted with its seat clone (lost twice on 2026-11-15) (#4126)
+- **TASK-3105** — A cancelled full-tier run on an approved head is never re-requested; it reads red until someone reruns it (#4113)
+- **BUG-2600** — admit_phase1 runs twice per fresh auto-complete member: duplicate wip-limit-override events (#4110)
+- **BUG-2601** — BUG-2599 follow-up: 64-commit ancestry cap forces 43 s rebuilds after ~27 min idle; write-path timeout branch untested (#4109)
+- **BUG-2597** — completed_at is NULL on 19% of Completed specs: stamp it on every Completed transition, derive from history, backfill (#4105)
+- **BUG-2596** — Lane published a PR whose pre-push gate failed (non-compiling #4094), regression of STORY-2640 (#4104)
+- **BUG-2599** — Cache refresh hard-fails every aida write when the recorded store head was rebased away (2 s ancestry budget, BUG-2589 regression) (#4103)
+- **BUG-2595** — aida pr train --status fails 'unsafe or unreadable train receipt' when a running train's journal exceeds 64 KiB (#4099)
+- **BUG-2594** — Script deputy submit from a PID-sandboxed seat ignores the runner's --allow-seat list (#4093)
+- **BUG-2590** — Session-start hook can overwrite a background launch's adopted seat with the old seat (race in seat selection vs link/adopt) (#4088)
+- **BUG-2555** — Work dispenser file is re-created group-writable under umask 002, then every ID allocation refuses as 'unsafe WORK allocation state' (#4086)
+- **BUG-2579** — Seat rotation strands queued deputy jobs: the successor of the same handle cannot cancel or inspect its predecessor's jobs (#4086)
+- **BUG-2565** — Store pull (aida pull / db sync --pull) is CPU-bound for 15-30+ min and concurrent reviewer launches thrash it (#4075)
+- **BUG-2587** — aida worktree gc: detached-HEAD worktrees are kept with a blank 'GC Git command failed:' reason and can never be reclaimed; per-seat target dirs are not reclaimed either (#4062)
+- **BUG-2582** — aida-core git_ops bug034 tests flake on dell1, and ~21 git_ops/node-registry tests fail under umask 0002 (#4036)
+- **BUG-2581** — Every merge train runs the full CI matrix twice: once for the push to train/** and once for the train PR (#4034)
+- **BUG-2501** — Store pull: semantic merge of concurrent object edits, and a failed pull stops store writes (split from BUG-2490) (#4033)
+- **BUG-2577** — Merge train blindly re-runs a red train once before bisecting; every observed red is deterministic, so the rerun only burns a CI cycle (#4030)
+- **BUG-2578** — Any label change on a PR cancels and restarts its CI run: merge-hold label toggles restart a 24-minute full run (#4028)
+- **BUG-2575** — queue rework triage test fails on dell1 over ssh: the hermetic advisor seat is not honoured (#4021)
+- **BUG-2573** — aida-core test fixtures fail under an ambient umask of 002 (#4012)
+- **BUG-2574** — PR FAST tier misses the task_1750 proc_identity liveness ratchet: #3989 passed PR CI, broke train 15 (#4010)
+- **STORY-2765** — Integration-track tooling follow-ups: landing evidence, scope, AIDA_TRACK propagation, ambiguous tracks, direct launches (#4005)
+- **TASK-3785** — Crate-split PR8: gate downward-only dependency ratchet (#3997)
+- **BUG-2570** — Two open changes under one spec overwrite each other's verdict: land status and the hold premise read the wrong head (#3992)
+- **BUG-2552** — Force-claim refuses a dead lane's clean, fully pushed seat clone with holder refused: IdentityChanged / EvidenceUnavailable, so every autoland rework relaunch fails until the lease is ended by hand (#3989)
+- **BUG-2567** — Gate-dependency ratchet misses 'extern crate self as <alias>' paths (#3988)
+- **BUG-2560** — Test fixture writes /tmp/.git/aida-allocation.toml and breaks tempdir mailbox tests on that host (#3987)
+- **BUG-2557** — No supported re-review at the same head after the review contract changes: BUG-2530 refuses a duplicate review, so the advisor must push an empty commit (and pay a full CI run) (#3971)
+- **BUG-2546** — Reviewer lane keeps running (incl. cargo builds) after its verdict is bound, holding the deputy job (#3909, #3968)
+- **BUG-2559** — Two hosts auto-bump the same merged spec and both publish its timings record; the non-mergeable timings conflict then blocks every store pull on the second host (#3966)
+- **BUG-2553** — Rework lane continuing an open PR launches the Claude standalone implementer despite --vendor codex and AIDA_HEADLESS_VENDOR=codex (#3936)
+- **BUG-2524** — Advisor seat cannot see the operator's mandate: AIDA_USER=<seat handle> makes current_user_id differ from the mandate principal (#3930)
+- **TASK-3100** — Native lane fixed fast-gate timeout prevents complete LIGHT validation (#3929)
+- **BUG-2536** — queue work reports 'no-new-published-head' after the implementer pushed and opened a PR (#3927)
+- **BUG-2535** — aida pr ship hangs for 20+ minutes in step 6 'inspecting seat clone' after a successful merge (#3926)
+- **BUG-2547** — aida pr train resumes a stale retained journal for a different PR set instead of training the requested PRs (#3925)
+- **BUG-2549** — Lane exits without a PR leave an unfinished branch and an orphaned In Progress spec; next pickup refuses instead of resuming (#3924)
+- **BUG-2545** — Integration canary PR blocks single-PR trains: 'already has open change' for every spec merged into integration (#3922)
+- **BUG-2548** — Reviewer pickup: rollback leaks its lease, conflict checks run after the store pull, and the two-round cap stops reviews silently (#3917)
+- **BUG-2532** — Force-claim refuses a retained lane clone whose only change is the generated .claude/settings.local.json (#3886)
+- **BUG-2528** — pr train: releasing a member's merge hold re-runs the required merge-hold-gate status, and the exact-tip CI check reads it mid-flight and refuses (#3858)
+- **BUG-2523** — Lane brief selection follows the latest comment labelled 'ADVISOR BRIEF' even when a later advisor ruling supersedes it (#3857)
+- **BUG-2526** — CI 'sudo apt-get update' can hang until the 40-minute job timeout, cancelling every PR's CI (#3848)
+- **BUG-2505** — aida add can exit without creating a spec when given a tag such as from:2026-11-08-review-closeout (#3845)
+- **BUG-2520** — Script deputy refuses every job from a delegated advisor seat: grant issued to the seat handle, deputy runs as the operator (#3821)
+- **STORY-2696** — Authenticated reviewer no-carry marker for approval carry-over (#3814)
+- **STORY-2700** — aida init can create a new project in a named subdirectory of a workspace directory (#3807)
+- **BUG-2511** — Process-occupancy scan reports uncertainty when a process cwd is unreadable, blocking the supervisor's post-exit commit (#3802)
+- **BUG-2512** — Lane prompt and host pre-publish gate assume a Rust project with a Makefile (#3798)
+- **BUG-2503** — aida role status offers --bind-pid for a managed agent session, but the resulting grant is refused and cannot be issued to the agent's handle (#3797)
+- **BUG-2513** — aida init does not configure [contained.vendors] codex = native, and the permissions check's green tick reads as 'ready' (#3793)
+- **BUG-2514** — Generated 'Start review' hint drops --vendor and --no-human, taking a launch path that containment refuses (#3792)
+- **BUG-2509** — Remote lanes treat a stale advisor brief as binding because they cannot see the gate-ledger review findings (#3789)
+- **BUG-2518** — review-watch never retries a head whose recorded review attempt produced no verdict, so PRs sit unreviewed for hours (#3783)
+- **BUG-2517** — Review verdict for one PR is recorded in another PR's gate ledger when both PRs reference the same spec (#3775)
+- **BUG-2516** — Merging a GitLab MR and running aida pull does not complete the spec named in the commit trailer (#3774)
+- **STORY-2705** — Review-watch defers reviewing a PR head while an implementer lane for its spec is live (#3768)
+- **BUG-2515** — aida pr ship on a GitLab-forge project calls gh directly and detects CI only from .github/workflows (#3762)
+- **BUG-2510** — Detached Codex workers drop custom credential environment variables (only OPENAI_API_KEY is allowlisted) (#3761)
+- **STORY-2697** — Reviewers approve a defect-free head while CI is still running; readiness keeps enforcing CI (#3753)
+- **BUG-2508** — Reviewer records WAITING on a supervised merge hold that only an APPROVED verdict can release, deadlocking the PR (#3734)
+- **TASK-3777** — Sweep 4: non-blocking findings from approved reviews of PRs #3693, #3696, #3698 and #3724 (#3731)
+- **BUG-2507** — Rework cannot import review findings when a gate-ledger line exceeds the reader's size limit (#3716)
+- **BUG-2506** — dell1 CI runner: launcher parent dir mode 0711 makes the Actions runner exit at start, and rearm.sh re-registers in a tight loop (#3712)
+- **BUG-2499** — aida dev build --clean keeps a stale AIDA_BUILD_GIT_SHA stamp, so promotion refuses until --clean=full (#3702)
+- **BUG-2496** — review watch: changing max_concurrent refuses every admission until all running reviews drain ('another watcher uses a different concurrency limit') (#3700)
+- **BUG-2500** — Reviewers record CHANGES REQUESTED for CI-wait or host-only items, burning implementer rounds and tripping the repeat-findings breaker (#3698)
+- **BUG-2494** — aida ship --no-merge prints only 'could not open a forge change request' and hides the forge's reason (likely the over-long PR title from a long commit subject) (#3697)
+- **BUG-2502** — aida queue rework prints 'status: Needs Attention -> Approved' but the spec stays needs-attention, so lanes are refused as needs-triage (#3696)
+- **BUG-2498** — Review repickup still refused by a completed review's aida-pr-N worktree: 'branch pr-N is held by worktree before pickup setup', and review watch does not retry (#3693)
+- **BUG-2495** — Contained Codex launch refuses its own posture: --ask-for-approval is a top-level flag in codex-cli 0.166.0, not an exec flag (#3672)
+- **BUG-2493** — Native lane publication declaration is subject-only, so a lane can never add a required commit-body trailer (Help-Golden: unchanged); PR-3635 lost three review rounds to it (#3667)
+- **TASK-3000** — Non-blocking (minor): API-key Codex lanes (pinned_program None, contained.rs:13… (#3659)
+- **BUG-2489** — Pickup prompt leads with the newest brief AND an older ruling as co-authoritative, so lanes follow a superseded ruling (STORY-2402 ran a finished 08:20 ruling twice) (#3655)
+- **BUG-2490** — Store commit path commits git conflict markers: an autostash re-apply conflict in .aida-store is committed by the contained-session store commit, breaking every command that loads the object (#3652)
+- **BUG-2491** — Force-claim treats a dead lane's local slice-* tags as unpushed work, so every rework of a finished contained lane refuses until the seat is ended by hand (#3650)
+- **BUG-2488** — Native Codex seat: punt signal cannot be written (read-only FS), so the host publishes anyway and fails with 'Refusing to create empty bundle'; no-commit seats hit the same error (#3625)
+- **BUG-2486** — Contained Codex launch refuses when the ChatGPT token expires before the grant; cap the child grant at the token's life instead (#3613)
+- **BUG-2485** — Conformance harness kills the interactive role-enter prompt after 30s (#3612)
+- **BUG-2484** — Contained Codex refuses the npm/nvm codex.js wrapper: resolve it to the pinned native vendor binary (#3609)
+- **BUG-2483** — aida ship PR-open guard refuses Refs-only slices: (Refs ID) trailers are not counted as attribution (#3601, #3605)
+- **STORY-2401** — Forge reads reconcile before acting: tri-state Observed<T> forge reads, confirmed negatives before destructive transitions, resumable train journal (#3591)
+- **BUG-2482** — tests/test_session_role_grant.sh inherits the caller's AIDA session env: 'no label: role addendum stays silent' fails from an advisor shell (#3583)
+- **BUG-2481** — Full aida status with no derived cache exceeds 50s on a ~7k-row store: the first-use cache rebuild is unbounded (#3581)
+- **BUG-2476** — Test fixtures assume a native host: PID namespace, HOME/TMPDIR leakage, flock identity, Python selection, fake reviewer --version counted as a review (#3577)
+- **BUG-2477** — status_awaiting.rs keys on the display ID, so a label collision misclassifies an escalation (#3576)
+- **BUG-2480** — contained_host.py: shutdown can block because the notification listener is read before its hang-up is checked (#3573)
+- **TASK-2964** — minor (non-blocking): supersession trusts wall-clock recorded_at from any node … (#3572)
+- **TASK-2963** — non-blocking: queue_review_for_open_pr (pr_cmd.rs ~8346) still prints 'Re-run m… (#3568)
+- **BUG-2475** — aida-mail-notice.sh JSON escaping under mawk (Ubuntu's default awk) turns backslashes into control characters (#3567)
+- **BUG-2474** — A newer APPROVED verdict keyed on PR-N does not supersede an older request-changes verdict keyed on the spec at the same head, so the train refuses an approved PR (#3553)
+- **BUG-2473** — session hygiene flags clean, fully pushed seat worktrees as 'salvageable uncommitted work', and session end on them fails 'cannot establish remote commit coverage' with the cause swallowed, so the hou (#3551)
+- **BUG-2472** — aida review watch admits train PRs (train/* branches): each attempt fails with 'no queued review story', burns a reviewer slot and leaves a stuck attempt (#3536)
+- **BUG-2471** — aida review watch exits the whole loop when one PR's review is refused ('error: PR-N: review watch refused'), so every other PR stops getting reviews (#3535)
+- **BUG-2470** — Conformance harness appends a second [contained] table to the fixture config.toml (init already writes one), so spec-add and queue-add fail to parse and C0-C4 report unknown (#3532)
+- **BUG-2468** — aida deputy shell list reports 'runner: NOT running' for a live ~/bin/aida-deputy-shell runner, and agents then report live deputies as down (#3530)
+- **BUG-2457** — A completed review leaves its aida-pr-N worktree, so the review watcher's next-head review of the same PR refuses 'branch pr-N is held by worktree' (#3445, #3529)
+- **BUG-2469** — A review that dies before recording a verdict leaves its aida-pr-N worktree and lease, so the next-head review refuses 'branch pr-N is held' (BUG-2457 covers only completed reviews) (#3529)
+- **TASK-2938** — headless_background: unreadable reachability probe settles as no-unpushed; also skip the redundant clone probe when facts is None (#3527)
+- **BUG-2467** — aida agent new --role advisor mints a child grant with no delegable seats and has no --delegate-seat, so a launched advisor cannot dispatch reviewers or implementers (#3523)
+- **BUG-2465** — Shared-boundary conformance fixture setup runs as implementer, so approve and queue add are refused and C0-C4 report unknown (#3520)
+- **BUG-2463** — Confirm rebase-merged PRs when the original head is absent locally (#3519)
+- **BUG-2464** — Standalone implementer reports no-pr reason=unpushed-commits for a clean seat that only fast-forwarded to newer main (#3510)
+- **STORY-2492** — Cross-machine review (trusted node, shared store): verdicts sync through aida-store so a PR implemented on one machine can be reviewed on another (#3508)
+- **BUG-2462** — Shared-boundary harness: fixture has no team roster, so role enter refuses, and the refusal is mislabelled as managed-agent (#3503)
+- **BUG-2461** — Native lane host post-exit commit uses a generic 'chore(seat): work native Codex lane ... left uncommitted' subject for completing PRs (#3495)
+- **TASK-B6B1278890774EF993D2EBC327862470-872** — MINOR (test robustness, non-blocking): aida-cli-lib/src/tests/task_2838_agy_out… (#3492)
+- **TASK-3194** — Conformance harness hardening: no grant before output refusal, timeout reaps the lane group, named refusal for a missing manifest, pinned receipt line (#3487)
+- **TASK-2927** — non-blocking minor: aida-cli-lib/src/pipeline_stall.rs tick_with_effects maps a… (#3486)
+- **BUG-2460** — Shared-boundary conformance harness hangs in fixture aida init when stdin is a terminal (#3482)
+- **TASK-3074** — Track acted-on request dispositions and unresolved stall escalation (#3478)
+- **TASK-2902** — Native lane clean-exit commits cannot preserve approved partial-spec Refs trailers (#3477)
+- **TASK-3131** — Conformance harness: score C0-C4 with a vendor running under AIDA's shared boundary (--boundary aida) (#3475)
+- **BUG-2459** — Host post-exit commit uses a node-local alias trailer (e.g. SPEC-HOME-022) that does not resolve, so every native lane's self-publication fails (#3473)
+- **TASK-2904** — Adjacent BUG-2130 fixtures still assume host namespace or PID above 2 (#3469)
+- **TASK-2903** — Local-only mailbox fixture assumes its temporary root has no Git ancestor (#3468)
+- **TASK-2879** — Standalone native implementer finish requires a post-exit host handoff (#3462)
+- **BUG-2456** — BUG-057 merge-first rework cannot run in Codex lanes: their .git is read-only, so a rework on a PR behind main always punts (#3461)
+- **TASK-2889** — Dispatch fresh-review fixture still lacks sandbox session key in native PID namespace (#3457)
+- **TASK-2891** — cosmetic: squash title 'fix: address CI failures and review findings' is generi… (#3456)
+- **TASK-3072** — Add exact-session Claude mailbox wake adapter (#3455)
+- **TASK-2838** — AGY headless exits successfully after denied or uninitialized command tools (#3448)
+- **TASK-2887** — Queue done skips its PR check when native seat branch lookup is refused (#3446)
+- **TASK-2886** — Top-level lib test homes still use PID-only names across native PID namespaces (#3444)
+- **TASK-3075** — Extend pipeline detector with remaining independent alarm kinds (#3443)
+- **TASK-3112** — Nit sweep B: code cosmetic and minor findings (#3439)
+- **TASK-3114** — Nit sweep C: containment harness and docs findings (#3438)
+- **BUG-2449** — Advisor inbox suddenly shows 683 historical messages as unread (Oct 25 onward); previously read mail resurfaced (#3437)
+- **TASK-2842** — Repair strict regen aggregate validation for committed JSON fractional rates (#3436)
+- **TASK-2852** — PR hold cannot resolve an existing standalone implementer branch (#3435)
+- **TASK-2841** — Train fixture approval receipts intermittently fail under parallel tests (#3434)
+- **TASK-2861** — Make isolated gate fixtures hermetic in native standalone Codex seats (#3432)
+- **BUG-2455** — An exited implementer lane's seat clone keeps holding the PR branch, so the next rework pickup (--force-claim --branch) refuses (#3421)
+- **BUG-2454** — session end cannot end a lease whose seat clone state read times out (sandboxed sh over 120s), even with --force --discard-unpushed (#3420)
+- **BUG-2452** — queue work accepts a rework lane's no-commit 'already done' exit on a PR that is still red or conflicting (#3413)
+- **BUG-2451** — Rework lanes start on a fresh -N branch off main instead of the open PR's branch, producing duplicate incomplete PRs (#3409)
+- **BUG-2450** — An exited implementer's lease blocks the reviewer launch for its PR until someone runs session end --force (#3408)
+- **BUG-2439** — aida compete passes Claude-only flags to codex exec (#3401)
+- **BUG-2442** — Review watcher treats a stale lease as a live author and skips the PR indefinitely (#3400)
+- **STORY-2475** — Headless Codex queue-work lanes publish their own work on exit (host-side commit + ship) (#3398)
+- **TASK-2829** — non-blocking minor (follow-up; filing blocked by read-only store): seat_target_… (#3385)
+- **TASK-3047** — STORY-2460 S3: fix the vendor containment refusal so it names the supported vendors instead of 'fix [contained.vendors]' (#3383)
+- **BUG-2441** — aida pr train ejects a PR whose rework branch has a -N suffix: member_spec_ids yields SPEC-...-001-2 and aliases() refuses it as unresolved (#3380)
+- **BUG-2440** — Codex implementer lanes under AIDA_OS_WRAP fail at launch: the OS wrapper emits no '--' before the program, but codex_tool_env requires one (#3376)
+- **TASK-2822** — minor (non-blocking): ensure_reentered_lease_on_lane_branch (agent_launch.rs:45… (#3373)
+- **TASK-2823** — minor (non-blocking): Codex take ignores an existing worktree that already has … (#3373)
+- **BUG-2438** — pr train refuses a PR approved at its current head because an older-head spec-keyed refusal still counts (#3353)
+- **BUG-2437** — Every dev promote deactivates mail retention for hours: writers running a replaced binary count as 'not known to take a write permit' even when that build already took permits (#3349)
+- **BUG-2434** — Headless implementer lanes run untested by default: the lane job runner requires [contained] os_wrap, which defaults off, so every lane result is untested=true (#3347)
+- **TASK-1939** — Guest stakeholder gets Read for mutating session leases --prune-stale --yes and status --cleanup (#3346)
+- **TASK-2807** — minor: queue_cmd.rs:13216/13925 - setup rollback stays armed across the whole l… (#3343)
+- **TASK-2808** — minor: queue_cmd.rs:14029 - only ChildGrantRefused triggers rollback; other pre… (#3343)
+- **TASK-2811** — cosmetic: tests/bug_2428_launch_rollback_tests.rs - the rollback tests are sour… (#3343)
+- **TASK-2810** — Non-blocking (cosmetic): review_watch.rs parks() lists 'a review of an earlier … (#3341)
+- **TASK-2813** — Non-blocking (minor, fail-open): update::author_live relies on status_prs::live… (#3341)
+- **TASK-2814** — Non-blocking (cosmetic): review_watch.rs parks() lists 'a review of an earlier … (#3341)
+- **BUG-2435** — os_wrap lanes bypass the cargo slot limiter: bwrap gives each lane a private /run/user, so every lane takes its own slot and host cargo ps shows them as QUEUED (#3340)
+- **BUG-2436** — Finished headless implementer lanes keep their lease after pr-opened + queue done, so the review watcher refuses their PR until an advisor ends the lease by hand (#3337)
+- **TASK-2032** — host_recorded_clone: anchor main to the launcher's main, not a process-wide host-mains set (#3336)
+- **TASK-1999** — Bounded default-branch resolvers duplicate their unbounded twins (drift risk) (#3335)
+- **TASK-2000** — MCP show_requirement linkage is not under the show linkage deadline (#3335)
+- **BUG-2194** — Preserve rollback failures in non-node CLI CAS callers (#3330)
+- **TASK-2805** — [minor, non-blocking] maintenance_schedule.rs:2120-2142 mandate_renewal_job is … (#3327)
+- **TASK-2802** — non-blocking/minor: check-ci-gates.py run_gate stream_diagnostics swallows only… (#3326)
+- **TASK-2803** — non-blocking/minor: piping stderr (dev_build.rs run_checked) and both streams (… (#3326)
+- **TASK-2804** — non-blocking/minor: run_checked and run_gate now wait for pipe EOF rather than … (#3326)
+- **BUG-2433** — aida pr train ejects every member when gh pr merge returns a transient error though GitHub merged the train PR (#3324)
+- **BUG-2432** — make check-ci-fast fails inside implementer lanes (umask 0077): the Codex mail-wake Python fixture asserts file mode 0640 and gets 0600 (#3320)
+- **BUG-2430** — Rework briefs omit the review findings when the verdict is keyed PR-N instead of the spec ID, so rework lanes work from stale rulings (#3319)
+- **BUG-2431** — aida ship --from-seat refuses a seat branch whose commits carry only (Refs SPEC-ID) trailers, so a partial slice of a spec cannot be published from a contained seat (#3318)
+- **BUG-2428** — A reviewer or implementer launch that fails before the agent starts leaves its worktree (aida-pr-N) or an orphaned lease, so every later attempt on that PR or spec refuses with 'branch pr-N is held by (#3316)
+- **BUG-2429** — aida review watch and aida queue work cannot launch contained workers from a Claude Code Bash (sandbox on or off): grant key keyring fails with errno 40 (#3315)
+- **TASK-2799** — minor (non-blocking, fail-closed; from the BUG-2419 semantic merge): seat_autho… (#3314)
+- **TASK-2794** — [P3 non-blocking] idle_eligible.rs:250-253: mergeable != MERGEABLE (incl. GitHu… (#3312)
+- **TASK-2793** — aida pr hold reports branch pushed without performing or verifying a push (#3311)
+- **BUG-2390** — aida dispatch (take and impl) defaults --vendor to Claude instead of [agents] vendor and runs Codex foreground-blocking (#3309)
+- **BUG-2426** — review watch parks a PR whose head is behind and overlaps main ('stale overlapping head already notified') with nobody acting on it (#3305)
+- **BUG-2425** — aida ps inside a sandbox (foreign pid namespace) silently reports host sessions as dead (#3298)
+- **BUG-2424** — Promoting a new dev build leaves the aida-mail-wake systemd unit on the replaced binary, which blocks mail retention activation (#3296)
+- **BUG-2420** — The final ID of a delegated block fails object-save admission after it was dispensed (next advances, nothing is saved) (#3283)
+- **BUG-2421** — Generic (non-hub) pools mint from a local-only claim that its authority ref never accepted (#3283)
+- **BUG-2417** — merge_lock holder liveness ignores PID namespaces: a sandboxed train's merge lease reads as dead, so the BUG-2412 live-lease guard can close a live train PR (#3278)
+- **BUG-2416** — Guided Codex launch in zen_drive_root sets AIDA_SESSION_ROLE without codex_tool_env::prepare_launch or a grant decision (#3272)
+- **BUG-2412** — A killed aida pr train leaves its train PR open, and the next train refuses the member as 'already riding live train PR' with no liveness check (#3266)
+- **BUG-2413** — Train refuses a drain PR when its trailer names superseded bundled specs whose execution mode is unset (treated as supervised) (#3266)
+- **TASK-2754** — Non-blocking (minor, carried): resolve_register_identity prefers CODEX_THREAD_I… (#3262)
+- **TASK-2755** — Non-blocking (minor, carried): codex_rollout_path walks all of $CODEX_HOME/sess… (#3262)
+- **BUG-2414** — The 10s unbudgeted test-time gate fails CI on unrelated tests at about 10.0s under runner load, ejecting train members (#3259)
+- **TASK-2731** — Non-blocking (minor): shift.rs COVERED_VENDORS is a static claim. The budget-ev… (#3240)
+- **TASK-2737** — minor: AIDA_MAIL_WAKE is set/cleared only in run_agent_generation (agent_launch… (#3240)
+- **TASK-2742** — NON-BLOCKING (minor): codex 'aida session start --owns X --launch' without --ro… (#3240)
+- **BUG-2396** — CLI next-step, recovery, and status surfaces (worktree, queue work, ps, supervise, session reap, mandate, workflow_hints, compete, status) hardcode claude and /aida-* (#3233)
+- **BUG-2404** — Session-end autoqueue parses a decorated agreed/native display ID as the entire new review story ID (#3230)
+- **BUG-2393** — Headless callers (advisor watch, questions, dryrun, intent, reconstitute, burndown, intake, compete) ignore [agents] contained in agents.toml (#3229)
+- **BUG-2382** — aida ps reports a live hand-started Codex session as dead and salvageable: the lease binds only the exited 'aida session start' pid (#3224)
+- **BUG-2391** — aida doctor check runaway-seats and aida shift tick (COVERED_VENDORS) ignore ~/.codex/sessions, blocking Codex night-shift waves (#3220)
+- **BUG-2379** — session start --owns on a contained seat creates a private clone but its Next: block suggests claude + aida worktree enter, which fails (#3219)
+- **BUG-2387** — Interactive Codex launches (queue work, review, derisk, human review --guided) pass raw /aida-* slash commands without prompt expansion (#3218)
+- **BUG-2389** — Headless CLI commands (burndown run, intake/assess, dryrun --ai, intent, questions research/clarify) hardcode claude instead of [agents] vendor (#3217)
+- **BUG-2384** — pr ship step 5 cleanup spawns git once per shipped SHA per seat clone (~160k processes) while holding the main merge-lease, blocking every other ship (#3216)
+- **BUG-B6B1278890774EF993D2EBC327862470-178** — Mail-backlog guard repeatedly routes historical role messages absent from the current logical advisor inbox (#3214)
+- **BUG-B6B1278890774EF993D2EBC327862470-159** — aida session new, session start --launch, and bare agent new hardcode claude instead of [agents] vendor (#3210)
+- **BUG-2400** — Forge spec lookup treats broad GitHub search results as exact matches and blocks unrelated canonical-ID pickups (#3208)
+- **BUG-2401** — Merge train treats observed green lanes as ready before the protected aggregate check registers (#3206)
+- **BUG-2392** — Repo .aida/agents.toml overrides Codex sandbox with danger-full-access, and template master contained.toml omits OpenAI hosts (#3201)
+- **BUG-2388** — aida skill render (and mcp skill render) and aida skill lint hardcode .claude/skills/<name>.md and ignore .agents/skills/ (#3198)
+- **BUG-2397** — mail-wake service install writes an invalid quoted WorkingDirectory and reports success after systemctl fails (#3197)
+- **BUG-2381** — Containment tests inherit the live sibling-worktree main and refuse hermetic fixtures (#3190)
+- **BUG-B6B1278890774EF993D2EBC327862470-057** — Headless rework lane ignores the newest advisor brief comment when an older review verdict prescribes different work (merge-only brief skipped twice) (#3177)
+- **BUG-B6B1278890774EF993D2EBC327862470-032** — Mailbox messages with no created_at render as 1970-01-21 and sort as oldest (#3135)
+- **TASK-B6B1278890774EF993D2EBC327862470-125** — Lanes that add a CLI flag keep shipping a stale help golden snapshot; catch it before push (#3134)
+- **BUG-B6B1278890774EF993D2EBC327862470-037** — Flaky: regen::score generated_tool_help_timeout_kills_group_and_retains_reason fails on CI lib-1 under load (#3133)
+- **BUG-B6B1278890774EF993D2EBC327862470-036** — Bare short IDs (STORY-100, TASK-123) silently resolve to legacy flat specs, not this node's newer spec with the same number (#3131)
+- **BUG-B6B1278890774EF993D2EBC327862470-028** — Permission posture view reports Codex as sandboxed when default_flags set --sandbox=danger-full-access; doctor raises no finding (#3124)
+- **BUG-B6B1278890774EF993D2EBC327862470-033** — aida pr ship post-merge worktree cleanup runs git status on every worktree serially (26 min for 240 worktrees, 0 reclaimed) (#3123)
+- **BUG-B6B1278890774EF993D2EBC327862470-031** — Mail sent from a contained seat's private clone never reaches the advisor inbox in the primary checkout (#3121)
+- **BUG-B6B1278890774EF993D2EBC327862470-018** — aida show exceeds its 1000 ms budget again: 18 of 74 calls (24%) over, worst 2.6 s, in the 24h before 2026-10-29 14:03Z (#3105)
+- **BUG-B6B1278890774EF993D2EBC327862470-016** — Reviewer preflight reads a symlinked .claude/settings.json as link text and refuses every review (#3092)
+- **BUG-B6B1278890774EF993D2EBC327862470-015** — Alias IDs are refused by queue work and other spec-scope commands (#3091)
+- **BUG-B6B1278890774EF993D2EBC327862470-013** — Reviewer verdict stores a model-typed head SHA; a typo discards a complete review (#3082)
+- **BUG-B6B1278890774EF993D2EBC327862470-014** — Adopted repos lack the contained egress allowlist and reviewer allow entries; contained reviews fail silently (#3081)
+- **TASK-B6B1278890774EF993D2EBC327862470-064** — minor (non-blocking, pre-existing): dispatch.rs:1898-1918 still parses aida-loc… (#3074)
+- **TASK-B6B1278890774EF993D2EBC327862470-065** — cosmetic: leases.rs is_lease_companion staging-name branch (<stem>.tmp.<pid>.<s… (#3074)
+- **TASK-B6B1278890774EF993D2EBC327862470-082** — PR-3069 follow-ups: unlink partial file on fallback write failure; fault-injection tests for post-placement warnings (#3072)
+- **TASK-B6B1278890774EF993D2EBC327862470-078** — PR-3065 follow-ups: write_source_id fallback without rename/link, post-placement errors as warnings, bare_admin_name rejection tests (#3069)
+- **TASK-B6B1278890774EF993D2EBC327862470-075** — PR-3062 follow-up: torn era-marker aside must not resolve as a bare admin name; atomic write_source_id (#3065)
+- **TASK-B6B1278890774EF993D2EBC327862470-072** — PR-3058 follow-ups: judge pre-record era-marker drop asides; retriable/lock-naming refusal when the era drop cannot take the Lifecycle lock (#3062)
+- **TASK-B6B1278890774EF993D2EBC327862470-067** — PR-3056 follow-ups: era-marker drop must never leave the marker absent (fail-open window), NotFound-safe cleanup, gc aside handling + test (#3058)
+- **TASK-B6B1278890774EF993D2EBC327862470-059** — PR-3047 follow-ups: era-marker drop TOCTOU, leftover-report tests, stale-marker doc, gc doc wording (#3056)
+- **BUG-B6B1278890774EF993D2EBC327862470-012** — dispatch impl/take refuse every launch: occupancy scan parses .activity.toml/.manifest.toml companions as session leases (#3052)
+- **TASK-B6B1278890774EF993D2EBC327862470-053** — Non-blocking (minor, fail-open): the reach scanner skips any path with a leadin… (#3051)
+- **TASK-B6B1278890774EF993D2EBC327862470-054** — Cosmetic: ragged comment wrapping introduced by this PR - gate/orchestrator_lea… (#3051)
+- **TASK-B6B1278890774EF993D2EBC327862470-052** — PR-3043 follow-ups: surface/reap mailbox tombs, era-marker recovery, reap creator staging dirs, legacy-key test assertion (#3047)
+- **TASK-B6B1278890774EF993D2EBC327862470-050** — non-blocking (minor, race): fill_digests in aida-core/src/mailbox_lifecycle/act… (#3045)
+- **TASK-B6B1278890774EF993D2EBC327862470-051** — non-blocking (minor, untested-path): fill_digests_reads_only_writers_on_another… (#3045)
+- **BUG-B6B1278890774EF993D2EBC327862470-011** — Mailbox source key collides on inode reuse: dev:ino identity lets a reused mailbox inherit the retired source's key (#3043)
+- **TASK-B6B1278890774EF993D2EBC327862470-035** — N1 (minor, non-blocking): 9059829 deleted the second 'aida init' from init_in_a… (#3029)
+- **TASK-B6B1278890774EF993D2EBC327862470-036** — N2 (minor, non-blocking): handle_init_distributed_worktree (aida-cli-lib/src/in… (#3029)
+- **TASK-B6B1278890774EF993D2EBC327862470-033** — minor (non-blocking): git_path_is_ignored (aida-cli-lib/src/pr_cmd.rs ~6852) ha… (#3028)
+- **TASK-B6B1278890774EF993D2EBC327862470-034** — minor (non-blocking): no automated test for the check-ignore -v branch of git_p… (#3028)
+- **TASK-B6B1278890774EF993D2EBC327862470-031** — cosmetic (non-blocking): acceptance (a) asks that show stay under 1 s on a heal… (#3027)
+- **TASK-B6B1278890774EF993D2EBC327862470-037** — minor (non-blocking): aida-core/src/db/cached_git_backend.rs:239 — the fallback… (#3027)
+- **TASK-B6B1278890774EF993D2EBC327862470-038** — cosmetic: aida-core/src/db/cached_git_backend.rs:332 — the incomplete-scan warn… (#3027)
+- **TASK-B6B1278890774EF993D2EBC327862470-029** — minor (non-blocking): aida-core/src/db/cached_git_backend.rs:234 — the read fal… (#3022)
+- **TASK-B6B1278890774EF993D2EBC327862470-030** — minor (non-blocking): aida-cli/tests/bug_1993_show_phase_timings.rs show_open_r… (#3022)
+- **BUG-B6B1278890774EF993D2EBC327862470-009** — Reviewer launcher refuses PRs that touch only tracked .aida/ files: intermediate-only check honours the local info/exclude (#3014)
+- **BUG-B6B1278890774EF993D2EBC327862470-008** — aida show breaches the 5s ceiling again on live e33bf32 (34.8s worst; linkage.content costs ~3s per call; contention burst stalls notice/lookup) (#3012)
+- **TASK-B6B1278890774EF993D2EBC327862470-022** — Non-blocking (minor, outside diff): scan_rust_test_file (criteria.rs ~829) clos… (#3010)
+- **TASK-B6B1278890774EF993D2EBC327862470-016** — Non-blocking (minor): criteria.rs extract_fn_source (~line 450) and scan_braced… (#2998)
+- **TASK-B6B1278890774EF993D2EBC327862470-017** — Non-blocking (minor): BraceScanner in Rust mode carries quote/backtick state ac… (#2998)
+- **TASK-B6B1278890774EF993D2EBC327862470-018** — Non-blocking (cosmetic): new BraceScanner/limitations code is traced to STORY-1… (#2998)
+- **BUG-2017** — Prevent uncoordinated ID-block allocation in partitioned stores (#2994)
+- **TASK-B6B1278890774EF993D2EBC327862470-011** — Non-blocking: aida-cli/tests/story_1742_transport_profile.rs:1737 rewrites b"{n… (#2990)
+- **TASK-B6B1278890774EF993D2EBC327862470-012** — Non-blocking: pull plan limitations (transport_profile.rs plan()) omit TRUST_LI… (#2990)
+- **BUG-B6B1278890774EF993D2EBC327862470-007** — Flaky: story_1742_transport_profile executor_pushes_one_exact_store_ref and reviewed_non_email_identity tests panic intermittently in CI (cli-1) (#2981)
+- **BUG-B6B1278890774EF993D2EBC327862470-003** — Seat clones commit the Claude Code sandbox placeholder files (.gitmodules, .idea, .vscode, .claude/launch.json ...) because they lack the primary clone info/exclude (#2946)
+- **BUG-B6B1278890774EF993D2EBC327862470-002** — role enter --bind-pid rejects Claude Code: the versioned binary runs as comm 2.1.310, so the harness check calls it neither harness nor shell (#2943)
+- **TASK-2345** — inbox_identities() depends on real process ancestry (STORY-1843 PR-2909) (#2937)
+- **TASK-2349** — agent_handle tests fail when run inside a live agent session (env leaks past test guards) (#2937)
+- **TASK-2356** — Other has_remote(origin) callers still read a seat-clone refusal as 'no origin' (#2936)
+- **BUG-2223** — queue work: orphaned-lease recovery loops between --resume and --fresh when the dead worker left no recorded claude session (#2934)
+- **BUG-2222** — Terminator send emits split busctl signatures and refuses agent delivery (#2920)
+- **BUG-2219** — A merge train dies on a transient network failure (DNS) with no retry (#2900)
+- **BUG-2220** — Two concurrent merge trains can carry the same PR (#2900)
+- **BUG-2216** — A passing re-review does not release the earlier CHANGES REQUESTED merge-hold (#2899)
+- **BUG-2217** — No reviewer story is filed for a PR whose specs are still Draft, so its review never starts (#2899)
+- **BUG-2214** — A mandate cannot land a held PR that is behind main, or a supervised PR whose hold a human already cleared (#2896)
+- **TASK-2272** — Sweep: post-merge review notes batch 3 (2026-10-23 afternoon) (#2893)
+- **BUG-2213** — Mandate ship refuses when a coordination lease write is mid-commit in the store (#2892)
+- **TASK-2251** — Sweep: post-merge review notes batch 2 (2026-10-23: #2845 #2857) (#2885)
+- **TASK-2270** — Sweep: config.lock self-heal follow-ups (post #2863) (#2867)
+- **BUG-2210** — dev activate auto in a worktree picks main's fresher build instead of the worktree's own build (#2857)
+- **TASK-1951** — Sweep: ship / reconcile / auto-complete fail-open and dead-code follow-ups (#2845)
+- **TASK-2180** — ship-batch dry-run plan reads hold twice; unreadable hold shows as 'CI unreadable' (#2842)
+- **TASK-1952** — Sweep: contained-launch, store-hook and host-git hardening follow-ups (#2838)
+- **TASK-2172** — ship-batch post-merge nits from PR-2828 round 3 (#2835)
+- **BUG-2200** — aida role enter blames the team roster when the seat check cannot find a distributed store (objects/ missing), while aida team shows the seat allowed (#2795)
+- **BUG-2192** — aida show piped/TOON about 2x slower on main than on 95f15a20d4 (bisect 95f15a20d4..main) (#2788)
+- **BUG-2174** — Every PR prepends a 'recent change' paragraph to AGENTS.md/OVERVIEW.md, so each merge re-conflicts every other open PR (#2783)
+- **BUG-1934** — Seat grants are trusted from AIDA_SESSION_GRANT env without binding to the presenting session: an implementer can export a reviewer/advisor grant id
+- **BUG-2001** — OS wrapper binds headless_worktree_root() read-write, which falls back to cwd/$HOME outside git
+- **BUG-2012** — Contained write roots must refuse a main-checkout root (.git inside the granted root lets hooks escape the sandbox); close the BUG-1971 surviving mutations
+- **BUG-2015** — Pre-push main guard blocks mirror-sync of an already-reviewed origin/main tip; aida remote mirror commits onto main
+- **BUG-2130** — Process start-identity (rfc3339 via sysinfo btime) shifts on a wall-clock step, so live lock holders read as dead
+- **BUG-2168** — aida agent new --bg --cwd <worktree> without --spec dispatches into the primary checkout instead of the given cwd
+- **BUG-2169** — Contained implementer seats cannot run git in their own worktree: write roots omit the worktree's gitdir and the common dir, so commit/fetch/merge fail with Read-only file system
+- **BUG-2179** — Mandate ship runs an unbounded 'git log --all' per traced spec over the whole store; aida pr ship sits at step 1 for 10-40 min
+- **BUG-2184** — pr ship: the slow mandate scan uses up the --wait budget, then the CI wait times out without polling and reports 'checks have not registered'
+- **BUG-2185** — Contained child store commit misses deletions, rename sources and error exits; wiring untested (BUG-2180 follow-up)
+- **BUG-2187** — Headless reviewer cannot record its verdict when AIDA_AGENT_TYPE/NAME is unset, so a finished review is lost
+- **BUG-2188** — aida agent new --spec fails with an uninformative worktree error and leaves orphan leases on refusal
+- **BUG-2190** — aida list (open lens) reports 'count: 0 of 0 open' while ~470 specs are Draft/Approved/NeedsAttention/InProgress; --status filters also return 0
+- **BUG-2191** — Test git fixtures race git>=2.54 detached auto-maintenance (repack -d prunes fanout dirs mid-write)
+- **BUG-2197** — No supported command releases a dead-pid session lease held on the primary checkout
+- **BUG-2199** — Refs-only PRs are unshippable while main-checkout harness-worktree leases live: fail-closed author set and recorder identity both bind them
+- **BUG-2201** — Headless reviewer in aida-relay is denied Bash/Read and cannot record its verdict (PR-96 reviewed twice, no verdict)
+- **BUG-2203** — aida pr ship appends a bare (SPEC) trailer to a '(Refs SPEC)' subject, so a non-completing slice completes its spec
+- **BUG-2209** — A test run as the hermetic test user rewrote the real store roster (registry/team.toml), wiping the operator's seats
+- **BUG-2212** — aida agent ls reports 'No active agents' inside a PID-namespaced sandbox while sessions are live
+- **BUG-2215** — aida claim takes a lease but never moves an Approved spec to In Progress
+- **BUG-2218** — aida mailbox send fails from a sandboxed agent session: mailbox store not writable
+- **BUG-2224** — session end / review-watch: seat clone's copied local tags count as 'work origin does not have', so every finished lane blocks its own reviewer launch
+- **BUG-2378** — After the STORY-105 backfill the root node owns blocks but has no nodes.toml entry, so the allocation claims check refuses every hub reconcile; the clone still identifies as retired node 1
+- **BUG-2380** — Contained lanes and reviewers cannot read CI failure logs, so red-CI rework rounds run blind
+- **BUG-2383** — Headless implementer lanes cannot run the LIGHT gate: cold target dir, 60s tool cap, and detached cargo denied, so every rework push reaches CI untested
+- **BUG-2386** — Session resume (session resume, queue work --resume, role enter, tui, and drain punt/bg resume) is Claude-only or fails to exec Codex
+- **BUG-2394** — Codex permission and MCP posture gaps: queue work --plan-only, [agents] mcp = off|aida, and doctor worktree-folder-trust assume Claude
+- **BUG-2395** — aida scaffold ignores .codex/hooks*, and hook templates (session-context, commit-msg, capture-prompt, advisor-code-guard) assume Claude
+- **BUG-2398** — Native Codex tool shells lose the delegated AIDA seat when shell_environment_policy inherits only core
+- **BUG-2402** — show latency guard recurrence: 41 of 253 calls exceed 2000ms and tail breaches 5000ms on the current lineage
+- **BUG-2403** — Canonical and friendly spec keys select different retained review verdicts, blocking fresh approvals and replaying obsolete rework findings
+- **BUG-2411** — aida session end --force is refused on a finished reviewer worktree whose mailbox holds delivered mail when retention activation was recorded by a different build, blocking every --steal relaunch
+- **BUG-2415** — aida session end reports 'seat clone holds work origin does not have' after a successful push to an explicit refspec
+- **BUG-2418** — Lane sandbox binds CARGO_HOME read-write, so a lane can modify registry sources the host later compiles
+- **BUG-2419** — aida pr ship refuses an independent reviewer's approval as self-approval on an operator-authored PR (PR-3277)
+- **BUG-2422** — merge-hold auto-release cannot resolve a node-local friendly spec ID (STORY-HOME-332 resolves to 0), so an approved PR still needs a human clear
+- **BUG-2423** — aida pr train ejects every member when it reads the train PR's checks before GitHub has registered them
+- **BUG-2427** — pr ship/train demand a terminal on stdout while merge-hold clear does not, so the script deputy can clear holds but cannot merge
+- **BUG-2487** — Contained Codex exec passes '-P aida', which no codex exec accepts (sandbox-only flag); drop it from exec argv and keep the 0.166.0 pin
+- **BUG-2521** — review-watch never re-reviews a head whose verdict was WAITING; the PR stalls until someone runs --release
+- **BUG-2522** — A native-sandboxed Codex reviewer loses every first REQUEST CHANGES verdict: it tries to place the merge hold itself and the sandbox refuses the write
+- **BUG-2525** — A WAITING review verdict on a merged Refs-only batch PR never closes, so the spec's next batch lane is refused
+- **BUG-2527** — review record --verdict approved silently records CHANGES REQUESTED when prior findings carry over
+- **BUG-2530** — Second reviewer seat claims an already-approved head and its claim blocks the merge train
+- **BUG-2533** — bug2188_refused_launch_restores_approved_status_and_retry_succeeds flakes in CI lib-1 (status stays InProgress)
+- **BUG-2534** — Review watch reports 'three attempts without a verdict' when the reviewer recorded an approval in the gate ledger
+- **BUG-2539** — CI gates flake: bug_2383_bwrap_overlay_first_job_sees_a_prebuilt_dependency_as_fresh fails with 'target/agent has no fingerprints', red-lighting trains
+- **BUG-2556** — Train journal recovery drops human-at-TTY consent: recovery LiveTrainForge uses named:false, so a resumed deputy-TTY train ejects named supervised PRs
+- **BUG-2564** — Headless reviewer verdicts lost: 'aida review record' inside the vendor sandbox has no bindable identity (10-16% of reviews)
+- **BUG-2620** — The integration seat its standing orders describe is not a configured seat: seat:integration mail is refused and its handoff lands under the implementer role
+- **BUG-2630** — Regression from #4126 (BUG-2606): seat-clone retention keeps a clean clone pushed by explicit refspec; bug_2415 lifecycle test fails on main
+- **BUG-2632** — A promotion PR's commit range re-lists earlier constituents' completion trailers
+- **BUG-2643** — A lane that pushed its work ends as a punt when exit-time mail retention refuses (writer-admission scan), sending finished work to needs-attention
+- **BUG-2656** — queue work PR-N --role implementer runs a review instead of rework, ignoring --role, and burns a lane slot
+- **BUG-2668** — CI 'Install Linux dependencies' step times out (5 min) and fails the lane before tests run; the train ejects on it as if it were a red test (twice on 2026-11-17)
+- **BUG-2675** — RED MAIN: task_2902_lease_scope_and_veto_precede_declaration_or_commit fails after #4216 (325920e): 'PUBLISH SKIPPED: implementer held (manual gate)'
+- **BUG-2677** — RED MAIN: discipline mirror drift after #4181 (standing-orders/integration.md not synced; project_discipline_pack_matches_master fails)
+- **BUG-2679** — Headless conflict-rework lanes end with a resolved-but-uncommitted merge; the publisher reports 'empty-rework' and requeues, discarding the merge work
+- **BUG-2681** — worktree gc keeps ALL lane overlays when ANY unleased seat clone exists (global salvage flag); 198 GB of build caches unreclaimable on dell1, all lane launches refused
+- **BUG-A65B4BF5902D469995F816EFD3A27661-001** — Scaffold status and diff misreport user-owned README changes as AIDA drift
+- **BUG-B6B1278890774EF993D2EBC327862470-001** — Primary clone allocation broke: node.toml was group-writable and the node-local counter was re-stamped to unregistered node 2; the allocator hid both behind a generic error
+- **BUG-B6B1278890774EF993D2EBC327862470-004** — Flaky: work_binding linked_worktrees_share_one_opaque_binding_and_concurrent_counter panics under CI load
+- **BUG-B6B1278890774EF993D2EBC327862470-006** — aida pr auto-queue-review ignores node-local spec IDs (TASK-<node>-NNN) in commit trailers, so no review story is filed
+- **BUG-B6B1278890774EF993D2EBC327862470-010** — mailbox retention activate refuses identical builds at two paths: writer build identity compares exe path, not build SHA
+- **BUG-B6B1278890774EF993D2EBC327862470-017** — GitLab release build fails: builder image lacks arm64 libc headers for the aarch64 cross target
+- **BUG-B6B1278890774EF993D2EBC327862470-019** — aida add in a fresh clone of an AIDA project fails with a bare 'requirement ID allocation failed: No such file or directory' instead of saying to run aida init
+- **BUG-B6B1278890774EF993D2EBC327862470-020** — aida alias --help still says 'Built-in shortcuts only.' though user aliases shipped
+- **BUG-B6B1278890774EF993D2EBC327862470-021** — Headless rework lanes ignore advisor rulings left as spec comments; they read only the description
+- **BUG-B6B1278890774EF993D2EBC327862470-022** — Rework lanes open a new PR instead of pushing to the spec's open PR
+- **BUG-B6B1278890774EF993D2EBC327862470-023** — Orphaned seat lease blocks relaunch even with --steal when only ignored files differ
+- **BUG-B6B1278890774EF993D2EBC327862470-024** — Finished reviewer sessions linger and block the next review of the same PR
+- **BUG-B6B1278890774EF993D2EBC327862470-025** — node alias set reports Error when only the GitHub push fails, though the label was committed
+- **BUG-B6B1278890774EF993D2EBC327862470-026** — aida node list prints only the current node's summary instead of every registered node with its label
+- **BUG-B6B1278890774EF993D2EBC327862470-027** — Headless lane wrapper holds an implementer slot after the agent's final result (claude -p lingers with its aida mcp-serve child)
+- **BUG-B6B1278890774EF993D2EBC327862470-029** — Contained-seat deny rules emit Write/MultiEdit/NotebookEdit path patterns that Claude Code warns never match
+- **BUG-B6B1278890774EF993D2EBC327862470-030** — aida agent new claude --role advisor crashes the claude session at launch (allocator lock message flashes)
+- **BUG-B6B1278890774EF993D2EBC327862470-034** — Reviewer launch reports 'git commit failed: ✓ Commit message format valid' (hook stdout shown, git's real error dropped)
+- **BUG-B6B1278890774EF993D2EBC327862470-035** — auto-queue-review finds no trailers when the PR branch exists only in a seat clone (git log main..<bare branch> fails in the primary)
+- **BUG-B6B1278890774EF993D2EBC327862470-038** — Some contained seat clones are flagged 'writable git config/hooks', so the lane can never publish (BUG-HOME-037 seats, twice)
+- **BUG-B6B1278890774EF993D2EBC327862470-039** — process_identity_is_alive reads kill(0) then /proc stat, so a zombie reaped between them looks alive (production callers)
+- **BUG-B6B1278890774EF993D2EBC327862470-040** — Advisor never acted on 7 Codex handoffs: the per-turn notice says '12 shared mail' with no sender or subject, so role-addressed mail reads as noise
+- **BUG-B6B1278890774EF993D2EBC327862470-041** — A sandboxed seat's stuck cache refresh worker held the cache lock 10h+; every cache writer and the stale-lock healer hang instead of failing fast
+- **BUG-B6B1278890774EF993D2EBC327862470-042** — Shipping a stacked PR leaves its dependents targeting the merged branch; serial ship would merge them into a dead branch, and retargeting does not trigger CI
+- **BUG-B6B1278890774EF993D2EBC327862470-043** — Flaky CI: bug_1683 two_hour_live_lock_blocks_all_launch_entry_points depends on the runner's real free disk (machine-readiness FAIL before the holder gate)
+- **BUG-B6B1278890774EF993D2EBC327862470-044** — Headless implementer lanes end their turn while their own background test runs are still going, so the lane exits with no push and needs a manual --resume
+- **BUG-B6B1278890774EF993D2EBC327862470-045** — Headless reviewer launcher prints a stale 'verdict: PASS' summary when no verdict was collected, and a contained reviewer's 'aida review record' is refused
+- **BUG-B6B1278890774EF993D2EBC327862470-046** — Spec IDs that differ only by leading zeros are distinct specs: 30 TASK-04xx/TASK-4xx collisions; the ID number must be numeric identity, and display padding a setting
+- **BUG-B6B1278890774EF993D2EBC327862470-047** — Seat salvage refuses to end a dead lease because of an empty .gitmodules placeholder the Claude sandbox creates, so reviewers for that branch are blocked
+- **BUG-B6B1278890774EF993D2EBC327862470-048** — Merge-time completion trusts PR-title trailers blindly: a bare legacy ID completed an unrelated spec (PR-3159 completed legacy TASK-139 instead of TASK-HOME-138)
+- **BUG-B6B1278890774EF993D2EBC327862470-049** — Headless lanes run in untrusted seat worktrees: Claude Code ignores the project allow-list and denies lane Bash calls
+- **BUG-B6B1278890774EF993D2EBC327862470-050** — Headless claude lanes end their only turn waiting on background cargo/Monitor and hang with work uncommitted
+- **BUG-B6B1278890774EF993D2EBC327862470-051** — Seat-clone end refuses with an empty 'holds work origin does not have' list (ancestor-of-origin branch counted as unpushed)
+- **BUG-B6B1278890774EF993D2EBC327862470-052** — agent new delegation refusal: hint hard-codes 'role enter advisor', picker offers undelegable seats, re-entry drops existing delegations
+- **BUG-B6B1278890774EF993D2EBC327862470-053** — aida add fails in sandboxed sessions (read-only ID allocation): no host-commit fallback like comments have
+- **BUG-B6B1278890774EF993D2EBC327862470-056** — aida pr ship refuses a mandate ship when the store changes during exclusion collection (3 attempts) instead of retrying under the store lock
+- **BUG-B6B1278890774EF993D2EBC327862470-150** — aida deputy: a refused job's result line names an .out file that is never written
+- **BUG-B6B1278890774EF993D2EBC327862470-151** — Live advisor reported as 'no live advisor': its session has no registry entry, and liveness trusts only the registry
+- **BUG-B6B1278890774EF993D2EBC327862470-179** — Merge train binds member-head approvals to the train then rejects its green tested head
+- **TASK-138** — aida db reconcile-status: dry-run and apply DIVERGE for specs whose agreed_id ≠…
+- **TASK-139** — aida-doctor ≈ aida-recover: ~80% scope overlap — consolidation candidate.
+- **TASK-140** — aida pr ship squash-subject mismatch: PR-347 (TASK-575) merged with the WRONG s…
+- **TASK-1721** — Route releases through a PR so GitHub can require pull requests on main
+- **TASK-1800** — Measure and reduce mandate trace-exclusion fallback rate (semantic false positives)
+- **TASK-1801** — Standalone reviewer hardening follow-ups from the TASK-1786 STRICT r2 review
+- **TASK-1865** — minor: rider gate fails open when a leased train's body cannot be read — live_t…
+- **TASK-1915** — STORY-1700 hardening follow-ups: audit-ledger gaps, reap scope, due/state/skip dedup, dispatch re-route
+- **TASK-1955** — Sweep: launcher, session, mailbox and drive follow-ups + test coverage
+- **TASK-1967** — Sweep: STORY-1854 cargo-budget hook and preflight follow-ups (PR-2759 review)
+- **TASK-1981** — TASK-1930 follow-ups: rollback edge cases, exact-SHA publication paths, CAS test gaps, drain the 3 new AIDA_TEST_* store seams
+- **TASK-2067** — Resolve unresolved trace IDs via store history and aliases so they stop blocking mandate coverage
+- **TASK-2072** — Roster-store behaviour follow-ups declined from the TASK-1953 docs sweep (TASK-2054 AIDA_STORE part, TASK-2055, TASK-1667)
+- **TASK-2163** — Main guard and mirror-guard-check disagree on slash-containing default branch names
+- **TASK-2164** — install-guard --force breaks non-sh pre-push hooks
+- **TASK-2169** — StoreMissing text says 'does not exist' for a non-directory path and omits the main-worktree candidate
+- **TASK-2170** — NotDetected AIDA_STORE note does not trim the value
+- **TASK-2171** — roster_check resolves AIDA_STORE eagerly and re-prints the unusable warning on every seat check
+- **TASK-2238** — Sweep: post-merge review notes from the 2026-10-23 PRs (#2848 #2852 #2853 #2854) and carried-forward duplicates
+- **TASK-2321** — stage_resume_transcript: O_NOFOLLOW open lacks O_NONBLOCK — a FIFO source blocks the resume indefinitely
+- **TASK-2322** — run_emergency_probed: partial run (deletes then refusal) never saves last_emergency_refusal, so the repeat refusal re-notifies as new
+- **TASK-2324** — aida doctor: detect a stale target/.rustc_info.json that replays a cached sccache error
+- **TASK-2350** — aida pr auto-queue-review falsely reports 'no origin remote' in a sandboxed worktree
+- **TASK-2351** — aida ship step 1 runs git add -A and aborts on sandbox device mounts / sweeps untracked files
+- **TASK-2609** — deputy: cancel-before-run also writes its .out note; orphaned jobs still rely on any partial output
+- **TASK-2631** — Default vendor codex cannot launch under this repo's containment; allowed_hosts lacks OpenAI; doctor should flag the contradiction
+- **TASK-2772** — Host claude --bg lanes cannot run the LIGHT gate inside Claude's Bash sandbox: cargo-slot dir and sccache socket are denied
+- **TASK-2790** — non-blocking/minor: dev_build.rs:900 and check-ci-gates.py run_plan add 'CARGO_…
+- **TASK-3787** — Crate-split PR7: lift inline tests batch B and split session.rs by concern
+- **TASK-B6B1278890774EF993D2EBC327862470-003** — cosmetic (non-blocking): session_misc.rs resolve_queue_work_launch says 'no orp…
+- **TASK-B6B1278890774EF993D2EBC327862470-004** — minor (non-blocking): session_start.rs adoption live-owner check refuses only b…
+- **TASK-B6B1278890774EF993D2EBC327862470-005** — minor test gap (non-blocking): the clone adoption is tested via session_start_w…
+- **TASK-B6B1278890774EF993D2EBC327862470-006** — Non-blocking (minor): server.join() in ownership_and_ci_share_one_wait_deadline…
+- **TASK-B6B1278890774EF993D2EBC327862470-007** — non-blocking (minor): sibling local spec-id shape checks still reject node-loca…
+- **TASK-B6B1278890774EF993D2EBC327862470-008** — non-blocking (cosmetic): zen_drive::looks_like_spec_id now inherits the shared …
+- **TASK-B6B1278890774EF993D2EBC327862470-117** — Make aida agent list canonical; keep ls as an alias
+- **TASK-B6B1278890774EF993D2EBC327862470-133** — minor (test-coverage): route_backlog I/O layer (mail_backlog.rs:336-373) is unt…
+- **TASK-B6B1278890774EF993D2EBC327862470-142** — minor (non-blocking): awaiting_seat_jobs (maintenance_schedule.rs:1910) now put…
+- **TASK-B6B1278890774EF993D2EBC327862470-144** — Contained headless child issuance: fail fast for every role, typed quota refusal, dead issuer removed
+- **TASK-B6B1278890774EF993D2EBC327862470-149** — After the BUG-046 store apply: drop dead digits (API + metadata), numeric sync-guard grouping
+- **TASK-B6B1278890774EF993D2EBC327862470-729** — non-blocking/minor: config_cmd.rs:1364 write_codex_posture(Contained) still set…
+
+### Documentation
+
+- **TASK-3687** — Review follow-up: docs/showcase/reviewbench-report.html:638 cites `--ab-arm adversarial-codegraph-v3` for a  (#4971)
+- **TASK-3589** — Other scaffolded user-facing examples still cite FR-0042, an ID style new projects never issue (#4955)
+- **TASK-3974** — Fresh-user re-walkthrough on main: verify the 15 first-run fixes hold, file any new friction (no code) (#4863)
+- **TASK-3960** — First-run: getting started walks through a first spec and a first review (F1) (#4798)
+- **TASK-3959** — First-run: aida --help and review prepare --help are written for new users (F3, F9) (#4797)
+- **TASK-3951** — Fresh-user walkthrough: follow docs/getting-started.md end to end in a clean HOME and new repo, and file one story of friction points (#4782)
+- **STORY-2839** — Demystify AIDA delivery, train, authority, and lane terminology in docs/showcase with visual field guide and SVGs (#4660)
+- **TASK-3865** — code-review.html showcase: mobile layout, tab accessibility and print scope (deferred from TASK-3864) (#4513)
+- **TASK-3835** — Discipline: Claude seats never run long-lived sandboxed commands or Monitor watches in the primary (they hold a 0444 .git/config.lock placeholder) (#4414)
+- **TASK-3841** — Discipline: lane briefs and specs target <=300 changed lines and 1-2 ACs; split larger work before launch (#4414)
+- **TASK-3779** — Usability sweep: compact 'aida config permissions show' and pad emoji glyphs in terminal output (#3919)
+- **TASK-3387** — Separate Infinity lessons for vendor harness support from AIDA-owned agent research (#3606)
+- **STORY-2324** — Gate decides from one ledger keyed by canonical spec ID (effective gate state = f(head SHA, canonical IDs, ledger)) (#3499)
+- **TASK-2860** — Cross-node review needs portable authority and authorship evidence (#3452)
+- **TASK-2836** — Standalone Codex lane still cannot mutate linked shared AIDA cache (#3440)
+- **STORY-1651** — Reorganize docs by audience: adopters, operators/power users, and AIDA contributors, with one landing page and an adopter-only published book (#3424)
+- **TASK-1715** — Add aida pr review as a discoverable alias for the reviewed PR pipeline (#3404)
+- **TASK-2995** — Showcase: add interactive CLI command, skill, and hook explorer page (features.html) (#3342)
+- **TASK-2994** — Showcase: engineering-audit visual palette, chart label layout, what-if state colors, and framework tooltips (#3339)
+- **TASK-2882** — Advisor standing orders open with a vendor-neutral delivery contract (merges and eligible-PR wait time are the measure) (#3282)
+- **TASK-2762** — Non-blocking: the bucket-histogram tab of the same PR-size chart shows Small (<… (#3269)
+- **TASK-2763** — Cosmetic (carried): the published overview.html (docs/what-is-aida.html) has no… (#3269)
+- **TASK-2733** — NON-BLOCKING cosmetic docs/testing/task-2705-rework.md:50-52: stale sentence sa… (#3239)
+- **TASK-2734** — NON-BLOCKING cosmetic config_cmd_args.rs:115-120: probe --vendor/--json lack do… (#3239)
+- **TASK-2835** — Showcase: integrate the AIDA brand logos, architecture icon and favicons, with a reproducible PR-size chart (#3235)
+- **TASK-2606** — Publish an explainer of roles, seats, grants, mandates and the deputy on the product website (#3196)
+- **STORY-2219** — One glossary source, published on the website, filled in incrementally (merge hold, mandate, grant, hub, …) (#3193)
+- **TASK-B6B1278890774EF993D2EBC327862470-127** — docs-only: add OpenCode to docs/competitive-analysis/marketplace-roster.md section D (platforms AIDA coordinates) plus a watch note on OpenCode orchestration plugins (#3139)
+- **TASK-B6B1278890774EF993D2EBC327862470-123** — Refresh GitHub Spec Kit and AWS Kiro entries in docs/competitive-analysis/marketplace-roster.md from 2026-10-29 research (#3119)
+- **TASK-B6B1278890774EF993D2EBC327862470-122** — Refresh Devin/Cognition entries in docs/competitive-analysis/marketplace-roster.md from 2026-10-29 research (Devin Desktop/ACP, Managed Devins, single-writer stance, Security Profiles/Outposts, memory (#3118)
+- **TASK-B6B1278890774EF993D2EBC327862470-101** — Build a polished AIDA product showcase (#3094)
+- **TASK-B6B1278890774EF993D2EBC327862470-100** — Explain selectable autonomy in the AIDA overview (#3093)
+- **TASK-B6B1278890774EF993D2EBC327862470-095** — Publish the What is AIDA overview under docs/ (#3086)
+- **STORY-1843** — Addressable agent handles: one short name per live agent, shown on the statusline, accepted by aida agent ls and aida mailbox send (#3083)
+- **TASK-B6B1278890774EF993D2EBC327862470-087** — Refresh README.md and fix stale CLAUDE.md call-graph note (#3077)
+- **TASK-B6B1278890774EF993D2EBC327862470-045** — (cosmetic, non-blocking) The root_item_macros doc comment (story_1888_gate_path… (#3038)
+- **TASK-B6B1278890774EF993D2EBC327862470-032** — (cosmetic, non-blocking) gate/dispatch_types.rs:4 says 'Callers ... import them… (#3030)
+- **TASK-B6B1278890774EF993D2EBC327862470-028** — (cosmetic, non-blocking) Doc comments claim re-exports that do not exist: forge… (#3019)
+- **TASK-B6B1278890774EF993D2EBC327862470-026** — cosmetic (non-blocking): docs/spikes/2026-10-28-private-core-split.md:313 says … (#3018)
+- **TASK-B6B1278890774EF993D2EBC327862470-027** — cosmetic (non-blocking): docs/spikes/2026-10-28-private-core-split.md:256 lists… (#3018)
+- **SPIKE-B6B1278890774EF993D2EBC327862470-001** — Evaluate splitting aida-core (or proprietary core crate) into a private repo with public-repo GitHub Actions CI (#3007)
+- **TASK-2300** — Default clone seat refuses a contained launch when origin is unreachable; plan doc overclaims no new refusals (#2887)
+- **TASK-1613** — Replace legacy aida-pr ceremony with a thin aida ship redirect (#2869)
+- **STORY-2220** — Background docs sweep: an idle-only scheduled job and an aida docs sweep command, report-only first, then one batched docs PR per run
+- **TASK-1944** — Backlog triage proposal: disposition every open Draft/Approved spec (done-already, duplicate, superseded, stale-reject, keep) with evidence
+- **TASK-1953** — Sweep: docs, help-text and trace-tag nits
+- **TASK-2209** — Adopt the LIGHT local test gate in the skill templates (implementers: one targeted run + check-ci-fast; reviewers: no cargo by default)
+- **TASK-2604** — Publish the product website on GitLab Pages as well as GitHub Pages
+- **TASK-2607** — what-is-aida: name mandate renew as human-TTY-only alongside start/stop
+- **TASK-2709** — Merge the engineering audit documentation and verify its public publication
+- **TASK-B6B1278890774EF993D2EBC327862470-106** — Human-first onboarding with one integrated guide
+- **TASK-B6B1278890774EF993D2EBC327862470-107** — Explain configurable agents protocols and delivery policy
+- **TASK-B6B1278890774EF993D2EBC327862470-108** — Explain the human agent lifecycle and durable data layers
+- **TASK-B6B1278890774EF993D2EBC327862470-109** — Publish autonomy and trust pages with explicit boundaries
+- **TASK-B6B1278890774EF993D2EBC327862470-110** — Add Metrics navigation and evidence based reporting page
+- **TASK-B6B1278890774EF993D2EBC327862470-111** — Build a curated searchable documentation library
+- **TASK-B6B1278890774EF993D2EBC327862470-112** — Refresh supported installation and operator storage guidance
+- **TASK-B6B1278890774EF993D2EBC327862470-113** — Complete documentation freshness and navigation audit
+- **TASK-B6B1278890774EF993D2EBC327862470-128** — Close product documentation completion gaps
+- **TASK-B6B1278890774EF993D2EBC327862470-131** — cosmetic (non-blocking): docs/showcase/index.html nav 'Capabilities' now points…
+- **TASK-B6B1278890774EF993D2EBC327862470-132** — cosmetic (non-blocking): docs/showcase/index.html start section: the new 'Explo…
+- **TASK-B6B1278890774EF993D2EBC327862470-277** — Publish the air-gapped development explainer on the product website
+
+### Infrastructure
+
+- **TASK-3755** — Review follow-up: The supplied untraced criteria still lack exact trace anchors in the diff. The real-ship f (#5035)
+- **TASK-B6B1278890774EF993D2EBC327862470-1744** — Review follow-up: No test covers the new 3-icon switcher: data-theme-pick wiring, System following prefers-c (#5035)
+- **TASK-3674** — Review follow-up: Terminal cards omit two sections the Markdown renderer prints: the adversarial challenger  (#5025)
+- **TASK-3685** — Review follow-up: Deferred follow-up: AC1 says `aida add` output contains neither 'node-local' nor 'upstream (#5025)
+- **TASK-B6B1278890774EF993D2EBC327862470-1758** — Review follow-up: ci_probe.rs: the F5 test (task3888_throttle_preserves_prior_idle_time) covers only the res (#5012)
+- **TASK-B6B1278890774EF993D2EBC327862470-1812** — Review follow-up: Add criterion-level trace comments to the new regression tests. aida-cli-lib/src/advisor_l (#5012)
+- **TASK-B6B1278890774EF993D2EBC327862470-1848** — Review follow-up: docs/showcase/about.html:1284 — With localStorage unavailable, choosing System updates the (#5012)
+- **TASK-3703** — Review follow-up: Stale doc comment at aida-cli-lib/src/scaffold_init.rs:348: ensure_project_manifest_scaffo (#5006)
+- **TASK-B6B1278890774EF993D2EBC327862470-1763** — Review follow-up: Traceability: the new tests carry only `// trace:BUG-2797`, so `aida criteria` still lists (#5006)
+- **TASK-B6B1278890774EF993D2EBC327862470-1770** — Review follow-up: aida-cli-lib/src/tests/maintenance_schedule_tests.rs:1153–1154 — The test calls watch_host (#5006)
+- **TASK-B6B1278890774EF993D2EBC327862470-1847** — Review follow-up: docs/showcase/app.js:29 — The new unconditional showcaseTheme read aborts app.js before it (#5006)
+- **TASK-3580** — Review follow-up: git_add_hint_paths (init_cmd.rs:528-540) replaces the precise per-skill paths from portabl (#5000)
+- **TASK-3899** — Review debt: doctor (1 deferred findings) (#5000)
+- **TASK-3702** — Review follow-up: No test checks that configure_store_gc_child (aida-core/src/launch_policy.rs) actually app (#4980)
+- **TASK-3892** — Rollover-tolerant persisted readers: unknown-field tests for advisor-loop Service/Binding/Failures, review_watch_pause, admission Hub; gate pickup_retry_at with the counter (BUG-2758 follow-up) (#4961)
+- **TASK-3903** — Review debt: main-watch (3 deferred findings) (#4961)
+- **TASK-3900** — Review debt: forge/gh (1 deferred findings) (#4944)
+- **TASK-3909** — Revert agent vendor to codex on/after 2026-11-29 10:41 (codex usage limit reset) (#4944)
+- **TASK-3636** — Train driver: end-to-end test that a real SIGTERM checkpoints the journal and frees the run lock (#4938)
+- **TASK-3898** — Review debt: docs (1 deferred findings) (#4938)
+- **TASK-3904** — Review debt: repair/conflict (2 deferred findings) (#4938)
+- **TASK-3905** — Review debt: traceability (1 deferred findings) (#4938)
+- **TASK-3604** — Bound init's codex mcp list/add subprocesses like the --version probe (#4921)
+- **TASK-3590** — aida review --help: describe the group in plain English for new users (#4920)
+- **TASK-3609** — Review follow-up: docs/showcase/getting-started.html (generated by docs/showcase/build.py) renders a broken  (#4920)
+- **TASK-3266** — Review follow-up: BUG-2723 AC4 coverage, docs/internal/testing/ci-test-shards.md:39. The docs include the re (#4692)
+- **TASK-3914** — Review-engine credential screen: add .npmrc, .cargo/credentials, .vault-token and terraform token files (TASK-3320 follow-up) (#4646)
+- **TASK-3320** — Review engine misses repository-root credential directories (#4618)
+- **TASK-3882** — BUG-2713 deferred F2: quote trailing-space filenames unambiguously in agent refusal summaries (#4599)
+- **TASK-3910** — Bound the local GitLab CI target cache (/var/cache/aida-ci): prune stale incremental dirs, alert above a size cap (#4596)
+- **TASK-3908** — TEMPORARY: default agent vendor to claude while codex is usage-limited (review-watch falls back to it) (#4578)
+- **TASK-3877** — ci:full intent: re-read head before recording, settle on workflow conclusion, key FAST marker by PR+base (BUG-2729 follow-up) (#4574)
+- **TASK-3880** — Review engine H2c: directory-scoped same-stem batching; Rust facets keyed on language, not playbook ID prefix (#4574)
+- **TASK-3282** — Review follow-up: docs/internal/testing/ci-test-shards.md:18 and docs/advanced/landing.md:113 still describe (#4551)
+- **TASK-3863** — STORY-3076 S3: skill templates wire aida review prepare (masters + sync-templates) (#4527)
+- **TASK-3867** — STORY-3076 H2: review_engine robustness and behaviour hardening (digest framing, ambiguity, arithmetic, globs, CRLF, anchors, batching scope, budget cap, citations, facets) (#4527)
+- **TASK-3286** — Review follow-up: tests/test_duration_cap_inventory.py:9 adds a standalone regression that neither GitHub CI (#4517)
+- **TASK-3293** — Review follow-up: The standalone wording check in `tests/test_closeout_audit_wording.py:9` is not selected b (#4517)
+- **TASK-3296** — Review follow-up: The new stamp regression has no CI entry point. .github/workflows/ci.yml selects Python te (#4517)
+- **TASK-3321** — Review follow-up: tests/test_python_discovery.py:57 uses only a bare TASK-3856 trace. The supplied criteria  (#4517)
+- **TASK-3862** — STORY-3076 S2: aida review prepare CLI with git-arg safety and path-traversal tests (#4517)
+- **TASK-3864** — STORY-3076 S4: review-engine showcase, docs and Marp presentation (no pptx) (#4513)
+- **TASK-3866** — STORY-3076 H1: review_engine content-selection safety (credential dirs at any depth, both rename sides, exact .aida components, invalid project config errors); blocks S2 merge (#4513)
+- **TASK-3860** — status_prs unshipped-work detector uses aida_core::id_identity for all status keys and lookups (zero-padding, branch identity); final detector follow-up (#4508)
+- **TASK-3851** — doctor skips the seat-sidecar inventory when RecipientDirectory::load fails (deferred F3 from #4463) (#4505)
+- **TASK-3856** — discover-python-tests.py coverage ratchet credits only CI steps that can run (a disabled if:false step does not count as wiring) (#4505)
+- **TASK-3858** — Session hygiene: stash- and other-branch-specific reap refusal guidance (split from BUG-2742) (#4505)
+- **TASK-3859** — main_watch reports a gh authentication failure (non-zero, clear cause) instead of Pending; CronJobFailed keeps a compact failed-step + cause summary (#4505)
+- **TASK-3861** — End-notice planning test with a synthetic seat audience that hits per-ID OverBudget, plus the delivery_gates doc update (follow-up to TASK-3851) (#4505)
+- **TASK-3218** — Review follow-up: A watch that keeps failing is silent. A corrupt state file (`fix or remove it`, main_watch (#4494)
+- **TASK-3853** — Restore detach-enabled coverage for explicit JSON/TOON at a TTY in test_cache_refresh_outputs.py (follow-up to TASK-3848) (#4493)
+- **TASK-3854** — TASK-3852 follow-ups: criterion trace markers, start the budget deadline before Repository::load, absolutize a relative gh path (#4493)
+- **TASK-3857** — Unshipped-work alerts also skip deferred specs reached via legacy deferred:<date> tags, private-clone rows and alternate-ID aliases (follow-up to BUG-2741) (#4493)
+- **TASK-3849** — Known-failing test: tests/test_pr_ship_preflight.py fails once CI discovery runs it (from BUG-2734) (#4485)
+- **TASK-3850** — Known-failing test: tests/test_seat_takeover_lifecycle.py fails once CI discovery runs it (from BUG-2734) (#4485)
+- **TASK-3852** — forge::github_core_budget honours the gh test/debug seam (resolve_gh_binary_for_probe) (follow-up to TASK-3847) (#4485)
+- **TASK-3840** — Hygiene from work CI report: verify-manual handles, aida-term cfg(test), tomllib fallback (#4461)
+- **TASK-3122** — task_1222_ended_clone_requires_origin_coverage_and_closed_pr fails inside the lane job sandbox on unmodified main (#4446)
+- **TASK-3824** — Revert the temporary reviewer-model boost (TASK-3823) after the 2026-11-22 token reset (#4405)
+- **TASK-3823** — Temporary: review-watch reviewers use gpt-6.2-astra (codex) and claude-fable-5-2 (claude) via [agents.*.seats] reviewer models (#4369)
+- **STORY-2897** — Landing mode knob: review-gated landing (merge on approval at head, CI post-merge, revert on red) as a permanent selectable mode (#4271)
+- **TASK-3818** — STORY-2897 S1 follow-up: hide internal landing controls (merger, promote_live_binary_from, required_checks.*) from user-facing docs and the public config surface (operator 10:37 direction) (#4271)
+- **STORY-2856** — Page the operator when a required status check has not started for N consecutive runs, with a startup_failure runbook (#4180)
+- **TASK-3123** — make check-ci-fast cannot pass inside a headless lane sandbox (containment conformance gate needs a socket; runs cargo) (#4161)
+- **TASK-3797** — Spawn-boundary ratchet counts launch markers in inline test modules as production launch sites (#4128)
+- **STORY-2768** — Landing reconciler: one level-triggered 'aida land' loop owns every open PR (derive state, one action per state), replacing review-watch admission, autoland, the spool and advisor sweeps (#3992, #4102)
+- **TASK-3796** — STORY-2768 S3a rework: land run housekeeping salvages lane work losslessly before lease release/reset (PR #4058, findings F1-F5) (#4102)
+- **STORY-2745** — Peer-agent coordination messages reach any vendor and are recorded in AIDA (mailbox as the vendor-neutral channel) (#4083)
+- **TASK-3795** — STORY-2772 follow-up: exact-revert recognition after delayed approval; resolve spec identities before unmarking merged-before-review (#4083)
+- **STORY-2772** — integration.review_after_merge config: low-risk PRs merge to integration before review; promotion requires approval at merged head (#4075)
+- **STORY-2833** — Run the ratchet set (inventory, audit, source-scan, manual checks) in the fast CI tier and in the lane pre-push gate, so approvals stop going red at the full tier (#4071)
+- **STORY-2771** — aida mandate renew: --ttl alias and start-flag overrides (e.g. --include-gate-paths) (#3992)
+- **TASK-3791** — FAST PR CI tier runs the cheap ratchet and inventory tests (#3979)
+- **STORY-2737** — Integration branch: fast local landing on integration, main as the batched formal-verification checkpoint (#3966)
+- **STORY-2749** — track:integration tag: every lane launcher refuses a main-track lane on an integration-track spec (#3966)
+- **STORY-2735** — CI tiers: PR pushes run fast gates + compile by default; full shards on train/main; configurable via ci:full label and AIDA_PR_CI_TIER (#3898)
+- **TASK-3778** — Temporarily relax the CI test-time budget so trains stop ejecting on timing noise (#3736)
+- **TASK-3749** — Sweep 3 and stop the faucet: non-blocking findings append to one open sweep spec instead of filing a spec each (#3724)
+- **TASK-3736** — Minor sweep 2: small behavior and test-gap findings from approved reviews (#3721)
+- **TASK-3735** — Cosmetic sweep 1: dead code, wording and docs findings from approved reviews (#3720)
+- **TASK-3608** — Propagate native-seat no-change through queue-resume and drain outcomes (#3703)
+- **TASK-3452** — Work CI relay: report (don't silently skip) a latest attempt that is outside the 32-attempt revalidation window, naming the exact 'aida intent ci read' command (#3692)
+- **TASK-3015** — non-blocking (minor, pre-existing, outside BUG-2495 scope): aida-cli-lib/src/la… (#3689)
+- **TASK-3463** — Re-pin contained Codex to codex-cli 0.167.0 (latest, SHA cdcb45aa...) (#3676)
+- **TASK-3472** — review watch: raise the hard 1..=2 reviewer concurrency cap to a configurable 1..=8 ([review_watch] max_concurrent) (#3674)
+- **TASK-1222** — Extend worktree GC to ended seat clones and add a weekly dry-run report (#3647)
+- **TASK-3424** — Crate-split PR1: lift inline #[cfg(test)] suites out of mcp.rs, auto_complete.rs, maintenance_schedule.rs, awaiting_you.rs and burndown.rs into src/tests/ (no production-line changes) (#3637)
+- **TASK-1214** — Remove STORY-1028 hidden CLI aliases (#3629)
+- **TASK-3365** — STORY-2537 S3: ProcIdentity for review-watch reservations and dispatchers (#3615)
+- **TASK-3364** — STORY-2537 S2: ProcIdentity for the merge lock (#3594)
+- **TASK-3325** — Replace crates the work Nexus mirror quarantines: serde_yaml, dirs, fuzzy-matcher, ts-rs-forge, pulldown-cmark 0.9, ratatui termwiz (#3569)
+- **TASK-2959** — Legacy adoption test omits PID namespace and fails in a native sandbox (#3556)
+- **TASK-B6B1278890774EF993D2EBC327862470-911** — [minor, non-blocking] docs/advanced/authority-and-seats.md:59 (generated into d… (#3555)
+- **TASK-B6B1278890774EF993D2EBC327862470-905** — minor (non-blocking): submit_with_runner_status (deputy_shell_cmd.rs:336) only … (#3550)
+- **TASK-B6B1278890774EF993D2EBC327862470-903** — [cosmetic, non-blocking] docs/showcase/assets/authority-delegation.svg still sa… (#3549)
+- **TASK-B6B1278890774EF993D2EBC327862470-900** — retire_idle_review_worktree surfaces why a dead reviewer lease was not reclaimed; add BUG-2469 criterion trace tokens (#3542)
+- **TASK-B6B1278890774EF993D2EBC327862470-897** — deputy shell: legacy bash runner detection also accepts the bare-name start form, and submit agrees with list about a live legacy runner (#3541)
+- **TASK-2941** — conformance.py continuation supervisor: fix the outer budget arithmetic, the nested SIGTERM/SIGKILL cleanup race, the closed-stdin error and the over-broad advisor --delegate-seat (#3540)
+- **TASK-3267** — CI: cancel superseded pull_request runs with a per-PR concurrency group, so trains are not starved by stale-head runs (#3538)
+- **TASK-3232** — Admit AIDA repository size and GitLab templates to work CI relay inventory (#3537)
+- **TASK-3222** — STORY-2561 S1a: checked-in store-writer inventory and ratchet guard (#3511)
+- **TASK-2020** — Recalibrate per-test nextest budgets from more runs once the test lanes gate (#3488)
+- **TASK-2353** — CI: bug_2205 session-end staged-index test has no time-budget entry and fails PRs at random (10.1-10.2s vs 10s unbudgeted limit) (#2930)
+- **TASK-2045** — Main CI red: backlog-triage TSV quotes removed 'aida graph <ID> --tree' spelling, failing check-removed-flags (#2793)
+- **STORY-1690** — Stop semantically conflicting PRs from both merging green (require up-to-date base or a merge queue)
+- **TASK-1957** — STORY-1853 slice S2: cargo-nextest (shadow job, then gating swap; per-test budgets enforce AC4)
+- **TASK-1958** — STORY-1853 slice S3: one integration-test harness (aida-cli/tests/it/main.rs)
+- **TASK-1988** — STORY-1853 S2 PR-2: nextest gating swap via --partition across the S6 shards; per-test budgets from JUnit (closes AC4)
+- **TASK-2633** — Raise the standalone implementer cap from the default 3 to 4
+- **TASK-3790** — Pin CI Rust toolchain to 1.99.1 until BUG-2539 fixes the cargo 1.100 overlay fingerprint break
+- **TASK-B6B1278890774EF993D2EBC327862470-116** — Loosen the aida show latency budget to 2000 ms (keep the 5000 ms ceiling and 10% tolerance)
+- **TASK-B6B1278890774EF993D2EBC327862470-129** — CI test-time budget: give story_1917_native_pr_ship_held_refuses_at_each_checkpoint_and_rearms_only_its_release an entry (10.2-10.3s vs the 10 s default fails unrelated PRs)
+- **TASK-B6B1278890774EF993D2EBC327862470-137** — Raise the CI time budget for aida-core bug_1677_concurrent_queue_writers from 15s to 35s
+- **TASK-B6B1278890774EF993D2EBC327862470-141** — GitLab CI: run main on a nightly schedule instead of every mirrored merge; make jobs interruptible
+- **TASK-B6B1278890774EF993D2EBC327862470-161** — Add a test-time budget entry for bug_053_contained_add_cli (10.6s over the 10s unbudgeted limit fails cli-1)
+
+### Internal
+
+- **TASK-3684** — Review follow-up: Test gap (reporting code, not gate code): no test covers the entrypoint label wiring (advi (#4983)
+- **TASK-73022632D35647CCA3858B18AC0723E3-092** — Parallel rework tests can lose the process working directory (#4975)
+- **TASK-73022632D35647CCA3858B18AC0723E3-091** — Make three BUG-044 headless rework fixtures independent of the lane disk floor (#4969)
+- **TASK-3673** — Flaky: s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up hits a broken pipe under parallel load (#4968)
+- **TASK-3907** — Review debt: worktrees/gc (2 deferred findings) (#4953)
+- **TASK-3934** — Consolidate the remaining inline AIDA_USER exports in headless.rs onto issue_contained_child (TASK-3933 follow-up) (#4832)
+- **TASK-3962** — Contract-test teardown races the background cache-refresh worker (Directory not empty: .aida/cache-db) (#4802)
+- **TASK-3936** — Fixture test: deputy_binary_finding and the doctor wiring/dedup report a stale deputy once, with pid, binary and restart fix (BUG-2774 follow-up) (#4772)
+- **TASK-3931** — scan() wiring test: the scheduled landing-drought job wires every cause through scan() (STORY-3131 follow-up) (#4763)
+- **TASK-3930** — Handler-level test: a low-budget train back-off never resumes a stale retained journal (BUG-2735 follow-up) (#4762)
+- **TASK-3929** — Flake: bug2746_train_member_selection_alert asserts the first alert instead of the specific member-selection alert (#4757)
+- **TASK-3825** — Fix-forward: make TASK-3792 deadline tests load-tolerant (bounded wait for descendant exit; elapsed grace) without weakening them (#4370)
+- **TASK-3822** — Crate-split: move pr_cmd.rs into a pr_cmd/ directory module (mechanical, no behaviour change) (#4367)
+- **TASK-3821** — Fix-forward: make bug_2684_floor_reclaims_ended_overlays_by_ownership assert only its own fixture bytes (flaky 32 != 48 on main) (#4340)
+- **TASK-3128** — Train lock tests race with fork-inherited lock handles under threaded lib tests (#4182)
+- **TASK-3101** — Fast CI mail-wake fixtures refuse temporary health directories in native lane (#3999)
+- **STORY-2539** — Vendor profile as data beyond spawn: one VendorProfile registry (regroup R5) (#3942)
+- **TASK-3095** — Containment conformance Python fixtures require writable real ~/.aida in native lanes (#3788)
+- **TASK-3781** — Crate-split PR9b: split doctor_cmd.rs into a doctor/ directory by concern and relocate its 9 library helpers to their owning modules (#3778)
+- **TASK-3111** — Nit sweep A: test hygiene findings (#3442)
+- **TASK-3110** — Investigate queue-work rollback retaining a lease after reporting successful setup rollback (#3431)
+- **TASK-2831** — non-blocking: bug2438_old_head_refusal_without_current_head_verdict_refuses and… (#3395)
+- **TASK-2832** — non-blocking: deputy_shell_cmd.rs wait() gains a 10s CLAIM_GRACE poll (trace ST… (#3394)
+- **TASK-3046** — STORY-2460 S1: containment conformance harness (C0-C4) plus host-run probes of agy --sandbox and codex native (#3392)
+- **SPEC-447** — Investigate exact floating-rate validation across regen control and consensus JSON roundtrips (#3384)
+- **TASK-1954** — Sweep: doctor / history / cache / lint / verify follow-ups (#3372)
+- **TASK-1969** — bug_1502 parallel refusal sweep: assert the specific refusal, not just !success (#3372)
+- **TASK-1972** — survivors(): document or test the CLONE_PARENT + FD_CLOEXEC guard narrowing (#3372)
+- **TASK-1973** — BUG-2155 regression test silently passes when python3 is missing (#3372)
+- **TASK-1982** — Hot-file guard reads 'else if' arm bodies and lowercase guards as catch-all arms (#3372)
+- **TASK-1983** — Hot-file guard misses non-glob imports of command enum variants (#3372)
+- **TASK-1059** — Presence consumer (c): make the aida questions inbox presence-aware (quiet-when-away surfacing) under a [presence] knob (#3371)
+- **TASK-1299** — Preflight builds the worktree binary before checking whether any resolved guard needs it (#3366)
+- **TASK-2033** — BUG-2169 S2 tests: assert main/.git denied under forged main; cover a mismatched cargo_target_dir lease (#3348)
+- **TASK-2022** — Pin single store-hooks resolution per host_git_command with a test (#3345)
+- **TASK-2796** — cosmetic (non-blocking): ProcEntry::token (gate/review_authority.rs:483) has no… (#3313)
+- **STORY-2331** — Regression test: a pool grant round-trips an air gap by git bundle (two bare hubs) (#3308)
+- **TASK-2759** — Non-blocking (minor, carried): launch_markers in bug_2398_final_spawn_boundary_… (#3264)
+- **TASK-B6B1278890774EF993D2EBC327862470-690** — MINOR non-blocking (carried): aida-cli-lib/src/mail_backlog.rs:200 evaluate() a… (#3250)
+- **TASK-B6B1278890774EF993D2EBC327862470-692** — COSMETIC non-blocking (carried): aida-core/src/mailbox_logical.rs:497 hard-code… (#3250)
+- **TASK-B6B1278890774EF993D2EBC327862470-693** — COSMETIC non-blocking (carried): docs/cli/03-work-autonomy.md:415-438 new unind… (#3250)
+- **TASK-B6B1278890774EF993D2EBC327862470-041** — Non-blocking (design, ruling-sanctioned): kernels and orchestrators are scanned… (#3036)
+- **TASK-B6B1278890774EF993D2EBC327862470-043** — Cosmetic: gate/merge_hold_core.rs keeps #[allow(unused_imports)] over the now-e… (#3036)
+- **TASK-B6B1278890774EF993D2EBC327862470-024** — Gate facade rule for every gate/ module: protected gate modules reach outside gate/ only via a facade or FACADE_EXTERNAL_LEAVES (#3025)
+- **TASK-B6B1278890774EF993D2EBC327862470-013** — (major, non-blocking, design) Two-hop laundering through definer function bodie… (#3004)
+- **TASK-B6B1278890774EF993D2EBC327862470-014** — (minor, non-blocking) Module entries in GATE_DISPATCH_ROOT_ALLOWLIST (agent_reg… (#2999)
+- **TASK-B6B1278890774EF993D2EBC327862470-015** — (minor, non-blocking) Textual macro scope is not covered: a #[macro_use] mod ut… (#2999)
+- **TASK-B6B1278890774EF993D2EBC327862470-023** — Gate ratchet: assert crate::gate and crate::dispatch mount plainly from lib.rs (#2999)
+- **TASK-B6B1278890774EF993D2EBC327862470-010** — (minor, non-blocking, out of this task's scope) The ratchet still cannot see so… (#2989)
+- **STORY-1742** — Add a clone-local transport profile for side-effect-free synchronization (#2971)
+- **TASK-B6B1278890774EF993D2EBC327862470-009** — (minor, non-blocking) dispatch_items_named (tests/story_1888_gate_paths_tests.r… (#2966)
+- **STORY-1889** — Isolate gate-authority code into a protected gate/ module so routine ship and hold changes stop needing a human merge (#2953)
+- **TASK-2354** — ownership_and_ci_share_one_wait_deadline: release assertion depends on a ~2s file-removal window (#2942)
+- **TASK-2357** — Test that a failed origin lookup makes the auto-queue report needs-attention (#2940)
+- **TASK-2359** — Test that aida ship step 1 stages tracked changes only (git add -u) (#2935)
+- **TASK-2346** — Remove redundant native-session lookup in decide() (STORY-1843 PR-2909)
+- **TASK-2348** — Prove shared ship deadlines without wall-clock inference
+- **TASK-2707** — Contained Codex tracer: own grant, authenticated launch, writable git/store/cache and detached lifecycle
+
+### Other
+
+- Revert #4260: main red on authority-invariant mandate tests (Refs BUG-2666) (#4261)
+- [AI:agy] feat(dispatch): add executor core, serve, and review/take/impl runners (Refs STORY-1917) (#2913)
+- [AI:agy] feat(dispatch): slice 3 flow/train runners, schedule job, and TASK-2338–2344 hardening (Refs STORY-1917, TASK-2338, TASK-2339, TASK-2340, TASK-2341, TASK-2342, TASK-2343, TASK-2344) (#2924)
+- [AI:agy] feat(dispatch): typed dispatch request schema, validators, and CLI (Refs STORY-1917) (#2905)
+- [AI:agy] refactor(gate): move approval, ship, mandate, drive, trace, relay, and batch authority into gate/ (Refs STORY-1889)
+- [AI:agy] refactor(gate): move hold and defer authority into gate/ (Refs STORY-1889) (#2917)
+- [AI:antigravity] fix(mandate): judge store snapshot stability by objects/ history and retry a dirty store (Refs TASK-2067)
+- [AI:claude] docs(architecture): latest Infinity deep-dive and owned-runtime revisions (Refs SPIKE-711 SPIKE-712) (#3620)
+- [AI:claude] docs(plans): SPIKE-711 lifecycle test results, first pass (Refs SPIKE-711) (#3638)
+- [AI:claude] docs(plans): aida-cli-lib crate split deep dive, measured and sequenced (Refs SPIKE-713) (#3633)
+- [AI:claude] docs(plans): sketch — the train regenerates registered generated files at stack time (Refs STORY-2894) (#4806)
+- [AI:claude] feat(adoption): locate the shared adoption plane without a product marker (Refs STORY-1741) (#2985)
+- [AI:claude] feat(adoption): project the shared plane into ignored local state for readers and launches (Refs STORY-1741) (#2992)
+- [AI:claude] feat(agent): addressable handles: allocation, session binding, statusline, agent ls (Refs STORY-1843) (#2864)
+- [AI:claude] feat(alloc): block delegation slice 1 - lineage records, root/upstream setting, node show (Refs STORY-B6B1278890774EF993D2EBC327862470-095)
+- [AI:claude] feat(allocation): refuse conflicting ID claims at every sync merge point (Refs BUG-2017) (#2972)
+- [AI:claude] feat(ci): route only train and main heavy shards to dell1 and build from the host-prepared source (Refs STORY-2695) (#4377)
+- [AI:claude] feat(contain): S3 probe/destroy lifecycle (Refs TASK-2053)
+- [AI:claude] feat(contain): S4b — seat clones visible to status, brief, preflight and runaway; shipped-head count (Refs TASK-2053)
+- [AI:claude] feat(containment): Claude headless on the shared contained wrapper, F-a amendments for M1 (Refs TASK-2708) (#3449)
+- [AI:claude] feat(containment): headless contained Codex launch with F-H notice leaves and F-ENV exact env (Refs TASK-2708) (#3307)
+- [AI:claude] feat(dev): aida dev provisional promotes an unlanded head with a PROVISIONAL marker (Refs STORY-3148) (#4638)
+- [AI:claude] feat(dev): refuse lanes on a stale aida binary (Refs TASK-3812) (#4290)
+- [AI:claude] feat(dispatch): slice 4 round-4 follow-ups: bounded review, ledgered ship checkpoints, context pins (Refs STORY-1917) (#2968)
+- [AI:claude] feat(doctor): landing-drought classifies conflict, missing review and held train lock (Refs STORY-3131) (#4717)
+- [AI:claude] feat(doctor): landing-drought watchdog with scheduled investigate route (Refs STORY-3131) (#4584)
+- [AI:claude] feat(doctor): loose-objects check — loose objects slow seat-clone creation (Refs TASK-2053)
+- [AI:claude] feat(gate): M1 slice 1 - one gate ledger per change for review verdicts (Refs STORY-B6B1278890774EF993D2EBC327862470-080)
+- [AI:claude] feat(gate): M1 slice 2 - holds on the gate ledger, single writer (Refs STORY-B6B1278890774EF993D2EBC327862470-080)
+- [AI:claude] feat(gate): canonical spec keys, a pure effective gate state and `aida gate state` (Refs STORY-2324)
+- [AI:claude] feat(gate): global-config knobs for the mandate and inline-grant lifetime caps (Refs STORY-2828) (#4060)
+- [AI:claude] feat(gate): ledger writers stamp the canonical spec_key; aida gate migrate (Refs STORY-2324) (#3331)
+- [AI:claude] feat(land): enforce landing-mode readiness and WAITING dependencies (#4652)
+- [AI:claude] feat(landing): auto_train_supervised_under_mandate knob, default off, with an explicit knob-off refusal [slice 1] (Refs STORY-3181) (#4767)
+- [AI:claude] feat(lanes): treat an agent usage limit as a typed outage [slice 1a] (Refs STORY-3134) (#4680)
+- [AI:claude] feat(mailbox): B2b - core identity policy and own-audience readers on the logical view (Refs STORY-1843) (#2952)
+- [AI:claude] feat(mailbox): B2c post-flush explicit ACK and common-Git receipt anchor (Refs STORY-1843) (#3015)
+- [AI:claude] feat(mailbox): C1 lifecycle anchor, admitted-writer permits, retention barrier (Refs STORY-1843, TASK-b6b1278890774ef993d2ebc327862470-002) (#2949)
+- [AI:claude] feat(mailbox): C2 retire mail before every destructive and reuse entry (Refs STORY-1843) (#2973)
+- [AI:claude] feat(mailbox): C3x canonical publication permit and guarded store removal (Refs STORY-1843) (#3002)
+- [AI:claude] feat(mailbox): STORY-1843 D1 role-cohort delivery ownership (Refs STORY-1843) (#3042)
+- [AI:claude] feat(mailbox): STORY-1843 D2a relay run lifetime (Refs STORY-1843) (#3040)
+- [AI:claude] feat(mailbox): STORY-1843 D2b relay outbox, label reuse and handover (Refs STORY-1843) (#3049)
+- [AI:claude] feat(mailbox): read-only logical inbox snapshot across product worktrees (Refs STORY-1843) (#2944)
+- [AI:claude] feat(own): ownership record types and pure liveness judge (Refs STORY-2325)
+- [AI:claude] feat(own): ownership writers dual-write; aida own migrate (Refs STORY-2325) (#3291)
+- [AI:claude] feat(queue): lane identity from the worktree lease for --bg launches (Refs STORY-1662)
+- [AI:claude] feat(queue): standalone implementer launch with outcome contract (Refs STORY-1662)
+- [AI:claude] feat(report): aida report backlog adds landing flow, stale claims and prescribed cleanup (Refs STORY-3143) (#4641)
+- [AI:claude] feat(report): aida report backlog classifies open specs and ranks area hotness (Refs STORY-3143) (#4626)
+- [AI:claude] feat(review): ship-ready report and once-only advisor wake (Refs TASK-1945)
+- [AI:claude] feat(review): supersede a running review when the PR head changes (Refs TASK-1945)
+- [AI:claude] feat(transport): fast-forward-only store pull behind the incoming-history scan (Refs STORY-1742) (#2967)
+- [AI:claude] feat(transport): prepared WORK intake at the store write boundary (Refs STORY-1742, Refs BUG-2017) (#2938)
+- [AI:claude] fix(agent,dev,pr): post-merge review sweep batch 3 — guard heartbeat bound, namespace-first probe, agy pid, dev repo env, train subject at head, rollback pin (Refs TASK-2272) (#2868)
+- [AI:claude] fix(audit): ledger a mandate-released ship that fails before its merge (Refs TASK-1915)
+- [AI:claude] fix(auto-train): report a deputy on a stale or deleted binary in train-status and doctor (Refs BUG-2774) (#4667)
+- [AI:claude] fix(codex): native Codex agent-new lanes commit pending seat work after exit; gate ledger is reviewer-only (Refs TASK-2712)
+- [AI:claude] fix(contain): S4a — live-gate honesty, no host git in seat clones, raw-git ratchet (Refs TASK-2053)
+- [AI:claude] fix(contained): deny linked-worktree .git pointers, verify the main checkout, fail closed on marker and unexpressible denies (Refs TASK-1952)
+- [AI:claude] fix(contracts): add ActivityHeartbeat to the events-follow monitor fixture (Refs STORY-2748) (#4311)
+- [AI:claude] fix(dev): activate falls back to the primary checkout for a removed worktree (Refs TASK-2251)
+- [AI:claude] fix(dev,pr): TASK-2251 part 2 — shared dev-repo resolver; pure-git already-merged fixes (Refs TASK-2251)
+- [AI:claude] fix(drain): label a stalled queue as a stall and record results that land after a latched halt (Refs TASK-1951)
+- [AI:claude] fix(forge): local origin/HEAD before the network probe, keep the operator's ssh command (Refs TASK-1951)
+- [AI:claude] fix(forge): read a commit's CI by its SHA through the shared reader (Refs STORY-1689)
+- [AI:claude] fix(gate): name oversized change ledgers in discovery refusal and doctor (Refs BUG-2542) (#3970)
+- [AI:claude] fix(gate): say which roster a refused parent grant read, and re-read it to expose a store-sync race (Refs BUG-2544) (#4035)
+- [AI:claude] fix(git): memoise the .gitmodules file lookup, quote-aware submodule dedupe, all-crate host-status guard (Refs TASK-1952)
+- [AI:claude] fix(git): per-host credential scope, remote-call and store-git ratchets, guard and hook hardening (Refs TASK-1952) (#2837)
+- [AI:claude] fix(hooks): cargo-timeout make resolver fails closed on conditionals, implicit rules and exec-capable tools; gc re-addresses case-mismatched mail (Refs TASK-1955)
+- [AI:claude] fix(leases): release and heal claims from pre-spawn admission failures (Refs BUG-2697) (#4344)
+- [AI:claude] fix(mailbox): B2a - monotone retraction, recorded-default conflicts, legacy accessor (Refs STORY-1843)
+- [AI:claude] fix(mailbox): STORY-1843 D1 follow-ups - an unresolvable worktree fails closed (Refs STORY-1843) (#3061)
+- [AI:claude] fix(mailbox): STORY-1843 PR2 — migration dry-run, layout manifest refusal, reader liveness fixes (Refs STORY-1843)
+- [AI:claude] fix(mailbox): roster before the SHA rule, re-route padded direct mail, MCP stored-spelling recipients (Refs TASK-1955)
+- [AI:claude] fix(mailbox): wake-snapshot reads the logical view (Refs STORY-1843) (#3079)
+- [AI:claude] fix(mandate): cover human-cleared supervised holds; fetch the PR head before evidence reads (Refs BUG-2214) (#2894)
+- [AI:claude] fix(merge-hold): cleared label only for a recorded hold; hold events beside the marker (Refs TASK-1951)
+- [AI:claude] fix(reconcile): non-completing PRs skip the covers path; slice-subject rule scoped to rebased commits (Refs TASK-1951)
+- [AI:claude] fix(relay): unreadable receipt anchor makes the relay unread count unknown (Refs STORY-1843) (#3068)
+- [AI:claude] fix(repair): route before reserve and retire only the attempt's own reservation (Refs BUG-2761) (#4607)
+- [AI:claude] fix(review): --post-comment refuses review runners without verified no-read confinement (Refs BUG-2783) (#4744)
+- [AI:claude] fix(review): CI stamp folds into the single verdict write; lane-liveness uses the anchored reader (Refs TASK-1951)
+- [AI:claude] fix(review): an unreviewable changed file is never a pass: review prepare exits 6 and every output names it (Refs BUG-2793) (#4864)
+- [AI:claude] fix(review): metadata-only verdict mtime, archive-first merge close, errno guard, cross-scheme author tokens (Refs TASK-1951)
+- [AI:claude] fix(review): multi-spec recovery commands, capped denials, stop-now kill-failure report, child identity and wiring pins (Refs TASK-1955)
+- [AI:claude] fix(review): review-watch bounds and recovery, reviewer-reap unpushed-commit gate, live-probed reviewer leases (Refs TASK-1955)
+- [AI:claude] fix(review): run codex and agy review runners in a no-read confinement [slice 2] (Refs BUG-2783) (#4751)
+- [AI:claude] fix(review): slice 7 sweep — merge-lease publish, review-watch identity/probe refs, solo record path, drive preview gates, claim/bg-session/harness pins, ratchet and flakes (Refs TASK-1955)
+- [AI:claude] fix(session): lane attribution, headless harness version, bg-session identity, claim CAS rebase, mandate in launch context (Refs TASK-1955)
+- [AI:claude] fix(session): stale and reapable dead PR-N reviewer leases, required-check readiness, store-known relay run spec (Refs TASK-1955)
+- [AI:claude] fix(shift): record per-phase night-shift tick timings on timeouts (Refs BUG-2667) (#4303)
+- [AI:claude] fix(shift): rename the merge-holds tick phase label to hold-markers (Refs BUG-2667) (#4307)
+- [AI:claude] fix(ship): rebase slice marker records landed shas and reports failures; verifier reads the merge base (Refs TASK-1951)
+- [AI:claude] fix(ship): unreadable head refuses the stale-head check; store-history walks have a deadline (Refs TASK-1951)
+- [AI:claude] fix(show): negative-linkage proof, streaming trace walk, one clap tree (Refs BUG-2221) (#2928)
+- [AI:claude] fix(store): child commit drops unknown pathspecs, private-group-only g+w, store-tree hooks, prose-safe NO_SLOT guard (Refs TASK-1952)
+- [AI:claude] fix(train): print one timed line per final-gate phase between green and merge (Refs BUG-2584) (#4048)
+- [AI:claude] perf(show): incremental spec-id -> commit linkage index (Refs BUG-2221) (#2950)
+- [AI:claude] perf(show): run the filing-drift walk concurrently with the shipped check and branch search (Refs BUG-2221) (#2982)
+- [AI:claude] perf(train): final-gate evidence asks the approval policy once per distinct verdict (Refs BUG-2584) (#4691)
+- [AI:claude] perf(train): the member gate judges each refused sibling change once per selection, not once per event (Refs BUG-2584) (#4712)
+- [AI:claude] refactor(crate-split): drop the last ledgered glob import, ratchet to zero (Refs TASK-3428) (#3866)
+- [AI:claude] refactor(crate-split): finish cmdkit imports and drop command_registry re-exports (Refs TASK-3448) (#3867)
+- [AI:claude] refactor(gate): review and verdict authority moves into gate/ (Refs STORY-1889) (#2907)
+- [AI:claude] refactor(gate): seat/role authority moves into the protected gate/ module (Refs STORY-1889) PR1 (#2889)
+- [AI:claude] refactor(launch): LaunchContext and spawn_agent for Claude contained paths (Refs STORY-2326) (#3288)
+- [AI:claude] test(mandate): suppress git auto-maintenance in drive-mandate fixtures (Refs BUG-2191)
+- [AI:codex] docs(advisor): reconcile signed-off operations sketch (Refs STORY-2571) (#3589)
+- [AI:codex] docs(advisor): sketch supervised operations and script migration (Refs STORY-2571) (#3526)
+- [AI:codex] docs(ci): sketch dell1 parallel cached runner (Refs STORY-2695) (#3754)
+- [AI:codex] docs(intake): document per-writer bootstrap round trip (Refs STORY-2652) (#3653)
+- [AI:codex] docs(launch): explain advisor-ruled context and inventory fixes (Refs STORY-2538) (#3939)
+- [AI:codex] docs(mandate): audit scoring adapter blocker set
+- [AI:codex] docs(plan): ground porcelain sketch in current flow report (Refs STORY-2704) (#3772)
+- [AI:codex] docs(plan): sketch porcelain crate and dispatch boundary (Refs STORY-2704) (#3759)
+- [AI:codex] docs(plan): sketch shared process identity (Refs STORY-2537) (#3464)
+- [AI:codex] docs(plans): ChatGPT credential boundary design for contained Codex (Refs STORY-2593) (#3544)
+- [AI:codex] docs(plans): TASK-3219 Claude wrapper launches sketch (Refs TASK-3219) (#3514)
+- [AI:codex] docs(plans): record advisor transaction ruling (Refs TASK-3223) (#3571)
+- [AI:codex] docs(plans): sketch park-on-ask resume-on-answer (Refs STORY-2661) (#3666)
+- [AI:codex] docs(proc-identity): record signed broker decisions (Refs TASK-3368) (#3622)
+- [AI:codex] docs(spike): capture command inventory baseline and research gaps (Refs SPIKE-714) (#3833)
+- [AI:codex] feat(advisor): supervise automatic train service (Refs STORY-2691) (#3824)
+- [AI:codex] feat(advisor): supervise review-watch grant rotation (Refs STORY-2571) (#3640)
+- [AI:codex] feat(ci): dell1 two-slot cached runner with train admission (Refs STORY-2695) (#3791)
+- [AI:codex] feat(ci): prepare isolated dell1 JIT runner routing (Refs STORY-2672) (#3668)
+- [AI:codex] feat(ci): work CI relay with immutable attempt refs and allow-listed receipts (Refs STORY-2480) (#3504)
+- [AI:codex] feat(codegraph): proxy lane queries through host snapshots (Refs STORY-2630) (#3662)
+- [AI:codex] feat(codegraph): share primary index with lane setup (Refs STORY-2630) (#3607)
+- [AI:codex] feat(condition): type handoff and recurrence triggers (Refs STORY-2402) (#3639)
+- [AI:codex] feat(condition): typed condition language and aida condition check (Refs STORY-2402) (#3428)
+- [AI:codex] feat(condition): typed conditions for deferrals, punts and question handoffs (Refs STORY-2402) (#3491)
+- [AI:codex] feat(config): compact permission summaries and seed glyph padding (Refs TASK-3779) (#3803)
+- [AI:codex] feat(containment): prepare shared private runtime for agy; Refs STORY-2460 (Refs TASK-3048) (#3545)
+- [AI:codex] feat(containment): stage gated mediated store boundary and private caches (Refs TASK-3223) (#3598)
+- [AI:codex] feat(containment): supervise Claude background launches (Refs TASK-3219) (#3628)
+- [AI:codex] feat(containment): wrap Claude coordinator launches (Refs TASK-3219) (#3522)
+- [AI:codex] feat(containment): wrap interactive Claude with a private PTY (Refs TASK-3219) (#3547)
+- [AI:codex] feat(core): add execution context foundation and migration ratchet (Refs STORY-2538) (#3515)
+- [AI:codex] feat(db): migrate legacy deferral conditions (Refs STORY-2402) (#3593)
+- [AI:codex] feat(defer): resurface typed conditions hourly (Refs STORY-2402) (#3506)
+- [AI:codex] feat(doctor): add lane host diagnostics and containment preflight (Refs STORY-2642) (#3643)
+- [AI:codex] feat(doctor): release an ended lane’s conflict reservation (Refs BUG-2722) (#4403)
+- [AI:codex] feat(forge): confirmed negatives before destructive transitions, forge_confirmation and Observed reads (Refs STORY-2401) (#3493)
+- [AI:codex] feat(gate): effective gate state from the canonical ledger, PR-C (Refs STORY-2324) (#3485)
+- [AI:codex] feat(intake): split per-writer observation and receipt histories (Refs STORY-2652) (#3664)
+- [AI:codex] feat(land): bound historical review-round metrics (Refs TASK-3817) (#4304)
+- [AI:codex] feat(lane): declare seat resources and isolate sccache (Refs STORY-2641) (#3657)
+- [AI:codex] feat(lanes): add durable park record foundation (Refs STORY-2661) (#3748)
+- [AI:codex] feat(lanes): add host-local capacity and status (Refs STORY-2660) (#3680)
+- [AI:codex] feat(lanes): record standalone results and refuse unpickable rework (Refs STORY-2690) (#3809)
+- [AI:codex] feat(launch): centralize profiles, grants and control children in PR-C (Refs STORY-2326) (#3531)
+- [AI:codex] feat(launch): clear Claude child environments through vendor policy (Refs STORY-2326) (#3603)
+- [AI:codex] feat(launch): deliver pinned non-renewing ChatGPT credentials (Refs STORY-2593) (#3575)
+- [AI:codex] feat(launch): route native vendor builders through launch context PR-B (Refs STORY-2326) (#3501)
+- [AI:codex] feat(mailbox): record recipient request dispositions (Refs TASK-3074) (#3458)
+- [AI:codex] feat(ownership): ProcIdentity liveness primitive and owning-process holder, slice 1 (Refs STORY-2537) (#3483)
+- [AI:codex] feat(porcelain): area-grouped aida-porcelain multi-call extension and nested aida-<builtin>-<name> resolution (Refs STORY-2704) (#3777)
+- [AI:codex] feat(pr): derive read-only PR states (Refs STORY-2688) (#3843)
+- [AI:codex] feat(proc-identity): disabled broker service and protocol tests, slice 1 (Refs TASK-3368) (#3747)
+- [AI:codex] feat(review): add optional implementer self-review (Refs TASK-3815) (#4209)
+- [AI:codex] feat(review): cross-machine review publication slice 1 — node roster, signed receipts, consume-side check (Refs STORY-2492) (#3411)
+- [AI:codex] feat(review): record advisory risk tier in the ledger (Refs STORY-2698) (#3799)
+- [AI:codex] feat(review): record finding dispositions (Refs STORY-2698) (#3758)
+- [AI:codex] feat(role): add mandate-backed relay parent handoff (Refs TASK-3119) (#4135)
+- [AI:codex] feat(store): add canonical redo transactions and typed mutations (Refs TASK-3223) (#3584)
+- [AI:codex] feat(store): mediate guarded tag replacement (Refs TASK-3223) (#3862)
+- [AI:codex] feat(store): mediate numeric weight edits (Refs TASK-3223) (#3749)
+- [AI:codex] feat(train): journal post-Build merge phase durations (Refs BUG-2584) (#4917)
+- [AI:codex] feat(train): resume journaled intent from forge truth (Refs STORY-2401) (#3533)
+- [AI:codex] feat(transport): add clone-local profile and plans (Refs STORY-1742)
+- [AI:codex] feat(transport): add pinned store-ref executor (Refs STORY-1742) (#2910)
+- [AI:codex] feat(transport): gate pinned pushes on reviewed history (Refs STORY-1742)
+- [AI:codex] feat(vendors): add shared profiles and capability consumers (Refs STORY-2539) (#3559)
+- [AI:codex] feat: Cross-machine review from an untrusted (work) node: verdict and finding envelopes over the aida-intent channel (Refs STORY-2493) (#3665)
+- [AI:codex] feat: Mechanical merge support: regenerate inventories and carry PR edits across file splits (Refs STORY-2692) (#3709)
+- [AI:codex] fix(agent): guard child handles and deliver agy turn mail (Refs STORY-1843) (#2909)
+- [AI:codex] fix(allocation): WORK authority and bootstrap slices 1+2 (Refs BUG-2017)
+- [AI:codex] fix(ci): accept cargo wrapper diff skips in ratchet tests (Refs BUG-2664) (#4281)
+- [AI:codex] fix(ci): inventory review-return stdout writes (Refs STORY-2493) (#3755)
+- [AI:codex] fix(ci): remove temporary merge-hold bootstrap (Refs TASK-3009) (#4118)
+- [AI:codex] fix(codegraph): fall back to rg when the host client is unavailable (Refs TASK-3134) (#4300)
+- [AI:codex] fix(codegraph): report missing tools on unconfigured hosts (Refs STORY-2630) (#3632)
+- [AI:codex] fix(config): show resolved seat tuning and sources (Refs TASK-3171) (#4435)
+- [AI:codex] fix(containment): gate outer-only agy adapter argv; Refs STORY-2460 (Refs TASK-3048) (#3518)
+- [AI:codex] fix(containment): isolate staged mediated caches (Refs TASK-3223) (#3623)
+- [AI:codex] fix(containment): prepare gated agy adapter (Refs STORY-2460, TASK-3048) (#3426)
+- [AI:codex] fix(containment): prepare outer-only agy fixture and receipt-gated argv (Refs TASK-3048) (#3641)
+- [AI:codex] fix(containment): scope agy workspace permissions; Refs STORY-2460 (Refs TASK-3048) (#3610)
+- [AI:codex] fix(coordination): refuse duplicate unbound implementer claims (Refs BUG-2586) (#4117)
+- [AI:codex] fix(doctor): scope stale lease healing to the requested ID (Refs BUG-2739) (#4482)
+- [AI:codex] fix(forge): back off GitHub watchers to reserve train CI budget (Refs BUG-2735) (#4464)
+- [AI:codex] fix(forge): handle malformed and transient forge responses as Observed evidence (Refs STORY-2401) (#3427)
+- [AI:codex] fix(forge): probe gh api escape-sequence support (Refs BUG-2711) (#4391)
+- [AI:codex] fix(gc): reclaim ended lane overlays by ownership (Refs BUG-2684) (#4277)
+- [AI:codex] fix(grants): preserve child delegation refusal evidence (Refs BUG-2544) (#3907)
+- [AI:codex] fix(hygiene): report recoverable closed-PR seat clones (Refs STORY-3059) (#4570)
+- [AI:codex] fix(hygiene): retain non-ignored seat work during reap (Refs BUG-2742) (#4487)
+- [AI:codex] fix(imports): correct partial batch 5 ownership sites (Refs TASK-3428) (#3829)
+- [AI:codex] fix(landing): accept clean merges with head-exact FULL CI (Refs BUG-2725) (#4407)
+- [AI:codex] fix(lane): project TMPDIR into the job sandbox (Refs TASK-3099) (#3928)
+- [AI:codex] fix(lanes): guard host publication ownership (Refs BUG-2633) (#4179)
+- [AI:codex] fix(lanes): repair scheduled builds and report host binaries (Refs TASK-3812) (#4327)
+- [AI:codex] fix(launch): allow sandboxed headless Bash and probe tool access (Refs BUG-2652)
+- [AI:codex] fix(launch): bound lock acquisition and contained child reaping (Refs TASK-3884) (#4538)
+- [AI:codex] fix(mailbox): discover leased peers and publish on db sync push (Refs BUG-2615) (#4144)
+- [AI:codex] fix(mailbox): refuse unroutable recipients (Refs STORY-1843)
+- [AI:codex] fix(notify): count pending PR verdicts by blocked seat (Refs BUG-2631) (#4317)
+- [AI:codex] fix(ownership): reconcile legacy and superseded holders (Refs STORY-2325) (#3592)
+- [AI:codex] fix(ownership): refuse uncertain leases before force-claim branch selection (Refs BUG-2715) (#4891)
+- [AI:codex] fix(pr): refuse moving approved or train-pinned PR heads, fail closed on unavailable evidence (Refs BUG-2618) S1 (#4137)
+- [AI:codex] fix(ps): clear heartbeat fast-gate failures in S1 (Refs STORY-2748) (#4310)
+- [AI:codex] fix(pull): reuse idle reconciliation evidence (Refs BUG-2593) (#4130)
+- [AI:codex] fix(pull): reuse reconciliation for unchanged pending store writes (Refs BUG-2593) (#4095)
+- [AI:codex] fix(queue): admit fresh work before orchestrator preparation (Refs TASK-3799) (#4094)
+- [AI:codex] fix(queue): continue Done specs on open changes and bound rework lookup (Refs STORY-2690) (#4278)
+- [AI:codex] fix(queue): validate fetched heads before dirty rework resumes (Refs BUG-2504) (#3715)
+- [AI:codex] fix(remote): show the full reconcile refusal cause (Refs BUG-2759) (#4555)
+- [AI:codex] fix(review): add audited review-watch pause and resume (Refs BUG-2650) (#4320)
+- [AI:codex] fix(review): classify risk against the verified PR base (Refs BUG-2737) (#4477)
+- [AI:codex] fix(review): harden distributed admission storage and recovery (Refs STORY-2492) (#3479)
+- [AI:codex] fix(review): retire idle reviewer worktrees (Refs BUG-2684) (#4334)
+- [AI:codex] fix(review-watch): bound unknown receipts and tighten legacy inventory (Refs TASK-3367) (#3691)
+- [AI:codex] fix(review-watch): request full CI after verified approval (Refs BUG-2729) (#4425)
+- [AI:codex] fix(rework): validate host-managed conflict repairs (Refs TASK-3804) (#4321)
+- [AI:codex] fix(seat): guard pending merge publication against conflict markers (Refs STORY-2710) (#3813)
+- [AI:codex] fix(seat-clone): recognize explicit-refspec pushes during teardown (Refs BUG-2630) (#4164)
+- [AI:codex] fix(seat-health): escalate blocked role seats to operator (Refs BUG-2631) (#4166)
+- [AI:codex] fix(seat-health): reset backoff after confirmed recovery (Refs BUG-2631) (#4272)
+- [AI:codex] fix(sessions): Report unseated resumes and orphaned jobs (Refs BUG-2625) (#4294)
+- [AI:codex] fix(shift): yield session reap at the tick deadline (Refs BUG-2710) (#4458)
+- [AI:codex] fix(ship): clarify seat recovery refusal and cover repair retry (Refs BUG-2657) (#4226)
+- [AI:codex] fix(ship): inventory tracked lane wrapper publication entry point (Refs BUG-2648)
+- [AI:codex] fix(show): avoid allocation and refresh hint lock waits (Refs BUG-2466) (#3524)
+- [AI:codex] fix(show): bound rejected snapshot locator scans (Refs BUG-2402) (#3844)
+- [AI:codex] fix(show): skip default linkage and refresh-on-read (Refs BUG-2466) (#3658)
+- [AI:codex] fix(status): resolve idle specs through validated cache (Refs BUG-2479) (#3570)
+- [AI:codex] fix(store): close writer lock gaps (Refs TASK-1981)
+- [AI:codex] fix(store): complete semantic pull and fail-closed writes (Refs BUG-2501) (#3920)
+- [AI:codex] fix(store): rebuild structural pulls on main and stop failed sync writes (Refs BUG-2501) (#3717)
+- [AI:codex] fix(store-mutation): stage gated CLI and MCP routing without launch authority (Refs TASK-3223) (#3661)
+- [AI:codex] fix(sync): preserve scalar edits and audit upstream overrides (Refs BUG-2613)
+- [AI:codex] fix(tests): assert store pull override audit (Refs BUG-2680)
+- [AI:codex] fix(tests): isolate explicit-refspec session teardown (Refs BUG-2676) (#4366)
+- [AI:codex] fix(tests): isolate seat clone regressions and child cwd (Refs BUG-2623)
+- [AI:codex] fix(train): bound the fetch-only store refresh (Refs BUG-2750) (#4544)
+- [AI:codex] fix(train): cooperative manual-train admission with member-scoped exclusion (Refs BUG-2650) (#4212)
+- [AI:codex] fix(train): ignore superseded CI runs at the pinned head (Refs BUG-2723) (#4408)
+- [AI:codex] fix(train): regen staging compares the resolved output parent exactly, so a redirected parent is refused [S3 slice 1] (Refs TASK-3973) (#4890)
+- [AI:codex] fix(train): reuse validated gate-ledger inventories (Refs BUG-2584) (#4091)
+- [AI:codex] fix(train): skip supervisor ticks on admission lock contention (Refs BUG-2621) (#4167)
+- [AI:codex] fix: BUG-2621 follow-up: identify the admission.lock holder behind auto-train/review-watch contention and close findings 1 and 3 (holder validation, alerts, recovery regressions) (Refs TASK-3809) (#4188)
+- [AI:codex] fix: Conformance harness fixture omits chatgpt.com, so a ChatGPT-auth Codex run fails before any check and reports C0-C4 unknown (Refs BUG-2497) (#3682)
+- [AI:codex] fix: Crate-split PR4: explicit imports instead of use crate::* in non-in-flight files, a glob-import ratchet, dissolve lib_part1..6.rs, and relocate-ledger-paths.py (Refs TASK-3428) (#3818)
+- [AI:codex] fix: Crate-split PR7: lift inline tests batch B and split session.rs by concern (Refs TASK-3787) (#4090)
+- [AI:codex] fix: Define archive-aware gate-ledger retention before automatic closed-change rotation (Refs TASK-3098) (#4002)
+- [AI:codex] fix: Primary-host lane sccache hit rate is under 1% while dell1 reaches 86% (Refs BUG-2519) (#3796)
+- [AI:codex] fix: merge-hold-gate reports a held PR as a FAILED run, so every push to a supervised PR emails the operator 'PR run failed'; block with a pending status instead (Refs BUG-2492) (#3651)
+- [AI:codex] perf(pull): expose phase timings and avoid redundant cache ancestry walks (Refs BUG-2589) (#4085)
+- [AI:codex] refactor(cli): dissolve lib_part1/3 into named modules (Refs TASK-3428) (#3887)
+- [AI:codex] refactor(cli): dissolve lib_part2/4/6 into named modules (Refs TASK-3428) (#3879)
+- [AI:codex] refactor(cli): extract terminal and command framework leaf crates (Refs TASK-3783) (#3949)
+- [AI:codex] refactor(cli-lib): extract shared PR service helpers (Refs TASK-3786) (#4309)
+- [AI:codex] refactor(cli-lib): extract slice C1 command helpers (Refs TASK-3428) (#3916)
+- [AI:codex] refactor(cmdkit): extract framework types with legacy re-exports (Refs TASK-3425) (#3635)
+- [AI:codex] refactor(cmdkit): migrate unblocked consumer imports (Refs TASK-3448) (#3746)
+- [AI:codex] refactor(commands): replace crate globs in 37 modules (Refs TASK-3428) (#3695)
+- [AI:codex] refactor(commands): replace crate globs in batch 1 (Refs TASK-3428) (#3770)
+- [AI:codex] refactor(commands): replace crate globs in batch 2 (Refs TASK-3428) (#3780)
+- [AI:codex] refactor(commands): replace crate globs in batch 3 (Refs TASK-3428) (#3787)
+- [AI:codex] refactor(crate-split): cmdkit imports for 4 more files (Refs TASK-3448) (#3823)
+- [AI:codex] refactor(crate-split): inject leaf CLI test helpers for top-level callers (Refs TASK-3448) (#3878)
+- [AI:codex] refactor(crate-split): migrate nested registry test helper callers (Refs TASK-3448) (#3881)
+- [AI:codex] refactor(doctor): extract inline test modules (Refs TASK-3780) (#3769)
+- [AI:codex] refactor(imports): remove batch 6 crate globs (Refs TASK-3428) (#3836)
+- [AI:codex] refactor(imports): replace batch 7 crate globs (Refs TASK-3428) (#3840)
+- [AI:codex] refactor(launch): bound the mutation session shutdown wait (Refs TASK-3893) (#4899)
+- [AI:codex] refactor(launch): inject ExecContext into launch context and resources (Refs STORY-2538) (#3784)
+- [AI:codex] refactor(ownership): cut over train and review readers (Refs STORY-2325) (#3600)
+- [AI:codex] refactor(ownership): route relaunch preflights through the judge (Refs STORY-2325) (#3619)
+- [AI:codex] refactor(ownership): route remaining pickup and review probes through judge (Refs TASK-3420) (#3670)
+- [AI:codex] refactor(queue): split command handlers by subcommand (Refs TASK-3426) (#3685)
+- [AI:codex] refactor(registry): share process identity with mail wake (Refs TASK-3366) (#3634)
+- [AI:codex] refactor(testkit): extract shared test fixtures (Refs TASK-3784) (#3994)
+- [AI:codex] refactor(vendors): centralize headless composition and add literal ratchet (Refs STORY-2539) (#3595)
+- [AI:codex] refactor(vendors): centralize hook layouts and backends (Refs STORY-2539) (#3645)
+- [AI:codex] test(advisor): preserve episode notices across restart and outage (Refs STORY-2691) (#4170)
+- [AI:codex] test(ci): exercise runner ancestor reads during launch (Refs STORY-2695) (#3869)
+- [AI:codex] test(ci): isolate sccache fixtures from lane server controls (Refs STORY-2325) (#3940)
+- [AI:codex] test(ci): isolate sccache fixtures from launcher environment (Refs STORY-2660) (#3921)
+- [AI:codex] test(ci): make seven containment tests host-independent (Refs STORY-2695) (#3779)
+- [AI:codex] test(ci): verify runner ancestor reads with kernel permissions (Refs STORY-2695) (#3854)
+- [AI:codex] test(cli): characterize review-closeout tag refusals (Refs BUG-2505) (#3714)
+- [AI:codex] test(containment): isolate nested bwrap fixture scratch (Refs TASK-3838) (#5015)
+- [AI:codex] test(containment): verify private-runtime tool descendants; Refs STORY-2460 (Refs TASK-3048) (#3588)
+- [AI:codex] test(implementer): wait for lane PID registration (Refs BUG-2649) (#4230)
+- [AI:codex] test(lanes): reduce parking refusal fixture reads (Refs STORY-2690) (#3918)
+- [AI:codex] test(mcp): remove hard-coded temporary fixture paths (Refs STORY-2593) (#3938)
+- [AI:codex] test(pull): gate idle pull latency and I/O (Refs BUG-2589) (#4889)
+- [AI:codex] test(scheduler): trace landing-drought acceptance criteria (Refs STORY-3131) (#4913)
+- [AI:codex] test(scheduler): verify landing-drought timeout alerts (Refs STORY-3131) (#4896)
+- [AI:codex] test(seat): retain marker probe inventory coverage (Refs STORY-2710) (#3832)
+- [AI:codex] test(seat-clone): isolate lane fixtures (Refs TASK-3133) (#4365)
+- [AI:codex] test(seat-clone): isolate mail and disk fixtures (Refs TASK-3133) (#4326)
+- feat(mail): wake a pinned Codex advisor from host mailbox notifications (Refs TASK-2347) (#2915)
+
 ## [v0.16.0] — 2026-10-20
 
 Specs merged since v0.15.0 (961):
@@ -271,7 +1574,7 @@ Specs merged since v0.15.0 (961):
 - **BUG-1920** — filed_at credits 'antigravity' for specs filed from a Claude Code session (#2513)
 - **BUG-1940** — aida cache rebuild fails with 'database disk image is malformed' instead of rebuilding when cache.db is corrupt (#2512)
 - **BUG-1926** — Identity push guard is skipped for pushes from the .aida-store worktree: project root resolves to the store, its config has no allowlist, so the check returns OK (#2510)
-- **BUG-b6b1278890774ef993d2ebc327862470-149** — Shell wrapper hides init prompts and forces piped output (#2505)
+- **BUG-0445** — Onboarding first-task 'Commit AIDA scaffolding' breaks under 'aida queue work' worktree isolation — scaffolding absent + git add . embeds gitlink/symlinks (#2505)
 - **BUG-1816** — Restrict aida-orchestrate child model selection and set token/time limits (#2504)
 - **BUG-1917** — aida push --help swaps the --code-only and --store-only descriptions (#2503)
 - **BUG-1919** — aida pr ship derives a completing trailer from the branch name, falsely completing multi-PR specs (TASK-1600 gap) (#2497)
@@ -612,7 +1915,7 @@ Specs merged since v0.15.0 (961):
 - **BUG-1581** — Two reviewers recorded opposite verdicts on the same commit into two different artefacts and nothing reconciles them, so whether a PR is approved depends on which file the reader opens
 - **BUG-1582** — The doc-intent gate resolves specs by filename (spec_id) while every human-facing surface uses agreed_id, so 96 specs are unresolvable to a required check and their doc-impact tags are silently unenfo
 - **BUG-1584** — The spec card collapses BlockedBy, Blocks, Duplicate and Verifies into one Related heading, so it cannot say a spec is blocked by something — the edge names it already carries are discarded
-- **BUG-1585** — docs/advanced/autonomous-drain.md says pipeline_depth defaults to 2 and the code says 1, and the PR that checked it reported clean from a grep for a different phrasing
+- **BUG-1585** — docs/autonomous-drain.md says pipeline_depth defaults to 2 and the code says 1, and the PR that checked it reported clean from a grep for a different phrasing
 - **BUG-1586** — The --sequential drain notice prints the DEFAULT pipeline_depth instead of the resolved one, so in this repo it announces strictly-one-at-a-time and then pipelines at depth 2
 - **BUG-1587** — Re-running init repairs missing Codex hook runtime files
 - **BUG-1588** — A review test created fixture requirements in the live canonical store
@@ -772,8 +2075,8 @@ Specs merged since v0.15.0 (961):
 - **SPIKE-83** — Cost-observability spike: audit today's token capture, inventory the per-message sources already on disk, survey reusable prior art, and compute what the rework tail actually costs (#2004)
 - **TASK-1295** — Discipline pack: write review independence as a property of method, with the marker disagreement as the worked example (#1979)
 - **SPIKE-82** — Night-shift post-mortem: what made the 2026-09-17/18 overnight window succeed, and which parts depend on an agent being awake (#1945)
-- **TASK-1269** — GitLab drain smoke: record the live validation in docs/advanced/forge-providers.md (#1936)
-- **TASK-1260** — Document the identity model: role (seat) vs stakeholder persona (gate) vs session/user — docs/internal/architecture/roles-seats-and-personas.md + glossary entries + TERM specs (#1909)
+- **TASK-1269** — GitLab drain smoke: record the live validation in docs/forge-providers.md (#1936)
+- **TASK-1260** — Document the identity model: role (seat) vs stakeholder persona (gate) vs session/user — docs/architecture/roles-seats-and-personas.md + glossary entries + TERM specs (#1909)
 - **TASK-1252** — TUI seam rule: reads in-process via aida-core, mutations via the aida CLI subprocess, no aida-cli-lib dependency — document + CI-guard + migrate polled subprocess reads (#1898)
 - **TASK-160** — Advisor heartbeat degenerated into token-repetition during idle mail ticks (#1876)
 - **TASK-1228** — Surface AIDA's autonomy modes as ONE coherent concept (cron/groom --apply · /aida-solo · [intake]/solo-posture · zen) — they're scattered and undiscoverable (#1826)
@@ -1369,7 +2672,7 @@ Specs merged since v0.14.0 (959):
 - **STORY-1054** — Vendor activity/liveness adapter: one seam giving the watchdog, idle detector, and supervisor a per-vendor 'is this session alive and producing output' signal (Claude+Codex tier-1, Antigravity tier-2)
 - **STORY-753** — Agent-surface TOON coverage gap: ps / backlog list / history emit human tables under AIDA_AGENT_OUTPUT
 - **STORY-789** — Project-identity checklist at init — offer the thesis, never demand it
-- **TASK-1127** — scripts/publish-positioning-pdfs.sh — batch-render docs/internal/positioning/*.md to PDF into the artifacts repo
+- **TASK-1127** — scripts/publish-positioning-pdfs.sh — batch-render docs/positioning/*.md to PDF into the artifacts repo
 - **TASK-1128** — positioning-PDF renderer: size table columns by content, not equal-split (narrow label columns)
 - **TASK-773** — aida list open: exclude perpetual standing-artifact types (vision/principle/term/constraint/folder/meta) from the open-work view by default
 - **TASK-783** — statusline: show 'away' + TTL-remaining when the operator is away (hide when home)
@@ -1768,7 +3071,7 @@ Specs merged since v0.14.0 (959):
 - **TASK-1203** — discipline: agents re-read lease/brief state before acting on remembered identifiers — idempotent not-found outcomes are not bugs (#1728)
 - **TASK-1201** — identify the auto-relaunch path that re-drove STORY-993 unprompted (#1722)
 - **TASK-1188** — Codex statusline parity: Codex now owns the terminal title — update guidance to disable [tui] terminal_title and document the tmux status-right path (#1633)
-- **TASK-b6b1278890774ef993d2ebc327862470-261** — Refine external-facing AIDA positioning for agent migration audiences (#1622)
+- **TASK-0426** — headless_tee env-var tests share global state — comment is misleading (#1622)
 - **TASK-1183** — Document the commit trailer as the standalone, portable adoption unit (#1621)
 - **TASK-1175** — burndown order=queue: implement TRUE added_at insertion order (not id order); added_at tiebreak in priority mode; keep priority default (#1595)
 - **TASK-1021** — Followup TASK (file at sign-off): wire `[autopilot]` into `docs/environment-variables.md` and the scaffolded `.aida/config.toml` comment block (#1563)
@@ -1777,17 +3080,17 @@ Specs merged since v0.14.0 (959):
 - **TASK-145** — handle_status_spec doc comment describes 'aida focus', but the function renders 'aida status <spec>' (#1550)
 - **SPIKE-75** — Evaluate Anthropic advisor tool (executor+advisor in-inference pairing) as a per-vendor EXECUTION capability behind the vendor adapter (#1536)
 - **TASK-0434** — Design first-class subsystem representation (#1536)
-- **TASK-b6b1278890774ef993d2ebc327862470-268** — Design specialized advisor routing by subsystem (#1536)
+- **TASK-0435** — Recovery doc: recipe 1's --delete-branch still surfaces cosmetic 'branch in use by worktree' error (#1536)
 - **TASK-0436** — Connect subsystem focus to memories docs and context loading (#1536)
-- **TASK-b6b1278890774ef993d2ebc327862470-270** — Define cross-subsystem arbitration and master advisor authority (#1536)
+- **TASK-0437** — MCP tool_file_finding: pr-as-string produces non-canonical from-review tag (#1536)
 - **TASK-1125** — Paper: write up the TASK-1123 supervised reviewer-bypass as a field observation (cause taxonomy for SPIKE-67 / section 13) (#1526)
 - **TASK-1163** — aida-assess skill drift: references missing .claude/skills/aida-intake.md and nonexistent 'backlog groom --pickable --apply --risk' flags (#1525)
 - **TASK-1058** — Multi-vendor coordination research + positioning doc refresh (June 2026) (#1522)
-- **TASK-1126** — Add a second workflow-walkthrough note to docs/archive/reviews/2026-07-flow-smoke.md (guard verification) (#1384)
-- **TASK-1123** — Add a workflow-walkthrough note to docs/archive/reviews/2026-07-flow-smoke.md (#1376)
-- **TASK-1119** — Flow smoke-test 3: append a third dated marker line to docs/archive/reviews/2026-07-flow-smoke.md (#1369)
-- **TASK-1118** — Flow smoke-test 2: append a second dated marker line to docs/archive/reviews/2026-07-flow-smoke.md (#1367)
-- **TASK-1115** — Flow smoke-test: add a dated marker line to docs/archive/reviews/2026-07-flow-smoke.md (#1365)
+- **TASK-1126** — Add a second workflow-walkthrough note to docs/flow-smoke.md (guard verification) (#1384)
+- **TASK-1123** — Add a workflow-walkthrough note to docs/flow-smoke.md (#1376)
+- **TASK-1119** — Flow smoke-test 3: append a third dated marker line to docs/flow-smoke.md (#1369)
+- **TASK-1118** — Flow smoke-test 2: append a second dated marker line to docs/flow-smoke.md (#1367)
+- **TASK-1115** — Flow smoke-test: add a dated marker line to docs/flow-smoke.md (#1365)
 - **SPIKE-76** — Resilience for multi-vendor agent dispatch: survive connection drops, agent crashes, and single-vendor dependence (#1347)
 - **STORY-756** — Surface aida why <file:line> as the README hero — lead with the 60-second magic, demote probe-framing (#1345)
 - **TASK-1079** — TUI drive-gate probe reads stderr but CLI emits --json errors on stdout (#1315)
@@ -1805,10 +3108,9 @@ Specs merged since v0.14.0 (959):
 - **TASK-875** — Spec Kit composition-seam demo: scaffold there, graph + trace + lifecycle here (#1103)
 - **TASK-0427** — Define migration decision matrix for Claude Code versus Codex CLI versus AIDA substrate (#1099)
 - **TASK-0422** — Design Codex replacement for Claude defer and session-communication flows (#1098)
-- **TASK-b6b1278890774ef993d2ebc327862470-258** — Evaluate Codex-compatible outer sandbox strategy for AIDA launches (#1098)
-- **TASK-b6b1278890774ef993d2ebc327862470-260** — Create end-to-end Codex migration validation runbook (#1093)
+- **TASK-0423** — aida queue done --force flag has blank --help description (#1098)
 - **TASK-0421** — Inventory Claude-specific workflow surfaces that need Codex replacements (#1092)
-- **TASK-b6b1278890774ef993d2ebc327862470-255** — Review Claude-to-Codex migration guidance for accuracy and tone (#1086)
+- **TASK-0420** — findings dismiss/promote --help embeds example SPEC-IDs (BUG-254, PR-219) per TASK-268 convention (#1086)
 - **TASK-886** — docs/getting-started.md: 'aida comment add --content' flag does not exist (positional only); minor walkthrough drifts (#1070)
 - **TASK-885** — OVERVIEW.md drift: wrong command names (goal-helper, db rel-def), stale skill count (22), incomplete type list (12/19), aida-tui crate omitted from workspace layout (#1069)
 - **TASK-874** — aida compete regression-catch rate at n>1 (productize the QA framing) (#1060)
@@ -1827,7 +3129,7 @@ Specs merged since v0.14.0 (959):
 - **TASK-819** — Doc drift: CLAUDE.md says aida history --spec <id>, actual flag is --id (#914)
 - **TASK-820** — Land the EPIC-35 gh-to-glab forge wiring-gap inventory (2026-06-14 GitLab Tier-2 audit) (#913)
 - **TASK-816** — Capture cross-vendor mailbox demo (Claude/Codex/Antigravity) as dated positioning evidence (#909)
-- **TASK-815** — Solo-mode MVP: docs/advanced/solo-mode.md runbook composing intake --apply --then-drain → queue integrate --watch (lock + keystone-park + mailbox escalation) (#905)
+- **TASK-815** — Solo-mode MVP: docs/solo-mode.md runbook composing intake --apply --then-drain → queue integrate --watch (lock + keystone-park + mailbox escalation) (#905)
 - **TASK-796** — Doc-intent part 4: drift-guard asserts surface-changing specs' interface_changes are REFLECTED in the docs (#897)
 - **TASK-795** — Doc-intent part 3: each manual entry backlinks to its shaping spec(s) via a machine-readable convention (#896)
 - **TASK-794** — Doc-intent part 2: documenter consumes the spec graph (--help + interface_changes + description/acceptance) into intent-bearing entries (#894)
@@ -1866,6 +3168,7 @@ Specs merged since v0.14.0 (959):
 - **STORY-743** — Behavioral journey self-test: drive the real binary through the human + agent core loops end-to-end so shipped behavior can't silently regress (#1290)
 - **TASK-984** — Catch raw-glyph-literal lint locally/earlier, not just at CI (recurring agent friction) (#1214)
 - **TASK-903** — Pre-commit gate: block bare SPEC-IDs in cli.rs /// doc comments (the recurring --help-leak trap) (#1163)
+- **TASK-0425** — Verify actions/download-artifact@v5 multi-artifact layout still works on next release tag (#1093)
 - **TASK-835** — Phase 3: migrate remaining raw glyph literals to the registry + CI lint blocking new ones (#948)
 - **TASK-825** — Add .gitlab-ci.yml mirroring the GitHub CI gates (Build + fmt --check + clippy correctness + mcp stdio suite) (#919)
 - **TASK-1206** — CI trace gate: fetch aida-store into a remote-tracking ref (a prior step leaves the branch checked out in .aida-store), and fail hard when the store cannot be loaded
@@ -2144,7 +3447,7 @@ Specs merged since v0.12.0 (99):
 - **TASK-722** — Seed positioning decision-aids: when-not-to-use-aida + composition (+ index→lifecycle recommendation) (#720)
 - **TASK-720** — Positioning doc: AIDA vs Claude Code Agent Teams (vs-agent-teams.md) (#719)
 - **STORY-540** — Single-writer scope-lane (docs lane): scope-owned agent fed by needs-docs flag + periodic sweep — SPIKE-10 MVP (#705)
-- **TASK-b6b1278890774ef993d2ebc327862470-249** — Document and scaffold Codex status-line support (#704)
+- **TASK-0413** — Closing summary in aida-pickup Step 6 over-claims State preamble for orchestrator template (#704)
 - **TASK-716** — Doc-sync: CLAUDE.md lists 13 requirement types but the model has 19 (change-request/principle/vision/constraint/decision/term undocumented) (#696)
 - **STORY-475** — Remote/auth-capable AIDA MCP transport (#665)
 - **SPIKE-13** — SPIKE: multi-agent budget-aware dispatching surface (per-agent headroom in aida status; brief-time budget check) (#659)
@@ -2299,7 +3602,7 @@ Specs merged since v0.11.0 (198):
 - **BUG-462** — Headless --no-human=both: implementer clean-exit-with-question is not routed to the advisor tier (BUG-459 sibling) (#551)
 - **BUG-460** — Advisor-gate (TASK-647) blocks the orchestrator's OWN auto-queue in headless drains — reviewer phase fails on 'needs advisor authority' (#550)
 - **BUG-453** — Headless drain: phase-1 watchdog kills PRODUCTIVE implementer sessions (no-commit-in-10m fires despite real file edits) (#545)
-- **TASK-b6b1278890774ef993d2ebc327862470-265** — parse_plan_followups should filter sentinel bullets (None, N/A, Nothing) (#532)
+- **TASK-431** — Integrate product-role recommendations with advisor autopilot (#532)
 - **TASK-271** — Tighten BUG-114 genuine-miss error message: candidate ids vs --resume semantics (#527)
 - **TASK-252** — TUI: overlay session-id truncation byte-slices &s.id[..12] — panic risk on a non-ASCII id (#525)
 - **BUG-444** — Phase-1 NoPr false-failure: empty-but-successful 'gh pr list' (eventual-consistency lag) classified as definitive NoPr, no retry — the dominant drain-failure cause (#520)
@@ -2336,16 +3639,16 @@ Specs merged since v0.11.0 (198):
 - **TASK-627** — Docs freshness spot-check before demo — getting-started.md + retire stale slideshow.html (#603)
 - **STORY-266** — [EPIC-29 1/5] Define aida-core public API contract — audit + freeze types/methods aida-tui consumes (#597)
 - **TASK-311** — Dialog-role spec audit: verify acceptance criteria match the primary caller's environment before filing (#596)
-- **TASK-682** — Retire/redirect docs/archive/rendered/slideshow.html — the OBE 2025-12 deck is still discoverable and actively misleading (#560)
+- **TASK-682** — Retire/redirect docs/slideshow.html — the OBE 2025-12 deck is still discoverable and actively misleading (#560)
 - **TASK-632** — Document the `[agents] bypass` knob in the discipline pack / CLAUDE.md agents.toml section (#534)
 - **TASK-530** — TASK: scaffolding-pack: link `backlog-grooming.md` from the auto-appended Discipline section in CLAUDE.md (#533)
-- **TASK-109** — docs/internal/git-verb-surface.md: design reference naming the convention (#531)
+- **TASK-109** — docs/git-verb-surface.md: design reference naming the convention (#531)
 - **TASK-456** — Discipline pack: add 'recursive-failure-risk fixes use keyboard, not drain' section to workflow-patterns.md (#526)
 - **TASK-258** — aida-review skill step 10 documents nonexistent 'aida queue remove --yes' flag (#521)
 - **ADR-2** — Role onboarding: implementer is the default role; surface roles at init; never leave the user role-undefined (#512)
 - **ADR-3** — Intake-triage model: captures land draft; approval is advisor-gated (role-or-interactive-human); advisor dispositions the inbox (#512)
 - **TASK-472** — Clarify in cross-agent-onboarding.md: file_finding is for triageable bugs/tasks, NOT session checkpoints (#510)
-- **TASK-b6b1278890774ef993d2ebc327862470-251** — aida-pickup.md + aida-pr.md: replace hand-written State preamble blocks with aida state-snapshot calls (#498)
+- **TASK-415** — Add list status shortcuts and open/closed aliases (#498)
 - **TASK-317** — aida queue move --to <N> slot numbering can diverge from role-filtered 'aida queue list' (#489)
 - **SPIKE-41** — AIDA hook bundle for lifecycle integration (SessionEnd→aida pull, PreCompact→snapshot, Stop→lease validate) (#479)
 - **SPIKE-29** — Claude Code agent teams (EXPERIMENTAL) — a third orchestration surface beyond subagents + workflows (#478)
@@ -2613,7 +3916,7 @@ Specs merged since v0.9.1 (103):
 - **TASK-564** — Document cross-agent hook pause/abort/defer semantics (#334)
 - **TASK-512** — Document aida:<subcommand> tag-namespace convention in docs/aida/ + CLAUDE.md + scaffolding-pack (#271)
 - **STORY-443** — Reshape aida init docs/ namespace: discipline pack to docs/aida/, keep docs/plans/ for project-authored plans (#268)
-- **TASK-476** — docs/advanced/multi-node.md: replace line-ref to current_user_id with symbol-ref (#262)
+- **TASK-476** — docs/multi-node.md: replace line-ref to current_user_id with symbol-ref (#262)
 - **TASK-540** — Sync docs/agents/codex-mcp-setup.md live copy → master template
 
 ### Infrastructure
@@ -2681,13 +3984,13 @@ Specs merged since v0.9.0 (22):
 ### Documentation
 
 - **TASK-495** — Antigravity /aida-pickup skill — consume STORY-426's MCP brief tools (list_briefs/read_brief/ack_brief) (#236)
-- **TASK-b6b1278890774ef993d2ebc327862470-250** — simple-mode-with-more-items State preamble PR row should include 'no PR yet' variant (#232)
+- **TASK-414** — Add opt-in AIDA-aware statusline bootstrap path (#232)
 - **TASK-487** — aida-cli/src/cli.rs: 75 other --help doc-comments still embed SPEC-IDs (TASK-268 convention) (#229)
 
 ### Internal
 
 - **TASK-448** — auto_claim_summary: drop unused 'lower' local; eq_ignore_ascii_case handles case both sides (#235)
-- **TASK-b6b1278890774ef993d2ebc327862470-253** — describe_drain_mode duplicates STATE_QUEUED/STATE_COMPLETED string literals (#224)
+- **TASK-417** — Add optional EARS-style requirement linting (#224)
 - **TASK-426** — headless_tee env-var tests share global state — comment is misleading (#220)
 - **TASK-497** — aida --asciinema: project-local default directory + spec-aware filename/title derivation (STORY-423 refinement)
 
@@ -2740,19 +4043,19 @@ Specs merged since v0.8.0 (114):
 - **STORY-407** — Empirical integration — connect Antigravity CLI 1.0.1 to AIDA's MCP coordination surface (N=2 agent validation) (#183, #187, #191, #194)
 - **BUG-328** — aida pull auto-bump: also promote Approved-with-merged-PR specs to Completed (not just Done specs) (#192)
 - **TASK-419** — aida headless tail --list: split lease into its own column (#184)
-- **TASK-b6b1278890774ef993d2ebc327862470-271** — MCP tool_claim_task: TOCTOU race lets two concurrent claims on the same spec both succeed (#180)
+- **TASK-438** — Design reliable fasttrack intake-to-implementation lane (#180)
 - **BUG-327** — BUG-280 hole: /aida-review skill template's AskUserQuestion ban is paper enforcement — reviewer reasoned past it, no verdict file written (#179)
 - **BUG-311** — aida queue work --steal silently fails to end dormant lease — orchestrator re-emits 'pass --steal' error despite the flag being passed (#178)
 - **BUG-310** — MCP-created specs are not consistently visible to local CLI (#177)
 - **BUG-307** — Orchestrator: auto-detect + auto-clean dormant leases (process dead) before refusing on lease conflict (#176)
 - **BUG-312** — aida session leases display: 8-char prefix collides on HLC-derived UUIDs in the same generation window — show enough chars to disambiguate (#175)
 - **TASK-437** — MCP tool_file_finding: pr-as-string produces non-canonical from-review tag (#168)
-- **TASK-b6b1278890774ef993d2ebc327862470-269** — MCP tool_post_directive: validate verb against drain|pause|exit (#167)
-- **TASK-b6b1278890774ef993d2ebc327862470-272** — MCP resolve_punt/escalate_punt: use write_atomic, not std::fs::write, for punt-response files (#166)
+- **TASK-436** — Connect subsystem focus to memories docs and context loading (#167)
+- **TASK-439** — Tree output hides real parent details in group headers (#166)
 - **BUG-286** — Orchestrator phases 3-6: retry transient gh/git network errors before classifying as failure (#159)
 - **BUG-285** — BUG-269 gate has a hole — 'aida queue done --yes' succeeds with no open PR (tonight's TASK-413/TASK-416 evidence) (#158)
 - **TASK-416** — state-snapshot --json: PlanRow serialization shape-inconsistent with PrRow (#157)
-- **TASK-b6b1278890774ef993d2ebc327862470-263** — TUI: arm TERMINAL_NEEDS_RESTORE gate BEFORE enable_raw_mode to close micro-race window (#155)
+- **TASK-429** — Define advisor autopilot policy envelope (#155)
 - **BUG-280** — Reviewer skill under --no-human=both posts verdict to PR but skips verdict-file AND tries to AskUserQuestion (#152)
 - **BUG-238** — Plan ## Followups parse is skipped when a spec is marked Completed directly (bypasses queue done + auto-bump) (#151)
 - **TASK-328** — Repo-wide audit: trace: markers in /// doc comments leak SPEC-IDs into --help text (#147)
@@ -2776,7 +4079,7 @@ Specs merged since v0.8.0 (114):
 - **TASK-484** — Restore or remove AGENTS.md (CLAUDE.md references it as scaffolded but it doesn't exist) (#214)
 - **TASK-485** — aida init: propagate docs/agents/ directory to new projects via templates (#214)
 - **STORY-318** — Periodic ecosystem review — recurring scan of Claude Code + neighbor-tool capabilities, fed into AIDA's backlog (#212)
-- **TASK-339** — docs/internal/architecture/autonomy-and-escalation.md — the autonomy modes, escalation cascade, and inter-agent communication architecture (#208)
+- **TASK-339** — docs/architecture/autonomy-and-escalation.md — the autonomy modes, escalation cascade, and inter-agent communication architecture (#208)
 - **SPIKE-6** — Spike: skillfold compatibility — can AIDA's skill templates compile to skillfold YAML for cross-platform (Cursor, Codex)? (#200)
 - **TASK-288** — TUI prior-art study: git-clone + analyze Claude Squad / crystal / vibe-kanban / vibe-tree / cmux / Conductor (prereq for STORY-244) (#197)
 - **TASK-447** — aida queue done --skip-pr-check flag has blank --help description (#196)
@@ -2787,9 +4090,9 @@ Specs merged since v0.8.0 (114):
 - **TASK-406** — Recovery flow: gh pr merge --delete-branch trips on main-in-worktree; document worktree-aware merge sequence (#160)
 - **TASK-413** — Closing summary in aida-pickup Step 6 over-claims State preamble for orchestrator template (#156)
 - **TASK-412** — simple-mode-empty template ▶ row contradicts Step 5c — recommend Stop here when PR already open (#154)
-- **TASK-b6b1278890774ef993d2ebc327862470-257** — queue-done gate creates chicken-and-egg with /aida-pr status check (#153)
+- **TASK-422** — Design Codex replacement for Claude defer and session-communication flows (#153)
 - **TASK-338** — Glossary: pin down AIDA's orchestration / session / autonomy machinery vocabulary (#150)
-- **TASK-337** — docs/archive/positioning/vs-claude-code-subagents.md — where AIDA sits vs Claude Code's /agents subagents (#149)
+- **TASK-337** — docs/positioning/vs-claude-code-subagents.md — where AIDA sits vs Claude Code's /agents subagents (#149)
 - **TASK-319** — Codify the 'don't retroactively edit dated historical artifacts' convention (SPIKE / PROMPT_HISTORY / dated docs) (#148)
 - **SPIKE-10** — SPIKE: Multi-advisor coordination — subsystem-scoped advisors + parent→sibling initiation + bidirectional substrate propagation (#141)
 - **SPIKE-9** — SPIKE: MCP server as the inter-agent communication bus — evaluate vs file-handshakes (#139)
@@ -2804,7 +4107,7 @@ Specs merged since v0.8.0 (114):
 ### Infrastructure
 
 - **TASK-290** — CI: upgrade actions to Node.js 24-compatible versions (actions/checkout v4→v5, arduino/setup-protoc) before Sep 2026 deadline (#142)
-- **TASK-b6b1278890774ef993d2ebc327862470-256** — Clean up 3 build warnings in aida-cli main.rs (origin_pushed unused, capitalize dead) (#137)
+- **TASK-421** — Inventory Claude-specific workflow surfaces that need Codex replacements (#137)
 - **TASK-284** — pre-release-check.sh: use portable date parsing (date -d is GNU-only; falls back to always-dispatch on BSD/macOS) (#135)
 - **TASK-389** — pre-release-check.sh: no-runs path never triggers — empty array produces tab-separated null row, not empty string (#124)
 
@@ -2907,7 +4210,7 @@ Specs merged since v0.7.0 (81):
 - **TASK-289** — README: AIDA's defensible niche statement (8 dimensions from 2026-05-16 competitive analysis) (#93)
 - **TASK-279** — Rename role:dialog's user-facing identity to 'advisor' (keep internal role name) (#92)
 - **TASK-277** — Sample 'first project' walkthrough in docs/ — concrete AIDA-from-zero example (#91)
-- **TASK-276** — README: surface docs/internal/positioning/ links (vs-ultraplan / vs-ultrareview / vs-karpathy-md / vs-saas-pm) (#90)
+- **TASK-276** — README: surface docs/positioning/ links (vs-ultraplan / vs-ultrareview / vs-karpathy-md / vs-saas-pm) (#90)
 - **TASK-274** — README: 'Getting started in 5 minutes' section — aida init → add → pickup → PR walkthrough (#89)
 - **TASK-273** — Add spec-lifecycle flow diagram + State/Verb table to README (alpha onboarding) (#88)
 - **TASK-275** — README: install instructions for prebuilt binary tarball + build-from-source paths (#87)
@@ -3011,11 +4314,11 @@ Specs merged since v0.5.0 (16):
 
 ### Features
 
-- **STORY-42** — Story 2b: Auto-suffix preferred id when taken; prompt to confirm (#13)
-- **TASK-31** — [FR-215 test] child req with parent (#12)
-- **TASK-32** — [FR-215 verify] child with parent (#12)
-- **TASK-33** — [FR-215 v2] child (#12)
-- **TASK-34** — Convention: v2/v3 follow-ups must be filed as STORYs, not described in EPIC body (#12)
+- **STORY-42** — aida queue work [<id>]: one-shot session-setup + claude-launch for a queued item (skill-routed by item type) (#13)
+- **TASK-31** — aida session start --launch: pass --name to claude (derived from scope+branch+role) for /resume picker + terminal title clarity (#12)
+- **TASK-32** — TASK-62 follow-up: cross-platform bg_worker test (Windows-capable home-dir isolation) (#12)
+- **TASK-33** — aida queue list --tree: group entries by parent EPIC for visual cluster overview (#12)
+- **TASK-34** — TASK-76 follow-up: add 'retry later' option to held-branch pre-flight prompt + accept Ctrl+C / empty input as cancel (#12)
 - **TASK-36** — aida add: warn loudly when agreed-id block is exhausted (silently switches to node-aware format today) (#12)
 - **TASK-78** — aida pull: integrate merge-gate run (--gate flag or AIDA_AUTO_MERGE_GATE config) (#12)
 
@@ -3024,7 +4327,7 @@ Specs merged since v0.5.0 (16):
 - **BUG-83** — BUG-81 follow-up: aida role enter's 'Queued for this role' section shows spec_id, not agreed_id (#14)
 - **BUG-84** — commit-msg hook rejects comma-separated scopes (fix(a,b): ...); conventional-commits spec allows them (#14)
 - **BUG-82** — aida db merge-gate assigns agreed-IDs that collide with existing requirements (skipped collision check) (#13)
-- **BUG-34** — [test] dispense skip verification (#12)
+- **BUG-34** — /aida-review skill doesn't flip the auto-filed review story's status (stays Approved, never In Progress/Completed) (#12)
 - **BUG-81** — aida queue list displays spec_id (long form) instead of agreed_id (short form) when both exist (#12)
 
 ### Internal
@@ -3058,7 +4361,7 @@ Specs merged since v0.4.5 (73):
 - **FR-271** — id_format counter_scope: per-type vs global counter mode
 - **FR-281** — aida db block verify — consistency check between nodes.toml and blocks.yaml
 - **SPIKE-2** — Ability to edit existing comment
-- **STORY-42** — Story 2b: Auto-suffix preferred id when taken; prompt to confirm
+- **STORY-42** — aida queue work [<id>]: one-shot session-setup + claude-launch for a queued item (skill-routed by item type)
 - **STORY-43** — Story 4: aida node acquire --hijack <id> with mark-in-place when reachable
 - **STORY-44** — EPIC-9 Story 4: ~/.aida/preferences.toml — preferred_node_id + email defaults
 - **STORY-46** — Expand aida add interactive prompts: title + type + description + priority
@@ -3106,7 +4409,7 @@ Specs merged since v0.4.5 (73):
 
 ### Internal
 
-- **STORY-41** — Story 2a: Node id is String, not u32
+- **STORY-41** — Review PR-11: EPIC-20 batch 11: session_start robustness + extractor/search FTS5 fixes + workflow polish
 - **TASK-19** — Switch aida dev activate PS1 to splice semantics for clean composition with roles
 
 ### Other
@@ -3298,22 +4601,22 @@ Specs merged since the start of history (681):
 ### Features
 
 - **EPIC-0365** — EPIC-0365 _(spec not in store)_
-- **FR-0146** — FR-0146 _(spec not in store)_
-- **FR-0148** — FR-0148 _(spec not in store)_
-- **FR-0152** — FR-0152 _(spec not in store)_
-- **FR-0153** — FR-0153 _(spec not in store)_
-- **FR-0172** — FR-0172 _(spec not in store)_
-- **FR-0175** — FR-0175 _(spec not in store)_
-- **FR-0183** — FR-0183 _(spec not in store)_
-- **FR-0184** — FR-0184 _(spec not in store)_
-- **FR-0187** — FR-0187 _(spec not in store)_
-- **FR-0188** — FR-0188 _(spec not in store)_
-- **FR-0191** — FR-0191 _(spec not in store)_
-- **FR-0226** — FR-0226 _(spec not in store)_
-- **FR-0227** — FR-0227 _(spec not in store)_
-- **FR-0232** — FR-0232 _(spec not in store)_
-- **FR-0281** — FR-0281 _(spec not in store)_
-- **FR-0283** — FR-0283 _(spec not in store)_
+- **FR-0146** — Split panel Requirements List view button
+- **FR-0148** — Release management skill (/aida-release)
+- **FR-0152** — upon clear search reposition to center selected...
+- **FR-0153** — Drag requirement in requirements list should scroll
+- **FR-0172** — User-Requirements View with Configurable Hierarchy
+- **FR-0175** — New Project
+- **FR-0183** — AI Prompts in settings
+- **FR-0184** — hotkey to go to prev/next req
+- **FR-0187** — Command Support
+- **FR-0188** — When search mode is active and reqs are found a...
+- **FR-0191** — Sprint Requirement Type
+- **FR-0226** — AIDA_AUTHOR environment variable for AI authorship attribution
+- **FR-0227** — Default owner depending on state
+- **FR-0232** — Edit req should show the tabs same as Detail view
+- **FR-0281** — aida db block verify — consistency check between nodes.toml and blocks.yaml
+- **FR-0283** — First-class numeric weight/score field on specs (beyond high/med/low priority)
 - **FR-0285** — FR-0285 _(spec not in store)_
 - **FR-0295** — FR-0295 _(spec not in store)_
 - **FR-0297** — FR-0297 _(spec not in store)_
@@ -3326,40 +4629,40 @@ Specs merged since the start of history (681):
 - **FR-0319** — FR-0319 _(spec not in store)_
 - **REQ-0231** — REQ-0231 _(spec not in store)_
 - **SPEC-198** — SPEC-198 _(spec not in store)_
-- **STORY-0321** — STORY-0321 _(spec not in store)_
-- **STORY-0322** — STORY-0322 _(spec not in store)_
-- **STORY-0323** — STORY-0323 _(spec not in store)_
-- **STORY-0324** — STORY-0324 _(spec not in store)_
-- **STORY-0325** — STORY-0325 _(spec not in store)_
-- **STORY-0326** — STORY-0326 _(spec not in store)_
-- **STORY-0327** — STORY-0327 _(spec not in store)_
-- **STORY-0369** — STORY-0369 _(spec not in store)_
-- **STORY-0372** — STORY-0372 _(spec not in store)_
-- **STORY-0374** — STORY-0374 _(spec not in store)_
-- **STORY-0375** — STORY-0375 _(spec not in store)_
-- **TASK-0373** — TASK-0373 _(spec not in store)_
+- **STORY-0321** — Review PR-98: fix(reviewer): standalone reviewer end-of-command summary (BUG-226)
+- **STORY-0322** — Review PR-99: fix(queue): recognize pr-N reviewer-snapshot branches in in-flight display (BUG-229)
+- **STORY-0323** — Review PR-100: fix(findings): findings promote actually queues the finding (BUG-231)
+- **STORY-0324** — Review PR-101: fix(queue): recovery hints suggest currently-runnable commands (BUG-236)
+- **STORY-0325** — Punt ledger — record every design-fork decision as structured metadata; analyze for patterns that become recorded principles
+- **STORY-0326** — Review PR-102: [AI:claude] fix(zen): corroborate AIDA_ZEN provenance before trusting zen mode (BUG-237)
+- **STORY-0327** — Review PR-103: [AI:claude] fix(orchestrator): reconcile against reality before declaring a phase failure (BUG-241)
+- **STORY-0369** — Review PR-144: fix(tui): restore terminal on SIGTERM/SIGINT before exit (BUG-110)
+- **STORY-0372** — Review PR-147: [AI:claude] fix(cli): demote trace: markers from /// doc comments in cli.rs (TASK-328)
+- **STORY-0374** — aida-worker: 'watch batch:NAME' directive that re-issues the drain on completion until file is edited
+- **STORY-0375** — Review PR-149: [AI:claude] docs(positioning): vs-claude-code-subagents.md — within-conversation vs cross-conversation layer (TASK-337)
+- **TASK-0373** — Cross-project (multi-repo) digest aggregation
 
 ### Fixes
 
-- **BUG-0308** — BUG-0308 _(spec not in store)_
-- **BUG-0381** — BUG-0381 _(spec not in store)_
-- **STORY-0367** — STORY-0367 _(spec not in store)_
-- **TASK-0374** — TASK-0374 _(spec not in store)_
+- **BUG-0308** — auto-complete failure: phase 1 (implementer) on TASK-437
+- **BUG-0380** — aida show <ID> emits 'fatal: Not a valid object name main' inline on repos with non-main default branch
+- **BUG-0381** — MCP list_requirements silently returns empty on any status filter
+- **STORY-0367** — Review PR-142: ci: upgrade actions to Node.js 24-compatible versions (TASK-290)
+- **TASK-0374** — `audience: public` memory-frontmatter convention — document it and tag the
 
 ### Documentation
 
 - **EPIC-0320** — EPIC-0320 _(spec not in store)_
-- **FR-0220** — FR-0220 _(spec not in store)_
-- **FR-0221** — FR-0221 _(spec not in store)_
-- **FR-0222** — FR-0222 _(spec not in store)_
+- **FR-0220** — Break link relationship
+- **FR-0221** — Sprint Planning Support
+- **FR-0222** — Report Generation
 - **REQ-0219** — REQ-0219 _(spec not in store)_
 - **REQ-0303** — REQ-0303 _(spec not in store)_
-- **STORY-0376** — STORY-0376 _(spec not in store)_
+- **STORY-0376** — Review PR-150: [AI:claude] docs(discipline): machinery-glossary.md — canonical defs for AIDA's orchestration vocabulary (TASK-338)
 
 ### Infrastructure
 
-- **BUG-0380** — BUG-0380 _(spec not in store)_
-- **STORY-0379** — STORY-0379 _(spec not in store)_
+- **STORY-0379** — Review PR-153: docs(skill): /aida-pr accepts In Progress under orchestrator mode (TASK-b6b1278890774ef993d2ebc327862470-257)
 
 ### Other
 

@@ -1272,7 +1272,10 @@
     } catch (_) {}
     return 'light';
   }
+  // trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
+  let currentThemePref = getStoredThemePref();
   function applyThemePref(pref, persist = false) {
+    currentThemePref = pref;
     const effective = pref === 'dark' ? 'terminal' : (pref === 'light' ? 'paper' : (mql && mql.matches ? 'terminal' : 'paper'));
     document.documentElement.setAttribute('data-theme', effective);
     if (persist) {
@@ -1282,13 +1285,13 @@
       btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-pick') === pref));
     });
   }
-  applyThemePref(getStoredThemePref(), false);
+  applyThemePref(currentThemePref, false);
   themePicks.forEach(btn => {
     btn.addEventListener('click', () => applyThemePref(btn.getAttribute('data-theme-pick'), true));
   });
   if (mql && mql.addEventListener) {
     mql.addEventListener('change', () => {
-      if (getStoredThemePref() === 'system') applyThemePref('system', false);
+      if (currentThemePref === 'system') applyThemePref('system', false);
     });
   }
 

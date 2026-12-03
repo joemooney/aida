@@ -576,7 +576,7 @@ pub(crate) fn render_bundle_human_cards(
         }
     }
 
-    // trace:TASK-3977 | ai:codex
+    // trace:TASK-3977 TASK-3674 | ai:codex
     if let Some(context) = &bundle.codegraph_context {
         let section = format_codegraph_batch_context_markdown(context, None);
         out.push_str(&sanitize_terminal_text(&section, true));
@@ -1456,6 +1456,48 @@ mod tests {
         assert!(html.contains(r#"<meta http-equiv="Content-Security-Policy""#));
         assert!(!html.contains("SARIF"));
         assert!(render_bundle_html(&bundle, true).contains("SARIF suppressions (§3.27.23)"));
+    }
+
+    // trace:TASK-3674 | ai:codex
+    #[test]
+    fn task3674_terminal_cards_render_optional_review_context() {
+        use aida_core::review_engine::{CodegraphFileFanIn, CodegraphReviewContext};
+        let mut bundle = sample_bundle();
+        let heading = "CodeGraph AST Blast-Radius & Cross-File Caller/Callee Context";
+        let cards = render_bundle_human_cards(&bundle, None);
+        assert!(!cards.contains("Challenger note:"));
+        assert!(!cards.contains(heading));
+
+        bundle.adversarial.as_mut().unwrap().note =
+            Some("Vérify callers\n\x1b[2JCheck signatures".into());
+        bundle.codegraph_context = Some(CodegraphReviewContext::default());
+        let cards = render_bundle_human_cards(&bundle, None);
+        assert!(cards.contains("Challenger note: Vérify callers\nCheck signatures"));
+        assert!(!cards.contains("\x1b[2J"));
+        assert!(!cards.contains(heading));
+
+        let context = bundle.codegraph_context.as_mut().unwrap();
+        context.file_fan_in = vec![
+            CodegraphFileFanIn {
+                file_path: "src/\u{202e}entrée.rs".into(),
+                distinct_caller_files: 3,
+                inbound_edges: 4,
+                is_high_fan_in_hub: true,
+            },
+            CodegraphFileFanIn {
+                file_path: "src/parse.rs".into(),
+                distinct_caller_files: 1,
+                inbound_edges: 2,
+                is_high_fan_in_hub: false,
+            },
+        ];
+        bundle.adversarial = None;
+        let cards = render_bundle_human_cards(&bundle, None);
+        assert_eq!(cards.matches(heading).count(), 1);
+        assert!(cards.contains("src/entrée.rs") && !cards.contains('\u{202e}'));
+        assert!(cards.contains("4 inbound AST edges") && cards.contains("[HIGH BLAST-RADIUS HUB]"));
+        assert!(cards.contains("src/parse.rs") && cards.contains("2 inbound AST edges"));
+        assert!(!cards.contains("Challenger note:"));
     }
 
     // trace:STORY-3283 | ai:antigravity
