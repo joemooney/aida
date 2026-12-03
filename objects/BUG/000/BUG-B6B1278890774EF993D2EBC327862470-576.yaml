@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-576
 agreed_id: BUG-2816
 title: 'INCIDENT recurrence: merge-hold-gate (pull_request_target) ends in startup_failure on every PR since ~2026-12-02 23:16Z; trains paused'
 description: 'Same symptom as BUG-2637 (2026-11-16, self-recovered after ~2h): every merge-hold-gate run is event=pull_request_target, conclusion=startup_failure, 0 jobs. Last success 22:36Z; still failing at 03:27Z (4h+). Only this workflow is affected: CI''s ubuntu-latest jobs still run and pass, so it isn''t hosted-runner minutes or billing. .github/workflows/merge-hold-gate.yml is unchanged since 2026-11-15 (6c8d95215bc) and has no uses: actions (permissions: statuses: write). Close/reopen doesn''t help (advisor). Impact: required check missing, so trains #5117/#5118/#5119 stall; p80 #5116 is approved + FULL green but can''t land. Suspects: a repo/account Actions setting change around 23:00Z (workflow permissions read-only refusing statuses: write; pull_request_target / fork-PR approval policy) or a GitHub incident. Runbook: docs/advanced/ci-startup-failure.md (STORY-2856). BUG-2637''s recovery note: the gate re-ran on a PR body edit once GitHub recovered. Needs Joe (GitHub settings). Found by the integration seat.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T04:28:38.474980108Z
-modified_at: 2026-12-03T06:33:42.155783583Z
+modified_at: 2026-12-03T09:12:52.851738123Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -38,6 +38,13 @@ comments:
   modified_at: 2026-12-03T06:33:42.155783583Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23abd-1144-71f2-a07a-87ff78002152
+  author: joe
+  content: 'PRODUCT (2026-12-03 07:10Z): proposed closing slice: a docs-only runbook update, integration track, drain. AC1: docs/advanced/ci-startup-failure.md names GitHub''s pull_request_target default policy (enforced 2026-12-02) as the first check when a pull_request_target run ends startup_failure with 0 jobs, and says where an operator inspects the repo''s Actions event policy. AC2: it records the fix in place: policy 20363 ''merge-hold-gate: allow pull_request_target (owner only)'', scoped to .github/workflows/merge-hold-gate.yml. It also states the consequence: a PR opened by any other actor (bot, collaborator) is blocked at startup until that actor is added. And it states why pull_request_target is kept (trusted base-branch workflow, TASK-3009). No workflow or code change. Seats still never change repo settings (step 5 stands).'
+  created_at: 2026-12-03T07:09:34.504168901Z
+  modified_at: 2026-12-03T07:09:34.504168901Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23a2a-6af7-7462-b11d-8f0e15395a57
   author: joe
@@ -45,6 +52,16 @@ history:
   session_id: 01a22f54-30e9-7cd2-b215-6a6b26f10f3b
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a23b2d-9573-7b30-899e-e52656f29f59
+  author: joe
+  timestamp: 2026-12-03T09:12:52.851730489Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 10b6c9f84a463fa27d0e9b0a91251d492e9a5dde
   branch: integration
