@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-03T16:03:17.208419933Z
+modified_at: 2026-12-03T16:04:12.016523929Z
 req_type: Bug
 tags:
 - strict
@@ -67,6 +67,29 @@ comments:
   created_at: 2026-12-01T13:40:36.555466854Z
   modified_at: 2026-12-01T13:40:36.555466854Z
   session_id: 01a231b2e184
+- id: 01a23ca6-27c5-7252-b8aa-58ffbc1d6456
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5040):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 518dd2feec25
+    Recorded: 2026-12-01T14:02:20.305492372+00:00
+    Findings:
+    1. seat_clone.rs:1853-1867 and queue_cmd/work.rs:4548-4565. Automatic teardown does not enforce fresh origin proof on the final commit inventory. The first scan drops origin-tracking refs from the inventory, and the final KeepUnshipped probe still accepts clone tracking refs and host-local reachability. It also reuses the initial patch and merge exemptions on every retry without checking that their origin witnesses still exist. A new non-HEAD ref can escape the strict scan while HEAD is unchanged, and a deleted or rewritten origin branch can invalidate a patch witness that teardown still accepts. Bind the proof to all relevant local refs and stash entries and the exact origin witnesses, and verify those bindings at guarded removal. Retain the seat if either changed.
+    2. queue_cmd/work.rs:4548-4575. The journal CAS records an attempt, then releases the ownership boundary before tree teardown and unconditional lease release by ID. The guarded destroy checks HEAD, local holders and mail, but it does not compare the lease or owner generation. A resumed or reassigned lease can be stamped during the probes or an admission retry, and the stale reclaimer can then revoke or unlink the replacement lease. Bind retirement and lease release to the exact lease and ownership generation and refuse a change.
+    3. queue_cmd/work.rs:6389-6396. The ordinary scope recovery branch replaces session_end with release_lease_files. That helper removes the local lease, grant and manifest but omits session_end's shared coordination-claim release and lane-exit reconciliation. If pickup stops after retiring the tree and before the successor acquires ownership, the old claim and stale spec state can survive a reported successful retirement. Preserve the ordinary end lifecycle, including release bound to the retiring owner, and cover a failed successor pickup.
+    4. seat_clone.rs:1825-1857. Only the leased branch is fetched, while proofs against every other advertised head can use that head only when its object already exists locally. An unchanged seat commit already reachable from a newer origin base or another branch is refused if the host has yet to fetch the newer tip. This also prevents the pure-base-merge proof when origin HEAD advances beyond locally available objects before pickup. Fetch or otherwise prove reachability from the exact advertised witnesses, subject to explicit bounds.
+    5. seat_clone.rs:1830-1839 and 1876-1882. The pure-merge proof uses origin HEAD as the base for every lane. A clean merge of the actual target of a release or stacked PR can fail, while an ancestor of origin HEAD can qualify without any evidence it belongs to this lane's selected base. Resolve and bind the actual base for the lane before granting the merge exemption.
+    6. seat_clone.rs:1884-1888. The patch index includes at most 4,096 non-merge commits reachable from the PR tip. A published equivalent patch outside that window produces the same refusal as unpublished work, despite AC1's stated reachability criterion. Use a bounded continuation or index, or explicitly declare the reachability limit in the slice and report a budget refusal distinctly.
+    7. seat_clone.rs:1853-1877 and queue_cmd/work.rs:6389-6396. The automatic proof treats local slice checkpoint tags as ordinary unpublished history and requires patch equivalence for them before teardown runs. This bypasses the existing checkpoint salvage path for a published branch in ordinary scope recovery. For example, a published HEAD with an abandoned checkpoint tag is blocked before the guarded teardown can bundle that checkpoint. Preserve the checkpoint-retention behavior and cover it in ordinary dispatch.
+    8. queue_cmd/work.rs:1006 and seat_clone.rs:1825. canonical_resume_branch is also called during dry-run and WIP admission. The new lookahead calls refresh_origin_branch, whose explicit refspec updates the shared origin tracking ref and writes objects. Keep these preflights read-only with respect to shared tracking refs and defer publication fetches to an admitted dispatch or use separate temporary evidence.
+    9. seat_clone.rs:1821-1824 and 1852-1863. The new destructive proof checks porcelain and commit refs but omits pending merge state. Git can report clean porcelain while MERGE_HEAD holds an uncommitted merge parent, and that parent can be absent from HEAD, normal refs and the stash. Use the existing has_pending_merge guard before retirement and retain the seat when that state exists or cannot be read.
+    10. tests/bug_2455_force_claim_clone_tests.rs:476-550. The new fixture exercises the branch preflight helper only. It would still pass if canonical pickup or the same-scope dispatch never reached the new path, and it omits a successful exact-commit publication case as well as publication and lease changes during teardown. Its bug_2805_bwrap_ prefix also misses the mandatory live-bwrap test selector and inventory, which recognize bug_2455_bwrap_ for this family. Add normal-entry and changed-evidence regressions and enroll them in the forced-live lane.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-03T16:04:11.845674319Z
+  modified_at: 2026-12-03T16:04:11.845674319Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
