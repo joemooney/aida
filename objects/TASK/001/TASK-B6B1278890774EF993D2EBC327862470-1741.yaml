@@ -12,12 +12,13 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T20:55:14.269786986Z
-modified_at: 2026-12-03T15:42:16.334781008Z
+modified_at: 2026-12-03T15:42:44.088610426Z
 req_type: Task
 tags:
 - carried-from:BUG-2715
 - finding-hash:2dd889b6
 - from-review:BUG-2715
+- operator-held
 relationships:
 - rel_type: References
   target_id: 01a20525-9a9d-72f1-9273-2cd721ba2308
@@ -37,6 +38,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a23c92-e935-7dc1-ba85-9d6b6279a216
+  author: joe
+  timestamp: 2026-12-03T15:43:10.645855240Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-03T15:42:44.088610426Z
+deferred_until: manual:advisor
+deferred_reason: lease code; wait for dell1 lanes
 filed_at:
   code_sha: 5a9d800a7269daf635a7bf70e3a7fdb01e680528
   branch: pr-4891
