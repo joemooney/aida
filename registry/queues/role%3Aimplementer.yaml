@@ -378,13 +378,6 @@
   added_at: 2026-12-01T08:59:05.033304108Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a22737-248e-7180-95be-01a434fc5b3c
-  position: -1561000
-  added_by: role:implementer
-  note: 'r3 STOP: verified-train bypass; sketch signed'
-  added_at: 2026-12-01T05:30:48.054223394Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a21272-0001-7041-9d91-e0fef9f67516
   position: -1558000
   added_by: role:implementer
