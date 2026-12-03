@@ -16,12 +16,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 4947` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T08:49:01.538117777Z
-modified_at: 2026-11-30T08:49:12.759480615Z
+modified_at: 2026-12-03T23:42:52.850307959Z
 req_type: Story
 relationships:
 - rel_type:
@@ -29,12 +29,29 @@ relationships:
   target_id: 01a22b2e-35ed-7560-a255-0ac590f835ef
   created_at: 2026-11-30T08:49:12.759444631Z
   created_by: dirtlab
+comments:
+- id: 01a23e4a-354a-70f0-b2b7-7b9c4785492d
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #4947 closed on the forge without merging.'
+  created_at: 2026-12-03T23:43:00.426038404Z
+  modified_at: 2026-12-03T23:43:00.426038404Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a22ba4-e6ce-7fb1-a89d-6cc27a9489f1
   author: dirtlab
   timestamp: 2026-11-30T08:49:17.006711582Z
   session_id: 01a22b70a6b2
   changes: []
+- id: 01a23e4a-354a-70f0-b2b7-7ba11a139881
+  author: aida-auto-bump
+  timestamp: 2026-12-03T23:43:00.426043793Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
   branch: main
