@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-03T23:39:39.705442302Z
+modified_at: 2026-12-03T23:40:07.678545061Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -613,10 +613,16 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a23e47-f57b-7f32-ba5f-bdf92185187b
+  author: joe
+  timestamp: 2026-12-03T23:40:33.019075066Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-12-03T16:10:31.129117706Z
-deferred_until: manual:joe
-deferred_reason: over cap with data-loss findings; needs single-writer design
+deferred_until: manual:advisor
+deferred_reason: Joe chose redesign; sketch first, dell1 lane
 execution_mode: drain
 filed_at:
   code_sha: 15d4cd06bdefaf0d327f22172a3eef55fceda595
