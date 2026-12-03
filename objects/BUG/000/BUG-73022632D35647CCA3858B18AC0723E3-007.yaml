@@ -12,8 +12,13 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:52:54.111630969Z
-modified_at: 2026-12-01T22:58:01.867527862Z
+modified_at: 2026-12-03T15:40:27.767290808Z
 req_type: Bug
+relationships:
+- rel_type: Supersedes
+  target_id: 01a23421-ea0d-7342-a6b3-540140873597
+  created_at: 2026-12-03T15:40:03.542829677Z
+  created_by: joe
 comments:
 - id: 01a233d4-5240-7f11-b4ba-6e722407bbde
   author: dirtlab
@@ -22,6 +27,13 @@ comments:
   modified_at: 2026-12-01T22:58:01.867527862Z
   session_id: 01a233c12d4d
   harness_version: codex-cli 0.167.0
+history:
+- id: 01a23c90-d3b2-7672-9625-b6f1da91102a
+  author: joe
+  timestamp: 2026-12-03T15:40:54.066066940Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 81ae99c362
