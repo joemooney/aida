@@ -17,8 +17,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-04T04:34:20.040568340Z
+modified_at: 2026-12-04T04:35:09.128138109Z
 req_type: Bug
+tags:
+- operator-held
 relationships:
 - rel_type:
     custom: implemented-by
@@ -1302,6 +1304,16 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23f56-34fb-77d0-975a-9b0956906deb
+  author: joe
+  timestamp: 2026-12-04T04:35:43.995959646Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-04T04:35:09.128138109Z
+deferred_until: manual:joe
+deferred_reason: final round failed (tests don't compile + pin design unsound); recommend immutable launch-base design
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
