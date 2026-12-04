@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T15:59:02.912514372Z
+modified_at: 2026-12-04T16:46:24.388180983Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -289,6 +289,33 @@ comments:
   modified_at: 2026-12-04T15:35:15.810344773Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a241f3-c01d-7743-9224-900250f5c6a6
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `ced850d8888e992143b25984b134361faffa6f95` with the native working-tree changes applied. Merge base: `7b04ed9fccd9520a88d5c713fefc46d48ad3374b`. The patch from the merge base spans 47 added/deleted lines in the test module of `aida-cli-lib/src/admission_owner.rs`; the native rework itself spans 59. Checked the merge-base diff, HEAD diff, and untracked inventory.
+
+    AC1: [evidence: behavioral-test] The fixtures at `aida-cli-lib/src/admission_owner.rs:1376` and `:1425` drive `ship_admission` with `wait_secs = 1`. The handoff waits for publication and gives the caller 100 ms more scheduling headroom. The refusal fixture swaps the holder after the first busy result and requires the replacement in the diagnostic.
+
+    AC2: [evidence: behavioral-test] The fixture at `aida-cli-lib/src/admission_owner.rs:1921` observes the published intent, checks for shared-holder evidence and a busy result, and captures the return time before the join. The caller must return at or after the original 18 s deadline and before the shared holder begins release at about 19 s. Success after the deadline fails the existing result assertion.
+
+    AC3: [evidence: documentation-inspection] [PR #5139](https://github.com/joemooney/aida/pull/5139) contains the three-row comparison against pinned main and round 1, plus each measured 5/5 count. Read the body back after editing and verified the original seat note and fast-gate marker were preserved.
+
+    Probes, in order:
+
+    1. The timing assertions and bound diagnostics agree with the one-second config and the 18-second explicit deadline. The old and replacement holder labels match the claim fixtures exactly.
+    2. The TOML fixture uses an integer `wait_secs` in the existing admission table. The elapsed comparisons and fixed diagnostic bound use seconds and a monotonic clock.
+    3. Each test owns its temporary directory. The handoff waits for an intent and checks cleanup. The refusal fixture installs one replacement through a single-use thread-local callback. The deadline fixture requires the intent and refuses the remaining shared holder.
+    4. Checked late and missing intent publication, scheduler delay on either thread, and a post-registration retry extending two seconds past the deadline. A missing intent or a return after release fails, including a busy result with the original bound text. Extreme scheduler stalls can still consume the real-time margins.
+    5. The diff is confined to `#[cfg(test)]`. The refusal probes exercise the replacement holder and shared holder, and the handoff asserts exclusive ownership by trying a new shared claim. No tests were removed or ignored.
+
+    Five launcher jobs each executed the three targeted tests and exited 0, giving 15/15 test executions and 5/5 per fixture. See the PR body for job IDs and the 2,400 s Cargo limit. The initial build-and-test job passed with a fresh overlay. The repetitions reused that binary and exited 0 with overlay-stale notices after the primary rewrote a seed file. `cargo fmt --all -- --check` passed, `git diff --check` passed, and fast gate job `j20261204T160430282-2-0` reported 48 gates passed and exit 0. The lane runner applies its fixed policy to the fast gate. No required run timed out.
+
+    Native working diff SHA-256: `b73314871f13f1ab7df58dd6f5161eeff1f45936b13d37e9576bb5f7f6f9b479`. Git publication belongs to the host. Independent review is pending for the published round 2 head.
+  created_at: 2026-12-04T16:46:24.388180983Z
+  modified_at: 2026-12-04T16:46:24.388180983Z
+  session_id: 01a241c7548f
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
