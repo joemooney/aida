@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-23T01:54:53.786005560Z
-modified_at: 2026-10-04T04:51:46.200802977Z
+modified_at: 2026-12-04T06:26:38.958576910Z
 req_type: Story
 tags:
 - aida:init
@@ -48,6 +48,13 @@ comments:
   created_at: 2026-09-23T20:27:02.053879555Z
   modified_at: 2026-09-23T20:27:02.053879555Z
   session_id: 67239b78-62f2-41d8-9600-1eea416800a6
+- id: 01a23fbc-ed20-79f3-a9a7-33a5b04b7946
+  author: joe
+  content: 'FINDING (product, 2026-12-03 23:28 MST; advisor asked for it here, low priority): the tick runs (systemd aida-tick-2b20e8a3, about every 25 min), but red-main-watch (every 5m, ''aida land watch'') last logged in .aida/schedule.log at 2026-12-03T03:17Z and hasn''t run since, while landing-drought, stalled-reviews, disk-headroom and hub jobs log each tick. aida schedule status also shows a stale last-run of 2026-12-03T03:54Z for every substrate job, although the log has runs at 06:16Z. Hub jobs time out (status=124: hub-drift-guard, hub-mirror-sync), which probably eats the tick budget before red-main-watch gets a turn. Also: landing-health-guard has no recent log lines.'
+  created_at: 2026-12-04T06:26:38.958576910Z
+  modified_at: 2026-12-04T06:26:38.958576910Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a0d022-e943-7172-b31d-f0d65810b009
   author: aida-auto-bump
