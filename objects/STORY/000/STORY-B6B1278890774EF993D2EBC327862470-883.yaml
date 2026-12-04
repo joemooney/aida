@@ -1,5 +1,6 @@
 id: 01a241f4-2bb3-7c42-9072-39ac0036797b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-883
+agreed_id: STORY-3478
 title: 'Review PR-5142: [AI:codex] fix(pr): look up explicit GitHub PRs by number (TASK-3886)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a241b3`) for branch `task-b6b1278890774ef993d2ebc327862470-1377`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-04T16:48:49.883425373Z
   session_id: 01a241b3a1df
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a24223-81dc-7862-90cf-df5b96899388
+  author: joe
+  timestamp: 2026-12-04T17:39:12.988073832Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
