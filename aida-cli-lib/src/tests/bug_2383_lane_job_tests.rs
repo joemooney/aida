@@ -385,9 +385,12 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
         metadata_branch: branch.into(),
         ..RecordingForge::new()
     };
-    let mut options = opts(&clone, false, false);
-    options.commit_pending = Some("fix: edited (Refs BUG-1)\n\nKey: value".into());
     let handoffs = std::cell::Cell::new(0);
+    let commit = |main: &Path, clone: &Path, branch: &str, message: &str| {
+        record_test(&lane, id, 0, None);
+        std::fs::create_dir(lane.results.join("host-pending-commit")).unwrap();
+        test_commit(main, clone, branch, message)
+    };
     let publish = |options, forge: RecordingForge| {
         crate::ship_from_seat::run_from(
             &fx.main,
@@ -404,11 +407,36 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
         metadata_error: Some("metadata unavailable".into()),
         ..forge.clone()
     };
-    assert!(publish(options, unavailable)
-        .unwrap_err()
-        .is::<crate::ship_from_seat::PublishedNoticeFailed>());
+    use crate::ship_from_seat::{
+        commit_seat_pending, publish_queue_exit_with, PostExitCommit, QueueExitOutcome,
+    };
+    let message = "fix: edited (Refs BUG-1)\n\nKey: value";
+    let committed = commit_seat_pending(&fx.main, &clone, Some("BUG-1"), message, &commit)
+        .unwrap()
+        .unwrap();
+    let outcome = publish_queue_exit_with(
+        &fx.main,
+        "BUG-1",
+        || PostExitCommit::Committed(committed.clone()),
+        || panic!("pending work was already committed"),
+        || publish(opts(&clone, false, false), unavailable.clone()),
+        || panic!("a confirmed publication is not a no-change exit"),
+    )
+    .unwrap();
+    assert_eq!(outcome, QueueExitOutcome::Continue);
     assert_eq!(handoffs.get(), 1);
     let pending = git_ok(&fx.origin, &["rev-parse", &format!("refs/heads/{branch}")]);
+    use crate::standalone_implementer::{classify, finished_lease_ends, SeatState};
+    let lane_outcome = classify(None, None, || Some((77, Some(pending.clone()))));
+    assert!(finished_lease_ends(
+        &lane_outcome,
+        &SeatState {
+            head: Some(git_ok(&clone, &["rev-parse", "HEAD"])),
+            origin: crate::headless_background::OriginHead::At(pending.clone()),
+            uncommitted: Some(git_ok(&clone, &["status", "--porcelain"]).lines().count()),
+            head_has_unpushed: Some(false),
+        },
+    ));
     use aida_core::git_ops::NO_AUTO_MAINTENANCE;
     let seat_git = |args: &[&str]| git_ok(&clone, &[&NO_AUTO_MAINTENANCE, args].concat());
     seat_git(&["checkout", "--detach", "HEAD^"]);

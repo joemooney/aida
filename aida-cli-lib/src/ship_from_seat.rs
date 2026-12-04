@@ -213,6 +213,7 @@ fn seat_lease(seat: &HostRecordedClone) -> Result<crate::SessionLease> {
 pub(crate) struct PendingCommit {
     pub(crate) seat: HostRecordedClone,
     pub(crate) branch: String,
+    lease_id: String,
     /// `(device, inode)` of the clone root when it was checked.
     pub(crate) pinned: (u64, u64),
 }
@@ -291,6 +292,7 @@ fn seat_write_preflight(
     let pinned = crate::seat_clone::dir_identity(&seat.root)?;
     Ok(PendingCommit {
         branch: lease.branch,
+        lease_id: lease.id,
         seat,
         pinned,
     })
@@ -345,14 +347,20 @@ fn commit_planned(
 ) -> Result<Option<String>> {
     crate::seat_clone::ensure_dir_identity(&plan.seat.root, plan.pinned)?;
     let main = &plan.seat.main;
-    let tip = commit(main, &plan.seat.root, &plan.branch, message)?;
-    if let Some(tip) = tip.as_ref().filter(|_| message.contains(PENDING_NOTE)) {
-        let lease = seat_lease(&plan.seat)?;
-        let (_, note) = crate::lane_job::test_result(main, &lease.id, None);
-        let expected = pending_test_summary("", &note);
-        if !expected.is_empty() && message.lines().nth(2) == expected.lines().last() {
-            let dir = crate::lane_job::results_dir(main, &lease.id);
-            aida_core::fs_atomic::write_atomic(&dir.join("host-pending-commit"), tip)?;
+    let (_, note) = crate::lane_job::test_result(main, &plan.lease_id, None);
+    let failed = note.starts_with("last targeted test failed:");
+    let message = pending_test_summary(message, &note);
+    let dir = crate::lane_job::results_dir(main, &plan.lease_id);
+    if failed {
+        let parent = crate::seat_clone::pending_commit_parent(main, &plan.seat.root)?;
+        aida_core::fs_atomic::write_atomic(&dir.join(format!("host-pending-{parent}")), &message)?;
+        crate::seat_clone::ensure_dir_identity(&plan.seat.root, plan.pinned)?;
+    }
+    let tip = commit(main, &plan.seat.root, &plan.branch, &message)?;
+    if let Some(tip) = tip.as_ref().filter(|_| failed) {
+        let receipt = dir.join("host-pending-commit");
+        if let Err(error) = aida_core::fs_atomic::write_atomic(&receipt, tip) {
+            eprintln!("warning: committed {tip}; could not save test receipt: {error:#}");
         }
     }
     Ok(tip)
@@ -527,8 +535,6 @@ pub(crate) fn post_exit_commit_as(
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
     let spec = spec.as_str();
-    let (_, note) = crate::lane_job::test_result(&main, lane, None);
-    let test_summary = |message: &str| pending_test_summary(message, &note);
     if let Some(mut message) = declared {
         // D2: a declaration's trailer already derives from its declared
         // completeness, on a rework round too; only a failed exit downgrades
@@ -540,7 +546,7 @@ pub(crate) fn post_exit_commit_as(
             message =
                 crate::native_publication::join_message(&format!("{prefix}(Refs {spec})"), body);
         }
-        return match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
+        return match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
             Ok(Some(tip)) => PostExitCommit::Committed(tip),
             Ok(None) => PostExitCommit::Clean,
             Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -579,7 +585,7 @@ pub(crate) fn post_exit_commit_as(
         Ok(message) => retag_post_exit_message(message, tool),
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
-    match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
+    match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
         Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -766,12 +772,7 @@ pub(crate) fn publish_queue_exit_recorded(
                 },
                 true,
             );
-            if result
-                .as_ref()
-                .is_err_and(|e| !e.is::<PublishedNoticeFailed>())
-            {
-                return result;
-            }
+            result?;
             crate::lane_fast_gate::finish_publication(&main, &branch, || {
                 let (pr, _) = crate::standalone_implementer::lookup_pr(&main, &branch)
                     .context("published PR unavailable for fast gate annotation")?;
@@ -789,7 +790,7 @@ pub(crate) fn publish_queue_exit_recorded(
                 "fast_gate={}",
                 crate::lane_fast_gate::marker(&main, &branch)
             );
-            result
+            Ok(())
         };
         publish_queue_exit_with(
             &main,
@@ -2226,10 +2227,7 @@ pub(crate) fn run_from_with_reconciliation(
                  work first; committed nothing"
             );
         } else {
-            let lease = seat_lease(&plan.seat)?;
-            let (_, note) = crate::lane_job::test_result(&main, &lease.id, None);
-            let message = pending_test_summary(message, &note);
-            match commit_planned(&plan, &message, deps.commit)? {
+            match commit_planned(&plan, message, deps.commit)? {
                 Some(tip) => eprintln!("  committed the seat's pending work as {tip} (hooks off)"),
                 None => eprintln!("  the seat had no pending work to commit"),
             }
@@ -2381,16 +2379,24 @@ pub(crate) fn run_from_with_reconciliation(
     });
     let pending_note = lease.and_then(|lease| {
         let dir = crate::lane_job::results_dir(&main, &lease.id);
-        let pending = std::fs::read_to_string(dir.join("host-pending-commit")).ok()?;
-        let args = ["log", "--first-parent", "-32", "--format=%H %s", tip];
+        let args = ["log", "--first-parent", "-32", "--format=%H %P%x09%s", tip];
         let history = git_text(&main, &args).ok()?;
-        history
+        let (ids, _) = history
             .lines()
-            .filter_map(|line| line.split_once(' '))
-            .find(|(_, subject)| !subject.starts_with(HOST_RECONCILE_SUBJECT))
-            .filter(|(oid, _)| *oid == pending)?;
-        let body = git_text(&main, &["log", "-1", "--format=%b", &pending]).ok()?;
-        body.lines().next().map(str::to_owned)
+            .filter_map(|line| line.split_once('\t'))
+            .find(|(_, subject)| !subject.starts_with(HOST_RECONCILE_SUBJECT))?;
+        let (pending, parents) = ids.split_once(' ')?;
+        let message = git_text(&main, &["log", "-1", "--format=%B", pending]).ok()?;
+        let note = message.lines().nth(2)?;
+        note.strip_prefix(PENDING_NOTE)?;
+        if !std::fs::read_to_string(dir.join("host-pending-commit")).is_ok_and(|oid| oid == pending)
+        {
+            let parent = parents.split_whitespace().next()?;
+            std::fs::read_to_string(dir.join(format!("host-pending-{parent}")))
+                .ok()
+                .filter(|intended| intended.trim() == message)?;
+        }
+        Some(note.to_owned())
     });
     let summary = pending_note.as_deref().unwrap_or(&note);
     eprintln!("  {branch} pushed untested={untested} {summary}");
@@ -2767,23 +2773,14 @@ fn finish_published(
         "⏸".yellow().bold(),
         aida_core::node_alias::display_spec_id(spec).bold()
     );
-    notice.map_err(|error| {
+    if let Err(error) = notice {
         eprintln!(
             "warning: published, notice failed for PR-{pr} at {tip}: {error:#}. \
              Check the PR before posting the notice manually. {}",
             pending_note.unwrap_or_default()
         );
-        error.context(PublishedNoticeFailed)
-    })
-}
-
-#[derive(Debug)]
-pub(crate) struct PublishedNoticeFailed;
-
-impl std::fmt::Display for PublishedNoticeFailed {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("published, notice failed")
     }
+    Ok(())
 }
 
 /// D2 (BUG-2696): `title` with its single-spec trailer switched to the form

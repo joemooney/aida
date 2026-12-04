@@ -206,8 +206,6 @@ pub fn main_entry() {
     let exit_code: i32 = match run(&mut refusal_to_stderr) {
         Ok(()) => 0,
         Err(err) if err.is::<aida_core::db::cache_refresh::AdvisoryCacheUnavailable>() => 0,
-        // trace:BUG-2821 | ai:codex — the host already reported the warning.
-        Err(err) if err.is::<crate::ship_from_seat::PublishedNoticeFailed>() => 39,
         Err(err) => {
             // trace:BUG-1940 | ai:claude
             let err = crate::cache_cmd::with_cache_corruption_hint(err);
