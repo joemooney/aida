@@ -2,7 +2,7 @@
 //! ownership, except the explicitly scoped legacy pickup compatibility reader.
 // trace:STORY-2325 | ai:codex
 use super::{dual, HostFacts, OwnerVerdict, Ownership, Phase, WorkKey};
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use chrono::Utc;
 use std::path::Path;
 
@@ -614,6 +614,34 @@ pub(crate) fn journal_review_reclaim(root: &Path, lease: &crate::SessionLease) -
 /// This journal entry grants no permission to discard a tree or pending mail.
 // trace:STORY-2325 | ai:codex
 pub(crate) fn journal_reclaim(root: &Path, lease: &crate::SessionLease) -> Result<()> {
+    journal_reclaim_generation(root, lease).map(drop)
+}
+
+/// A reclaim teardown proceeds only while the journaled record is unchanged:
+/// same generation, still held by this lease, and its owner still dead.
+// trace:BUG-2805 | ai:claude
+pub(crate) fn reclaim_fence(
+    root: &Path,
+    lease: &crate::SessionLease,
+    generation: u64,
+) -> Result<()> {
+    let record = lease_record(root, lease)?.context("ownership record missing")?;
+    anyhow::ensure!(
+        record.generation == generation
+            && record
+                .holder
+                .as_ref()
+                .is_some_and(|h| h.session == lease.id)
+            && matches!(lease_owner(root, lease), OwnerVerdict::Dead { .. }),
+        "ownership of lease {} changed during reclaim",
+        lease.id
+    );
+    Ok(())
+}
+
+/// [`journal_reclaim`], returning the journaled record generation.
+// trace:BUG-2805 | ai:claude
+pub(crate) fn journal_reclaim_generation(root: &Path, lease: &crate::SessionLease) -> Result<u64> {
     use super::store::{Expect, OwnershipStore};
     let record = lease_record(root, lease)?
         .ok_or_else(|| anyhow::anyhow!("ownership record missing; reclaim refused"))?;
@@ -623,7 +651,7 @@ pub(crate) fn journal_reclaim(root: &Path, lease: &crate::SessionLease) -> Resul
     };
     let store = OwnershipStore::for_project(root)?
         .ok_or_else(|| anyhow::anyhow!("ownership store unavailable"))?;
-    store.update(
+    let committed = store.update(
         &record.key,
         "reclaim_attempt",
         Expect::Generation(record.generation),
@@ -639,7 +667,9 @@ pub(crate) fn journal_reclaim(root: &Path, lease: &crate::SessionLease) -> Resul
             })
         },
     )?;
-    Ok(())
+    committed
+        .map(|committed| committed.record.generation)
+        .context("reclaim journal recorded no ownership")
 }
 
 /// A rotation may continue only while its recorded holder is alive. Re-read

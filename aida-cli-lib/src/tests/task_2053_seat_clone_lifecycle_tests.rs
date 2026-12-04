@@ -724,6 +724,7 @@ fn task_2053_bwrap_session_end_tears_down_a_seat_clone() {
             false,
             false,
             discard_unpushed,
+            &|| Ok(()),
         )
     };
 
@@ -1681,6 +1682,7 @@ fn task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_cl
         false,
         false,
         true,
+        &|| Ok(()),
     )
     .unwrap();
     assert!(!ended.exists());
@@ -2801,6 +2803,7 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
             false,
             false,
             discard,
+            &|| Ok(()),
         )
     };
     for (force, discard) in [(false, false), (true, false), (false, true)] {

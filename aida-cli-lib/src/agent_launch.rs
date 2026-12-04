@@ -299,6 +299,7 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
             *remove,
             *include_in_use,
             *discard_unpushed,
+            &|| Ok(()),
         ),
         SessionCommand::Leases {
             verbose,

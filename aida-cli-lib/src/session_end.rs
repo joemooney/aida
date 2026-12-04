@@ -1093,6 +1093,7 @@ pub(crate) fn session_end(
         remove,
         include_in_use,
         false,
+        &|| Ok(()),
     )
 }
 
@@ -1117,6 +1118,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     // longer removes a tree another live process is using.
     include_in_use: bool,
     discard_unpushed: bool,
+    // Rechecked before teardown and lease deletion; a reclaim refuses a superseded grant.
+    // trace:BUG-2805 | ai:claude
+    fence: &dyn Fn() -> Result<()>,
 ) -> Result<()> {
     // Returning is now the default; the flag is kept for compat.
     let _ = return_to_pool;
@@ -1790,6 +1794,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // manifest and tree stay, the runtime links are put back, and only the
     // child grant is revoked. The BUG-1988 cleanup tail does not run.
     // trace:STORY-1843 | ai:claude
+    fence()?;
     let mut retirement = None;
     if tears_down_worktree && unreadable_clone.is_none() {
         match crate::mail_retention::retire_tree(
@@ -2131,6 +2136,7 @@ pub(crate) fn session_end_with_discard_unpushed(
 
     // BUG-2139: a headless child's grant ends with its lease.
     // trace:BUG-2139 | ai:claude
+    fence()?;
     crate::session::revoke_lease_child_grant(lease_target);
 
     // Delete the lease file now that the tree is removed, returned or kept

@@ -1807,14 +1807,12 @@ pub(crate) fn branch_has_commits_beyond_base(
     Ok(!out.is_empty())
 }
 
-/// Return the exact local OIDs covered by fresh origin evidence for reclaim.
-// trace:BUG-2805 | ai:codex
-pub(crate) fn reclaim_coverage(
-    main: &Path,
-    clone: &Path,
-    branch: &str,
-    refresh_publication: bool,
-) -> Result<(Option<String>, Vec<String>)> {
+/// Reclaim proof: HEAD and every local ref outside `refs/remotes/` are
+/// byte-identical to an origin branch or tag, with HEAD at the leased branch's
+/// origin tip. Slice checkpoint tags are left to teardown's verified bundle
+/// salvage. No ancestry or patch-ID equivalence is credited.
+// trace:BUG-2805 | ai:claude
+pub(crate) fn reclaim_coverage(main: &Path, clone: &Path, branch: &str) -> Result<()> {
     anyhow::ensure!(
         host_recorded_clone(main, clone).is_some(),
         "unrecognized seat clone"
@@ -1827,97 +1825,67 @@ pub(crate) fn reclaim_coverage(
         !has_pending_merge(main, clone)?,
         "clone has a pending merge"
     );
-    if refresh_publication {
-        refresh_origin_branch(main, branch, ORIGIN_REFRESH_CAP);
-    }
-    let query = origin_read_command(main, &["ls-remote", "origin", "HEAD", "refs/heads/*"]);
-    let out = crate::command_output_with_timeout(query, ORIGIN_REFRESH_CAP)
-        .context("origin branch lookup timed out")?;
-    anyhow::ensure!(out.status.success(), "origin branch lookup failed");
-    let branch_ref = format!("refs/heads/{branch}");
-    let (mut pr, mut base, mut heads) = ("", "", Vec::new());
-    for line in std::str::from_utf8(&out.stdout)?.lines() {
+    const CAP: u64 = 1 << 20;
+    let args = [
+        "ls-remote",
+        "--refs",
+        "origin",
+        "refs/heads/*",
+        "refs/tags/*",
+    ];
+    let out = match crate::command_output_with_timeout_capped(
+        origin_read_command(main, &args),
+        ORIGIN_REFRESH_CAP,
+        CAP,
+    ) {
+        crate::BoundedCommandOutput::Completed(out)
+            if out.status.success() && out.stdout.len() as u64 <= CAP =>
+        {
+            out.stdout
+        }
+        _ => anyhow::bail!("origin ref inventory failed, timed out or exceeded {CAP} bytes"),
+    };
+    let (mut origin, mut tip) = (std::collections::HashSet::new(), None);
+    for line in std::str::from_utf8(&out)?.lines() {
         let (oid, name) = line
             .split_once('\t')
             .context("invalid origin advertisement")?;
         anyhow::ensure!(is_full_oid(oid), "invalid advertised origin object");
-        match name {
-            "HEAD" => base = oid,
-            name if name == branch_ref => pr = oid,
-            _ => {}
+        if name.strip_prefix("refs/heads/") == Some(branch) {
+            tip = Some(oid);
         }
-        heads.push(oid);
+        origin.insert(oid);
     }
+    let script = "set -eu\nprintf '%s HEAD\\n' \"$(git rev-parse --verify HEAD)\"\n\
+                  git for-each-ref --format='%(objectname) %(refname)'\n";
+    let refs = probe_run(clone, main, &["-c".as_ref(), script.as_ref()], "sh")
+        .map_err(|why| anyhow::anyhow!("local refs could not be read: {why}"))?;
+    // Fail closed: a missing HEAD line or a malformed line never passes.
     anyhow::ensure!(
-        (1..=ORIGIN_HEADS_CAP).contains(&heads.len()),
-        "no bounded origin head inventory"
+        refs.lines().next().is_some_and(|l| l.ends_with(" HEAD")),
+        "local HEAD could not be read"
     );
-    let script = r#"set -euo pipefail
-scratch=$(mktemp -d)
-export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE="$scratch/no-grafts"
-test "$(git rev-parse --is-shallow-repository)" = false
-head=$(git rev-parse --verify HEAD^{commit})
-{
-  printf '%s\n' "$head"
-  git for-each-ref --format='%(refname)' | sed '/^refs\/remotes\/origin\//d'
-  printf '%s\n' "${@:3}" | git cat-file --batch-check='%(objectname) %(objecttype)' |
-    awk '$2 == "commit" {print "^" $1}'
-  if git show-ref --verify --quiet refs/stash; then
-    git log -g --format=%H refs/stash --
-  else
-    test "$?" -eq 1
-  fi
-} | git rev-list --stdin --max-count=129 > "$scratch/missing"
-mapfile -t missing < "$scratch/missing"
-test "${#missing[@]}" -le 128
-printf '%s\n' "$head"
-if [ "${#missing[@]}" -eq 0 ]; then exit 0; fi
-patches() {
-  git log --root --format='commit %H' --no-merges --no-renames --no-ext-diff \
-    --no-textconv --full-index --binary -p "$@" | git patch-id --verbatim
-}
-for oid in "${missing[@]}"; do
-  parents=$(git rev-list --parents -n1 "$oid")
-  read -r commit parent second extra <<< "$parents"
-  test "$commit" = "$oid"
-  if [ -n "$second" ]; then
-    [[ "${#missing[@]}" -eq 1 && -z "$extra" && -n "$2" ]]
-    git merge-base --is-ancestor "$second" "$2"
-    mkdir -p "$scratch/objects/info"
-    git rev-parse --path-format=absolute --git-path objects > "$scratch/objects/info/alternates"
-    tree=$(GIT_OBJECT_DIRECTORY="$scratch/objects" git merge-tree --write-tree --no-messages "$parent" "$second")
-    test "$tree" = "$(git rev-parse "$oid^{tree}")"
-  else
-    test -n "$1"
-    if [ ! -f "$scratch/patches" ]; then patches -n 4096 "$1" > "$scratch/patches"; fi
-    patch=$(patches -n1 "$oid")
-    test -n "$patch"
-    if ! cut -d' ' -f1 "$scratch/patches" | grep -Fx -- "${patch%% *}" >/dev/null; then
-      older=$(git rev-list --no-merges --skip=4096 -n1 "$1")
-      if [ -n "$older" ]; then
-        printf '%s\n' 'origin patch search budget exhausted (4096 non-merge commits)' >&2
-      else
-        printf '%s\n' 'no equivalent patch is reachable from the origin branch' >&2
-      fi
-      exit 1
-    fi
-  fi
-done
-printf '%s\n' "${missing[@]}"
-"#;
-    let args: Vec<_> = ["-c", script, "aida-reclaim", pr, base]
-        .into_iter()
-        .chain(heads)
-        .map(std::ffi::OsStr::new)
+    let unpublished: Vec<String> = refs
+        .lines()
+        .map(|line| line.split_once(' ').unwrap_or(("", line)))
+        .filter(|(_, name)| {
+            !name.starts_with("refs/remotes/") && !name.starts_with("refs/tags/slice-")
+        })
+        .filter(|(oid, name)| {
+            if *name == "HEAD" {
+                tip != Some(*oid)
+            } else {
+                !origin.contains(oid)
+            }
+        })
+        .map(|(_, name)| name.escape_debug().to_string())
         .collect();
-    let output = probe_run(clone, main, &args, "bash")
-        .map_err(|why| anyhow::anyhow!("origin coverage could not be proved: {why}"))?;
-    let mut lines = output.lines();
-    let head = lines
-        .next()
-        .filter(|oid| is_full_oid(oid))
-        .context("invalid reclaim HEAD")?;
-    Ok((Some(head.to_string()), lines.map(str::to_owned).collect()))
+    anyhow::ensure!(
+        unpublished.is_empty(),
+        "refs not byte-identical to origin `{branch}` or another origin ref: {}",
+        unpublished.join(", ")
+    );
+    Ok(())
 }
 
 /// Count commits held by the seat but by no remote: HEAD and the lease branch

@@ -1513,3 +1513,74 @@ fn bug_2504_refused_adopted_dirty_launch_is_retryable() {
         assert_work_intact(&orphan.worktree_path, &orphan.branch, &head);
     }
 }
+
+/// BUG-2805 through `handle_queue_work`'s same-scope sweep: a dead clone is
+/// ended only when every local ref is byte-identical to an origin ref. A
+/// patch-equal or unpublished HEAD is refused with the discard command, and
+/// its clone, lease and checkpoint tag stay; an exact one is salvaged and ended.
+// trace:BUG-2805 | ai:claude
+#[test]
+fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
+    if !super::bug_2455_force_claim_clone_tests::bwrap_live() {
+        return;
+    }
+    for case in ["unpublished", "patch-equal", "exact"] {
+        let fx = fixture();
+        let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+            &fx.main,
+            "implementer",
+            &["implementer"],
+            &[],
+        );
+        let scope = "TASK-922805";
+        git_ok(&fx.main, &["init", "-q", ".aida-store"]);
+        let (storage, _) = queued_scope(&fx.main, scope);
+        let seats =
+            aida_core::toml_quote::toml_string(&fx.root.join("seats").display().to_string());
+        crate::test_env::write_project_config_fixture(
+            &fx.main,
+            &format!("store_path = \".aida-store\"\n\n[contained]\nseat_tree = \"clone\"\n\n[worktree_pool]\nworktree_parent = {seats}\n"),
+        );
+        start(scope, None, None, false, true).unwrap();
+        let lease = lease_for(&fx.main, scope);
+        let clone = lease.worktree_path.clone();
+        let commit = |name: &str| {
+            std::fs::write(clone.join(name), name).unwrap();
+            git_ok(&clone, &["add", name]);
+            let id = ["-c", "user.email=t@example.com", "-c", "user.name=T"];
+            git_ok(&clone, &[&id[..], &["commit", "-qm", name]].concat());
+        };
+        // An unpublished slice checkpoint, then the lane's own commit.
+        commit("checkpoint.txt");
+        git_ok(&clone, &["tag", "slice-1"]);
+        git_ok(&clone, &["reset", "-q", "--hard", "HEAD~1"]);
+        commit("seat.txt");
+        if case != "unpublished" {
+            git_ok(&clone, &["push", "-q", "origin", &lease.branch]);
+        }
+        if case == "patch-equal" {
+            let id = ["-c", "user.email=t@example.com", "-c", "user.name=T"];
+            git_ok(
+                &clone,
+                &[&id[..], &["commit", "-q", "--amend", "-m", "same patch"]].concat(),
+            );
+        }
+        set_owner(&fx.main, &lease, dead_pid());
+        let result = queue_work(&storage, scope, Some("task-922805-next"), None, None);
+        if case == "exact" {
+            result.unwrap();
+            assert!(!clone.exists() && !crate::lease_path(&fx.main, &lease.id).exists());
+            let salvage = std::fs::read_dir(fx.main.join(".aida/salvage")).unwrap();
+            assert!(salvage.count() > 0, "the checkpoint tag was salvaged");
+        } else {
+            let err = format!("{:#}", result.unwrap_err());
+            let discard = format!("aida session end {} --force --discard-unpushed", lease.id);
+            assert!(
+                err.contains(&discard) && err.contains("HEAD"),
+                "{case}: {err}"
+            );
+            assert!(crate::lease_path(&fx.main, &lease.id).exists());
+            assert!(!git_ok(&clone, &["tag", "-l", "slice-1"]).is_empty());
+        }
+    }
+}

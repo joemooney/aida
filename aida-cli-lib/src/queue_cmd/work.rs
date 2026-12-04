@@ -1003,7 +1003,7 @@ pub(crate) fn canonical_resume_branch(
         .filter(|(_, lease)| {
             lease.branch == branch
                 && (lease.tree_kind != crate::seat_clone::TreeKind::Clone
-                    || check_exited_branch_clone(root, &branch, &lease.worktree_path, false, false)
+                    || check_exited_branch_clone(root, &branch, &lease.worktree_path, false)
                         .is_err())
         })
         .collect();
@@ -4410,7 +4410,7 @@ fn inspect_queue_work_branch(
     }
     if let Some(force) = force_claim {
         for path in &clones {
-            check_exited_branch_clone(root, branch, path, force, reclaim)?;
+            check_exited_branch_clone(root, branch, path, force)?;
         }
     }
     for path in clones {
@@ -4465,8 +4465,7 @@ pub(crate) fn check_exited_branch_clone(
     branch: &str,
     path: &std::path::Path,
     force: bool,
-    refresh_publication: bool,
-) -> Result<(SessionLease, Option<String>, Vec<String>)> {
+) -> Result<SessionLease> {
     let leases: Vec<_> = crate::leases::list_clone_reclaim_leases(root)
         .map_err(anyhow::Error::msg)?
         .into_iter()
@@ -4491,8 +4490,10 @@ pub(crate) fn check_exited_branch_clone(
         "cannot force-claim branch `{branch}`: private clone {} no longer has the expected lease",
         path.display()
     );
+    // Automatic reclaim needs exact publication; anything else is refused.
+    // trace:BUG-2805 | ai:claude
     if !force {
-        let coverage = (|| {
+        let exact = (|| {
             anyhow::ensure!(
                 !lease.review_verb
                     && matches!(
@@ -4501,16 +4502,11 @@ pub(crate) fn check_exited_branch_clone(
                     ),
                 "this lease is not a provably exited implementation owner"
             );
-            crate::seat_clone::reclaim_coverage(root, path, branch, refresh_publication)
+            crate::seat_clone::reclaim_coverage(root, path, branch)
         })();
-        return coverage
-            .map(|(head, oids)| (lease.clone(), head, oids))
-            .with_context(|| {
-                format!(
-                    "retained lease {}; publish pending work, then run `aida session end {}`",
-                    lease.id, lease.id
-                )
-            });
+        return exact
+            .map(|()| lease.clone())
+            .map_err(|why| reclaim_refusal(lease, path, why));
     }
     match crate::pr_lease_takeover::check_force_claim_clone(root, lease, branch) {
         crate::pr_lease_takeover::PrLeaseCheck::SafeToEnd => {}
@@ -4531,7 +4527,68 @@ pub(crate) fn check_exited_branch_clone(
             );
         }
     }
-    Ok((leases.into_iter().next().unwrap(), None, Vec::new()))
+    Ok(leases.into_iter().next().unwrap())
+}
+
+/// Name the retained lease, why it is kept, and the explicit discard command.
+// trace:BUG-2805 | ai:claude
+fn reclaim_refusal(
+    lease: &SessionLease,
+    path: &std::path::Path,
+    why: anyhow::Error,
+) -> anyhow::Error {
+    anyhow::anyhow!(
+        "retained lease {} and its seat clone {}: {why:#}; publish that work, or discard it with `aida session end {} --force --discard-unpushed`",
+        lease.id,
+        path.display(),
+        lease.id
+    )
+}
+
+/// Automatic reclaim ends the exactly published lane through `session_end`,
+/// fenced on the journaled ownership generation and unchanged lease file.
+// trace:BUG-2805 | ai:claude
+fn end_reclaimed_clone(
+    root: &std::path::Path,
+    lease: &SessionLease,
+    path: &std::path::Path,
+) -> Result<()> {
+    let refuse = |why: anyhow::Error| reclaim_refusal(lease, path, why);
+    let generation =
+        crate::ownership::reader::journal_reclaim_generation(root, lease).map_err(refuse)?;
+    let lease_file = crate::lease_path(root, &lease.id);
+    let body = std::fs::read(&lease_file).map_err(|e| refuse(e.into()))?;
+    let fence = || -> Result<()> {
+        anyhow::ensure!(
+            std::fs::read(&lease_file).is_ok_and(|now| now == body),
+            "the lease changed during reclaim"
+        );
+        crate::ownership::reader::reclaim_fence(root, lease, generation)
+    };
+    crate::session_end::session_end_with_discard_unpushed(
+        Some(&lease.id),
+        None,
+        None,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        &fence,
+    )
+    .map_err(refuse)?;
+    anyhow::ensure!(
+        !path.exists() && !lease_file.exists(),
+        "ended lease {} but its seat clone {} remains",
+        lease.id,
+        path.display()
+    );
+    Ok(())
 }
 
 /// Whether a reclaim teardown kept the clone only for a transient writer
@@ -4553,9 +4610,9 @@ pub(crate) fn reclaim_exited_branch_clone(
     path: &std::path::Path,
     force: bool,
 ) -> Result<()> {
-    let (lease, head, covered) = check_exited_branch_clone(root, branch, path, force, true)?;
+    let lease = check_exited_branch_clone(root, branch, path, force)?;
     if !force {
-        crate::ownership::reader::journal_reclaim(root, &lease)?;
+        return end_reclaimed_clone(root, &lease, path);
     }
     // KeepUnshipped re-probes immediately before teardown and checks live
     // holders. Any new dirty or unpushed work retains the clone and lease.
@@ -4563,12 +4620,11 @@ pub(crate) fn reclaim_exited_branch_clone(
     // gives up. trace:BUG-2778 | ai:claude
     let destroyed = aida_core::mailbox_lifecycle::guard::retry_transient_admission(
         || {
-            crate::seat_clone::destroy_with_shipped(
+            crate::seat_clone::destroy(
                 root,
                 path,
                 crate::seat_clone::DestroyMode::KeepUnshipped,
-                head.as_deref(),
-                &covered,
+                None,
             )
         },
         kept_for_transient_admission,

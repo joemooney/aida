@@ -88,7 +88,7 @@ fn reclaim(main: &Path) -> Result<()> {
     crate::queue_cmd::preflight_queue_work_branch_reclaiming(main, Some("rework"), None, true)
 }
 
-fn bwrap_live() -> bool {
+pub(super) fn bwrap_live() -> bool {
     let live = std::process::Command::new("bwrap")
         .args([
             "--unshare-all",
@@ -471,6 +471,8 @@ fn bug_2552_bwrap_refused_holder_requires_dead_clean_pushed_clone() {
     }
 }
 
+// Only exact ref identity reclaims (run-level: bug_2223's queue_work test).
+// Patch-equal, merged, unpublished, live and pending-merge seats are refused.
 // trace:BUG-2805 | ai:codex
 #[test]
 fn bug_2455_bwrap_automatic_publication_proof() {
@@ -479,7 +481,6 @@ fn bug_2455_bwrap_automatic_publication_proof() {
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     for case in [
-        "exact",
         "equivalent",
         "merge",
         "unpublished",
@@ -510,7 +511,7 @@ fn bug_2455_bwrap_automatic_publication_proof() {
         if matches!(case, "equivalent" | "live" | "no-origin") {
             commit(&fx.main, "seat.txt", "hand-published work");
             git_ok(&fx.main, &["push", "origin", "HEAD:refs/heads/rework"]);
-        } else if matches!(case, "exact" | "pending-merge") {
+        } else if case == "pending-merge" {
             git_ok(&clone, &["push", fx.origin.to_str().unwrap(), "rework"]);
             if case == "pending-merge" {
                 let head = super::tests::git_ok(&clone, &["rev-parse", "HEAD"]);
@@ -542,33 +543,20 @@ fn bug_2455_bwrap_automatic_publication_proof() {
                 dead_pid()
             }),
         );
-        if case == "exact" {
-            reclaim_coverage(&fx.main, &clone, "rework", false).unwrap();
-            assert!(super::tests::git_ok(
-                &fx.main,
-                &["for-each-ref", "refs/remotes/origin/rework"],
-            )
-            .is_empty());
-        }
         let result = crate::queue_cmd::preflight_queue_work_branch_reclaiming(
             &fx.main,
             Some("rework"),
             None,
             false,
         );
-        if matches!(case, "exact" | "equivalent" | "merge") {
-            result.unwrap();
-            assert!(!clone.exists() && crate::list_leases(&fx.main).is_empty());
-        } else {
-            let failure = format!("{:#}", result.unwrap_err());
-            assert!(
-                failure.contains("aida session end 2805c1"),
-                "{case}: {failure}"
-            );
-            if case == "pending-merge" {
-                assert!(failure.contains("pending merge"), "{failure}");
-            }
-            assert!(clone.exists() && crate::list_leases(&fx.main).len() == 1);
+        let failure = format!("{:#}", result.unwrap_err());
+        assert!(
+            failure.contains("aida session end 2805c1 --force --discard-unpushed"),
+            "{case}: {failure}"
+        );
+        if case == "pending-merge" {
+            assert!(failure.contains("pending merge"), "{failure}");
         }
+        assert!(clone.exists() && crate::list_leases(&fx.main).len() == 1);
     }
 }
