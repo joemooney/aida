@@ -12,10 +12,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T15:16:57.109476193Z
+modified_at: 2026-12-04T15:30:50.889333942Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
+- deferred-comment:finding-hash:443c4e4b
+- deferred-comment:finding-hash:4e137e83
+- deferred-comment:finding-hash:8e28e7f3
+- deferred-comment:finding-hash:ebc5e757
 - finding-hash:5216e708
 - from-review:BUG-2740
 relationships:
@@ -65,6 +69,54 @@ comments:
   modified_at: 2026-12-04T15:16:57.109471160Z
   session_id: 01a24180d1e2
   harness_version: 2.1.335 (Claude Code)
+- id: 01a241ac-d1a9-7e51-947f-b0174e4dc4cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e137e83
+
+    from-review:TASK-3723
+    Reviewed sha: 2a943872fdb6b0fc53913328ba6095272f024326
+
+    At aida-core/src/db/store_lock.rs:411–425, try_recv().ok() collapses a pending worker and a disconnected channel. Each 50th tick replaces the receiver even when the worker owns the probe and is about to report. With low procfs pressure, a foreign cache holder, and a 1.2-second responsive cache probe, the receiver is replaced around 1 second, the replacement worker sees PROBING busy, and the eventual foreign-holder result is lost. If probes consistently take 1.2 seconds the waiter can reach its 120-second timeout. Pinned main consumes the same 1.2-second result and gives up promptly. Retain the receiver while it reports Empty, retry after disconnection, and test a probe that completes after one refresh tick.
+  created_at: 2026-12-04T15:29:34.633407321Z
+  modified_at: 2026-12-04T15:29:34.633407321Z
+  session_id: 01a241a916da
+- id: 01a241ad-3430-76d3-b19a-46e1e124c47a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ebc5e757
+
+    from-review:TASK-3723
+    Reviewed sha: 2a943872fdb6b0fc53913328ba6095272f024326
+
+    At aida-core/src/db/store_lock.rs:269–281, a process-global mutex lets a stalled cache probe for store A suppress all cache observations for store B. With separate cache paths and low global PSI, an immediately readable foreign-holder record for B is ignored indefinitely while A's worker holds the mutex. On pinned main, B's contention loop reads its own sidecar and refuses promptly. Isolate probe admission by cache/store identity with an overall resource limit, and add a concurrent two-store regression.
+  created_at: 2026-12-04T15:29:59.856467616Z
+  modified_at: 2026-12-04T15:29:59.856467616Z
+  session_id: 01a241a916da
+- id: 01a241ad-978b-74a0-94b6-334074d97e2c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:443c4e4b
+
+    from-review:TASK-3723
+    Reviewed sha: 2a943872fdb6b0fc53913328ba6095272f024326
+
+    At aida-core/src/db/cached_git_backend.rs:188–195 and aida-core/src/db/store_lock.rs:276–279, the read-only probe misses the shared cache through a pre-migration worktree. With a legacy .aida/cache.db symlink to a checkout whose canonical cache-db already exists and contains a foreign-holder sidecar, and with no cache-db link in the old worktree, the probe always looks under the missing worktree link. Pinned main's default_cache_path relinks to the existing canonical directory before observing the sidecar, so it can apply fail-fast. Resolve the existing legacy link read-only for observation and cover this upgrade layout.
+  created_at: 2026-12-04T15:30:25.291342084Z
+  modified_at: 2026-12-04T15:30:25.291342084Z
+  session_id: 01a241a916da
+- id: 01a241ad-fb89-7090-9638-6b3c56409ad4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e28e7f3
+
+    from-review:TASK-3723
+    Reviewed sha: 2a943872fdb6b0fc53913328ba6095272f024326
+
+    At aida-core/src/db/store_lock.rs:175–188, a stable procfs row always produces operation unknown, including an ordinary timeout on a healthy filesystem when a validated record contains the live writer's parsed command label. Pinned main reports operation=aida add for that case, and the changed BUG-2740 test explicitly replaces that expectation. This removes the operation detail BUG-2740 AC2 sought during ordinary lock diagnosis. Preserve a matching operation label opportunistically when evidence has already been collected without stalling the caller.
+  created_at: 2026-12-04T15:30:50.889330103Z
+  modified_at: 2026-12-04T15:30:50.889330103Z
+  session_id: 01a241a916da
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
   author: joe
