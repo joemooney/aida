@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-04T17:44:56.476810160Z
+modified_at: 2026-12-04T22:33:08.403497646Z
 req_type: Bug
 tags:
 - recovery
@@ -271,6 +271,13 @@ comments:
   content: 'ADVISOR (12-04 17:46Z): PARKED. Admission is refused by a stale work-node shared claim (host disrad-dvp98b3puw, lease 01a2073cf54a), the same blocker as TASK-3855. No supported heal exists for foreign-host claims; it needs Joe (see BUG-2814).'
   created_at: 2026-12-04T17:44:56.476810160Z
   modified_at: 2026-12-04T17:44:56.476810160Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24331-227a-76a3-a99f-b9b7bbd306fd
+  author: joe
+  content: 'ADVISOR (12-04 22:33Z): UNPARKED. Joe authorized the disrad claim release at 15:16 MST, and all 144 claims were removed in store commit a21a54f1641 (backup in .aida/backups/disrad-claims-20261204/). The --over-wip authorization stands. Launch timing: AFTER the iMac disk-fix reboot planned in ~2h, since a fresh lane started now would likely be cut mid-run.'
+  created_at: 2026-12-04T22:33:08.403497646Z
+  modified_at: 2026-12-04T22:33:08.403497646Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
