@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T13:22:31.490569594Z
+modified_at: 2026-12-04T13:22:57.698523009Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c1cc3af5
@@ -337,6 +337,13 @@ comments:
   created_at: 2026-12-04T13:22:34.301953787Z
   modified_at: 2026-12-04T13:22:34.301953787Z
   session_id: 01a24134d27e
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24139-4e8d-7fb2-abbf-2f2d4500e765
+  author: joe
+  content: 'ADVISOR (12-04 13:25Z): the FINAL round on #5104 @843d041 is REQUEST-CHANGES with 2 blocking unmet-AC findings, both edge cases in timing DIAGNOSTICS: (1) the step timer closes around the debug sink call, so a slow sink is attributed to the wrong step (pr_train_check.rs:425-437, 468-473, 558-565); (2) a train-ownership refusal just before the deadline can report no timed-out step (:513-536, 583-591). Over the cap, so this goes to JOE. Recommendation: accept-with-follow-up. The core fix (bounded single-PR check with per-step timings) works, and both findings are misattributions in diagnostic output, not wrong gating. Land it and file the 2 edge cases plus the flaky 500ms test deadline as one follow-up task.'
+  created_at: 2026-12-04T13:22:57.698523009Z
+  modified_at: 2026-12-04T13:22:57.698523009Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
