@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T23:49:25.407391592Z
+modified_at: 2026-12-04T23:58:44.427945783Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -885,6 +885,13 @@ comments:
   created_at: 2026-12-04T23:49:25.407387491Z
   modified_at: 2026-12-04T23:49:25.407387491Z
   session_id: 01a2434094bf
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2437f-5d63-7841-9d46-9c4c18b86b0b
+  author: joe
+  content: 'ADVISOR (12-04 23:58Z): #5145''s r3 @37f61e8 was published untested=true. The only complete task_3874 run FAILED 2/3 (rc=101), and the final run was killed while compiling. So the AC tests have NO passing run at the head. Ruling: the review already running and ci:full proceed as evidence. If CI fails on task_3874 → ONE mechanical fixup lane after the reboot (not a new round). If the review requests changes → r4, the final round.'
+  created_at: 2026-12-04T23:58:44.427945783Z
+  modified_at: 2026-12-04T23:58:44.427945783Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
