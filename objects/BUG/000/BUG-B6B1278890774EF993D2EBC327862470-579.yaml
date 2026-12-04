@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T10:57:38.682993003Z
+modified_at: 2026-12-04T11:00:58.597353454Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -279,6 +279,18 @@ comments:
   created_at: 2026-12-04T10:57:38.903563544Z
   modified_at: 2026-12-04T10:57:38.903563544Z
   session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b7-4430-73a0-bc2f-6943129d1d47
+  author: joe
+  content: |-
+    ADVISOR RULING r2→r3 (12-04 11:00Z, #5135 @0bcd947): 3 blocking findings, a narrow r3.
+    (1) After a successful push and PR lookup, the metadata read and failure-comment post are NON-fatal: report them as a warning plus a distinct nonzero 'published, notice failed' outcome, with no rollback and no hard failure.
+    (2) Read the pending commit from the recorded host-commit id, not tip^1, so it's correct on reconciliation merges and on retries.
+    (3) ADR-76: add one contained test (aida_testkit::test_env::run_path_isolated_bwrap_fixture_test pattern) proving the lane test runs against the read-only snapshot mount, and that a write to the live seat after snapshot does not change the tested tree.
+    Cap ≤200 changed lines this round. Codex lane; the same gates (a timeout = FAIL).
+  created_at: 2026-12-04T11:00:58.597353454Z
+  modified_at: 2026-12-04T11:00:58.597353454Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
