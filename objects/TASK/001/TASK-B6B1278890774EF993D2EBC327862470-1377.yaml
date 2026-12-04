@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T16:52:51.297141673Z
+modified_at: 2026-12-04T17:12:31.554350369Z
 req_type: Task
 tags:
 - gate
@@ -82,6 +82,13 @@ comments:
   modified_at: 2026-12-04T16:52:51.297136478Z
   session_id: 01a241b3a1df
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2420b-1480-7131-993d-7aa335d2005d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T17:12:32.128937448Z
+  modified_at: 2026-12-04T17:12:32.128937448Z
+  session_id: 01a242061b46
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
@@ -116,6 +123,15 @@ history:
   session_id: 01a241b3a1df
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a2420b-1480-7131-993d-7a94005b39a2
+  author: aida-orchestrator
+  timestamp: 2026-12-04T17:12:32.128934552Z
+  session_id: 01a242061b46
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -124,3 +140,17 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for 92a794f2ffb4747b533bd086547c2f92ca14bae0 against protected main b2694bfe74a59e1ec9b568d3d38f1a4d2c0fd0b8, landed tree 93a144b83e2f2b1045c557f17d6d28791d79ccf1. TASK-3886 is completing.
+
+    - TASK-b6b1278890774ef993d2ebc327862470-1377.AC1 — verified by source and the implementer's reported passing `cargo test -p aida-cli-lib task_3886_approval_preview_resolves_remote_work_branch` regression (both new tests ran in implementer job j20261204T154118527-3-0). Approval uses show_label, which already resolves the lone origin/task-42-work ref on the pinned base. The new fixture checks the docs-only preview and supervised fallback when a same-name local ref points elsewhere.
+    - TASK-b6b1278890774ef993d2ebc327862470-1377.AC2 — verified by source, the implementer's reported passing `cargo test -p aida-cli-lib task_3886_open_change_by_number_finds_pr_past_first_page` regression in the same job, and the exact GitHub CLI JSON schema observed for PR-5142. The fixture models a list ending at 30, finds PR 31 directly, and checks a closed PR and a failed view.
+
+    Both acceptance rows flagged untraced at launch have criterion-traced tests in the reviewed diff. Neither blocking finding depends on the one intervening base commit, whose forge.rs change concerns publication-body updates. The pinned main CI contracts and cli-1 jobs succeeded. At the reviewed head both jobs fail through the changed numbered lookup, leaving the branch/lease and preflight gate integration contracts unverified (ADR-76). Other CI jobs were still running. No local Cargo commands were run. See the two structured findings for the fixes and job evidence.
+  recovery_hint: address the review findings, move TASK-3886 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T17:12:31.554350369Z
