@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T06:24:26.079810057Z
+modified_at: 2026-12-04T06:25:24.304657039Z
 req_type: Task
 tags:
 - advisor
@@ -149,6 +149,15 @@ history:
   author: joe
   timestamp: 2026-11-29T12:18:17.664104178Z
   changes: []
+- id: 01a23fbb-1ab3-7261-8dde-fd69f3b7be0b
+  author: joe
+  timestamp: 2026-12-04T06:25:56.403073529Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
