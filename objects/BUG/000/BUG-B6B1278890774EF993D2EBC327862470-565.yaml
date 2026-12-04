@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T03:50:36.536598590Z
+modified_at: 2026-12-04T03:51:21.727648717Z
 req_type: Bug
 tags:
 - strict
@@ -125,6 +125,31 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Round 2 publication veto. Findings 1 and 2 require final origin/ref evidence and a lease/owner-generation transaction through guarded removal. Finding 3 requires owner-bound ordinary session-end cleanup, including shared claim release and lane reconciliation. Findings 4, 5, 7 and the normal-entry and changed-evidence regressions in finding 10 also remain open. That integrated repair and test coverage do not fit the 80 changed-line cap and three-file scope. Retain the partial worktree edits for review.. No triage reason was given.'
   created_at: 2026-12-04T03:50:36.536577770Z
   modified_at: 2026-12-04T03:50:36.536577770Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f2d-9491-77a3-973c-1f5b9af307dd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5040):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2d5d47773d8d
+    Recorded: 2026-12-04T03:47:21.511174431+00:00
+    Findings:
+    1. BUG-2805 AC1/AC3 — The land-run rework dispatch supplies --force-claim (land_run.rs:1184), so the explicit rework-branch preflight at work.rs:5564 enters the old check_force_claim_clone path at :4514. That path refuses commits missing from remote ancestry before the new patch-equivalence or pure-merge proof can run, so a relaunch that already passes the standard rework flag still hits the reported stall. Make the positive publication proof available to that entry point while retaining its liveness safeguards.
+    2. BUG-2805 AC2 — The publication proof does not survive to guarded removal (seat_clone.rs:1860–1870, :6724–6746, :6847–6856 and work.rs:4556–4574). The initial scan omits origin tracking refs, the later probe can credit local tracking and host reachability, and only HEAD is compared. A moved ref or stash can evade the strict proof with HEAD unchanged, or a rewritten or deleted remote can invalidate a previously computed exemption that is still accepted on every retry. Bind all local roots and exact origin witnesses to removal, and revalidate them under the retirement guard on every attempt.
+    3. BUG-2805 AC2 — The reclaim journal CAS at work.rs:4558 releases its ownership boundary before the destroy and unconditional by-ID release at :4578. A concurrent resume, lease replacement or owner-generation change can leave the stale reclaimer acting on a superseded grant. Holder scanning is separate and does not compare identities. Bind teardown, clone identity and lease/grant release to the same lease and ownership generation, and refuse a change.
+    4. BUG-2805 AC2 — At seat_clone.rs:1875–1895 a lone verbatim patch-ID match authorizes deletion. Git patch IDs ignore hunk coordinates even in verbatim mode, so changes to different occurrences of identical surrounding text in the same file can hash alike while publishing different content. Confirm the candidate against the actual changed locations or resulting content and retain the seat on ambiguity.
+    5. BUG-2805 — The new ordinary same-scope path at work.rs:6453–6460 bypasses session_end and only calls release_lease_files at :4578. It skips shared coordination-claim release and lane-exit reconciliation (session_end.rs:2220–2241). If the successor launch fails after retirement, the old cross-clone claim and spec state can survive a reported successful cleanup. Carry out the normal end lifecycle bound to the retiring owner and cover a failed successor launch.
+    6. BUG-2805 AC1/AC3 — At seat_clone.rs:1830–1864 only the leased branch is fetched; advertised origin objects that are absent locally are silently skipped. A commit already reachable from an advanced base or another branch can therefore be refused, and the pure-merge check fails when the advertised base tip is absent. The read-only canonical and pre-sync checks at work.rs:1006 and :5564 can also abort before the dispatch fetches even its own branch. Materialize the exact witnesses under an explicit budget in admitted dispatch, and let an inconclusive read-only preview defer to that proof without updating shared tracking refs.
+    7. BUG-2805 AC3 — At seat_clone.rs:1837–1847 and :1883–1889 the pure-merge proof substitutes origin HEAD for the lane's actual base. This refuses clean merges of release and stacked-PR bases and can grant an exemption based on unrelated default-branch ancestry. Resolve the lane's base and bind the proof to its published tip.
+    8. BUG-2805 — The strict enumeration at seat_clone.rs:1860–1870 includes unpublished slice checkpoint tags, so a published branch with a pre-squash checkpoint can stop before the existing checkpoint bundle salvage at :6754–6805. Preserve the salvage path for checkpoint-only history and require its verified success before automatic retirement.
+    9. BUG-2805 AC4 / ADR-76 — The fixture at bug_2455_force_claim_clone_tests.rs:476–570 calls the branch helper directly. It remains green if normal queue rework, canonical pickup, or same-scope recovery never reaches the proof. It also has no tests for changed publication evidence, lease replacement, or failed successor launch after retirement. Exercise those paths through normal dispatch and verify the guarded end state.
+    10. BUG-2805 — The force-claim all-candidate preflight at work.rs:4411–4419 does not check MERGE_HEAD. The new guard runs only in destroy_inner after the destructive iteration starts (seat_clone.rs:6815–6820). With a removable clone followed by a clean-porcelain clone that has a pending merge, force-claim can retire the first before rejecting the second. Check existing pending merges during all-candidate admission and retain the final recheck.
+    11. BUG-2805 — The origin head limit at seat_clone.rs:1833–1854 is evaluated only after collecting and parsing an uncapped ls-remote response. The timeout bounds elapsed time but permits stdout/stderr allocation to exceed the purported inventory budget. Use the existing capped subprocess collector and refuse truncated responses before parsing.
+    12. BUG-2805 AC2 — work.rs:4564–4575 propagates teardown errors directly from the branch path. If MERGE_HEAD appears after preflight or its state becomes unreadable, the new guarded check returns an error without the lease ID or its aida session end command. Wrap these retained-seat failures with the same ID and recovery command as preflight.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T03:51:21.489863989Z
+  modified_at: 2026-12-04T03:51:21.489863989Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
