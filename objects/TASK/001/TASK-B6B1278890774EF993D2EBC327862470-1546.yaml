@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T10:54:48.805639022Z
+modified_at: 2026-12-04T10:58:11.655342057Z
 req_type: Task
 tags:
 - advisor
@@ -257,6 +257,18 @@ comments:
   created_at: 2026-12-04T10:54:49.072827443Z
   modified_at: 2026-12-04T10:54:49.072827443Z
   session_id: 01a240ad017a
+- id: 01a240b4-bae2-7e21-9810-ecd55d9e5380
+  author: joe
+  content: |-
+    ADVISOR RULING (12-04 11:00Z, #4769 @893333 → next round): 3 blocking findings, all routed.
+    (1) Grant TOCTOU at review_rule.rs:62-65: resolve the advisor/operator authority ONCE, into a value bound to the grant id, and re-verify that same grant id at write time; a non-advisor grant never upgrades to operator.
+    (2) Train candidacy: the FIX-FIRST record must also release the PR from an active train journal if it's admitted at that head (or the train must re-check the verdict before its merge step). Pick the single transition; test both.
+    (3) Comment failure: the command exits nonzero naming the spec whose comment failed, and a retry is idempotent (it delivers the missing comment without a duplicate verdict).
+    Codex lane, cap ≤300, targeted tests rc=0 (a timeout = FAIL), check-ci-fast rc=0.
+  created_at: 2026-12-04T10:58:11.655342057Z
+  modified_at: 2026-12-04T10:58:11.655342057Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
