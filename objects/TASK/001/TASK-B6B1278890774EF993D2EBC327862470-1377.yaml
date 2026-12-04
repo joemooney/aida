@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T19:21:03.332366985Z
+modified_at: 2026-12-04T19:22:35.878696760Z
 req_type: Task
 tags:
 - gate
@@ -162,6 +162,13 @@ comments:
   created_at: 2026-12-04T19:21:03.715690728Z
   modified_at: 2026-12-04T19:21:03.715690728Z
   session_id: 01a2427c5b48
+- id: 01a24282-b2c8-7481-b80e-f6c223553097
+  author: joe
+  content: 'ADVISOR RULING r2→r3 (12-04 19:23Z, #5142 @b4b8ce5): 1 blocking finding. A THIRD fixture is affected by the by-number lookup: story_1917_dispatch_flow_schedule_tests.rs:2637 (unheld native ship dispatch checkpoint) now gets a pr view answer where main fell back to main. r3: fix that fixture so it keeps exercising the same checkpoint path as on main. Then SWEEP: grep every test double that fakes `gh pr list` for ship/open-change lookups (aida-cli*/tests, aida-cli-lib/src/tests, tests/*.py), and update any others the same way in THIS round, listing them in the PR body. Test-only; cap ≤80; run each touched test file; 2400s (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T19:22:35.878696760Z
+  modified_at: 2026-12-04T19:22:35.878696760Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
