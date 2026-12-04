@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-04T12:43:45.223447900Z
+modified_at: 2026-12-04T13:21:58.346393425Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -280,6 +280,20 @@ comments:
   modified_at: 2026-12-04T11:49:23.046557444Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24138-68a7-77a2-9167-69a801f631a8
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9c16137b710d707d6421485d2a4e77a88990098b. Reviewed the merge-base diff against origin/main and the native working-tree patch. There were no untracked additions.
+
+    - Finding 1 [evidence: behavioral-test] passes. review_carryover.rs:887 maps diff I/O timeouts to GitTimedOut through the existing facade. task_1960_carryover_tests.rs:14 asserts that exact refusal. The lane test returned 0.
+    - Finding 2 [evidence: behavioral-test] passes. pr_train_check.rs:1138 matches the configured diff invocation. The wrapper-only negative control reached the diff assertion at line 1175 and returned 101 with Read versus NotChecked. With the fix, the regression returned 0 and verified the interrupted car and skipped suffix as NotChecked with the clock predicate held false. It also reached the later patch-id and blob-read checks.
+    - Probe findings. The diff marker and command token agree and the quoted wrapper preserves argv, including repo paths with spaces. The shell probe confirmed configured diff matches only when armed and diff-tree does not match. There is no new input format. The fixture exercises multiple subcommands, a completed prefix and a skipped suffix. The only changed gate outcome is typed timeout propagation to inconclusive evidence. Other failure handling retains its existing route, no authority is granted by the change, and existing assertions remain in place.
+    - Validation. The two targeted tests and gate_kernels_reach_outside_only_through_listed_leaves each reported test result: ok with exit 0. make check-ci-fast passed all 48 gates with exit 0. Formatting and diff whitespace checks passed.
+    - Residual work. Host publication, independent approval and full hosted CI remain pending.
+  created_at: 2026-12-04T13:21:58.346393425Z
+  modified_at: 2026-12-04T13:21:58.346393425Z
+  session_id: 01a2411411bc
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
