@@ -1524,6 +1524,7 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
     if !super::bug_2455_force_claim_clone_tests::bwrap_live() {
         return;
     }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     for case in ["unpublished", "patch-equal", "exact"] {
         let fx = fixture();
         let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
@@ -1534,7 +1535,7 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
         );
         let scope = "TASK-922805";
         git_ok(&fx.main, &["init", "-q", ".aida-store"]);
-        let (storage, _) = queued_scope(&fx.main, scope);
+        let (storage, set_status) = queued_scope(&fx.main, scope);
         let seats =
             aida_core::toml_quote::toml_string(&fx.root.join("seats").display().to_string());
         crate::test_env::write_project_config_fixture(
@@ -1566,6 +1567,8 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
             );
         }
         set_owner(&fx.main, &lease, dead_pid());
+        // The fixture has no forge, so lane reconciliation leaves the status.
+        set_status(aida_core::RequirementStatus::Approved);
         let result = queue_work(&storage, scope, Some("task-922805-next"), None, None);
         if case == "exact" {
             result.unwrap();
