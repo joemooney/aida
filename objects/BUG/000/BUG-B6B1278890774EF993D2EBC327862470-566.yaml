@@ -15,8 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T09:17:04.066780145Z
+modified_at: 2026-12-04T09:33:27.675051546Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1fa12a84
+- deferred-comment:finding-hash:343ad439
+- deferred-comment:finding-hash:89eef010
 relationships:
 - rel_type: References
   target_id: 01a1d5d3-974e-74b3-9772-ec37ab9f141d
@@ -553,6 +557,42 @@ comments:
   modified_at: 2026-12-04T09:17:04.066780145Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24066-0a44-7840-8341-1da56b15cedb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1fa12a84
+
+    from-review:BUG-2806
+    Reviewed sha: 509543c0840dbbb3b27a7ac526043eb9dfdc0cfb
+
+    The new no-verdict finding can fire after a real legacy review. stalled_reviews.rs:142–148 checks change-ledger records and only the effective current verdict. If H1's verdict exists only in its legacy SHA archive, the current file is for H2, and the open PR returns to H1, the new scan says H1 has no verdict once the observation ages. The watcher reads those archives in review_watch.rs:1110–1131 and knows H1 was reviewed. The protected base emits no unreviewed-head finding in this case. Reuse an exact-head verdict reader and cover the archived-head fixture.
+  created_at: 2026-12-04T09:32:38.852517357Z
+  modified_at: 2026-12-04T09:32:38.852517357Z
+  session_id: 01a2405cbc4c
+- id: 01a24066-697d-7cf3-943d-376a4a58a350
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89eef010
+
+    from-review:BUG-2806
+    Reviewed sha: 509543c0840dbbb3b27a7ac526043eb9dfdc0cfb
+
+    Both required FAST jobs fail in resolve_aida_exe_ratchet_tests::no_cli_source_outside_the_resolver_uses_raw_current_executable_lookup. The added raw std::env::current_exe call at task_1993_review_watch_tests.rs:721 is the new disallowed occurrence (actual 1, expected 0). The protected base does not have that call. Use crate::aida_bin::current_executable_path(), the same test-executable resolver the surrounding test already uses, and rerun the named CI guard at the replacement head.
+  created_at: 2026-12-04T09:33:03.229802323Z
+  modified_at: 2026-12-04T09:33:03.229802323Z
+  session_id: 01a2405cbc4c
+- id: 01a24066-c8fb-7b81-a465-f815d0feba00
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:343ad439
+
+    from-review:BUG-2806
+    Reviewed sha: 509543c0840dbbb3b27a7ac526043eb9dfdc0cfb
+
+    The round-cap notice changes an operator-facing documented contract without updating it. docs/cli/06-roles-sessions.md:1661 still says a new head parks and promises a durable manual-review-requested event, but review_watch_notice.rs:31–96 now sends an advisor mailbox wake for a blocking verdict and removes the ledger append. The pinned base emits and tests that ledger event. Update the documentation for rework-only escalation and explicitly preserve or migrate the durable audit evidence for the new escalation if it is still part of the operator workflow.
+  created_at: 2026-12-04T09:33:27.675047986Z
+  modified_at: 2026-12-04T09:33:27.675047986Z
+  session_id: 01a2405cbc4c
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
