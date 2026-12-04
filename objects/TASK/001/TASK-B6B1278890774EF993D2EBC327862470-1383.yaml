@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The merge-hold gate resolves change approvals against the LIVE PR head (from the forge), not the local branch tip, so an approval at the live head releases the hold. Test.
   - AC2: Both approval key names are checked BEFORE the wrong-head fallback, so a valid approval recorded under either key releases the hold. Test.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T23:36:36.990038334Z
+modified_at: 2026-12-04T23:49:31.513008311Z
 req_type: Task
 tags:
 - merge-hold
@@ -122,6 +122,13 @@ comments:
   modified_at: 2026-12-04T23:36:36.990038334Z
   session_id: 01a2430fe453
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24376-88f9-7923-b17e-2f471e86f8cd
+  author: aida-publication-done
+  content: Implementer push d0d890dd877a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-04T23:49:31.513007338Z
+  modified_at: 2026-12-04T23:49:31.513007338Z
+  session_id: 01a2430fe453
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
@@ -178,6 +185,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24376-88f9-7923-b17e-2f353bc5dcf5
+  author: aida-publication-done
+  timestamp: 2026-12-04T23:49:31.513005708Z
+  session_id: 01a2430fe453
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 841efeba1bc48f093c15d9ef5f362b0b5027f738
