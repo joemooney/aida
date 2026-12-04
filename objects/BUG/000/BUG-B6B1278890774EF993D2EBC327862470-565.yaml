@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T06:39:50.786972250Z
+modified_at: 2026-12-04T06:46:29.514921973Z
 req_type: Bug
 tags:
 - strict
@@ -193,6 +193,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Round 2 exceeded the brief''s HARD 150-changed-line cap: this round is 260+/140- lines (f8055c5ff16..c9358c8cb5e, 5 commits, all pushed to PR #5040). Removing the R1 patch-ID/pure-merge script alone deletes ~90 lines. Work retained and complete for (a)-(e): exact ref-identity proof, capped ls-remote, refusal report naming the lease, the unpublished refs and ''aida session end <id> --force --discard-unpushed''; retirement through session_end with a generation+lease-bytes fence before teardown and before lease deletion; slice-tag salvage kept; run-level queue_work test (exact reclaimed + salvaged; unpublished and patch-equal refused and kept), with a patch-ID mutation that was killed. Targeted tests pass; check-ci-fast''s only failure (git-maintenance ratchet on the new test) is fixed in c9358c8. Residual: the fence is a recheck, not a lock held across session_end; findings 1 and 10 (force-claim path) are untouched, as the brief directs.. No triage reason was given.'
   created_at: 2026-12-04T06:39:50.786968201Z
   modified_at: 2026-12-04T06:39:50.786968201Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fce-7bc6-74c0-9407-9161f4776dcf
+  author: joe
+  content: 'ADVISOR (12-04 06:47Z): stopped a review-watch reviewer that had started on c9358c8 while the r2 fixup lane was live (it would have spent the round on a known red ratchet). The r2 review is dispatched after the fixup publishes. Related: BUG-2806 (review-watch should skip heads with a live rework lane).'
+  created_at: 2026-12-04T06:46:29.514921973Z
+  modified_at: 2026-12-04T06:46:29.514921973Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
