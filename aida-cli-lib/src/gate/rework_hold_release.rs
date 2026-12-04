@@ -814,7 +814,7 @@ pub(super) fn change_approval(
     }
     // The publication at the live head, not at this node's branch tip, is
     // the one the merge gate's candidates hold. trace:TASK-3889 | ai:claude
-    let current = rv::current_verdict_at(root, &key, head)
+    let current = rv::current_verdict_at_head(root, &key, head)
         .with_context(|| format!("cannot read approval under {key}"))?;
     let body: Value = serde_json::from_str(&current.body)?;
     let selected = rv::parse_recorded_verdict(&current.body).context("invalid change approval")?;

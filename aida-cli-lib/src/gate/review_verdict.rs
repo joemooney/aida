@@ -1716,9 +1716,12 @@ pub(crate) fn current_verdict(start: &Path, key: &str) -> Option<CurrentVerdict>
     choose_current(start, key, path, file_body)
 }
 
-/// [`current_verdict`] with a publication selected at the live `head`, never
-/// at this node's possibly stale branch tip. trace:TASK-3889 | ai:claude
-pub(crate) fn current_verdict_at(start: &Path, key: &str, head: &str) -> Option<CurrentVerdict> {
+/// [`current_verdict`] with a publication at the live `head`. trace:TASK-3889 | ai:claude
+pub(crate) fn current_verdict_at_head(
+    start: &Path,
+    key: &str,
+    head: &str,
+) -> Option<CurrentVerdict> {
     let current =
         super::review_publication::current_at_head(start, &[key], head).or_else(|| {
             let path = verdict_path(start, key);
